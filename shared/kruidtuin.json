@@ -1,0 +1,16 @@
+{
+  "origin": { "x": -721.5, "z": 169.6, "slope": 0.295, "y": 23.88 },
+  "radius": 6.78, "spring": 1.89, "island": [3.05, 1.81, 3.78],
+  "houses": [
+    { "u": -22.72, "y": 23.99, "name": "Waterlelies" },
+    { "u": 22.72, "y": 23.77, "name": "Cactussen" }
+  ],
+  "lamps": [[-40.9,8.4],[-39.7,21.7],[-4.5,21.9],[4.5,21.9],[39.7,21.7],[40.9,8.4],[45.8,29.3],[-44,45],[3.22,45]],
+  "stops": [
+    [22.72,11.38,25.79,9.86,"Dagpauwoog","Peacock","Cactussen"],
+    [0,11.24,-2.14,12.21,"Citroenvlinder","Brimstone","Orangerie"],
+    [-22.72,11.38,-25.79,9.86,"Atalanta","Red admiral","Waterlelies"],
+    [-43.25,24.8,-45.6,22.58,"Icarusblauwtje","Common blue","Vijver"],
+    [-20.67,34.4,-20.3,36.57,"Oranjetipje","Orange-tip","Kruidenbedden"]
+  ]
+}
