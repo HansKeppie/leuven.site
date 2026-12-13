@@ -101,7 +101,7 @@ export class Engine {
     const seen = new Set<THREE.Object3D>(), list = [...this.city.casters, ...this.city.lights, ...this.casters.filter((o) => o.visible)].filter((o) => !o.userData.n && !seen.has(o) && seen.add(o));
     const col = this.r.getClearColor(new THREE.Color()), al = this.r.getClearAlpha(); this.r.setClearColor(0x000000, 0); U.uRefl.value = 1; this.drawList(list, rc, this.post.refl, false); U.uRefl.value = 0; this.r.setClearColor(col, al);
   }
-  streetReflection(cam: THREE.PerspectiveCamera, now: number) {
+  streetReflection(cam: THREE.PerspectiveCamera, now: number, scenery: readonly THREE.Mesh[] = []) {
     const level = this.streetWater.level(this.city.nearbyStreetWater(cam.position.x, cam.position.z), cam, this.frustum);
     if (level === undefined) {
       U.uStreetReflOn.value = 0;
@@ -125,6 +125,7 @@ export class Engine {
     this.streetWater.reflect(cam, this.rCam, level);
     U.uStreetReflProjection.value.multiplyMatrices(this.rCam.projectionMatrix, this.rCam.matrixWorldInverse);
     const objects = this.city.casters.filter(object => object.visible);
+    objects.push(...scenery);
     for (const wall of this.city.nearbyStreetBanks(cam.position.x, cam.position.z)) objects.push(wall);
     const target = this.r.getRenderTarget();
     const color = this.r.getClearColor(new THREE.Color()), alpha = this.r.getClearAlpha();

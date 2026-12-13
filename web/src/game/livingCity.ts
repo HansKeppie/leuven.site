@@ -128,6 +128,11 @@ export function livingCity(
     .then(([items, sites]) => {
       if (signal.aborted) return;
       for (const item of items) {
+        // Canal walls, ironwork and street doors are built into the Begijnhof model.
+        if (
+          item[1] > -395 && item[1] < -177 && item[2] > 808 && item[2] < 974 &&
+          (item[0] === 'wall' || (item[0] === 'bank' && item[2] < 912))
+        ) continue;
         if (['scraps', 'bags', 'suitcase'].includes(item[0])) continue;
         if (item[0] === 'wall' && sites.hasDisplay(item[1], item[2])) continue;
         sound.add(item);

@@ -1,3 +1,4 @@
+import { begijnhofFixtures } from '../../../shared/begijnhof.ts';
 import { lightPosts } from '../../../shared/beckerRemy.ts';
 import { footprints } from '../../../shared/livingCity.ts';
 import { WALK_CLEARANCE_FILE, WalkGrid, cityGrid, type GridFile } from '../../../shared/game.ts';
@@ -50,6 +51,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts,
+          ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),

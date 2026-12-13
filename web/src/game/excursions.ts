@@ -18,7 +18,12 @@ export type Flight = 'deck' | 'glide' | 'zip';
 export const cableHeight = (start: number, end: number, t: number) =>
   T.MathUtils.lerp(start, end, t) - 6.4 * 4 * t * (1 - t);
 
-export function excursions(scene: T.Scene, en: Engine, floor: (x: number, z: number) => number) {
+export function excursions(
+  scene: T.Scene,
+  en: Engine,
+  floor: (x: number, z: number) => number,
+  extraRoof: (x: number, z: number) => number = () => -Infinity,
+) {
   const course = gliderCourse(scene, launch, heading);
   const structures = new T.Group(),
     harness = new T.Group();
@@ -39,7 +44,7 @@ export function excursions(scene: T.Scene, en: Engine, floor: (x: number, z: num
   let loading = false;
   const down = { x: 0, y: -1, z: 0 };
   function height(x: number, z: number) {
-    let high = floor(x, z) + squareRoof(x,z);
+    let high = Math.max(floor(x, z) + squareRoof(x, z), extraRoof(x, z));
     for (const { mesh, cx, cz } of roofs.values()) {
       if (!mesh || Math.abs(cx - x) > 500 + buildingTileMargin || Math.abs(cz - z) > 500 + buildingTileMargin) continue;
       const hit = tracePackedMesh(mesh, cx, cz, { x, y: 380, z }, down, 380);
@@ -213,6 +218,10 @@ export function excursions(scene: T.Scene, en: Engine, floor: (x: number, z: num
       // An updraft ahead of roofs keeps the canopy clear. Touch down only on
       // connected ground, even when crossing the Dijle or a courtyard.
       if (progress > 1 && y - ground < 132) {
+        // Start rising before reaching the church spire. The glider can
+        // travel 15.5 metres in the second normally available for a flare.
+        const ahead = extraRoof(p.x + dx * 26, p.z + dz * 26);
+        if (ahead > y) y = Math.min(y + dt * 13, ahead + 4);
         const roof = height(p.x + dx * 9, p.z + dz * 9);
         if (roof > floor(p.x + dx * 9, p.z + dz * 9) + 2) y = Math.max(y, Math.min(y + dt * 13, roof + 4));
         const under = height(p.x, p.z);

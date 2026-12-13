@@ -21,7 +21,7 @@ export const landmarks = [
   ['Kruidtuin', -626, 222, 1.33],
   ['Vaartkom', 97, -877, 1.8],
   ['OPEK', 24, -869, 1.48],
-  ['Groot Begijnhof', -257.06, 900.73, 0],
+  ['Groot Begijnhof', -258.7, 899.32, 0.09],
   ['Naamsestraat', 14, 220, -2.96],
   ['Arenbergkasteel', -1123, 1771, 2.13],
   ['Kessel-Lo', 1300, -594, 2.67],
@@ -34,6 +34,7 @@ export function guide(
   sit?: () => void,
   cycle?: (fromStation: boolean) => void,
   dinner?: HTMLButtonElement,
+  photos: HTMLButtonElement[] = [],
 ) {
   const card = h('dialog', { class: 'roam-guide', 'aria-label': 'Explore Leuven' });
   const close = h('button', { onclick: () => card.close() }, 'Close');
@@ -213,6 +214,7 @@ export function guide(
     tour,
     ...(cafe ? [cafe] : []),
     ...(dinner ? [dinner] : []),
+    ...photos,
     h('h3', {}, choice, tally),
     clear,
     shops,

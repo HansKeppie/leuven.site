@@ -1,3 +1,5 @@
+import { postcards } from './postcards.ts';
+import { begijnhof } from './begijnhof.ts';
 import {
   courses,
   diningTables,
@@ -126,6 +128,10 @@ export function enterStreet(
   const centralStorefronts = addCentralStorefronts(scene, floor, central);
   const terraces = addMarketTerraces(scene, floor, layouts.terraces, central);
   const restaurantSeats = diningTables.flatMap(chairs);
+  const hof = begijnhof(scene, () => {
+    en.sDirty = true;
+    propTick = -Infinity;
+  });
   const lane = restaurantStreet(scene, floor, diningTables, restaurantSeats);
   const dinner = dinnerTrail(restaurantSeats);
   const cafes = terrace(scene, [...terraces.seats, ...restaurantSeats], floor);
@@ -178,7 +184,7 @@ export function enterStreet(
   scene.add(flock);
   const townHall = stadhuis(scene);
   const forecourt = stationHotels(scene, floor);
-  const flight = excursions(scene, en, floor);
+  const flight = excursions(scene, en, floor, hof.height);
   const people = population(scene, floor, signal, audio);
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r);
@@ -409,6 +415,29 @@ export function enterStreet(
       look.focus();
     },
   });
+  const photos = postcards(
+    en.canvas,
+    () => {
+      if (card.open) card.close();
+      if (document.pointerLockElement === look) document.exitPointerLock();
+      options.open = false;
+      stop();
+    },
+    () => look.focus(),
+    (site) => {
+      if (card.open) card.close();
+      places.setMarker();
+      go(site);
+      person.pitch = site.pitch;
+      shoulder = false;
+      view.textContent = 'Third person';
+    },
+    (site) => {
+      places.setMarker({ ...site, radius: 3 });
+      person.yaw = Math.atan2(person.x - site.x, person.z - site.z);
+      person.pitch = 0.035;
+    },
+  );
   const places = guide(
     go,
     fly,
@@ -416,6 +445,7 @@ export function enterStreet(
     cafes.favourite ? () => sit(cafes.favourite!, true) : undefined,
     cycleRide,
     dine,
+    [photos.start, photos.anywhere],
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
   const destination = h('div', { class: 'roam-marker', hidden: true });
@@ -447,13 +477,14 @@ export function enterStreet(
     h('div', { class: 'street-head' }, locationLabel, detail, destination, transitNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     minimap.element,
-    h('div', { class: 'roam-interact' }, action, zip, serve),
+    h('div', { class: 'roam-interact' }, action, zip, serve, photos.quick),
     stick.element,
     air.element,
     gauge,
     jump,
     help,
     card,
+    photos.preview,
   );
   jump.className = 'roam-jump';
   document.body.append(root);
@@ -567,7 +598,7 @@ export function enterStreet(
     'keydown',
     (e) => {
       e.stopImmediatePropagation();
-      if (card.open || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (photos.preview.open || card.open || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.code === 'Escape') {
         if (options.open) options.open = false;
         else if (document.pointerLockElement !== look) leave();
@@ -579,6 +610,7 @@ export function enterStreet(
         unlock();
         if (e.code === 'KeyV') view.click();
         if (e.code === 'KeyM') explore.click();
+        if (e.code === 'KeyP' && placed) photos.request();
         if (e.code === 'KeyH') root.classList.toggle('clean-view');
         if (e.code === 'KeyB') ride.click();
         if (e.code === 'KeyC') cycleRide();
@@ -620,7 +652,7 @@ export function enterStreet(
       flight.place(person, nav, start);
       placed = true;
     }
-    if (card.open) dt = 0;
+    if (card.open || photos.preview.open) dt = 0;
 
     const mode = lighting.value as StreetLightMode;
     const conditions =
@@ -823,7 +855,7 @@ export function enterStreet(
                   ? 'Drag to look around   ·   V camera   ·   H hide'
                   : cycle
                     ? 'W pedal   ·   A / D steer   ·   S brake   ·   Shift sprint   ·   Space bell   ·   C dismount'
-                    : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   H hide',
+                    : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
     );
     const pin = places.marker;
     destination.hidden = !!flight.mode || !pin;
@@ -856,17 +888,19 @@ export function enterStreet(
     flock.visible = sky.state.night < 0.5 && Math.hypot(x - 424, z - 144) < 81;
     townHall.update(x, z);
     forecourt.update(x, z, traversal.heightRevision);
+    hof.update(x, z);
     lane.update(x, z, traversal.heightRevision, order?.served ? order : undefined, dt, reduced);
     en.streetShadow(cam.position, [
       ...areas.casters,
       ...townHall.casters,
       ...forecourt.casters,
       ...lane.casters,
+      ...hof.casters,
       ...terraces.casters,
       ...streetDetails.casters,
       ...leuvenStreetscape.casters,
     ]);
-    en.streetReflection(cam, now);
+    en.streetReflection(cam, now, hof.reflections);
     turf.update(x, z, traversal.groundReady && U.uTurfReady.value > 0.5);
     U.uPx.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, en.post.h);
     if (now - propTick > 600) {
@@ -896,6 +930,11 @@ export function enterStreet(
         for (const [px, pz] of squareLights) {
           const distance = (x - px) ** 2 + (z - pz) ** 2;
           if (distance < 52 ** 2) lamps.push({ x: px, y: floor(px, pz) + 7.72, z: pz, distance, strength: 1.55 });
+        }
+      if (U.uLamps.value > 0.005)
+        for (const p of hof.lights) {
+          const distance = (x - p.x) ** 2 + (z - p.z) ** 2;
+          if (distance < 24 ** 2) lamps.push({ x: p.x, y: p.y, z: p.z, distance, strength: 1.04 });
         }
       // Lamps under the canopies are also on during the day.
       if (Math.abs(x - 121) < 121 && Math.abs(z - 178) < 62)
@@ -1013,6 +1052,12 @@ export function enterStreet(
       }
     }
     en.post.render(scene, cam, { ...sky.state, dist: 20, time: now / 1000, flash: 0, contactAO: en.post.aoOn });
+    photos.afterFrame(
+      person,
+      locationLabel.textContent || modeName,
+      !flight.mode && !bus.onboard && !seated && !room && !cycle && !person.riding,
+      hof.ready,
+    );
   };
   en.resize();
   function dispose() {
@@ -1024,6 +1069,7 @@ export function enterStreet(
     townHall.dispose();
     forecourt.dispose();
     lane.dispose();
+    hof.dispose();
     flight.dispose();
     people.dispose();
     cancel.abort();
