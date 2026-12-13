@@ -13,7 +13,7 @@ export const landmarks = [
   ['Mechelsestraat', -44, -92, 2.72],
   ['Parijsstraat', -121, 188, 0.39],
   ['Diestsestraat', 350, -64, -1.33],
-  ['Muntstraat', 80.44, 167.23, -1.85],
+  ['Muntstraat', 137.65, 182.99, -1.84],
   ['Brusselsestraat', -119, 14, -1.91],
   ['Tiensestraat', 212, 176, -2.18],
   ['Rector De Somerplein', 169, 62, -1.32],
@@ -33,6 +33,7 @@ export function guide(
   busTour: () => void,
   sit?: () => void,
   cycle?: (fromStation: boolean) => void,
+  dinner?: HTMLButtonElement,
 ) {
   const card = h('dialog', { class: 'roam-guide', 'aria-label': 'Explore Leuven' });
   const close = h('button', { onclick: () => card.close() }, 'Close');
@@ -211,6 +212,7 @@ export function guide(
     ...(cycle ? [localBike, stationBike] : []),
     tour,
     ...(cafe ? [cafe] : []),
+    ...(dinner ? [dinner] : []),
     h('h3', {}, choice, tally),
     clear,
     shops,
@@ -229,6 +231,7 @@ export function guide(
     localBike,
     visit,
     tour,
+    setMarker,
     nearby,
     collect,
     stamped,

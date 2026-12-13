@@ -242,7 +242,9 @@ export function population(
                     ? 0
                     : 1.43
               : mode === 'plaza'
-                ? 0.25 + random(seed + 3) * 1.72
+                ? name === 'Muntstraat'
+                  ? 0.27 + random(seed + 3) * 0.17
+                  : 0.25 + random(seed + 3) * 1.72
                 : 0.39;
           const pos = path.at(s, side, direction),
             d = Math.hypot(p.x - pos.x, p.z - pos.z);
@@ -277,6 +279,7 @@ export function population(
     casters: T.Object3D[],
     rider?: Cycle,
     bell = false,
+    camera?: T.Vector3,
   ) {
     time += dt;
     const visible = service.update(p, dt, contacts, casters);
@@ -288,6 +291,12 @@ export function population(
       const { path, root, kind, side } = a;
       const { x, z } = root.position,
         d = Math.hypot(x - p.x, z - p.z);
+      // A walker can step through the space between the shoulder camera
+      // and the player. Keep their head outside the lens in either view.
+      if (camera && kind !== 'driving') {
+        const close = Math.hypot(camera.x - x, camera.z - z) < 0.48 && camera.y - root.position.y < 2.22;
+        root.visible = !close;
+      }
       const next = a.at + dt * a.speed * a.direction;
       const pos = path.at(next, side, a.direction);
       const edge = next < 0.1 || next > path.length - 0.1;
@@ -316,6 +325,17 @@ export function population(
         bike = kind === 'cycling';
       if (!service.onboard && blocked(p, car ? 3.9 : bike ? 1.7 : 0.72, car ? 1.36 : 0.46)) a.wait = 0.19;
       if (a.walk) {
+        if (!rider && d < 3.6 && !turn && !a.junction && blocked(p, 3.55, 0.72)) {
+          const away = (p.x - x) * dz - (p.z - z) * dx > 0 ? 1 : -1;
+          const step = side + dt * away * 1.16;
+          const pass = path.at(next, step, a.direction);
+          if (nav.positionOpen(pass) && nav.positionOpen(path.at(next, step + 0.16 * away, a.direction))) {
+            a.side = step;
+            pos.x = pass.x;
+            pos.z = pass.z;
+            a.wait = 0;
+          }
+        }
         if (rider && d < 13 && !a.junction && !turn) {
           const step = makeRoom(p, rider, root.position, pos.heading, bell);
           if (step === 0) a.wait = 0.21;

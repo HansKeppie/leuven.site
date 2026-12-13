@@ -1,3 +1,4 @@
+import { lane as muntstraat } from '../../../shared/muntstraat.ts';
 import { CITY } from '../../../shared/city.ts';
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
@@ -257,6 +258,29 @@ void main(){
       if(n>1.5){ for(float k=1.;k<n;k++){ float c=-lw*n*.5+lw*k; bool ctr=one<.5&&abs(k-floor(n*.5))<.1; if(ctr) alb=mix(alb,yl,(band(d,c-.16,.05,aa)+band(d,c+.16,.05,aa))*.8*vis*step(30.5,float(feature)+.6)); else alb=mix(alb,wl,band(d,c,.07,aa)*dash*.75*vis); } }
       if(feature>=31) alb=mix(alb,wl,band(abs(d),hw-.55,.07,aa)*.5*vis);
       }
+  // Narrow stone courses run down the middle of Muntstraat. Follow
+  // the measured bends across paving tiles and kerb cuts at side streets.
+  if(uStreet>.5 && !veg && !asphalt && vW.x>28.3 && vW.x<204.37 &&
+      vW.z>149. && vW.z<214. && (baseSurface || m==17 || m==27 || m==28 || m==29)){
+    float center=153.92;
+    ${muntstraat.slice(1).map(([x,z],i)=>{
+      const [a,b]=muntstraat[i];
+      return `center+=${(z-b).toFixed(3)}*clamp((vW.x-${a.toFixed(3)})/${(x-a).toFixed(3)},0.,1.);`;
+    }).join('\n    ')}
+    float edge=abs(vW.z-center);
+    if(edge<3.48){
+      float along=vW.x+.087*vW.z;
+      float joint=1.-smoothstep(.002,.006+min(.035,px),abs(fract(along/.57)-.5)*.57);
+      float drain=1.-smoothstep(.154,.169+px,edge);
+      float grout=1.-smoothstep(.005,.011+px,abs(edge-.167));
+      float relief=1.-smoothstep(.02,.18,px);
+      vec3 stone=vec3(.195,.188,.18)*(.84+.28*rough+.11*(h21(floor(vW.xz*4.))-.5));
+      alb=mix(alb,mix(alb*.61,stone,.39),1.-smoothstep(2.22,3.43,edge));
+      alb=mix(alb,stone*.57,drain);
+      alb*=1.-.49*relief*max(grout,joint*drain);
+      pavement.roughness*=1.-.26*drain;
+    }
+  }
   // Martelarenplein's grey stone follows Bondgenotenlaan, including the
   // pedestrian ribbons and bus crossing. Keep asphalt, planted beds and
   // markings intact. Calculate the joints in metres over the tile boundaries.

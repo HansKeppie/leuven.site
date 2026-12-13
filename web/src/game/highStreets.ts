@@ -100,7 +100,7 @@ function windowDisplay([name, street, type, , , rotation, width]: Shop, atlas?: 
     }
   }
   if (food) {
-    const cloth = street === 'Muntstraat' || seed % 3 === 0 ? '#eadfc5' : seed % 2 ? '#282c29' : '#8c3026';
+    const cloth = seed % 3 === 0 ? '#eadfc5' : seed % 2 ? '#282c29' : '#8c3026';
     const awning = new T.BoxGeometry(width * 0.97, 0.06, 1.47).rotateX(0.26).translate(0, 2.64, 1.08);
     m.paint(awning, cloth);
     const stripes = seed % 4 === 0 || type === 'bakery' || type === 'ice_cream';
@@ -250,6 +250,7 @@ export function highStreets(
       atlas = texture;
       shops = data.shops.filter(
         ([name, street, , x, z]) =>
+          street !== 'Muntstraat' &&
           !(street === 'Martelarenplein' && hotels.some((h) => h.name === name)) &&
           !venues.some((v) => Math.hypot(x - v.x, z - v.z) < 0.5),
       );

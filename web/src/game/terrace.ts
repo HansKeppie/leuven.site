@@ -1,8 +1,9 @@
+import type { DiningTable } from '../../../shared/muntstraat.ts';
 import type * as T from 'three';
 import type { Point, RoamDrop } from '../../../shared/game.ts';
 import { pedestrian } from './pedestrian.ts';
 
-export type CafeSeat = RoamDrop & { occupied: boolean; reserved?: boolean };
+export type CafeSeat = RoamDrop & { occupied: boolean; reserved?: boolean; table?: DiningTable; side?: number };
 
 export function terrace(scene: T.Scene, seats: CafeSeat[], floor: (x: number, z: number) => number) {
   const guests = new Map<CafeSeat, ReturnType<typeof pedestrian>>();

@@ -1,3 +1,4 @@
+import { diningTables, outside } from './muntstraat.ts';
 import { flowerBowls, hotels } from './martelarenplein.ts';
 import type { MechelsestraatLayout } from './mechelsestraat.ts';
 import type { MarketTerraces } from './marketTerraces.ts';
@@ -137,6 +138,12 @@ export function streetFixtures(details?: StreetDetails): Fixture[] {
   for (const [, x, z, facing, width, radius, height] of details.civicFurnishings ?? []) {
     if (width > 0) facingRail({ x, z, facing }, Math.max(0, width - 2 * radius), radius, 0, height);
     else fixtures.push({ x, z, radius, parts: [{ radius, bottom: 0, top: height }] });
+  }
+  // Keep the walkable strip free while covering the tops and chair backs.
+  for (const t of diningTables) {
+    for (const [u, radius, top] of [[-.66, .29, .85], [0, .39, .772], [.66, .29, .85]]) {
+      fixtures.push({ ...outside(t, u, 0), radius, parts: [{ radius, bottom: 0, top }] });
+    }
   }
   for (const [x, z] of flowerBowls)
     fixtures.push({ x, z, radius: .77, parts: [{ radius: .77, bottom: 0, top: .88 }] });
