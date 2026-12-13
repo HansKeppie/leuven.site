@@ -1,3 +1,6 @@
+import { atPier, landing, quaySeats } from '../../../shared/vaartkom.ts';
+import { vaartkom } from './vaartkom.ts';
+import { castOff, boatYaw, cruiseStatus, steer, gates, type Cruise } from './boating.ts';
 import {
   frames,
   galleryPoint,
@@ -145,7 +148,7 @@ export function enterStreet(
   });
   const lane = restaurantStreet(scene, floor, diningTables, restaurantSeats);
   const dinner = dinnerTrail(restaurantSeats);
-  const cafes = terrace(scene, [...terraces.seats, ...restaurantSeats], floor);
+  const cafes = terrace(scene, [...terraces.seats, ...restaurantSeats, ...quaySeats()], floor);
   type Order = { table: DiningTable; side: number; served: boolean };
   let order: Order | undefined;
   let seated: RoamDrop | undefined;
@@ -206,7 +209,26 @@ export function enterStreet(
     },
     reduced,
   );
-  const flight = excursions(scene, en, floor, (x, z) => Math.max(hof.height(x, z), arts.height(x, z)));
+  const harbour = vaartkom(
+    scene,
+    () => {
+      en.sDirty = true;
+    },
+    reduced,
+  );
+  let boat: Cruise | undefined,
+    launchPending = false,
+    lastHorn = -Infinity;
+  let bestRun = 0;
+  try {
+    const saved = Number(localStorage.getItem('leuven.vaartkom'));
+    if (Number.isFinite(saved) && saved > 0) bestRun = saved;
+  } catch {
+    /* Private session */
+  }
+  const flight = excursions(scene, en, floor, (x, z) =>
+    Math.max(hof.height(x, z), arts.height(x, z), harbour.height(x, z)),
+  );
   const people = population(scene, floor, signal, audio);
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r);
@@ -216,6 +238,7 @@ export function enterStreet(
   const museumPitch = 0.426;
   function viewPitch(d: RoamDrop) {
     if (Math.hypot(d.x - museumArrival.x, d.z - museumArrival.z) < 0.1) return museumPitch;
+    if (Math.hypot(d.x - landing.x, d.z - landing.z) < 0.1) return -0.12;
     if (Math.hypot(d.x - theatreArrival.x, d.z - theatreArrival.z) < 0.1) return 0.319;
     if (d.x === 95 && d.z === 73) return 0.225;
     if (d.x === 979 && d.z === -127) return 0.212;
@@ -339,6 +362,8 @@ export function enterStreet(
   function go(drop: RoamDrop) {
     const nav = traversal.walkGrid;
     if (!nav) return;
+    boat = undefined;
+    launchPending = false;
     cycle = undefined;
     seated = undefined;
     order = undefined;
@@ -352,8 +377,23 @@ export function enterStreet(
     link(drop);
     look.focus();
   }
+  function setSail(course = false) {
+    stop();
+    go(landing);
+    if (!harbour.ready) {
+      launchPending = true;
+      return;
+    }
+    boat = castOff(course);
+    person.pitch = shoulder ? -0.215 : -0.064;
+    person.yaw = boatYaw(boat.heading);
+    places.setMarker();
+    look.focus();
+  }
   function fly(mode: Flight, challenge = false) {
     if (!traversal.walkGrid) return;
+    boat = undefined;
+    launchPending = false;
     cycle = undefined;
     seated = undefined;
     order = undefined;
@@ -367,6 +407,8 @@ export function enterStreet(
   function board(tour = false) {
     if (!traversal.walkGrid) return;
     if (tour ? !bus.ready : !bus.platform) return;
+    boat = undefined;
+    launchPending = false;
     cycle = undefined;
     seated = undefined;
     order = undefined;
@@ -400,7 +442,7 @@ export function enterStreet(
     const nav = traversal.walkGrid;
     if (!nav) return;
     if (fromStation) go(bikeStart);
-    if (!fromStation && (lastRoom || flight.mode || seated || bus.onboard)) return;
+    if (!fromStation && (lastRoom || flight.mode || seated || bus.onboard || boat)) return;
     const heading = mount(nav, person, person.yaw);
     if (cycle) {
       cycle = undefined;
@@ -513,6 +555,7 @@ export function enterStreet(
     cycleRide,
     dine,
     [photos.start, photos.anywhere],
+    () => setSail(),
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
   const destination = h('div', { class: 'roam-marker', hidden: true });
@@ -526,7 +569,7 @@ export function enterStreet(
         stop();
         if (document.pointerLockElement === look) document.exitPointerLock();
         options.open = false;
-        places.localBike.hidden = !!(lastRoom || flight.mode || seated || bus.onboard);
+        places.localBike.hidden = !!(lastRoom || flight.mode || seated || bus.onboard || boat);
         places.localBike.textContent = cycle ? 'Dismount bike' : 'Ride a bike here';
         card.showModal();
       },
@@ -560,17 +603,29 @@ export function enterStreet(
   view.onclick = () => {
     if (view.hidden) return;
     shoulder = !shoulder;
+    if (boat) person.pitch = shoulder ? -0.215 : -0.064;
     view.textContent = shoulder ? 'First person' : 'Third person';
     look.focus();
   };
   ride.onclick = () => {
     if (ride.hidden) return;
+    launchPending = false;
     if (cycle) return cycleRide();
     person.riding = !person.riding;
     person.velocity = 0;
     look.focus();
   };
   jump.onclick = () => {
+    if (boat) {
+      const now = performance.now();
+      if (now - lastHorn > 640) {
+        unlock();
+        audio.horn();
+        lastHorn = now;
+      }
+      look.focus();
+      return;
+    }
     if (cycle) {
       const now = performance.now();
       if (now - bellAt > 290) {
@@ -585,6 +640,9 @@ export function enterStreet(
     if (!jump.hidden && (jumpStart === undefined || now - jumpStart >= JUMP_DURATION_MS)) jumpStart = now;
     look.focus();
   };
+  function pierAction() {
+    return !boat && !bus.onboard && !flight.mode && !seated && atPier(person);
+  }
   function shopAction() {
     if (bus.onboard || flight.mode || seated) return;
     const at = nearVenue(person);
@@ -605,6 +663,15 @@ export function enterStreet(
     if (!bus.onboard && !seated && !flight.mode) return arts.location(person.x, person.z, person.yaw);
   }
   action.onclick = () => {
+    if (boat) {
+      stop();
+      go(landing);
+      return;
+    }
+    if (pierAction()) {
+      setSail();
+      return;
+    }
     const gallery = galleryAction();
     if (gallery) {
       stop();
@@ -645,6 +712,12 @@ export function enterStreet(
     else fly('deck');
   };
   zip.onclick = () => {
+    if (boat) {
+      if (boat.gate >= 0 && boat.gate < gates.length) boat.gate = -1;
+      else setSail(true);
+      look.focus();
+      return;
+    }
     if (flight.mode === 'deck') fly('zip');
     else if (flight.mode === 'terrace') go(museumArrival);
     else if (galleryAction()) {
@@ -655,6 +728,7 @@ export function enterStreet(
   };
   let drag: { id: number; x: number; y: number } | undefined;
   function turn(dx: number, dy: number) {
+    if (boat) boat.look = 2.1;
     framingMuseum = false;
     person.yaw -= dx * 0.004;
     person.pitch = THREE.MathUtils.clamp(person.pitch - dy * 0.0036, -1.29, 1.34);
@@ -770,6 +844,10 @@ export function enterStreet(
       yaw: person.yaw,
       pitch: person.pitch,
     };
+    if (launchPending) {
+      if (!pierAction() || cycle || input.forward || input.strafe) launchPending = false;
+      else if (harbour.ready) setSail();
+    }
     if (showPrint) {
       if (
         flight.mode ||
@@ -788,13 +866,28 @@ export function enterStreet(
       }
     }
     const wasAirborne = !!flight.mode;
+    if (boat && down('ArrowLeft', 'ArrowRight')) boat.look = 2.1;
     input.yaw = person.yaw +=
       dt *
       (down('ArrowLeft') - down('ArrowRight') - (flight.mode && flight.mode !== 'terrace' ? input.strafe : 0)) *
       1.57;
     const ox = person.x,
       oz = person.z;
-    if (bus.onboard) bus.follow(person, dt);
+    if (boat) {
+      const prior = boat.gate;
+      steer(boat, person, input, dt);
+      if (boat.gate !== prior) {
+        audio.bell();
+        if (boat.gate === gates.length && (!bestRun || boat.time < bestRun)) {
+          bestRun = boat.time;
+          try {
+            localStorage.setItem('leuven.vaartkom', String(bestRun));
+          } catch {
+            /* Keep the best run for this session. */
+          }
+        }
+      }
+    } else if (bus.onboard) bus.follow(person, dt);
     else if (cycle) cycleStep(cycle, nav, floor, person, input, dt);
     else if (!seated && !flight.mode)
       moveRunner(
@@ -809,6 +902,7 @@ export function enterStreet(
       );
     const flightLift = flight.update(person, nav, input, dt, climb);
     const { x, z, yaw } = person;
+    harbour.update(x, z, boat, dt);
     rooms.update(x, z, dt, traversal.heightRevision);
     const shop = shopAction();
     arts.update(x, z, dt);
@@ -865,12 +959,13 @@ export function enterStreet(
       lift,
       speed,
       input.forward < 0,
-      shoulder && !room && !seated && !bus.onboard && !onDeck,
+      shoulder && !room && !seated && !bus.onboard && !onDeck && !boat,
       person.riding,
       flight.mode,
       flight.mode ? flight.facing : yaw,
       cycle,
     );
+    if (boat) harbour.helm(cam, follow.model, shoulder, dt, boat);
     if (bus.onboard) {
       const offset = new THREE.Vector3(0, 1.92, 12.9).applyQuaternion(cam.quaternion);
       cam.position.add(offset);
@@ -879,7 +974,7 @@ export function enterStreet(
     cam.updateMatrixWorld(true);
     cam.getWorldDirection(forwards);
     audio.updateListener(cam.position, forwards);
-    audio.board(person.riding ? Math.abs(person.velocity) : 0);
+    audio.board(boat ? Math.abs(boat.speed) * 0.67 : person.riding ? Math.abs(person.velocity) : 0);
     U.uTorch.value.set(
       x,
       floor(x, z) + 1.43 + lift,
@@ -891,47 +986,81 @@ export function enterStreet(
     U.uTorchDir.value.normalize();
     const near = Math.hypot(x - entrance.x, z - entrance.z) < 15;
     tour.disabled = !bus.ready;
-    const seat = !flight.mode && !bus.onboard && cafes.nearby(person);
+    const atDock = pierAction();
+    const gate = boat && gates[boat.gate];
+    const seat = !boat && !flight.mode && !bus.onboard && cafes.nearby(person);
     browse.hidden = !gallery?.inside;
     removePrint.hidden = !gallery?.inside || gallery.index < 0 || gallery.index >= arts.art.count;
     if (gallery?.inside) setText(browse, gallery.index < 0 ? 'View prints (F)' : 'Next print (F)');
-    action.hidden = !gallery && !shop && !seated && !seat && !flight.mode && !near && !bus.onboard && !bus.platform;
+    action.hidden =
+      !boat &&
+      !atDock &&
+      !gallery &&
+      !shop &&
+      !seated &&
+      !seat &&
+      !flight.mode &&
+      !near &&
+      !bus.onboard &&
+      !bus.platform;
     serve.hidden = !order || (order.served && !dinner.next());
     if (order) {
       serve.disabled = !lane.ready;
       setText(serve, order.served ? 'Next table (F)' : 'Order ' + courses[order.table.room.course] + ' (F)');
     }
-    zip.hidden = !onDeck && (!gallery || gallery.inside);
-    setText(zip, onRoof ? 'Back to M (Z)' : gallery ? 'Rooftop (Z)' : 'Zipline');
+    zip.hidden = !boat && !onDeck && (!gallery || gallery.inside);
+    setText(
+      zip,
+      boat
+        ? gate
+          ? 'End run (Z)'
+          : boat.gate === gates.length
+            ? 'Race again (Z)'
+            : 'Buoy run (Z)'
+        : onRoof
+          ? 'Back to M (Z)'
+          : gallery
+            ? 'Rooftop (Z)'
+            : 'Zipline',
+    );
     stick.element.hidden = !!seated;
     view.hidden = !!room || onDeck || bus.onboard || !!seated;
-    ride.hidden = jump.hidden = !!room || !!flight.mode || bus.onboard || !!seated;
+    jump.hidden = !!room || !!flight.mode || bus.onboard || !!seated;
+    ride.hidden = jump.hidden || !!boat;
     setText(
       action,
-      gallery
-        ? gallery.inside
-          ? 'Exit M (E)'
-          : 'Enter M Leuven (E)'
-        : shop
-          ? shop.label
-          : seated
-            ? 'Stand up (E)'
-            : bus.onboard
-              ? 'Get off (E)'
-              : !flight.mode && bus.platform
-                ? 'Board bus ' + bus.platform + ' (E)'
-                : onDeck
-                  ? 'Paraglide (E)'
-                  : flight.mode
-                    ? 'Back to square (E)'
-                    : seat
-                      ? seat.table
-                        ? 'Dine at ' + seat.table.room.name + ' (E)'
-                        : 'Take a seat (E)'
-                      : 'Library tower (E)',
+      boat
+        ? 'Return to quay (E)'
+        : atDock
+          ? launchPending
+            ? harbour.loading
+              ? 'Preparing boat…'
+              : 'Retry boat (E)'
+            : 'Pilot boat (E)'
+          : gallery
+            ? gallery.inside
+              ? 'Exit M (E)'
+              : 'Enter M Leuven (E)'
+            : shop
+              ? shop.label
+              : seated
+                ? 'Stand up (E)'
+                : bus.onboard
+                  ? 'Get off (E)'
+                  : !flight.mode && bus.platform
+                    ? 'Board bus ' + bus.platform + ' (E)'
+                    : onDeck
+                      ? 'Paraglide (E)'
+                      : flight.mode
+                        ? 'Back to square (E)'
+                        : seat
+                          ? seat.table
+                            ? 'Dine at ' + seat.table.room.name + ' (E)'
+                            : 'Take a seat (E)'
+                          : 'Library tower (E)',
     );
     setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');
-    setText(jump, cycle ? 'Bell' : 'Jump');
+    setText(jump, boat ? 'Horn' : cycle ? 'Bell' : 'Jump');
     if (!flight.mode && wasAirborne) {
       propTick = -Infinity;
       link({ x: +x.toFixed(2), z: +z.toFixed(2), yaw: +yaw.toFixed(4) });
@@ -958,63 +1087,67 @@ export function enterStreet(
     }
     setText(
       detail,
-      gallery?.inside
-        ? gallery.index < 0
-          ? 'Omloop · ' + arts.art.count + ' / 5 postcards'
-          : arts.art.title(gallery.index) + ' · ' + (gallery.index + 1) + ' / 5'
-        : shopRoom
-          ? places.stamped(shopRoom)
-            ? '✓ ' + shopRoom.item + ' · ' + places.progress()
-            : 'Walk to the counter · ' + places.progress()
-          : seated
-            ? order
-              ? (order.served ? (!dinner.next() ? 'Tasting complete' : 'Served') : 'Muntstraat') +
-                ' · ' +
-                dinner.progress()
-              : 'Café terrace'
-            : bus.onboard
-              ? bus.label
-              : onDeck
-                ? onRoof
-                  ? 'Rooftop · ' + altitude
-                  : 'Library tower · Choose a ride'
-                : flight.mode === 'glide'
-                  ? flight.course.status || 'Paraglide · ' + altitude
-                  : flight.mode === 'zip'
-                    ? 'Zipline · ' + altitude
-                    : person.riding
-                      ? Math.round(speed * 3.6) + ' km/h'
-                      : cycle
-                        ? 'Cycling · ' + Math.round(person.velocity * 3.6) + ' km/h'
-                        : now < bikeHint
-                          ? 'Move into an open space to cycle'
-                          : 'Free roam',
+      boat
+        ? cruiseStatus(boat, bestRun)
+        : gallery?.inside
+          ? gallery.index < 0
+            ? 'Omloop · ' + arts.art.count + ' / 5 postcards'
+            : arts.art.title(gallery.index) + ' · ' + (gallery.index + 1) + ' / 5'
+          : shopRoom
+            ? places.stamped(shopRoom)
+              ? '✓ ' + shopRoom.item + ' · ' + places.progress()
+              : 'Walk to the counter · ' + places.progress()
+            : seated
+              ? order
+                ? (order.served ? (!dinner.next() ? 'Tasting complete' : 'Served') : 'Muntstraat') +
+                  ' · ' +
+                  dinner.progress()
+                : 'Café terrace'
+              : bus.onboard
+                ? bus.label
+                : onDeck
+                  ? onRoof
+                    ? 'Rooftop · ' + altitude
+                    : 'Library tower · Choose a ride'
+                  : flight.mode === 'glide'
+                    ? flight.course.status || 'Paraglide · ' + altitude
+                    : flight.mode === 'zip'
+                      ? 'Zipline · ' + altitude
+                      : person.riding
+                        ? Math.round(speed * 3.6) + ' km/h'
+                        : cycle
+                          ? 'Cycling · ' + Math.round(person.velocity * 3.6) + ' km/h'
+                          : now < bikeHint
+                            ? 'Move into an open space to cycle'
+                            : 'Free roam',
     );
     setText(
       help,
-      gallery?.inside
-        ? 'WASD move   ·   Drag to look   ·   F view prints   ·   P postcard   ·   E exit'
-        : room
-          ? 'WASD move   ·   Drag to look   ·   M shop trail   ·   H hide'
-          : seated
-            ? order
-              ? courses[order.table.room.course] + '   ·   Drag to look around   ·   E stand up   ·   H hide'
-              : 'Drag to look around   ·   E stand up   ·   H hide'
-            : bus.onboard
-              ? 'Drag to look around   ·   E get off   ·   H hide'
-              : flight.mode === 'glide'
-                ? 'A / D steer   ·   W / S speed   ·   Hold Space for lift   ·   Shift descend   ·   H hide'
-                : onDeck
-                  ? onRoof
-                    ? 'WASD move   ·   Drag to look   ·   E paraglide   ·   Z return   ·   P postcard'
-                    : 'Drag to look around   ·   E paraglide   ·   Z zipline'
-                  : flight.mode
-                    ? 'Drag to look around   ·   V camera   ·   H hide'
-                    : cycle
-                      ? 'W pedal   ·   A / D steer   ·   S brake   ·   Shift sprint   ·   Space bell   ·   C dismount'
-                      : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
+      boat
+        ? 'W / S throttle   ·   A / D steer   ·   Shift boost   ·   Space horn   ·   V camera   ·   P postcard'
+        : gallery?.inside
+          ? 'WASD move   ·   Drag to look   ·   F view prints   ·   P postcard   ·   E exit'
+          : room
+            ? 'WASD move   ·   Drag to look   ·   M shop trail   ·   H hide'
+            : seated
+              ? order
+                ? courses[order.table.room.course] + '   ·   Drag to look around   ·   E stand up   ·   H hide'
+                : 'Drag to look around   ·   E stand up   ·   H hide'
+              : bus.onboard
+                ? 'Drag to look around   ·   E get off   ·   H hide'
+                : flight.mode === 'glide'
+                  ? 'A / D steer   ·   W / S speed   ·   Hold Space for lift   ·   Shift descend   ·   H hide'
+                  : onDeck
+                    ? onRoof
+                      ? 'WASD move   ·   Drag to look   ·   E paraglide   ·   Z return   ·   P postcard'
+                      : 'Drag to look around   ·   E paraglide   ·   Z zipline'
+                    : flight.mode
+                      ? 'Drag to look around   ·   V camera   ·   H hide'
+                      : cycle
+                        ? 'W pedal   ·   A / D steer   ·   S brake   ·   Shift sprint   ·   Space bell   ·   C dismount'
+                        : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
     );
-    const pin = places.marker;
+    const pin = boat ? undefined : places.marker;
     destination.hidden = !!flight.mode || !pin;
     if (pin && !flight.mode) {
       const metres = Math.round(Math.hypot(pin.x - x, pin.z - z));
@@ -1023,7 +1156,13 @@ export function enterStreet(
     minimap.draw(
       person,
       yaw,
-      flight.mode === 'glide' ? (flight.course.target ?? pin) : flight.mode ? undefined : (pin ?? entrance),
+      boat
+        ? (gate ?? landing)
+        : flight.mode === 'glide'
+          ? (flight.course.target ?? pin)
+          : flight.mode
+            ? undefined
+            : (pin ?? entrance),
       thermal?.centre,
     );
     const rhythm = climate?.update(sky.state.time, U.uHour.value, dt, U.uShower.value);
@@ -1054,11 +1193,12 @@ export function enterStreet(
       ...lane.casters,
       ...hof.casters,
       ...arts.casters,
+      ...harbour.casters,
       ...terraces.casters,
       ...streetDetails.casters,
       ...leuvenStreetscape.casters,
     ]);
-    en.streetReflection(cam, now, hof.reflections);
+    en.streetReflection(cam, now, harbour.reflections.length ? harbour.reflections : hof.reflections);
     turf.update(x, z, traversal.groundReady && U.uTurfReady.value > 0.5);
     U.uPx.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, en.post.h);
     if (now - propTick > 600) {
@@ -1076,6 +1216,7 @@ export function enterStreet(
       }
       if (!flight.mode && !bus.onboard) visit(x, z);
       locationLabel.textContent =
+        ((boat || atDock) && 'Vaartkom') ||
         order?.table.room.name ||
         (gallery?.inside && 'M Leuven') ||
         (onRoof && 'M Leuven · Dakterras') ||
@@ -1193,7 +1334,7 @@ export function enterStreet(
     if (follow.bike.root.visible) shadowCasters.push(follow.bike.root);
     if (follow.model.root.visible) {
       shadowCasters.push(follow.model.root);
-      if (!flight.mode) contacts.add(x, floor(x, z), z, yaw, false, 1.2, 1.08, 1.23);
+      if (!flight.mode && !boat) contacts.add(x, floor(x, z), z, yaw, false, 1.2, 1.08, 1.23);
     }
     people.update(person, nav, dt, sky.state.night, contacts, shadowCasters, cycle, now - bellAt < 2350, cam.position);
     cafes.update(person, dt, shadowCasters);
@@ -1203,6 +1344,7 @@ export function enterStreet(
     if (
       !room &&
       !flight.mode &&
+      !boat &&
       !bus.onboard &&
       !cycle &&
       !person.riding &&
@@ -1228,7 +1370,7 @@ export function enterStreet(
     photos.afterFrame(
       person,
       locationLabel.textContent || modeName,
-      !flight.mode && !bus.onboard && !seated && !room && !cycle && !person.riding,
+      !flight.mode && !boat && !bus.onboard && !seated && !room && !cycle && !person.riding,
       hof.ready,
     );
   };
@@ -1244,6 +1386,7 @@ export function enterStreet(
     lane.dispose();
     hof.dispose();
     arts.dispose();
+    harbour.dispose();
     flight.dispose();
     people.dispose();
     cancel.abort();

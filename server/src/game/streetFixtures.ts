@@ -1,3 +1,4 @@
+import { quayFixtures } from '../../../shared/vaartkom.ts';
 import { porticoFixtures } from '../../../shared/kunsten.ts';
 import { begijnhofFixtures } from '../../../shared/begijnhof.ts';
 import { footprints, livingFile } from '../../../shared/livingCity.ts';
@@ -23,5 +24,5 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
 
 export function readStreetFixtures(cityStatic: string) {
   const { terraces, details, living } = readStreetLayouts(cityStatic);
-  return [...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
+  return [...quayFixtures(), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
 }

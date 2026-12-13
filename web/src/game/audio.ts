@@ -218,6 +218,30 @@ export class GameAudio {
     }
   }
 
+  horn() {
+    const ctx = this.ctx,
+      output = this.effects;
+    if (!ctx || !output || ctx.state !== 'running') return;
+    for (const hz of [234, 293, 468]) {
+      const tone = ctx.createOscillator(),
+        envelope = ctx.createGain(),
+        now = ctx.currentTime;
+      tone.type = 'triangle';
+      tone.frequency.setValueAtTime(hz * 0.955, now);
+      tone.frequency.linearRampToValueAtTime(hz, now + 0.062);
+      envelope.gain.setValueAtTime(0, now);
+      envelope.gain.linearRampToValueAtTime(hz > 400 ? 0.028 : 0.054, now + 0.045);
+      envelope.gain.setTargetAtTime(0.0001, now + 0.291, 0.043);
+      tone.connect(envelope).connect(output);
+      tone.start();
+      tone.stop(now + 0.59);
+      tone.onended = () => {
+        tone.disconnect();
+        envelope.disconnect();
+      };
+    }
+  }
+
   board(speed: number) {
     const ctx = this.ctx;
     if (!ctx || !this.effects || (!this.drive && !speed)) return;

@@ -1,3 +1,4 @@
+import { landing } from '../../../shared/vaartkom.ts';
 import { museumArrival, theatreArrival } from '../../../shared/kunsten.ts';
 import { doorstep, venues, type Venue } from './venues.ts';
 import { h } from '../ui/dom.ts';
@@ -22,7 +23,7 @@ export const landmarks = [
   ['Rector De Somerplein', 169, 62, -1.32],
   ['Sint-Donatuspark', 137, 473, -2.31],
   ['Kruidtuin', -626, 222, 1.33],
-  ['Vaartkom', 97, -877, 1.8],
+  ['Vaartkom', landing.x, landing.z, landing.yaw],
   ['OPEK', 24, -869, 1.48],
   ['Groot Begijnhof', -258.7, 899.32, 0.09],
   ['Naamsestraat', -1.6, 335.5, -2.83],
@@ -38,6 +39,7 @@ export function guide(
   cycle?: (fromStation: boolean) => void,
   dinner?: HTMLButtonElement,
   photos: HTMLButtonElement[] = [],
+  launchBoat?: () => void,
 ) {
   const card = h('dialog', { class: 'roam-guide', 'aria-label': 'Explore Leuven' });
   const close = h('button', { onclick: () => card.close() }, 'Close');
@@ -213,6 +215,22 @@ export function guide(
       activity('zip', 'Zipline'),
     ),
     race,
+    ...(launchBoat
+      ? [
+          h(
+            'button',
+            {
+              class: 'roam-bus',
+              onclick: () => {
+                card.close();
+                setMarker();
+                launchBoat();
+              },
+            },
+            'Pilot a boat at Vaartkom',
+          ),
+        ]
+      : []),
     ...(cycle ? [localBike, stationBike] : []),
     tour,
     ...(cafe ? [cafe] : []),

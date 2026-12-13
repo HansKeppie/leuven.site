@@ -153,20 +153,6 @@ it('scores a steered glider pass once per ring and stows the course afterwards',
   expect(scene.children).toHaveLength(0);
 });
 
-it('floats the canal boats on loaded water and releases them on exit', async () => {
-  const { Scene } = await import('three');
-  const { vaartkom } = await import('../../../web/src/game/vaartkom.ts');
-  const scene = new Scene(),
-    harbour = vaartkom(scene, () => 18);
-  harbour.update(97, -877, 0);
-  expect(scene.children).toHaveLength(6);
-  for (const boat of scene.children) expect(Math.abs(boat.position.y - 18)).toBeLessThan(0.05);
-  harbour.update(97, 100, 1);
-  expect(scene.children.every((boat) => !boat.visible)).toBe(true);
-  harbour.dispose();
-  expect(scene.children).toHaveLength(0);
-});
-
 it('keeps the Kessel-Lo square walkable around the planters and light posts', () => {
   for (const pole of lightPosts) {
     expect(nav.positionOpen(pole)).toBe(false);

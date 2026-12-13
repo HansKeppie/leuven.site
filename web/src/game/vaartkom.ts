@@ -1,99 +1,418 @@
 import * as T from 'three';
+import { U } from '../engine/env.ts';
+import { canalAngle, moorings, waterline, slip, quay, north, tubs } from '../../../shared/vaartkom.ts';
+import { boatYaw, gates, halfGate, type Cruise } from './boating.ts';
+import { modelFile, type pedestrian } from './pedestrian.ts';
 import { streetModel } from './streetModel.ts';
 import { receiveStreetSun } from './streetLighting.ts';
+import { roofClearance } from './roofClearance.ts';
 
-function cruiser(colour: string) {
-  const m = streetModel();
-  const white = '#edece2',
-    steel = '#8e9799';
-  // Bow, stern and sheer line around a hard-chine hull in local metres.
-  const stations = [
-    [-5.7, 0.04, 1.52],
-    [-4.5, 1.18, 1.25],
-    [-2.2, 1.68, 1.03],
-    [1, 1.72, 0.92],
-    [5.3, 1.54, 0.99],
-  ];
-  for (let i = 1; i < stations.length; i++) {
-    const [z, w, h] = stations[i - 1],
-      [b, v, k] = stations[i];
-    for (const s of [-1, 1]) {
-      const points = [
-        [s * w * 0.57, -0.41, z],
-        [s * w, h, z],
-        [s * v, k, b],
-        [s * v * 0.57, -0.41, b],
-      ];
-      const face = new T.BufferGeometry();
-      face.setAttribute(
-        'position',
-        new T.Float32BufferAttribute(
-          [0, 1, 2, 2, 3, 0].flatMap((j) => points[j]),
-          3,
-        ),
-      );
-      face.setIndex([0, 1, 2, 3, 4, 5]);
-      face.computeVertexNormals();
-      m.paint(face, colour);
-      for (const lift of [0, 0.57])
-        m.rod([s * w, h + lift, z], [s * v, k + lift, b], lift ? 0.023 : 0.067, lift ? steel : white);
-      m.rod([s * v, k, b], [s * v, k + 0.57, b], 0.025, steel);
-    }
-    const deck = new T.BufferGeometry();
-    deck.setAttribute(
-      'position',
-      new T.Float32BufferAttribute([-w, h, z, w, h, z, v, k, b, v, k, b, -v, k, b, -w, h, z], 3),
-    );
-    deck.setIndex([0, 1, 2, 3, 4, 5]);
-    deck.computeVertexNormals();
-    m.paint(deck, white);
-  }
-  m.box(0, 0.35, 5.3, 3.04, 1.27, 0.1, colour);
-  m.box(0, 1.24, 0.03, 2.77, 0.67, 6.51, white);
-  m.box(0, 1.92, 0.52, 2.59, 0.78, 5.37, '#273946');
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 6; i++) m.box(1.31 * s, 1.94, -2.14 + i * 1.06, 0.071, 0.86, 0.077, white);
-    for (let j = 0; j < 4; j++) m.disk(1.77 * s, 0.63, -2.33 + j * 2, 0.13, 0.142, 0.74, white, 16);
-  }
-  m.box(0, 2.38, 0.54, 2.87, 0.17, 5.71, white);
-  m.box(0, 2.52, 1.81, 1.12, 0.17, 0.94, steel);
-  m.rod([0, 2.47, 1.38], [0, 3.77, 1.61], 0.043, steel);
-  m.box(0, 3.42, 1.53, 1.27, 0.07, 0.07, steel);
-  const boat = new T.Mesh(m.finish(), new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide }));
-  receiveStreetSun(boat);
-  return boat;
+// The water surface is a flat survey in tile 0_0. Keep scenery in one
+// quay-local frame, even when crossing tile or reflection boundaries.
+function waterfront() {
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: T.DoubleSide });
+  mat.customProgramCacheKey = () => 'Vaartkom';
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.evening = U.uLamps;
+    shader.fragmentShader =
+      `
+      uniform float evening;
+      float havenHash(vec2 q){
+        vec3 p=fract(q.xyx*vec3(.1031,.103,.0973));
+        p+=dot(p,p.yzx+33.33);
+        return fract((p.x+p.y)*p.z);
+      }
+    ` +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `
+      #include <color_fragment>
+      vec3 pos=vStreetWorld;
+      vec2 uv=vec2(dot(pos.xz,vec2(.99252,.12208)),pos.y);
+      float fine=1.-smoothstep(.028,.092,length(fwidth(uv)));
+      float fleck=havenHash(floor(uv*62.));
+      diffuseColor.rgb*=1.+.14*(fleck-.5)*fine;
+      if(vColor.r>vColor.g*2.35 && vColor.r<.54 && pos.y>19.){
+        vec2 st=uv*vec2(4.,12.);
+        st.x+=mod(floor(st.y),2.)*.5;
+        float brick=havenHash(floor(st));
+        vec2 joints=abs(fract(st)-.5);
+        float mortar=max(smoothstep(.454,.51,joints.x),smoothstep(.40,.5,joints.y));
+        diffuseColor.rgb*=.91+.2*brick;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.34,.28),mortar*fine*.53);
+      }
+    `,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `
+      if(vColor.b>vColor.r+.048 && vColor.g>vColor.r+.027 && pos.y>20.){
+        vec3 ray=normalize(vStreetWorld-cameraPosition);
+        vec2 ref=uv+vec2(dot(ray.xz,vec2(.99252,.12208)),ray.y)*18.;
+        vec2 cells=abs(fract(ref/vec2(2.84,3.54))-.5);
+        float shadow=step(.24,cells.x)+step(.36,cells.y);
+        float high=30.+21.*havenHash(floor(ref.xx/21.));
+        vec3 reflection=mix(vec3(.069,.09,.11)+vec3(.07,.045,.02)*shadow,vec3(.42,.63,.79),smoothstep(high-.15,high+.15,ref.y));
+        float window=havenHash(floor(uv/vec2(4.2,2.95)));
+        float warmth=smoothstep(.37,.84,window);
+        outgoingLight=outgoingLight*.61+mix(reflection*.51,vec3(1.,.51,.19)*(.05+.72*warmth),evening);
+      }
+      if(vColor.r>.935&&vColor.g>.75)outgoingLight+=vec3(1.7,.98,.44)*(.1+.9*evening);
+      float glow=exp(-pow(abs(mod(uv.x,8.)-4.)*.52,2.))*exp(-abs(pos.y-21.)*.44);
+      outgoingLight+=diffuseColor.rgb*evening*(vec3(.17,.18,.23)+vec3(1.,.58,.26)*glow);
+      #include <opaque_fragment>
+    `,
+        );
+  };
+  return mat;
 }
-export function vaartkom(scene: T.Scene, water: (x: number, z: number) => number | undefined) {
-  const boats: T.Mesh[] = [];
+
+function lettering(text: string, w: number, h: number, tone: string) {
+  const c = document.createElement('canvas'),
+    g = c.getContext('2d')!;
+  c.width = 1024;
+  c.height = 144;
+  g.font = 'bold 110px Arial';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.translate(512, 77);
+  g.scale(980 / g.measureText(text).width, 1.35);
+  g.fillStyle = '#322720';
+  g.fillText(text, 2, 4);
+  g.fillStyle = tone;
+  g.fillText(text, 0, 0);
+  const texture = new T.CanvasTexture(c);
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: texture, alphaTest: 0.27 }));
+}
+
+// Leave a ribbon in world space so the wake trails turns at the helm.
+// Each pair of foam lines spreads out, breaks up and fades as it ages.
+function foam() {
+  const count = 54,
+    geo = new T.BufferGeometry();
+  const pos = new T.BufferAttribute(new Float32Array(count * 4 * 3), 3).setUsage(T.DynamicDrawUsage);
+  const col = new T.BufferAttribute(new Float32Array(count * 4 * 4), 4).setUsage(T.DynamicDrawUsage);
+  const idx: number[] = [];
+  for (let i = 4; i < count * 4; i += 2) idx.push(i - 4, i - 3, i, i, i - 3, i + 1);
+  geo.setIndex(idx);
+  geo.setAttribute('position', pos);
+  geo.setAttribute('color', col);
+  const mesh = new T.Mesh(
+    geo,
+    new T.MeshBasicMaterial({ transparent: true, vertexColors: true, depthWrite: false, side: T.DoubleSide }),
+  );
+  const edge = new T.BufferAttribute(new Float32Array(count * 4), 1);
+  for (let i = 0; i < edge.count; i++) edge.setX(i, (i % 2) * 2 - 1);
+  geo.setAttribute('edge', edge);
+  mesh.material.onBeforeCompile = (shader) => {
+    shader.uniforms.seconds = U.uTime;
+    shader.vertexShader =
+      'attribute float edge; varying vec3 wake;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwake=vec3(position.xz,edge);');
+    shader.fragmentShader =
+      'varying vec3 wake; uniform float seconds;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      vec2 p=wake.xy;
+      float edge=1.-smoothstep(.15,.98,abs(wake.z));
+      float ripple=sin(p.x*12.+3.*sin(p.y*11.+seconds*4.))*cos(p.y*18.-seconds*5.);
+      vec2 cell=floor((p+vec2(ripple)*.11)*48.);
+      float beads=fract(sin(dot(mod(cell,100.),vec2(12.9898,78.233)))*4375.5);
+      diffuseColor.a*=edge*smoothstep(.04,.79,beads+ripple*.35);
+    `,
+      );
+  };
+  mesh.frustumCulled = false;
+  mesh.name = 'Hekgolf';
+  let tick = 0,
+    last: Cruise | undefined;
+  const samples: { u: number; d: number; phi: number; power: number }[] = [];
   return {
-    update(x: number, z: number, time: number) {
-      const near = Math.hypot(x - 116, z + 855) < 245;
-      if (near && !boats.length) {
-        for (const [i, tone] of ['#1b436b', '#8c3424', '#2f4944', '#244273', '#edebdf', '#476974'].entries()) {
-          const boat = cruiser(tone),
-            a = 69 + 23 * i;
-          boat.name = 'Vaartkom';
-          boat.position.set(a, 0, (i % 3 === 0 ? -851 : -870) + 0.124 * (a - 52));
-          boat.rotation.y = i % 2 ? 1.435 : -1.697;
-          scene.add(boat);
-          boats.push(boat);
+    mesh,
+    update(boat: Cruise | undefined, dt: number) {
+      if (last !== boat) {
+        samples.length = 0;
+        last = boat;
+        tick = 0;
+      }
+      mesh.visible = !!boat;
+      if (!boat) return;
+      tick += dt;
+      if (tick > 1 / 28 || !samples.length) {
+        tick %= 1 / 28;
+        const { u, d, heading: phi, speed } = boat;
+        samples.unshift({ u, d, phi, power: Math.min(1, Math.max(0, speed / 6)) });
+        if (samples.length > count) samples.pop();
+      }
+      const width = samples.length;
+      for (let i = 0; i < width; i++) {
+        const { u, d, phi, power } = samples[i];
+        const c = Math.cos(phi),
+          s = Math.sin(phi),
+          k = i / count;
+        for (let j = 0; j < 4; j++) {
+          const side = j < 2 ? -1 : 1;
+          const across =
+            side *
+            (0.78 + 0.046 * i + Math.sin(i * 12 + u) * 0.06 + ((j % 2) - 0.5) * (0.11 + power * (0.64 + 0.81 * k)));
+          const forward = i === 0 ? -1.31 : -1.71;
+          pos.setXYZ(4 * i + j, u + c * forward - s * across, 0.054, d + s * forward + c * across);
+          col.setXYZW(4 * i + j, 0.87, 1, 1, power * (1 - k) * (0.91 + 0.25 * Math.sin(i * 2.5 + u)));
         }
       }
-      for (const boat of boats) {
-        const { x: a, z: b } = boat.position;
-        const h = near ? water(a, b) : undefined;
-        boat.visible = h !== undefined;
-        if (h !== undefined) {
-          boat.position.y = h + 0.034 * Math.sin(time * 0.784 + a);
-          boat.rotation.z = 0.017 * Math.cos(time * 0.73 + b);
+      geo.setDrawRange(0, Math.max(0, width - 1) * 12);
+      pos.needsUpdate = col.needsUpdate = true;
+    },
+  };
+}
+
+function gatePair() {
+  const mark = streetModel();
+  for (const s of [-1, 1]) {
+    const d = s * halfGate;
+    mark.disk(0, 0.15, d, 0.28, 0.36, 0.33, '#fef4d9');
+    mark.disk(0, 0.55, d, 0.173, 0.284, 0.5, '#eb6315');
+    mark.disk(0, 1.25, d, 0.039, 0.049, 1.18, '#39505a');
+    mark.box(0, 1.61, d + s * 0.43, 0.065, 0.51, 0.91, '#ffc237');
+    mark.box(0, 1.604, d + s * 0.184, 0.079, 0.52, 0.082, '#fff8df');
+    mark.disk(0, 1.93, d, 0.076, 0.085, 0.15, '#fff3cb');
+  }
+  return new T.Mesh(mark.finish(), new T.MeshBasicMaterial({ vertexColors: true }));
+}
+
+export function vaartkom(scene: T.Scene, changed: () => void, still: boolean) {
+  const origin = quay(0, 0);
+  const shore = new T.Group();
+  shore.name = 'Vaartkom';
+  shore.position.set(origin.x, waterline, origin.z);
+  shore.rotation.y = -canalAngle;
+  scene.add(shore);
+  const shade = waterfront(),
+    wake = foam(),
+    flags = gatePair();
+  const slipway = new T.Group();
+  slipway.name = 'Vaarplezier';
+  shore.add(slipway, wake.mesh, flags);
+  const casters: T.Mesh[] = [],
+    mirrors: T.Mesh[] = [],
+    moving: T.InstancedMesh[] = [];
+  const scratch = new T.Object3D();
+  const owned = new Set<T.BufferGeometry>([flags.geometry, wake.mesh.geometry]);
+  const rigs = [0, 1, 2].map((v) => moorings.filter((_, i) => [0, 2, 1, 0, 1, 2, 1][i % 7] === v));
+  let dead = false,
+    loading = false,
+    after = 0,
+    clock = 0,
+    ready = false;
+  let cover: ReturnType<ReturnType<typeof roofClearance>['finish']> | undefined;
+  function label(
+    msg: string,
+    x: number,
+    y: number,
+    d: number,
+    w: number,
+    h: number,
+    inverse = false,
+    tone = '#fff0c8',
+  ) {
+    const sign = lettering(msg, w, h, tone);
+    sign.position.set(x, y + 1.23, d);
+    if (inverse) sign.rotation.y = Math.PI;
+    shore.add(sign);
+    owned.add(sign.geometry);
+    mirrors.push(sign);
+  }
+  function assemble(file: Awaited<ReturnType<typeof modelFile>>) {
+    if (dead) return;
+    const roofs = roofClearance();
+    for (const obj of file.scene.children) {
+      if (!(obj instanceof T.Mesh)) continue;
+      const name = obj.name,
+        geo = obj.geometry;
+      let mesh: T.Mesh;
+      if (name.startsWith('Jacht')) {
+        const key = Number(name.slice(-1));
+        const batch = new T.InstancedMesh(geo, shade, rigs[key].length);
+        moving[key] = batch;
+        mesh = batch;
+        shore.add(mesh);
+      } else if (name === 'Sloep') {
+        mesh = new T.Mesh(geo, shade);
+        slipway.add(mesh);
+      } else {
+        const poses: number[] | undefined =
+          name === 'H_Kuip' ? tubs.flatMap(({ u, d }) => [u, 0, d, 1]) : obj.userData.poses;
+        if (poses) {
+          const batch = new T.InstancedMesh(geo, shade, poses.length / 4);
+          for (let i = 0; i < poses.length; i += 4) {
+            scratch.position.fromArray(poses, i);
+            scratch.rotation.set(0, 0, 0);
+            scratch.scale.set(poses[i + 3], 1, 1);
+            scratch.updateMatrix();
+            batch.setMatrixAt(i / 4, scratch.matrix);
+          }
+          scratch.scale.setScalar(1);
+          batch.computeBoundingSphere();
+          mesh = batch;
+        } else mesh = new T.Mesh(geo, shade);
+        mesh.position.y = name.startsWith('H_') ? 1.23 : 0;
+        shore.add(mesh);
+        if (['H_Artois', 'H_Noord', 'H_Hungaria', 'H_View', 'H_Vaes', 'H_Molens', 'H_Mill'].includes(name)) {
+          mesh.updateWorldMatrix(true, false);
+          roofs.add(geo, mesh.matrixWorld);
         }
       }
+      mesh.name = name;
+      mirrors.push(mesh);
+      casters.push(mesh);
+    }
+    cover = roofs.finish();
+    label('A R T O I S', 44.65, 19.28, 46.47, 6.83, 1.49, true);
+    label('H U N G A R I A', 154.1, 19.37, -15.58, 11.44, 1.9);
+    label('V A E S', 173.32, 18.96, -15.02, 6.56, 1.15, false, '#544641');
+    label('M A A K L E E R P L E K', 207.1, 10.43, 49.29, 14.61, 0.91, true);
+    label('S I L O S    V A N    O R S H O V E N', 213.42, 40.86, 52.23, 30.2, 1.32, true);
+    // Cleats, floating wood staging and regularly spaced shore connections.
+    const dock = streetModel();
+    for (let i = 0; i < 10; i++) {
+      const u = moorings[i].u;
+      dock.box(u, 0.18, north(u) + 0.85, 13.43, 0.46, 1.67, '#664d3c');
+      for (let j = 0; j < 9; j++)
+        dock.box(u, 0.427, north(u) + 0.07 + j * 0.193, 13.44, 0.075, 0.187, j % 2 ? '#ab7653' : '#b6815a');
+      for (const s of [-1, 1]) {
+        dock.disk(u + s * 6.37, 0.64, north(u) + 1.62, 0.105, 0.129, 1.48, '#314450');
+        dock.disk(u + s * 6.37, 1.44, north(u) + 1.62, 0.094, 0.116, 0.216, '#f8f2de');
+      }
+    }
+    const mesh = new T.Mesh(dock.finish(), shade);
+    shore.add(mesh);
+    mesh.name = 'Aanlegplaatsen';
+    owned.add(mesh.geometry);
+    mirrors.push(mesh);
+    casters.push(mesh);
+    receiveStreetSun(shore);
+    ready = true;
+    loading = false;
+    changed();
+  }
+  function update(x: number, z: number, trip: Cruise | undefined, dt: number) {
+    shore.visible = !!trip || (x > -416 && x < 844 && z > -1380 && z < -325);
+    if (!shore.visible) return;
+    if (!ready && !loading && performance.now() > after) {
+      loading = true;
+      void modelFile('Haven')
+        .then(assemble)
+        .catch((e) => {
+          console.warn('Vaartkom unavailable', e);
+          loading = false;
+          after = performance.now() + 8000;
+        });
+    }
+    if (!ready) return;
+    if (!still) clock += dt;
+    const tide = still ? 0 : 0.031 * Math.sin(clock * 1.22);
+    const { u, d, heading } = trip ?? slip;
+    slipway.position.set(u, tide, d);
+    slipway.rotation.set(
+      trip ? Math.max(trip.speed, 0) * 0.005 : 0,
+      -Math.PI / 2 - heading,
+      still ? 0 : 0.012 * Math.sin(clock * 0.91) - (trip ? trip.turn * trip.speed * 0.009 : 0),
+      'YXZ',
+    );
+    wake.update(trip, dt);
+    const gate = trip && gates[trip.gate];
+    flags.visible = !!gate;
+    if (gate) flags.position.set(gate.u, tide, gate.d);
+    for (const [k, batch] of moving.entries()) {
+      for (const [i, p] of rigs[k].entries()) {
+        scratch.position.set(p.u, still ? 0 : 0.043 * Math.sin(clock * 0.82 + p.u), p.d);
+        scratch.rotation.set(
+          0,
+          ((i % 2 === 0 ? 1 : -1) * Math.PI) / 2,
+          still ? 0 : 0.015 * Math.cos(clock * 0.8 + p.d),
+          'YXZ',
+        );
+        scratch.updateMatrix();
+        batch.setMatrixAt(i, scratch.matrix);
+      }
+      batch.instanceMatrix.needsUpdate = true;
+    }
+    shore.updateMatrixWorld(true);
+  }
+  const seat = new T.Vector3(),
+    boom = new T.Vector3();
+  function helm(
+    cam: T.PerspectiveCamera,
+    model: ReturnType<typeof pedestrian>,
+    third: boolean,
+    dt: number,
+    trip: Cruise,
+  ) {
+    const yaw = boatYaw(trip.heading);
+    const base = quay(trip.u, trip.d);
+    seat.set(base.x + 0.91 * Math.sin(yaw), waterline + 0.127 + slipway.position.y, base.z + 0.91 * Math.cos(yaw));
+    model.root.visible = third;
+    cam.position.copy(seat);
+    cam.position.y += 1.17;
+    if (third) {
+      model.root.position.copy(seat);
+      model.root.rotation.set(0, yaw + Math.PI, 0, 'YXZ');
+      model.update(dt, 0, false, 'seated');
+      boom.set(0.41, 1.24, 7.48).applyQuaternion(cam.quaternion);
+      cam.position.add(boom);
+      cam.position.y = Math.max(cam.position.y, waterline + 2.5);
+      // Raise the chase view over cabins behind the pilot at close quarters.
+      const a = cam.position.x - base.x,
+        b = cam.position.z - base.z;
+      const du = a * Math.cos(canalAngle) + b * Math.sin(canalAngle);
+      const dd = b * Math.cos(canalAngle) - a * Math.sin(canalAngle);
+      for (const moored of moorings) {
+        const dz = Math.abs(moored.d - trip.d - dd),
+          dx = Math.abs(moored.u - trip.u - du);
+        if (dz < 4.1 && dx < 8.1)
+          cam.position.y = Math.max(
+            cam.position.y,
+            waterline + 2.5 + 2.4 * (1 - T.MathUtils.smoothstep(Math.max(dz - 2, dx - 6), 0, 2.1)),
+          );
+      }
+    }
+  }
+  return {
+    get ready() {
+      return ready;
+    },
+    get loading() {
+      return loading;
+    },
+    update,
+    helm,
+    get casters() {
+      return shore.visible ? casters : [];
+    },
+    get reflections() {
+      return shore.visible ? mirrors : [];
+    },
+    height(x: number, z: number) {
+      return cover && shore.visible ? cover(x, z) : -Infinity;
     },
     dispose() {
-      for (const boat of boats) {
-        boat.removeFromParent();
-        boat.geometry.dispose();
-        (boat.material as T.Material).dispose();
+      dead = true;
+      shore.removeFromParent();
+      shade.dispose();
+      flags.material.dispose();
+      wake.mesh.material.dispose();
+      for (const g of owned) g.dispose();
+      for (const mesh of mirrors) {
+        if (mesh instanceof T.InstancedMesh) mesh.dispose();
+        if (mesh.material instanceof T.MeshBasicMaterial) {
+          mesh.material.map?.dispose();
+          mesh.material.dispose();
+        }
       }
     },
   };

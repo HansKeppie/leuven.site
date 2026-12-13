@@ -1,3 +1,4 @@
+import { inBasin } from '../../../shared/vaartkom.ts';
 import type { Point } from '../../../shared/game.ts';
 import { h } from '../ui/dom.ts';
 import type { Traversal } from './traversal.ts';
@@ -26,6 +27,7 @@ function streetRaster(traversal: Traversal) {
   const pixels = ctx.createImageData(size, size);
   const colors = {
     block: [30, 43, 52],
+    canal: [39, 114, 139],
     street: [105, 124, 132],
     square: [146, 144, 126],
     path: [157, 168, 159],
@@ -49,7 +51,9 @@ function streetRaster(traversal: Traversal) {
         for (let i = 0; i < size; i++) {
           const x = left + i + 0.5,
             z = top + j + 0.5;
-          const color = colors[nav.groundOpen(nav.index({ x, z })) ? traversal.footing(x, z) : 'block'];
+          const color = inBasin(x, z)
+            ? colors.canal
+            : colors[nav.groundOpen(nav.index({ x, z })) ? traversal.footing(x, z) : 'block'];
           const offset = (j * size + i) * 4;
           pixels.data.set(color, offset);
           pixels.data[offset + 3] = 255;

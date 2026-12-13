@@ -1,6 +1,5 @@
 import { museum } from '../../../shared/kunsten.ts';
 import type { ShopSites } from './shopSites.ts';
-import { vaartkom } from './vaartkom.ts';
 import { livingActivity } from './livingActivity.ts';
 import { soundscape } from './livingSound.ts';
 import { district } from '../../../shared/livingCity.ts';
@@ -86,7 +85,6 @@ export function livingCity(
       }
     return level;
   }
-  const harbour = vaartkom(scene, waterLevel);
   const sound = soundscape(floor);
   for (const s of sites) sound.add(s);
   for (const [x, z] of terraces?.tables ?? []) sound.cafe(x, z);
@@ -179,7 +177,6 @@ export function livingCity(
     lastZ = Infinity,
     lastRevision = -1;
   function update(x: number, z: number, revision: number, date = Math.floor(Date.now() / 86400000)) {
-    harbour.update(x, z, performance.now() / 1000);
     if (date !== day) {
       day = date;
       lastX = Infinity;
@@ -244,7 +241,6 @@ export function livingCity(
     sound,
     update,
     dispose() {
-      harbour.dispose();
       for (const batch of batches.values()) {
         scene.remove(batch);
         batch.dispose();
