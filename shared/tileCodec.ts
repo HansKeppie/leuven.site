@@ -1,3 +1,4 @@
+import { museumRoof } from './museumRoof.ts';
 import { correctSurveyedRoofs } from './surveyedRoofs.ts';
 
 /** Inverse of tools/bake/codec.py: byte planes -> zigzag deltas -> values. */
@@ -15,6 +16,7 @@ export function decodeTile(buf: ArrayBuffer, surveyedRoofs = false): { head: any
   const hl = dv.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))), src = new Uint8Array(buf), o = 8 + hl, s: Sections = {};
   for (const [k, [off, n, t, c]] of Object.entries<any>(head.s)) s[k] = t === 'i2' ? unI2(src, o + off, n / c, c) : t === 'u1' ? unU1(src, o + off, n / c, c) : t === 'u2' ? unU2(src, o + off, n) : unU4(src, o + off, n);
   if (surveyedRoofs) correctSurveyedRoofs(s);
+  if (surveyedRoofs && head.names?.includes('M-Museum')) museumRoof(s);
   delete head.s; return { head, s };
 }
 export function decodeHeight(buf: ArrayBuffer, w: number, h: number): Int16Array {

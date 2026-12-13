@@ -283,6 +283,9 @@
   border-radius: 20px;
 }
 .roam-interact {
+  max-width: calc(100vw - 20px);
+  flex-wrap: wrap;
+  justify-content: center;
   bottom: 92px;
   display: flex;
   gap: 8px;

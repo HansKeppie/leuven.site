@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export function contactShadows(scene: THREE.Scene, floor?: (x: number, z: number) => number) {
+export function contactShadows(scene: THREE.Object3D, floor?: (x: number, z: number) => number) {
   const capacity = 96;
   const geometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const strength = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(THREE.DynamicDrawUsage);

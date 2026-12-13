@@ -18,7 +18,7 @@ export const streetLampUniforms = {
 };
 // Ground-floor openings are only enabled while the corresponding interior
 // group is attached. Both the building skin and rain use these same bounds.
-export const MAX_SHOP_ROOMS=7;
+export const MAX_SHOP_ROOMS=8;
 export const shopUniforms={
   uRoomCount:f(0),
   uRooms:{value:Array.from({length:MAX_SHOP_ROOMS},()=>new THREE.Vector4())},

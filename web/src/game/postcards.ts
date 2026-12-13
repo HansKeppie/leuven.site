@@ -1,3 +1,4 @@
+import type { exhibition } from './exhibition.ts';
 import { h } from '../ui/dom.ts';
 import type { Point, RoamDrop } from '../../../shared/game.ts';
 
@@ -65,12 +66,15 @@ export function postcards(
   focus: () => void,
   go: (v: Site) => void,
   walk: (v: RoamDrop & { name: string }) => void,
+  gallery: ReturnType<typeof exhibition>,
+  visit: () => void,
 ) {
   const visits = new Set<string>();
   const key = 'leuven.postcards';
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? '[]');
-    if (Array.isArray(saved)) for (const site of photoWalk) if (saved.includes(site.name)) visits.add(site.name);
+    if (Array.isArray(saved))
+      for (const site of photoWalk) if (saved.includes(site.name)) visits.add(site.name);
   } catch {
     /* Private session */
   }
@@ -80,6 +84,7 @@ export function postcards(
   const image = h('canvas', { role: 'img' });
   const close = h('button', {}, 'Back to game');
   const save = h('button', { class: 'roam-action' }, 'Save postcard');
+  const hang = h('button');
   const stroll = h('button', {}, 'Walk to next');
   const travel = h('button', {}, 'Next view');
   const title = h('h2', {}, 'Your postcard');
@@ -90,7 +95,7 @@ export function postcards(
     h('header', {}, title, close),
     image,
     note,
-    h('footer', {}, save, stroll, travel),
+    h('footer', {}, save, hang, stroll, travel),
   );
   preview.onclose = () => {
     focus();
@@ -144,6 +149,18 @@ export function postcards(
         (active ? '   ·   Next up, ' + active.name : '')
       : 'Save this view as a JPEG on your device.';
     stroll.hidden = travel.hidden = !active;
+    hang.textContent = gallery.full ? 'Replace oldest at M' : 'Hang at M Leuven';
+    hang.onclick = () => {
+      const saved = gallery.hang(image, name);
+      note.textContent = saved
+        ? 'On display in your gallery at M Leuven · Saved in this browser.'
+        : 'On display for this visit only. Your browser couldn’t store the print.';
+      hang.textContent = 'Visit my print';
+      hang.onclick = () => {
+        preview.close();
+        visit();
+      };
+    };
     save.onclick = () => {
       image.toBlob(
         (blob) => {

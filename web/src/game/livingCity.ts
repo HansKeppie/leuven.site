@@ -1,3 +1,4 @@
+import { museum } from '../../../shared/kunsten.ts';
 import type { ShopSites } from './shopSites.ts';
 import { vaartkom } from './vaartkom.ts';
 import { livingActivity } from './livingActivity.ts';
@@ -134,6 +135,8 @@ export function livingCity(
           (item[0] === 'wall' || (item[0] === 'bank' && item[2] < 912))
         ) continue;
         if (['scraps', 'bags', 'suitcase'].includes(item[0])) continue;
+        // The procedural market awning would otherwise cross the museum doorway.
+        if (item[0] === 'wall' && Math.hypot(item[1]-museum.x, item[2]-museum.z) < 7.3) continue;
         if (item[0] === 'wall' && sites.hasDisplay(item[1], item[2])) continue;
         sound.add(item);
         activity.add(item);

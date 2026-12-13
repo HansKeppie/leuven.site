@@ -14,7 +14,7 @@ import {
   verhulst,
 } from './leuvenTienseSurvey.ts';
 import { barleuv, besloten, kalypta, roodhuys, sintjan, varinder } from './leuvenParisSurvey.ts';
-import { angelus, corfou, debond, eyewear, fatayer, giraffe, schouwburg } from './leuvenBondSurvey.ts';
+import { angelus, corfou, debond, eyewear, fatayer, giraffe } from './leuvenBondSurvey.ts';
 
 const businesses = {
   nachtuil,
@@ -32,7 +32,6 @@ const businesses = {
   roodhuys,
   sintjan,
   fatayer,
-  schouwburg,
   eyewear,
   angelus,
   giraffe,

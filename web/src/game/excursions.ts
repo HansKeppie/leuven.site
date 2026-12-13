@@ -1,7 +1,8 @@
 import { squareRoof } from '../../../shared/martelarenplein.ts';
 import { climbRate, nearestThermal } from './gliderLift.ts';
 import * as T from 'three';
-import type { Explorer, GameInput, Point, WalkGrid } from '../../../shared/game.ts';
+import { deck, terraceView, terraceLaunch, roofWalk } from '../../../shared/kunsten.ts';
+import { moveRunner, type Explorer, type GameInput, type Point, type WalkGrid } from '../../../shared/game.ts';
 import { buildingTileMargin, packedMesh, tracePackedMesh, type PackedMesh } from '../../../shared/packedMesh.ts';
 import type { Engine } from '../engine/engine.ts';
 import { gliderCourse } from './gliderCourse.ts';
@@ -14,7 +15,7 @@ const tower = { x: 493.5, z: 189 };
 export const launch = { x: 485.7, z: 182.3 };
 const finish = { x: 407, z: 91 };
 const heading = Math.atan2(launch.x - finish.x, launch.z - finish.z);
-export type Flight = 'deck' | 'glide' | 'zip';
+export type Flight = 'deck' | 'terrace' | 'glide' | 'zip';
 export const cableHeight = (start: number, end: number, t: number) =>
   T.MathUtils.lerp(start, end, t) - 6.4 * 4 * t * (1 - t);
 
@@ -153,17 +154,20 @@ export function excursions(
     prepare();
     p.riding = false;
     p.velocity = 0;
-    p.x = launch.x;
-    p.z = launch.z;
-    y = startY();
+    const terrace = next === 'terrace';
+    const fromMuseum = mode === 'terrace' && next === 'glide' && !challenge;
+    const origin = terrace ? terraceView : fromMuseum ? terraceLaunch : launch;
+    p.x = origin.x;
+    p.z = origin.z;
+    y = terrace ? deck.floor : fromMuseum ? deck.floor + 3.34 : startY();
     progress = bank = descent = 0;
     vertical = -1.72;
     thermal = undefined;
-    if (next === 'glide') streamRoofs(launch.x, launch.z);
+    if (next === 'glide') streamRoofs(p.x, p.z);
     landing = undefined;
     speed = next === 'zip' ? 2 : 11;
-    p.pitch = next === 'deck' ? -0.34 : -0.24;
-    p.yaw = facing = next === 'glide' && !challenge ? 1.31 : heading;
+    p.pitch = terrace ? 0.035 : next === 'deck' ? -0.34 : -0.24;
+    p.yaw = facing = terrace || fromMuseum ? terraceView.yaw : next === 'glide' && !challenge ? 1.31 : heading;
     course.reset(challenge, y);
     mode = next;
   }
@@ -173,7 +177,8 @@ export function excursions(
     if (nearby) prepare();
     structures.visible = nearby;
     line.visible = mode === 'zip';
-    if (mode === 'zip') {
+    if (mode === 'terrace') moveRunner({ move: roofWalk }, p, input, dt);
+    else if (mode === 'zip') {
       // Gravitational acceleration, drag and a brake over the final span.
       speed = Math.min(19, speed + dt * 5.7, Math.sqrt(9 + 2 * 13 * 120 * (1 - progress)));
       progress = Math.min(1, progress + (dt * speed) / 120);
@@ -244,7 +249,7 @@ export function excursions(
     course.update(p, y);
     harness.visible = mode === 'glide';
     trolley.visible = mode === 'zip';
-    if (mode) {
+    if (mode === 'glide' || mode === 'zip') {
       const obj = mode === 'glide' ? harness : trolley;
       obj.position.set(p.x, y, p.z);
       obj.rotation.set(0, facing, bank, 'YXZ');

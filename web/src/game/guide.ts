@@ -1,3 +1,4 @@
+import { museumArrival, theatreArrival } from '../../../shared/kunsten.ts';
 import { doorstep, venues, type Venue } from './venues.ts';
 import { h } from '../ui/dom.ts';
 import type { RoamDrop } from '../../../shared/game.ts';
@@ -7,6 +8,8 @@ export const landmarks = [
   ['Grote Markt', 95, 73, 2.22],
   ['Oude Markt', -77, 195, -0.48],
   ['Ladeuzeplein', 401, 104, -2.46],
+  ['M Leuven', museumArrival.x, museumArrival.z, museumArrival.yaw],
+  ['Stadsschouwburg', theatreArrival.x, theatreArrival.z, theatreArrival.yaw],
   ['Station Leuven', 1013, -142, -1.34],
   ['Martelarenplein', 979, -127, 2.04],
   ['Bondgenotenlaan', 480, -20, -1.32],
