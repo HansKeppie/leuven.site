@@ -1,0 +1,36 @@
+{
+  "osm": "https://download.geofabrik.de/europe/belgium-latest.osm.pbf",
+  "gtfs": [
+    "https://opendata-discovery-gtfs-static.api.production.belgianmobility.io/api/gtfs/feed/delijn/static",
+    "https://opendata-discovery-gtfs-static.api.production.belgianmobility.io/api/gtfs/feed/nmbssncb/static"
+  ],
+  "fresh": [
+    "Dijle",
+    "Vaart",
+    "Kanaal"
+  ],
+  "landmarks": [
+    ["^(Station Leuven|Oorlogsmonument Eerste Wereldoorlog)$", "stone", 0],
+    [
+      "Stadhuis van Leuven",
+      "stone",
+      11
+    ],
+    [
+      "Sint-Pieterskerk",
+      "stone",
+      12
+    ]
+  ],
+  "surveyedRoofs": true,
+  "landmarkRoofs": [
+    "sint_pieterskerk.py",
+    "stadhuis.py",
+    "station.py"
+  ],
+  "surveyWater": true,
+  "pedestrianGrade": "rector_steps.py",
+  "fountainBasins": [
+    { "x": 126.78, "north": -55.59, "rimHeight": 0.18, "rimWidth": 0.16 }
+  ]
+}

@@ -1,0 +1,59 @@
+[
+  {
+    "id": "leuven-dtm",
+    "name": "Surveyed terrain",
+    "provider": "Digitaal Vlaanderen",
+    "category": "geography",
+    "docs": "https://www.vlaanderen.be/datavindplaats/catalogus/wcs-digitaal-hoogtemodel-vlaanderen",
+    "endpoint": "https://geo.api.vlaanderen.be/DHMV/wcs?service=WCS&version=1.0.0&request=GetCoverage&coverage=DHMVII_DTM_1m&crs=EPSG%3A4326&format=GeoTIFF&bbox=4.615247138829673%2C50.82586546273085%2C4.785752861170327%2C50.93373453726915&width=1200&height=1200",
+    "license": "Gratis open data licentie Vlaanderen; Bron: Digitaal Hoogtemodel Vlaanderen II, Digitaal Vlaanderen.",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "dtm10.tif validated; survey 2013–2015."
+    },
+    "coverage": "Leuven tile grid",
+    "auth": "none",
+    "pricing": "free",
+    "dataType": "baked geometry",
+    "status": "baked",
+    "class": "static"
+  },
+  {
+    "id": "leuven-dsm",
+    "name": "Surveyed roof surfaces",
+    "provider": "Digitaal Vlaanderen",
+    "category": "geography",
+    "docs": "https://www.vlaanderen.be/datavindplaats/catalogus/wcs-digitaal-hoogtemodel-vlaanderen",
+    "endpoint": "https://geo.api.vlaanderen.be/DHMV/wcs?service=WCS&version=1.0.0&request=GetCoverage&coverage=DHMVII_DSM_1m&crs=EPSG%3A4326&format=GeoTIFF&bbox=4.689132951843956%2C50.87260872836411%2C4.711867048156043%2C50.88699127163589&width=1600&height=1600",
+    "license": "Gratis open data licentie Vlaanderen; Bron: Digitaal Hoogtemodel Vlaanderen II, Digitaal Vlaanderen.",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "centre-dsm.tif validated; survey 2013–2015."
+    },
+    "coverage": "Central 1.6 × 1.6 km",
+    "auth": "none",
+    "pricing": "free",
+    "dataType": "baked geometry",
+    "status": "baked",
+    "class": "static"
+  },
+  {
+    "id": "leuven-grb-water",
+    "name": "Mapped banks and water bodies",
+    "provider": "Digitaal Vlaanderen",
+    "category": "geography",
+    "docs": "https://www.vlaanderen.be/digitaal-vlaanderen/onze-diensten-en-platformen/basiskaart-vlaanderen-grb/grb-downloaden-bestellen",
+    "endpoint": "https://geo.api.vlaanderen.be/GRB/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=GRB%3AWTZ&outputFormat=application%2Fjson&srsName=EPSG%3A4326&bbox=4.6293%2C50.8348%2C4.7717%2C50.9248%2CCRS%3A84&count=10000",
+    "license": "Gratis open data licentie Vlaanderen v1.02; Bron: Grootschalig Referentie Bestand Vlaanderen, Digitaal Vlaanderen.",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "957 WTZ records returned as polygons."
+    },
+    "coverage": "Leuven",
+    "auth": "none",
+    "pricing": "free",
+    "dataType": "baked geometry",
+    "status": "baked",
+    "class": "static"
+  }
+]

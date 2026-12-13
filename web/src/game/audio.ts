@@ -1,0 +1,335 @@
+import { CITY } from '../../../shared/city.ts';
+import { playStreetSound, type StreetSound } from './livingSound.ts';
+// Original Web Audio synthesis. No samples or network requests.
+import { Vector3 } from 'three';
+import { FootstepBank, type StepActor } from './footsteps.ts';
+import type { StepFoot } from './footsteps.ts';
+import type { Footing } from '../../../shared/streetGround.ts';
+type Channel = 'effects' | 'ambience';
+const settingsKey = 'leuven.street.audio.v1';
+const clamp = (value: number) => Math.max(0, Math.min(1, value));
+const vertical = new Vector3(0, 1, 0);
+const reflections = {
+  street: { time: 0.043, amount: 0.2 },
+  square: { time: 0.091, amount: 0.17 },
+  path: { time: 0.116, amount: 0.061 },
+  grass: { time: 0.131, amount: 0.038 },
+} satisfies Record<Footing, { time: number; amount: number }>;
+
+export class GameAudio {
+  private ctx?: AudioContext;
+  private master?: DynamicsCompressorNode;
+  private noise?: AudioBuffer;
+  private steps = new FootstepBank();
+  private spatialSteps = 0;
+  private stepMix?: GainNode;
+  private listenerPosition = new Vector3();
+
+  readonly levels = { effects: 0.8, ambience: 0.45 };
+  muted = false;
+  private effects?: GainNode;
+  private ambience?: GainNode;
+  private drive?: { motor: OscillatorNode; level: GainNode };
+  private wash?: BiquadFilterNode;
+  private air?: GainNode;
+  private reflections?: { input: GainNode; taps: { delay: DelayNode; level: GainNode }[] };
+  private location: Footing = 'street';
+  private ambienceSources: AudioScheduledSourceNode[] = [];
+
+  private chimeTimer?: ReturnType<typeof setTimeout>;
+  private disposed = false;
+
+  constructor() {
+    try {
+      const data = JSON.parse(localStorage.getItem(settingsKey) || '{}');
+      for (const key of ['effects', 'ambience'] as const)
+        if (Number.isFinite(data[key])) this.levels[key] = clamp(data[key]);
+      this.muted = data.muted === true;
+    } catch {
+      /* Browser storage is optional. */
+    }
+  }
+
+  private applyLevels() {
+    const ctx = this.ctx;
+    if (ctx && this.effects && this.ambience) {
+      this.effects.gain.setTargetAtTime(this.muted ? 0 : this.levels.effects ** 2, ctx.currentTime, 0.012);
+      this.ambience.gain.setTargetAtTime(this.muted ? 0 : this.levels.ambience ** 2, ctx.currentTime, 0.012);
+    }
+    try {
+      localStorage.setItem(settingsKey, JSON.stringify({ ...this.levels, muted: this.muted }));
+    } catch {
+      /* private mode */
+    }
+  }
+
+  setLevel(channel: Channel, value: number) {
+    if (Number.isFinite(value)) {
+      this.levels[channel] = clamp(value);
+      this.applyLevels();
+    }
+  }
+  setMuted(muted: boolean) {
+    this.muted = muted;
+    this.applyLevels();
+  }
+
+  get audible() {
+    return !this.muted && this.levels.ambience > 0 && this.ctx?.state === 'running';
+  }
+  streetSound(kind: StreetSound, x: number, y: number, z: number, covered = false, short = false) {
+    if (this.audible && this.ctx && this.ambience && this.noise)
+      playStreetSound(this.ctx, this.ambience, this.noise, kind, x, y, z, covered, short);
+  }
+
+  async unlock() {
+    if (this.disposed) return;
+    if (!this.ctx) {
+      const ctx = new AudioContext();
+      this.ctx = ctx;
+      this.master = ctx.createDynamicsCompressor();
+      this.master.threshold.value = -16;
+      this.master.connect(ctx.destination);
+      this.effects = ctx.createGain();
+      this.effects.connect(this.master);
+      this.stepMix = ctx.createGain();
+      this.stepMix.connect(this.effects);
+      this.ambience = ctx.createGain();
+      this.ambience.connect(this.master);
+      this.effects.gain.value = this.muted ? 0 : this.levels.effects ** 2;
+      this.ambience.gain.value = this.muted ? 0 : this.levels.ambience ** 2;
+      this.noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+      const samples = this.noise.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      this.startReflections(ctx, this.effects);
+      this.startAmbience(ctx, this.ambience);
+    }
+    if (this.ctx.state === 'suspended') await this.ctx.resume();
+  }
+
+  private startReflections(ctx: AudioContext, output: GainNode) {
+    const input = ctx.createGain();
+    const taps = [-0.34, 0.41].map((side, i) => {
+      const delay = ctx.createDelay(0.26);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = i === 0 ? 2050 : 1320;
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = side;
+      const level = ctx.createGain();
+      input.connect(delay).connect(filter).connect(pan).connect(level).connect(output);
+      return { delay, level };
+    });
+    this.reflections = { input, taps };
+  }
+
+  private rainfall?: GainNode;
+  rain(amount: number) {
+    if (!this.ambience || !this.noise) return;
+    const ctx = this.ambience.context;
+    if (!this.rainfall) {
+      this.rainfall = ctx.createGain();
+      this.rainfall.gain.value = 0;
+      this.rainfall.connect(this.ambience);
+      for (const side of [-1, 1]) {
+        const drops = ctx.createBufferSource(),
+          pan = ctx.createStereoPanner(),
+          filter = ctx.createBiquadFilter();
+        drops.buffer = this.noise;
+        drops.loop = true;
+        drops.playbackRate.value = 1.15 + side * 0.17;
+        filter.type = 'bandpass';
+        filter.frequency.value = 2800 + side * 550;
+        filter.Q.value = 0.47;
+        pan.pan.value = side * 0.74;
+        drops.connect(filter).connect(pan).connect(this.rainfall);
+        drops.start();
+        this.ambienceSources.push(drops);
+      }
+    }
+    this.rainfall.gain.value = amount * 0.105;
+  }
+
+  private startAmbience(ctx: AudioContext, output: GainNode) {
+    // Wide, slow gusts and a lower passing-traffic wash share the same noise bank.
+    for (const high of [false, true]) {
+      if (!high && CITY.id === 'leuven') continue;
+      const source = ctx.createBufferSource(),
+        filter = ctx.createBiquadFilter(),
+        gain = ctx.createGain();
+      const pan = ctx.createStereoPanner(),
+        drift = ctx.createOscillator(),
+        depth = ctx.createGain();
+      source.buffer = this.noise!;
+      source.loop = true;
+      source.playbackRate.value = high ? 0.79 : 1.04;
+      filter.type = high ? 'bandpass' : 'lowpass';
+      filter.frequency.value = high ? 1000 : 350;
+      filter.Q.value = high ? 0.6 : 0.4;
+      gain.gain.value = high ? 0.042 : 0.21;
+      pan.pan.value = high ? 0.25 : -0.3;
+      drift.frequency.value = high ? 0.13 : 0.052;
+      depth.gain.value = high ? 0.025 : 0.13;
+      drift.connect(depth).connect(gain.gain);
+      source.connect(filter).connect(gain).connect(pan).connect(output);
+      source.start(0, high ? 1.18 : 0);
+      drift.start();
+      this.ambienceSources.push(source, drift);
+      if (high) this.air = gain;
+      else this.wash = filter;
+    }
+    this.environment(this.location, true);
+    if (CITY.id === 'leuven') return;
+    const chime = () => {
+      if (this.disposed) return;
+      if (!this.muted && this.levels.ambience > 0 && this.location === 'square' && ctx.state === 'running') {
+        // Distant bicycle bell. Two partials decay independently.
+        for (const [hz, length, gain] of [
+          [1520, 0.55, 0.033],
+          [2264, 0.22, 0.012],
+        ]) {
+          const osc = ctx.createOscillator(),
+            env = ctx.createGain(),
+            pan = ctx.createStereoPanner(),
+            t = ctx.currentTime;
+          osc.frequency.value = hz;
+          pan.pan.value = -0.58;
+          env.gain.setValueAtTime(gain, t);
+          env.gain.exponentialRampToValueAtTime(0.0001, t + length);
+          osc.connect(env).connect(pan).connect(output);
+          osc.start();
+          osc.stop(t + length + 0.03);
+          osc.onended = () => {
+            osc.disconnect();
+            env.disconnect();
+            pan.disconnect();
+          };
+        }
+      }
+      this.chimeTimer = setTimeout(chime, 12000 + Math.random() * 20000);
+    };
+    this.chimeTimer = setTimeout(chime, 6000 + Math.random() * 7000);
+  }
+
+  board(speed: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.effects || (!this.drive && !speed)) return;
+    if (!this.drive) {
+      const motor = ctx.createOscillator(),
+        level = ctx.createGain();
+      level.gain.value = 0;
+      motor.type = 'triangle';
+      motor.connect(level).connect(this.effects);
+      motor.start();
+      this.ambienceSources.push(motor);
+      this.drive = { motor, level };
+    }
+    const { motor, level } = this.drive;
+    motor.frequency.setTargetAtTime(58 + speed * 9, ctx.currentTime, 0.12);
+    level.gain.setTargetAtTime(Math.min(0.063, speed * 0.006), ctx.currentTime, 0.08);
+  }
+
+  environment(footing: Footing, force = false) {
+    if (!force && this.location === footing) return;
+    this.location = footing;
+    const ctx = this.ctx;
+    if (!ctx || !this.air) return;
+    this.wash?.frequency.setTargetAtTime(
+      footing === 'street' ? 440 : footing === 'square' ? 205 : 155,
+      ctx.currentTime,
+      1.1,
+    );
+    this.air.gain.setTargetAtTime(
+      footing === 'grass' ? 0.1 : footing === 'square' ? 0.065 : 0.042,
+      ctx.currentTime,
+      0.9,
+    );
+    const reflection = reflections[footing];
+    this.reflections?.taps.forEach(({ delay, level }, i) => {
+      const time = reflection.time * (i === 0 ? 1 : 1.65);
+      const amount = reflection.amount * (i === 0 ? 1 : 0.53);
+      if (force) {
+        delay.delayTime.value = time;
+        level.gain.value = amount;
+      } else {
+        delay.delayTime.setTargetAtTime(time, ctx.currentTime, 0.35);
+        level.gain.setTargetAtTime(amount, ctx.currentTime, 0.35);
+      }
+    });
+  }
+
+  updateListener(position: Vector3, forward: Vector3, up = vertical) {
+    this.listenerPosition.copy(position);
+    const listener = this.ctx?.listener;
+    if (!listener) return;
+    if (listener.positionX) {
+      listener.positionX.value = position.x;
+      listener.positionY.value = position.y;
+      listener.positionZ.value = position.z;
+      listener.forwardX.value = forward.x;
+      listener.forwardY.value = forward.y;
+      listener.forwardZ.value = forward.z;
+      listener.upX.value = up.x;
+      listener.upY.value = up.y;
+      listener.upZ.value = up.z;
+    } else {
+      listener.setPosition(position.x, position.y, position.z);
+      listener.setOrientation(forward.x, forward.y, forward.z, up.x, up.y, up.z);
+    }
+  }
+
+  footstep(actor: StepActor, foot: StepFoot, speed: number, footing: Footing, position?: Vector3) {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !this.stepMix || this.muted || this.levels.effects === 0) return;
+    const distance = position ? this.listenerPosition.distanceTo(position) : 0;
+    // Leave room for near contacts when several distant actors plant together.
+    if (position && (distance >= 24 || this.spatialSteps >= (distance > 12 ? 3 : distance > 6 ? 5 : 8))) return;
+
+    const source = ctx.createBufferSource(),
+      gain = ctx.createGain();
+    const effort = clamp(speed / 5);
+    source.buffer = this.steps.contact(ctx, actor, footing, foot);
+    source.playbackRate.value = 0.91 + effort * 0.15 + Math.random() * 0.08;
+    gain.gain.value = (0.68 + effort * 0.31) * clamp((24 - distance) / 7);
+    let pan: PannerNode | StereoPannerNode;
+    if (position) {
+      const spatial = ctx.createPanner();
+      spatial.panningModel = 'equalpower';
+      spatial.refDistance = 2.4;
+      spatial.rolloffFactor = 0.92;
+      spatial.setPosition(position.x, position.y, position.z);
+      pan = spatial;
+      this.spatialSteps++;
+    } else {
+      const local = ctx.createStereoPanner();
+      local.pan.value = foot === 'left' ? -0.1 : 0.1;
+      pan = local;
+    }
+    source.connect(gain).connect(pan).connect(this.stepMix);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+      pan.disconnect();
+      if (position) this.spatialSteps--;
+    };
+    source.start();
+  }
+
+  dispose() {
+    this.disposed = true;
+    clearTimeout(this.chimeTimer);
+
+    this.ambienceSources.forEach((source) => {
+      source.stop();
+      source.disconnect();
+    });
+    this.ambienceSources.length = 0;
+    if (this.ctx && this.ctx.state !== 'closed') void this.ctx.close();
+    this.ctx = undefined;
+    this.master = undefined;
+    this.rainfall = undefined;
+    this.noise = undefined;
+    this.stepMix = undefined;
+    this.reflections = undefined;
+  }
+}

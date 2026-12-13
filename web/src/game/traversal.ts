@@ -1,0 +1,149 @@
+import { lightPosts } from '../../../shared/beckerRemy.ts';
+import { footprints } from '../../../shared/livingCity.ts';
+import { WALK_CLEARANCE_FILE, WalkGrid, cityGrid, type GridFile } from '../../../shared/game.ts';
+import {
+  PEDESTRIAN_GRADES_FILE,
+  SurfaceTriangles,
+  decodeFooting,
+  footingAt,
+  walkingElevation,
+  type Footing,
+} from '../../../shared/streetGround.ts';
+import { streetFixtures, type StreetLayouts } from '../../../shared/streetDetails.ts';
+import { marketFixtures } from '../../../shared/marketTerraces.ts';
+
+import { setStreetSurface } from './materials.ts';
+
+import { gameAsset } from './assets.ts';
+export class Traversal {
+  private nav?: WalkGrid;
+  private labels?: { points: [number, number, string][]; squares: [string, [number, number][]][] };
+  private surfaces: ReturnType<typeof decodeFooting>;
+  private decks?: SurfaceTriangles;
+  heightRevision = 0;
+  private grades?: SurfaceTriangles;
+  failed = false;
+  constructor(version: string, signal: AbortSignal, layouts: StreetLayouts, hasGrades = false) {
+    const get = (name: string) =>
+      fetch('/city/' + name + '?v=' + encodeURIComponent(version), { signal }).then((r) => {
+        if (!r.ok) throw Error('Missing ' + name);
+        return r;
+      });
+    void get('street-names.json')
+      .then((r) => r.json())
+      .then((data) => {
+        this.labels = data;
+      })
+      .catch(() => {});
+    const navigation: Promise<GridFile> = get('game-nav.json').then((r) => r.json());
+    const clearance = get(WALK_CLEARANCE_FILE)
+      .then((r) => r.arrayBuffer())
+      .catch(() => undefined);
+    const extent = fetch(gameAsset('leuven.bin'), { signal })
+      .then((r) => {
+        if (!r.ok) throw Error('Missing city walking surface');
+        return r.arrayBuffer();
+      })
+      .then(cityGrid);
+    void Promise.all([navigation, clearance, extent])
+      .then(([centre, walls, { grid, bits }]) => {
+        if (signal.aborted) return;
+        const obstacles = [
+          ...lightPosts,
+          ...marketFixtures(layouts.terraces),
+          ...streetFixtures(layouts.details),
+          ...(layouts.living ?? []).flatMap(footprints),
+        ];
+        this.nav = new WalkGrid(grid, bits, obstacles, walls && new Uint8Array(walls), centre);
+      })
+      .catch(() => {
+        this.failed = true;
+      });
+    void get('footing.bin')
+      .then((r) => r.arrayBuffer())
+      .then((buffer) => {
+        const grid = (this.surfaces = decodeFooting(buffer));
+        if (grid) setStreetSurface(grid.cells, grid.x, grid.z, grid.width, grid.height, grid.step);
+      })
+      .catch(() => {});
+    void get('bridge-decks.bin')
+      .then((r) => r.arrayBuffer())
+      .then((buffer) => {
+        this.decks = new SurfaceTriangles(new Float32Array(buffer));
+        this.heightRevision++;
+      })
+      .catch(() => {});
+    if (hasGrades)
+      void get(PEDESTRIAN_GRADES_FILE)
+        .then((r) => r.arrayBuffer())
+        .then((buffer) => {
+          this.grades = new SurfaceTriangles(new Float32Array(buffer));
+          this.heightRevision++;
+        })
+        .catch(() => {});
+  }
+
+  footing(x: number, z: number): Footing {
+    return footingAt(this.surfaces, x, z) ?? 'street';
+  }
+
+  get walkGrid() {
+    return this.nav;
+  }
+
+  get boundary() {
+    return this.nav?.grid.boundary;
+  }
+
+  get groundReady() {
+    return !!this.surfaces && !!this.nav;
+  }
+
+  canPlant(x: number, z: number) {
+    return this.footing(x, z) === 'grass' && this.nav?.positionOpen({ x, z }) === true;
+  }
+
+  height(x: number, z: number, terrain: number) {
+    return walkingElevation(x, z, terrain, this.grades, this.decks);
+  }
+
+  soundOccluded(x: number, z: number, sourceX: number, sourceZ: number) {
+    const nav = this.nav;
+    if (!nav) return false;
+    const dx = sourceX - x,
+      dz = sourceZ - z;
+    const steps = Math.ceil(Math.hypot(dx, dz) / Math.max(0.42, nav.grid.step * 0.48));
+    let blocked = 0;
+    // Sample the city mask without treating the edge of a cell or a café chair as a wall.
+    for (let i = 2; i < steps - 1; i++) {
+      const t = i / steps;
+      const cell = nav.index({ x: x + dx * t, z: z + dz * t });
+      blocked = cell >= 0 && !nav.groundOpen(cell) ? blocked + 1 : 0;
+      if (blocked >= 2) return true;
+    }
+    return false;
+  }
+
+  streetName(x: number, z: number) {
+    if (!this.labels) return '';
+    for (const [name, ring] of this.labels.squares) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [ax, az] = ring[i],
+          [bx, bz] = ring[j];
+        if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside;
+      }
+      if (inside) return name;
+    }
+    let nearest = '',
+      distance = 30 * 30;
+    for (const [px, pz, name] of this.labels.points) {
+      const d = (px - x) ** 2 + (pz - z) ** 2;
+      if (d < distance) {
+        nearest = name;
+        distance = d;
+      }
+    }
+    return nearest;
+  }
+}

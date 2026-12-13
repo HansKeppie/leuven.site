@@ -1,0 +1,114 @@
+// Original sole-contact foley. Bake a few short mono buffers on demand so a
+// crowd needs only one source and one spatializer per audible contact.
+export type StepFoot = 'left' | 'right';
+import type { Footing } from '../../../shared/streetGround.ts';
+
+export type StepActor = 'runner' | 'walker';
+
+const surfaces = {
+  street: { bodyHz: 102, slapHz: 1360, slap: 0.32, gritHz: 1850, grit: 0.32, grains: 115, tail: 0.095 },
+  square: { bodyHz: 139, slapHz: 2130, slap: 0.64, gritHz: 2600, grit: 0.16, grains: 75, tail: 0.07 },
+  grass: { bodyHz: 71, slapHz: 610, slap: 0.13, gritHz: 3300, grit: 0.49, grains: 240, tail: 0.143 },
+  path: { bodyHz: 86, slapHz: 910, slap: 0.26, gritHz: 2250, grit: 0.86, grains: 100, tail: 0.13 },
+};
+
+const sampleRate = 24000;
+const tau = 2 * Math.PI;
+
+// Excite a damped surface resonance with each change in sole pressure.
+function resonator(hz: number, decay: number) {
+  const damp = Math.exp(-1 / (sampleRate * decay));
+  const angle = (tau * hz) / sampleRate;
+  const feedback = 2 * damp * Math.cos(angle),
+    loss = damp * damp,
+    drive = Math.sin(angle);
+  let current = 0,
+    prior = 0;
+  return (impulse: number) => {
+    const next = feedback * current - loss * prior + impulse * drive;
+    prior = current;
+    current = next;
+    return current;
+  };
+}
+
+function synthesize(ctx: AudioContext, actor: StepActor, footing: Footing, variant: number) {
+  const surface = surfaces[footing],
+    walker = actor === 'walker';
+  const random = Math.random;
+  const pitch = 0.88 + variant * 0.083 + random() * 0.045;
+  const toeTime = (0.044 + random() * 0.02) * (walker ? 1.2 : 1);
+  const dragStart = toeTime + 0.008;
+  const dragTime = surface.tail * (walker ? 1.95 + random() * 0.55 : 0.8 + random() * 0.22);
+  const duration = dragStart + dragTime + 0.025;
+  const buffer = ctx.createBuffer(1, Math.ceil(duration * sampleRate), sampleRate);
+  const data = buffer.getChannelData(0);
+
+  const bodyHz = surface.bodyHz * pitch * (walker ? 0.81 : 1);
+  const weight = resonator(bodyHz, 0.024);
+  const sole = resonator(bodyHz * 1.78, 0.015);
+  const slap = resonator(surface.slapHz * pitch, 0.0045);
+  const toeSample = Math.round(toeTime * sampleRate);
+  const slapSample = Math.round((0.008 + random() * 0.007) * sampleRate);
+  const dragSample = Math.round(dragStart * sampleRate);
+  const dragLength = dragTime * sampleRate;
+  const grainRate = surface.grains / sampleRate;
+  const grainDecay = Math.exp(-1 / (sampleRate * (footing === 'path' ? 0.0021 : 0.005)));
+  const gritFilter = 1 - Math.exp((-tau * surface.gritHz) / sampleRate);
+  const lowFilter = 1 - Math.exp((-tau * (walker ? 260 : 405)) / sampleRate);
+  const scrapeRate = (walker ? 13 : 7) + random() * 6;
+  const friction = walker ? 0.082 + surface.grit * 0.17 : surface.grit * 0.085;
+  let grain = 0,
+    grit = 0,
+    low = 0,
+    impact = 0;
+  const impactDecay = Math.exp(-1 / (sampleRate * 0.01));
+
+  for (let i = 0; i < data.length; i++) {
+    // The heel edge, flattening sole and toe load the ground in succession.
+    const heel = i === 0,
+      edge = i === slapSample,
+      toe = i === toeSample;
+    const load = heel ? 1 : edge ? 0.33 : toe ? (walker ? 0.64 : 0.43) : 0;
+    impact = Math.max(load, impact * impactDecay);
+    const noise = random() * 2 - 1;
+    low += lowFilter * (noise - low);
+    grit += gritFilter * (noise - grit);
+    const ground = 0.126 * weight(load) + 0.061 * sole(load);
+    const tap = 0.11 * surface.slap * slap((edge ? 1 : toe ? 0.62 : 0) + impact * noise * 0.21);
+
+    // Grit catches and releases under pressure. A walking foot
+    // stays in contact longer and produces several uneven bursts of friction.
+    const dragPhase = (i - dragSample) / dragLength;
+    let drag = 0;
+    if (dragPhase >= 0 && dragPhase < 1) {
+      const travel = dragPhase * (1 - dragPhase) * 4;
+      const ridges = 1 + 0.58 * Math.sin(scrapeRate * tau * (i / sampleRate) + dragPhase * dragPhase * 3);
+      drag = travel * ridges;
+    }
+    const contact = Math.max(impact, drag);
+    if (random() < grainRate * contact) grain = 0.3 + random() * 0.7;
+    else grain *= grainDecay;
+    const abrasion =
+      (grit - low) * (impact * (0.22 + surface.slap * 0.24) + grain * 0.8 * surface.grit + drag * friction);
+    data[i] = ground + tap + low * impact * 0.48 + abrasion * 0.58;
+  }
+  return buffer;
+}
+
+export class FootstepBank {
+  private buffers = new Map<string, AudioBuffer>();
+
+  contact(ctx: AudioContext, actor: StepActor, footing: Footing, foot: StepFoot) {
+    // Offset the two soles' resonances. Random playback detuning adds further
+    // variation on repeated contacts without generating additional buffers.
+    const variant = (foot === 'left' ? 0 : 1) + (Math.random() < 0.5 ? 0 : 1);
+    const key = actor + '/' + footing + '/' + variant;
+    let buffer = this.buffers.get(key);
+    if (!buffer) {
+      buffer = synthesize(ctx, actor, footing, variant);
+      this.buffers.set(key, buffer);
+    }
+    return buffer;
+  }
+}

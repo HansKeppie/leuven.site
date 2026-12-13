@@ -1,0 +1,2766 @@
+{
+  "beausi": {"x":-42.46,"z":-88.10,"facing":44.73},
+  "civicFurnishings": [
+    ["Sint-Janspomp",-42.76,126.41,293,0.93,0.49,2.7],
+    ["Collegepomp",-119.43,265.31,21.7,0.91,0.45,2.13],
+    ["De Kotmadam",-56.11,148.84,180,1.9,0.4,1.51],
+    ["De Gulden Fonteyne",291.4,298.7,38,0.91,0.45,2.13],
+    ["Timber bench",-111.7,245.3,110,1.9,0.23,0.88],
+    ["Timber bench",-100.2,219.7,110,1.9,0.23,0.88],
+    ["Timber bench",-80.9,156,115,1.9,0.23,0.88],
+    ["Timber bench",-57.4,126.3,115,1.9,0.23,0.88],
+    ["Rust steel planter",581.5,481.3,0,0,0.99,0.64],
+    ["Rust steel planter",585.2,484.6,0,0,0.99,0.64],
+    ["Rust steel planter",591,488.2,0,0,0.99,0.64],
+    ["Rust steel planter",598.4,493.9,0,0,0.99,0.64],
+    ["Capped brick wall",-112.7,253.85,20,4.5,0.22,0.62],
+    ["Capped brick wall",-101.85,260.5,17.5,4.5,0.22,0.62],
+    ["Capped brick wall",-95.6,259.65,109.9,11.2,0.22,0.62],
+    ["Parijsstraat school hedge",-178.32,356.19,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-179.09,358.56,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-179.87,360.94,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-180.64,363.31,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-181.41,365.69,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-182.19,368.06,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-182.96,370.44,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-183.74,372.81,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-184.51,375.19,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-185.29,377.56,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-186.06,379.94,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-186.83,382.31,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-187.61,384.69,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-188.38,387.06,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-189.16,389.44,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-189.93,391.81,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-190.71,394.19,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-191.48,396.56,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-192.25,398.94,288.06,2.50,0.43,1.56],
+    ["Parijsstraat school hedge",-193.03,401.31,288.06,2.50,0.43,1.56]
+  ],
+  "centralStorefronts": [
+    {
+      "id": "domus",
+      "street": "Tiensestraat",
+      "address": "8",
+      "name": "Domus",
+      "x": 181.82,
+      "z": 127.18,
+      "width": 4.96,
+      "bearing": 44.3,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206519",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87858%2C4.70278&heading=147",
+      "terrace": {
+        "style": "timber",
+        "depth": 3.3,
+        "tables": [
+          [
+            -1.28,
+            2.5
+          ],
+          [
+            1.24,
+            2.5
+          ]
+        ],
+        "planters": [
+          [
+            2.3,
+            1.3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "baracca",
+      "street": "Tiensestraat",
+      "address": "34",
+      "name": "Baracca",
+      "x": 211.92,
+      "z": 193.5,
+      "width": 10.36,
+      "bearing": 73.05,
+      "source": "https://www.baracca.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87811%2C4.7034&heading=240",
+      "terrace": {
+        "style": "timber",
+        "depth": 3.9,
+        "tables": [
+          [
+            -3.4,
+            2.95
+          ],
+          [
+            -0.9,
+            3.1
+          ],
+          [
+            2,
+            3.25
+          ]
+        ],
+        "planters": [
+          [
+            3.92,
+            3.25
+          ]
+        ]
+      }
+    },
+    {
+      "id": "galetje",
+      "street": "Tiensestraat",
+      "address": "46",
+      "name": "’t Galetje",
+      "x": 224.55,
+      "z": 227.12,
+      "width": 8.23,
+      "bearing": 38.0,
+      "source": "https://www.galetje.be/over-ons",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87792%2C4.70349&heading=190",
+      "terrace": {
+        "style": "white",
+        "depth": 3.2,
+        "tables": [
+          [
+            -2.8,
+            2.38
+          ],
+          [
+            -0.3,
+            2.6
+          ],
+          [
+            2.25,
+            2.46
+          ]
+        ],
+        "planters": [
+          [
+            3.82,
+            2.58
+          ]
+        ]
+      }
+    },
+    {
+      "id": "apopark",
+      "street": "Tiensestraat",
+      "address": "81",
+      "name": "Apopark",
+      "x": 420.0,
+      "z": 361.76,
+      "width": 7.26,
+      "bearing": 224.16,
+      "source": "https://www.visitleuven.be/lijst-met-parels-van-de-commerce-2026",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87665%2C4.70646&heading=44"
+    },
+    {
+      "id": "onan",
+      "street": "Parijsstraat",
+      "address": "28",
+      "name": "Onan",
+      "x": -99.32,
+      "z": 138.3,
+      "width": 5.83,
+      "bearing": 117.16,
+      "source": "https://onan.be/nl/locaties/winkel-en-bar/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87844%2C4.69914&heading=246",
+      "terrace": {
+        "style": "timber",
+        "depth": 2.45,
+        "tables": [
+          [
+            -0.55,
+            1.83
+          ]
+        ],
+        "planters": [
+          [
+            2.31,
+            1.67
+          ]
+        ]
+      }
+    },
+    {
+      "id": "sax",
+      "street": "Parijsstraat",
+      "address": "31",
+      "name": "Sax",
+      "x": -80.92,
+      "z": 120.17,
+      "width": 4.1,
+      "bearing": 300.59,
+      "source": "https://visitleuven.be/en/blog/specialty-establishments",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87844%2C4.69914&heading=246"
+    },
+    {
+      "id": "metafoor",
+      "street": "Parijsstraat",
+      "address": "34",
+      "name": "De Metafoor",
+      "x": -108.72,
+      "z": 161.7,
+      "width": 8.22,
+      "bearing": 120.49,
+      "source": "https://www.expedia.nl/stories/5x-de-leukste-leuvense-terrasjes-om-een-lokaal-biertje-te-drinken/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87844%2C4.69914&heading=246",
+      "terrace": {
+        "style": "blue",
+        "depth": 2.4,
+        "tables": [
+          [
+            -3.23,
+            1.73
+          ],
+          [
+            0.05,
+            1.58
+          ],
+          [
+            3.3,
+            1.78
+          ]
+        ]
+      }
+    },
+    {
+      "id": "luz",
+      "street": "Parijsstraat",
+      "address": "40",
+      "name": "Luz de Lux",
+      "x": -118.75,
+      "z": 179.06,
+      "width": 7.17,
+      "bearing": 116.96,
+      "source": "https://www.hln.be/leuven/restotip-vegetarische-melange-van-indisch-en-iraans-in-de-huiskamer-van-varinder-en-siamack-herinneringen-creer-je-rond-de-tafel~a18251d0/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87828%2C4.69888&heading=232"
+    },
+    {
+      "id": "rector",
+      "street": "Oude Markt",
+      "address": "4–6",
+      "name": "De Rector",
+      "x": -33.06,
+      "z": 137.53,
+      "width": 13.43,
+      "bearing": 298.55,
+      "source": "https://www.delangstetoog.be/cafes",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87851%2C4.70006&heading=70",
+      "replaces": [
+        3889216264
+      ],
+      "terrace": {
+        "style": "blue",
+        "depth": 6.9,
+        "tables": [
+          [
+            -5.28,
+            2.75
+          ],
+          [
+            -0.12,
+            2.75
+          ],
+          [
+            2.55,
+            2.75
+          ],
+          [
+            5.16,
+            2.75
+          ],
+          [
+            -4.0,
+            5.43,
+            1
+          ],
+          [
+            -0.75,
+            5.43,
+            1
+          ],
+          [
+            2.57,
+            5.43,
+            1
+          ],
+          [
+            5.87,
+            5.43
+          ]
+        ],
+        "planters": [
+          [
+            -5.73,
+            6.18
+          ],
+          [
+            5.22,
+            6.42
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ambiorix",
+      "street": "Oude Markt",
+      "address": "3",
+      "name": "Ambiorix",
+      "x": -28.48,
+      "z": 129.15,
+      "width": 5.64,
+      "bearing": 298.52,
+      "source": "https://www.delangstetoog.be/cafes",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87851%2C4.70006&heading=70",
+      "replaces": [
+        3889210555
+      ],
+      "terrace": {
+        "style": "charcoal",
+        "depth": 6.1,
+        "tables": [
+          [
+            -1.2,
+            2.55
+          ],
+          [
+            1.42,
+            2.55
+          ],
+          [
+            -0.3,
+            4.65,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "bar-nine",
+      "street": "Oude Markt",
+      "address": "9",
+      "name": "Bar Nine",
+      "x": -44.84,
+      "z": 165.19,
+      "width": 8.8,
+      "bearing": 295.14,
+      "source": "https://www.delangstetoog.be/cafes",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87851%2C4.70006&heading=70",
+      "replaces": [
+        4491195217
+      ],
+      "terrace": {
+        "style": "charcoal",
+        "depth": 6.5,
+        "tables": [
+          [
+            -2.84,
+            2.7
+          ],
+          [
+            0.1,
+            2.7
+          ],
+          [
+            2.85,
+            2.7
+          ],
+          [
+            -2.22,
+            5.02,
+            1
+          ],
+          [
+            1.3,
+            5.02,
+            1
+          ]
+        ],
+        "planters": [
+          [
+            3.65,
+            5.1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "den-belge",
+      "street": "Oude Markt",
+      "address": "35",
+      "name": "Den Belge",
+      "x": -104.91,
+      "z": 210.25,
+      "width": 8.1,
+      "bearing": 114.99,
+      "source": "https://denbelge.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87836%2C4.69982&heading=260",
+      "replaces": [
+        4491195210
+      ],
+      "terrace": {
+        "style": "charcoal",
+        "depth": 6.5,
+        "tables": [
+          [
+            0.1,
+            2.6
+          ],
+          [
+            2.7,
+            2.6
+          ],
+          [
+            -2.35,
+            5.23,
+            1
+          ],
+          [
+            1.13,
+            5.23,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "de-kroeg",
+      "street": "Oude Markt",
+      "address": "36",
+      "name": "De Kroeg",
+      "x": -101.78,
+      "z": 204.19,
+      "width": 5.48,
+      "bearing": 120.63,
+      "source": "https://www.delangstetoog.be/cafes",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87836%2C4.69982&heading=260",
+      "replaces": [
+        4491195211
+      ],
+      "terrace": {
+        "style": "charcoal",
+        "depth": 6.3,
+        "tables": [
+          [
+            -1.52,
+            2.7
+          ],
+          [
+            0.12,
+            5.05,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "weerelt",
+      "street": "Oude Markt",
+      "address": "44",
+      "name": "De Weerelt",
+      "x": -80.34,
+      "z": 167.94,
+      "width": 6.04,
+      "bearing": 120.26,
+      "source": "https://www.delangstetoog.be/cafes",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87836%2C4.69982&heading=260",
+      "replaces": [
+        4306995490
+      ],
+      "terrace": {
+        "style": "blue",
+        "depth": 6.5,
+        "tables": [
+          [
+            -1.5,
+            2.6
+          ],
+          [
+            1.4,
+            2.6
+          ],
+          [
+            0.12,
+            5.02,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "den-brosser",
+      "street": "Oude Markt",
+      "address": "45",
+      "name": "Den Brosser",
+      "x": -77.37,
+      "z": 162.72,
+      "width": 5.89,
+      "bearing": 118.99,
+      "source": "https://www.delangstetoog.be/cafes",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87836%2C4.69982&heading=260",
+      "replaces": [
+        4306976918
+      ],
+      "terrace": {
+        "style": "charcoal",
+        "depth": 6.6,
+        "tables": [
+          [
+            -1.5,
+            2.85
+          ],
+          [
+            1.3,
+            2.85
+          ],
+          [
+            -0.03,
+            5.18,
+            1
+          ]
+        ]
+      },
+      "corner": {
+        "x": -83.107,
+        "z": 156.084,
+        "width": 16.405,
+        "bearing": 29.381
+      }
+    },
+    {
+      "id": "metropole",
+      "street": "Oude Markt",
+      "address": "46",
+      "name": "Metropole",
+      "x": -71.56,
+      "z": 150.53,
+      "width": 7.66,
+      "bearing": 123.43,
+      "source": "https://www.cafe-metropole.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87836%2C4.69982&heading=260",
+      "replaces": [
+        3906566218
+      ],
+      "terrace": {
+        "style": "charcoal",
+        "depth": 7.0,
+        "tables": [
+          [
+            0.18,
+            2.58
+          ],
+          [
+            2.73,
+            2.58
+          ],
+          [
+            -2.23,
+            5.4,
+            1
+          ],
+          [
+            1.3,
+            5.4,
+            1
+          ]
+        ]
+      },
+      "corner": {
+        "x": -78.522,
+        "z": 150.866,
+        "width": 11.147,
+        "bearing": 210.816
+      }
+    },
+    {
+      "id": "notre-dame",
+      "street": "Grote Markt",
+      "address": "11–12",
+      "name": "Notre Dame-Quasimodo",
+      "x": 8.29,
+      "z": 83.96,
+      "width": 12.76,
+      "bearing": 12.14,
+      "source": "https://www.gcnotredame.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87925%2C4.70039&heading=168",
+      "replaces": [
+        1594822872,
+        2968028131
+      ],
+      "terrace": {
+        "style": "cream",
+        "depth": 7.15,
+        "tables": [
+          [
+            -4.65,
+            2.65
+          ],
+          [
+            -1.7,
+            2.65
+          ],
+          [
+            1.28,
+            2.65
+          ],
+          [
+            4.34,
+            2.65
+          ],
+          [
+            -4.38,
+            4.96,
+            1
+          ],
+          [
+            -0.82,
+            4.96,
+            1
+          ],
+          [
+            2.81,
+            4.96,
+            1
+          ],
+          [
+            5.41,
+            4.96
+          ]
+        ],
+        "planters": [
+          [
+            -4.8,
+            6.44
+          ],
+          [
+            4.94,
+            6.44
+          ]
+        ]
+      }
+    },
+    {
+      "id": "rubens",
+      "street": "Grote Markt",
+      "address": "1",
+      "name": "Rubens",
+      "x": 9.5,
+      "z": 53.81,
+      "width": 10.52,
+      "bearing": 197.15,
+      "source": "https://www.openstreetmap.org/node/11091164237",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87925%2C4.70039&heading=42",
+      "replaces": [
+        11091164237
+      ],
+      "corner": {
+        "x": 3.69,
+        "z": 47.58,
+        "width": 9.37,
+        "bearing": 260.95
+      },
+      "terrace": {
+        "style": "cream",
+        "depth": 6.7,
+        "tables": [
+          [
+            -3.55,
+            2.5
+          ],
+          [
+            -1.07,
+            2.65
+          ],
+          [
+            1.45,
+            2.65
+          ],
+          [
+            4.05,
+            2.54
+          ],
+          [
+            -3.9,
+            5.12,
+            1
+          ],
+          [
+            -0.42,
+            5.12,
+            1
+          ],
+          [
+            3.1,
+            5.12,
+            1
+          ]
+        ],
+        "planters": [
+          [
+            -4.58,
+            6.26
+          ],
+          [
+            4.15,
+            6.25
+          ]
+        ]
+      }
+    },
+    {
+      "id": "bar-louis",
+      "street": "Grote Markt",
+      "address": "2",
+      "name": "Bar Louis",
+      "x": 17.22,
+      "z": 56.19,
+      "width": 5.51,
+      "bearing": 197.01,
+      "source": "https://www.barlouis.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87925%2C4.70039&heading=42",
+      "replaces": [
+        3662764409
+      ],
+      "terrace": {
+        "style": "cream",
+        "depth": 4.45,
+        "tables": [
+          [
+            -1.64,
+            2.55
+          ],
+          [
+            1.35,
+            2.55
+          ]
+        ],
+        "planters": [
+          [
+            2.18,
+            3.78
+          ]
+        ]
+      }
+    },
+    {
+      "id": "moorinneken",
+      "street": "Grote Markt",
+      "address": "10",
+      "name": "’t Moorinneken",
+      "x": 17.0,
+      "z": 85.91,
+      "width": 4.98,
+      "bearing": 13.68,
+      "source": "https://moorinneken.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87925%2C4.70039&heading=168",
+      "replaces": [
+        2968028129
+      ],
+      "terrace": {
+        "style": "cream",
+        "depth": 6.3,
+        "tables": [
+          [
+            -1.18,
+            2.5
+          ],
+          [
+            1.23,
+            2.5
+          ],
+          [
+            0.04,
+            4.8,
+            1
+          ]
+        ],
+        "planters": [
+          [
+            -1.6,
+            6.02
+          ]
+        ]
+      },
+      "corner": {
+        "x": 18.643,
+        "z": 92.518,
+        "width": 12.058,
+        "bearing": 97.798
+      }
+    },
+    {
+      "id": "gambrinus",
+      "street": "Grote Markt",
+      "address": "13",
+      "name": "Gambrinus",
+      "x": -5.06,
+      "z": 80.65,
+      "width": 11.94,
+      "bearing": 15.63,
+      "source": "https://inventaris.onroerenderfgoed.be/aanduidingsobjecten/14906",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87925%2C4.70039&heading=168",
+      "replaces": [
+        2968028127
+      ],
+      "terrace": {
+        "style": "cream",
+        "depth": 7.5,
+        "tables": [
+          [
+            -4.5,
+            2.65
+          ],
+          [
+            -1.7,
+            2.65
+          ],
+          [
+            1.1,
+            2.65
+          ],
+          [
+            4,
+            2.65
+          ],
+          [
+            -4.22,
+            5.17,
+            1
+          ],
+          [
+            -0.71,
+            5.17,
+            1
+          ],
+          [
+            2.88,
+            5.17,
+            1
+          ],
+          [
+            5.45,
+            5.17
+          ]
+        ],
+        "planters": [
+          [
+            -4.52,
+            6.82
+          ],
+          [
+            2.94,
+            6.82
+          ]
+        ]
+      },
+      "corner": {
+        "x": -12.559,
+        "z": 82.489,
+        "width": 7.571,
+        "bearing": 284.436
+      }
+    },
+    {
+      "id": "den-engel",
+      "street": "Grote Markt",
+      "address": "15",
+      "name": "In Den Engel",
+      "x": -16.91,
+      "z": 65.09,
+      "width": 4.97,
+      "bearing": 100.76,
+      "source": "https://denengel.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87925%2C4.70039&heading=250",
+      "replaces": [
+        3663114379
+      ],
+      "terrace": {
+        "style": "rose",
+        "depth": 6.1,
+        "tables": [
+          [
+            -1.14,
+            2.46
+          ],
+          [
+            1.26,
+            2.55
+          ],
+          [
+            0.02,
+            4.38
+          ]
+        ],
+        "planters": [
+          [
+            -1.82,
+            4.92
+          ],
+          [
+            1.76,
+            4.92
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cajephi",
+      "street": "Bondgenotenlaan",
+      "address": "83",
+      "name": "Cajephi",
+      "x": 549.46,
+      "z": -42.51,
+      "width": 3.78,
+      "bearing": 165.23,
+      "source": "https://cajephi.be/contact/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.88014%2C4.70839&heading=345"
+    },
+    {
+      "id": "anticyclone",
+      "street": "Bondgenotenlaan",
+      "address": "104",
+      "name": "Anticyclone des Açores",
+      "x": 741.4,
+      "z": -77.82,
+      "width": 9.6,
+      "bearing": 345.56,
+      "source": "https://kaartenenreisgidsen.be/nl/welkom",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.88058%2C4.71103&heading=165"
+    },
+    {
+      "id": "julius",
+      "street": "Bondgenotenlaan",
+      "address": "78",
+      "name": "Julius",
+      "x": 611.1,
+      "z": -43.73,
+      "width": 7.49,
+      "bearing": 345.15,
+      "source": "https://www.made-in.be/vlaams-brabant/jarenlang-nam-aantal-bakkers-in-stadscentrum-af-maar-nu-opent-julius-op-drukke-winkelstraat/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.88024%2C4.7092&heading=165"
+    },
+    {
+      "id": "yuzies",
+      "street": "Bondgenotenlaan",
+      "address": "hoek Leopold Vanderkelenstraat 17A",
+      "name": "Yuzies",
+      "x": 247.22,
+      "z": 29.86,
+      "width": 3.37,
+      "bearing": 228.4,
+      "source": "https://yuzies.com/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87954%2C4.704&heading=65"
+    },
+    {
+      "id": "oude-1",
+      "street": "Oude Markt",
+      "address": "1",
+      "name": "Winkelhuis Vandeput",
+      "x": -24.62,
+      "z": 121.38,
+      "width": 3.5,
+      "bearing": 294.78,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206198",
+      "replaces": [
+        -1214
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87874%2C4.70003&heading=114"
+    },
+    {
+      "id": "oude-2",
+      "street": "Oude Markt",
+      "address": "2",
+      "name": "Winkelhuis Van Dormael",
+      "x": -26.25,
+      "z": 124.81,
+      "width": 3.95,
+      "bearing": 295.77,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206199",
+      "replaces": [
+        3889210552
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87871%2C4.70001&heading=115"
+    },
+    {
+      "id": "barvista",
+      "street": "Oude Markt",
+      "address": "7–8",
+      "name": "Barvista",
+      "x": -39.03,
+      "z": 149.01,
+      "width": 12.12,
+      "bearing": 295.35,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        3889210556,
+        -1454
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87850%2C4.69983&heading=115",
+      "terrace": {
+        "style": "charcoal",
+        "depth": 7.1,
+        "tables": [
+          [
+            -4.45,
+            3.02
+          ],
+          [
+            4.45,
+            3.02
+          ],
+          [
+            -3.95,
+            5.65,
+            1
+          ],
+          [
+            0.0,
+            5.65
+          ],
+          [
+            3.95,
+            5.65,
+            1
+          ]
+        ]
+      },
+      "corner": {
+        "x": -36.129,
+        "z": 156.773,
+        "width": 11.677,
+        "bearing": 202.179
+      }
+    },
+    {
+      "id": "oude-11",
+      "street": "Oude Markt",
+      "address": "11",
+      "name": "Gevel Oude Markt 11",
+      "x": -48.81,
+      "z": 173.59,
+      "width": 3.61,
+      "bearing": 296.13,
+      "source": "https://beesdelivery.be/en/rent-a-venue/oude-markt-11-leuven/",
+      "replaces": [
+        4502597432
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87828%2C4.69969&heading=116"
+    },
+    {
+      "id": "oude-12",
+      "street": "Oude Markt",
+      "address": "12",
+      "name": "Gevel Oude Markt 12",
+      "x": -50.44,
+      "z": 176.91,
+      "width": 3.61,
+      "bearing": 296.13,
+      "source": "https://beesdelivery.be/en/rent-a-venue/oude-markt-11-leuven/",
+      "replaces": [
+        4502597431
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87825%2C4.69967&heading=116"
+    },
+    {
+      "id": "bar-louvain",
+      "street": "Oude Markt",
+      "address": "14",
+      "name": "Bar Louvain",
+      "x": -62.62,
+      "z": 205.31,
+      "width": 6.49,
+      "bearing": 291.19,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        -2053
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87798%2C4.69949&heading=111",
+      "terrace": {
+        "style": "rose",
+        "depth": 7.1,
+        "tables": [
+          [
+            -1.56,
+            3.02
+          ],
+          [
+            1.56,
+            3.02
+          ],
+          [
+            0.0,
+            5.65,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "bardot",
+      "street": "Oude Markt",
+      "address": "15–16",
+      "name": "Bardot",
+      "x": -64.97,
+      "z": 211.47,
+      "width": 6.53,
+      "bearing": 290.49,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        -2115
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87793%2C4.69946&heading=110",
+      "terrace": {
+        "style": "timber",
+        "depth": 6.7,
+        "tables": [
+          [
+            -1.57,
+            2.62
+          ],
+          [
+            1.57,
+            2.62
+          ],
+          [
+            0.0,
+            5.25,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "friet-markt",
+      "street": "Oude Markt",
+      "address": "17",
+      "name": "Friet Markt",
+      "x": -70.38,
+      "z": 225.34,
+      "width": 4.18,
+      "bearing": 292.43,
+      "source": "https://frietmarkt.be/menu",
+      "replaces": [
+        -2253
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87781%2C4.69938&heading=112",
+      "corner": {
+        "x": -63.809,
+        "z": 225.646,
+        "width": 12.246,
+        "bearing": 21.55
+      }
+    },
+    {
+      "id": "haenen-kam",
+      "street": "Oude Markt",
+      "address": "18",
+      "name": "Den Haenen Kam",
+      "x": -72.0,
+      "z": 229.38,
+      "width": 4.35,
+      "bearing": 291.5,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206212",
+      "replaces": [
+        4502596185
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87777%2C4.69936&heading=111"
+    },
+    {
+      "id": "het-streepje",
+      "street": "Oude Markt",
+      "address": "19",
+      "name": "Het Streepje",
+      "x": -73.42,
+      "z": 232.43,
+      "width": 2.23,
+      "bearing": 300.25,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206213",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87775%2C4.69935&heading=120"
+    },
+    {
+      "id": "oude-20",
+      "street": "Oude Markt",
+      "address": "20",
+      "name": "Handelspand 1919",
+      "x": -75.25,
+      "z": 235.56,
+      "width": 4.85,
+      "bearing": 300.47,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206214",
+      "replaces": [
+        4502596186
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87772%2C4.69932&heading=120"
+    },
+    {
+      "id": "villa-artois",
+      "street": "Oude Markt",
+      "address": "21",
+      "name": "Villa Artois",
+      "x": -77.62,
+      "z": 239.63,
+      "width": 4.4,
+      "bearing": 300.14,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        4502596187
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87769%2C4.69929&heading=120",
+      "terrace": {
+        "style": "charcoal",
+        "depth": 7.1,
+        "tables": [
+          [
+            0.0,
+            3.02
+          ],
+          [
+            0.0,
+            5.65,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "het-forum",
+      "street": "Oude Markt",
+      "address": "22",
+      "name": "Het Forum · Bierkelder",
+      "x": -80.34,
+      "z": 244.38,
+      "width": 6.39,
+      "bearing": 299.53,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        4502596188
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87764%2C4.69925&heading=119",
+      "terrace": {
+        "style": "timber",
+        "depth": 6.7,
+        "tables": [
+          [
+            -1.53,
+            2.62
+          ],
+          [
+            1.53,
+            2.62
+          ],
+          [
+            0.0,
+            5.25,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "oude-23",
+      "street": "Oude Markt",
+      "address": "23",
+      "name": "Stadswoning Corthouts",
+      "x": -83.06,
+      "z": 249.44,
+      "width": 4.95,
+      "bearing": 296.57,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206217",
+      "replaces": [
+        4502597289
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87759%2C4.69921&heading=116"
+    },
+    {
+      "id": "oude-24",
+      "street": "Oude Markt",
+      "address": "24",
+      "name": "Burgerhuis Spéder en Vanderveken",
+      "x": -86.41,
+      "z": 256.22,
+      "width": 10.01,
+      "bearing": 296.09,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206218",
+      "replaces": [
+        4502597290
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87753%2C4.69916&heading=116"
+    },
+    {
+      "id": "full-mazaj",
+      "street": "Oude Markt",
+      "address": "25",
+      "name": "Full Mazaj",
+      "x": -89.5,
+      "z": 262.81,
+      "width": 4.4,
+      "bearing": 292.99,
+      "source": "https://nonoresto.be/restaurant/full-mazaj-restaurant-shisha/",
+      "replaces": [
+        5779265250
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87747%2C4.69911&heading=112"
+    },
+    {
+      "id": "oude-26",
+      "street": "Oude Markt",
+      "address": "26",
+      "name": "Winkelhuis Oude Markt 26",
+      "x": -91.25,
+      "z": 266.94,
+      "width": 4.4,
+      "bearing": 292.99,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206233",
+      "replaces": [
+        -2669
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87743%2C4.69909&heading=112"
+    },
+    {
+      "id": "loco-pizza",
+      "street": "Oude Markt",
+      "address": "27",
+      "name": "Loco Pizza",
+      "x": -93.09,
+      "z": 271.47,
+      "width": 5.22,
+      "bearing": 291.42,
+      "source": "https://www.openstreetmap.org/node/6846430163",
+      "replaces": [
+        6846430163
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87739%2C4.69906&heading=111"
+    },
+    {
+      "id": "manger",
+      "street": "Oude Markt",
+      "address": "28–29",
+      "name": "Café Manger",
+      "x": -119.12,
+      "z": 244.12,
+      "width": 11.67,
+      "bearing": 113.84,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        4502597521
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87757%2C4.69892&heading=293",
+      "terrace": {
+        "style": "timber",
+        "depth": 6.7,
+        "tables": [
+          [
+            -4.28,
+            2.62
+          ],
+          [
+            -1.43,
+            2.62
+          ],
+          [
+            1.43,
+            2.62
+          ],
+          [
+            -3.8,
+            5.25,
+            1
+          ],
+          [
+            0.0,
+            5.25
+          ]
+        ]
+      }
+    },
+    {
+      "id": "katastroofke",
+      "street": "Oude Markt",
+      "address": "30",
+      "name": "'t Katastroofke",
+      "x": -115.84,
+      "z": 236.59,
+      "width": 4.6,
+      "bearing": 112.8,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        4502597522
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87764%2C4.69897&heading=292"
+    },
+    {
+      "id": "alegria",
+      "street": "Oude Markt",
+      "address": "31",
+      "name": "Alegria",
+      "x": -113.69,
+      "z": 231.22,
+      "width": 6.83,
+      "bearing": 111.22,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        4502597523
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87769%2C4.69900&heading=291",
+      "terrace": {
+        "style": "charcoal",
+        "depth": 7.1,
+        "tables": [
+          [
+            -1.64,
+            3.02
+          ],
+          [
+            1.64,
+            3.02
+          ],
+          [
+            0.0,
+            5.65,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "rockcafe",
+      "street": "Oude Markt",
+      "address": "32",
+      "name": "Rockcafé",
+      "x": -111.59,
+      "z": 225.72,
+      "width": 4.78,
+      "bearing": 110.29,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        4502597524
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87774%2C4.69903&heading=290",
+      "terrace": {
+        "style": "charcoal",
+        "depth": 6.7,
+        "tables": [
+          [
+            1.13,
+            2.62
+          ]
+        ]
+      }
+    },
+    {
+      "id": "oude-33",
+      "street": "Oude Markt",
+      "address": "33",
+      "name": "Winkelhuis Oude Markt 33",
+      "x": -110.09,
+      "z": 221.88,
+      "width": 3.31,
+      "bearing": 112.79,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206238",
+      "replaces": [
+        4502597525
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87777%2C4.69905&heading=292"
+    },
+    {
+      "id": "oude-34",
+      "street": "Oude Markt",
+      "address": "34",
+      "name": "Winkelhuis Oude Markt 34",
+      "x": -108.03,
+      "z": 217.13,
+      "width": 6.89,
+      "bearing": 113.8,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206239",
+      "replaces": [
+        4502597526
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87782%2C4.69908&heading=293"
+    },
+    {
+      "id": "baraoke",
+      "street": "Oude Markt",
+      "address": "37",
+      "name": "Baraoke",
+      "x": -99.36,
+      "z": 200.15,
+      "width": 3.77,
+      "bearing": 121.17,
+      "source": "https://www.delangstetoog.be/cafes",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87796%2C4.69920&heading=301",
+      "terrace": {
+        "style": "charcoal",
+        "depth": 6.7,
+        "tables": [
+          [
+            0.0,
+            2.62
+          ],
+          [
+            0.0,
+            5.25,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "giraf",
+      "street": "Oude Markt",
+      "address": "38",
+      "name": "Giraf",
+      "x": -97.47,
+      "z": 197.0,
+      "width": 3.43,
+      "bearing": 121.15,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        4491195213
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87799%2C4.69922&heading=301",
+      "terrace": {
+        "style": "charcoal",
+        "depth": 6.9,
+        "tables": [
+          [
+            0.0,
+            2.82
+          ],
+          [
+            0.0,
+            5.45,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "vesper",
+      "street": "Oude Markt",
+      "address": "39–40",
+      "name": "Vesper",
+      "x": -94.44,
+      "z": 191.75,
+      "width": 8.54,
+      "bearing": 119.54,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        11063134969
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87804%2C4.69927&heading=299",
+      "terrace": {
+        "style": "timber",
+        "depth": 7.1,
+        "tables": [
+          [
+            -2.76,
+            3.02
+          ],
+          [
+            2.76,
+            3.02
+          ],
+          [
+            -2.07,
+            5.65,
+            1
+          ],
+          [
+            2.07,
+            5.65
+          ]
+        ]
+      }
+    },
+    {
+      "id": "den-allee",
+      "street": "Oude Markt",
+      "address": "41",
+      "name": "Den Allee",
+      "x": -90.81,
+      "z": 185.5,
+      "width": 5.75,
+      "bearing": 120.96,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        11063134970
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87809%2C4.69932&heading=300",
+      "terrace": {
+        "style": "blue",
+        "depth": 6.7,
+        "tables": [
+          [
+            -1.37,
+            2.62
+          ],
+          [
+            1.37,
+            2.62
+          ],
+          [
+            0.0,
+            5.25,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "farao",
+      "street": "Oude Markt",
+      "address": "42",
+      "name": "Farao",
+      "x": -87.59,
+      "z": 180.25,
+      "width": 6.41,
+      "bearing": 122.0,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        4306995407
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87814%2C4.69936&heading=302",
+      "terrace": {
+        "style": "blue",
+        "depth": 6.9,
+        "tables": [
+          [
+            -1.54,
+            2.82
+          ],
+          [
+            0.0,
+            5.45,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "karement",
+      "street": "Oude Markt",
+      "address": "43",
+      "name": "Karément",
+      "x": -83.88,
+      "z": 174.03,
+      "width": 7.93,
+      "bearing": 119.97,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        4306976919
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87820%2C4.69942&heading=299",
+      "terrace": {
+        "style": "blue",
+        "depth": 7.1,
+        "tables": [
+          [
+            -2.56,
+            3.02
+          ],
+          [
+            0.0,
+            3.02
+          ],
+          [
+            -1.92,
+            5.65,
+            1
+          ],
+          [
+            1.92,
+            5.65
+          ]
+        ]
+      }
+    },
+    {
+      "id": "plaza",
+      "street": "Oude Markt",
+      "address": "47",
+      "name": "Plaza",
+      "x": -68.19,
+      "z": 145.26,
+      "width": 4.73,
+      "bearing": 121.97,
+      "source": "https://www.delangstetoog.be/cafes",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87845%2C4.69964&heading=301",
+      "terrace": {
+        "style": "charcoal",
+        "depth": 6.7,
+        "tables": [
+          [
+            0.0,
+            2.62
+          ],
+          [
+            0.0,
+            5.25,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "peylkoker",
+      "street": "Oude Markt",
+      "address": "48",
+      "name": "Den Peylkoker",
+      "x": -65.78,
+      "z": 141.28,
+      "width": 4.38,
+      "bearing": 121.23,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206271",
+      "replaces": [
+        3906566201
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87849%2C4.69967&heading=301"
+    },
+    {
+      "id": "blokhut",
+      "street": "Oude Markt",
+      "address": "49",
+      "name": "Blokhut",
+      "x": -63.66,
+      "z": 136.75,
+      "width": 5.52,
+      "bearing": 110.26,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        3906566200
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87854%2C4.69972&heading=290",
+      "terrace": {
+        "style": "blue",
+        "depth": 7.1,
+        "tables": [
+          [
+            -1.31,
+            3.02
+          ],
+          [
+            1.31,
+            3.02
+          ],
+          [
+            0.0,
+            5.65,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "rustic",
+      "street": "Oude Markt",
+      "address": "50",
+      "name": "Bar Rustic",
+      "x": -61.41,
+      "z": 130.78,
+      "width": 7.08,
+      "bearing": 110.96,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        3906566202
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87860%2C4.69975&heading=290",
+      "terrace": {
+        "style": "charcoal",
+        "depth": 6.7,
+        "tables": [
+          [
+            -1.71,
+            2.62
+          ],
+          [
+            1.71,
+            2.62
+          ],
+          [
+            -1.71,
+            5.25,
+            1
+          ],
+          [
+            1.71,
+            5.25
+          ]
+        ]
+      }
+    },
+    {
+      "id": "revue",
+      "street": "Oude Markt",
+      "address": "51",
+      "name": "Revue",
+      "x": -58.53,
+      "z": 125.25,
+      "width": 5.33,
+      "bearing": 126.08,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        3906566224
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87863%2C4.69977&heading=306",
+      "terrace": {
+        "style": "timber",
+        "depth": 6.9,
+        "tables": [
+          [
+            1.27,
+            2.82
+          ],
+          [
+            0.0,
+            5.45,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "apero",
+      "street": "Oude Markt",
+      "address": "52–53",
+      "name": "AperO",
+      "x": -54.35,
+      "z": 119.41,
+      "width": 8.83,
+      "bearing": 125.6,
+      "source": "https://www.delangstetoog.be/cafes",
+      "replaces": [
+        3906566198
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87868%2C4.69983&heading=305",
+      "terrace": {
+        "style": "charcoal",
+        "depth": 7.1,
+        "tables": [
+          [
+            0.0,
+            3.02
+          ],
+          [
+            2.86,
+            3.02
+          ],
+          [
+            -2.14,
+            5.65,
+            1
+          ],
+          [
+            2.14,
+            5.65
+          ]
+        ]
+      }
+    },
+    {
+      "id": "louvizza",
+      "street": "Oude Markt",
+      "address": "54",
+      "name": "Louvizza Pizza",
+      "x": -50.15,
+      "z": 113.09,
+      "width": 6.17,
+      "bearing": 120.19,
+      "source": "https://www.louvizzapizza.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87874%2C4.69990&heading=300"
+    },
+    {
+      "id": "oude-55",
+      "street": "Oude Markt",
+      "address": "55",
+      "name": "Hoekhuis Oude Markt 55",
+      "x": -41.7,
+      "z": 108.92,
+      "width": 4.15,
+      "bearing": 292.61,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/306596",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87885%2C4.69979&heading=112"
+    },
+    {
+      "id": "dominos",
+      "street": "Oude Markt",
+      "address": "56",
+      "name": "Hoekpand Oude Markt 56",
+      "x": -38.22,
+      "z": 113.44,
+      "width": 9.9,
+      "bearing": 210.9,
+      "source": "https://www.openstreetmap.org/node/11091164238",
+      "replaces": [
+        11091164238,
+        3889275865
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87871%2C4.69989&heading=30"
+    },
+    {
+      "id": "agora",
+      "street": "Grote Markt",
+      "address": "3",
+      "name": "Agora",
+      "x": 22.71,
+      "z": 57.84,
+      "width": 5.79,
+      "bearing": 196.53,
+      "source": "https://www.openingsuren.vlaanderen/3000-leuven/grote-markt",
+      "replaces": [
+        2968028120
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87920%2C4.70079&heading=16",
+      "terrace": {
+        "style": "cream",
+        "depth": 6.7,
+        "tables": [
+          [
+            -1.38,
+            2.62
+          ],
+          [
+            1.38,
+            2.62
+          ],
+          [
+            0.0,
+            5.25,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "klein-tafelrond",
+      "street": "Grote Markt",
+      "address": "4",
+      "name": "Klein Tafel Rond",
+      "x": 28.41,
+      "z": 59.56,
+      "width": 5.96,
+      "bearing": 197.14,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/42185",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87919%2C4.70087&heading=17"
+    },
+    {
+      "id": "in-het-woud",
+      "street": "Grote Markt",
+      "address": "14",
+      "name": "In het Woud",
+      "x": -18.44,
+      "z": 71.22,
+      "width": 7.53,
+      "bearing": 106.2,
+      "source": "https://inventaris.onroerenderfgoed.be/erfgoedobjecten/206708",
+      "replaces": [
+        3663114387
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87914%2C4.70036&heading=286"
+    },
+    {
+      "id": "frituur-belgium",
+      "street": "Grote Markt",
+      "address": "14",
+      "name": "Frituur Belgium",
+      "x": -20.31,
+      "z": 78.12,
+      "width": 6.62,
+      "bearing": 104.04,
+      "source": "https://www.openstreetmap.org/node/9953099819",
+      "replaces": [
+        9953099819
+      ],
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87908%2C4.70034&heading=284"
+    },
+    {
+      "id": "lottery-shop",
+      "street": "Grote Markt",
+      "address": "16",
+      "name": "Lottery Shop Leuven",
+      "x": -16.01,
+      "z": 60.42,
+      "width": 4.46,
+      "bearing": 101.44,
+      "source": "https://www.nationale-loterij.be/waar-spelen/speel-in-de-winkel/lottery-shops",
+      "corner": {
+        "x": -16.342,
+        "z": 56.658,
+        "width": 3.34,
+        "bearing": 63.03
+      },
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87924%2C4.70040&heading=281"
+    },
+    {
+      "id": "nachtuil",
+      "street": "Tiensestraat",
+      "address": "10",
+      "name": "De Nachtuil",
+      "x": 186.02,
+      "z": 132.3,
+      "width": 6.69,
+      "bearing": 56.53,
+      "source": "https://www.vrt.be/vrtnws/nl/2021/11/28/de-nachtuil-in-leuven-moet-dicht-om-23-uur-we-staan-er-net-om-b/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.878637%2C4.703207&heading=236"
+    },
+    {
+      "id": "huisderrechten",
+      "street": "Tiensestraat",
+      "address": "53",
+      "name": "Huis der Rechten",
+      "x": 297.02,
+      "z": 288.43,
+      "width": 7.7,
+      "bearing": 217.49,
+      "source": "https://vrg.be/huis-der-rechten/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.8772202%2C4.7046062&heading=75"
+    },
+    {
+      "id": "fritboutique",
+      "street": "Tiensestraat",
+      "address": "60",
+      "name": "Fritboutique",
+      "x": 267.77,
+      "z": 274.62,
+      "width": 5.25,
+      "bearing": 42.22,
+      "source": "https://www.hln.be/leuven/zin-in-een-julienke-of-een-curryworst-boutique-robin-28-opent-nieuwe-frituur-in-tiensestraat~aee1007d/160759709/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.877371%2C4.704362&heading=222"
+    },
+    {
+      "id": "lemustache",
+      "street": "Tiensestraat",
+      "address": "129",
+      "name": "Le Mustache",
+      "x": 597.66,
+      "z": 475.31,
+      "width": 5.58,
+      "bearing": 205.79,
+      "source": "https://www.opcafegaan.be/leuven/le-mustache",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.875479%2C4.708955&heading=25"
+    },
+    {
+      "id": "smullerke",
+      "street": "Tiensestraat",
+      "address": "174",
+      "name": "’t Smullerke",
+      "x": 689.03,
+      "z": 542.75,
+      "width": 3.9,
+      "bearing": 33.61,
+      "source": "https://www.broodjeszaak-tsmullerke.be/nl/fotogalerij",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.874954%2C4.710325&heading=213"
+    },
+    {
+      "id": "verhulst",
+      "street": "Tiensestraat",
+      "address": "191",
+      "name": "Optiek Verhulst",
+      "x": 747.6,
+      "z": 569.5,
+      "width": 20.0,
+      "bearing": 210.7,
+      "source": "https://www.vai.be/en/buildings/commerci%C3%ABle-gebouwen/studentenwoningen-en-optiek-leuven",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.874634%2C4.711079&heading=30"
+    },
+    {
+      "id": "kyoto",
+      "street": "Tiensestraat",
+      "address": "239",
+      "name": "Kyoto Sushi",
+      "x": 866.77,
+      "z": 635.66,
+      "width": 8.71,
+      "bearing": 216.03,
+      "source": "https://kyotosushi.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.874030%2C4.712751&heading=36"
+    },
+    {
+      "id": "tienspoort",
+      "street": "Tiensestraat",
+      "address": "272",
+      "name": "Dagbladhandel Tiensepoort",
+      "x": 911.0,
+      "z": 684.49,
+      "width": 8.29,
+      "bearing": 36.64,
+      "source": "https://www.dagbladhandel-tiensepoort.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.873690%2C4.713495&heading=216"
+    },
+    {
+      "id": "barleuv",
+      "street": "Parijsstraat",
+      "address": "6",
+      "name": "Bar Leuv",
+      "x": -63.31,
+      "z": 71.29,
+      "width": 9.3,
+      "bearing": 105.99,
+      "source": "https://barleuv.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.879148%2C4.699661&heading=285"
+    },
+    {
+      "id": "besloten",
+      "street": "Parijsstraat",
+      "address": "16",
+      "name": "Het Besloten Land",
+      "x": -79.07,
+      "z": 102.04,
+      "width": 5.96,
+      "bearing": 122.19,
+      "source": "https://www.stripspeciaalzaak.be/de-kijker/winkel-de-kijker-het-besloten-land-leuven",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.878854%2C4.699449&heading=302"
+    },
+    {
+      "id": "kalypta",
+      "street": "Parijsstraat",
+      "address": "21",
+      "name": "Kalypta",
+      "x": -65.37,
+      "z": 94.55,
+      "width": 4.43,
+      "bearing": 301.13,
+      "source": "https://kalypta.be/contact/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.878971%2C4.699516&heading=121"
+    },
+    {
+      "id": "varinder",
+      "street": "Parijsstraat",
+      "address": "38",
+      "name": "Food with Varinder",
+      "x": -115.49,
+      "z": 173.14,
+      "width": 6.13,
+      "bearing": 121.01,
+      "source": "https://www.hln.be/leuven/restotip-vegetarische-melange-van-indisch-en-iraans-in-de-huiskamer-van-varinder-en-siamack-herinneringen-creeer-je-rond-de-tafel~a18251d0/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.878228%2C4.698900&heading=301"
+    },
+    {
+      "id": "roodhuys",
+      "street": "Parijsstraat",
+      "address": "62",
+      "name": "’t Rood Huys",
+      "x": -164.4,
+      "z": 261.08,
+      "width": 6.8,
+      "bearing": 201.8,
+      "source": "https://www.troodhuys.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.877403%2C4.698132&heading=21"
+    },
+    {
+      "id": "sintjan",
+      "street": "Parijsstraat",
+      "address": "72B",
+      "name": "Sint-Jan Berchmans",
+      "x": -172.88,
+      "z": 312.92,
+      "width": 43.72,
+      "bearing": 106.29,
+      "source": "https://www.kuleuven.be/kulag/en/gebouw/183-21",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.876972%2C4.698125&heading=286"
+    },
+    {
+      "id": "fatayer",
+      "street": "Bondgenotenlaan",
+      "address": "12",
+      "name": "Fatayer",
+      "x": 249.04,
+      "z": 52.97,
+      "width": 5.2,
+      "bearing": 345.16,
+      "source": "https://www.fatayer.be/contact",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.879412%2C4.704002&heading=165"
+    },
+    {
+      "id": "schouwburg",
+      "street": "Bondgenotenlaan",
+      "address": "21",
+      "name": "30CC/Schouwburg",
+      "x": 304.56,
+      "z": 18.99,
+      "width": 17.87,
+      "bearing": 165.92,
+      "source": "https://www.30cc.be/nl/locatie/30ccschouwburg",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.879577%2C4.704848&heading=345"
+    },
+    {
+      "id": "eyewear",
+      "street": "Bondgenotenlaan",
+      "address": "50A",
+      "name": "Vandenbalck Eyewear",
+      "x": 412.99,
+      "z": 9.57,
+      "width": 6.61,
+      "bearing": 345.5,
+      "source": "https://vandenbalck.be/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.879790%2C4.706337&heading=165"
+    },
+    {
+      "id": "angelus",
+      "street": "Bondgenotenlaan",
+      "address": "102",
+      "name": "Den Angelus",
+      "x": 733.02,
+      "z": -75.67,
+      "width": 7.48,
+      "bearing": 345.63,
+      "source": "https://www.hln.be/leuven/toch-ook-eens-goed-horecanieuws-in-deze-coronatijden-restaurant-den-angelus-opent-hoevewinkel-in-leuvense-bondgenotenlaan~aeebdc24/177981514/",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.880546%2C4.710889&heading=165"
+    },
+    {
+      "id": "giraffe",
+      "street": "Bondgenotenlaan",
+      "address": "128",
+      "name": "Giraffe",
+      "x": 830.8,
+      "z": -100.81,
+      "width": 5.8,
+      "bearing": 345.57,
+      "source": "https://www.whatthespots.com/stores/giraffe",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.880777%2C4.712276&heading=165"
+    },
+    {
+      "id": "corfou",
+      "street": "Bondgenotenlaan",
+      "address": "173",
+      "name": "Corfou",
+      "x": 922.54,
+      "z": -140.54,
+      "width": 5.26,
+      "bearing": 165.56,
+      "source": "https://nl.restaurantguru.com/Corfou-Leuven",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.880996%2C4.713635&heading=345"
+    },
+    {
+      "id": "debond",
+      "street": "Bondgenotenlaan",
+      "address": "154",
+      "name": "Dagbladhandel De Bond",
+      "x": 941.13,
+      "z": -129.16,
+      "width": 3.4,
+      "bearing": 345.62,
+      "source": "https://www.okv.be/verkooppunten-lijst",
+      "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.881030%2C4.713844&heading=165"
+    }
+  ],
+  "mechelsestraat": {
+    "shops": [
+      {"address":"2","name":"ZELLAN","x":2.82,"z":39.89,"width":6.06,"bearing":267.6,"display":"jewellery","frame":"#343738","accent":"#e8d6a1","style":"stone","door":"center","sign":"fascia","source":"https://www.zellan.be/nl/location"},
+      {"address":"4","name":"City Snack","x":2.52,"z":33.69,"width":6.37,"bearing":266.9,"display":"bistro","frame":"#4a3834","accent":"#eee1d4","style":"modern","door":"left","sign":"fascia","source":"https://www.openstreetmap.org/node/2968028124"},
+      {"address":"5","name":"WONDR Lab","x":-19.54,"z":-49.46,"width":3.32,"bearing":110.1,"display":"care","frame":"#514e47","accent":"#eee3ca","style":"arch","door":"center","sign":"glass","source":"https://wondr.planetb.care/en/pages/wondr-salespoints"},
+      {"address":"7","name":"Mirte Boutique","x":-16.92,"z":-60.99,"width":4.47,"bearing":85.5,"display":"home","frame":"#282827","accent":"#eddfc2","style":"awning","door":"left","sign":"fascia","source":"https://www.mirte.be/onzelocaties","jamb":"#a89f90","caseWall":"#877566","bayWidth":1.65},
+      {"address":"9","name":"Monocle","x":-19.51,"z":-65.74,"width":6.98,"bearing":46.2,"display":"optics","frame":"#484848","accent":"#f2e9dc","style":"modern","door":"right","sign":"blade","source":"https://www.monocle-eyewear.be/"},
+      {"address":"11","name":"De Tafel van Feliz","x":-26.88,"z":-73.39,"width":4.87,"bearing":46.6,"display":"home","frame":"#645544","accent":"#efdec2","style":"timber","door":"left","sign":"fascia","source":"https://www.openstreetmap.org/node/2963352035"},
+      {"address":"12","name":"Picarto","x":-4.32,"z":-49.99,"width":5.48,"bearing":309.68,"display":"books","frame":"#344659","accent":"#e6e5d7","style":"modern","door":"center","sign":"fascia","source":"https://www.picarto.be/"},
+      {"address":"13","name":"Peak Performance","x":-30.72,"z":-77.2,"width":5.94,"bearing":43.4,"display":"fashion","frame":"#2f343b","accent":"#f2f0e5","style":"modern","door":"right","sign":"fascia","source":"https://www.openstreetmap.org/node/2967226640"},
+      {"address":"14","name":"Stoffenwinkel Pauli","x":-0.3,"z":-54.79,"width":7.04,"bearing":310.09,"display":"textiles","frame":"#6b4c42","accent":"#f1e7d2","style":"timber","door":"left","sign":"fascia","source":"https://www.openstreetmap.org/node/2967726386"},
+      {"address":"15","name":"Bellini","x":-34.99,"z":-81.09,"width":5.62,"bearing":41.3,"display":"fashion","frame":"#3b3d3a","accent":"#e4d7b6","style":"timber","door":"right","sign":"glass","source":"https://shop.bellinileuven.be/service/about/"},
+      {"address":"16","name":"LIV","x":-7.45,"z":-63.35,"width":5.84,"bearing":225.6,"display":"fashion","frame":"#5d554b","accent":"#efe3c9","style":"modern","door":"center","sign":"fascia","source":"https://cosh.eco/nl/winkels/leuven/liv"},
+      {"address":"17","name":"Animaux Spéciaux","x":-39.04,"z":-84.7,"width":5.23,"bearing":42.2,"display":"curios","frame":"#283831","accent":"#e7c786","style":"timber","door":"right","sign":"glass","source":"https://www.animauxspeciaux.com/nl/service/about/","caseWall":"#51463a","bayWidth":2.95},
+      {"address":"18","name":"Les Soeurs","x":-11.57,"z":-67.57,"width":5.95,"bearing":225.7,"display":"fashion","frame":"#282929","accent":"#33302e","style":"modern","door":"left","sign":"fascia","source":"https://www.lessoeurs.be/nl/service/les-soeurs-store-leuven/","fascia":"#c8bdad","jamb":"#aa9e8d","caseWall":"#c2b19d","bayWidth":2.9},
+      {"address":"20","name":"Classix","x":-16.61,"z":-72.63,"width":8.34,"bearing":224.7,"display":"shoes","frame":"#454549","accent":"#ddc18d","style":"arch","door":"center","sign":"fascia","source":"https://www.mertensschoenen.be/nl/content/schoenen-winkel-leuven/"},
+      {"address":"21","name":"Rheine","x":-45.3,"z":-90.75,"width":3.33,"bearing":44.9,"display":"care","frame":"#756b5a","accent":"#f7ebd8","style":"arch","door":"left","sign":"glass","source":"https://rheine.be/pages/clean-beauty-store-leuven"},
+      {"address":"22","name":"Barba","x":-21.21,"z":-77.32,"width":4.79,"bearing":226.8,"display":"bistro","frame":"#28282a","accent":"#e7dcbe","style":"timber","door":"left","sign":"glass","source":"https://www.barbaleuven.be/contact"},
+      {"address":"23","name":"De Walvis","x":-47.87,"z":-93.29,"width":3.9,"bearing":44.6,"display":"fish","frame":"#514c41","accent":"#f0eadc","style":"arch","door":"right","sign":"blade","source":"https://www.walvis.be/"},
+      {"address":"24A","name":"The Grasshopper","x":-26.03,"z":-82.84,"width":9.88,"bearing":229.9,"display":"toys","frame":"#3d4652","accent":"#f1d777","style":"timber","door":"center","sign":"fascia","source":"https://www.thegrasshopper.be/contact"},
+      {"address":"25","name":"Zoff","x":-51.42,"z":-96.47,"width":5.64,"bearing":40.1,"display":"bistro","frame":"#bc822e","accent":"#29231b","style":"awning","door":"left","sign":"fascia","source":"https://www.zoff.be/veelgestelde-vragen"},
+      {"address":"26","name":"Mertens Schoenen","x":-31.62,"z":-88.77,"width":6.45,"bearing":221.6,"display":"shoes","frame":"#2f2c29","accent":"#2e2728","fascia":"#dfd9cf","style":"modern","door":"center","sign":"fascia","source":"https://www.mertensschoenen.be/nl/content/schoenen-winkel-leuven/","caseWall":"#73756d","bayWidth":2.55},
+      {"address":"27","name":"Toop","x":-55.76,"z":-100.22,"width":5.84,"bearing":41.5,"display":"optics","frame":"#bdb8aa","accent":"#38332e","style":"stone","door":"right","sign":"blade","source":"https://www.toopoptiek.com/over-ons"},
+      {"address":"28","name":"Floris van Bommel","x":-36.01,"z":-92.76,"width":5.4,"bearing":223.1,"display":"shoes","frame":"#35302d","accent":"#2e2728","fascia":"#dfd9cf","style":"modern","door":"left","sign":"fascia","source":"https://www.mertensschoenen.be/nl/content/schoenen-winkel-leuven/","caseWall":"#92908a","bayWidth":2.55},
+      {"address":"29","name":"Nathalie Bladt","x":-60.48,"z":-104.2,"width":6.5,"bearing":39.0,"display":"optics","frame":"#ccc7b9","accent":"#393837","style":"stone","door":"right","sign":"blade","source":"https://www.nathaliebladt.com/"},
+      {"address":"30","name":"Les Tartes de Françoise","x":-40.43,"z":-96.69,"width":6.43,"bearing":220.4,"display":"patisserie","frame":"#272629","accent":"#f0d046","style":"timber","door":"right","sign":"fascia","source":"https://www.tartes.be/","bayWidth":2.82},
+      {"address":"31","name":"Ray","x":-65.11,"z":-108.05,"width":5.53,"bearing":40.5,"display":"care","frame":"#383633","accent":"#f1eae0","style":"arch","door":"right","sign":"glass","source":"https://rayskincare.com/be/nl/ray-skincare-leuven"},
+      {"address":"32","name":"De Kapstok","x":-45.06,"z":-100.64,"width":5.75,"bearing":220.4,"display":"fashion","frame":"#5d5039","accent":"#ebd18a","style":"modern","door":"left","sign":"fascia","source":"https://www.caw.be/aanbod/tweedehandswinkel-de-kapstok/"},
+      {"address":"33","name":"Picarto Inlijstingen","x":-69.3,"z":-111.57,"width":5.41,"bearing":39.6,"display":"frames","frame":"#594638","accent":"#e4cba9","style":"stone","door":"left","sign":"fascia","source":"https://kbopub.economie.fgov.be/kbopub/toonvestigingps.html?vestigingsnummer=2050837742"},
+      {"address":"34","name":"Gigi","x":-49.08,"z":-104.1,"width":4.86,"bearing":221.3,"display":"deli","frame":"#c78736","accent":"#342417","style":"awning","door":"right","sign":"fascia","source":"https://www.zoff.be/veelgestelde-vragen"},
+      {"address":"36","name":"Elsen Kaasambacht","x":-53.86,"z":-108.31,"width":7.88,"bearing":221.4,"display":"cheese","frame":"#bc933d","accent":"#392d19","style":"modern","door":"right","sign":"fascia","source":"https://www.elsenkaasambacht.be/contact"},
+      {"address":"37","name":"Profiel","x":-77.01,"z":-119.43,"width":6.59,"bearing":41.3,"display":"fashion","frame":"#464341","accent":"#e6e0d4","style":"modern","door":"center","sign":"fascia","source":"https://www.openstreetmap.org/node/755792707"},
+      {"address":"38","name":"ADA Women","x":-58.43,"z":-112.34,"width":4.31,"bearing":221.4,"display":"fashion","frame":"#46564b","accent":"#e6dfc9","style":"timber","door":"left","sign":"fascia","source":"https://adawomen.be/nl/over"},
+      {"address":"39","name":"Mixte","x":-80.34,"z":-122.31,"width":2.22,"bearing":39.56,"display":"fashion","frame":"#453c48","accent":"#f2e5df","style":"modern","door":"right","sign":"glass","source":"http://www.mixte-mode.be"},
+      {"address":"41","name":"Clavis Conceptwinkel","x":-78.87,"z":-131.92,"width":7.44,"bearing":110.04,"display":"books","frame":"#bdb8aa","accent":"#38332e","style":"stone","door":"left","sign":"blade","source":"https://www.clavisbooks.com/nl-be/contact"},
+      {"address":"42","name":"Zen Coiffure","x":-65.23,"z":-118.67,"width":5.14,"bearing":227.2,"display":"salon","frame":"#564047","accent":"#f2ddd8","style":"modern","door":"right","sign":"fascia","source":"http://www.coiffurezen.be"},
+      {"address":"43","name":"Cuore Italiano","x":-76.66,"z":-137.35,"width":4.31,"bearing":115.74,"display":"bistro","frame":"#c99439","accent":"#31291d","style":"awning","door":"left","sign":"fascia","source":"https://www.cuoreitaliano.be/"},
+      {"address":"44","name":"Fellini","x":-68.76,"z":-122.68,"width":5.54,"bearing":230.1,"display":"bistro","frame":"#5b382d","accent":"#ead7ab","style":"awning","door":"center","sign":"fascia","source":"https://www.fellinileuven.be/"},
+      {"address":"45","name":"LEOpancakes","x":-74.72,"z":-142.14,"width":6.05,"bearing":109.3,"display":"bakery","frame":"#8d665a","accent":"#f8e1bc","style":"modern","door":"left","sign":"glass","source":"https://www.leopancakes.be/"},
+      {"address":"46","name":"Hokkaido Sushi","x":-71.44,"z":-132.15,"width":4.88,"bearing":275.29,"display":"bistro","frame":"#64432d","accent":"#f7e4c4","style":"modern","door":"center","sign":"fascia","source":"https://hokkaido.klikeneet.be/"},
+      {"address":"47","name":"Tenue Préférée","x":-72.97,"z":-147.12,"width":4.51,"bearing":109.43,"display":"fashion","frame":"#79917c","accent":"#332e27","style":"stone","door":"left","sign":"glass","source":"https://cosh.eco/en/stores/leuven/tenue-preferee"},
+      {"address":"48","name":"Topwijf","x":-69.7,"z":-137.81,"width":7.12,"bearing":295.22,"display":"fashion","frame":"#6d4d56","accent":"#f3e8db","style":"modern","door":"left","sign":"fascia","source":"https://topwijf.com/"},
+      {"address":"49","name":"Silver & Stone","x":-71.56,"z":-150.85,"width":3.46,"bearing":112.33,"display":"jewellery","frame":"#363c42","accent":"#f0efea","style":"modern","door":"right","sign":"glass","source":"http://www.silver-stone.be","caseWall":"#636e65","bayWidth":2.6},
+      {"address":"50","name":"Hops ’N More","x":-66.94,"z":-143.64,"width":5.79,"bearing":295.48,"display":"beer","frame":"#3e584a","accent":"#f2d89e","style":"modern","door":"left","sign":"fascia","source":"https://www.hopsnmore.com"},
+      {"address":"51","name":"De Blauwe Kater","x":-83.16,"z":-192.41,"width":9.82,"bearing":63.21,"display":"beer","frame":"#333e52","accent":"#edddae","style":"timber","door":"center","sign":"blade","source":"http://www.blauwekater.be"},
+      {"address":"52","name":"Les enfants terribles","x":-63.98,"z":-148.55,"width":5.71,"bearing":306.68,"display":"toys","frame":"#a39d92","accent":"#37312e","style":"stone","door":"left","sign":"glass","source":"https://www.les-enfants-terribles.be/"},
+      {"address":"56","name":"ora56","x":-100.14,"z":-244.22,"width":8.3,"bearing":241.8,"display":"bistro","frame":"#4b4b42","accent":"#e6d6bc","style":"modern","door":"center","sign":"fascia","source":"https://www.openstreetmap.org/node/3115488532"},
+      {"address":"63","name":"Crusco7","x":-96.16,"z":-220.37,"width":5.29,"bearing":62.26,"display":"bistro","frame":"#b08553","accent":"#352822","style":"awning","door":"left","sign":"fascia","source":"https://www.openstreetmap.org/node/2957810931"},
+      {"address":"67","name":"Sinatra","x":-98.6,"z":-224.88,"width":4.96,"bearing":60.77,"display":"bistro","frame":"#49352d","accent":"#e5cda9","style":"timber","door":"right","sign":"fascia","source":"https://www.openstreetmap.org/node/2957810924"},
+      {"address":"68","name":"Multipharma","x":-115.34,"z":-273.96,"width":5.8,"bearing":244.46,"display":"care","frame":"#365f58","accent":"#e8eedb","style":"modern","door":"center","sign":"fascia","source":"https://www.tgdakwerken.be/straat/leuven/mechelsestraat/"},
+      {"address":"73","name":"Animaux Spéciaux · atelier","x":-104.51,"z":-235.69,"width":4.78,"bearing":61.89,"display":"curios","frame":"#66564b","accent":"#e2be83","style":"stone","door":"right","sign":"glass","source":"https://www.animauxspeciaux.com/nl/service/about/","jamb":"#a79c8a","caseWall":"#615349","bayWidth":3.5},
+      {"address":"75","name":"De Broodenier","x":-106.65,"z":-239.69,"width":4.29,"bearing":61.81,"display":"bakery","frame":"#745543","accent":"#f1dfad","style":"timber","door":"left","sign":"fascia","source":"https://www.broodenier.be/"},
+      {"address":"85–87","name":"Convento","x":-121.8,"z":-267.44,"width":7.2,"bearing":61.24,"display":"wine","frame":"#5a463e","accent":"#edd0a3","style":"stone","door":"center","sign":"glass","source":"https://www.convento.be/wines"},
+      {"address":"93","name":"'t Slachschaep","x":-131.58,"z":-288.29,"width":3.83,"bearing":70.14,"display":"deli","frame":"#74433e","accent":"#f3eadc","style":"timber","door":"left","sign":"fascia","source":"https://www.slachschaep.be/"},
+      {"address":"111","name":"Trattoria Oratoriënhof","x":-156.92,"z":-365.52,"width":7.6,"bearing":99.63,"display":"bistro","frame":"#684d38","accent":"#e6cc9f","style":"stone","door":"center","sign":"fascia","source":"https://www.openstreetmap.org/node/2955926529"},
+      {"address":"123","name":"De Kleine Johannes","x":-154.41,"z":-402.59,"width":5.8,"bearing":90.67,"display":"books","frame":"#77664d","accent":"#f4e4b7","style":"stone","door":"left","sign":"fascia","source":"https://www.de-kleine-johannes.be/nl/contact"},
+      {"address":"125","name":"Drogisterij A. Thiry","x":-154.42,"z":-415.29,"width":4.86,"bearing":89.5,"display":"hardware","frame":"#ddd6c9","accent":"#345273","style":"modern","door":"center","sign":"blade","source":"https://www.openstreetmap.org/node/864773710","caseWall":"#9d9c89","bayWidth":2.75},
+      {"address":"130","name":"Apotheek Hoogmartens","x":-154.6,"z":-483.37,"width":3.34,"bearing":220.19,"display":"care","frame":"#4d675d","accent":"#f0ebdb","style":"modern","door":"right","sign":"fascia","source":"https://www.openstreetmap.org/node/1722049486"},
+      {"address":"134","name":"Krantenshop Sint-Geertrui","x":-160.34,"z":-498.08,"width":5.3,"bearing":252.92,"display":"books","frame":"#926f52","accent":"#f4e6cc","style":"timber","door":"left","sign":"fascia","source":"https://www.openstreetmap.org/node/3197444557"},
+      {"address":"140","name":"Koffie en Staal","x":-164.01,"z":-510.05,"width":8.34,"bearing":252.98,"display":"bistro","frame":"#414c44","accent":"#ebd9b8","style":"modern","door":"center","sign":"glass","source":"https://www.koffieenstaal.be/contact-koffieenstaal"},
+      {"address":"147","name":"De Pandora","x":-158.8,"z":-472.8,"width":2.56,"bearing":76.81,"display":"bistro","frame":"#715548","accent":"#f4deb1","style":"timber","door":"right","sign":"glass","source":"https://www.openingsuren.vlaanderen/3000-leuven/mechelsestraat"},
+      {"address":"177","name":"Brasserie Absolut","x":-204.98,"z":-601.11,"width":10.79,"bearing":73.94,"display":"bistro","frame":"#4d4136","accent":"#ebd2a3","style":"awning","door":"center","sign":"fascia","source":"https://www.brasserie-absolut.be/"},
+      {"address":"","name":"Pastificio Lory","x":-154.56,"z":-389.24,"width":2.34,"bearing":89.83,"display":"bistro","frame":"#b28c65","accent":"#f3dec2","style":"timber","door":"left","sign":"fascia","source":"https://www.openstreetmap.org/node/2955926528"},
+      {"address":"","name":"Café René","x":-147.81,"z":-399.96,"width":8.02,"bearing":271.46,"display":"bistro","frame":"#594639","accent":"#f3dec2","style":"timber","door":"left","sign":"fascia","source":"https://www.openstreetmap.org/node/12249152915"},
+      {"address":"","name":"La Stanza","x":-147.54,"z":-410.65,"width":5.03,"bearing":271.44,"display":"bistro","frame":"#745a4d","accent":"#f3dec2","style":"timber","door":"left","sign":"fascia","source":"https://www.openstreetmap.org/node/12249152914"}
+    ],
+    "fronts": [
+      [-7.45,-63.35,5.84,225.6,"brick","glass","#373936"],
+      [-11.57,-67.57,5.95,225.7,"lime","arch","#383c3c"],
+      [-19.51,-65.74,6.98,46.2,"brickStone","arch","#494f4c"],
+      [-16.61,-72.63,8.34,224.7,"brickStone","glass","#343b3c"],
+      [-23.57,-69.94,4.70,45.7,"lime","glass","#332c27"],
+      [-21.21,-77.32,4.79,226.8,"brick","timber","#344049"],
+      [-26.88,-73.39,4.87,46.6,"brick","timber","#3a3038"],
+      [-30.72,-77.20,5.94,43.4,"lime","timber","#2c2d2c"],
+      [-26.03,-82.84,9.88,229.9,"brickStone","arch","#424650"],
+      [-34.99,-81.09,5.62,41.3,"lime","glass","#2c2b2b"],
+      [-31.62,-88.77,6.45,221.6,"brickStone","glass","#342e2a","Mertens"],
+      [-39.04,-84.70,5.23,42.2,"brick","timber","#212f31","Animaux Spéciaux"],
+      [-36.01,-92.76,5.40,223.1,"brickStone","glass","#342e2a"],
+      [-42.46,-88.10,4.43,44.73,"brick","beausi","#245446"],
+      [-45.30,-90.75,3.33,44.9,"brick","arch","#676158","Rheine"],
+      [-40.43,-96.69,6.43,220.4,"brickStone","canvas","#caa24f"],
+      [-47.87,-93.29,3.90,44.6,"lime","arch","#575147","De Walvis"],
+      [-45.06,-100.64,5.75,220.4,"brickStone","canvas","#d1a353"],
+      [-51.42,-96.47,5.64,40.1,"lime","canvas","#d3b672"],
+      [-49.08,-104.10,4.86,221.3,"brick","canvas","#c88c3e"],
+      [-55.76,-100.22,5.84,41.5,"lime","timber","#77756a"],
+      [-53.86,-108.31,7.88,221.4,"lime","canvas","#b77735"],
+      [-60.48,-104.20,6.50,39.0,"lime","arch","#555447"],
+      [-58.43,-112.34,4.31,221.4,"lime","timber","#49352e"],
+      [-65.11,-108.05,5.53,40.5,"brickStone","arch","#3c3935"],
+      [-61.76,-115.27,4.58,221.4,"brick","glass","#4c3a2f"],
+      [-69.30,-111.57,5.41,39.6,"brickStone","glass","#3e4140"],
+      [-65.23,-118.67,5.14,227.2,"lime","timber","#3e4640"],
+      [-72.96,-115.27,5.06,51.5,"brick","timber","#59705b"],
+      [-68.76,-122.68,5.54,230.1,"brickStone","glass","#313b3d"],
+      [-77.01,-119.43,6.59,41.3,"lime","glass","#363c42","Silver & Stone"]
+    ],
+    "channel": [[-5.45,-56.55],[-34.46,-86.14],[-77.8,-124.87]],
+    "replacedLampPoles": [[-15.86,-65.87],[-30.6,-79.24],[-45.35,-92.62],[-60.1,-106],[-74.85,-119.38]],
+    "furniture": [
+      [-38.34,-85.57,42.2,"display"],
+      [-22.19,-78.18,226.8,"table"],
+      [-48.12,-103.01,221.3,"table"],
+      [-50.17,-98.07,40.1,"table"],
+      [-48.81,-96.92,40.1,"table"]
+    ],
+    "lanterns": [
+      [[-18.7,-65.0],[-13.6,-70.0]],
+      [[-35.3,-81.5],[-29.7,-87.1]],
+      [[-51.2,-96.3],[-46.2,-101.8]],
+      [[-67.6,-110.1],[-62.6,-116.1]],
+      [[-75.8,-118.4],[-70.7,-124.4]]
+    ]
+  },
+  "stops": [
+    {"id":"303019","name":"Leuven De Bruul","x":-388.79,"z":-331.98,"bearing":107,"line":"3","destination":"Kessel-Lo Boven-Lo"},
+    {"id":"303020","name":"Leuven De Bruul","x":-343.1,"z":-328.28,"bearing":287,"line":"5b","destination":"Heverlee Wetenschapspark"},
+    {"id":"303058","name":"Leuven J.Stasstraat","x":517.33,"z":-19.89,"bearing":72,"line":"1","destination":"Kessel-Lo Sparrenboslaan"},
+    {"id":"303059","name":"Leuven J.Stasstraat","x":559.87,"z":-43.49,"bearing":255,"line":"41","destination":"Leuven Gasthuisberg"},
+    {"id":"303101","name":"Leuven Rustoord Remy","x":378.23,"z":663.98,"bearing":220,"line":"4a","destination":"Heverlee Kazerne"},
+    {"id":"303146","name":"Leuven Campus Vesalius","x":532.04,"z":479.76,"bearing":220,"line":"4a","destination":"Bierbeek De Borre"},
+    {"id":"303147","name":"Leuven Campus Vesalius","x":496.96,"z":535.58,"bearing":40,"line":"4a","destination":"Leuven Station"},
+    {"id":"303193","name":"Wilsele Kapellelaan","x":-121.29,"z":-1411.94,"bearing":204,"line":"4b","destination":"Vaalbeek Gemeentehuis"},
+    {"id":"305442","name":"Leuven Rector De Somerplein perron A","x":177.03,"z":71.11,"bearing":73,"line":"41","destination":"Aarschot Station"}
+  ],
+  "boards": [
+    {"x":-946.07,"z":585.49,"facing":180,"poster":"beausi","node":13686751657},
+    {"x":-141.18,"z":-1490.75,"facing":60,"poster":"leocaerts","node":13477851884},
+    {"x":534.72,"z":1179.42,"facing":240,"poster":"dewerf","node":13109055960},
+    {"x":-120.36,"z":-1421.36,"facing":185,"poster":"boekarest","node":13709747712},
+    {"x":248.87,"z":511.64,"facing":335,"poster":"barboek","node":13724230998},
+    {"x":292.09,"z":-440.8,"facing":30,"poster":"onan","node":13461417207},
+    {"x":165.38,"z":650.73,"facing":155,"poster":"spore","node":13139392322},
+    {"x":156.7,"z":677.77,"facing":50,"poster":"raets","node":13139392323},
+    {"x":-438.54,"z":-749.17,"facing":120,"poster":"barboek","node":2986139710},
+    {"x":-910.92,"z":404.12,"facing":270,"poster":"onan","node":13583610081},
+    {"x":-1095.46,"z":4.66,"facing":35,"poster":"boekarest","node":13826002953},
+    {"x":918.56,"z":1043.32,"facing":210,"poster":"raets","node":13507819783},
+    {"x":-463.76,"z":1063.39,"facing":138,"poster":"spore","node":14427201449,"mount":"wall"},
+    {"x":-445.02,"z":1108.16,"facing":31.4,"poster":"raets","node":6699214182,"mount":"wall"},
+    {"x":1060.5,"z":-562.8,"facing":262.2,"poster":"onan","node":14247459836,"mount":"wall"},
+    {"x":466.87,"z":-755.03,"facing":188,"poster":"metafoor","node":11768930317},
+    {"x":-523.79,"z":-1316.85,"facing":183,"poster":"mleuven","node":12139762059},
+    {"x":-1200.37,"z":597.37,"facing":124,"poster":"cajephi","node":14008102127},
+    {"x":-68.71,"z":99.79,"facing":302.21,"poster":"beslotenland","node":-6,"mount":"wall"},
+    {"x":-129.9,"z":201.2,"facing":116.78,"poster":"roodhuys","node":-7,"mount":"wall"},
+    {"x":215.47,"z":204.24,"facing":72.58,"poster":"domus","node":-8,"mount":"wall"},
+    {"x":725.51,"z":565.52,"facing":31.25,"poster":"verhulst","node":-9,"mount":"wall"},
+    {"x":574.49,"z":-48.96,"facing":165.14,"poster":"schouwburg","node":-10,"mount":"wall"}
+  ],
+  "shelters": [
+    {"way":116661567,"outline":[[376.04,661.19],[372.79,664.22],[371.56,662.89],[372.04,662.45],[374.8,659.88]],"supports":[[372.05,662.75],[374.72,660.28]],"bench":{"x":373.75,"z":661.93,"facing":130,"width":2.7}},
+    {"way":188678698,"outline":[[-122.09,-1417.32],[-120.35,-1416.66],[-121.82,-1412.78],[-123.56,-1413.44]],"supports":[[-122.96,-1413.81],[-121.95,-1416.51]],"bench":{"x":-122.05,"z":-1415.12,"facing":111,"width":2.35}},
+    {"way":1521247467,"outline":[[148.77,86.03],[147.35,88.52],[145.56,88.8],[144.31,87.96],[144.07,86.38],[144.9,83.82],[146.94,81.06],[148.67,79.31],[151.23,77.4],[155.69,75.44],[166.07,73.02],[171.19,72.68],[177.17,71.85],[179.84,71.26],[182.68,70.85],[186.72,70.36],[187.03,71.36],[186.12,71.69],[182.18,72.55],[174.17,74.32],[164.47,77.35],[157.77,80.19],[156.66,80.65],[153.68,82.38],[150.81,84.04]],"supports":[[147.22,85.01],[153.75,78.7],[162.37,75.6],[171.9,73.85],[181.7,71.88]]}
+  ],
+  "bins": [
+    [-121.11,-1418.17,13076102601],
+    [376.48,660.91,10001087321],
+    [548.45,-39.48,3183600215],
+    [42.85,67.93,3100078203],
+    [159.82,77.61,13294659839],
+    [-343.58,-347.32,2938929904],
+    [139.04,50.95,3100609100],
+    [484.54,552.5,13957345001],
+    [493.29,-25.1,3183600166],
+    [166.61,46.72,3100609112],
+    [-109.8,-1440.37,13076102605],
+    [106.05,28.86,3100609191],
+    [19.89,99.39,3670479348],
+    [71.03,98.68,1573474871],
+    [592.7,-51.16,3183600241],
+    [210.45,46.39,14116225857],
+    [-480.24,-392.35,2939128624],
+    [389.78,784.47,13090627361],
+    [524.6,105.79,4552967056],
+    [366.16,521.29,13090653947],
+    [237.9,664.36,13139392316],
+    [384.86,31.13,3889216362],
+    [225.48,209.65,3830788245],
+    [-236.25,-217.54,9070898481],
+    [-354.24,-174.48,13093152153],
+    [-347.87,-490.69,12618870446],
+    [92.74,239.09,13094432000],
+    [-115.58,18.04,8283286887],
+    [619.29,307.85,13507756677],
+    [-491.92,-165.23,2873246749],
+    [770.04,-97.71,3258709009],
+    [429.08,193.19,4545326493],
+    [376.22,308.74,13092322436],
+    [234.57,474.13,3092018808],
+    [202.99,-186.14,3113559993],
+    [-372.28,-1347.89,13477851122],
+    [-297.15,-67.5,14084436009],
+    [128.62,558.42,2723839353],
+    [-225.94,148.52,10219845090],
+    [299.79,935.19,13238604164],
+    [414.9,-293.17,14295883618],
+    [-387.09,-624.08,13113042808],
+    [-660.46,-440.85,3054233435],
+    [156.78,-1318.23,13076067085],
+    [-408.08,-1481.12,13076102612],
+    [-129.85,-536.31,13076393405],
+    [4.39,377.2,4519383354],
+    [68.08,-1163.58,13477889590],
+    [-621.97,-117.71,2692328562],
+    [834.58,350.02,13474361325],
+    [-242.97,-645.02,3197447873],
+    [468.29,989.9,5317367551],
+    [892.32,-119.72,4565483714],
+    [61.43,808.24,3051448389],
+    [-296.97,-1097.8,13443131042],
+    [880.33,-243.66,3296683494],
+    [-376.29,58.82,13971841080],
+    [-481.91,-1251.6,13064275243],
+    [-3.95,546.86,14203612337],
+    [-112.94,467.11,13094414293],
+    [326.78,-394.81,13461417193],
+    [-707.84,-25.61,13091066507],
+    [135.75,-390.34,13064275265],
+    [-19.73,-961.07,1933641745],
+    [-348.32,-988.48,2977053491],
+    [1027.36,-161.0,5497130734],
+    [-8.52,-686.8,12716835017],
+    [-148.82,-920.42,12104554236],
+    [509.22,-539.34,3219456580],
+    [912.72,810.85,13076633245],
+    [1026.34,552.45,4366787061],
+    [1061.8,-27.32,5461236321],
+    [831.42,910.66,5385243353],
+    [1065.8,420.52,11806648061],
+    [631.42,1139.97,9034660944],
+    [435.12,1203.38,5712948822],
+    [1088.73,90.67,13076633249],
+    [-428.74,363.26,13092585222],
+    [978.81,-403.58,13076408068],
+    [243.78,-989.7,13062439964],
+    [884.17,-516.14,8629574226],
+    [-503.53,259.14,13104375355],
+    [49.9,-847.87,13688437716],
+    [-700.87,-1288.66,13089087605],
+    [273.69,1260.78,5712956621],
+    [1142.08,-258.28,5052826745],
+    [1149.46,578.5,8313019332],
+    [812.94,1126.62,9870918305],
+    [-677.9,234.72,10012937396],
+    [180.29,-721.06,12563514561],
+    [591.94,1284.32,5470937421],
+    [-819.93,-826.67,2987876730],
+    [-236.68,907.89,6781115043],
+    [1211.92,-159.99,13086348849],
+    [-613.15,-964.77,2987876893],
+    [-1034.06,-102.5,13850350558],
+    [118.09,1312.91,9779848203],
+    [1095.05,902.65,13069916058],
+    [-318.03,771.28,11143914869],
+    [1265.6,-9.24,13090061276],
+    [438.71,-980.39,2162269228],
+    [774.62,1256.35,9779883550],
+    [311.37,-711.63,12579201182],
+    [939.59,1160.17,10132764242],
+    [1262.63,-304.22,13641459319],
+    [-740.93,339.47,1962280531],
+    [1298.07,153.11,9687784196],
+    [-477.68,645.24,13104375322],
+    [296.69,1433.39,9706708918],
+    [-400.79,897.27,7549575155],
+    [-1121.28,27.33,13093255210],
+    [-239.18,1212.14,13505399365],
+    [535.75,1480.87,6876084133],
+    [-1204.41,-118.43,13093255211],
+    [1238.69,-547.22,13046702223],
+    [771.13,1417.44,11973746910],
+    [-989.01,-938.39,13104375376],
+    [1365.58,687.56,13069721946],
+    [-161.99,1336.84,3086368323],
+    [-642.57,621.64,13104375303],
+    [-499.42,820.35,13539022635],
+    [375.68,1559.16,2093162909],
+    [-83.93,1478.75,3050726547],
+    [-432.08,1177.97,5109998521],
+    [-513.27,1067.74,5351231000],
+    [-662.4,763.99,7647327532],
+    [-1160.91,358.92,9981534976],
+    [-346.16,1424.35,4350640596],
+    [-1421.97,-578.82,13071759567],
+    [-1412.6,7.44,2000680642],
+    [-841.85,728.38,5351191407],
+    [-732.72,869.12,9667506933],
+    [-590.56,1214.51,13891808508],
+    [-1180.36,515.28,13089150607],
+    [-671.27,1311.61,13891808515],
+    [-929.28,849.25,13972912700],
+    [-1655.71,-415.48,11240439333],
+    [-1695.1,77.43,13091066585],
+    [-832.08,1325.53,13891808513]
+  ],
+  "shrubs": [
+    [387.65,296.87,0.98],
+    [385.72,300.24,1.2],
+    [389.56,300.1,0.86],
+    [388.16,299.51,0.65],
+    [390.15,299.26,1.12],
+    [-727.08,-167.1,0.71],
+    [-726.59,-166.2,0.98],
+    [-730.17,-166.72,1.18],
+    [-729.86,-167.63,1.07],
+    [-726.75,-169.91,1.07],
+    [616.76,1180.51,0.98],
+    [615.81,1182.03,0.77],
+    [614.86,1181.7,1.02],
+    [618.22,1180.76,0.84],
+    [615.35,1180.8,0.85],
+    [282.65,420.9,0.75],
+    [286.45,418.4,0.78],
+    [282.22,419.51,0.87],
+    [284.91,419.92,0.95],
+    [286.5,419.16,1.16],
+    [468.6,1011.4,1.13],
+    [472.22,1014.71,0.74],
+    [469.69,1010.34,0.86],
+    [470.02,1013.96,1.2],
+    [469.99,1012.95,1.11],
+    [613.6,506.5,1.06],
+    [613.16,504.19,0.99],
+    [615.79,507.93,0.93],
+    [615.35,505.98,0.83],
+    [612.93,505.32,1.13],
+    [-299.92,667.39,0.91],
+    [-298.92,666.67,0.68],
+    [-299.56,666.24,1.11],
+    [-298.09,665.82,1.04],
+    [-301.32,668.32,0.66],
+    [-277.0,541.78,0.93],
+    [-278.22,545.91,0.97],
+    [-275.16,542.04,0.99],
+    [-279.82,546.02,0.89],
+    [-277.23,543.98,0.91],
+    [-187.7,589.93,0.8],
+    [-73.48,554.76,1.02],
+    [-73.65,557.87,1.07],
+    [-75.03,556.09,0.96],
+    [-73.83,553.79,0.97],
+    [-75.14,557.6,0.74],
+    [-306.4,429.89,0.68],
+    [-410.98,410.07,0.69],
+    [-410.77,405.59,0.89],
+    [-411.47,409.45,0.72],
+    [-410.91,407.87,0.78],
+    [291.19,869.84,1.06],
+    [289.94,868.06,0.89],
+    [288.22,865.98,0.86],
+    [289.31,869.07,0.7],
+    [191.48,639.86,0.73],
+    [195.04,638.56,0.96],
+    [194.65,637.85,0.7],
+    [196.39,638.29,0.77],
+    [498.67,690.98,1.19],
+    [498.85,689.02,1.19],
+    [495.53,689.97,0.8],
+    [495.82,687.64,1.08],
+    [498.25,687.86,0.96],
+    [169.99,891.14,0.82],
+    [169.26,890.87,0.84],
+    [168.31,891.23,0.79],
+    [232.26,734.06,0.78],
+    [230.44,736.78,0.82],
+    [233.89,735.39,0.84],
+    [233.89,733.48,1.17],
+    [231.52,736.3,0.75],
+    [535.5,819.77,1.15],
+    [536.44,818.37,1.19],
+    [535.04,820.52,1.13],
+    [537.27,821.56,0.83],
+    [535.6,817.03,1.22],
+    [600.63,731.2,1.19],
+    [601.35,727.33,0.77],
+    [600.35,728.03,1.02],
+    [601.65,730.28,1.18],
+    [601.07,729.55,1.08],
+    [717.82,730.06,1.04],
+    [715.43,730.49,0.86],
+    [719.06,728.12,0.69],
+    [716.78,729.75,1.22],
+    [716.07,726.41,1.1],
+    [359.63,704.62,1.15],
+    [362.2,708.51,1.04],
+    [361.11,707.26,1.08],
+    [361.27,704.32,0.69],
+    [362.33,707.26,1.1],
+    [728.27,462.46,0.95],
+    [1159.83,527.01,0.77],
+    [1159.58,524.3,1.08],
+    [1160.35,528.12,0.7],
+    [1160.72,524.15,1.09],
+    [1158.24,527.11,1.15],
+    [1063.41,465.28,1.06],
+    [1059.45,465.6,0.97],
+    [1061.77,466.15,1.03],
+    [1063.9,464.42,0.8],
+    [1063.24,463.56,1.01],
+    [1065.09,335.05,0.82],
+    [1063.54,330.64,1.2],
+    [1063.32,335.38,1.08],
+    [1066.4,331.77,0.91],
+    [1064.74,333.58,0.79],
+    [-982.95,-102.43,1.1],
+    [-986.84,-102.66,0.95],
+    [-985.65,-106.22,1.12],
+    [-986.87,-105.57,0.83],
+    [-984.66,-107.32,0.86],
+    [-144.2,-701.62,1.08],
+    [-146.67,-702.73,0.66],
+    [-143.59,-702.36,0.89],
+    [-146.16,-701.97,0.71],
+    [-147.59,-700.58,0.84],
+    [1110.14,-433.56,1.01],
+    [1108.94,-430.81,1.04],
+    [1110.89,-432.38,0.75],
+    [1110.03,-434.45,0.98],
+    [1107.71,-430.84,0.94],
+    [1045.19,-145.56,0.65],
+    [1044.61,-144.74,0.96],
+    [120.49,-771.45,0.98],
+    [121.32,-770.69,0.89],
+    [122.78,-773.21,0.68],
+    [122.5,-771.25,0.73],
+    [120.87,-774.58,0.99],
+    [-124.08,-815.42,0.96],
+    [-123.0,-817.99,0.83],
+    [-123.8,-817.67,1.16],
+    [-122.9,-815.6,1.12],
+    [-125.69,-815.89,0.93],
+    [310.3,-1015.77,1.05],
+    [310.73,-1016.36,1.04],
+    [125.64,986.68,0.71],
+    [126.19,985.85,1.2],
+    [127.18,987.97,0.83],
+    [126.6,988.41,0.75],
+    [126.39,987.71,0.71],
+    [31.81,1153.01,0.82],
+    [32.27,1153.74,0.89],
+    [183.54,1256.79,1.13],
+    [114.73,446.89,0.87],
+    [115.64,446.95,1.02],
+    [115.79,448.04,0.92],
+    [115.46,446.12,0.72],
+    [117.09,448.28,0.86],
+    [823.63,362.09,1.06],
+    [825.89,361.39,0.71],
+    [824.43,361.53,0.86],
+    [823.96,362.97,0.82],
+    [822.68,361.57,0.89],
+    [949.26,-516.42,0.83],
+    [946.9,-518.8,0.79],
+    [948.54,-519.13,0.77],
+    [946.86,-516.4,0.78],
+    [948.86,-515.77,1.12],
+    [995.6,-315.76,0.8],
+    [997.7,-315.35,1.0],
+    [998.69,-315.59,1.16],
+    [996.93,-315.83,1.0],
+    [188.83,-468.03,0.98],
+    [187.79,-467.96,1.17],
+    [678.49,1096.13,1.09],
+    [677.45,1098.35,1.15],
+    [677.2,1097.38,0.85],
+    [679.88,1096.58,1.18],
+    [680.68,1097.45,0.71],
+    [772.41,-637.31,1.0],
+    [773.82,-639.71,0.67],
+    [772.7,-639.36,0.9],
+    [773.45,-638.39,1.14],
+    [773.14,-640.12,1.17],
+    [374.72,-380.86,1.0],
+    [375.21,-383.58,0.83],
+    [375.91,-382.28,1.17],
+    [374.99,-385.21,1.1],
+    [376.07,-381.04,0.67],
+    [327.87,-291.72,1.04],
+    [328.48,-293.65,0.72],
+    [327.33,-294.54,1.09],
+    [328.97,-292.47,0.87],
+    [326.63,-292.78,0.7],
+    [-563.01,-849.4,0.87],
+    [-560.65,-851.54,0.65],
+    [-561.81,-853.32,0.94],
+    [-561.77,-851.41,1.21],
+    [-561.23,-850.85,0.79],
+    [78.91,-1482.99,0.92],
+    [78.84,-1481.82,0.92],
+    [76.27,-1482.47,1.18],
+    [79.61,-1482.72,1.05],
+    [75.86,-1483.19,0.93],
+    [-908.75,-3.82,1.14],
+    [367.37,528.33,1.19],
+    [371.8,531.72,0.94],
+    [370.5,531.91,1.1],
+    [370.38,533.09,0.73],
+    [369.35,532.7,0.81],
+    [1124.76,202.65,1.08],
+    [1124.82,204.89,0.86],
+    [1125.28,204.02,0.95],
+    [163.05,52.66,0.76,28.812],
+    [163.05,53.66,0.71,28.312],
+    [163.05,54.66,0.67,27.812],
+    [152.47,52.85,0.77,28.812],
+    [152.47,53.85,0.68,28.312],
+    [152.47,54.85,0.81,27.812],
+    [142.42,54.8,0.83,28.875],
+    [142.42,55.8,0.79,28.375],
+    [142.42,56.8,0.69,27.875],
+    [176.66,52.55,0.65,28.812],
+    [176.66,53.55,0.71,28.312],
+    [129.91,61.82,0.73,28.0],
+    [129.91,62.82,0.72,28.0],
+    [129.91,63.82,0.84,27.5]
+  ]
+}

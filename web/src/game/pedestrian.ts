@@ -1,0 +1,107 @@
+import * as T from 'three';
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { outfit as accessorise } from './outfits.ts';
+import { gameAsset } from './assets.ts';
+import { runnerCoat, runnerHands, runnerWear } from './runnerWear.ts';
+import { survivorRunClip, survivorRunStride, activityClip } from './survivorRun.ts';
+import { receiveStreetSun } from './streetLighting.ts';
+
+const cache = new Map<string, Promise<GLTF>>();
+export function modelFile(name: string) {
+  const existing = cache.get(name);
+  if (existing) return existing;
+  const loader = new GLTFLoader();
+  loader.register((parser) => {
+    parser.textureLoader = new T.TextureLoader(parser.options.manager);
+    return { name: 'LeuvenEmbeddedImages' };
+  });
+  const file = loader.loadAsync(gameAsset(name + '.glb')).then((gltf) => {
+    if (name === 'Survivor') {
+      const idle = gltf.animations.find((c) => c.name === 'Idle');
+      const run = idle && survivorRunClip(gltf.scene, idle);
+      if (run) gltf.animations.push(run);
+      if (idle)
+        for (const activity of ['glide', 'zip', 'seated'])
+          gltf.animations.push(activityClip(gltf.scene, idle, activity));
+    }
+    return gltf;
+  });
+  cache.set(name, file);
+  file.catch(() => cache.delete(name));
+  return file;
+}
+
+export function pedestrian(seed: number) {
+  const root = new T.Group(),
+    slot = seed % 4;
+  const outfit = seed % runnerWear.length;
+  const size = runnerWear[outfit].size;
+  let disposed = false,
+    mixer: T.AnimationMixer | undefined,
+    skeleton: T.Skeleton | undefined;
+  let bag: T.Mesh | undefined;
+  let current: T.AnimationAction | undefined;
+  const actions = new Map<string, T.AnimationAction>();
+  void modelFile('Survivor')
+    .then(({ scene, animations }) => {
+      if (disposed) return;
+      const figure = clone(scene);
+      figure.scale.setScalar(0.54 * size);
+      figure.traverse((o) => {
+        const portrait = /^RunnerPortrait([0-3])(?:$|_)/.exec(o.name);
+        if (portrait) o.visible = Number(portrait[1]) === slot;
+        if (o instanceof T.SkinnedMesh) {
+          skeleton ??= o.skeleton;
+          o.skeleton = skeleton;
+        }
+        if (!(o instanceof T.Mesh)) return;
+        if (o.material.name === 'Cotton work coat') o.material = runnerCoat(o.material, outfit);
+        if (o.material.name === 'Working hands') o.material = runnerHands(o.material, slot);
+      });
+      receiveStreetSun(figure, true);
+
+      mixer = new T.AnimationMixer(figure);
+      for (const clip of animations) actions.set(clip.name, mixer.clipAction(clip));
+      const idle = actions.get('Idle');
+      idle?.play();
+      mixer.update(0);
+      figure.updateMatrixWorld(true);
+      bag = accessorise(figure, seed, size);
+      idle?.stop();
+      root.add(figure);
+    })
+    .catch((e) => console.warn('Could not load pedestrian', e));
+  return {
+    root,
+    size,
+    update(dt: number, speed: number, backwards = false, pose?: string) {
+      if (!mixer) return;
+      if (bag) bag.visible = !pose;
+      const run = !backwards && speed > 4.7;
+      const next = (pose && actions.get(pose)) || actions.get(run ? 'Run' : speed > 0.18 ? 'Walk' : 'Idle')!;
+      if (current !== next) {
+        const old = current;
+        next.reset().play();
+        next.time =
+          old && speed > 0.18
+            ? (old.time / old.getClip().duration) * next.getClip().duration
+            : (seed * 0.217) % next.getClip().duration;
+        old?.crossFadeTo(next, 0.19, false);
+        current = next;
+      }
+      next.timeScale =
+        speed < 0.18
+          ? 1
+          : (backwards ? -1 : 1) *
+            T.MathUtils.clamp((next.getClip().duration * speed) / ((run ? survivorRunStride : 1.18) * size), 0.24, 5);
+      mixer.update(dt);
+    },
+    dispose() {
+      disposed = true;
+      mixer?.stopAllAction();
+      skeleton?.dispose();
+      root.removeFromParent();
+    },
+  };
+}

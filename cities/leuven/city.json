@@ -1,0 +1,205 @@
+{
+  "v": 1,
+  "id": "leuven",
+  "name": "Leuven",
+  "title": "Leuven",
+  "aboutPanel": false,
+  "subtitle": "From the rooftops",
+  "region": "Leuven",
+  "description": "Explore Leuven on foot, by electric board or from the air. Discover its squares, cafés and riverside paths.",
+  "tz": "Europe/Brussels",
+  "center": {
+    "lat": 50.8798,
+    "lon": 4.7005
+  },
+  "bounds": {
+    "south": 50.8348,
+    "west": 4.6293,
+    "north": 50.9248,
+    "east": 4.7717
+  },
+  "air": {
+    "lat": 50.9,
+    "lon": 4.48,
+    "nm": 40
+  },
+  "airport": {
+    "icao": "EBBR",
+    "iata": "BRU",
+    "name": "Brussels",
+    "lat": 50.9014,
+    "lon": 4.4844,
+    "groundM": 53,
+    "geoidM": 0,
+    "runways": [
+      [
+        "01",
+        50.886902,
+        4.49142,
+        "19",
+        50.912899,
+        4.50202
+      ],
+      [
+        "07L",
+        50.89889907836914,
+        4.455659866333008,
+        "25R",
+        50.912601470947266,
+        4.502630233764648
+      ],
+      [
+        "07R",
+        50.888999938964844,
+        4.480420112609863,
+        "25L",
+        50.89889907836914,
+        4.5233001708984375
+      ]
+    ]
+  },
+  "view": {
+    "open": {
+      "x": 38,
+      "z": 72,
+      "dist": 990,
+      "az": 144,
+      "tilt": 34
+    },
+    "openPhone": {
+      "x": 38,
+      "z": 72,
+      "dist": 1240,
+      "az": 144,
+      "tilt": 34
+    }
+  },
+  "places": [
+    [
+      "Grote Markt",
+      {
+        "x": 48,
+        "z": 76,
+        "dist": 525,
+        "az": 155,
+        "tilt": 42
+      }
+    ],
+    [
+      "Oude Markt",
+      {
+        "x": -77,
+        "z": 195,
+        "dist": 510,
+        "az": 155,
+        "tilt": 42
+      }
+    ],
+    ["Universiteitsbibliotheek", { "x": 447, "z": 190, "dist": 660, "az": 115, "tilt": 34 }],
+    ["Sint-Donatuspark", { "x": 126, "z": 460, "dist": 710, "az": 62, "tilt": 40 }],
+    ["Kruidtuin", { "x": -729, "z": 204, "dist": 680, "az": 30, "tilt": 44 }],
+    ["Arenbergkasteel", { "x": -1188, "z": 1832, "dist": 750, "az": 210, "tilt": 36 }],
+    [
+      "Vaartkom",
+      {
+        "x": 230,
+        "z": -840,
+        "dist": 900,
+        "az": 155,
+        "tilt": 42
+      }
+    ],
+    [
+      "Station Leuven",
+      {
+        "x": 1118,
+        "z": -174,
+        "dist": 850,
+        "az": 155,
+        "tilt": 42
+      }
+    ],
+    [
+      "Whole city",
+      {
+        "x": 0,
+        "z": 0,
+        "dist": 6400,
+        "az": 155,
+        "tilt": 42
+      }
+    ]
+  ],
+  "text": {
+    "standing": "Independent city miniature. Game activity is simulated.",
+    "live": "Weather follows the local forecast. Bus and rail markers show departure information at stops and platforms. Street traffic is simulated.",
+    "layers": {
+      "stations": "Bus & rail departures"
+    },
+    "buildingCore": "Overture footprints with DHMV II roof measurements in the historic centre.",
+    "buildingRest": "Overture Maps and OpenStreetMap.",
+    "form": "Roof surfaces in the city centre use DHMV II survey data from 2013–2015. Façade colours, street activity and woodland planting are stylised.",
+    "credits": [
+      "Map © ",
+      [
+        "OpenStreetMap contributors",
+        "https://www.openstreetmap.org/copyright"
+      ],
+      ", ",
+      [
+        "Overture Maps Foundation",
+        "https://docs.overturemaps.org/attribution/"
+      ],
+      ". Heights from Digitaal Hoogtemodel Vlaanderen II, Digitaal Vlaanderen. Transit data © De Lijn and SNCB/NMBS via Belgian Mobility Company, CC BY 4.0.",
+      " Bron: Grootschalig Referentie Bestand Vlaanderen, Digitaal Vlaanderen."
+    ],
+    "searchHint": "Search Leuven",
+    "welcome": "Follow the Dijle or select a building to explore. Double-click the map to start walking there."
+  },
+  "repo": "https://github.com/bart6114/fps-leuven",
+  "labels": {
+    "squares": "^(Grote Markt|Oude Markt|Ladeuzeplein|Herbert Hooverplein)$",
+    "water": [
+      [
+        "Dijle",
+        -255,
+        -200,
+        3
+      ],
+      [
+        "Vaartkom",
+        230,
+        -840,
+        5
+      ]
+    ],
+    "landmarks": [
+      [
+        "Sint-Pieterskerk",
+        50,
+        29,
+        2.4
+      ],
+      [
+        "Stadhuis",
+        61,
+        120,
+        2.4
+      ],
+      [
+        "Oude Markt",
+        -77,
+        195,
+        3
+      ],
+      [
+        "Station Leuven",
+        1118,
+        -174,
+        4
+      ]
+    ]
+  },
+  "metric": true,
+  "streetGame": true
+}

@@ -1,0 +1,379 @@
+import * as T from 'three';
+import { clearPath, type Point, type WalkGrid } from '../../../shared/game.ts';
+import { gameAsset } from './assets.ts';
+import { pedestrian } from './pedestrian.ts';
+import { cyclist } from './cyclist.ts';
+import { Path, type StreetRoute } from './routes.ts';
+import { vehicle } from './livingVehicles.ts';
+import { propMaterial } from './livingFinish.ts';
+import { receiveStreetSun } from './streetLighting.ts';
+import type { GameAudio } from './audio.ts';
+import type { contactShadows } from './contact.ts';
+import { buses } from './buses.ts';
+
+type Kind = 'walking' | 'cycling' | 'driving';
+type Route = { path: Path; mode: StreetRoute[0]; oneway: boolean; name: string; id: number };
+type Lane = { path: Path; direction: number; at: number; side: number };
+type Traveller = {
+  kind: Kind;
+  path: Path;
+  direction: number;
+  slot: number;
+  at: number;
+  side: number;
+  speed: number;
+  phase: number;
+  root: T.Object3D;
+  walk?: ReturnType<typeof pedestrian>;
+  bike?: ReturnType<typeof cyclist>;
+  wait: number;
+  turning: boolean;
+  junction?: Lane;
+};
+const random = (i: number) => T.MathUtils.euclideanModulo(Math.sin(i * 42.92 + 91.721) * 38974.31, 1);
+const capacity = { walking: 30, cycling: 10, driving: 12 };
+const reach = { walking: 76, cycling: 98, driving: 140 };
+const cell = (x: number, z: number) => Math.floor(x / 160) + Math.floor(z / 160) * 100;
+
+export function population(
+  scene: T.Scene,
+  floor: (x: number, z: number) => number,
+  signal: AbortSignal,
+  audio: GameAudio,
+) {
+  const service = buses(scene, floor, signal, audio);
+  const routes = new Map<number, Set<Route>>();
+  const actors = new Set<Traveller>();
+  const cars = new Map<number, T.BufferGeometry>();
+  const cycles = new Map<number, ReturnType<typeof cyclist>>();
+  const body = propMaterial();
+  let interval = 0,
+    lastX = Infinity,
+    lastZ = Infinity,
+    serial = 0;
+  let time = 0;
+  void fetch(gameAsset('streets.json'), { signal })
+    .then((r) => r.json())
+    .then((streets: StreetRoute[]) => {
+      if (signal.aborted) return;
+      for (const [id, [mode, oneway, name, points]] of streets.entries()) {
+        const path = new Path(points);
+        const road = { mode, oneway: !!oneway, name, path, id };
+        for (let d = 0; d < path.length + 60; d += 60) {
+          const { x, z } = path.at(d),
+            key = cell(x, z);
+          if (!routes.has(key)) routes.set(key, new Set());
+          routes.get(key)!.add(road);
+        }
+      }
+      interval = 0;
+    })
+    .catch((e) => {
+      if (!signal.aborted) console.warn('Street routes unavailable', e);
+    });
+
+  function retire(a: Traveller) {
+    a.walk?.dispose();
+    a.root.removeFromParent();
+    actors.delete(a);
+  }
+  function create(kind: Kind, path: Path, at: number, direction: number, side: number, speed: number, seed: number) {
+    const slot = serial++ % 4;
+    let walk: Traveller['walk'], bike: Traveller['bike'], root: T.Object3D;
+    if (kind === 'walking') {
+      walk = pedestrian(serial);
+      root = walk.root;
+    } else if (kind === 'cycling') {
+      if (!cycles.has(slot)) cycles.set(slot, cyclist(slot, body));
+      const source = cycles.get(slot)!;
+      root = source.root.clone();
+      // The copies share geometry but keep independent leg transforms.
+      const copy = root;
+      bike = {
+        root: source.root,
+        update(phase: number) {
+          source.update(phase);
+          for (let i = 1; i < copy.children.length; i++) {
+            copy.children[i].position.copy(source.root.children[i].position);
+            copy.children[i].rotation.copy(source.root.children[i].rotation);
+          }
+        },
+      };
+    } else {
+      if (!cars.has(slot)) cars.set(slot, vehicle(slot === 3 ? 'van' : 'car', slot, true));
+      root = new T.Mesh(cars.get(slot), body);
+      receiveStreetSun(root);
+    }
+    const p = path.at(at, side, direction);
+    root.name = kind;
+    root.position.set(p.x, floor(p.x, p.z) + 0.018, p.z);
+    root.rotation.y = p.heading + (walk ? 0 : -Math.PI / 2);
+    scene.add(root);
+    actors.add({
+      kind,
+      path,
+      direction,
+      slot,
+      at,
+      side,
+      speed,
+      root,
+      walk,
+      bike,
+      phase: seed * 6,
+      wait: 0,
+      turning: false,
+    });
+  }
+  // OSM ways often end at the next intersection. Retain the traveller across
+  // a connected junction and ease from one lane centre to the next.
+  function connect(a: Traveller, nav: WalkGrid) {
+    if (a.junction) {
+      Object.assign(a, a.junction);
+      a.junction = undefined;
+      return true;
+    }
+    const edge = a.path.at(a.direction > 0 ? a.path.length : 0, 0, a.direction);
+    const origin = a.root.position;
+    const car = a.kind === 'driving';
+    let selected: Lane | undefined,
+      score = -Infinity;
+    for (const route of routes.get(cell(edge.x, edge.z)) ?? []) {
+      if (
+        route.path === a.path ||
+        (car && route.mode !== 'road') ||
+        (a.kind === 'walking' && route.mode === 'cycle') ||
+        (a.kind === 'cycling' && route.mode === 'path')
+      )
+        continue;
+      const { at, distance } = route.path.nearest(edge);
+      if (distance > 1.3) continue;
+      for (const direction of [1, -1]) {
+        if (car && route.oneway && direction < 0) continue;
+        const to = at + direction * (car ? 5 : 3);
+        if (to < 1 || to > route.path.length - 1) continue;
+        const side = route.mode === 'road' ? (car ? (route.oneway ? 0 : 1.43) : a.walk ? 4.65 : 2.41) : 0.64;
+        const goal = route.path.at(to, side, direction);
+        const alignment = Math.cos(goal.heading - edge.heading);
+        const weight = alignment + random(a.slot + route.id) * 0.47;
+        if (
+          alignment < -0.52 ||
+          weight <= score ||
+          Math.hypot(goal.x - origin.x, goal.z - origin.z) < 1 ||
+          !clearPath(nav, origin, goal)
+        )
+          continue;
+        score = weight;
+        selected = { path: route.path, direction, at: to, side };
+      }
+    }
+    if (!selected) return false;
+    const end = selected.path.at(selected.at, selected.side, selected.direction);
+    const k = car ? 2 : 1,
+      midX = origin.x + Math.sin(edge.heading) * k,
+      midZ = origin.z + Math.cos(edge.heading) * k;
+    const arc: [number, number][] = Array.from({ length: 7 }, (_, i) => {
+      const t = i / 6,
+        r = 1 - t;
+      return [origin.x * r * r + 2 * r * t * midX + t * t * end.x, origin.z * r * r + 2 * r * t * midZ + t * t * end.z];
+    });
+    if (!arc.every(([x, z]) => nav.positionOpen({ x, z }))) return false;
+    a.junction = selected;
+    a.path = new Path(arc);
+    a.side = 0;
+    a.at = 0;
+    a.direction = 1;
+    a.turning = false;
+    return true;
+  }
+  function refresh(p: Point, nav: WalkGrid, night: number) {
+    if (!routes.size) return;
+    const count = { walking: 0, cycling: 0, driving: 0 };
+    const jumped = Math.hypot(lastX - p.x, lastZ - p.z) > 54;
+    lastX = p.x;
+    lastZ = p.z;
+    for (const a of actors) {
+      if (Math.hypot(a.root.position.x - p.x, a.root.position.z - p.z) > reach[a.kind] + 18) retire(a);
+      else count[a.kind]++;
+    }
+    const nearby = new Set<Route>();
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const group = routes.get(cell(p.x, p.z) + i + j * 100);
+        if (group) for (const route of group) nearby.add(route);
+      }
+    const candidates = [...nearby]
+      .map((r) => ({ ...r, ...r.path.nearest(p) }))
+      .filter((r) => r.distance < 140)
+      .sort((a, b) => a.distance - b.distance);
+    for (const { path, mode, oneway, name, id, at, distance } of candidates) {
+      const bustling = mode === 'plaza' || name === 'Bondgenotenlaan';
+      for (const kind of ['walking', 'cycling', 'driving'] as const) {
+        if (
+          (kind === 'driving' && mode !== 'road') ||
+          (kind === 'cycling' && mode === 'path') ||
+          (kind === 'walking' && mode === 'cycle')
+        )
+          continue;
+        if (distance > reach[kind]) continue;
+        const spacing = kind === 'driving' ? 67 : kind === 'cycling' ? (bustling ? 29 : 67) : bustling ? 7 : 19;
+        const offset = random(id + spacing) * spacing;
+        const radius = reach[kind];
+        for (let i = Math.floor((at - radius) / spacing); i * spacing < at + radius; i++) {
+          if (count[kind] >= capacity[kind] * (1 - 0.59 * night)) break;
+          const seed = id * 100 + i * 7 + spacing;
+          const direction = (oneway && kind === 'driving') || random(seed) > 0.5 ? 1 : -1;
+          const speed = (kind === 'walking' ? 1.31 : kind === 'cycling' ? 4.18 : 7.6) * (0.85 + 0.3 * random(seed + 2));
+          const s = i * spacing + offset + ((time * speed * direction) % spacing);
+          if (s < 2 || s > path.length - 2) continue;
+          const side =
+            mode === 'road'
+              ? kind === 'walking'
+                ? 4.15 + random(seed + 3) * 1.6
+                : kind === 'cycling'
+                  ? 2.41
+                  : oneway
+                    ? 0
+                    : 1.43
+              : mode === 'plaza'
+                ? 0.25 + random(seed + 3) * 1.72
+                : 0.39;
+          const pos = path.at(s, side, direction),
+            d = Math.hypot(p.x - pos.x, p.z - pos.z);
+          if (d > (bustling ? radius : radius * 0.89) || d < (jumped ? 4 : Math.min(32, path.length * 0.32))) continue;
+          if (!nav.positionOpen(pos) || !nav.positionOpen(path.at(s + direction * 2, side, direction))) continue;
+          let tooClose = false;
+          for (const a of actors) {
+            const min =
+              kind === 'driving' || a.kind === 'driving' ? 4 : kind === 'cycling' || a.kind === 'cycling' ? 2.25 : 1.1;
+            if (
+              (a.path === path && a.kind === kind && Math.abs(a.at - s) < spacing * 0.54) ||
+              Math.hypot(a.root.position.x - pos.x, a.root.position.z - pos.z) < min
+            ) {
+              tooClose = true;
+              break;
+            }
+          }
+          if (tooClose) continue;
+          create(kind, path, s, direction, side, speed, random(seed));
+          count[kind]++;
+        }
+      }
+    }
+  }
+
+  function update(
+    p: Point,
+    nav: WalkGrid,
+    dt: number,
+    night: number,
+    contacts: ReturnType<typeof contactShadows>,
+    casters: T.Object3D[],
+  ) {
+    time += dt;
+    const visible = service.update(p, dt, contacts, casters);
+    if ((interval -= dt) <= 0 || Math.hypot(lastX - p.x, lastZ - p.z) > 26) {
+      refresh(p, nav, night);
+      interval = 1.5;
+    }
+    for (const a of actors) {
+      const { path, root, kind, side } = a;
+      const { x, z } = root.position,
+        d = Math.hypot(x - p.x, z - p.z);
+      const next = a.at + dt * a.speed * a.direction;
+      const pos = path.at(next, side, a.direction);
+      const edge = next < 0.1 || next > path.length - 0.1;
+      if (edge && connect(a, nav)) continue;
+      const turn = edge || !nav.positionOpen(pos);
+      if (turn) {
+        if (kind === 'driving' || a.turning) {
+          if (d > 20) retire(a);
+          else a.walk?.update(dt, 0);
+          continue;
+        }
+        a.direction *= -1;
+        a.side *= -1;
+        a.wait = 0.6;
+        a.turning = true;
+      }
+      const dx = Math.sin(pos.heading),
+        dz = Math.cos(pos.heading);
+      const blocked = (target: Point, front: number, w: number) => {
+        const u = target.x - x,
+          v = target.z - z,
+          along = u * dx + v * dz;
+        return along > 0 && along < front && Math.abs(u * dz - v * dx) < w;
+      };
+      const car = kind === 'driving',
+        bike = kind === 'cycling';
+      if (!service.onboard && blocked(p, car ? 3.9 : bike ? 1.7 : 0.72, car ? 1.36 : 0.46)) a.wait = 0.19;
+      if (a.walk) {
+        for (const other of actors) {
+          if (other === a || other.kind !== 'walking' || !blocked(other.root.position, 1.35, 0.49)) continue;
+          const beside = path.at(next, side + 0.25, a.direction);
+          if (!a.junction && Math.abs(side) < 5.4 && nav.positionOpen(beside)) a.side += dt * 0.42;
+          else if (a.speed > other.speed) a.wait = 0.12;
+        }
+      }
+      if (car || bike) {
+        for (const bus of visible) if (blocked(bus.position, car ? 10 : 7.6, 2.1)) a.wait = 0.33;
+        for (const other of actors)
+          if (
+            other !== a &&
+            blocked(other.root.position, other.kind === 'driving' ? 5.4 : car ? 3 : 1.41, car ? 1.28 : 0.5)
+          )
+            a.wait = 0.23;
+      }
+      a.wait = Math.max(0, a.wait - dt);
+      const moving = !a.wait && !turn;
+      if (moving) {
+        a.turning = false;
+        a.at = next;
+        root.position.set(pos.x, floor(pos.x, pos.z) + 0.015, pos.z);
+        a.phase += a.speed * dt * (bike ? 1.39 : 4.7);
+      }
+      const delta = pos.heading - (a.walk ? 0 : Math.PI / 2) - root.rotation.y;
+      root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 8));
+      if (!a.walk) {
+        const span = car ? 1.41 : 0.55;
+        const slope = (floor(x + dx * span, z + dz * span) - floor(x - dx * span, z - dz * span)) / (span * 2);
+        root.rotation.z = T.MathUtils.clamp(Math.atan(slope), -0.21, 0.21);
+      }
+      a.walk?.update(dt, moving ? a.speed : 0);
+      a.bike?.update(a.phase);
+      if (
+        a.walk &&
+        moving &&
+        d < 13 &&
+        Math.floor(a.phase / Math.PI) !== Math.floor((a.phase - dt * a.speed * 4.7) / Math.PI)
+      )
+        audio.footstep('walker', Math.sin(a.phase) > 0 ? 'left' : 'right', a.speed, 'path', root.position);
+      if (d < 26) casters.push(root);
+      if (d < 45)
+        contacts.add(
+          x,
+          root.position.y - 0.015,
+          z,
+          pos.heading,
+          false,
+          car ? 2 : 1,
+          car ? 2.45 : 0.84,
+          car ? 5.5 : bike ? 2.35 : 0.94,
+        );
+    }
+  }
+  return {
+    update,
+    service,
+    dispose() {
+      service.dispose();
+      for (const a of actors) retire(a);
+      for (const geom of cars.values()) geom.dispose();
+      for (const c of cycles.values())
+        c.root.traverse((o) => {
+          if (o instanceof T.Mesh) o.geometry.dispose();
+        });
+      body.dispose();
+    },
+  };
+}

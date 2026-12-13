@@ -1,0 +1,32 @@
+[
+  {
+    "url": "https://geo.api.vlaanderen.be/DHMV/wcs?service=WCS&version=1.0.0&request=GetCoverage&coverage=DHMVII_DTM_1m&crs=EPSG%3A4326&format=GeoTIFF&bbox=4.615247138829673%2C50.82586546273085%2C4.785752861170327%2C50.93373453726915&width=1200&height=1200",
+    "file": "dtm10.tif",
+    "sha256": "c17b05ce938422dbe42074e5a8e30a400adb47df63346358e9f6f8c149e9805e",
+    "retrieved": "2026-12-08"
+  },
+  {
+    "url": "https://geo.api.vlaanderen.be/DHMV/wcs?service=WCS&version=1.0.0&request=GetCoverage&coverage=DHMVII_DSM_1m&crs=EPSG%3A4326&format=GeoTIFF&bbox=4.689132951843956%2C50.87260872836411%2C4.711867048156043%2C50.88699127163589&width=1600&height=1600",
+    "file": "centre-dsm.tif",
+    "sha256": "7f308d3709f4b3497fb1dc9033fb49d599cac422fad6e3b6ef9f30abda3a4ba7",
+    "retrieved": "2026-12-08"
+  },
+  {
+    "url": "https://geo.api.vlaanderen.be/DHMV/wcs?service=WCS&version=1.0.0&request=GetCoverage&coverage=DHMVII_DTM_1m&crs=EPSG%3A4326&format=GeoTIFF&bbox=4.7111566076462905%2C50.87710327313655%2C4.715419250704807%2C50.87935054552276&width=300&height=250",
+    "file": "dtm-station.tif",
+    "sha256": "061381981301d21d2542111dc6eb6fff52ee7f53ca8eb21b63b8d96424ffd046",
+    "retrieved": "2026-12-08"
+  },
+  {
+    "url": "https://geo.api.vlaanderen.be/DHMV/wcs?service=WCS&version=1.0.0&request=GetCoverage&coverage=DHMVII_DTM_1m&crs=EPSG%3A4326&format=GeoTIFF&bbox=4.706893964587774%2C50.86991200150066%2C4.713287929175549%2C50.87359752821405&width=450&height=410",
+    "file": "dtm-south-east.tif",
+    "sha256": "ad801a7317ee2cf5bf4bc80af924bda708405a9418ce7f8072153f6a507582ae",
+    "retrieved": "2026-12-08"
+  },
+  {
+    "url": "https://geo.api.vlaanderen.be/DHMV/wcs?service=WCS&version=1.0.0&request=GetCoverage&coverage=DHMVII_DTM_1m&crs=EPSG%3A4326&format=GeoTIFF&bbox=4.699079118980494%2C50.87260872836411%2C4.702773409631209%2C50.87413687358674&width=260&height=170",
+    "file": "dtm-south.tif",
+    "sha256": "51016c58a1df75d70a750bf047f062b088c8230cbb753e15283870c5071cb9ba",
+    "retrieved": "2026-12-08"
+  }
+]

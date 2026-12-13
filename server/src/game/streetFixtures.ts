@@ -1,0 +1,25 @@
+import { footprints, livingFile } from '../../../shared/livingCity.ts';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { marketFixtures, marketTerracesPath } from '../../../shared/marketTerraces.ts';
+import { streetDetailsFile, streetFixtures, type StreetLayouts } from '../../../shared/streetDetails.ts';
+
+export function readStreetLayouts(cityStatic: string): StreetLayouts {
+  function read(name: string) {
+    const path = join(cityStatic, name);
+    return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : undefined;
+  }
+  const details = read(join('game', streetDetailsFile));
+  return {
+    tracks: read(join('game','station-tracks.json')),
+    living: read(livingFile),
+    terraces: read(marketTerracesPath),
+    details,
+    corridorFrontage: read(join('game', 'corridor-frontage.json')),
+  };
+}
+
+export function readStreetFixtures(cityStatic: string) {
+  const { terraces, details, living } = readStreetLayouts(cityStatic);
+  return [...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
+}

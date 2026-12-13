@@ -1,0 +1,199 @@
+import * as THREE from 'three';
+import type { Tier } from '../engine/device.ts';
+import { ACTOR_SHADOW_FRAG, STREET_LAMP_FRAG, STREET_SOLAR_SHADOW_FRAG, U, actorShadowUniforms, streetLampUniforms } from '../engine/env.ts';
+
+const quality = {
+  mini: { size: 512, actors: 16, interval: 0 },
+  low: { size: 512, actors: 16, interval: 31 },
+  medium: { size: 1024, actors: 16, interval: 24 },
+  high: { size: 1024, actors: 16, interval: 0 },
+} satisfies Record<Tier, { size: number; actors: number; interval: number }>;
+
+const reach = 20;
+
+/** Animated silhouettes have their own near-field depth map. The larger city
+ * shadow map can retain its existing, cheaper static update schedule. */
+export function streetActorShadows(renderer: THREE.WebGLRenderer) {
+  let target: THREE.WebGLRenderTarget | undefined;
+  const camera = new THREE.OrthographicCamera(-reach, reach, reach, -reach, 0.5, 96);
+  const scene = new THREE.Scene();
+  scene.matrixWorldAutoUpdate = false;
+  const depth = new THREE.MeshDepthMaterial({ colorWrite: false, side: THREE.DoubleSide });
+  scene.overrideMaterial = depth;
+  const distanceToView = new Map<THREE.Object3D, number>();
+  const roots: THREE.Object3D[] = [];
+  let drawnAt = -Infinity;
+
+  function draw(focus: THREE.Vector3, candidates: Iterable<THREE.Object3D>, tier: Tier, now: number) {
+    const { size, actors, interval } = quality[tier];
+    roots.length = 0;
+    distanceToView.clear();
+    if (size) {
+      for (const root of candidates) {
+        const distance = root.position.distanceToSquared(focus);
+        if (!root.visible || distance > (reach + 5) ** 2) continue;
+        distanceToView.set(root, distance);
+        roots.push(root);
+      }
+    }
+    if (!roots.length) {
+      U.uActorShadowTexel.value = 0;
+      if (!size && target) {
+        U.uActorShadowMap.value = null;
+        target.dispose();
+        target = undefined;
+      }
+      return;
+    }
+    if (U.uActorShadowTexel.value === 1 / size && now - drawnAt < interval) return;
+    if (roots.length > actors) {
+      roots.sort((a, b) => distanceToView.get(a)! - distanceToView.get(b)!);
+      roots.length = actors;
+    }
+    if (target?.width !== size) {
+      target?.dispose();
+      const texture = new THREE.DepthTexture(size, size, THREE.UnsignedIntType);
+      texture.compareFunction = THREE.LessEqualCompare;
+      texture.minFilter = texture.magFilter = THREE.LinearFilter;
+      target = new THREE.WebGLRenderTarget(size, size, { depthTexture: texture });
+      U.uActorShadowMap.value = texture;
+    }
+    U.uActorShadowTexel.value = 1 / size;
+    camera.position.copy(focus).addScaledVector(U.uSunDir.value, 48);
+    camera.lookAt(focus);
+    camera.updateMatrixWorld(true);
+    // Keep the depth grid anchored as the street camera moves.
+    const worldTexel = 2 * reach / size;
+    const world = camera.matrixWorld.elements;
+    for (const axis of [0, 4]) {
+      const across = world[axis] * camera.position.x
+        + world[axis + 1] * camera.position.y + world[axis + 2] * camera.position.z;
+      const offset = Math.round(across / worldTexel) * worldTexel - across;
+      camera.position.x += world[axis] * offset;
+      camera.position.y += world[axis + 1] * offset;
+      camera.position.z += world[axis + 2] * offset;
+    }
+    camera.updateMatrixWorld(true);
+    U.uActorShadowMat.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    for (const root of roots) root.updateMatrixWorld(true);
+    const previous = renderer.getRenderTarget();
+    // This pass borrows the objects after their poses are updated. Their
+    // parents and world transforms stay with the street scene.
+    scene.children = roots;
+    try {
+      renderer.setRenderTarget(target);
+      renderer.clear(false, true, false);
+      renderer.render(scene, camera);
+      drawnAt = now;
+    } finally {
+      scene.children = [];
+      renderer.setRenderTarget(previous);
+    }
+  }
+
+  return {
+    draw,
+    dispose() {
+      U.uActorShadowTexel.value = 0;
+      U.uActorShadowMap.value = null;
+      target?.dispose();
+      depth.dispose();
+    },
+  };
+}
+
+const patched = new WeakSet<THREE.MeshStandardMaterial>();
+const directionalLight = /* glsl */ `
+  // Normal maps shade the material. The shadow bias follows the underlying surface.
+  vec3 streetReceiver=normalize(transformDirectionByInverseViewMatrix(nonPerturbedNormal,viewMatrix));
+  float streetVisibility=1.;
+` + THREE.ShaderChunk.lights_fragment_begin.replace(
+  'getDirectionalLightInfo( directionalLight, directLight );',
+  'getDirectionalLightInfo( directionalLight, directLight );\n' +
+  'streetVisibility=streetSunVisibility(vStreetWorld,streetReceiver);\n' +
+  'directLight.color *= streetVisibility;',
+);
+
+const characterLight = /* glsl */ `
+  #if defined( RE_IndirectDiffuse )
+    if(uStreetActorFill>.5){
+      vec3 worldNormal=normalize(transformDirectionByInverseViewMatrix(geometryNormal,viewMatrix));
+      float above=.5+.5*worldNormal.y;
+      float facing=smoothstep(0.,.78,dot(streetReceiver,uSunDir));
+      vec3 bounced=mix(uGndCol*vec3(1.11,1.04,.94),uSkyCol,.34+.43*above);
+      irradiance+=bounced*(.37+.39*(1.-facing)+.06*(1.-streetVisibility));
+      #if defined( RE_IndirectSpecular )
+        vec3 viewDirection=normalize(transformDirectionByInverseViewMatrix(geometryViewDir,viewMatrix));
+        float horizon=reflect(-viewDirection,worldNormal).y;
+        float sky= mix(smoothstep(-.28,.6,horizon),above,material.roughness);
+        radiance+=mix(uGndCol,uSkyCol,sky)*(.055+.10*(1.-material.roughness));
+      #endif
+    }
+  #endif
+  #include <lights_fragment_end>
+`;
+
+/** Give props and skinned characters the same shade as the surrounding city. */
+export function receiveStreetSun(root: THREE.Object3D, character = false) {
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+      if (!(material instanceof THREE.MeshStandardMaterial) || patched.has(material)) continue;
+      patched.add(material);
+      const compile = material.onBeforeCompile;
+      material.onBeforeCompile = function (shader, renderer) {
+        compile.call(this, shader, renderer);
+        Object.assign(shader.uniforms, actorShadowUniforms, streetLampUniforms, {
+          uShadowMap: U.uShadowMap,
+          uShadowMat: U.uShadowMat,
+          uShadowOn: U.uShadowOn,
+          uShadowTexel: U.uShadowTexel,
+          uShadowWorld: U.uShadowWorld,
+          uSunDir: U.uSunDir,
+          uSkyCol: U.uSkyCol,
+          uGndCol: U.uGndCol,
+          uStreetActorFill: { value: character ? 1 : 0 },
+        });
+        shader.vertexShader = 'varying vec3 vStreetWorld;\n' + shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+          vec4 streetPosition=vec4(transformed,1.);
+          #ifdef USE_BATCHING
+            streetPosition=batchingMatrix*streetPosition;
+          #endif
+          #ifdef USE_INSTANCING
+            streetPosition=instanceMatrix*streetPosition;
+          #endif
+          vStreetWorld=(modelMatrix*streetPosition).xyz;`,
+        );
+        shader.fragmentShader = `
+          varying vec3 vStreetWorld;
+          ${ACTOR_SHADOW_FRAG}
+          ${STREET_LAMP_FRAG}
+          uniform sampler2DShadow uShadowMap;
+          uniform mat4 uShadowMat;
+          uniform float uShadowOn,uShadowTexel,uShadowWorld,uStreetActorFill;
+          uniform vec3 uSunDir,uSkyCol,uGndCol;
+          ${STREET_SOLAR_SHADOW_FRAG}
+          float streetSunVisibility(vec3 world, vec3 normal){
+            return min(streetSolarAt(world,normal),actorShadowAt(world,normal));
+          }
+        ` + shader.fragmentShader
+          .replace('#include <lights_fragment_begin>', directionalLight)
+          .replace('#include <lights_fragment_end>', characterLight)
+          .replace('#include <opaque_fragment>', `
+          if(uStreetActorFill>.5){
+            float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+            vec3 skyEdge=mix(vec3(.095,.154,.19),vec3(.39,.29,.145),smoothstep(.15,.83,normal.y));
+            outgoingLight+=rim*skyEdge*.42 + diffuseColor.rgb*.085;
+          }
+          if (uStreetLampCount > 0 || uTorch.w > 0.) {
+            outgoingLight += diffuseColor.rgb * streetLampAt(vStreetWorld, transformDirectionByInverseViewMatrix(normal, viewMatrix));
+          }
+          #include <opaque_fragment>
+        `);
+      };
+      material.needsUpdate = true;
+    }
+  });
+}

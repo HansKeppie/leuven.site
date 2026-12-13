@@ -1,0 +1,96 @@
+[
+  {
+    "id": "transit-delijn",
+    "name": "De Lijn departure estimates",
+    "provider": "De Lijn",
+    "category": "transit",
+    "docs": "https://data.belgianmobility.io/en/data.html",
+    "coverage": "Leuven city bounds",
+    "auth": "none",
+    "pricing": "free",
+    "license": "CC BY 4.0. Source: De Lijn – Open Data – date of dataset update. https://data.belgianmobility.io/en/terms.html",
+    "endpoint": "https://api-management-discovery-production.azure-api.net/api/gtfs/feed/delijn/rt/trip-update",
+    "dataType": "GTFS-RT trip updates in JSON",
+    "rateLimit": "Polled once per minute per operator",
+    "updateFrequency": "About 30 seconds",
+    "observedLatency": "752 ms HTTP; header 13 s old",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "HTTP 200; 50 local stops with upcoming departure estimates"
+    },
+    "limitations": "Stop and platform forecasts only. Freshness cutoff five minutes. Some trips have no predictions or no matching static labels.",
+    "adapter": "cities/leuven/adapters/transit/departures.ts"
+  },
+  {
+    "id": "gtfs-delijn",
+    "name": "De Lijn static stops and trips",
+    "provider": "De Lijn",
+    "category": "transit",
+    "docs": "https://data.belgianmobility.io/en/data.html",
+    "coverage": "Leuven city bounds",
+    "auth": "none",
+    "pricing": "free",
+    "license": "CC BY 4.0. Source: De Lijn – Open Data – date of dataset update. https://data.belgianmobility.io/en/terms.html",
+    "endpoint": "https://opendata-discovery-gtfs-static.api.production.belgianmobility.io/api/gtfs/feed/delijn/static",
+    "dataType": "GTFS ZIP",
+    "rateLimit": "Downloaded when rebuilding city data",
+    "updateFrequency": "Daily",
+    "observedLatency": null,
+    "class": "static",
+    "status": "baked",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "587 local stops and 23616 local trips indexed"
+    },
+    "limitations": "Rebuild the lookup after timetable changes. Operator-provided coordinates can be shared by multiple platforms."
+  },
+  {
+    "id": "transit-nmbssncb",
+    "name": "NMBS-SNCB departure estimates",
+    "provider": "NMBS-SNCB",
+    "category": "transit",
+    "docs": "https://data.belgianmobility.io/en/data.html",
+    "coverage": "Leuven city bounds",
+    "auth": "none",
+    "pricing": "free",
+    "license": "CC BY 4.0. Source: NMBS-SNCB – Open Data – date of dataset update. https://data.belgianmobility.io/en/terms.html",
+    "endpoint": "https://api-management-discovery-production.azure-api.net/api/gtfs/feed/nmbssncb/rt/trip-update",
+    "dataType": "GTFS-RT trip updates in JSON",
+    "rateLimit": "Polled once per minute per operator",
+    "updateFrequency": "About 30 seconds",
+    "observedLatency": "493 ms HTTP; header 23 s old",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "HTTP 200; 10 local stops with upcoming departure estimates"
+    },
+    "limitations": "Stop and platform forecasts only. Freshness cutoff five minutes. Some trips have no predictions or no matching static labels.",
+    "adapter": "cities/leuven/adapters/transit/departures.ts"
+  },
+  {
+    "id": "gtfs-nmbssncb",
+    "name": "NMBS-SNCB static stops and trips",
+    "provider": "NMBS-SNCB",
+    "category": "transit",
+    "docs": "https://data.belgianmobility.io/en/data.html",
+    "coverage": "Leuven city bounds",
+    "auth": "none",
+    "pricing": "free",
+    "license": "CC BY 4.0. Source: NMBS-SNCB – Open Data – date of dataset update. https://data.belgianmobility.io/en/terms.html",
+    "endpoint": "https://opendata-discovery-gtfs-static.api.production.belgianmobility.io/api/gtfs/feed/nmbssncb/static",
+    "dataType": "GTFS ZIP",
+    "rateLimit": "Downloaded when rebuilding city data",
+    "updateFrequency": "Daily",
+    "observedLatency": null,
+    "class": "static",
+    "status": "baked",
+    "tested": {
+      "at": "2026-12-08",
+      "result": "30 local stops and 8856 local trips indexed"
+    },
+    "limitations": "Rebuild the lookup after timetable changes. Operator-provided coordinates can be shared by multiple platforms."
+  }
+]

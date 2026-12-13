@@ -1,0 +1,96 @@
+import * as THREE from 'three';
+
+type Floor = (x: number, z: number) => number;
+type Point = [number, number];
+type Strip = [Point, Point, number];
+
+// Long stone drainage edges distinguish the café precincts from the middle
+// of each square. On northern Parijsstraat the two channels lie within the
+// paving. The narrower paved shoulders disappear at the asphalt section.
+const strips: Strip[] = [
+  // Martelarenplein, between the rows of lights and station pavilions.
+  [[1045.15, -210.58], [1065.8, -127.92], .27],
+  [[1037.51, -208.67], [1058.14, -126.01], .19],
+  [[1002.08, -188.81], [1046.87, -200.19], .17],
+  [[1017.24, -127.95], [1062.21, -139.42], .17],
+  [[-.3, 69.6], [33.4, 76.8], .18],
+  [[33.4, 76.8], [71.4, 83.8], .18],
+  [[71.4, 83.8], [93.3, 88.4], .18],
+  [[-12.5, 58.8], [23.9, 67.1], .22],
+  [[28.1, 68.2], [63.1, 75.1], .22],
+  [[-47.6, 135.0], [-106.3, 254.7], .20],
+  [[-35.9, 141.2], [-95.0, 259.9], .20],
+  [[-66.0, 78.9], [-94.3, 127.9], .12],
+  [[-68.9, 77.3], [-97.2, 126.3], .12],
+  [[-99.0, 133.6], [-115.2, 165.1], .12],
+];
+
+export function leuvenPaving(parent: THREE.Group, floor: Floor, material: THREE.Material) {
+  const pos: number[] = [], colors: number[] = [], faces: number[] = [];
+  function rectangle(x: number, z: number, dx: number, dz: number, length: number, width: number, color: THREE.Color) {
+    const start = pos.length / 3;
+    const lift = color === dark ? .035 : .032;
+    for (const [a, u] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]) {
+      pos.push(x + a * length * dx + u * width * dz, lift, z + a * length * dz - u * width * dx);
+      colors.push(color.r, color.g, color.b);
+    }
+    faces.push(start, start + 1, start + 2, start + 1, start + 3, start + 2);
+  }
+  const colours = ['#7f7b70', '#817f73', '#888479', '#8e897e'].map(c => new THREE.Color(c));
+  const dark = new THREE.Color('#515450');
+  strips.forEach(([[ax, az], [bx, bz], width], strip) => {
+    const length = Math.hypot(ax - bx, az - bz);
+    const count = Math.ceil(length / .78);
+    const step = length / count;
+    const dx = (bx - ax) / length, dz = (bz - az) / length;
+    for (let i = 0; i < count; i++) {
+      const t = (i + .5) * step;
+      rectangle(ax + t * dx, az + t * dz, dx, dz, step - .017, width,
+        colours[(strip + i * 7) % colours.length]);
+      if ((i + strip) % 17 !== 6) continue;
+      for (let l = -3; l <= 3; l++) {
+        const d = t + l * .039;
+        rectangle(ax + d * dx, az + d * dz, dx, dz, .014, width * .8, dark);
+      }
+    }
+  });
+  // The concentric stone courses around Totem follow the slope of the square.
+  for (const radius of [10, 12, 14, 16]) {
+    const count = Math.ceil(2 * Math.PI * radius / .72);
+    const step = 2 * Math.PI / count;
+    for (let i = 0; i < count; i++) {
+      const dx = Math.cos(i * step), dz = Math.sin(i * step);
+      rectangle(411.64 + dx * radius, 133.68 + dz * radius, -dz, dx,
+        radius * step - .016, .24, colours[i % colours.length]);
+    }
+  }
+  // Dark marble squares with pale inlaid borders in the ticket hall.
+  const marble = [new THREE.Color('#383737'), new THREE.Color('#afa28b')];
+  const a = 14.29 * Math.PI / 180, dx = Math.sin(a), dz = Math.cos(a);
+  for (let i = -18; i < 18; i++) for (let j = 0; j < 22; j++) {
+    const u = (i + .5) / 2, v = (j + .5) / 2;
+    if (v < 1 && Math.abs(u) > 1.85) continue;
+    rectangle(1057.69 + u * dx + v * dz, -169.61 + u * dz - v * dx, dx, dz, .496, .496,
+      marble[i % 4 === 0 || j % 4 === 0 ? 1 : 0]);
+  }
+  const geometry = new THREE.BufferGeometry();
+  const positions = new THREE.Float32BufferAttribute(pos, 3);
+  geometry.setAttribute('position', positions);
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(faces);
+  const object = new THREE.Mesh(geometry, material);
+  object.name = 'Leuven · stone channels';
+  parent.add(object);
+  return {
+    regrade() {
+      for (let i = 0; i < positions.count; i++) {
+        const x = positions.getX(i), z = positions.getZ(i);
+        positions.setY(i, floor(x, z) + pos[i * 3 + 1]);
+      }
+      positions.needsUpdate = true;
+      geometry.computeVertexNormals();
+      geometry.computeBoundingSphere();
+    },
+    dispose() { geometry.dispose(); },
+  };
+}

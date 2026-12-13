@@ -1,0 +1,15 @@
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!shared
+!registry
+!cities
+!server
+!tests
+!web
+web/public/*
+!web/public/city
+!deploy/cloudflare/start.mjs
+**/*.log
+**/.DS_Store

@@ -1,0 +1,161 @@
+import * as THREE from 'three';
+import type { CivicFurnishing, CorridorFrontage } from '../../../shared/streetDetails.ts';
+import { churchApseBay, churchBay, churchPortal, collegeFront, regaFront, sanctaMaria, stationFront, tafelrondFront } from './leuvenLandmarks.ts';
+import { bench, fonske, kotmadam, marketLamp, marketPump, planter, retainingWall, schoolHedge, treeGrate } from './leuvenMarketFurnishings.ts';
+import { leuvenCorridorFabric } from './leuvenCorridorFabric.ts';
+import { receiveStreetSun } from './streetLighting.ts';
+import { busOffice, hallLighting, departureBoard, martelarenmonument, stationHall, trainShed } from './martelarenplein.ts';
+import { universityLibrary, carillon, totem } from './ladeuzeplein.ts';
+import { leuvenPaving } from './leuvenPaving.ts';
+
+type Floor = (x: number, z: number) => number;
+type Point = [number, number];
+const grateRows: Point[][] = [
+  [[-52.66, 135.98], [-55.47, 141.07], [-58.27, 146.15], [-61.07, 151.25], [-63.88, 156.35]],
+  [[-71.16, 164.29], [-73.81, 169.73], [-76.47, 175.17], [-79.12, 180.61], [-81.77, 186.04],
+    [-84.43, 191.48], [-87.08, 196.92], [-89.73, 202.36], [-92.39, 207.8], [-95.05, 213.24],
+    [-97.7, 218.68], [-100.35, 224.12], [-103.01, 229.54], [-105.66, 234.98], [-108.31, 240.42], [-110.97, 245.86]],
+  [[-48.58, 161.79], [-50.96, 167.17], [-52.95, 171.68], [-54.94, 176.18], [-56.93, 180.69],
+    [-58.92, 185.19], [-60.91, 189.7], [-62.9, 194.2], [-64.89, 198.71], [-66.88, 203.21],
+    [-68.87, 207.73], [-70.86, 212.24], [-72.85, 216.74], [-76.81, 225.71], [-78.88, 230.39], [-80.86, 234.86],
+    [-82.84, 239.35], [-84.81, 243.82], [-86.79, 248.3]],
+];
+const flowerLamps = [[-17.78, 50.48, 190], [-16.05, 45.4, 195], [19.93, 58.65, 237], [4.77, 53.72, 241]] as const;
+
+export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?: CorridorFrontage, furnishings: readonly CivicFurnishing[] = []) {
+  const lamps: THREE.Vector3[] = [];
+  if (!frontage) return { group: undefined, lamps, casters: [], replacesLamp: () => false, update() {}, dispose() {} };
+  const root = new THREE.Group();
+  root.name = 'Leuven street furnishings';
+  const architecture = new THREE.Group();
+  architecture.name = 'Leuven civic façades';
+  root.add(architecture);
+  scene.add(root);
+  const surface = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88 });
+  const fixtures = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: .065 });
+  const depth = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
+  const scenery = leuvenCorridorFabric(root, surface, floor, frontage);
+  const paving = leuvenPaving(root, floor, surface);
+  const geometries = new Set<THREE.BufferGeometry>();
+  const items: { mesh: THREE.Mesh; heightAt: Point; lift: number }[] = [];
+  const casters: THREE.Mesh[] = [];
+  function place(
+    name: string, geometry: THREE.BufferGeometry, x: number, z: number, bearing: number,
+    parent = architecture, lift = 0, shadow = false,
+  ) {
+    geometries.add(geometry);
+    const object = new THREE.Mesh(geometry, parent === architecture ? surface : fixtures);
+    const angle = bearing * Math.PI / 180;
+    const foot: Point = parent === architecture ? [x + .55 * Math.sin(angle), z - .55 * Math.cos(angle)] : [x, z];
+    object.name = name;
+    object.position.set(x, floor(...foot) + lift, z);
+    object.rotation.y = Math.PI - angle;
+    parent.add(object);
+    items.push({ mesh: object, heightAt: foot, lift });
+    if (shadow) {
+      object.userData.depth = depth;
+      casters.push(object);
+    }
+    return object;
+  }
+
+  place('Sint-Pieterskerk · south portal and Jacquemart', churchPortal(), 42.7, 53.69, 214.16);
+  const bay = churchBay();
+  for (const [x, z, bearing] of [[54.79, 50.44, 214.23], [59.36, 53.57, 214.35],
+    [63.9, 56.67, 214.49], [68.34, 59.71, 214.2]])
+    place('Sint-Pieterskerk · choir lancets', bay, x, z, bearing);
+  const apse = churchApseBay();
+  for (const [x, z, bearing] of [[74.60, 65.28, 155.88], [79.32, 67.44, 185.18], [84.32, 65.85, 211.09],
+    [87.28, 65.94, 153.10], [93.44, 60.68, 124.66], [96.15, 53.01, 99.62],
+    [94.75, 44.94, 64.38], [89.46, 38.72, 34.74]])
+    place('Sint-Pieterskerk · apse chapels', apse, x, z, bearing);
+
+  place('Tafelrond · Grote Markt', tafelrondFront(26.45, true), 99.04, 91.14, 290.07);
+  place('Tafelrond · Rector De Somerplein', tafelrondFront(14.20), 110.92, 81.2, 21);
+  place('Heilige Drievuldigheidscollege', collegeFront(35.58), -107.46, 274.26, 21.77);
+  place('Universiteitshal · Regavleugel', regaFront(25.64), -56.34, 190.41, 293.19);
+  place('Sancta Maria', sanctaMaria(12.88), 292, 305.01, 16.74);
+  // The station recipe and all its details use the same local axes.
+  const station = (name: string, model: THREE.BufferGeometry) =>
+    place(name, model, 1057.69, -169.61, 255.71, architecture, 0, true);
+  station('Station Leuven · central pavilion', stationFront(22.32, 2, 3, true));
+  for (const [x, depth, width, levels] of [
+    [-34.94, 4.61, 14.5, 2], [-19.43, 6.61, 16.54, 1],
+    [19.42, 6.58, 16.4, 1], [34.43, 4.4, 13.65, 2],
+  ]) station('Station Leuven · wings', stationFront(width, levels, levels === 2 ? 3 : 4).translate(x, 0, -depth));
+  station('Station Leuven · train shed', trainShed());
+  place('De Lijn · Martelarenplein',busOffice(),1008.785,-209.285,165.52,architecture,0,true);
+  const hall = station('Station Leuven · stationshal', stationHall());
+  const hallLight=hallLighting();
+  hall.material=hallLight;
+  const board = departureBoard();
+  hall.add(board);
+  place('Martelarenmonument', martelarenmonument(), 1010.74, -155.52, 180, root, 0, true);
+
+  place('Universiteitsbibliotheek · Ladeuzeplein', universityLibrary(), 472.35, 185.81, 311, architecture, 0, true);
+  place('Universiteitsbibliotheek · beiaard', carillon(), 493.5, 189, 311, architecture, 0, true);
+  place('Totem · Ladeuzeplein', totem(), 411.64, 133.68, 293, root, 0, true);
+
+  place('Fonske', fonske(), 126.77, 55.59, 124, root, .08, true);
+  const grate = treeGrate(), basketLamp = marketLamp();
+  const commonFixtures = new Map<string, THREE.BufferGeometry>([
+    ['Sint-Janspomp', marketPump()],
+    ['Collegepomp', marketPump(true)],
+    ['De Kotmadam', kotmadam()],
+    ['De Gulden Fonteyne', marketPump(true)],
+    ['Timber bench', bench()],
+    ['Rust steel planter', planter()],
+  ]);
+  for (const geometry of commonFixtures.values()) geometries.add(geometry);
+  const walls = new Map<number, THREE.BufferGeometry>();
+  const hedgeLength = furnishings.find(([name]) => name === 'Parijsstraat school hedge')?.[4];
+  if (hedgeLength) {
+    const hedge = schoolHedge(hedgeLength);
+    commonFixtures.set('Parijsstraat school hedge', hedge);
+    geometries.add(hedge);
+  }
+  for (const [name, x, z, bearing, width] of furnishings) {
+    let model = commonFixtures.get(name);
+    if (name === 'Capped brick wall') {
+      model = walls.get(width);
+      if (!model) walls.set(width, model = retainingWall(width));
+    }
+    if (model) place(name, model, x, z, bearing, root, 0, true);
+  }
+  for (const row of grateRows) for (const [x, z] of row)
+    place('Oude Markt · tree grate', grate, x, z, 294, root, .025);
+  for (const [x, z, bearing] of flowerLamps)
+    place('Grote Markt · lamp and flower baskets', basketLamp, x, z, bearing, root, 0, true);
+
+  receiveStreetSun(root);
+  let previousRevision = -1;
+  return {
+    group: root, lamps, casters, board,
+    replacesLamp: (x: number, z: number) => flowerLamps.some(([px, pz]) => Math.hypot(x - px, z - pz) < .35),
+    update(x: number, z: number, revision: number) {
+      scenery.update(x, z, revision);
+      if (revision === previousRevision) return;
+      previousRevision = revision;
+      paving.regrade();
+      for (const { mesh, heightAt, lift } of items) mesh.position.y = floor(...heightAt) + lift;
+      lamps.length = 0;
+      for (const [px, pz, bearing] of flowerLamps) {
+        const a = bearing * Math.PI / 180;
+        lamps.push(new THREE.Vector3(px - 1.14 * Math.cos(a), floor(px, pz) + 3.34, pz - 1.14 * Math.sin(a)));
+      }
+    },
+    dispose() {
+      scenery.dispose();
+      paving.dispose();
+      hallLight.dispose();
+      board.geometry.dispose();
+      board.material.map?.dispose();
+      board.material.dispose();
+      root.removeFromParent();
+      for (const geometry of geometries) geometry.dispose();
+      surface.dispose();
+      fixtures.dispose();
+      depth.dispose();
+    },
+  };
+}

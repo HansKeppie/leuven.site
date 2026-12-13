@@ -1,0 +1,74 @@
+import type * as T from 'three';
+import type { Point, RoamDrop } from '../../../shared/game.ts';
+import { pedestrian } from './pedestrian.ts';
+
+export type CafeSeat = RoamDrop & { occupied: boolean };
+
+export function terrace(scene: T.Scene, seats: CafeSeat[], floor: (x: number, z: number) => number) {
+  const guests = new Map<CafeSeat, ReturnType<typeof pedestrian>>();
+  // Reserve a view along the length of Oude Markt. Local +Z points towards
+  // the table, whereas the player's eye looks down -Z.
+  const favourite = seats.find((s) => Math.hypot(s.x + 83.718, s.z - 180.558) < 1 && Math.cos(s.yaw) < -0.5);
+  for (const [i, s] of seats.entries()) {
+    if (s === favourite || Math.hypot(s.x + 83.718, s.z - 180.558) < 1) continue;
+    s.occupied = (Math.floor(i / 2) * 7) % 11 < 6 || i % 5 === 2;
+  }
+  function nearby(p: Point) {
+    let best: CafeSeat | undefined,
+      radius = 2.1;
+    for (const s of seats) {
+      if (s.occupied) continue;
+      const d = Math.hypot(s.x - p.x, s.z - p.z);
+      if (d < radius) {
+        best = s;
+        radius = d;
+      }
+    }
+    return best;
+  }
+  let lastX = Infinity,
+    lastZ = Infinity;
+  function refresh(p: Point) {
+    lastX = p.x;
+    lastZ = p.z;
+    // Keep occupied tables together and favour nearby guests. Hysteresis
+    // prevents churn when crossing between two terraces.
+    const candidates = seats
+      .map((s, i) => ({ s, i, range: Math.hypot(s.x - p.x, s.z - p.z) - (guests.has(s) ? 6 : 0) }))
+      .filter(({ s, range }) => s.occupied && range < 50)
+      .sort((a, b) => a.range - b.range)
+      .slice(0, 22);
+    const keep = new Set(candidates.map(({ s }) => s));
+    for (const [seat, guest] of guests)
+      if (!keep.has(seat)) {
+        guest.dispose();
+        guests.delete(seat);
+      }
+    for (const { s, i } of candidates) {
+      if (guests.has(s)) continue;
+      const guest = pedestrian(i + 71);
+      guest.root.name = 'Terrace guest';
+      guest.root.rotation.y = s.yaw;
+      guests.set(s, guest);
+      scene.add(guest.root);
+    }
+  }
+  function update(p: Point, dt: number, casters: T.Object3D[]) {
+    if (Math.hypot(lastX - p.x, lastZ - p.z) > 3) refresh(p);
+    for (const [s, guest] of guests) {
+      const y = floor(s.x, s.z) + 0.46 * (1 - guest.size / 1.019);
+      guest.root.position.set(s.x, y, s.z);
+      guest.update(dt, 0, false, 'seated');
+      if (Math.hypot(s.x - p.x, s.z - p.z) < 24) casters.push(guest.root);
+    }
+  }
+  return {
+    favourite,
+    nearby,
+    update,
+    dispose() {
+      for (const guest of guests.values()) guest.dispose();
+      guests.clear();
+    },
+  };
+}

@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { Frustum, Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { ADAPTER_DIRS, loadAdapters, loadRegistry, REGISTRY_DIRS, ROOT, tilesCity, tilesDir } from '../server/src/core/load.ts';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { CENTER } from '../shared/model.ts';
+import { check, CITY } from '../shared/city.ts';
+import { sunMoon } from '../web/src/engine/sky.ts';
+import { toLat, toLon, toX, toZ } from '../shared/geo.ts';
+import { Path, aircraftModel, skyY } from '../web/src/live/fleet.ts';
+import { decodeHeight, decodeTile } from '../web/src/engine/codec.ts';
+import { LAYERS, layerOfEvent } from '../web/src/live/layers.ts';
+import { StreetWaterView, streetBankIndices, streetWaterPatches } from '../web/src/engine/streetWater.ts';
+
+describe('street water', () => {
+  it('stores the water elevation at each bank and reflects only wall triangles', () => {
+    const land = new Int16Array([
+      0, 330, 0, 0, 22, 350, 0, 0, 0, 250, 0, 0,
+      100, 370, 0, 0, 140, 370, 0, 0, 100, 350, 0, 0,
+      140, 370, 20, 0,
+    ]);
+    const materials = new Uint8Array(land.length);
+    for (let i = 0; i < 24; i += 4) materials[i] = 21;
+    const faces = new Uint16Array([0, 1, 2, 3, 4, 5, 1, 4, 6]);
+    const water = new Int16Array([0, 280, 0, 0, 20, 281, 0, 0]);
+    const banks = streetBankIndices(land, materials, faces, water);
+    expect(Array.from(banks)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect([land[3], land[7], land[11], land[15], land[19], land[23], land[27]])
+      .toEqual([280, 281, 280, 0, 0, 0, 0]);
+  });
+  it('selects a nearby water plane from the visible tile samples', () => {
+    const camera = new PerspectiveCamera(72, 1.6, .06, 2200);
+    camera.position.set(0, 20.5, 0);
+    camera.lookAt(0, 17.5, -10);
+    camera.updateMatrixWorld(true);
+    const frustum = new Frustum().setFromProjectionMatrix(new Matrix4()
+      .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const patches = streetWaterPatches(new Int16Array([
+      -32, 280, -160, 0, 32, 280, -208, 0,
+      64, 280, 160, 0, 96, 280, 208, 0,
+    ]), 0, 0);
+    const water = new StreetWaterView();
+    expect(water.level([patches], camera, frustum)).toBe(17.5);
+    expect(water.level([patches.subarray(8)], camera, frustum)).toBeUndefined();
+  });
+
+  it('keeps reflection sampling aligned with the water and clips submerged geometry', () => {
+    const camera = new PerspectiveCamera(72, 1.6, .06, 2200);
+    camera.position.set(259, 20.46, -864);
+    camera.lookAt(259, 17.5, -854);
+    camera.updateMatrixWorld(true);
+    const mirror = new PerspectiveCamera();
+    new StreetWaterView().reflect(camera, mirror, 17.5);
+    const water = new Vector3(260.4, 17.5, -853.5);
+    const direct = water.clone().project(camera), reflected = water.clone().project(mirror);
+    expect(reflected.x).toBeCloseTo(direct.x);
+    expect(reflected.y).toBeCloseTo(direct.y);
+    expect(new Vector3(259, 16.5, -854).project(mirror).z).toBeLessThan(-1);
+    expect(new Vector3(259, 18.5, -854).project(mirror).z).toBeGreaterThan(-1);
+  });
+});
+
+describe('registry', async () => {
+  const reg = loadRegistry(), ad = await loadAdapters();
+  it('has unique ids and required fields', () => { expect(new Set(reg.map((r) => r.id)).size).toBe(reg.length); const bad = reg.filter((r) => !r.name || !r.provider || !r.license || !['live', 'near-real-time', 'scheduled', 'historical', 'static', 'simulated'].includes(r.class) || !['integrated', 'needs-key', 'baked', 'verified', 'restricted', 'unavailable', 'rejected'].includes(r.status)); expect(bad.map((r) => r.id)).toEqual([]); });
+  it('describes every adapter', () => { const ids = new Set(reg.map((r) => r.id)); expect(ad.filter((a) => !ids.has(a.id)).map((a) => a.id)).toEqual([]); });
+  it('never claims an integration that has no adapter', () => { const ids = new Set(ad.map((a) => a.id)); expect(reg.filter((r) => r.status === 'integrated' && !ids.has(r.id) && !ids.has((r.adapter ?? '').split(/[\s,\n]/)[0])).map((r) => r.id)).toEqual([]); });
+  it('requires keys for everything marked needs-key', () => { expect(reg.filter((r) => r.status === 'needs-key').map((r) => r.id).filter((id) => { const a = ad.find((x) => x.id === id); return a && !a.requires?.length; })).toEqual([]); });
+  it('polls no faster than every 4 seconds', () => expect(ad.filter((a) => a.poll && a.intervalMs < 4000).map((a) => a.id)).toEqual([]));
+});
+
+// The loader forgives: a feed file that fails to load, or a registry file that is not JSON, is logged and skipped so
+// one bad file cannot stop a running city. Here nothing is forgiven, so such a file cannot be merged unnoticed.
+describe('files', () => {
+  const tsFiles = (d: string) => (existsSync(d) ? (readdirSync(d, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')).map((f) => join(d, f)) : []);
+  it('loads every feed file', async () => {
+    const bad: string[] = [];
+    for (const d of ADAPTER_DIRS) for (const f of tsFiles(d)) { if (/(^|[\\/])_|\.test\.ts$/.test(f.slice(d.length))) continue; try { await import(pathToFileURL(f).href); } catch (e) { bad.push(`${f.slice(ROOT.length)}: ${(e as Error).message.split('\n')[0]}`); } }
+    expect(bad).toEqual([]);
+  });
+  it('reads every registry file as JSON, a list of records', () => {
+    const bad: string[] = [];
+    for (const d of REGISTRY_DIRS) for (const f of existsSync(d) ? readdirSync(d).filter((x) => x.endsWith('.json')) : []) { try { const j = JSON.parse(readFileSync(join(d, f), 'utf8')); if (!f.startsWith('_') && !Array.isArray(j)) bad.push(`${f}: not a list`); } catch (e) { bad.push(`${f}: ${(e as Error).message}`); } }
+    expect(bad).toEqual([]);
+  });
+  it('gives every feed of the city one name', async () => {
+    const ids: string[] = [];
+    for (const f of tsFiles(ADAPTER_DIRS[0])) { if (/(^|[\\/])_/.test(f.slice(ADAPTER_DIRS[0].length))) continue; const m = await import(pathToFileURL(f).href); for (const a of [m.default].flat().filter(Boolean)) ids.push(a.id); }
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+  });
+  it('keeps the engine free of any one city: nothing in it imports from cities/', () => {
+    const bad = ['server/src', 'shared', 'web/src'].flatMap((d) => tsFiles(join(ROOT, d))).filter((f) => /from\s+['"][^'"]*\/cities\//.test(readFileSync(f, 'utf8'))).map((f) => f.slice(ROOT.length));
+    expect(bad).toEqual([]);
+  });
+  it('loads the Leuven map and game configuration', () => {
+    expect(CITY).toMatchObject({id:'leuven', name:'Leuven', tz:'Europe/Brussels', streetGame:true});
+    expect(check(JSON.parse(readFileSync(join(ROOT, 'cities/leuven/city.json'), 'utf8')), 'leuven')).toEqual(CITY);
+  });
+  it('keeps a maker and a signup in a city folder, never in the engine', () => {
+    const words = [CITY].flatMap((c) => [c.by?.name, c.by?.url, c.newsletter?.action]).filter(Boolean) as string[];
+    const bad = ['server/src', 'shared', 'web/src'].flatMap((d) => tsFiles(join(ROOT, d))).concat(join(ROOT, 'web/index.html'), join(ROOT, 'web/vite.config.ts')).filter((f) => { const s = readFileSync(f, 'utf8'); return words.some((w) => s.includes(w)) || /buttondown/i.test(s); }).map((f) => f.slice(ROOT.length));
+    expect(bad).toEqual([]);
+  });
+  it('refuses a signup or a credit it cannot use', () => {
+    const base = JSON.parse(readFileSync(join(ROOT, 'cities/leuven/city.json'), 'utf8')), ok = (extra: object) => { try { check({ ...base, ...extra }, 'leuven'); return true; } catch { return false; } };
+    expect(ok({})).toBe(true);
+    expect(ok({ by: { name: 'A Maker', url: 'https://example.org' }, home: 'https://leuven.example.org', newsletter: { action: 'https://example.org/subscribe', label: 'News', tag: 'living-leuven', credit: ['Sent by Example', 'https://example.org'] } })).toBe(true);
+    expect(ok({ by: { url: 'https://example.org' } })).toBe(false);
+    expect(ok({ by: { name: 'A Maker', url: 'javascript:alert(1)' } })).toBe(false);
+    expect(ok({ newsletter: { action: 'http://example.org/subscribe', label: 'News' } })).toBe(false);
+    expect(ok({ newsletter: { action: 'https://example.org/subscribe' } })).toBe(false);
+    expect(ok({ home: 'leuven.example.org' })).toBe(false);
+  });
+});
+
+describe('sky', () => {
+  it('knows the moon phase', () => { expect(sunMoon(Date.parse('2026-11-24T14:54:00Z')).illum).toBeGreaterThan(0.98); expect(sunMoon(Date.parse('2026-12-09T00:52:00Z')).illum).toBeLessThan(0.03); });
+});
+
+describe('geometry', () => {
+  it('round-trips coordinates', () => { const lon = CENTER.lon + 0.0553, lat = CENTER.lat + 0.0089; expect(toLon(toX(lon))).toBeCloseTo(lon, 9); expect(toLat(toZ(lat))).toBeCloseTo(lat, 9); expect(toX(CENTER.lon)).toBe(0); });
+  it('projects onto a path and back', () => { const p = new Path(Float32Array.from([0, 0, 5, 0, 100, 0, 5, 1, 100, 100, 9, 0])); expect(p.len).toBe(200); const [s, d] = p.project(50, 4); expect(s).toBeCloseTo(50); expect(d).toBeCloseTo(4); const o = p.at(150, { x: 0, y: 0, z: 0, tx: 0, tz: 0, u: 0 }); expect([o.x, o.z, o.y]).toEqual([100, 50, 7]); });
+  it('picks plausible aircraft', () => { expect(aircraftModel('B789')).toBe('wide'); expect(aircraftModel('A321')).toBe('narrow'); expect(aircraftModel('E75L')).toBe('regional'); expect(aircraftModel('', 'A7')).toBe('heli'); expect(skyY(200)).toBe(200); expect(skyY(10000)).toBeLessThan(2500); });
+  it('gives every switchable event a layer', () => { expect(layerOfEvent({ kind: 'satellite-pass', source: 'celestrak' } as any)?.id).toBe('sky'); expect(new Set(LAYERS.map((l) => l.id)).size).toBe(LAYERS.length); });
+});
+
+const city = tilesDir();
+// only when tiles are installed, and only if they are this city's
+describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== CITY.id)('baked city', () => {
+  const meta = existsSync(city + '/meta.json') ? JSON.parse(readFileSync(city + '/meta.json', 'utf8')) : null;
+  it('lists only tiles that exist', () => { for (const k of ['g', 'b', 'm', 't', 'f', 'l']) { const have = new Set(readdirSync(`${city}/${k}`)); expect(meta.tiles[k].filter(([x, y]: number[]) => !have.has(`${x}_${y}.bin.gz`))).toEqual([]); } });
+  it('decodes tiles into geometry inside their own bounds', () => { const z = gunzipSync(readFileSync(city + '/b/0_0.bin.gz')), { s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer); let far = 0; for (let i = 0; i < s.p.length; i += 4) far = Math.max(far, Math.abs(s.p[i] / 16)); expect(far).toBeGreaterThan(450); expect(far).toBeLessThan(1200); expect(Math.max(...Array.from(s.i.subarray(0, 3000) as Uint16Array))).toBeLessThan(s.p.length / 4); });
+});
+
+describe('renderer portability', () => {
+  const dir = ROOT + 'web/src/', src = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(dir + f, 'utf8')).join('\n');
+  it('avoids shader features that Direct3D emulates slowly or inexactly', () => { expect(src).not.toMatch(/flat varying/); expect(src).not.toMatch(/exp2\(/); });
+  it('keeps the default display mode free of extra passes', async () => { const { MODES } = await import('../web/src/engine/modes.ts'); expect(MODES.default).toEqual({ id: 'default', edges: null, overlay: false, mono: false }); for (const [id, m] of Object.entries(MODES)) { expect(m.id).toBe(id); if (m.edges) { for (const c of [...m.edges.line, ...m.edges.back]) { expect(c).toBeGreaterThanOrEqual(0); expect(c).toBeLessThanOrEqual(1); } expect(m.edges.keep).toBeLessThan(1); } } });
+  it('scales pixels without simplifying the city or dropping effects', async () => {
+    const { SETTINGS, TIERS } = await import('../web/src/engine/device.ts');
+    for (let i = 1; i < TIERS.length; i++) {
+      const a = SETTINGS[TIERS[i-1]], b = SETTINGS[TIERS[i]];
+      expect(b.maxPx).toBeGreaterThan(a.maxPx);
+      for (const key of ['city', 'budget', 'drops', 'ao', 'refl', 'dof'] as const) {
+        expect(b[key]).toBe(a[key]);
+      }
+    }
+    expect(SETTINGS.high.refl && SETTINGS.high.ao).toBe(true);
+  });
+});

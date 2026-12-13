@@ -1,0 +1,166 @@
+import type { MechelsestraatLayout } from './mechelsestraat.ts';
+import type { MarketTerraces } from './marketTerraces.ts';
+import type { Fixture } from './game.ts';
+
+// Metres east/south in the city's frame. Bearings are clockwise from north.
+export interface StopPole {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  bearing: number;
+  line: string;
+  destination: string;
+}
+
+export interface Shelter {
+  way: number;
+  outline: [number, number][];
+  supports: [number, number][];
+  bench?: { x: number; z: number; facing: number; width: number };
+}
+
+export type Poster = 'boekarest' | 'barboek' | 'onan' | 'spore' | 'raets' | 'beausi'
+  | 'beslotenland' | 'roodhuys' | 'metafoor' | 'mleuven' | 'schouwburg'
+  | 'domus' | 'cajephi' | 'dewerf' | 'verhulst' | 'leocaerts';
+
+export type TerraceStyle = 'cream' | 'rose' | 'charcoal' | 'blue' | 'timber' | 'white';
+
+export interface CentralStorefront {
+  id: string;
+  street: string;
+  address: string;
+  name: string;
+  x: number;
+  z: number;
+  bearing: number;
+  width: number;
+  source: string;
+  panorama: string;
+  replaces?: number[];
+  corner?: Pick<CentralStorefront, 'x' | 'z' | 'bearing' | 'width'>;
+  terrace?: {
+    style: TerraceStyle;
+    depth: number;
+    // Along the frontage, outward from the wall, and whether to raise a parasol.
+    tables: [along: number, outward: number, parasol?: 1][];
+    planters?: [along: number, outward: number][];
+  };
+}
+
+export function storefrontPoint(
+  { x, z, bearing }: Pick<CentralStorefront, 'x' | 'z' | 'bearing'>,
+  along: number, outward: number,
+) {
+  const angle = bearing * Math.PI / 180;
+  return {
+    x: x - along * Math.cos(angle) + outward * Math.sin(angle),
+    z: z - along * Math.sin(angle) - outward * Math.cos(angle),
+  };
+}
+
+export type CivicFurnishing = [
+  kind: string, x: number, z: number, bearing: number, width: number, radius: number, height: number,
+];
+
+export interface StreetDetails {
+  mechelsestraat?: MechelsestraatLayout;
+  civicFurnishings?: CivicFurnishing[];
+  centralStorefronts?: CentralStorefront[];
+  beausi?: { x: number; z: number; facing: number };
+  stops: StopPole[];
+  boards: { x: number; z: number; facing: number; poster: Poster; node: number; mount?: 'wall' }[];
+  shelters: Shelter[];
+  bins: [x: number, z: number, node: number][];
+  shrubs: [x: number, z: number, scale: number, soilElevation?: number][];
+}
+
+export type CorridorSpan = [x: number, z: number, bearing: number, width: number, style: number];
+export type CorridorFrontage = Record<string, CorridorSpan[]>;
+
+export interface StreetLayouts {
+  tracks?: Record<string, number[][]>;
+  living?: import('./livingCity.ts').Site[];
+  corridorFrontage?: CorridorFrontage;
+  details?: StreetDetails;
+  terraces?: MarketTerraces;
+}
+
+export const shelterBack = { bottom: 0.16, top: 2.48 };
+export const streetDetailsFile = 'street-details.json';
+export const binRadius = 0.31;
+export const binParts = [
+  { radius: binRadius, bottom: 0, top: 0.96 },
+  { radius: 0.23, bottom: 0.96, top: 1.19 },
+];
+
+// A row of small footprints keeps the length of a board or bench solid while
+// preserving the walking strip along its face and the open ends of a shelter.
+export function streetFixtures(details?: StreetDetails): Fixture[] {
+  const fixtures: Fixture[] = [];
+  if (!details) return fixtures;
+  for (const [x, z] of details.bins) fixtures.push({ x, z, radius: binRadius, parts: binParts });
+  for (const { x, z } of details.stops)
+    fixtures.push({ x, z, radius: 0.07, parts: [{ radius: 0.07, bottom: 0, top: 2.85 }] });
+  function rail(ax: number, az: number, bx: number, bz: number, radius: number, bottom: number, top: number) {
+    const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / (2 * radius));
+    for (let i = 0; i <= steps; i++) {
+      const t = steps ? i / steps : 0;
+      fixtures.push({ x: ax + t * (bx - ax), z: az + t * (bz - az), radius, parts: [{ radius, bottom, top }] });
+    }
+  }
+  function facingRail(
+    { x, z, facing }: { x: number; z: number; facing: number },
+    width: number, radius: number, bottom: number, top: number,
+  ) {
+    const yaw = ((180 - facing) * Math.PI) / 180;
+    const dx = width * Math.cos(yaw) / 2, dz = -width * Math.sin(yaw) / 2;
+    rail(x - dx, z - dz, x + dx, z + dz, radius, bottom, top);
+  }
+  // Raised porch and both stair flights in front of Leuven's town hall.
+  rail(43.05, 88.15, 56.15, 90.49, 1.53, 0, 3.2);
+  if (details.beausi) {
+    const { x, z, facing } = details.beausi, a = facing * Math.PI / 180;
+    facingRail({ x: x + .38 * Math.sin(a), z: z - .38 * Math.cos(a), facing }, 4.28, .20, 0, 3.46);
+  }
+  for (const { x, z, bearing, width, style } of details.mechelsestraat?.shops ?? []) {
+    const a = bearing * Math.PI / 180;
+    const depth = style === 'modern' ? .69 : .77;
+    facingRail({ x: x + depth * Math.sin(a), z: z - depth * Math.cos(a), facing: bearing },
+      width - .15, .16, 0, 2.95);
+  }
+  for (const [x, z, bearing, kind] of details.mechelsestraat?.furniture ?? []) {
+    if (kind === 'display') facingRail({ x, z, facing: bearing }, .48, .17, 0, 1.36);
+    else facingRail({ x, z, facing: bearing }, 1.10, .31, 0, .87);
+  }
+  for (const [, x, z, facing, width, radius, height] of details.civicFurnishings ?? []) {
+    if (width > 0) facingRail({ x, z, facing }, Math.max(0, width - 2 * radius), radius, 0, height);
+    else fixtures.push({ x, z, radius, parts: [{ radius, bottom: 0, top: height }] });
+  }
+  for (const shop of details.centralStorefronts ?? []) {
+    if (!shop.terrace) continue;
+    for (const [along, outward, parasol] of shop.terrace.tables) {
+      const { x, z } = storefrontPoint(shop, along, outward);
+      fixtures.push({ x, z, radius: .398, parts: [
+        { radius: .29, bottom: 0, top: .115 },
+        { radius: .056, bottom: .1, top: parasol ? 2.4 : .733 },
+        { radius: .398, bottom: .733, top: .775 },
+      ] });
+    }
+    for (const [along, outward] of shop.terrace.planters ?? []) {
+      facingRail({ ...storefrontPoint(shop, along, outward), facing: shop.bearing }, .58, .22, 0, .57);
+    }
+  }
+  for (const board of details.boards) facingRail(board, 1, 0.12, 0.05, 2.12);
+  for (const s of details.shelters) {
+    for (const [x, z] of s.supports)
+      fixtures.push({ x, z, radius: 0.07, parts: [{ radius: 0.07, bottom: 0, top: 2.65 }] });
+    const b = s.bench;
+    if (b) {
+      facingRail(b, b.width - 0.2, 0.22, 0.04, 0.81);
+      const [a, end] = s.supports;
+      rail(...a, ...end, 0.07, shelterBack.bottom, shelterBack.top);
+    }
+  }
+  return fixtures;
+}

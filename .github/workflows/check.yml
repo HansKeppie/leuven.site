@@ -1,0 +1,69 @@
+# Runs on every pull request and on main. Nothing here calls a data provider: tests load the feed files but
+# never poll them, and the image is started with every feed switched off.
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  leuven:
+    runs-on: ubuntu-latest
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Leuven and engine tests
+        run: npm test
+      - name: Build the page
+        run: npm run build
+      - name: The page carries this city's name
+        run: |
+          title=$(node -p "(({ title, subtitle }) => [title, subtitle].filter(Boolean).join(' · '))(require('./cities/leuven/city.json'))")
+          grep -Fq "<title>$title</title>" dist/index.html
+          ! grep -q '%CITY_' dist/index.html
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Shell scripts parse
+        run: for f in tools/*.sh tools/bake/*.sh deploy/*.sh cities/leuven/bake.sh cities/leuven/bake/*.sh; do [ -f "$f" ] || continue; sh -n "$f" || { echo "::error file=$f::does not parse"; exit 1; }; done
+      - name: Bake scripts compile
+        run: python3 -m compileall -q tools/bake cities/leuven/bake
+      - name: Node tools parse
+        run: for f in tools/dev/*.mjs cities/leuven/bake/*.mjs deploy/cloudflare/*.mjs; do node --check "$f"; done
+      - name: Compose file is valid
+        run: docker compose config -q
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t fps-leuven-ci .
+      - name: It starts and serves the page, with every feed switched off
+        run: |
+          docker run -d --name app --read-only --tmpfs /tmp:size=32m --tmpfs /app/data:uid=1000,gid=1000 -e DISABLE_ADAPTERS=. -p 127.0.0.1:8787:8787 fps-leuven-ci
+          for i in $(seq 1 30); do curl -fsS localhost:8787/api/health >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS localhost:8787/api/health | tee health.json; echo
+          node -e "const h=require('./health.json'); if (h.sources.total !== 0) { console.error('feeds were not switched off'); process.exit(1); }"
+          title=$(node -p "(({ title, subtitle }) => [title, subtitle].filter(Boolean).join(' · '))(require('./cities/leuven/city.json'))")
+          curl -fsS localhost:8787/ -o /tmp/leuven-home
+          grep -Fq "<title>$title</title>" /tmp/leuven-home
+          test "$(curl -fsS --compressed localhost:8787/api/sources | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).some(r=>r.id==='leuven-dtm')?'ok':'few'))")" = ok
+          if docker logs app 2>&1 | grep -iE "failed to load|duplicate adapter|has no registry record"; then echo "::error::the server logged a loading problem"; exit 1; fi
+      - if: always()
+        run: docker logs app 2>&1 | tail -20 || true

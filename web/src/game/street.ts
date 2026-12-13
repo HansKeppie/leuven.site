@@ -1,0 +1,889 @@
+import { shopSites } from './shopSites.ts';
+import { liftControls, ceiling } from './gliderLift.ts';
+import { shopRooms } from './shopRooms.ts';
+import { doorstep, nearVenue, shopWalk, type Venue } from './venues.ts';
+import { squareLights, squarePlantings } from '../../../shared/beckerRemy.ts';
+import { terrace, type CafeSeat } from './terrace.ts';
+import { rooks } from './skyline.ts';
+import { districts } from './districts.ts';
+import { highStreets } from './highStreets.ts';
+import { stadhuis } from './stadhuis.ts';
+import { type Tier } from '../engine/device.ts';
+import { population } from './population.ts';
+import { followCamera } from './follow.ts';
+import { streetWeather, rainLevel } from './livingTime.ts';
+import { streetTransit } from './livingTransit.ts';
+import { livingCity } from './livingCity.ts';
+import * as THREE from 'three';
+import type { Engine } from '../engine/engine.ts';
+import { STREET_LAMP_LIGHTS, U } from '../engine/env.ts';
+import { h } from '../ui/dom.ts';
+import { streetRain } from './streetRain.ts';
+import { GameAudio } from './audio.ts';
+import { moveStick } from './moveStick.ts';
+import { audioControls } from './audioControls.ts';
+import { loadStreetMaterials, loadStreetStone, loadTownHallRelief } from './materials.ts';
+import { streetTurf } from './streetTurf.ts';
+import './street.css';
+import { Traversal } from './traversal.ts';
+import { contactShadows } from './contact.ts';
+import { streetActorShadows } from './streetLighting.ts';
+import { streetSky } from './streetSky.ts';
+import { addShopfronts } from './shopfronts.ts';
+import { addCentralStorefronts } from './leuvenCentralFronts.ts';
+import { addLeuvenStreetscape } from './leuvenStreetscape.ts';
+import { addMechelsestraatShops } from './mechelsestraatShop.ts';
+import { addMechelsestraat } from './mechelsestraat.ts';
+import { addStreetDetails } from './streetDetails.ts';
+import type { StreetLayouts } from '../../../shared/streetDetails.ts';
+import { addMarketTerraces } from './streetPropsFinish.ts';
+import { streetMinimap } from './minimap.ts';
+import { createStreetProp } from './art.ts';
+import { excursions, entrance, type Flight } from './excursions.ts';
+import { guide } from './guide.ts';
+import {
+  moveRunner,
+  jumpLift,
+  JUMP_DURATION_MS,
+  STREET_EYE_HEIGHT,
+  type Explorer,
+  type RoamDrop,
+  type StreetLightMode,
+} from '../../../shared/game.ts';
+
+declare const __STREET_LAYOUTS__: StreetLayouts;
+export function enterStreet(
+  en: Engine,
+  start: RoamDrop,
+  leave: () => void,
+  streets: readonly [string, number, number][],
+  link: (drop: RoamDrop) => void,
+) {
+  const scene = new THREE.Scene(),
+    cam = new THREE.PerspectiveCamera(72, 1, 0.06, 2300);
+  scene.background = new THREE.Color(0xadc2bb);
+  const fog = (scene.fog = new THREE.FogExp2(0xadc2bb));
+  const ambient = new THREE.HemisphereLight();
+  scene.add(en.city.group, cam, ambient);
+  const atmosphere = en.sky.clone();
+  atmosphere.onBeforeRender = en.sky.onBeforeRender;
+  scene.add(atmosphere);
+  const sun = new THREE.DirectionalLight();
+  scene.add(sun);
+  const sky = streetSky(fog, sun, ambient);
+  const oldDof = en.post.dof,
+    oldEdges = en.post.edgeK;
+  en.post.dof = 0;
+  en.post.edgeK = 0;
+  const previous = {
+    traffic: U.uTrafficOn.value,
+    plain: U.uPlain.value,
+    xray: U.uXray.value,
+    focus: U.uFocusDist.value,
+  };
+  const cancel = new AbortController(),
+    { signal } = cancel;
+  U.uStreet.value = 1;
+  void loadStreetMaterials(en.r);
+  void loadStreetStone(en.r).catch(() => {});
+  U.uTrafficOn.value = U.uXray.value = U.uPlain.value = U.uShadowOn.value = U.uReflOn.value = 0;
+  U.uFocusDist.value = 20;
+  const audio = new GameAudio();
+  const source = __STREET_LAYOUTS__;
+  const layouts = { ...source, living: source.living?.concat(squarePlantings) };
+  const traversal = new Traversal(en.city.version, signal, layouts, en.city.meta.pedestrianGrades);
+  const floor = (x: number, z: number) => traversal.height(x, z, en.city.height(x, z));
+  const follow = followCamera(scene, floor),
+    rain = streetRain(scene);
+  const turf = streetTurf(scene, floor, (x, z) => traversal.canPlant(x, z));
+  const central = layouts.details?.centralStorefronts ?? [];
+  const leuvenStreetscape = addLeuvenStreetscape(
+    scene,
+    floor,
+    layouts.corridorFrontage,
+    layouts.details?.civicFurnishings,
+  );
+  const shopfronts = addShopfronts(
+    en.r,
+    cam,
+    scene,
+    floor,
+    signal,
+    new Set(central.flatMap((shop) => shop.replaces ?? [])),
+  );
+  const centralStorefronts = addCentralStorefronts(scene, floor, central);
+  const terraces = addMarketTerraces(scene, floor, layouts.terraces, central);
+  const cafes = terrace(scene, terraces.seats, floor);
+  let seated: RoamDrop | undefined;
+  const storefronts = shopSites(signal);
+  const living =
+    layouts.living &&
+    livingCity(
+      scene,
+      floor,
+      layouts.living,
+      false,
+      signal,
+      layouts.terraces,
+      (x, z) => en.city.nearbyStreetWater(x, z),
+      storefronts,
+    );
+  const climate = living && streetWeather();
+  const streetDetails = addStreetDetails(scene, floor, layouts);
+  const mechelsestraat = addMechelsestraat(scene, floor, layouts.details?.mechelsestraat);
+  const mechelsestraatShops = addMechelsestraatShops(scene, floor, layouts.details?.mechelsestraat);
+  let propTick = -Infinity;
+  const propTemplates = new Map<string, THREE.Group>(),
+    visibleProps = new Map<number, THREE.Group>();
+  let props: [Parameters<typeof createStreetProp>[0], number, number, number][] = [];
+  void fetch('/city/street-props.json?v=' + encodeURIComponent(en.city.version), { signal })
+    .then((r) => (r.ok ? r.json() : []))
+    .then((list) => {
+      props = list.filter(([kind]: string[]) => kind !== 'barrier' && kind !== 'crate');
+    })
+    .catch(() => {});
+  const rooms = shopRooms(scene, floor);
+  let lastRoom: Venue | undefined;
+  const windows = highStreets(scene, floor, signal, storefronts);
+  const areas = districts(scene, floor);
+  const flock = rooks();
+  flock.position.set(424, floor(424, 144) + 18, 144);
+  scene.add(flock);
+  const townHall = stadhuis(scene);
+  const flight = excursions(scene, en, floor);
+  const people = population(scene, floor, signal, audio);
+  const contacts = contactShadows(scene, floor);
+  const actorShadows = streetActorShadows(en.r);
+  const shadowCasters: THREE.Object3D[] = [];
+  const projection = new THREE.Matrix4(),
+    forwards = new THREE.Vector3();
+  const viewPitch = (d: RoamDrop) => (d.x === 95 && d.z === 73 ? 0.225 : 0.035);
+  const person: Explorer = { ...start, pitch: viewPitch(start), velocity: 0, riding: false };
+  let shoulder = true,
+    torch = true,
+    placed = false;
+  let jumpStart: number | undefined,
+    stride = 0,
+    left = true;
+  const keys = new Set<string>();
+  const root = h('div', { class: 'street-ui' });
+  const look = h('div', { class: 'street-look', tabIndex: 0, 'aria-label': 'Street view. Drag to look around.' });
+  const minimap = streetMinimap(traversal);
+  const modeName = 'Leuven';
+  const locationLabel = h('strong', {}, 'Leuven');
+  const detail = h('span', {}, 'Loading streets…');
+  const transitNotice = h('div', { class: 'street-transit', hidden: true });
+  const transit = streetTransit(
+    layouts.tracks ?? {},
+    scene,
+    floor,
+    audio,
+    signal,
+    transitNotice,
+    leuvenStreetscape.board,
+  );
+  const back = h('button', { onclick: leave, title: 'Return to map (Esc)' }, 'Map');
+  const view = h('button', { title: 'Change camera (V)' }, 'First person');
+  const ride = h('button', { title: 'Electric board (B)' }, 'Ride board');
+  const air = liftControls();
+  const climbInfo = h('span');
+  const climbRate = h('strong');
+  const gauge = h('div', { class: 'glide-rate', hidden: true }, climbRate, climbInfo);
+  const jump = h('button', {}, 'Jump');
+  const action = h('button', { class: 'roam-action', hidden: true });
+  const zip = h('button', { class: 'roam-action', hidden: true }, 'Zipline');
+  const sound = audioControls(audio);
+  const lighting = h(
+    'select',
+    { 'aria-label': 'Street lighting' },
+    h('option', { value: 'day' }, 'Summer sun'),
+    h('option', { value: 'dusk' }, 'Sunset'),
+    h('option', { value: 'night' }, 'Midnight'),
+    h('option', { value: 'live' }, 'Leuven time'),
+  );
+  const weather = h(
+    'select',
+    { 'aria-label': 'Weather' },
+    h('option', { value: 'clear' }, 'Clear'),
+    h('option', { value: 'auto' }, 'Showers'),
+    h('option', { value: 'rain' }, 'Rain'),
+    h('option', { value: 'live' }, 'Local weather'),
+  );
+  const quality = h(
+    'select',
+    { 'aria-label': 'Resolution' },
+    h('option', { value: 'auto' }, 'Auto resolution'),
+    h('option', { value: 'high' }, 'Up to 4.2 MP'),
+    h('option', { value: 'medium' }, 'Up to 2.4 MP'),
+    h('option', { value: 'low' }, 'Up to 1.2 MP'),
+    h('option', { value: 'mini' }, 'Up to 0.6 MP'),
+  );
+  try {
+    quality.value = JSON.parse(localStorage.getItem('lb.quality') ?? '"auto"');
+  } catch {
+    /* private browsing */
+  }
+  quality.onchange = () => {
+    en.setQuality(quality.value as Tier | 'auto');
+    try {
+      localStorage.setItem('lb.quality', JSON.stringify(quality.value));
+    } catch {
+      /* session only */
+    }
+    look.focus();
+  };
+  const options = h(
+    'details',
+    { class: 'roam-options' },
+    h('summary', {}, 'Settings'),
+    h(
+      'div',
+      {},
+      lighting,
+      weather,
+      quality,
+      sound,
+      h(
+        'button',
+        {
+          onclick: () => {
+            torch = !torch;
+            look.focus();
+          },
+        },
+        'Toggle torch',
+      ),
+    ),
+  );
+  options.ontoggle = () => {
+    if (!options.open && options.contains(document.activeElement)) look.focus();
+  };
+  lighting.onchange = weather.onchange = () => look.focus();
+  const unlock = () => void audio.unlock().catch(() => {});
+  const stick = moveStick(unlock);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function stop() {
+    keys.clear();
+    stick.reset();
+    air.reset();
+    drag = undefined;
+  }
+  function go(drop: RoamDrop) {
+    const nav = traversal.walkGrid;
+    if (!nav) return;
+    seated = undefined;
+    people.service.cancel();
+    flight.place(person, nav, drop);
+    person.yaw = drop.yaw;
+    person.pitch = viewPitch(drop);
+    propTick = -Infinity;
+    jumpStart = undefined;
+    link(drop);
+    look.focus();
+  }
+  function fly(mode: Flight, challenge = false) {
+    if (!traversal.walkGrid) return;
+    seated = undefined;
+    people.service.cancel();
+    flight.start(person, mode, challenge);
+    propTick = -Infinity;
+    jumpStart = undefined;
+    look.focus();
+  }
+  const bus = people.service;
+  function board(tour = false) {
+    if (!traversal.walkGrid) return;
+    if (tour ? !bus.ready : !bus.platform) return;
+    seated = undefined;
+    flight.place(person, traversal.walkGrid, entrance);
+    bus.board(person, tour);
+    jumpStart = undefined;
+    propTick = -Infinity;
+    look.focus();
+  }
+  function sit(seat: CafeSeat, direct = false) {
+    if (!traversal.walkGrid) return;
+    const { x, z, yaw } = seat;
+    if (direct) go({ x: x - 1.6 * Math.sin(yaw), z: z - 1.6 * Math.cos(yaw), yaw: yaw - Math.PI });
+    seated = { x: person.x, z: person.z, yaw: person.yaw };
+    Object.assign(person, { x, z, yaw: yaw - Math.PI, pitch: -0.155, riding: false, velocity: 0 });
+    jumpStart = undefined;
+    propTick = -Infinity;
+    look.focus();
+  }
+  const places = guide(go, fly, () => board(true), cafes.favourite ? () => sit(cafes.favourite!, true) : undefined);
+  const { card, visit, tour, nearby: nearbyLandmark } = places;
+  const destination = h('div', { class: 'roam-marker', hidden: true });
+  const explore = h(
+    'button',
+    {
+      class: 'explore',
+      title: 'Places and activities (M)',
+      onclick: () => {
+        if (!placed) return;
+        stop();
+        if (document.pointerLockElement === look) document.exitPointerLock();
+        options.open = false;
+        card.showModal();
+      },
+    },
+    'Explore',
+  );
+  card.onclose = () => look.focus();
+  const help = h(
+    'div',
+    { class: 'street-help' },
+    'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   B board   ·   V camera   ·   H hide',
+  );
+  root.append(
+    look,
+    h('div', { class: 'street-head' }, locationLabel, detail, destination, transitNotice),
+    h('div', { class: 'street-actions' }, explore, ride, view, options, back),
+    minimap.element,
+    h('div', { class: 'roam-interact' }, action, zip),
+    stick.element,
+    air.element,
+    gauge,
+    jump,
+    help,
+    card,
+  );
+  jump.className = 'roam-jump';
+  document.body.append(root);
+  document.body.classList.add('street-active');
+  look.focus();
+  view.onclick = () => {
+    if (view.hidden) return;
+    shoulder = !shoulder;
+    view.textContent = shoulder ? 'First person' : 'Third person';
+    look.focus();
+  };
+  ride.onclick = () => {
+    if (ride.hidden) return;
+    person.riding = !person.riding;
+    person.velocity = 0;
+    look.focus();
+  };
+  jump.onclick = () => {
+    const now = performance.now();
+    if (!jump.hidden && (jumpStart === undefined || now - jumpStart >= JUMP_DURATION_MS)) jumpStart = now;
+    look.focus();
+  };
+  function shopAction() {
+    if (bus.onboard || flight.mode || seated) return;
+    const at = nearVenue(person);
+    if (!at) return;
+    const { v, inside, d } = at;
+    const collect = inside && d <= -2.26 && !places.stamped(v);
+    return {
+      ...at,
+      collect,
+      label: !inside
+        ? 'Enter ' + v.name + ' (E)'
+        : collect
+          ? 'Collect ' + v.item.toLowerCase() + ' (E)'
+          : 'Back to street (E)',
+    };
+  }
+  action.onclick = () => {
+    const shop = shopAction();
+    if (shop) {
+      stop();
+      const { v, inside, collect } = shop;
+      if (!inside) {
+        Object.assign(person, doorstep(v, -1.11), { pitch: -0.11, riding: false, velocity: 0 });
+        jumpStart = undefined;
+        link(doorstep(v));
+      } else if (collect) places.collect(v);
+      else go({ ...doorstep(v, 2.52), yaw: v.yaw + Math.PI });
+      look.focus();
+      return;
+    }
+    const seat = cafes.nearby(person);
+    if (seated) go(seated);
+    else if (bus.onboard) go(bus.disembark());
+    else if (!flight.mode && bus.platform) board();
+    else if (flight.mode === 'deck') fly('glide');
+    else if (flight.mode) go({ ...entrance, yaw: -2.38 });
+    else if (seat) sit(seat);
+    else fly('deck');
+  };
+  zip.onclick = () => fly('zip');
+  let drag: { id: number; x: number; y: number } | undefined;
+  function turn(dx: number, dy: number) {
+    person.yaw -= dx * 0.004;
+    person.pitch = THREE.MathUtils.clamp(person.pitch - dy * 0.0036, -1.29, 1.34);
+  }
+  look.oncontextmenu = (e) => e.preventDefault();
+  look.onpointerdown = (e) => {
+    if (drag) return;
+    options.open = false;
+    unlock();
+    look.focus();
+    if (document.pointerLockElement === look) return;
+    look.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  };
+  look.onpointermove = (e) => {
+    if (document.pointerLockElement === look) turn(e.movementX, e.movementY);
+    else if (drag?.id === e.pointerId) {
+      turn(e.clientX - drag.x, e.clientY - drag.y);
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+    }
+  };
+  look.onlostpointercapture =
+    look.onpointerup =
+    look.onpointercancel =
+      (e) => {
+        if (drag?.id === e.pointerId) drag = undefined;
+      };
+  look.ondblclick = () => {
+    if (!matchMedia('(pointer:coarse)').matches) void look.requestPointerLock?.();
+  };
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      e.stopImmediatePropagation();
+      if (card.open || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.code === 'Escape') {
+        if (options.open) options.open = false;
+        else if (document.pointerLockElement !== look) leave();
+        return;
+      }
+      if (options.open && e.target instanceof Node && options.contains(e.target)) return;
+      if (e.code === 'Space' && e.target instanceof HTMLButtonElement && flight.mode !== 'glide') return;
+      if (!e.repeat) {
+        unlock();
+        if (e.code === 'KeyV') view.click();
+        if (e.code === 'KeyM') explore.click();
+        if (e.code === 'KeyH') root.classList.toggle('clean-view');
+        if (e.code === 'KeyB') ride.click();
+        if (e.code === 'KeyE' && !action.hidden) action.click();
+        if (e.code === 'KeyZ' && !zip.hidden) zip.click();
+        if (e.code === 'KeyT') torch = !torch;
+        if (e.code === 'KeyR') weather.selectedIndex = (weather.selectedIndex + 1) % weather.length;
+        if (e.code === 'KeyL') lighting.selectedIndex = (lighting.selectedIndex + 1) % lighting.length;
+        if (e.code === 'Space') jump.click();
+      }
+      if (/^(Key[WASDQ]|Arrow|Shift|Space)/.test(e.code)) {
+        e.preventDefault();
+        keys.add(e.code);
+      }
+    },
+    { capture: true, signal },
+  );
+  window.addEventListener('keyup', (e) => keys.delete(e.code), { capture: true, signal });
+  window.addEventListener('blur', stop, { signal });
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) stop();
+    },
+    { signal },
+  );
+  const down = (a: string, b?: string) => Number(keys.has(a) || (!!b && keys.has(b)));
+  const setText = (node: HTMLElement, value: string) => {
+    if (node.textContent !== value) node.textContent = value;
+  };
+  en.streetFrame = (dt, now) => {
+    const nav = traversal.walkGrid;
+    if (!nav) {
+      if (traversal.failed) setText(detail, 'Could not load the streets. Return to the map to retry.');
+      return;
+    }
+    if (!placed) {
+      flight.place(person, nav, start);
+      placed = true;
+    }
+    if (card.open) dt = 0;
+
+    const mode = lighting.value as StreetLightMode;
+    const conditions =
+      weather.value === 'live'
+        ? en.streetWeather?.()
+        : {
+            cloud: weather.value === 'clear' ? 0.12 : weather.value === 'rain' ? 0.86 : 0.5,
+            visibilityM: 31000,
+            windMps: 2,
+          };
+    rain.update(dt, weather.value, rainLevel(conditions ?? {}));
+
+    if (sky.update(mode, Date.now(), conditions)) {
+      en.sDirty = true;
+      propTick = -Infinity;
+    }
+    const { climb, descend } = air.read(flight.mode === 'glide', keys.has('Space'), !!down('ShiftLeft', 'ShiftRight'));
+    const input = {
+      forward: THREE.MathUtils.clamp(stick.state.forward + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'), -1, 1),
+      strafe: THREE.MathUtils.clamp(stick.state.strafe + down('KeyD') - down('KeyA'), -1, 1),
+      sprint: flight.mode === 'glide' ? descend : stick.state.sprint || !!down('ShiftLeft', 'ShiftRight'),
+      yaw: person.yaw,
+      pitch: person.pitch,
+    };
+    const wasAirborne = !!flight.mode;
+    input.yaw = person.yaw += dt * (down('ArrowLeft') - down('ArrowRight') - (flight.mode ? input.strafe : 0)) * 1.57;
+    const ox = person.x,
+      oz = person.z;
+    if (bus.onboard) bus.follow(person, dt);
+    else if (!seated && !flight.mode)
+      moveRunner(person.riding ? nav : { move: (p, dx, dz) => shopWalk(nav, p, dx, dz) }, person, input, dt);
+    const flightLift = flight.update(person, nav, input, dt, climb);
+    const { x, z, yaw, pitch } = person;
+    rooms.update(x, z, dt, traversal.heightRevision);
+    const shop = shopAction();
+    const room = shop?.inside ? shop.v : undefined;
+    if (lastRoom !== room) {
+      lastRoom = room;
+      propTick = -Infinity;
+      if (room) {
+        jumpStart = undefined;
+        person.riding = false;
+        person.velocity = 0;
+      }
+    }
+    const step =
+      shop && (shop.inside || Math.abs(shop.u - shop.v.door) < 0.79)
+        ? 1 - THREE.MathUtils.smoothstep(shop.d, 0.42, 1.52)
+        : 0;
+    const shopLift = shop && step ? (rooms.elevation(shop.v) - floor(x, z)) * step : 0;
+    const lift = flightLift + jumpLift(jumpStart, now) + shopLift - (seated ? 0.49 : 0);
+    audio.rain(U.uShower.value * (room ? 0.19 : 1));
+    const distance = Math.hypot(x - ox, z - oz),
+      speed = distance / Math.max(0.001, dt);
+    const aspect = en.canvas.clientWidth / en.canvas.clientHeight;
+    const goalFov = reduced ? 68 : 68 + Math.min(11, Math.abs(person.velocity) * 0.65 + (speed > 5 ? 3 : 0));
+    if (cam.aspect !== aspect || Math.abs(cam.fov - goalFov) > 0.02) {
+      cam.fov = THREE.MathUtils.damp(cam.fov, goalFov, 5, dt);
+      cam.aspect = aspect;
+      cam.updateProjectionMatrix();
+    }
+    cam.rotation.set(pitch, yaw, 0, 'YXZ');
+    cam.position.set(x, floor(x, z) + STREET_EYE_HEIGHT + lift, z);
+    follow.update(
+      cam,
+      nav,
+      dt,
+      lift,
+      speed,
+      input.forward < 0,
+      shoulder && !room && !seated && !bus.onboard && flight.mode !== 'deck',
+      person.riding,
+      flight.mode,
+      flight.mode ? flight.facing : yaw,
+    );
+    if (bus.onboard) {
+      const offset = new THREE.Vector3(0, 1.92, 12.9).applyQuaternion(cam.quaternion);
+      cam.position.add(offset);
+      cam.position.y = Math.max(cam.position.y, floor(cam.position.x, cam.position.z) + 1.4);
+    }
+    cam.updateMatrixWorld(true);
+    cam.getWorldDirection(forwards);
+    audio.updateListener(cam.position, forwards);
+    audio.board(person.riding ? Math.abs(person.velocity) : 0);
+    U.uTorch.value.set(
+      x,
+      floor(x, z) + 1.43 + lift,
+      z,
+      !room && torch ? sky.state.night * 57 + U.uLamps.value * 32 : 0,
+    );
+    U.uTorchDir.value.copy(forwards);
+    U.uTorchDir.value.y -= 0.105;
+    U.uTorchDir.value.normalize();
+    const near = Math.hypot(x - entrance.x, z - entrance.z) < 15;
+    const onDeck = flight.mode === 'deck';
+    tour.disabled = !bus.ready;
+    const seat = !flight.mode && !bus.onboard && cafes.nearby(person);
+    action.hidden = !shop && !seated && !seat && !flight.mode && !near && !bus.onboard && !bus.platform;
+    zip.hidden = !onDeck;
+    view.hidden = !!room || onDeck || bus.onboard || !!seated;
+    ride.hidden = jump.hidden = !!room || !!flight.mode || bus.onboard || !!seated;
+    setText(
+      action,
+      shop
+        ? shop.label
+        : seated
+          ? 'Stand up (E)'
+          : bus.onboard
+            ? 'Get off (E)'
+            : !flight.mode && bus.platform
+              ? 'Board bus ' + bus.platform + ' (E)'
+              : onDeck
+                ? 'Paraglide (E)'
+                : flight.mode
+                  ? 'Back to square (E)'
+                  : seat
+                    ? 'Take a seat (E)'
+                    : 'Library tower (E)',
+    );
+    setText(ride, person.riding ? 'Dismount' : 'Ride board');
+    if (!flight.mode && wasAirborne) {
+      propTick = -Infinity;
+      link({ x: +x.toFixed(2), z: +z.toFixed(2), yaw: +yaw.toFixed(4) });
+    }
+    const altitude = Math.round(lift) + ' m above ground';
+    const thermal = flight.thermal;
+    gauge.hidden = flight.mode !== 'glide';
+    if (!gauge.hidden) {
+      const rate = Math.round(flight.vertical * 10) / 10;
+      setText(climbRate, (rate > 0 ? '+' : '') + rate.toFixed(1) + ' m/s');
+      gauge.classList.toggle('rising', rate > 0.05);
+      const note = descend
+        ? 'Descending'
+        : lift > ceiling - 1 && climb
+          ? 'Ceiling'
+          : climb
+            ? 'Lift'
+            : thermal && thermal.rise > 1
+              ? 'Thermal'
+              : thermal && thermal.distance < 180
+                ? 'Thermal · ' + Math.round(thermal.distance) + ' m'
+                : 'Glide';
+      setText(climbInfo, Math.round(lift) + ' m  ·  ' + note);
+    }
+    setText(
+      detail,
+      room
+        ? places.stamped(room)
+          ? '✓ ' + room.item + ' · ' + places.progress()
+          : 'Walk to the counter · ' + places.progress()
+        : seated
+          ? 'Café terrace'
+          : bus.onboard
+            ? bus.label
+            : onDeck
+              ? 'Library tower · Choose a ride'
+              : flight.mode === 'glide'
+                ? flight.course.status || 'Paraglide · ' + altitude
+                : flight.mode === 'zip'
+                  ? 'Zipline · ' + altitude
+                  : person.riding
+                    ? Math.round(speed * 3.6) + ' km/h'
+                    : 'Free roam',
+    );
+    setText(
+      help,
+      room
+        ? 'WASD move   ·   Drag to look   ·   M shop trail   ·   H hide'
+        : seated
+          ? 'Drag to look around   ·   E stand up   ·   H hide'
+          : bus.onboard
+            ? 'Drag to look around   ·   E get off   ·   H hide'
+            : flight.mode === 'glide'
+              ? 'A / D steer   ·   W / S speed   ·   Hold Space for lift   ·   Shift descend   ·   H hide'
+              : onDeck
+                ? 'Drag to look around   ·   E paraglide   ·   Z zipline'
+                : flight.mode
+                  ? 'Drag to look around   ·   V camera   ·   H hide'
+                  : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   B board   ·   V camera   ·   H hide',
+    );
+    const pin = places.marker;
+    destination.hidden = !!flight.mode || !pin;
+    if (pin && !flight.mode) {
+      const metres = Math.round(Math.hypot(pin.x - x, pin.z - z));
+      setText(destination, pin.name + ' · ' + (metres < 1000 ? metres + ' m' : (metres / 1000).toFixed(1) + ' km'));
+    }
+    minimap.draw(
+      person,
+      yaw,
+      flight.mode === 'glide' ? (flight.course.target ?? pin) : flight.mode ? undefined : (pin ?? entrance),
+      thermal?.centre,
+    );
+    const rhythm = climate?.update(sky.state.time, U.uHour.value, dt, U.uShower.value);
+    living?.sound.update(audio, x, z, now / 1000, U.uHour.value, rhythm?.rain ?? 0, (a, b) =>
+      traversal.soundOccluded(x, z, a, b),
+    );
+    en.frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    en.city.update(cam, en.frustum, cam.position, 2);
+    if (traversal.groundReady && rhythm) living?.activity.update(x, z, Date.now() / 1000, rhythm);
+    if (traversal.groundReady) living?.update(x, z, traversal.heightRevision, rhythm?.day);
+    if (traversal.groundReady) transit?.update(x, z, Date.now());
+    streetDetails.update(x, z, traversal.heightRevision);
+    centralStorefronts.update(x, z, traversal.heightRevision);
+    leuvenStreetscape.update(x, z, traversal.heightRevision);
+    mechelsestraat.update(x, z, traversal.heightRevision, U.uLamps.value);
+    mechelsestraatShops.update(x, z, traversal.heightRevision);
+    windows.update(x, z, traversal.heightRevision);
+    areas.update(x, z);
+    flock.visible = sky.state.night < 0.5 && Math.hypot(x - 424, z - 144) < 81;
+    townHall.update(x, z);
+    en.streetShadow(cam.position, [
+      ...areas.casters,
+      ...townHall.casters,
+      ...terraces.casters,
+      ...streetDetails.casters,
+      ...leuvenStreetscape.casters,
+    ]);
+    en.streetReflection(cam, now);
+    turf.update(x, z, traversal.groundReady && U.uTurfReady.value > 0.5);
+    U.uPx.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, en.post.h);
+    if (now - propTick > 600) {
+      propTick = now;
+      if ((x - 48.2) ** 2 + (z - 97.5) ** 2 < 150 ** 2) loadTownHallRelief(en.r);
+      audio.environment(traversal.footing(x, z));
+      let nearestName = '',
+        nearestDistance = 90;
+      for (const [name, px, pz] of streets) {
+        const d = Math.hypot(x - px, z - pz);
+        if (d < nearestDistance) {
+          nearestName = name;
+          nearestDistance = d;
+        }
+      }
+      if (!flight.mode && !bus.onboard) visit(x, z);
+      locationLabel.textContent =
+        room?.name ||
+        (flight.mode === 'deck' ? 'Universiteitsbibliotheek' : !flight.mode && !bus.onboard && nearbyLandmark(x, z)) ||
+        traversal.streetName(x, z) ||
+        nearestName ||
+        modeName;
+      const nearby = new Set<number>();
+      const lamps: { x: number; y: number; z: number; distance: number; strength: number }[] = [];
+      if (U.uLamps.value > 0.005)
+        for (const [px, pz] of squareLights) {
+          const distance = (x - px) ** 2 + (z - pz) ** 2;
+          if (distance < 52 ** 2) lamps.push({ x: px, y: floor(px, pz) + 7.72, z: pz, distance, strength: 1.55 });
+        }
+      props.forEach(([kind, px, pz, angle], i) => {
+        if (kind === 'lamp' && (mechelsestraat.replacesLamp(px, pz) || leuvenStreetscape.replacesLamp(px, pz))) return;
+        if (Math.abs(px - x) > 85 || Math.abs(pz - z) > 85) return;
+        nearby.add(i);
+        const distance = (px - x) ** 2 + (pz - z) ** 2;
+        if ((kind === 'lamp' || kind === 'wall-lamp') && U.uLamps.value > 0.005 && distance < 45 ** 2) {
+          const heading = (angle * Math.PI) / 180;
+          const reach = kind === 'lamp' ? 0.46 : 0.65;
+          lamps.push({
+            x: px + reach * Math.cos(heading),
+            y: floor(px, pz) + (kind === 'lamp' ? 3.58 : 4.07),
+            z: pz - reach * Math.sin(heading),
+            distance,
+            strength: 1.65,
+          });
+        }
+        if (visibleProps.has(i)) return;
+        let base = propTemplates.get(kind);
+        if (!base) {
+          base = createStreetProp(kind);
+          propTemplates.set(kind, base);
+        }
+        const model = base.clone();
+        model.position.set(px, floor(px, pz), pz);
+        model.rotation.y = (angle * Math.PI) / 180;
+        visibleProps.set(i, model);
+        scene.add(model);
+      });
+      if (U.uLamps.value > 0.005) {
+        for (const { x: px, y: py, z: pz } of [...mechelsestraat.lights, ...leuvenStreetscape.lamps]) {
+          const distance = (px - x) ** 2 + (pz - z) ** 2;
+          if (distance < 45 ** 2) lamps.push({ x: px, y: py, z: pz, distance, strength: 1.65 });
+        }
+        for (const { x: px, y: py, z: pz } of shopfronts.lights) {
+          const distance = (px - x) ** 2 + (pz - z) ** 2;
+          if (distance < 35 ** 2) lamps.push({ x: px, y: py, z: pz, distance, strength: 0.54 });
+        }
+        for (const { x: px, y: py, z: pz } of centralStorefronts.lights) {
+          const distance = (px - x) ** 2 + (pz - z) ** 2;
+          if (distance < 35 ** 2) lamps.push({ x: px, y: py, z: pz, distance, strength: 0.7 });
+        }
+      }
+      lamps.sort((a, b) => a.distance - b.distance);
+      U.uStreetLampCount.value = Math.min(lamps.length, STREET_LAMP_LIGHTS);
+      for (let i = 0; i < U.uStreetLampCount.value; i++) {
+        const lamp = lamps[i];
+        U.uStreetLampLights.value[i].set(
+          lamp.x,
+          lamp.y,
+          lamp.z,
+          lamp.strength < 0 ? lamp.strength : lamp.strength * U.uLamps.value,
+        );
+      }
+      visibleProps.forEach((model, i) => {
+        if (!nearby.has(i)) {
+          scene.remove(model);
+          visibleProps.delete(i);
+        }
+      });
+    }
+    contacts.start();
+
+    shadowCasters.length = 0;
+    if (follow.model.root.visible) {
+      shadowCasters.push(follow.model.root);
+      if (!flight.mode) contacts.add(x, floor(x, z), z, yaw, false, 1.2, 1.08, 1.23);
+    }
+    people.update(person, nav, dt, sky.state.night, contacts, shadowCasters);
+    cafes.update(person, dt, shadowCasters);
+    streetDetails.shadePlants(contacts);
+    contacts.finish();
+    actorShadows.draw(cam.position, shadowCasters, en.quality, now);
+    if (!room && !flight.mode && !bus.onboard && !person.riding && lift < 0.04 && speed > 0.45 && distance < 1.2) {
+      stride += distance;
+      if (stride > 0.65 + speed * 0.08) {
+        stride = 0;
+        rain.footprint(x, z, yaw, left ? -0.14 : 0.14, speed);
+        audio.footstep('runner', left ? 'left' : 'right', speed, traversal.footing(x, z));
+        left = !left;
+      }
+    }
+    en.post.render(scene, cam, { ...sky.state, dist: 20, time: now / 1000, flash: 0, contactAO: en.post.aoOn });
+  };
+  en.resize();
+  function dispose() {
+    rooms.dispose();
+    windows.dispose();
+    areas.dispose();
+    flock.material.dispose();
+    flock.geometry.dispose();
+    townHall.dispose();
+    flight.dispose();
+    people.dispose();
+    cancel.abort();
+    if (document.pointerLockElement === look) document.exitPointerLock();
+    en.streetFrame = null;
+    en.scene.add(en.city.group);
+    en.post.dof = oldDof;
+    en.post.edgeK = oldEdges;
+    U.uStreet.value = 0;
+    U.uStreetReflOn.value = 0;
+    U.uTrafficOn.value = previous.traffic;
+    U.uPlain.value = previous.plain;
+    U.uXray.value = previous.xray;
+    U.uFocusDist.value = previous.focus;
+    U.uStreetLampCount.value = 0;
+    U.uTorch.value.w = 0;
+    sky.restore();
+    contacts.dispose();
+    follow?.dispose();
+    rain?.dispose();
+    turf.dispose();
+    actorShadows.dispose();
+    shopfronts.dispose();
+    centralStorefronts.dispose();
+    leuvenStreetscape.dispose();
+    cafes.dispose();
+    terraces.dispose();
+
+    transit?.dispose();
+    living?.dispose();
+    streetDetails.dispose();
+    mechelsestraat.dispose();
+    mechelsestraatShops.dispose();
+    const bikeMaterials = new Set<THREE.Material>();
+    propTemplates.forEach((group, kind) =>
+      group.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry.dispose();
+          if (kind === 'bike') bikeMaterials.add(o.material);
+        }
+      }),
+    );
+    bikeMaterials.forEach((material) => material.dispose());
+    en.sDirty = true;
+    en.resize();
+    audio.dispose();
+    root.remove();
+
+    document.body.classList.remove('street-active');
+  }
+  return { dispose };
+}

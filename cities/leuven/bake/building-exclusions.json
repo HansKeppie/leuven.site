@@ -1,0 +1,62 @@
+{
+  "release": "2026-11-18.0",
+  "provider": "Microsoft ML Buildings",
+  "square": "Oude Markt",
+  "survey": "GRB:GBG",
+  "source": "https://geo.api.vlaanderen.be/GRB/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=GRB%3AGBG&outputFormat=application%2Fjson&srsName=EPSG%3A4326&bbox=4.6984959%2C50.8772070%2C4.7003030%2C50.8789183%2CCRS%3A84&count=1100",
+  "retrieved": "2026-12-08",
+  "features": 192,
+  "sha256": "70002c497cf66e09e5a23ecc140125ce68e4e7fa5ee4195a5ae23f57513996f8",
+  "ids": [
+    "0130d5f1-dac3-493d-af65-cf7cac9aea5c",
+    "18b82705-bcd5-4d2b-b595-6aefc30348dc",
+    "6c07faff-1b3f-43db-bb14-df572f618a95",
+    "75168042-3594-4597-a1c5-5683fb789ae6",
+    "922b0e70-294b-4561-8058-981ff2b9fa62",
+    "aa66e9c4-169e-4ef7-a269-6c6ce498bf09",
+    "aa94b539-0e12-4ffb-9173-6834966f2c87",
+    "ad6aedb3-edcb-421c-82b8-5cd4a948c8bd",
+    "b3e951c3-942e-44dd-9376-a969a80911a2",
+    "f3e1efed-8c0f-4099-a192-37b65b3658e7",
+    "f99aad28-54eb-4933-8e9b-e5124845187b",
+    "fc3276e0-d647-4b64-a7d2-0b01ed557973",
+    "fedf7640-4fc9-48e6-a333-e9beeece7657"
+  ],
+  "additional": [
+    {
+      "square": "Grote Markt",
+      "provider": "OpenStreetMap",
+      "reason": "Open café canopy in front of Notre Dame and Gambrinus",
+      "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87925%2C4.70039&heading=168",
+      "ids": ["0db24d1e-5b7d-4306-8a51-29999a4b1173"]
+    },
+    {
+      "square": "Grote Markt",
+      "provider": "Microsoft ML Buildings",
+      "reason": "Terrace detection in front of Het Moorinneken",
+      "source": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87925%2C4.70039&heading=168",
+      "ids": ["f55cf05f-f3d1-4aa0-bb33-dc2dfedb107f"]
+    },
+    {
+      "square": "Monseigneur Ladeuzeplein",
+      "provider": "Microsoft ML Buildings",
+      "reason": "Temporary market structures detected as solid buildings on the paved square",
+      "source": "https://www.leuvenconventionbureau.be/en/news/discover-leuven-beyond-the-conference-room",
+      "ids": [
+        "004ac852-e881-4abe-88a8-3af68a688543",
+        "0bc3e7ea-fe71-4304-afe8-4fc16097185b",
+        "21f1d468-0bcd-4e4f-85c2-729fc93ea75e",
+        "46101ab2-d714-4b57-a31e-e71bf9b86d01",
+        "6880283e-48e2-4a17-955b-3288e9c94ca6",
+        "747b959f-d522-4fd7-883c-6010f9c54631",
+        "82da729f-6dad-4dec-ae56-a0b66470cdbd",
+        "b77d1f4b-b1be-4427-a124-8bdb039e16db",
+        "bc287271-3c7e-460a-913a-27b63aded335",
+        "cd714e63-56a2-43c7-8680-925c149fdda6",
+        "e31d4ac1-a572-4b55-98c0-57910bf916bf",
+        "f2c0863c-b381-4701-887b-18fb0bb0e03e",
+        "f71786b8-d474-4686-af63-6002f70f58ae"
+      ]
+    }
+  ]
+}

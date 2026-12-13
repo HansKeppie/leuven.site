@@ -1,0 +1,6 @@
+{
+  "url": "https://geo.api.vlaanderen.be/GRB/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=GRB%3AWTZ&outputFormat=application%2Fjson&srsName=EPSG%3A4326&bbox=4.6293%2C50.8348%2C4.7717%2C50.9248%2CCRS%3A84&count=10000",
+  "features": 957,
+  "sha256": "bafce412e8950a40439c25ef352aa77abc65e73310c6241f1c676389be64e998",
+  "retrieved": "2026-12-08"
+}
