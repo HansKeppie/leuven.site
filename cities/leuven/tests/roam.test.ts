@@ -3,7 +3,7 @@ import { footprints } from '../../../shared/livingCity.ts';
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { cityGrid, WalkGrid, moveRunner } from '../../../shared/game.ts';
+import { cityGrid, clearPath, WalkGrid, moveRunner } from '../../../shared/game.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { landmarks } from '../../../web/src/game/guide.ts';
 import { cableHeight, entrance } from '../../../web/src/game/excursions.ts';
@@ -40,6 +40,16 @@ it('uses a continuous surface beyond the ring for walking, boarding and landing'
     for (let i = 0; i < 100; i++) moveRunner(nav, p, { ...p, forward: 1, strafe: 0, sprint: true }, 0.03);
     expect(nav.positionOpen(p)).toBe(true);
     expect(Math.hypot(p.x - x, p.z - z), String(x)).toBeGreaterThan(23);
+  }
+});
+
+it('gives shopping street arrivals a clear walk ahead and space for the follow camera', () => {
+  for (const [name, x, z, yaw] of landmarks) {
+    if (!name.endsWith('straat') && name !== 'Bondgenotenlaan') continue;
+    for (const distance of [8, -4]) {
+      const end = { x: x - distance * Math.sin(yaw), z: z - distance * Math.cos(yaw) };
+      expect(clearPath(nav, { x, z }, end), name + ' at ' + distance + ' m').toBe(true);
+    }
   }
 });
 
