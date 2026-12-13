@@ -140,6 +140,16 @@ export function departureBoard() {
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(6.08, 2.15), new THREE.MeshBasicMaterial({ map: texture }));
   panel.name = 'Leuven · Vertrek';
   panel.position.set(0, 4.95, -9.68);
+  // Both are children of the hall. Pin the hands to the outside of its pediment.
+  const metal = new THREE.MeshStandardMaterial({ color: '#262e33' });
+  function hand(name: string, length: number, width: number, depth: number) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, length, 0.056).translate(0, length * 0.37, 0), metal);
+    mesh.name = name;
+    mesh.position.set(0, 15.86, depth);
+    return mesh;
+  }
+  const short = hand('Station Leuven · hours', 0.61, 0.095, 1.044);
+  const long = hand('Station Leuven · minutes', 0.81, 0.065, 1.111);
   const time = new Intl.DateTimeFormat('nl-BE', {
     timeZone: 'Europe/Brussels',
     hour: '2-digit',
@@ -151,6 +161,9 @@ export function departureBoard() {
     const fresh = feed && now - feed.at < 300000;
     const rows = fresh ? (feed.station?.filter((row) => row.time >= now).slice(0, 4) ?? []) : [];
     const clock = time.format(now);
+    const [hours, minutes] = clock.split(':').map(Number);
+    short.rotation.z = (-((hours % 12) + minutes / 60) * Math.PI) / 6;
+    long.rotation.z = (-minutes * Math.PI) / 30;
     const key = clock + JSON.stringify(rows);
     if (previous === key) return;
     previous = key;
@@ -198,7 +211,18 @@ export function departureBoard() {
     texture.needsUpdate = true;
   }
   refresh();
-  return Object.assign(panel, { refresh });
+  return Object.assign(panel, {
+    refresh,
+    hands: [short, long],
+    dispose() {
+      short.geometry.dispose();
+      long.geometry.dispose();
+      metal.dispose();
+      panel.geometry.dispose();
+      texture.dispose();
+      panel.material.dispose();
+    },
+  });
 }
 
 // Glazed barrel vaults of the platform shed behind the historic pavilions.

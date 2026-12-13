@@ -1,3 +1,5 @@
+import { bikeStart, cycleMotion, cycleStep, mount, type Cycle } from './cycling.ts';
+import { stationHotels } from './stationHotels.ts';
 import { shopSites } from './shopSites.ts';
 import { liftControls, ceiling } from './gliderLift.ts';
 import { shopRooms } from './shopRooms.ts';
@@ -115,6 +117,9 @@ export function enterStreet(
   const terraces = addMarketTerraces(scene, floor, layouts.terraces, central);
   const cafes = terrace(scene, terraces.seats, floor);
   let seated: RoamDrop | undefined;
+  let cycle: Cycle | undefined;
+  let bikeHint = 0,
+    bellAt = -Infinity;
   const storefronts = shopSites(signal);
   const living =
     layouts.living &&
@@ -140,6 +145,13 @@ export function enterStreet(
     .then((r) => (r.ok ? r.json() : []))
     .then((list) => {
       props = list.filter(([kind]: string[]) => kind !== 'barrier' && kind !== 'crate');
+      for (const p of props) {
+        const [kind, px, pz] = p;
+        if (kind !== 'lamp' && kind !== 'wall-lamp') continue;
+        const u = 0.969 * (px - 954.3) - 0.246 * (pz + 140.7),
+          v = 0.246 * (px - 954.3) + 0.969 * (pz + 140.7);
+        if (u > 6 && u < 106 && v > -57 && v < 48) p[0] = 'column';
+      }
     })
     .catch(() => {});
   const rooms = shopRooms(scene, floor);
@@ -150,6 +162,7 @@ export function enterStreet(
   flock.position.set(424, floor(424, 144) + 18, 144);
   scene.add(flock);
   const townHall = stadhuis(scene);
+  const forecourt = stationHotels(scene, floor);
   const flight = excursions(scene, en, floor);
   const people = population(scene, floor, signal, audio);
   const contacts = contactShadows(scene, floor);
@@ -157,7 +170,14 @@ export function enterStreet(
   const shadowCasters: THREE.Object3D[] = [];
   const projection = new THREE.Matrix4(),
     forwards = new THREE.Vector3();
-  const viewPitch = (d: RoamDrop) => (d.x === 95 && d.z === 73 ? 0.225 : 0.035);
+  const viewPitch = (d: RoamDrop) =>
+    d.x === 95 && d.z === 73
+      ? 0.225
+      : d.x === 979 && d.z === -127
+        ? 0.212
+        : d.x === 1013 && d.z === -142
+          ? 0.137
+          : 0.035;
   const person: Explorer = { ...start, pitch: viewPitch(start), velocity: 0, riding: false };
   let shoulder = true,
     torch = true,
@@ -271,6 +291,7 @@ export function enterStreet(
   function go(drop: RoamDrop) {
     const nav = traversal.walkGrid;
     if (!nav) return;
+    cycle = undefined;
     seated = undefined;
     people.service.cancel();
     flight.place(person, nav, drop);
@@ -283,6 +304,7 @@ export function enterStreet(
   }
   function fly(mode: Flight, challenge = false) {
     if (!traversal.walkGrid) return;
+    cycle = undefined;
     seated = undefined;
     people.service.cancel();
     flight.start(person, mode, challenge);
@@ -294,6 +316,7 @@ export function enterStreet(
   function board(tour = false) {
     if (!traversal.walkGrid) return;
     if (tour ? !bus.ready : !bus.platform) return;
+    cycle = undefined;
     seated = undefined;
     flight.place(person, traversal.walkGrid, entrance);
     bus.board(person, tour);
@@ -305,13 +328,39 @@ export function enterStreet(
     if (!traversal.walkGrid) return;
     const { x, z, yaw } = seat;
     if (direct) go({ x: x - 1.6 * Math.sin(yaw), z: z - 1.6 * Math.cos(yaw), yaw: yaw - Math.PI });
+    cycle = undefined;
     seated = { x: person.x, z: person.z, yaw: person.yaw };
     Object.assign(person, { x, z, yaw: yaw - Math.PI, pitch: -0.155, riding: false, velocity: 0 });
     jumpStart = undefined;
     propTick = -Infinity;
     look.focus();
   }
-  const places = guide(go, fly, () => board(true), cafes.favourite ? () => sit(cafes.favourite!, true) : undefined);
+  function cycleRide(fromStation = false) {
+    const nav = traversal.walkGrid;
+    if (!nav) return;
+    if (fromStation) go(bikeStart);
+    if (!fromStation && (lastRoom || flight.mode || seated || bus.onboard)) return;
+    const heading = mount(nav, person, person.yaw);
+    if (cycle) {
+      cycle = undefined;
+      person.velocity = 0;
+    } else if (heading !== undefined) {
+      person.riding = false;
+      jumpStart = undefined;
+      bikeHint = 0;
+      person.velocity = 0;
+      person.yaw = heading;
+      cycle = cycleMotion(heading);
+    } else bikeHint = performance.now() + 2400;
+    look.focus();
+  }
+  const places = guide(
+    go,
+    fly,
+    () => board(true),
+    cafes.favourite ? () => sit(cafes.favourite!, true) : undefined,
+    cycleRide,
+  );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
   const destination = h('div', { class: 'roam-marker', hidden: true });
   const explore = h(
@@ -324,6 +373,8 @@ export function enterStreet(
         stop();
         if (document.pointerLockElement === look) document.exitPointerLock();
         options.open = false;
+        places.localBike.hidden = !!(lastRoom || flight.mode || seated || bus.onboard);
+        places.localBike.textContent = cycle ? 'Dismount bike' : 'Ride a bike here';
         card.showModal();
       },
     },
@@ -333,7 +384,7 @@ export function enterStreet(
   const help = h(
     'div',
     { class: 'street-help' },
-    'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   B board   ·   V camera   ·   H hide',
+    'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   H hide',
   );
   root.append(
     look,
@@ -360,11 +411,22 @@ export function enterStreet(
   };
   ride.onclick = () => {
     if (ride.hidden) return;
+    if (cycle) return cycleRide();
     person.riding = !person.riding;
     person.velocity = 0;
     look.focus();
   };
   jump.onclick = () => {
+    if (cycle) {
+      const now = performance.now();
+      if (now - bellAt > 290) {
+        unlock();
+        audio.bell();
+        bellAt = now;
+      }
+      look.focus();
+      return;
+    }
     const now = performance.now();
     if (!jump.hidden && (jumpStart === undefined || now - jumpStart >= JUMP_DURATION_MS)) jumpStart = now;
     look.focus();
@@ -391,6 +453,7 @@ export function enterStreet(
       stop();
       const { v, inside, collect } = shop;
       if (!inside) {
+        cycle = undefined;
         Object.assign(person, doorstep(v, -1.11), { pitch: -0.11, riding: false, velocity: 0 });
         jumpStart = undefined;
         link(doorstep(v));
@@ -459,6 +522,7 @@ export function enterStreet(
         if (e.code === 'KeyM') explore.click();
         if (e.code === 'KeyH') root.classList.toggle('clean-view');
         if (e.code === 'KeyB') ride.click();
+        if (e.code === 'KeyC') cycleRide();
         if (e.code === 'KeyE' && !action.hidden) action.click();
         if (e.code === 'KeyZ' && !zip.hidden) zip.click();
         if (e.code === 'KeyT') torch = !torch;
@@ -526,6 +590,7 @@ export function enterStreet(
     const ox = person.x,
       oz = person.z;
     if (bus.onboard) bus.follow(person, dt);
+    else if (cycle) cycleStep(cycle, nav, floor, person, input, dt);
     else if (!seated && !flight.mode)
       moveRunner(person.riding ? nav : { move: (p, dx, dz) => shopWalk(nav, p, dx, dz) }, person, input, dt);
     const flightLift = flight.update(person, nav, input, dt, climb);
@@ -537,6 +602,7 @@ export function enterStreet(
       lastRoom = room;
       propTick = -Infinity;
       if (room) {
+        cycle = undefined;
         jumpStart = undefined;
         person.riding = false;
         person.velocity = 0;
@@ -571,6 +637,7 @@ export function enterStreet(
       person.riding,
       flight.mode,
       flight.mode ? flight.facing : yaw,
+      cycle,
     );
     if (bus.onboard) {
       const offset = new THREE.Vector3(0, 1.92, 12.9).applyQuaternion(cam.quaternion);
@@ -616,7 +683,8 @@ export function enterStreet(
                     ? 'Take a seat (E)'
                     : 'Library tower (E)',
     );
-    setText(ride, person.riding ? 'Dismount' : 'Ride board');
+    setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');
+    setText(jump, cycle ? 'Bell' : 'Jump');
     if (!flight.mode && wasAirborne) {
       propTick = -Infinity;
       link({ x: +x.toFixed(2), z: +z.toFixed(2), yaw: +yaw.toFixed(4) });
@@ -659,7 +727,11 @@ export function enterStreet(
                   ? 'Zipline · ' + altitude
                   : person.riding
                     ? Math.round(speed * 3.6) + ' km/h'
-                    : 'Free roam',
+                    : cycle
+                      ? 'Cycling · ' + Math.round(person.velocity * 3.6) + ' km/h'
+                      : now < bikeHint
+                        ? 'Move into an open space to cycle'
+                        : 'Free roam',
     );
     setText(
       help,
@@ -675,7 +747,9 @@ export function enterStreet(
                 ? 'Drag to look around   ·   E paraglide   ·   Z zipline'
                 : flight.mode
                   ? 'Drag to look around   ·   V camera   ·   H hide'
-                  : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   B board   ·   V camera   ·   H hide',
+                  : cycle
+                    ? 'W pedal   ·   A / D steer   ·   S brake   ·   Shift sprint   ·   Space bell   ·   C dismount'
+                    : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   H hide',
     );
     const pin = places.marker;
     destination.hidden = !!flight.mode || !pin;
@@ -707,9 +781,11 @@ export function enterStreet(
     areas.update(x, z);
     flock.visible = sky.state.night < 0.5 && Math.hypot(x - 424, z - 144) < 81;
     townHall.update(x, z);
+    forecourt.update(x, z, traversal.heightRevision);
     en.streetShadow(cam.position, [
       ...areas.casters,
       ...townHall.casters,
+      ...forecourt.casters,
       ...terraces.casters,
       ...streetDetails.casters,
       ...leuvenStreetscape.casters,
@@ -749,9 +825,13 @@ export function enterStreet(
         if (Math.abs(px - x) > 85 || Math.abs(pz - z) > 85) return;
         nearby.add(i);
         const distance = (px - x) ** 2 + (pz - z) ** 2;
-        if ((kind === 'lamp' || kind === 'wall-lamp') && U.uLamps.value > 0.005 && distance < 45 ** 2) {
+        if (
+          (kind === 'lamp' || kind === 'wall-lamp' || kind === 'column') &&
+          U.uLamps.value > 0.005 &&
+          distance < 45 ** 2
+        ) {
           const heading = (angle * Math.PI) / 180;
-          const reach = kind === 'lamp' ? 0.46 : 0.65;
+          const reach = kind === 'column' ? 0 : kind === 'lamp' ? 0.46 : 0.65;
           lamps.push({
             x: px + reach * Math.cos(heading),
             y: floor(px, pz) + (kind === 'lamp' ? 3.58 : 4.07),
@@ -807,16 +887,26 @@ export function enterStreet(
     contacts.start();
 
     shadowCasters.length = 0;
+    if (follow.bike.root.visible) shadowCasters.push(follow.bike.root);
     if (follow.model.root.visible) {
       shadowCasters.push(follow.model.root);
       if (!flight.mode) contacts.add(x, floor(x, z), z, yaw, false, 1.2, 1.08, 1.23);
     }
-    people.update(person, nav, dt, sky.state.night, contacts, shadowCasters);
+    people.update(person, nav, dt, sky.state.night, contacts, shadowCasters, cycle, now - bellAt < 2350);
     cafes.update(person, dt, shadowCasters);
     streetDetails.shadePlants(contacts);
     contacts.finish();
     actorShadows.draw(cam.position, shadowCasters, en.quality, now);
-    if (!room && !flight.mode && !bus.onboard && !person.riding && lift < 0.04 && speed > 0.45 && distance < 1.2) {
+    if (
+      !room &&
+      !flight.mode &&
+      !bus.onboard &&
+      !cycle &&
+      !person.riding &&
+      lift < 0.04 &&
+      speed > 0.45 &&
+      distance < 1.2
+    ) {
       stride += distance;
       if (stride > 0.65 + speed * 0.08) {
         stride = 0;
@@ -835,6 +925,7 @@ export function enterStreet(
     flock.material.dispose();
     flock.geometry.dispose();
     townHall.dispose();
+    forecourt.dispose();
     flight.dispose();
     people.dispose();
     cancel.abort();

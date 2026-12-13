@@ -1,3 +1,4 @@
+import { hotels } from '../../../shared/martelarenplein.ts';
 import { paintWindow, windowFinish } from './windowArt.ts';
 import { loadStock, displays, type Stock } from './windowStock.ts';
 import { venues } from './venues.ts';
@@ -247,7 +248,11 @@ export function highStreets(
     .then(([data, texture]) => {
       if (signal.aborted) return;
       atlas = texture;
-      shops = data.shops.filter((shop) => !venues.some((v) => Math.hypot(shop[3] - v.x, shop[4] - v.z) < 0.5));
+      shops = data.shops.filter(
+        ([name, street, , x, z]) =>
+          !(street === 'Martelarenplein' && hotels.some((h) => h.name === name)) &&
+          !venues.some((v) => Math.hypot(x - v.x, z - v.z) < 0.5),
+      );
       lastX = Infinity;
     })
     .catch((e) => {

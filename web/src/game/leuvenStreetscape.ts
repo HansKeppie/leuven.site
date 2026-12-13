@@ -89,7 +89,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   const hallLight=hallLighting();
   hall.material=hallLight;
   const board = departureBoard();
-  hall.add(board);
+  hall.add(board, ...board.hands);
   place('Martelarenmonument', martelarenmonument(), 1010.74, -155.52, 180, root, 0, true);
 
   place('Universiteitsbibliotheek · Ladeuzeplein', universityLibrary(), 472.35, 185.81, 311, architecture, 0, true);
@@ -148,9 +148,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
       scenery.dispose();
       paving.dispose();
       hallLight.dispose();
-      board.geometry.dispose();
-      board.material.map?.dispose();
-      board.material.dispose();
+      board.dispose();
       root.removeFromParent();
       for (const geometry of geometries) geometry.dispose();
       surface.dispose();

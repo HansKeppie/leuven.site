@@ -1,3 +1,5 @@
+import type { Cycle } from './cycling.ts';
+import { playerBike } from './playerBike.ts';
 import * as T from 'three';
 import { launch, type Flight } from './excursions.ts';
 import type { WalkGrid } from '../../../shared/game.ts';
@@ -30,6 +32,7 @@ function courierBoard() {
 export function followCamera(scene: T.Scene, floor: (x: number, z: number) => number) {
   const model = pedestrian(3);
   const board = courierBoard();
+  const bike = playerBike(scene);
   scene.add(model.root, board);
   const origin = new T.Vector3(),
     boom = new T.Vector3(),
@@ -43,6 +46,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
     lastYaw = 0;
   return {
     model,
+    bike,
     update(
       cam: T.PerspectiveCamera,
       nav: WalkGrid | undefined,
@@ -54,9 +58,11 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       riding: boolean,
       flight: Flight | undefined,
       facing = cam.rotation.y,
+      cycle?: Cycle,
     ) {
       origin.copy(cam.position);
-      board.visible = model.root.visible = false;
+      bike.root.visible = board.visible = model.root.visible = false;
+      if (cycle) bike.update(cycle, origin.x, floor(origin.x, origin.z), origin.z, still);
       if (!enabled || !nav) {
         lastYaw = cam.rotation.y;
         return;
@@ -65,8 +71,8 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       const turn = Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw));
       lastYaw = yaw;
       lean += ((riding ? T.MathUtils.clamp(turn * speed, -0.13, 0.13) : 0) - lean) * (1 - Math.exp(-dt * 7));
-      extension += ((riding ? 0.74 : 0) - extension) * (1 - Math.exp(-dt * 6));
-      const walk = !still && lift < 0.04 && !riding ? Math.min(speed, 7) : 0;
+      extension += ((riding || cycle ? 0.74 : 0) - extension) * (1 - Math.exp(-dt * 6));
+      const walk = !still && lift < 0.04 && !riding && !cycle ? Math.min(speed, 7) : 0;
       stride += dt * walk * 2.7;
       boom
         .set(
@@ -91,6 +97,12 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       if (length < 0.31) return;
       cam.position.addScaledVector(boom, length);
       model.root.visible = true;
+      if (cycle) {
+        model.root.position.copy(bike.root.position);
+        model.root.rotation.copy(bike.root.rotation);
+        model.update(dt, 0, false, 'cycle', cycle.crank);
+        return;
+      }
       board.visible = riding;
       board.position.set(origin.x, floor(origin.x, origin.z) + lift, origin.z);
       board.rotation.set(0, yaw, lean * 0.5, 'YXZ');
@@ -102,6 +114,8 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
     },
     dispose() {
       model.dispose();
+      bike.dispose();
+      board.removeFromParent();
       board.traverse((o) => {
         if (o instanceof T.Mesh) {
           o.material.dispose();

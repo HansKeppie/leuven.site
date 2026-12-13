@@ -32,9 +32,19 @@ function sculpt(parent: T.Object3D, parts: Part[], glow = false) {
   parent.add(mesh);
   return mesh;
 }
-export function createStreetProp(kind: 'lamp' | 'wall-lamp' | 'barrier' | 'bike' | 'crate') {
+export function createStreetProp(kind: 'lamp' | 'wall-lamp' | 'column' | 'barrier' | 'bike' | 'crate') {
   const root = new T.Group();
   switch (kind) {
+    case 'column':
+      // Brushed steel bases and upright opal diffusers on Martelarenplein.
+      sculpt(root, [
+        ['taper', '#888b87', 0, 0.061, 0, 0.376, 0.198, 0.376],
+        ['taper', '#b6b9b3', 0, 1.214, 0, 0.224, 2.441, 0.224],
+        ['taper', '#747b7b', 0, 2.442, 0, 0.221, 0.137, 0.221],
+        ['taper', '#737e7f', 0, 5.268, 0, 0.163, 0.075, 0.163],
+      ]);
+      sculpt(root, [['taper', '#ece7d9', 0, 3.862, 0, 0.164, 2.77, 0.164]], true);
+      break;
     case 'lamp':
       sculpt(root, [
         ['taper', '#354443', 0, 0.19, 0, 0.26, 0.38, 0.26],

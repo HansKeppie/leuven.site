@@ -257,6 +257,31 @@ void main(){
       if(n>1.5){ for(float k=1.;k<n;k++){ float c=-lw*n*.5+lw*k; bool ctr=one<.5&&abs(k-floor(n*.5))<.1; if(ctr) alb=mix(alb,yl,(band(d,c-.16,.05,aa)+band(d,c+.16,.05,aa))*.8*vis*step(30.5,float(feature)+.6)); else alb=mix(alb,wl,band(d,c,.07,aa)*dash*.75*vis); } }
       if(feature>=31) alb=mix(alb,wl,band(abs(d),hw-.55,.07,aa)*.5*vis);
       }
+  // Martelarenplein's grey stone follows Bondgenotenlaan, including the
+  // pedestrian ribbons and bus crossing. Keep asphalt, planted beds and
+  // markings intact. Calculate the joints in metres over the tile boundaries.
+  vec2 square = mat2(.9692,.2463,-.2463,.9692)*(vW.xz-vec2(954.30,-140.70));
+  if(uStreet>.5 && square.x>-.36 && square.x<108. && square.y<49.2 &&
+      square.y>(square.x>46.?-55.4:-46.8) && !veg && !asphalt &&
+      (baseSurface || m==17 || m==27 || m==28 || m==29 || m==0)){
+    vec2 grid=square/vec2(.687,.426);
+    grid.x+=mod(floor(grid.y),2.)*.5;
+    vec2 tile=floor(grid);
+    vec2 edge=min(fract(grid),1.-fract(grid))*vec2(.687,.426);
+    float seam=1.-smoothstep(.002,.006+min(.067,px*.62),min(edge.x,edge.y));
+    float subtle=1.-smoothstep(.06,.3,px);
+    float stripe=step(.845,fract(square.y/5.112));
+    float tone=h21(tile);
+    vec3 slate=mix(vec3(.084,.093,.108),vec3(.192,.181,.176),tone);
+    slate=mix(vec3(.135,.137,.142),slate,.46+.54*subtle);
+    float grain=noise(vW.xz*4.3)-.5;
+    alb=slate*(.83+.28*rough+.127*grain+.104*stripe)*(1.-.52*seam*subtle);
+    pavement=Pavement(vec2(0.),.65+.25*tone,1.-seam*.37);
+    if(pavers || setts){
+      vec2 bevel=(step(vec2(.5),fract(grid))*2.-1.)*(1.-smoothstep(vec2(.004),vec2(.017),edge));
+      pavement.slope=mat2(.9692,-.2463,.2463,.9692)*bevel*.131;
+    }
+  }
   ${'' /* winter */}
   road=(feature>=28 && feature<=34 || feature==39)?1.:feature==35?.3:0.;
   if(${CITY.id === 'leuven'} && uStreet<.5){

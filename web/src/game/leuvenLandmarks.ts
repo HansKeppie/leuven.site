@@ -303,7 +303,7 @@ export function stationFront(width: number, levels: number, bays: number, centra
   const m = streetModel();
   const spacing = width / bays;
   const height = central ? 15.75 : levels === 2 ? 10.94 : 6.27;
-  const stone = '#c9bda7', white = '#e0d4bc', red = '#942e29', glass = '#314045';
+  const stone = '#d9cfbb', white = '#f1ead6', red = '#932d29', glass = '#3a505b';
   // The door is cut through both the baked shell and the street elevation.
   function course(y: number, h: number, z: number, d: number, colour: string) {
     if (!central || y - h / 2 >= 4.25) m.box(0, y, z, width, h, d, colour);
@@ -321,8 +321,8 @@ export function stationFront(width: number, levels: number, bays: number, centra
     course(y - .145, .10, .22, .46, darkStone);
   }
   for (let i = 0; i < bays; i++) {
-    const x = (i - (bays - 1) / 2) * spacing;
-    const w = central ? 3.86 : spacing * .58;
+    const x = (i - (bays - 1) / 2) * (central ? 7.07 : spacing);
+    const w = central ? (i === 1 ? 3.86 : 2.94) : spacing * .58;
     const open = central && i === 1;
     const base = central || i === 1 ? -.45 : .85;
     for (const side of [-1, 1]) {
@@ -335,16 +335,25 @@ export function stationFront(width: number, levels: number, bays: number, centra
     for (const y of [4.23, 5.13]) m.box(x, y, .43, w, .17, .2, red);
     for (const dx of [-.22, .22]) m.box(x + w * dx, 4.68, .47, .11, .96, .14, red);
     if (!open) {
-      m.box(x, (4.22 + base) / 2, .32, w, 4.22 - base, .18, red);
+      const window = base > 0;
+      const frame = levels === 1 && window ? '#dbd8cb' : red;
+      m.box(x, (4.22 + base) / 2, .32, w, 4.22 - base, .18, frame);
       for (const sign of [-1, 1]) {
-        m.box(x + sign * w * .235, 2.21, .421, w * .41, 1.98, .04, glass);
-        m.box(x + sign * w * .235, 3.72, .421, w * .41, .69, .04, '#405258');
-        m.box(x + sign * .15, 1.29, .51, .05, .49, .08, '#ad9267');
+        const mid = x + sign * w * .235;
+        m.box(mid, 2.13, .421, w * .41, 1.99, .04, glass);
+        m.box(mid, 3.72, .421, w * .41, .69, .04, '#405258');
+        for (const y of [1.71, 2.37, 3.18]) m.box(mid, y, .46, w * .419, .05, .079, frame);
+        for (const dx of [-.069,.069]) {
+          m.box(mid+dx*w, 2.14, .45, .039, 1.98, .067, frame);
+          m.box(mid+dx*w, 3.73, .45, .039, .715, .067, frame);
+        }
+        if (!window) {
+          m.box(mid, .64, .435, w*.405,.77,.073,'#6f2522');
+          m.box(mid, .64, .475, w*.371,.671,.05,red);
+          m.box(x + sign * .15, 1.29, .51, .05, .49, .08, '#d7bc84');
+          m.box(mid,.148,.465,w*.419,.093,.081,'#ac956e');
+        }
       }
-    }
-    if (central && i === 2 || levels === 1 && i === 0) {
-      for (const [j, angle] of [.16, -.25].entries())
-        m.paint(new THREE.BoxGeometry(w + .31, .26, .12).rotateZ(angle).translate(x, 1.62 + j * .81, .61), timber);
     }
     if (!central && levels === 2) {
       sash(m, x, 6.22, w * .82, 2.86, .31, red);
@@ -390,15 +399,19 @@ export function stationFront(width: number, levels: number, bays: number, centra
         m.rod([.64 * Math.sin(a), clock + .64 * Math.cos(a), .98],
           [.8 * Math.sin(a), clock + .8 * Math.cos(a), .98], .031, timber, 4);
       }
-      m.rod([0, clock, 1], [.43, clock - .2, 1], .05, timber);
-      m.rod([0, clock, 1], [-.19, clock + .64, 1], .04, timber);
+      for (let j = 0; j < 60; j++) {
+        const a = j * Math.PI / 30;
+        m.rod([.81 * Math.sin(a), clock + .81 * Math.cos(a), .979],
+          [.86 * Math.sin(a), clock + .86 * Math.cos(a), .979], .012, timber, 4);
+      }
       m.box(0, peak - .64, -.32, 6.01, 1.73, 1.98, ashlar);
       m.box(0, peak + .2, -.32, 6.32, .25, 2.21, white);
-      for (let i = -2; i <= 2; i++) {
-        const h = 2.88 - Math.abs(i) * .81;
-        m.disk(i, peak + .3 + h * .41, -.16, .28, .64, h * .83, stone, 8);
-        m.paint(new THREE.SphereGeometry(.34, 8, 6).translate(i, peak + .3 + h * .87, -.16), white);
-        m.rod([i, peak + .47, .06], [i * .56, peak + h, .09], .18, ashlar);
+      // The sculpted crown and corner reliefs come from the Blender model.
+      for (let i = -23; i <= 23; i++)
+        m.box(.46 * i, 14.19, 1.09, .212, .25, .33, white);
+      for (const x of [-10.05, 10.05]) {
+        m.box(x, 15.36, .51, 2.33, 1.77, 1.23, stone);
+        m.box(x, 16.28, .51, 2.58, .24, 1.39, white);
       }
     }
   }

@@ -8,6 +8,7 @@ export const landmarks = [
   ['Oude Markt', -77, 195, -0.48],
   ['Ladeuzeplein', 401, 104, -2.46],
   ['Station Leuven', 1013, -142, -1.34],
+  ['Martelarenplein', 979, -127, 2.04],
   ['Bondgenotenlaan', 480, -20, -1.32],
   ['Mechelsestraat', -44, -92, 2.72],
   ['Parijsstraat', -121, 188, 0.39],
@@ -31,6 +32,7 @@ export function guide(
   fly: (mode: Flight, challenge?: boolean) => void,
   busTour: () => void,
   sit?: () => void,
+  cycle?: (fromStation: boolean) => void,
 ) {
   const card = h('dialog', { class: 'roam-guide', 'aria-label': 'Explore Leuven' });
   const close = h('button', { onclick: () => card.close() }, 'Close');
@@ -157,6 +159,20 @@ export function guide(
     'Ride bus 1 from Leuven station',
   );
   tour.className = 'roam-bus';
+  const cycling = (label: string, fromStation: boolean) =>
+    h(
+      'button',
+      {
+        class: 'roam-bus',
+        onclick: () => {
+          card.close();
+          cycle?.(fromStation);
+        },
+      },
+      label,
+    );
+  const localBike = cycling('Ride a bike here', false);
+  const stationBike = cycling('Cycle from the station', true);
   const race = h(
     'button',
     {
@@ -192,6 +208,7 @@ export function guide(
       activity('zip', 'Zipline'),
     ),
     race,
+    ...(cycle ? [localBike, stationBike] : []),
     tour,
     ...(cafe ? [cafe] : []),
     h('h3', {}, choice, tally),
@@ -209,6 +226,7 @@ export function guide(
   }
   return {
     card,
+    localBike,
     visit,
     tour,
     nearby,

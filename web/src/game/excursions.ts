@@ -1,3 +1,4 @@
+import { squareRoof } from '../../../shared/martelarenplein.ts';
 import { climbRate, nearestThermal } from './gliderLift.ts';
 import * as T from 'three';
 import type { Explorer, GameInput, Point, WalkGrid } from '../../../shared/game.ts';
@@ -38,7 +39,7 @@ export function excursions(scene: T.Scene, en: Engine, floor: (x: number, z: num
   let loading = false;
   const down = { x: 0, y: -1, z: 0 };
   function height(x: number, z: number) {
-    let high = floor(x, z);
+    let high = floor(x, z) + squareRoof(x,z);
     for (const { mesh, cx, cz } of roofs.values()) {
       if (!mesh || Math.abs(cx - x) > 500 + buildingTileMargin || Math.abs(cz - z) > 500 + buildingTileMargin) continue;
       const hit = tracePackedMesh(mesh, cx, cz, { x, y: 380, z }, down, 380);

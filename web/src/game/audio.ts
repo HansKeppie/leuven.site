@@ -183,32 +183,39 @@ export class GameAudio {
     const chime = () => {
       if (this.disposed) return;
       if (!this.muted && this.levels.ambience > 0 && this.location === 'square' && ctx.state === 'running') {
-        // Distant bicycle bell. Two partials decay independently.
-        for (const [hz, length, gain] of [
-          [1520, 0.55, 0.033],
-          [2264, 0.22, 0.012],
-        ]) {
-          const osc = ctx.createOscillator(),
-            env = ctx.createGain(),
-            pan = ctx.createStereoPanner(),
-            t = ctx.currentTime;
-          osc.frequency.value = hz;
-          pan.pan.value = -0.58;
-          env.gain.setValueAtTime(gain, t);
-          env.gain.exponentialRampToValueAtTime(0.0001, t + length);
-          osc.connect(env).connect(pan).connect(output);
-          osc.start();
-          osc.stop(t + length + 0.03);
-          osc.onended = () => {
-            osc.disconnect();
-            env.disconnect();
-            pan.disconnect();
-          };
-        }
+        this.bell(true);
       }
       this.chimeTimer = setTimeout(chime, 12000 + Math.random() * 20000);
     };
     this.chimeTimer = setTimeout(chime, 6000 + Math.random() * 7000);
+  }
+
+  bell(distant = false) {
+    const ctx = this.ctx,
+      output = distant ? this.ambience : this.effects;
+    if (!ctx || !output || ctx.state !== 'running') return;
+    // Two partials ring out independently through the correct volume control.
+    for (const [hz, length, gain] of [
+      [1520, 0.55, 0.033],
+      [2264, 0.22, 0.012],
+    ]) {
+      const osc = ctx.createOscillator(),
+        env = ctx.createGain(),
+        pan = ctx.createStereoPanner(),
+        t = ctx.currentTime;
+      osc.frequency.value = hz;
+      pan.pan.value = distant ? -0.58 : 0.19;
+      env.gain.setValueAtTime(distant ? gain : gain * 2.4, t);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      osc.connect(env).connect(pan).connect(output);
+      osc.start();
+      osc.stop(t + length + 0.03);
+      osc.onended = () => {
+        osc.disconnect();
+        env.disconnect();
+        pan.disconnect();
+      };
+    }
   }
 
   board(speed: number) {

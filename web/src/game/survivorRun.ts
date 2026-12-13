@@ -209,7 +209,7 @@ export function survivorRunClip(source: T.Object3D, idle: T.AnimationClip) {
   return new T.AnimationClip('Run', 1, tracks);
 }
 
-/** Pose the two-link arm and leg chains in the harness or on a terrace chair, in player-local metres.
+/** Pose the two-link arm and leg chains in the harness, pedalling or on a terrace chair, in player-local metres.
  * The hands and shoes use independent IK controllers on the exported rig. */
 export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity: string) {
   const rig = clone(source);
@@ -218,7 +218,8 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
   mixer.clipAction(idle).play();
   mixer.update(0);
   const zip = activity === 'zip',
-    seated = activity === 'seated';
+    seated = activity === 'seated',
+    cycling = activity === 'cycle';
   const position = (o: T.Object3D) => o.getWorldPosition(new T.Vector3());
   // The hand and foot controllers stay in world space. Capture the segment
   // lengths before lowering the body so the IK solver preserves the limbs.
@@ -232,62 +233,96 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
       return { arm, upper, lower, control, a: position(upper).distanceTo(bend), b: bend.distanceTo(position(control)) };
     }),
   );
-  if (seated) {
+  if (seated || cycling) {
     const hip = position(rig.getObjectByName('legupL')!);
     for (const name of ['waist', 'pelvis']) {
       const bone = rig.getObjectByName(name)!;
-      worldPosition(bone, position(bone).add(new T.Vector3(0, 0.493 - hip.y, -0.035 - hip.z)));
+      worldPosition(
+        bone,
+        position(bone).add(new T.Vector3(0, (cycling ? 0.951 : 0.493) - hip.y, (cycling ? -0.16 : -0.035) - hip.z)),
+      );
       if (name === 'waist') {
         const parent = bone.parent!.getWorldQuaternion(new T.Quaternion());
-        const lean = new T.Quaternion().setFromAxisAngle(xAxis, 0.135);
+        const lean = new T.Quaternion().setFromAxisAngle(xAxis, cycling ? 0.384 : 0.135);
         bone.quaternion.premultiply(parent.clone().invert().multiply(lean).multiply(parent));
       }
     }
   }
-  const driven: T.Object3D[] = [];
-  for (const { arm, upper, lower, control, a, b } of chains) {
-    const base = position(upper),
-      bend = position(lower),
-      end = position(control);
-    const side = Math.sign(base.x);
-    const target = seated
-      ? arm
-        ? new T.Vector3(0.13 * side, 0.851, 0.46)
-        : new T.Vector3(0.135 * side, 0.089, 0.315)
-      : arm
-        ? new T.Vector3(side * (zip ? 0.306 : 0.371), zip ? 1.904 : 1.59, zip ? 0.088 : 0.05)
-        : new T.Vector3(0.13 * side, zip ? 0.26 : 0.48, zip ? 0.16 : 0.41);
-    const forward = target.clone().sub(base);
-    const distance = T.MathUtils.clamp(forward.length(), Math.abs(a - b) + 0.0001, a + b - 0.0001);
-    forward.normalize();
-    target.copy(base).addScaledVector(forward, distance);
-    const pole =
-      seated && arm
-        ? new T.Vector3(0.26 * side, -0.66, -0.46)
-        : arm
-          ? new T.Vector3(0.53 * side, -0.52, -0.65)
-          : new T.Vector3(0, 0, 1);
-    pole.addScaledVector(forward, -pole.dot(forward)).normalize();
-    const along = (a * a - b * b + distance ** 2) / (2 * distance);
-    const hinge = base
-      .clone()
-      .addScaledVector(forward, along)
-      .addScaledVector(pole, Math.sqrt(Math.max(0, a * a - along * along)));
-    const tip = end.sub(bend).applyQuaternion(lower.getWorldQuaternion(new T.Quaternion()).invert());
-    rotateTowards(upper, bend.sub(base), hinge.clone().sub(base));
-    rotateTowards(
-      lower,
-      tip.applyQuaternion(lower.getWorldQuaternion(new T.Quaternion())),
-      target.clone().sub(position(lower)),
-    );
-    worldPosition(control, target);
-    driven.push(upper, lower, control);
-  }
   const tracks: T.KeyframeTrack[] = [];
-  if (seated) driven.push(rig.getObjectByName('waist')!, rig.getObjectByName('pelvis')!);
-  for (const bone of driven) {
-    tracks.push(new T.VectorKeyframeTrack(bone.name + '.position', [0], bone.position.toArray()));
-    tracks.push(new T.QuaternionKeyframeTrack(bone.name + '.quaternion', [0], bone.quaternion.toArray()));
+  if (seated || cycling)
+    for (const name of ['waist', 'pelvis']) {
+      const bone = rig.getObjectByName(name)!;
+      tracks.push(new T.VectorKeyframeTrack(name + '.position', [0], bone.position.toArray()));
+      tracks.push(new T.QuaternionKeyframeTrack(name + '.quaternion', [0], bone.quaternion.toArray()));
+    }
+  for (const { arm, upper, lower, control, a, b } of chains) {
+    // Hands stay at the grips. Sample the knee pose around the same 153 mm
+    // cranks as the bicycle. The shoe's ball sits ahead of the ankle.
+    const frames = cycling && !arm ? 24 : 0;
+    const times = [];
+    const bones = [upper, lower, control].map((bone) => ({
+      bone,
+      p: bone.position.clone(),
+      q: bone.quaternion.clone(),
+      position: [] as number[],
+      rotation: [] as number[],
+    }));
+    for (let i = 0; i <= frames; i++) {
+      const t = frames ? i / frames : 0;
+      times.push(t);
+      for (const { bone, p, q } of bones) {
+        bone.position.copy(p);
+        bone.quaternion.copy(q);
+      }
+      const phase = t * Math.PI * 2;
+      const base = position(upper),
+        bend = position(lower),
+        end = position(control);
+      const side = Math.sign(base.x);
+      const target = cycling
+        ? arm
+          ? new T.Vector3(0.244 * side, 1.215, 0.315)
+          : new T.Vector3(0.144 * side, 0.369 + 0.153 * side * Math.cos(phase), -0.084 + 0.153 * side * Math.sin(phase))
+        : seated
+          ? arm
+            ? new T.Vector3(0.13 * side, 0.851, 0.46)
+            : new T.Vector3(0.135 * side, 0.089, 0.315)
+          : arm
+            ? new T.Vector3(side * (zip ? 0.306 : 0.371), zip ? 1.904 : 1.59, zip ? 0.088 : 0.05)
+            : new T.Vector3(0.13 * side, zip ? 0.26 : 0.48, zip ? 0.16 : 0.41);
+      const forward = target.clone().sub(base);
+      const distance = T.MathUtils.clamp(forward.length(), Math.abs(a - b) + 0.0001, a + b - 0.0001);
+      forward.normalize();
+      target.copy(base).addScaledVector(forward, distance);
+      const pole =
+        seated && arm
+          ? new T.Vector3(0.26 * side, -0.66, -0.46)
+          : arm
+            ? new T.Vector3(0.53 * side, -0.52, -0.65)
+            : new T.Vector3(0, 0, 1);
+      pole.addScaledVector(forward, -pole.dot(forward)).normalize();
+      const along = (a * a - b * b + distance ** 2) / (2 * distance);
+      const hinge = base
+        .clone()
+        .addScaledVector(forward, along)
+        .addScaledVector(pole, Math.sqrt(Math.max(0, a * a - along * along)));
+      const tip = end.sub(bend).applyQuaternion(lower.getWorldQuaternion(new T.Quaternion()).invert());
+      rotateTowards(upper, bend.sub(base), hinge.clone().sub(base));
+      rotateTowards(
+        lower,
+        tip.applyQuaternion(lower.getWorldQuaternion(new T.Quaternion())),
+        target.clone().sub(position(lower)),
+      );
+      worldPosition(control, target);
+      for (const { bone, position, rotation } of bones) {
+        position.push(...bone.position.toArray());
+        rotation.push(...bone.quaternion.toArray());
+      }
+    }
+    for (const { bone, position, rotation } of bones) {
+      tracks.push(new T.VectorKeyframeTrack(bone.name + '.position', times, position));
+      tracks.push(new T.QuaternionKeyframeTrack(bone.name + '.quaternion', times, rotation));
+    }
   }
   for (const track of idle.tracks) {
     if (tracks.some((t) => t.name === track.name)) continue;

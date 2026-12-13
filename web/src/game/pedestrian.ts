@@ -22,7 +22,7 @@ export function modelFile(name: string) {
       const run = idle && survivorRunClip(gltf.scene, idle);
       if (run) gltf.animations.push(run);
       if (idle)
-        for (const activity of ['glide', 'zip', 'seated'])
+        for (const activity of ['glide', 'zip', 'seated', 'cycle'])
           gltf.animations.push(activityClip(gltf.scene, idle, activity));
     }
     return gltf;
@@ -75,7 +75,7 @@ export function pedestrian(seed: number) {
   return {
     root,
     size,
-    update(dt: number, speed: number, backwards = false, pose?: string) {
+    update(dt: number, speed: number, backwards = false, pose?: string, pedalAngle = 0) {
       if (!mixer) return;
       if (bag) bag.visible = !pose;
       const run = !backwards && speed > 4.7;
@@ -89,6 +89,12 @@ export function pedestrian(seed: number) {
             : (seed * 0.217) % next.getClip().duration;
         old?.crossFadeTo(next, 0.19, false);
         current = next;
+      }
+      if (pose === 'cycle') {
+        next.timeScale = 0;
+        next.time = T.MathUtils.euclideanModulo(pedalAngle / (Math.PI * 2), 1);
+        mixer.update(dt);
+        return;
       }
       next.timeScale =
         speed < 0.18

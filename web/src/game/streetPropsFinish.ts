@@ -1,3 +1,4 @@
+import { hotels, type TerraceSite } from '../../../shared/martelarenplein.ts';
 import * as THREE from 'three';
 import type { CafeSeat } from './terrace.ts';
 import { streetModel as model } from './streetModel.ts';
@@ -255,7 +256,7 @@ export function addMarketTerraces(
   central: readonly CentralStorefront[] = [],
 ) {
   const group = new THREE.Group();
-  group.name = 'Oude Markt terraces';
+  group.name = 'Leuven café terraces';
   const seats: CafeSeat[]=[];
   const casters: THREE.InstancedMesh[] = [];
   const fixtures: THREE.InstancedMesh[] = [];
@@ -290,9 +291,9 @@ export function addMarketTerraces(
     type Model = keyof typeof models;
     const batches = new Map<string, { model: Model; matrices: THREE.Matrix4[] }>();
     const stamp = new THREE.Object3D();
-    function place(model: Model, x: number, z: number, yaw: number) {
+    function place(model: Model, x: number, z: number, yaw: number, reserved = false) {
       if (['chair','wicker','rose','charcoal','blue','white'].includes(model))
-        seats.push({x,z,yaw,occupied:false});
+        seats.push({ x, z, yaw, occupied: false, reserved });
       const key = model + '/' + Math.floor(x / 40) + '/' + Math.floor(z / 42);
       let batch = batches.get(key);
       if (!batch) {
@@ -334,7 +335,8 @@ export function addMarketTerraces(
       }
       if (!style && tagged && (seed >>> 4) % 4 !== 0) place(fabrics[(seed >>> 9) % fabrics.length], x, z, -rotation);
     }
-    for (const shop of central) {
+    const venues: TerraceSite[] = [...central, ...hotels];
+    for (const shop of venues) {
       const terrace = shop.terrace;
       if (!terrace) continue;
       const [chair, canopy] = finishes[terrace.style];
@@ -342,11 +344,12 @@ export function addMarketTerraces(
       terrace.tables.forEach(([along, outward, parasol], i) => {
         const { x, z } = storefrontPoint(shop, along, outward);
         const timber = terrace.style === 'timber' || terrace.style === 'blue';
-        const setting = i % 3 === 0;
+        const reserved = i === shop.openTable;
+        const setting = reserved || i % 3 === 0;
         place(timber ? (setting ? 'coffee' : 'wood') : (setting ? 'cup' : 'stone'), x, z, heading);
         for (const side of [-1, 1]) {
           const seat = storefrontPoint(shop, along + side * (.62 + i % 3 * .027), outward + side * .06);
-          place(chair, seat.x, seat.z, heading - side * (Math.PI / 2 + .08));
+          place(chair, seat.x, seat.z, heading - side * (Math.PI / 2 + .08), reserved);
         }
         if (parasol) place(canopy, x, z, heading);
       });

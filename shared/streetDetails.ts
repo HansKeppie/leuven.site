@@ -1,3 +1,4 @@
+import { flowerBowls, hotels } from './martelarenplein.ts';
 import type { MechelsestraatLayout } from './mechelsestraat.ts';
 import type { MarketTerraces } from './marketTerraces.ts';
 import type { Fixture } from './game.ts';
@@ -137,7 +138,13 @@ export function streetFixtures(details?: StreetDetails): Fixture[] {
     if (width > 0) facingRail({ x, z, facing }, Math.max(0, width - 2 * radius), radius, 0, height);
     else fixtures.push({ x, z, radius, parts: [{ radius, bottom: 0, top: height }] });
   }
-  for (const shop of details.centralStorefronts ?? []) {
+  for (const [x, z] of flowerBowls)
+    fixtures.push({ x, z, radius: .77, parts: [{ radius: .77, bottom: 0, top: .88 }] });
+  for (const front of hotels) {
+    const { x, z } = storefrontPoint(front, 0, .23);
+    facingRail({ x, z, facing: front.bearing }, front.width - .38, .23, 0, 3.8);
+  }
+  for (const shop of [...(details.centralStorefronts ?? []), ...hotels]) {
     if (!shop.terrace) continue;
     for (const [along, outward, parasol] of shop.terrace.tables) {
       const { x, z } = storefrontPoint(shop, along, outward);

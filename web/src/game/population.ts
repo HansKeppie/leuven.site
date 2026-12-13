@@ -1,3 +1,5 @@
+import { makeRoom, type Cycle } from './cycling.ts';
+import { squareWalks } from './squareWalks.ts';
 import * as T from 'three';
 import { clearPath, type Point, type WalkGrid } from '../../../shared/game.ts';
 import { gameAsset } from './assets.ts';
@@ -52,20 +54,23 @@ export function population(
     lastZ = Infinity,
     serial = 0;
   let time = 0;
+  function index(route: Route) {
+    for (let d = 0; d < route.path.length + 60; d += 60) {
+      const { x, z } = route.path.at(d);
+      const key = cell(x, z);
+      if (!routes.has(key)) routes.set(key, new Set());
+      routes.get(key)!.add(route);
+    }
+  }
   void fetch(gameAsset('streets.json'), { signal })
     .then((r) => r.json())
     .then((streets: StreetRoute[]) => {
       if (signal.aborted) return;
       for (const [id, [mode, oneway, name, points]] of streets.entries()) {
-        const path = new Path(points);
-        const road = { mode, oneway: !!oneway, name, path, id };
-        for (let d = 0; d < path.length + 60; d += 60) {
-          const { x, z } = path.at(d),
-            key = cell(x, z);
-          if (!routes.has(key)) routes.set(key, new Set());
-          routes.get(key)!.add(road);
-        }
+        index({ mode, oneway: !!oneway, name, path: new Path(points), id });
       }
+      // Negative IDs keep the seed for every surveyed route stable.
+      squareWalks.forEach((path, i) => index({ mode: 'path', oneway: false, name: '', path, id: -1 - i }));
       interval = 0;
     })
     .catch((e) => {
@@ -216,7 +221,8 @@ export function population(
         )
           continue;
         if (distance > reach[kind]) continue;
-        const spacing = kind === 'driving' ? 67 : kind === 'cycling' ? (bustling ? 29 : 67) : bustling ? 7 : 19;
+        const spacing =
+          id < 0 ? 13 : kind === 'driving' ? 67 : kind === 'cycling' ? (bustling ? 29 : 67) : bustling ? 7 : 19;
         const offset = random(id + spacing) * spacing;
         const radius = reach[kind];
         for (let i = Math.floor((at - radius) / spacing); i * spacing < at + radius; i++) {
@@ -269,6 +275,8 @@ export function population(
     night: number,
     contacts: ReturnType<typeof contactShadows>,
     casters: T.Object3D[],
+    rider?: Cycle,
+    bell = false,
   ) {
     time += dt;
     const visible = service.update(p, dt, contacts, casters);
@@ -308,6 +316,23 @@ export function population(
         bike = kind === 'cycling';
       if (!service.onboard && blocked(p, car ? 3.9 : bike ? 1.7 : 0.72, car ? 1.36 : 0.46)) a.wait = 0.19;
       if (a.walk) {
+        if (rider && d < 13 && !a.junction && !turn) {
+          const step = makeRoom(p, rider, root.position, pos.heading, bell);
+          if (step === 0) a.wait = 0.21;
+          else if (step !== undefined && Math.abs(a.side) < 5.4) {
+            const offset = side + dt * step;
+            const yielding = path.at(next, offset, a.direction);
+            if (
+              nav.positionOpen(yielding) &&
+              nav.positionOpen(path.at(next, offset + Math.sign(step) * 0.22, a.direction))
+            ) {
+              a.side = offset;
+              pos.x = yielding.x;
+              pos.z = yielding.z;
+              a.wait = 0;
+            }
+          }
+        }
         for (const other of actors) {
           if (other === a || other.kind !== 'walking' || !blocked(other.root.position, 1.35, 0.49)) continue;
           const beside = path.at(next, side + 0.25, a.direction);
