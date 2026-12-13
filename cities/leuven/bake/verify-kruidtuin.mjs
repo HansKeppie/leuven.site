@@ -107,13 +107,16 @@ async function face(yaw) {
 }
 async function move(to) {
   const a = await here();
+  // The main avenue alone takes 8.57 s at walking speed. Leave room for
+  // frames spent streaming the city on a first visit.
+  const walkMs = (Math.hypot(a.x - to.x, a.z - to.z) / 2.45) * 1000;
   await face(Math.atan2(a.x - to.x, a.z - to.z));
   await p.keyboard.down('w');
   try {
     await p.waitForFunction(
       ({ x, z }) => Math.hypot(window.lb.U.uTorch.value.x - x, window.lb.U.uTorch.value.z - z) < 0.26,
       to,
-      { timeout: 8500 },
+      { timeout: Math.ceil(walkMs * 1.5) + 3000 },
     );
   } finally {
     await p.keyboard.up('w');
