@@ -1,3 +1,4 @@
+import { dreefTrack } from './denDreef.ts';
 import { southernPaint } from './southernGrounds.ts';
 import { kapelPaint } from './kapel.ts';
 import { finsePaint, trailTexture } from './finse.ts';
@@ -50,6 +51,7 @@ ${arenaPaint}
 ${fieldPaint}
 ${skatePaint}
 ${boudewijnPaint}
+${CITY.id === 'leuven' ? dreefTrack : ''}
 ${hartPaint}
 ${indoorPaint}
 ${denayerPaint}
@@ -137,6 +139,7 @@ void main(){
     if(roelants || events.a>0.){m=22;baseSurface=false;}
   }
   vec3 alb=uPal[m]; vec3 N=terrainN(vW.xz,2.1); float rough=noise(vW.xz*.011)*.6+noise(vW.xz*.0017)*.4; vec3 emit=vec3(0.); float road=0.;
+  ${CITY.id === 'leuven' ? 'if(feature==22) alb=oldDreefBends(vW.xz,alb,px);' : ''}
   if(events.a>0.) alb=events.rgb;
   if(roelants) alb=arenaRubber(track,vW.xz,px);
   if(sportkot) alb=rubberTrack(track,vW.xz,px);
