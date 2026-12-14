@@ -1,5 +1,7 @@
 import { oudebaanCorner } from './rozenlaan.ts';
-import { easternFronts } from './oudebaanFronts.ts';
+import { bendX, bendZ, bendHouses } from '../../../shared/oudebaanBend.ts';
+import { bendFront } from './oudebaanBend.ts';
+import { easternFronts, streetFronts } from './oudebaanFronts.ts';
 import { bierbeekSignals } from './bierbeekstraat.ts';
 import { modelFile } from './pedestrian.ts';
 import { margaretha, freedomTree, margarethaSeats, platformSeats } from '../../../shared/margarethaplein.ts';
@@ -47,7 +49,10 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   const items: { mesh: THREE.Mesh; heightAt: Point; lift: number }[] = [];
   const casters: THREE.Mesh[] = [];
   const turns = (['Rozenlaan', 'Rondelaan'] as const).map(name => oudebaanCorner(name, root, floor, casters, depth));
-  const houses = easternFronts(root, casters, depth);
+  const houses = [
+    easternFronts(root, casters, depth),
+    streetFronts(root, casters, depth, 'Oudebaan · 70–78', bendX, bendZ, () => bendHouses.map(bendFront)),
+  ];
   const crossings = bierbeekSignals(root, floor, fixtures, casters, depth);
   function place(
     name: string, geometry: THREE.BufferGeometry, x: number, z: number, bearing: number,
@@ -181,7 +186,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     update(x: number, z: number, revision: number) {
       scenery.update(x, z, revision);
       for (const turn of turns) turn.update(x, z);
-      houses.update(x, z);
+      for (const row of houses) row.update(x, z);
       crossings.update(x, z, revision);
       jets.update(x, z);
       shelter.visible = Math.hypot(x - margaretha.x, z - margaretha.z) < 165;
@@ -202,7 +207,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
       canopy.dispose();
       steel.dispose();
       for (const turn of turns) turn.dispose();
-      houses.dispose();
+      for (const row of houses) row.dispose();
       crossings.dispose();
       jets.dispose();
       scenery.dispose();

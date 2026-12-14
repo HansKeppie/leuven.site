@@ -1,3 +1,4 @@
+import { bendX, bendZ, bendHouses } from './oudebaanBend.ts';
 import { rondX, rondZ, rondHouses } from './rondelaan.ts';
 import type { Sections } from './tileCodec.ts';
 import { cornerHouses, rx, rz } from './rozenlaan.ts';
@@ -51,13 +52,52 @@ export const entrancePaths = [
 ];
 
 const turns = [
+  ...bendHouses.map((h) => ({ ...h, x: bendX + h.x, z: bendZ + h.z })),
   ...cornerHouses.map((h) => ({ ...h, x: rx + h.x, z: rz + h.z })),
   ...rondHouses.map((h) => ({ ...h, x: rondX + h.x, z: rondZ + h.z })),
 ];
+// At Vengerstraat 100 the baked rectangular roof also has four walls
+// reaching down into the pavement. Keep the six-corner ground floor and
+// seat the hip on top of it. The medium tile has just the enclosing box.
+function setback(p: Int16Array, j: number, detailed: boolean) {
+  const point = (i: number, x: number, z: number) => {
+    p[j + i * 4] = (bendX + x - 3500) * 16;
+    p[j + i * 4 + 2] = (bendZ + z - 2500) * 16;
+  };
+  if (!detailed) {
+    for (const i of [0, 4, 8]) {
+      point(i, -27.1875, 26.1875);
+      point(i + 1, -39.1875, 27.25);
+    }
+    return;
+  }
+  for (const i of [18, 22]) {
+    point(i, -31.8125, 31.9375);
+    point(i + 1, -38.625, 27.625);
+    point(i + 2, -41.875, 32.8125);
+    point(i + 3, -35, 36.875);
+    for (let k = i; k < i + 4; k++) {
+      p[j + k * 4 + 1] = p[j + 6 * 4 + 1] + (i === 18 ? -2 : 2);
+      p[j + k * 4 + 3] = p[j + 6 * 4 + 3] + (i === 18 ? -1 : 1);
+    }
+  }
+  point(26, -38.8125, 31);
+  point(27, -34.8125, 33.5);
+}
 export function oudebaanRoofs({ p, a, info }: Sections, cx = 4500) {
   if (!p || !a) return;
   for (let j = 0; j < p.length; j += 4) {
-    if (a[j] !== 0 || p[j + 3] >= 0 || p[j + 2] > -7407) continue;
+    if (p[j + 3] >= 0 || p[j + 2] > -6000 || (a[j] !== 0 && a[j] !== 3)) continue;
+    if (
+      cx === 3500 &&
+      a[j + 1] === 169 &&
+      p[j] === (info ? 410.8125 : 427.625) * 16 &&
+      p[j + 2] === (info ? -402.75 : -402.0625) * 16 &&
+      a[j + (info ? 27 : 11) * 4 + 1] === 169
+    ) {
+      setback(p, j, !!info);
+      continue;
+    }
     // A material seed can recur. Check the original footprint as well.
     const house =
       cx === 3500 || p[j] < -6000
@@ -83,7 +123,7 @@ export function oudebaanRoofs({ p, a, info }: Sections, cx = 4500) {
     }
     // Both terraced houses share a ridge along the street. Rotate the
     // vertex order of their four-sided rings to meet the existing roof faces.
-    if (info && terrace) {
+    if (info && (terrace || ('gable' in house && house.gable))) {
       for (const start of [j, j + 16]) {
         for (const k of [0, 2]) {
           const last = p[start + 12 + k];
@@ -103,22 +143,29 @@ export function oudebaanRoofs({ p, a, info }: Sections, cx = 4500) {
     }
     for (let k = j; k < end; k += 4) {
       // Stable palette entries for the slate hipped pair and clay gables.
-      a[k] = terrace ? 2 : 1;
-      if (!terrace) a[k + 1] = house.number === 9 || house.number === 44 ? 125 : 142;
+      a[k] = terrace || house.number === 72 || house.number === 78 ? 2 : 1;
+      if (!terrace) a[k + 1] = [9, 44, 71, 74, 78].includes(Number(house.number)) ? 125 : 142;
       // The window shader uses the wall height. Using ridge height here
       // cuts a third storey of windows through the triangular gable ends.
       a[k + 2] = Math.round(eaves);
     }
     if (info) {
       // The picker records bounding boxes in quarter metres with north up.
-      const west = Math.min(p[j], p[j + 4], p[j + 8], p[j + 12]) / 4;
-      const north = -Math.min(p[j + 2], p[j + 6], p[j + 10], p[j + 14]) / 4;
+      // Some rendered rectangles extend beyond their source polygon.
+      // Compare all four sides and update only the closest footprint.
+      const xs = [0, 4, 8, 12].map((i) => p[j + i] / 4);
+      const ys = [0, 4, 8, 12].map((i) => -p[j + i + 2] / 4);
+      const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      let match = -1,
+        best = 8 * 8;
       for (let k = 0; k < info.length; k += 7) {
-        if (Math.abs(info[k] - west) <= 1 && Math.abs(info[k + 3] - north) <= 1) {
-          info[k + 5] = Math.round((base + eaves + rise) * 4);
-          break;
+        const error = box.reduce((sum, v, i) => sum + (info[k + i] - v) ** 2, 0);
+        if (error < best) {
+          match = k;
+          best = error;
         }
       }
+      if (match >= 0) info[match + 5] = Math.round((base + eaves + rise) * 4);
     }
     j = end - 4;
   }

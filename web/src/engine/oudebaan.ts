@@ -1,3 +1,4 @@
+import { bendX, bendZ, bendFootway, bendRoad, bendKerbs, bendBays } from '../../../shared/oudebaanBend.ts';
 import { rondFootway, rondKerbs, rondRoad, rondX, rondZ, covers, drains } from '../../../shared/rondelaan.ts';
 import { rozenFootway, rozenKerbs, rozenRoad, rx, rz } from '../../../shared/rozenlaan.ts';
 import * as T from 'three';
@@ -63,6 +64,23 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   }
   if (cx === 4500) junction(rx, rz, rozenFootway, rozenRoad, rozenKerbs);
   junction(rondX, rondZ, rondFootway, rondRoad, rondKerbs);
+  if (cx === 3500) {
+    junction(bendX, bendZ, bendFootway, bendRoad, bendKerbs);
+    const slope = (bendKerbs[0][3] - bendKerbs[0][1]) / (bendKerbs[0][2] - bendKerbs[0][0]);
+    const norm = Math.hypot(1, slope);
+    const line = (from: number, to: number, near: number, far: number) => {
+      const point = (x: number, d: number) => [
+        bendX + x - (d * slope) / norm,
+        bendZ + bendKerbs[0][1] + (x - bendKerbs[0][0]) * slope + d / norm,
+      ];
+      paint([...point(from, near), ...point(to, near), ...point(to, far), ...point(from, far)], 30, 240);
+    };
+    for (const [a, b] of bendBays) {
+      line(a, b, 2.08, 2.2);
+      line(a, a + 0.11, 0.18, 2.08);
+      line(b - 0.11, b, 0.18, 2.08);
+    }
+  }
   // Flush covers and slotted channels follow the same triangles as the asphalt.
   for (const [x, z] of covers) {
     for (const radius of [0.37, 0.29]) {

@@ -1,3 +1,4 @@
+import { bendX, bendZ, bendFootway, bendRoad, bendTrees } from './oudebaanBend.ts';
 import { rondFootway, rondRoad, rondPole, rondX, rondZ } from './rondelaan.ts';
 import { rozenFootway, rozenRoad, rozenPole, rx, rz } from './rozenlaan.ts';
 import { bx, bz, publicWay, carriageway, posts } from './bierbeekstraat.ts';
@@ -9,6 +10,7 @@ import type { Fixture } from './game.ts';
 // Approximate crowns read from the 2025 winter orthophoto. Leave the field
 // behind no. 25 open and concentrate the taller trees on its southern edge.
 const trees = [
+  ...bendTrees,
   [3945, 2107, 5],
   [3953, 2096, 7],
   [3953, 2101, 4],
@@ -126,6 +128,9 @@ const clearWay = [
 ];
 export function publicPavement({ x, z }: { x: number; z: number }) {
   if (approachPavement(x, z)) return true;
+  // The coarse cells at the end of the bend include the corner wall.
+  // Stop at least 0.6 m short of it on the south side of the road.
+  if (x >= bendX - 44 && x <= bendX - 27 && Math.abs(z - bendZ - 1.1 + 0.537 * (x - bendX)) <= 4.46) return true;
   return x >= bx - 42 && x <= bx + 52 && z >= bz - 12 && z <= bz + 128 && contains(clearWay, x - bx, z - bz);
 }
 
@@ -157,6 +162,14 @@ export function oudebaanSurface(x: number, z: number) {
     contains(rondFootway, x - rondX, z - rondZ)
   )
     return contains(rondRoad, x - rondX, z - rondZ) ? 'street' : 'path';
+  if (
+    x >= bendX - 45 &&
+    x <= bendX + 35 &&
+    z >= bendZ - 24 &&
+    z <= bendZ + 33 &&
+    contains(bendFootway, x - bendX, z - bendZ)
+  )
+    return contains(bendRoad, x - bendX, z - bendZ) ? 'street' : 'path';
   if (x < 3900 || x > 4380 || z < 2000 || z > 2182) return;
   const strip = strips.get(Math.floor(x / 10));
   if (strip) for (const { ring, surface } of strip) if (contains(ring, x, z)) return surface;

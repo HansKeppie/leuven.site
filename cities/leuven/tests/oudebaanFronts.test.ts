@@ -1,3 +1,4 @@
+import { bendX, bendZ, bendHouses } from '../../../shared/oudebaanBend.ts';
 import { rondHouses } from '../../../shared/rondelaan.ts';
 import { cornerHouses } from '../../../shared/rozenlaan.ts';
 import { existsSync, readFileSync } from 'node:fs';
@@ -52,7 +53,7 @@ it('fits the brickwork, roof windows and doors within the street wall and keeps 
 const dir = tilesDir();
 for (const tx of [3, 4])
   for (const kind of ['b', 'm']) {
-    const houses = tx === 3 ? [rondHouses[0]] : [...southFronts, ...cornerHouses, rondHouses[1]];
+    const houses = tx === 3 ? [rondHouses[0], ...bendHouses] : [...southFronts, ...cornerHouses, rondHouses[1]];
     const file = join(dir, kind, tx + '_-3.bin.gz');
     it.runIf(tilesCity() === 'leuven' && existsSync(file))(
       'restores only the surveyed Oudebaan roofs in ' + kind + '/' + tx,
@@ -66,7 +67,15 @@ for (const tx of [3, 4])
         const n = kind === 'b' ? 10 : 12;
         expect(changed.length).toBe(houses.length * n);
         for (const h of houses) {
-          const ids = changed.filter((i) => raw.a[i + 1] === h.key);
+          // Two of the houses on the bend have the same material seed.
+          const first = changed.find(
+            (i) =>
+              raw.a[i + 1] === h.key &&
+              (!('front' in h) ||
+                (raw.p[i] === 16 * (bendX + h.x - 3500) && raw.p[i + 2] === 16 * (bendZ + h.z - 2500))),
+          );
+          expect(first).toBeDefined();
+          const ids = changed.filter((i) => i >= first! && i < first! + 4 * n && raw.a[i + 1] === h.key);
           expect(ids).toHaveLength(n);
           expect(ids.every((i) => s.a[i + 2] === Math.round(h.eaves))).toBe(true);
           const ys = ids.map((i) => s.p[i + 1] / 16);
@@ -86,8 +95,15 @@ for (const tx of [3, 4])
           const west = Math.min(...ids.map((i) => s.p[i] / 16));
           const north = Math.min(...ids.map((i) => s.p[i + 2] / 16));
           const info = Array.from<number>(s.info);
+          const east = Math.max(...ids.map((i) => s.p[i] / 16));
+          const south = Math.max(...ids.map((i) => s.p[i + 2] / 16));
           const id = info.findIndex(
-            (v, i) => i % 7 === 0 && Math.abs(v / 4 - west) <= 0.25 && Math.abs(-info[i + 3] / 4 - north) <= 0.25,
+            (v, i) =>
+              i % 7 === 0 &&
+              Math.abs(v / 4 - west) <= 1.6 &&
+              Math.abs(-info[i + 1] / 4 - south) <= 0.25 &&
+              Math.abs(info[i + 2] / 4 - east) <= 0.7 &&
+              Math.abs(-info[i + 3] / 4 - north) <= 1.1,
           );
           expect(id).toBeGreaterThanOrEqual(0);
           expect(info[id + 5]).toBe(Math.round(top * 4));

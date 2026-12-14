@@ -166,32 +166,53 @@ export function houseFront(house: SouthFront) {
   return { body: shell.finish(), glass: glass.finish(), bell };
 }
 
+type BuiltHouse = ReturnType<typeof houseFront> & { number: number; base: number; x: number; z: number; angle: number };
 export function easternFronts(parent: T.Group, casters: T.Mesh[], depth: T.Material) {
+  return streetFronts(parent, casters, depth, 'Oudebaan · 3–9', 4324, 2019, () =>
+    southFronts.map((h) => ({
+      ...houseFront(h),
+      number: h.number,
+      base: h.base,
+      angle: Math.PI - Math.atan2(h.endZ - h.z, h.endX - h.x),
+      x: (h.x + h.endX) / 2,
+      z: (h.z + h.endZ) / 2,
+    })),
+  );
+}
+
+export function streetFronts(
+  parent: T.Group,
+  casters: T.Mesh[],
+  depth: T.Material,
+  name: string,
+  cx: number,
+  cz: number,
+  make: () => BuiltHouse[],
+) {
   const walls = wallFinish(),
     glass = carvedFinish();
   const group = new T.Group();
-  group.name = 'Oudebaan · 3–9';
+  group.name = name;
   parent.add(group);
   const parts: T.BufferGeometry[] = [];
   const labels: T.Mesh<T.PlaneGeometry, T.MeshStandardMaterial>[] = [];
   function build() {
-    for (const h of southFronts) {
-      const built = houseFront(h);
+    for (const built of make()) {
       const root = new T.Mesh(built.body, walls);
-      root.name = 'Oudebaan ' + h.number;
+      root.name = 'Oudebaan ' + built.number;
       root.userData.depth = depth;
       root.add(new T.Mesh(built.glass, glass));
       casters.push(root);
       parts.push(built.body, built.glass);
-      root.rotation.y = Math.PI - Math.atan2(h.endZ - h.z, h.endX - h.x);
-      root.position.set((h.x + h.endX) / 2, h.base, (h.z + h.endZ) / 2);
+      root.rotation.y = built.angle;
+      root.position.set(built.x, built.base, built.z);
       const plate = paintedSign(
         0.18,
         0.156,
         (c) => {
           c.fillStyle = '#283749';
           c.fillRect(-0.09, -0.078, 0.18, 0.156);
-          lettering(c, String(h.number), 'bold @ Arial', 0.123, '#fcf7e9', 0.14, 0, 0.005);
+          lettering(c, String(built.number), 'bold @ Arial', 0.123, '#fcf7e9', 0.14, 0, 0.005);
         },
         140,
       );
@@ -204,7 +225,7 @@ export function easternFronts(parent: T.Group, casters: T.Mesh[], depth: T.Mater
   }
   return {
     update(x: number, z: number) {
-      group.visible = Math.abs(x - 4324) < 172 && Math.abs(z - 2019) < 135;
+      group.visible = Math.abs(x - cx) < 172 && Math.abs(z - cz) < 135;
       if (group.visible && !group.children.length) build();
     },
     dispose() {

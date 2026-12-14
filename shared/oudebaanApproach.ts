@@ -1,3 +1,4 @@
+import { bendX, bendZ, bendLawns, bendPaths, bendEdges } from './oudebaanBend.ts';
 import { rondX, rondZ, rondPaths, rondLawns, rondEdges } from './rondelaan.ts';
 import { rozenHedges, rozenLawns, rozenPaths, rx, rz } from './rozenlaan.ts';
 // Distances east of x 4100. GRB WGO gives 6.1 m between kerb lines.
@@ -233,16 +234,20 @@ for (const [x, z, u, v, h] of rozenHedges)
     angle: Math.atan2(v - z, u - x),
   });
 
-approachLawns.push(...rondLawns);
-approachPaving.push(...rondPaths);
-for (const [kind, x, z, u, v, h] of rondEdges) {
-  approachParts.push({
-    kind,
-    x: rondX + (x + u) / 2,
-    z: rondZ + (z + v) / 2,
-    w: Math.hypot(u - x, v - z),
-    h,
-    d: kind === 'rail' ? 0.14 : 0.57,
-    angle: Math.atan2(v - z, u - x),
-  });
-}
+approachLawns.push(...rondLawns, ...bendLawns);
+approachPaving.push(...rondPaths, ...bendPaths);
+for (const [ox, oz, edges] of [
+  [rondX, rondZ, rondEdges],
+  [bendX, bendZ, bendEdges],
+] as const)
+  for (const [kind, x, z, u, v, h] of edges) {
+    approachParts.push({
+      kind,
+      x: ox + (x + u) / 2,
+      z: oz + (z + v) / 2,
+      w: Math.hypot(u - x, v - z),
+      h,
+      d: kind === 'rail' ? 0.14 : 0.57,
+      angle: Math.atan2(v - z, u - x),
+    });
+  }
