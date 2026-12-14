@@ -1,0 +1,31 @@
+import { oval, sportkotFrame, sportkotPoint } from '../../../shared/sportkot.ts';
+import { Path } from '../../../web/src/game/routes.ts';
+
+// Start halfway down the sprint straight, sampling the tangent arcs on
+// either side of the tighter tip at the same offset from the inner kerb.
+export function sportkotLap(offset: number) {
+  const { shoulder, halfWidth, tip } = oval;
+  const { straight, end, turn } = sportkotFrame;
+  const quarter: [number, number][] = [[0, halfWidth + offset]];
+  for (let i = 0; i <= 150; i++) {
+    const t = (i * Math.PI) / 300;
+    const r = (t < turn ? shoulder : tip) + offset;
+    const x = t < turn ? straight : end;
+    const y = t < turn ? halfWidth - shoulder : 0;
+    quarter.push([x + r * Math.sin(t), y + r * Math.cos(t)]);
+  }
+  const half: [number, number][] = [
+    ...quarter,
+    ...quarter
+      .slice(0, -1)
+      .reverse()
+      .map(([x, y]): [number, number] => [x, -y]),
+  ];
+  const points = [...half, ...half.slice(1).map(([x, y]): [number, number] => [-x, -y])];
+  return new Path(
+    points.map(([u, v]) => {
+      const { x, z } = sportkotPoint(u, v);
+      return [x, z];
+    }),
+  );
+}

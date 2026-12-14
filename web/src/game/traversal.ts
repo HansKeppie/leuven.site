@@ -2,6 +2,7 @@ import { groteMarktFixtures } from '../../../shared/groteMarkt.ts';
 import { vismarktFixtures } from '../../../shared/vismarkt.ts';
 import { parkFixtures } from '../../../shared/stadspark.ts';
 import { castleFixtures } from '../../../shared/arenberg.ts';
+import { onSportkotTrack } from '../../../shared/sportkot.ts';
 import { gardenFixtures } from '../../../shared/kruidtuin.ts';
 import { quayFixtures } from '../../../shared/vaartkom.ts';
 import { cycleBridgeDecks } from '../../../shared/railBridges.ts';
@@ -98,6 +99,7 @@ export class Traversal {
   }
 
   footing(x: number, z: number): Footing {
+    if (onSportkotTrack(x, z)) return 'street';
     return footingAt(this.surfaces, x, z) ?? 'street';
   }
 
