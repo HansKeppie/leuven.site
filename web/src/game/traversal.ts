@@ -1,3 +1,4 @@
+import { hertogFixtures, schoolApproach } from '../../../shared/hertogstraat.ts';
 import { hartFixtures, hartSurface } from '../../../shared/heiligHart.ts';
 import { boudewijnFixtures, stadiumSurface } from '../../../shared/boudewijn.ts';
 import { bankHeight, courtGround, skateparkFixtures } from '../../../shared/sportpleinpark.ts';
@@ -73,7 +74,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
@@ -175,6 +176,8 @@ export class Traversal {
     const stadium = stadiumSurface(x, z);
     if (stadium) return stadium === 'path' ? 'Désiré Mellaertspad' : 'Boudewijnstadion';
     if (hartSurface(x, z)) return 'Heilig Hartinstituut';
+    const approach = schoolApproach(x, z);
+    if (approach) return approach;
     if (!this.labels) return '';
     for (const [name, ring] of this.labels.squares) {
       let inside = false;

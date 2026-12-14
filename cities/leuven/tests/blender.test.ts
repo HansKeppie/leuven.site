@@ -180,3 +180,17 @@ it('fits the open Heilig Hart canopy, supports and planters to the track', async
     checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
   }
 });
+
+it('matches the school gate, brick repeat and covered bike stands to their measured footprints', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Hertogstraat.glb')).buffer,
+    '',
+  );
+  for (const [name, metres] of [
+    ['Hertogpoort', [9.333, 3.364, 4.353]],
+    ['Kloostermuur', [3.548, 2.845, 0.54]],
+    ['Stalling', [4.126, 2.89, 4.549]],
+  ] as const) {
+    checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
+  }
+});

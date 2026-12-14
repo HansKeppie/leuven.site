@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
 import { boudewijnPaint } from './boudewijn.ts';
 import { hartPaint } from './heiligHart.ts';
+import { hertogPaint } from './hertogstraat.ts';
 import { skatePaint } from './sportpleinpark.ts';
 import { entrancePaint } from './sportpleinpad.ts';
 import { fieldPaint } from './arenaField.ts';
@@ -45,6 +46,7 @@ ${fieldPaint}
 ${skatePaint}
 ${boudewijnPaint}
 ${hartPaint}
+${hertogPaint}
 // The two columns of this matrix are the world-XZ directions of increasing U and V.
 const mat2 paverAxes=mat2(.8660254,.5,-.5,.8660254);
 struct Pavement { vec2 slope; float roughness; float ao; };
@@ -387,6 +389,8 @@ void main(){
     alb=stadiumPaint(vW.xz,alb,px);
   if(${CITY.id === 'leuven'} && all(lessThan(abs(vW.xz-vec2(4.,2516.)),vec2(111.,69.))))
     alb=hartGround(vW.xz,alb,rough,px);
+  if(${CITY.id === 'leuven'} && all(lessThan(abs(vW.xz-vec2(121.,2482.)),vec2(13.))))
+    alb=hertogApproach(vW.xz,alb,rough,px);
   ${CITY.id === 'leuven' ? entrancePaint : ''}
   float plow=road>.5?mix(.55,.12,smoothstep(28.5,31.5,float(feature))):1.; float sn=uSnow*plow*smoothstep(.2,.75,N.y)*(.72+.28*smoothstep(.2,.7,rough)); if(m==26||m==37) sn*=.15;
   alb=mix(alb,vec3(.86,.88,.92),clamp(sn,0.,1.)); alb*=1.-.34*uWet*(1.-sn)*(road>.5||!veg?1.:.45);
