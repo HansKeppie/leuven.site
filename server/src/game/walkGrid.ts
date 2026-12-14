@@ -1,3 +1,4 @@
+import { publicPavement } from '../../../shared/oudebaan.ts';
 import { athleticsGrid } from '../../../shared/athleticsGrid.ts';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,5 +18,5 @@ export function readWalkGrid(path: string, fixtures?: readonly Fixture[]) {
   }
   athleticsGrid(grid, bytes);
   if (clearance) athleticsGrid(grid, clearance, WALK_CLEARANCE_SUBDIVISIONS);
-  return new WalkGrid(grid, bytes, fixtures, clearance);
+  return new WalkGrid(grid, bytes, fixtures, clearance, grid, publicPavement);
 }

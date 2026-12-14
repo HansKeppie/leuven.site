@@ -1,3 +1,4 @@
+import { junctionGround } from './bierbeekstraat.ts';
 import { gardenTrees } from '../../../shared/oudebaan.ts';
 import { gardenGround, gardenMaterial, gardenModels } from './oudebaan.ts';
 import { chapelShell } from '../../../shared/kapel.ts';
@@ -225,6 +226,15 @@ export class City {
         } else {
           const overlay = new THREE.Mesh(geom(s.op, s.oa, s.oi, R, s.osurface), this.mats.overlay);
           add(overlay, 1);
+        }
+      }
+      if (this.meta.city === 'leuven' && t.tx === 4 && (t.ty === -2 || t.ty === -3)) {
+        const surface = junctionGround(s, t.cx, t.cz);
+        if (surface) {
+          const road = new THREE.Mesh(draped(surface, R), this.mats.overlay);
+          road.name = 'Bierbeekstraat';
+          add(road, 3);
+          t.bytes += surface.qp.byteLength + surface.qa.byteLength + surface.qi.byteLength;
         }
       }
       if (this.meta.city === 'leuven' && t.ty === -3 && (t.tx === 3 || t.tx === 4)) {

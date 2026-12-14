@@ -1,3 +1,4 @@
+import { bierbeekSignals } from './bierbeekstraat.ts';
 import { modelFile } from './pedestrian.ts';
 import { margaretha, freedomTree, margarethaSeats, platformSeats } from '../../../shared/margarethaplein.ts';
 import * as THREE from 'three';
@@ -43,6 +44,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   const geometries = new Set<THREE.BufferGeometry>();
   const items: { mesh: THREE.Mesh; heightAt: Point; lift: number }[] = [];
   const casters: THREE.Mesh[] = [];
+  const crossings = bierbeekSignals(root, floor, fixtures, casters, depth);
   function place(
     name: string, geometry: THREE.BufferGeometry, x: number, z: number, bearing: number,
     parent = architecture, lift = 0, shadow = false,
@@ -174,6 +176,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     replacesLamp: (x: number, z: number) => flowerLamps.some(([px, pz]) => Math.hypot(x - px, z - pz) < .35),
     update(x: number, z: number, revision: number) {
       scenery.update(x, z, revision);
+      crossings.update(x, z, revision);
       jets.update(x, z);
       shelter.visible = Math.hypot(x - margaretha.x, z - margaretha.z) < 165;
       if (shelter.visible && !requested) void loadShelter().catch(e => console.warn('Margarethaplein unavailable', e));
@@ -192,6 +195,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
       disposed = true;
       canopy.dispose();
       steel.dispose();
+      crossings.dispose();
       jets.dispose();
       scenery.dispose();
       paving.dispose();

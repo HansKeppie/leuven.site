@@ -1,3 +1,4 @@
+import { publicPavement } from '../../../shared/oudebaan.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -18,5 +19,5 @@ export function playableGrid() {
   const centre = live ? JSON.parse(readFileSync(join(tiles, 'game-nav.json'), 'utf8')) : grid;
   athleticsGrid(grid, bits);
   if (mask) athleticsGrid(centre, mask, WALK_CLEARANCE_SUBDIVISIONS);
-  return new WalkGrid(grid, bits, readStreetFixtures(dir), mask, centre);
+  return new WalkGrid(grid, bits, readStreetFixtures(dir), mask, centre, publicPavement);
 }

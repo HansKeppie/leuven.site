@@ -1,4 +1,4 @@
-import { oudebaanFixtures, oudebaanSurface } from '../../../shared/oudebaan.ts';
+import { publicPavement, oudebaanFixtures, oudebaanSurface } from '../../../shared/oudebaan.ts';
 import { portalHeight } from '../../../shared/pieterskerk.ts';
 import { dijleFixtures } from '../../../shared/dijle.ts';
 import { southernGround, southernFixtures } from '../../../shared/southernGrounds.ts';
@@ -90,7 +90,7 @@ export class Traversal {
         const clearance = walls && new Uint8Array(walls);
         athleticsGrid(grid, bits);
         if (clearance) athleticsGrid(centre, clearance, WALK_CLEARANCE_SUBDIVISIONS);
-        this.nav = new WalkGrid(grid, bits, obstacles, clearance, centre);
+        this.nav = new WalkGrid(grid, bits, obstacles, clearance, centre, publicPavement);
       })
       .catch(() => {
         this.failed = true;

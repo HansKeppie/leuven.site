@@ -8,7 +8,7 @@ import { streetBlocks } from './streetBlocks.ts';
 
 // Two 1 km tiles meet partway down the gardens. Drape both sets of plots
 // over the actual terrain triangles so grass and drives join at the seam.
-export function gardenGround(base: Sections, cx: number, cz: number) {
+export function groundPainter(base: Sections, cx: number, cz: number, ox = 0, oz = 0) {
   const op: number[] = [],
     oa: number[] = [],
     oi: number[] = [];
@@ -16,17 +16,22 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     const pts: T.Vector2[] = [];
     const start = op.length / 4;
     for (let i = 0; i < ring.length; i += 2) {
-      const x = Math.round((ring[i] - cx) * 16),
-        z = Math.round((ring[i + 1] - cz) * 16);
+      const x = Math.round((ring[i] + ox - cx) * 16),
+        z = Math.round((ring[i + 1] + oz - cz) * 16);
       pts.push(new T.Vector2(x, z));
       op.push(x, 0, z, 0);
       oa.push(material, 127, 0, plot);
     }
     for (const [a, b, c] of T.ShapeUtils.triangulateShape(pts, [])) oi.push(start + a, start + c, start + b);
   }
+  return { paint, finish: () => drapeOverlay({ bp: base.bp, bi: base.bi, ba: base.ba, op, oa, oi }) };
+}
+
+export function gardenGround(base: Sections, cx: number, cz: number) {
+  const { paint, finish } = groundPainter(base, cx, cz);
   plots.lawns.forEach((p, i) => paint(p, 3, 128 + i));
   for (const p of plots.paving) paint(p, 28);
-  return drapeOverlay({ bp: base.bp, bi: base.bi, ba: base.ba, op, oa, oi });
+  return finish();
 }
 
 const panels = [kit.privet, kit.yew, kit.panel, kit.privet];

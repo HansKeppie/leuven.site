@@ -1,3 +1,4 @@
+import { bx, bz, publicWay, carriageway, posts } from './bierbeekstraat.ts';
 import gardens from './oudebaan.json' with { type: 'json' };
 import type { Fixture } from './game.ts';
 
@@ -109,6 +110,20 @@ function contains(ring: number[], x: number, z: number) {
   return inside;
 }
 
+// Inside the GRB public way by at least 44 cm, also trimmed to stay
+// 55 cm off the walls of the buildings in the shipped Overture map.
+// Only used to recover blocked portions of 1.5 m cells outside the centre.
+const clearWay = [
+  -41.6, 20.3, -0.1, 35.4, 1, 36.5, 1.2, 42.7, 2.4, 44.6, 2.9, 47.3, 2.6, 49.7, 3, 52.8, 3, 60.3, 2.8, 60.3, 2, 87.8,
+  1.6, 92.5, 0.8, 94.5, 0.5, 96, -0.8, 98, -2.9, 99.9, -7.7, 101.7, -28.6, 104.6, -28.7, 103.4, -41.6, 105.4, -41.6,
+  116.2, -26.3, 114.8, -26.4, 113.2, -3.2, 110.4, -0.4, 112.5, 1.2, 115.7, 1.1, 127.6, 9.7, 127.6, 11.1, 81, 11.4, 57.8,
+  12, 47.8, 12.4, 47, 12.6, 40.4, 15.6, 38.8, 51.6, 51.9, 51.6, 33.5, 33.8, 27.1, 25, 22.9, 11.6, 17.9, 11.7, 10.4,
+  11.5, 10, 11.5, -3, 11.6, -3.4, 12, -3.6, 12.2, -11.6, 2.8, -11.6, 2.4, -4.3, -3.7, 11.8, -41.6, -2.4,
+];
+export function publicPavement({ x, z }: { x: number; z: number }) {
+  return x >= bx - 42 && x <= bx + 52 && z >= bz - 12 && z <= bz + 128 && contains(clearWay, x - bx, z - bz);
+}
+
 // Grass blades sample thousands of points around the player. Only test
 // polygons in that 10 m strip. Paving takes precedence over the garden.
 const strips = new Map<number, { ring: number[]; surface: 'grass' | 'path' }[]>();
@@ -123,6 +138,8 @@ for (const surface of ['path', 'grass'] as const) {
 }
 
 export function oudebaanSurface(x: number, z: number) {
+  if (x >= bx - 42 && x <= bx + 52 && z >= bz - 12 && z <= bz + 128 && contains(publicWay, x - bx, z - bz))
+    return contains(carriageway, x - bx, z - bz) ? 'street' : 'path';
   if (x < 3900 || x > 4380 || z < 2010 || z > 2182) return;
   const strip = strips.get(Math.floor(x / 10));
   if (strip) for (const { ring, surface } of strip) if (contains(ring, x, z)) return surface;
@@ -133,6 +150,7 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  for (const [u, v] of posts) fixed(bx + u, bz + v, 0.085, 2.8);
   for (const [x, z, h] of trees) fixed(x, z, 0.1 + h * 0.009, h * 0.72);
   for (const [kind, x, z, a, b] of gardens.edges) {
     const fence = kind === 2;

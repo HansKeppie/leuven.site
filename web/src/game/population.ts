@@ -1,3 +1,4 @@
+import { crossingRoom, inBierbeekJunction } from '../../../shared/bierbeekstraat.ts';
 import { makeRoom, type Cycle } from './cycling.ts';
 import { squareWalks } from './squareWalks.ts';
 import * as T from 'three';
@@ -263,6 +264,9 @@ export function population(
           if (interior) side = (0.65 + side) * interior * direction;
           const pos = path.at(s, side, direction),
             d = Math.hypot(p.x - pos.x, p.z - pos.z);
+          // Feed this crossing from upstream so even the first vehicles
+          // enter under a green light and never appear across the zebras.
+          if (inBierbeekJunction(pos.x, pos.z)) continue;
           if (d > (bustling ? radius : radius * 0.89) || d < (jumped ? 4 : Math.min(32, path.length * 0.32))) continue;
           if (!nav.positionOpen(pos) || !nav.positionOpen(path.at(s + direction * 2, side, direction))) continue;
           let tooClose = false;
@@ -379,7 +383,18 @@ export function population(
         braking = target < a.pace - 0.02;
         a.pace = T.MathUtils.damp(a.pace, target, target < a.pace ? 7 : 1.6, dt);
       }
-      const travel = dt * a.speed * (a.walk || a.bike ? a.pace : pace);
+      let travel = dt * a.speed * (a.walk || a.bike ? a.pace : pace);
+      let atRed = false;
+      if (inBierbeekJunction(x, z, 22)) {
+        const heading = root.rotation.y + (a.walk ? 0 : Math.PI / 2);
+        const room = crossingRoom(x, z, Math.sin(heading), Math.cos(heading), kind, Date.now() / 1000);
+        const approach = a.walk ? 0.78 : a.bike ? 3.6 : 8;
+        if (room < approach) {
+          braking = true;
+          atRed = room <= 0.005;
+          travel = Math.min(room, travel * Math.sqrt(room / approach));
+        }
+      }
       const step = a.at + travel * a.direction;
       const exit = step >= path.length ? a.junction : undefined;
       const next = exit ? exit.at + (step - path.length) * exit.direction : step;
@@ -477,7 +492,7 @@ export function population(
       }
       a.wait = Math.max(0, a.wait - dt);
       const paused = a.walk && thanking?.(root);
-      const moving = !a.wait && !turn && !paused;
+      const moving = !atRed && !a.wait && !turn && !paused;
       if (a.walk) {
         if (!moving) {
           if (!turn) a.side = side;

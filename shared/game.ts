@@ -58,6 +58,7 @@ export class WalkGrid {
     readonly fixtures: readonly Fixture[] = [],
     clearance?: Uint8Array,
     private readonly clearanceGrid: Omit<GridFile, 'bits'> = grid,
+    private readonly extraGround?: (p: Point) => boolean,
   ) {
     const { step } = grid;
     const subcells = clearanceGrid.width * clearanceGrid.height * WALK_CLEARANCE_SUBDIVISIONS ** 2;
@@ -88,7 +89,7 @@ export class WalkGrid {
   }
   /** Temporary street events share both survey grids with the ordinary city. */
   withFixtures(additions: readonly Fixture[]) {
-    return new WalkGrid(this.grid, this.bits, [...this.fixtures, ...additions], this.clearance, this.clearanceGrid);
+    return new WalkGrid(this.grid, this.bits, [...this.fixtures, ...additions], this.clearance, this.clearanceGrid, this.extraGround);
   }
   index({ x, z }: Point) {
     const { x0, z0, width, height, step } = this.grid;
@@ -104,7 +105,10 @@ export class WalkGrid {
   }
   positionOpen(p: Point) {
     const cell = this.index(p);
-    return this.groundOpen(cell) && this.wallClear(p) && !this.fixturesByCell.get(cell)?.some(({ x, z, radius }) =>
+    // A whole outer grid cell can be blocked by a sliver of façade.
+    // Surveyed footways can recover that space, never a wall or a fixture.
+    const ground = this.groundOpen(cell) || (cell >= 0 && this.extraGround?.(p) === true);
+    return ground && this.wallClear(p) && !this.fixturesByCell.get(cell)?.some(({ x, z, radius }) =>
       (p.x - x) ** 2 + (p.z - z) ** 2 < (radius + fixtureClearance) ** 2);
   }
   wallClear(p: Point) {

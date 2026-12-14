@@ -343,6 +343,22 @@ void main(){
       if(n>1.5){ for(float k=1.;k<n;k++){ float c=-lw*n*.5+lw*k; bool ctr=one<.5&&abs(k-floor(n*.5))<.1; if(ctr) alb=mix(alb,yl,(band(d,c-.16,.05,aa)+band(d,c+.16,.05,aa))*.8*vis*step(30.5,float(feature)+.6)); else alb=mix(alb,wl,band(d,c,.07,aa)*dash*.75*vis); } }
       if(feature>=31) alb=mix(alb,wl,band(abs(d),hw-.55,.07,aa)*.5*vis);
       }
+  // The draped junction uses the spare information byte for road finishes.
+  if(${CITY.id === 'leuven'} && vInfo>239.5 && vW8==0. && all(lessThan(abs(vW.xz-vec2(4365.,1958.)),vec2(50.,71.)))){
+    int id=int(vInfo+.5);
+    float wear=.84+.26*rough;
+    if(id==240) alb=mix(alb,vec3(.86,.85,.78)*wear,.94);
+    if(id==241) alb=mix(alb,vec3(.46,.104,.074)*wear,.84);
+    if(id==242) alb=vec3(.48,.46,.41)*wear;
+    if(id==243) alb=vec3(.142,.139,.129)*wear;
+    if(id==244){
+      vec2 cell=fract(vW.xz*11.)-.5;
+      float dotMask=(1.-smoothstep(.20,.29+px*10.,length(cell)))*(1.-smoothstep(.01,.08,px));
+      alb=vec3(.68,.62,.48)*wear*(.86+.43*dotMask);
+    }
+    if(id==245) alb*=vec3(.74,.76,.81);
+    if(id==246) alb=mix(alb,vec3(dot(alb,vec3(.21,.72,.07))),.55)*.91;
+  }
   // Narrow stone courses run down the middle of Muntstraat. Follow
   // the measured bends across paving tiles and kerb cuts at side streets.
   if(uStreet>.5 && !veg && !asphalt && vW.x>28.3 && vW.x<204.37 &&
