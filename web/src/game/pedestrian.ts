@@ -4,7 +4,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { outfit as accessorise } from './outfits.ts';
 import { gameAsset } from './assets.ts';
 import { runnerCoat, runnerHands, runnerWear } from './runnerWear.ts';
-import { survivorRunClip, survivorRunStride, activityClip } from './survivorRun.ts';
+import { survivorRunClip, survivorRunStride, activityClip, completeWalkSwing } from './survivorRun.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 
 const cache = new Map<string, Promise<GLTF>>();
@@ -18,6 +18,8 @@ export function modelFile(name: string) {
   });
   const file = loader.loadAsync(gameAsset(name + '.glb')).then((gltf) => {
     if (name === 'Survivor') {
+      const walk = gltf.animations.find((c) => c.name === 'Walk');
+      if (walk) completeWalkSwing(walk);
       const idle = gltf.animations.find((c) => c.name === 'Idle');
       const run = idle && survivorRunClip(gltf.scene, idle);
       if (run) gltf.animations.push(run);

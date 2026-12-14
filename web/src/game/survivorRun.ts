@@ -6,8 +6,25 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 export const survivorRunStride = 3.35;
 const xAxis = new T.Vector3(1, 0, 0);
 const sides = ['L', 'R'] as const;
-const joints = ['waist', 'pelvis', ...sides.flatMap((side) => ['legup' + side, 'leglo' + side, 'ikfoot' + side])];
+const joints = [
+  'waist',
+  'pelvis',
+  ...sides.flatMap((side) => ['legup', 'leglo', 'ikfoot', 'armup', 'armlo', 'ikhand'].map((joint) => joint + side)),
+];
 type Knot = readonly [phase: number, value: number, tangent: number];
+
+// The exported arm take holds its last pose for the second half of Walk.
+// Return along the original swing together with the independent wrist tracks.
+export function completeWalkSwing(walk: T.AnimationClip) {
+  for (const track of walk.tracks) {
+    if (!/^(armup|armlo|ikhand)[LR]\./.test(track.name)) continue;
+    const size = track.getValueSize();
+    const frames = track.times.length;
+    for (let i = 0; i < Math.floor(frames / 2); i++) {
+      track.values.copyWithin((frames - 1 - i) * size, i * size, (i + 1) * size);
+    }
+  }
+}
 
 function curve(phase: number, keys: readonly Knot[]) {
   const end = keys.findIndex(([time]) => time > phase);
@@ -130,7 +147,29 @@ export function survivorRunClip(source: T.Object3D, idle: T.AnimationClip) {
       lower: knee.distanceTo(ankle),
     };
   });
-  const driven = [waist, pelvis, ...legs.flatMap((leg) => [leg.thigh, leg.shin, leg.control])];
+  // The hand targets are children of the rig master, not of the forearms.
+  // Retain the fitted wrist transform inside each cuff as the body moves.
+  const arms = sides.map((side) => {
+    const shoulder = joint('armup' + side),
+      forearm = joint('armlo' + side),
+      hand = joint('ikhand' + side);
+    return {
+      shoulder,
+      forearm,
+      hand,
+      offset: forearm.worldToLocal(pos(hand)),
+      grip: forearm
+        .getWorldQuaternion(new T.Quaternion())
+        .invert()
+        .multiply(hand.getWorldQuaternion(new T.Quaternion())),
+    };
+  });
+  const driven = [
+    waist,
+    pelvis,
+    ...legs.flatMap((leg) => [leg.thigh, leg.shin, leg.control]),
+    ...arms.flatMap(({ shoulder, hand }) => [shoulder, hand]),
+  ];
   const states = driven.map((bone) => ({
     bone,
     position: bone.position.clone(),
@@ -155,6 +194,16 @@ export function survivorRunClip(source: T.Object3D, idle: T.AnimationClip) {
     );
     const parent = waist.parent!.getWorldQuaternion(new T.Quaternion());
     waist.quaternion.premultiply(parent.clone().invert().multiply(tilt).multiply(parent));
+    for (const [i, { shoulder, forearm, hand, offset, grip }] of arms.entries()) {
+      const swing = new T.Quaternion().setFromAxisAngle(xAxis, (i ? -1 : 1) * 0.17 * Math.cos(wave + 0.65));
+      const basis = shoulder.parent!.getWorldQuaternion(new T.Quaternion());
+      shoulder.quaternion.premultiply(basis.clone().invert().multiply(swing).multiply(basis));
+      worldPosition(hand, forearm.localToWorld(offset.clone()));
+      hand.quaternion
+        .copy(hand.parent!.getWorldQuaternion(new T.Quaternion()).invert())
+        .multiply(forearm.getWorldQuaternion(new T.Quaternion()))
+        .multiply(grip);
+    }
     for (const [index, leg] of legs.entries()) {
       const p = (phase + index * 0.5) % 1;
       const angle = curve(p, roll);
