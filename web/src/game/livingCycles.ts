@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { finish as F, type propModel } from './livingFinish.ts';
+type Part = ReturnType<typeof propModel>;
+type MovingParts = { front: Part; rear: Part; fork: Part; cranks: Part };
 type Point = [number, number, number];
 const sides = [-1, 1],
   metal = '#acb4b1',
@@ -12,9 +14,14 @@ export function bicycle(
   style: number,
   cargo: boolean,
   close: boolean,
-  moving = false,
+  moving: MovingParts | false = false,
 ) {
-  const { box, rod, paint } = m;
+  // Parked bicycles still bake into one mesh. For a passing rider, collect
+  // the hubs, spokes, steering and cranks under their own pivots.
+  let { box, rod, paint, disk } = m;
+  const select = (part: Part) => {
+    ({ box, rod, paint, disk } = part);
+  };
   const frame = ['#427a86', '#a35036', '#b39245', '#586061'][style];
   const rear = cargo ? -0.84 : -0.55,
     front = cargo ? 0.9 : 0.56,
@@ -42,6 +49,8 @@ export function bicycle(
     );
   }
   for (const x of [rear, front]) {
+    const wheel = moving ? (x === rear ? moving.rear : moving.front) : m;
+    select(wheel);
     const radius = cargo && x === front ? 0.248 : 0.343;
     const point = (a: number, r: number, side = 0): Point => [x + Math.cos(a) * r, radius + Math.sin(a) * r, z + side];
     function ring(r: number, t: number, c: string, f: number) {
@@ -51,6 +60,7 @@ export function bicycle(
     ring(radius - 0.05, 0.012, metal, F.chrome);
     if (close) {
       ring(radius - 0.039, 0.004, '#d7c9a6', F.rubber);
+      select(moving && x === front ? moving.fork : m);
       paint(
         new T.TorusGeometry(radius + 0.014, 0.013, 6, 26, x === rear ? 2.89 : 1.88)
           .rotateZ(x === rear ? 0.345 : 1.25)
@@ -60,6 +70,7 @@ export function bicycle(
         F.enamel,
       );
     }
+    select(wheel);
     axle(x, radius, 0.16, 0.026, metal);
     const count = close ? 28 : 12;
     for (let i = 0; i < count; i++) {
@@ -70,6 +81,7 @@ export function bicycle(
       for (const a of [0.65, Math.PI + 0.65]) rod(point(a, 0.192), point(a, 0.248), 0.012, '#eca339');
       rod(point(1.7, radius - 0.053), point(1.7, radius - 0.08), 0.005, rubber);
     }
+    select(moving && x === front ? moving.fork : m);
     for (const s of sides) {
       const pin: Point = [x, radius, z + 0.061 * s];
       if (x === rear) {
@@ -84,6 +96,7 @@ export function bicycle(
       else tubing([pin, [x - 0.057, 0.462, z + s * 0.048], [stem, 0.767, z + s * 0.022]], 0.016, frame);
     }
   }
+  select(m);
   if (close) {
     for (const x of [-0.186, -0.02, 0.16])
       rod([rear + x, 0.738, z - 0.082], [rear + x, 0.738, z + 0.082], 0.008, metal);
@@ -93,6 +106,7 @@ export function bicycle(
   rod([crank, 0.318, z], [stem, 0.746, z], 0.023, frame);
   rod([seat, 0.754, z], [stem, style === 1 ? 0.568 : 0.802, z], 0.018, frame);
   rod([stem + 0.022, 0.694, z], [stem - 0.02, 0.904, z], 0.027, frame);
+  if (moving) select(moving.fork);
   rod([stem - 0.02, 0.886, z], [stem - 0.052, 1.052, z], 0.016, metal);
   const handle = stem - 0.052;
   for (const s of sides) {
@@ -126,10 +140,11 @@ export function bicycle(
     }
   }
   if (close) {
-    m.disk(handle, 1.075, z - 0.109, 0.021, 0.028, 0.03, metal, 10, F.chrome);
+    disk(handle, 1.075, z - 0.109, 0.021, 0.028, 0.03, metal, 10, F.chrome);
     rod([stem, 0.745, z], [stem + 0.091, 0.758, z], 0.022, iron);
     rod([stem + 0.07, 0.77, z], [stem + 0.116, 0.77, z], 0.045, '#e1d6b3', 12);
   }
+  select(m);
   {
     rod([seat, 0.818, z], [seat - 0.014, 0.906, z], 0.017, metal);
     paint(
@@ -148,7 +163,16 @@ export function bicycle(
   paint(new T.TorusGeometry(0.09, 0.011, 5, close ? 28 : 12).translate(crank, 0.318, z + 0.046), metal, F.chrome);
   for (const s of sides) {
     rod([rear, 0.343 + 0.038 * s, z + 0.046], [crank, 0.318 + 0.091 * s, z + 0.046], 0.007, iron);
-    if (moving) continue;
+    if (moving) {
+      moving.cranks.rod([crank, 0.318, z + 0.071 * s], [crank + 0.161 * s, 0.318, z + 0.071 * s], 0.012, metal);
+      moving.cranks.rod(
+        [crank + 0.161 * s, 0.318, z + 0.071 * s],
+        [crank + 0.161 * s, 0.318, z + 0.159 * s],
+        0.008,
+        iron,
+      );
+      continue;
+    }
     const x = crank + 0.122 * s,
       y = 0.318 - 0.102 * s;
     rod([crank, 0.318, z + 0.071 * s], [x, y, z + 0.071 * s], 0.012, metal);
@@ -157,11 +181,13 @@ export function bicycle(
   }
   if (close) {
     axle(rear, 0.343, 0.023, 0.046, metal, 0.045);
+    if (moving) select(moving.cranks);
     for (let i = 0; i < 5; i++) {
       const a = i * Math.PI * 0.4;
       rod([crank, 0.318, z + 0.046], [crank + 0.09 * Math.sin(a), 0.318 + 0.09 * Math.cos(a), z + 0.046], 0.009, metal);
     }
   }
+  select(moving && style === 1 ? moving.fork : m);
   if (cargo || style === 1) {
     const x = cargo ? 0.51 : 0.636,
       y = cargo ? 0.383 : 0.735,

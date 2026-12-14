@@ -143,3 +143,18 @@ it('keeps walkers outside the cabin and yields before crossing a moving bus', ()
   expect(trip.makeRoom({ x: x - 1, z: z + 12 }, Math.PI, 4)).toBeLessThan(0);
   expect(trip.makeRoom({ x, z: z - 9 }, 0, 1.3)).toBeUndefined();
 });
+
+it('keeps the tail of line 2 clear of the eastbound cycle lane through the turn at Martelarenplein', () => {
+  const route = routes.find((r) => r.line === '2' && r.destination === 'Leuven Engels Plein')!;
+  const path = new Path(route.points);
+  const approach = new BusTrip(route, path, path.nearest({ x: 979.3, z: -146.23 }).at);
+  approach.speed = 9.4;
+  for (let i = 0; i < 180; i++) {
+    approach.step(1 / 60, false);
+    for (let x = 988; x <= 997; x += 0.2) {
+      const tyre = { x, z: -145.22 - (x - 988) * 0.2545 };
+      expect(approach.covers(tyre, 0.45)).toBe(false);
+    }
+  }
+  expect(approach.position.z).toBeLessThan(-160);
+});

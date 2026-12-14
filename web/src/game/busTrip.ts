@@ -75,13 +75,17 @@ export class BusTrip {
     this.position = this.pose();
   }
   private pose() {
-    const pos = this.path.at(this.s, 1.42);
     // Look along the wheelbase so that a corner is one turn instead of
     // a series of jolts at each sample in the route shape.
     const a = this.path.at(this.s - 4.8, 1.42),
       b = this.path.at(this.s + 4.8, 1.42);
-    pos.heading = Math.atan2(b.x - a.x, b.z - a.z);
-    return pos;
+    // Centre the chassis between the same two samples. Pivoting at the
+    // vertex instead swings the tail across the cycle lane at the station.
+    // Taper the correction near a terminus where at() clips one sample.
+    const span = Math.min(4.8, this.s, this.path.length - this.s);
+    const rear = span < 4.8 ? this.path.at(this.s - span, 1.42) : a;
+    const front = span < 4.8 ? this.path.at(this.s + span, 1.42) : b;
+    return { x: (rear.x + front.x) / 2, z: (rear.z + front.z) / 2, heading: Math.atan2(b.x - a.x, b.z - a.z) };
   }
   get next() {
     return this.route.stops[this.stop]?.[1];

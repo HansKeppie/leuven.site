@@ -1,23 +1,56 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bicycle } from './livingCycles.ts';
 import { propModel } from './livingFinish.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 
-// +X along the bicycle, +Z to the rider's right. Articulate both knees
-// around the pedals so the soles follow the crank throughout a revolution.
-export function cyclist(style: number, material: T.Material) {
+const sides = [-1, 1];
+const down = new T.Vector3(0, -1, 0);
+const spin = new T.Vector3(0, 1, 0);
+const radius = 0.343,
+  axle = -0.02,
+  stroke = 0.161,
+  stem = 0.42;
+
+// A single draw per cyclist. Each rigid part is weighted to one bone.
+// Geometry is shared by style, skeletons and animation are per rider.
+export function cyclistShape(style: number) {
+  const parts: T.BufferGeometry[] = [],
+    names: string[] = [];
+  function part(name: string, model: ReturnType<typeof propModel>, x = 0, y = 0, z = 0) {
+    const geometry = model.finish().translate(-x, -y, -z);
+    const n = geometry.attributes.position.count;
+    const ids = new Uint16Array(n * 4),
+      weights = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      ids[4 * i] = parts.length;
+      weights[4 * i] = 1;
+    }
+    geometry.setAttribute('skinIndex', new T.Uint16BufferAttribute(ids, 4));
+    geometry.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4));
+    parts.push(geometry);
+    names.push(name);
+  }
   const bike = propModel();
-  bicycle(bike, 0, style % 3, false, true, true);
+  const moving = { rear: propModel(), front: propModel(), cranks: propModel(), fork: propModel() };
+  bicycle(bike, 0, style % 3, false, true, moving);
+  part('Rear wheel', moving.rear, -0.55, radius);
+  part('Front wheel', moving.front, 0.56, radius);
+  part('Fork', moving.fork, stem, 0);
+  part('Cranks', moving.cranks, axle, 0.318);
+  const head = propModel();
   const coat = ['#e05732', '#3c6380', '#e8af38', '#498774'][style % 4];
   const skin = ['#bd7f5e', '#f2be96', '#75422f', '#e3b697'][style % 4];
   const denim = '#233449';
+  let section = bike;
   const oval = (x: number, y: number, z: number, w: number, h: number, d: number, c: string, angle = 0) =>
-    bike.paint(new T.SphereGeometry(1, 16, 12).scale(w, h, d).rotateZ(angle).translate(x, y, z), c);
+    section.paint(new T.SphereGeometry(1, 16, 12).scale(w, h, d).rotateZ(angle).translate(x, y, z), c);
   oval(-0.14, 1.012, 0, 0.151, 0.117, 0.166, denim);
   oval(-0.046, 1.259, 0, 0.144, 0.33, 0.198, coat, -0.35);
   oval(-0.189, 1.308, 0, 0.085, 0.234, 0.163, '#432d27', -0.31);
   oval(-0.244, 1.299, 0, 0.059, 0.179, 0.137, '#ad7557', -0.31);
   bike.rod([0.04, 1.456, 0], [0.098, 1.607, 0], 0.068, skin);
+  section = head;
   oval(0.132, 1.644, 0, 0.124, 0.139, 0.108, skin);
   oval(0.104, 1.717, 0, 0.141, 0.092, 0.121, '#422a21');
   oval(0.111, 1.766, 0, 0.168, 0.088, 0.135, style % 2 ? '#e7e5df' : '#374951', -0.12);
@@ -27,44 +60,137 @@ export function cyclist(style: number, material: T.Material) {
     const z = sign * 0.185;
     oval(0.114, 1.645, 0.105 * sign, 0.023, 0.033, 0.016, skin);
     oval(0.237, 1.664, 0.045 * sign, 0.009, 0.009, 0.011, '#3b2b26');
-    oval(0.079, 1.35, z, 0.065, 0.18, 0.07, coat, 0.28);
-    bike.rod([0.12, 1.217, z], [0.294, 1.085, z], 0.044, skin, 14);
-    oval(0.3, 1.079, z, 0.06, 0.044, 0.043, skin);
   }
-  const root = new T.Group();
-  root.add(new T.Mesh(bike.finish(), material));
-  const legs = [-1, 1].map((sign) => {
-    const shin = propModel(),
+  part('Frame', bike);
+  part('Head', head, 0.098, 1.607);
+  for (const sign of sides) {
+    const arm = propModel(),
+      forearm = propModel(),
+      shin = propModel(),
       thigh = propModel(),
-      shoe = propModel();
+      shoe = propModel(),
+      pedal = propModel();
+    arm.paint(new T.SphereGeometry(1, 12, 10).scale(0.065, 0.181, 0.07).translate(0, -0.129, 0), coat);
+    forearm.rod([0, 0, 0], [0, -0.255, 0], 0.044, skin, 14);
+    forearm.paint(new T.SphereGeometry(0.044, 10, 8), skin);
+    forearm.paint(new T.SphereGeometry(0.051, 10, 8).translate(0, -0.255, 0), skin);
+    part('Arm ' + sign, arm);
+    part('Forearm ' + sign, forearm);
     thigh.paint(new T.SphereGeometry(1, 12, 10).scale(0.093, 0.261, 0.079).translate(0, -0.196, 0), denim);
     shin.rod([0, 0, 0], [0, -0.423, 0], 0.055, denim, 14);
     shin.paint(new T.SphereGeometry(0.067, 10, 8), denim);
     shoe.paint(new T.SphereGeometry(1, 12, 8).scale(0.134, 0.054, 0.054).translate(0.046, -0.036, 0), '#ede4d3');
-    shoe.box(0.056, -0.105, 0, 0.096, 0.019, 0.102, '#1b2020');
-    const parts = [thigh, shin, shoe].map((part) => new T.Mesh(part.finish(), material));
-    root.add(...parts);
-    return { sign, parts };
+    pedal.box(0, 0, 0, 0.096, 0.019, 0.102, '#1b2020');
+    pedal.box(0.049, 0, 0, 0.005, 0.012, 0.062, '#d39832');
+    part('Thigh ' + sign, thigh);
+    part('Shin ' + sign, shin);
+    part('Shoe ' + sign, shoe);
+    part('Pedal ' + sign, pedal);
+  }
+  const geometry = mergeGeometries(parts)!;
+  parts.forEach((p) => p.dispose());
+  return { geometry, names };
+}
+
+// +X faces forward and +Z is the rider's right. Moving forward therefore
+// spins the wheels and cranks clockwise, with a negative rotation around Z.
+export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Material, seed: number) {
+  const root = new T.SkinnedMesh(shape.geometry, material);
+  const bones = shape.names.map((name) => {
+    const b = new T.Bone();
+    b.name = name;
+    root.add(b);
+    return b;
   });
+  root.bind(new T.Skeleton(bones));
+  root.boundingSphere = new T.Sphere(new T.Vector3(0, 0.92, 0), 1.42);
   receiveStreetSun(root, true);
-  return {
-    root,
-    update(phase: number) {
-      for (const {
-        sign,
-        parts: [upper, lower, shoe],
-      } of legs) {
-        const x = -0.076 + sign * 0.161 * Math.cos(phase),
-          y = 0.426 + sign * 0.161 * Math.sin(phase),
-          z = sign * 0.113;
-        const theta = Math.atan2(x + 0.139, 1.019 - y);
-        const bend = Math.acos(Math.min(1, Math.hypot(x + 0.139, 1.019 - y) / 0.846));
-        upper.position.set(-0.139, 1.019, z);
-        upper.rotation.z = theta + bend;
-        lower.position.set(-0.139 + 0.423 * Math.sin(theta + bend), 1.019 - 0.423 * Math.cos(theta + bend), z);
-        lower.rotation.z = theta - bend;
-        shoe.position.set(x, y, z);
-      }
-    },
-  };
+  const bone = (name: string) => bones[shape.names.indexOf(name)];
+  const rear = bone('Rear wheel'),
+    front = bone('Front wheel'),
+    fork = bone('Fork'),
+    cranks = bone('Cranks'),
+    head = bone('Head');
+  rear.position.set(-0.55, radius, 0);
+  fork.position.set(stem, 0, 0);
+  head.position.set(0.098, 1.607, 0);
+  cranks.position.set(axle, 0.318, 0);
+  const limbs = sides.map((sign) => ({
+    sign,
+    arm: bone('Arm ' + sign),
+    forearm: bone('Forearm ' + sign),
+    upper: bone('Thigh ' + sign),
+    lower: bone('Shin ' + sign),
+    shoe: bone('Shoe ' + sign),
+    pedal: bone('Pedal ' + sign),
+  }));
+  const span = new T.Vector3(),
+    elbow = new T.Vector3(),
+    hand = new T.Vector3();
+  let stopped = 0,
+    support = 0,
+    phase = (seed * 6) % (2 * Math.PI),
+    roll = 0,
+    steer = 0,
+    bank = 0;
+  function update(dt: number, distance: number, rate: number) {
+    const speed = dt ? distance / dt : 0;
+    stopped = speed < 0.05 ? stopped + dt : 0;
+    support = T.MathUtils.damp(support, stopped > 0.24 ? 1 : 0, speed > 0.1 ? 18 : 9, dt);
+    const target = Math.atan2(1.11 * rate, Math.max(3, speed));
+    steer = T.MathUtils.damp(steer, T.MathUtils.clamp(target, -0.56, 0.56), 13, dt);
+    bank = T.MathUtils.damp(bank, T.MathUtils.clamp(-Math.atan((rate * speed) / 9.81), -0.29, 0.29), 7, dt);
+    root.rotation.x = bank;
+    fork.rotation.y = steer;
+    head.rotation.y = steer * 0.87;
+    roll = (roll - distance / radius) % (2 * Math.PI);
+    rear.rotation.z = roll;
+    front.position
+      .set(0.56 - stem, radius, 0)
+      .applyAxisAngle(spin, steer)
+      .add(fork.position);
+    front.rotation.set(0, steer, roll, 'YXZ');
+    phase = (phase + distance * 1.39) % (2 * Math.PI);
+    cranks.rotation.z = -phase;
+    for (const { sign, arm, forearm, upper, lower, shoe, pedal } of limbs) {
+      // Keep the grip anchored to the rotating bars, solving the elbow
+      // backwards and out from the shoulder to clear the rider's ribs.
+      hand
+        .set(0.31 - stem, 1.067, sign * 0.204)
+        .applyAxisAngle(spin, steer)
+        .add(fork.position);
+      arm.position.set(0.058, 1.443, sign * 0.181);
+      span.subVectors(hand, arm.position);
+      const d = span.length(),
+        a = (0.263 ** 2 - 0.255 ** 2 + d * d) / (2 * d);
+      span.normalize();
+      elbow.set(-0.75, -0.24, 0.55 * sign);
+      elbow
+        .addScaledVector(span, -span.dot(elbow))
+        .normalize()
+        .multiplyScalar(Math.sqrt(Math.max(0, 0.263 ** 2 - a * a)))
+        .addScaledVector(span, a);
+      arm.quaternion.setFromUnitVectors(down, span.copy(elbow).normalize());
+      forearm.position.addVectors(arm.position, elbow);
+      forearm.quaternion.setFromUnitVectors(down, span.subVectors(hand, forearm.position).normalize());
+      pedal.position.set(axle + sign * stroke * Math.cos(phase), 0.318 - sign * stroke * Math.sin(phase), sign * 0.118);
+      const foot = sign > 0 ? support : 0;
+      shoe.position.set(
+        T.MathUtils.lerp(pedal.position.x - 0.046, -0.175, foot),
+        T.MathUtils.lerp(pedal.position.y + 0.1, 0.17, foot),
+        sign * (0.118 + 0.099 * foot),
+      );
+      shoe.rotation.z = -0.96 * foot;
+      upper.position.set(-0.139, 1.019 - 0.02 * foot, shoe.position.z);
+      const x = shoe.position.x - upper.position.x,
+        y = upper.position.y - shoe.position.y;
+      const theta = Math.atan2(x, y),
+        bend = Math.acos(Math.min(1, Math.hypot(x, y) / 0.846));
+      upper.rotation.z = theta + bend;
+      lower.position.copy(upper.position).addScaledVector(span.copy(down).applyQuaternion(upper.quaternion), 0.423);
+      lower.rotation.z = theta - bend;
+    }
+  }
+  update(0, 0, 0);
+  return { root, update };
 }

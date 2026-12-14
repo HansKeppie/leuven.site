@@ -4,7 +4,7 @@ import * as T from 'three';
 import { clearPath, type Point, type WalkGrid } from '../../../shared/game.ts';
 import { gameAsset } from './assets.ts';
 import { pedestrian } from './pedestrian.ts';
-import { cyclist } from './cyclist.ts';
+import { cyclist, cyclistShape } from './cyclist.ts';
 import { Path, type StreetRoute } from './routes.ts';
 import { axleOffset, tyreRadius, vehicle, wheels } from './livingVehicles.ts';
 import { propMaterial } from './livingFinish.ts';
@@ -26,7 +26,6 @@ type Traveller = {
   at: number;
   side: number;
   speed: number;
-  phase: number;
   pace: number;
   lateral: number;
   root: T.Object3D;
@@ -56,7 +55,7 @@ export function population(
   const actors = new Set<Traveller>();
   let tyres: T.BufferGeometry | undefined;
   const cars = new Map<number, T.BufferGeometry>();
-  const cycles = new Map<number, ReturnType<typeof cyclist>>();
+  const cycles = new Map<number, ReturnType<typeof cyclistShape>>();
   const body = propMaterial();
   let interval = 0,
     lastX = Infinity,
@@ -89,6 +88,7 @@ export function population(
 
   function retire(a: Traveller) {
     a.walk?.dispose();
+    a.bike?.root.skeleton.dispose();
     a.root.removeFromParent();
     actors.delete(a);
   }
@@ -99,21 +99,10 @@ export function population(
       walk = pedestrian(serial, 'bystander');
       root = walk.root;
     } else if (kind === 'cycling') {
-      if (!cycles.has(slot)) cycles.set(slot, cyclist(slot, body));
-      const source = cycles.get(slot)!;
-      root = source.root.clone();
-      // The copies share geometry but keep independent leg transforms.
-      const copy = root;
-      bike = {
-        root: source.root,
-        update(phase: number) {
-          source.update(phase);
-          for (let i = 1; i < copy.children.length; i++) {
-            copy.children[i].position.copy(source.root.children[i].position);
-            copy.children[i].rotation.copy(source.root.children[i].rotation);
-          }
-        },
-      };
+      if (!cycles.has(slot)) cycles.set(slot, cyclistShape(slot));
+      bike = cyclist(cycles.get(slot)!, body, seed);
+      root = bike.root;
+      root.rotation.order = 'YZX';
     } else {
       const model = slot === 3 ? 'van' : 'car';
       if (!cars.has(slot)) cars.set(slot, vehicle(model, slot, true, true));
@@ -129,7 +118,7 @@ export function population(
     }
     const p = path.at(at, side, direction);
     root.name = kind;
-    root.position.set(p.x, floor(p.x, p.z) + 0.018, p.z);
+    root.position.set(p.x, floor(p.x, p.z) + (bike ? 0.003 : 0.018), p.z);
     root.rotation.y = p.heading + (walk ? 0 : -Math.PI / 2);
     scene.add(root);
     actors.add({
@@ -143,7 +132,6 @@ export function population(
       root,
       walk,
       bike,
-      phase: seed * 6,
       pace: 1,
       lateral: 0,
       wait: 0,
@@ -372,7 +360,22 @@ export function population(
         // Shorten the stride before a wall, then build speed over the next step.
         a.pace = T.MathUtils.damp(a.pace, clear ? 1 : 0.35, 7, dt);
       }
-      const travel = dt * a.speed * (a.walk ? a.pace : pace);
+      if (a.bike) {
+        const ahead = path.at(a.at + a.direction * 1.75, side, a.direction);
+        const facing = root.rotation.y + Math.PI / 2;
+        const bend = Math.cos(ahead.heading - facing);
+        // Roll away progressively and ease off on a tight approach.
+        let target = a.wait ? 0 : a.turning ? 0.3 : 0.48 + 0.52 * T.MathUtils.smoothstep(bend, 0.4, 1);
+        // Brake before the hard stop line when a player blocks the lane.
+        if (!service.onboard && d < 4.8) {
+          const along = (p.x - x) * Math.sin(facing) + (p.z - z) * Math.cos(facing);
+          const across = (p.x - x) * Math.cos(facing) - (p.z - z) * Math.sin(facing);
+          if (along > 0 && Math.abs(across) < 0.55)
+            target = Math.min(target, 0.12 + 0.88 * T.MathUtils.smoothstep(along, 1.7, 4.8));
+        }
+        a.pace = T.MathUtils.damp(a.pace, target, target < a.pace ? 7 : 1.6, dt);
+      }
+      const travel = dt * a.speed * (a.walk || a.bike ? a.pace : pace);
       const step = a.at + travel * a.direction;
       const exit = step >= path.length ? a.junction : undefined;
       const next = exit ? exit.at + (step - path.length) * exit.direction : step;
@@ -383,6 +386,7 @@ export function population(
       if (turn) {
         if (kind === 'driving' || a.turning) {
           if (d > 20) retire(a);
+          else if (a.bike) a.bike.update(dt, 0, 0);
           else if (a.walk) {
             a.pace = a.lateral = 0;
             a.walk.update(dt, 0);
@@ -489,6 +493,8 @@ export function population(
           }
         } else a.lateral = 0;
       }
+      // A stopped cyclist cannot accumulate sidesteps to apply on restart.
+      if (bike && !moving && !turn) a.side = side;
       if (moving) {
         if (exit) {
           Object.assign(a, exit);
@@ -496,9 +502,8 @@ export function population(
         }
         a.turning = false;
         a.at = next;
-        root.position.set(pos.x, floor(pos.x, pos.z) + 0.015, pos.z);
+        root.position.set(pos.x, floor(pos.x, pos.z) + (bike ? 0.003 : 0.015), pos.z);
         if (car) for (const axle of root.children) axle.rotation.z -= travel / tyreRadius;
-        if (bike) a.phase += travel * 1.39;
       }
       // Off-centre walks cover different distances on the inside and outside
       // of a bend. Face the actual travel, including a sidestep off the route.
@@ -511,7 +516,9 @@ export function population(
       const delta = heading - (a.walk ? 0 : Math.PI / 2) - root.rotation.y;
       const angle = Math.atan2(Math.sin(delta), Math.cos(delta));
       const change = angle * (1 - Math.exp(-dt * (a.walk ? 15 : 8)));
-      root.rotation.y += a.walk ? T.MathUtils.clamp(change, -dt * 6.4, dt * 6.4) : change;
+      const before = root.rotation.y;
+      const turnLimit = dt * (bike ? 4.8 : 6.4);
+      root.rotation.y += car ? change : T.MathUtils.clamp(change, -turnLimit, turnLimit);
       if (!a.walk) {
         const span = car ? 1.41 : 0.55;
         const slope = (floor(x + dx * span, z + dz * span) - floor(x - dx * span, z - dz * span)) / (span * 2);
@@ -524,13 +531,17 @@ export function population(
         if (d < 13 && foot && previous && foot !== previous)
           audio.footstep('walker', foot, stride, 'path', root.position);
       }
-      a.bike?.update(a.phase);
+      if (a.bike) {
+        const advance = Math.hypot(root.position.x - x, root.position.z - z);
+        const rate = dt ? (root.rotation.y - before) / dt : 0;
+        a.bike.update(dt, advance, rate);
+      }
       if (!root.visible) continue;
       if (d < 26) casters.push(root);
       if (d < 45)
         contacts.add(
           root.position.x,
-          root.position.y - 0.015,
+          root.position.y - (bike ? 0.003 : 0.015),
           root.position.z,
           a.walk ? root.rotation.y : pos.heading,
           false,
@@ -553,10 +564,7 @@ export function population(
       for (const a of actors) retire(a);
       tyres?.dispose();
       for (const geom of cars.values()) geom.dispose();
-      for (const c of cycles.values())
-        c.root.traverse((o) => {
-          if (o instanceof T.Mesh) o.geometry.dispose();
-        });
+      for (const c of cycles.values()) c.geometry.dispose();
       body.dispose();
     },
   };
