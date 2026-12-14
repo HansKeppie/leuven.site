@@ -1160,21 +1160,21 @@ export function enterStreet(
     cycleRide,
     dine,
     [
-      visitFountain,
-      visitLibrary,
-      visitTrain,
-      visitStadium,
-      visitInno,
-      visitFlorist,
-      breadRide,
-      concert,
-      concertOrgan,
-      balloonTrip,
-      winterWalk,
-      endWinter,
-      butterflies.start,
-      photos.start,
-      photos.anywhere,
+      ['tafelrond', visitFountain],
+      ['leeszaal', visitLibrary],
+      ['trein', visitTrain],
+      ['dreef', visitStadium],
+      ['diest', visitInno],
+      ['woensdag', visitFlorist],
+      ['bakfiets', breadRide],
+      ['muziekkiosk', concert],
+      ['orgel', concertOrgan],
+      ['balloon', balloonTrip],
+      ['wensmolen', winterWalk],
+      ['lichttunnel', endWinter],
+      ['waterlelies', butterflies.start],
+      ['begijnhof', photos.start],
+      ['salon', photos.anywhere],
     ],
     () => setSail(),
   );
@@ -1208,7 +1208,7 @@ export function enterStreet(
         places.localBike.textContent = cycle ? 'Dismount bike' : 'Ride a bike here';
         winterWalk.textContent = winter.active ? 'Back to Ferris wheel' : 'Leuvense Kerstmarkt · Ferris wheel';
         endWinter.hidden = !winter.active;
-        card.showModal();
+        places.open();
       },
     },
     'Explore',
@@ -1822,7 +1822,11 @@ export function enterStreet(
         piano.key(e);
         return;
       }
-      if (butterflies.field.open || photos.preview.open || card.open || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (card.open) {
+        places.key(e);
+        return;
+      }
+      if (butterflies.field.open || photos.preview.open || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.code === 'Escape') {
         if (options.open) options.open = false;
         else if (document.pointerLockElement !== look) leave();

@@ -8,7 +8,9 @@ import { castleArrival } from '../../../shared/arenberg.ts';
 import { landing } from '../../../shared/vaartkom.ts';
 import { museumArrival, theatreArrival } from '../../../shared/kunsten.ts';
 import { doorstep, venues, type Venue } from './venues.ts';
-import { h } from '../ui/dom.ts';
+import { h, svg } from '../ui/dom.ts';
+import { gameAsset } from './assets.ts';
+import { covers, searchTerms, type Cover } from './discover.ts';
 import type { RoamDrop } from '../../../shared/game.ts';
 import type { Flight } from './excursions.ts';
 
@@ -49,11 +51,15 @@ export function guide(
   sit?: () => void,
   cycle?: (fromStation: boolean) => void,
   dinner?: HTMLButtonElement,
-  photos: HTMLButtonElement[] = [],
+  activities: [Cover, HTMLButtonElement][] = [],
   launchBoat?: () => void,
 ) {
   const card = h('dialog', { class: 'roam-guide', 'aria-label': 'Explore Leuven' });
-  const close = h('button', { onclick: () => card.close() }, 'Close');
+  const close = h(
+    'button',
+    { class: 'guide-close', 'aria-label': 'Close', onclick: () => card.close() },
+    svg('M6 6l12 12M6 18L18 6'),
+  );
   const stops = h('div', { class: 'roam-places' });
   const visited = new Set<string>();
   try {
@@ -215,53 +221,200 @@ export function guide(
         'Sit on the Oude Markt terrace',
       )
     : undefined;
-  card.append(
-    h('header', {}, h('h2', {}, 'Explore Leuven'), close),
-    h('h3', {}, 'Activities'),
+  const bar = h('input', {
+    type: 'search',
+    placeholder: 'Search activities, places and shops',
+    'aria-label': 'Search Leuven',
+    enterKeyHint: 'search',
+    autocomplete: 'off',
+    spellcheck: false,
+  });
+  const reset = h(
+    'button',
+    {
+      'aria-label': 'Clear search',
+      hidden: true,
+      onclick: () => {
+        bar.value = '';
+        filter();
+        bar.focus();
+      },
+    },
+    svg('M6 6l12 12M6 18L18 6'),
+  );
+  const search = h(
+    'div',
+    { class: 'guide-search' },
+    svg('M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5'),
+    bar,
+    reset,
+  );
+  const title = h('h3', {}, 'Activities');
+  const featured = h('div', { class: 'roam-flights' });
+  const list = h('div', { class: 'guide-activities' });
+  const panels: { button: HTMLButtonElement; cover: Cover }[] = [];
+  function add(cover: Cover, button?: HTMLButtonElement, hero = false) {
+    if (!button) return;
+    const i = Object.keys(covers).indexOf(cover);
+    button.style.setProperty('--shot-x', (i % 5) * 25 + '%');
+    button.style.setProperty('--shot-y', Math.floor(i / 5) * 25 + '%');
+    (hero ? featured : list).append(button);
+    panels.push({ button, cover });
+  }
+  add('beiaard', activity('deck', 'Lookout'), true);
+  add('soaring', activity('glide', 'Paraglide'), true);
+  add('zipline', activity('zip', 'Zipline'), true);
+  add('flight', race);
+  if (launchBoat)
+    add(
+      'vaartkom',
+      h(
+        'button',
+        {
+          class: 'roam-bus',
+          onclick: () => {
+            card.close();
+            setMarker();
+            launchBoat();
+          },
+        },
+        'Pilot a boat at Vaartkom',
+      ),
+    );
+  if (cycle) {
+    add('cycling', localBike);
+    add('martelarenplein', stationBike);
+  }
+  add('terrace', cafe);
+  add('stadsbus', tour);
+  add('margherita', dinner);
+  for (const [cover, button] of activities) add(cover, button);
+  const placesHead = h('h3', { class: 'places-heading' }, h('span', {}, 'Destinations'), choice);
+  const empty = h('p', { class: 'guide-empty' }, 'No matches. Try a street name, “fiets” or “paraglide”.');
+  const resultCount = h('small', { 'aria-live': 'polite' });
+  const categories = ['All', 'Activities', 'Places', 'Shops'];
+  let section = 'All',
+    restoreOpen = false;
+  const tabs = categories.map((label) =>
     h(
-      'div',
-      { class: 'roam-flights' },
-      activity('deck', 'Lookout'),
-      activity('glide', 'Paraglide'),
-      activity('zip', 'Zipline'),
+      'button',
+      {
+        onclick: () => {
+          section = label;
+          filter();
+        },
+      },
+      label,
     ),
-    race,
-    ...(launchBoat
-      ? [
-          h(
-            'button',
-            {
-              class: 'roam-bus',
-              onclick: () => {
-                card.close();
-                setMarker();
-                launchBoat();
-              },
-            },
-            'Pilot a boat at Vaartkom',
-          ),
-        ]
-      : []),
-    ...(cycle ? [localBike, stationBike] : []),
-    tour,
-    ...(cafe ? [cafe] : []),
-    ...(dinner ? [dinner] : []),
-    ...photos,
-    h('h3', {}, choice, tally),
+  );
+  const results = h(
+    'div',
+    { class: 'guide-results' },
     clear,
+    empty,
+    title,
+    featured,
+    list,
+    placesHead,
     shops,
     stops,
     h(
       'p',
-      {},
-      'Follow the gold dot to your marker, the library or the next ring. While paragliding, hold Lift or Space to climb. Circle inside the turquoise ring for rising air.',
+      { class: 'guide-tip' },
+      'The gold dot points to your marker. Distance is measured in a straight line. In flight, hold Lift or Space to climb.',
     ),
   );
+  const toolbar = h(
+    'div',
+    { class: 'guide-tools' },
+    h('header', {}, h('h2', {}, 'Explore Leuven'), tally, close),
+    search,
+    h('div', { class: 'guide-tabs', role: 'group', 'aria-label': 'Show results' }, ...tabs, resultCount),
+  );
+  card.append(toolbar, results);
+  function filter() {
+    const match = searchTerms(bar.value);
+    const show = (category: string) => section === 'All' || section === category;
+    const searching = !!bar.value.trim();
+    reset.hidden = !bar.value;
+    for (const [i, t] of tabs.entries()) t.setAttribute('aria-pressed', String(categories[i] === section));
+    let n = 0,
+      large = 0;
+    for (const { cover, button } of panels) {
+      const ok = show('Activities') && !button.hidden && match(button.textContent + ' ' + covers[cover]);
+      button.classList.toggle('filtered', !ok);
+      if (ok) {
+        n++;
+        if (button.parentElement === featured) large++;
+      }
+    }
+    const planner = list.querySelector('.bus-planner');
+    if (planner) planner.classList.toggle('filtered', tour.classList.contains('filtered'));
+    title.hidden = !n;
+    featured.hidden = !large;
+    list.hidden = n === large;
+    let locations = 0,
+      stores = 0;
+    for (const { name, button } of entries) {
+      button.hidden = !show('Places') || !match(name);
+      if (!button.hidden) locations++;
+    }
+    for (const { button, v } of trail) {
+      button.hidden = !show('Shops') || !match([v.name, v.street, v.trade, v.item, 'winkel shop'].join(' '));
+      if (!button.hidden) stores++;
+    }
+    shops.hidden = !stores;
+    if (searching || section === 'Shops') {
+      if (!restoreOpen && !shops.open) restoreOpen = true;
+      shops.open = true;
+    } else if (restoreOpen) {
+      shops.open = false;
+      restoreOpen = false;
+    }
+    placesHead.hidden = !locations && !stores;
+    stops.hidden = !locations;
+    const count = n + stores + locations;
+    resultCount.textContent = searching || section !== 'All' ? count + (count === 1 ? ' match' : ' matches') : '';
+    empty.hidden = !!count;
+    results.scrollTop = 0;
+  }
+  bar.oninput = filter;
+  function open() {
+    section = 'All';
+    bar.value = '';
+    card.style.setProperty('--guide-sheet', 'url("' + gameAsset('explore.webp') + '")');
+    filter();
+    card.showModal();
+    results.scrollTop = 0;
+    if (!matchMedia('(pointer:coarse)').matches) bar.focus({ preventScroll: true });
+  }
+  function key(e: KeyboardEvent) {
+    if (e.target !== bar || e.isComposing) return;
+    if (e.key === 'Escape' && bar.value) {
+      e.preventDefault();
+      bar.value = '';
+      filter();
+    } else if ((e.key === 'Enter' && bar.value.trim()) || e.key === 'ArrowDown') {
+      // Ignore closed details (including the bus planner) and filtered rows.
+      const first = Array.from(
+        results.querySelectorAll<HTMLButtonElement>(
+          '.roam-flights > button, .guide-activities > button, .roam-shops > button, .roam-places > button',
+        ),
+      ).find((item) => !item.disabled && item.getClientRects().length > 0);
+      if (first) {
+        e.preventDefault();
+        if (e.key === 'Enter') first.click();
+        else first.focus();
+      }
+    }
+  }
   function nearby(x: number, z: number) {
     return entries.find((place) => Math.hypot(x - place.x, z - place.z) < 19)?.name;
   }
   return {
     card,
+    open,
+    key,
     localBike,
     visit,
     tour,

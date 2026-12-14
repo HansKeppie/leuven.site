@@ -291,61 +291,149 @@
   gap: 8px;
 }
 .roam-guide {
-  color: #fcfcf6;
+  --gap: clamp(14px, 2.4vw, 24px);
+  color: #fffaf0;
   pointer-events: auto;
-  padding: 24px;
+  padding: 0;
   border: 1px solid #fff3;
-  background: #102b28f7;
+  background: #0f2a28fa;
   border-radius: 24px;
-  width: min(510px, 92vw);
-  max-height: 88dvh;
-  overflow: auto;
+  width: min(744px, 94vw);
+  height: min(810px, 90dvh);
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
   margin: auto;
-  box-shadow: 0 22px 110px #0006;
-  backdrop-filter: blur(16px);
+  box-shadow: 0 28px 112px #020f10aa;
+}
+.roam-guide[open] {
+  display: flex;
+  flex-direction: column;
+}
+.roam-guide .filtered {
+  display: none !important;
 }
 .roam-guide::backdrop {
-  background: #07191755;
+  background: #06171566;
+  backdrop-filter: blur(5px);
+}
+.guide-tools {
+  padding: var(--gap) var(--gap) 12px;
+  border-bottom: 1px solid #fff2;
+  background: linear-gradient(120deg, #1d443e, #11322f);
 }
 .roam-guide header,
-.roam-guide h3 {
+.roam-guide h3,
+.guide-tabs,
+.guide-search {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
 }
 .roam-guide h2 {
   font:
-    500 32px/1.1 Newsreader,
+    500 35px/1.1 Newsreader,
     Georgia,
     serif;
-  letter-spacing: -0.025em;
-  margin: 4px 0 0;
+  letter-spacing: -0.03em;
+  margin: 4px auto 0 0;
 }
 .roam-guide h3 {
-  margin: 21px 0 10px;
+  justify-content: space-between;
+  margin: 16px 0 11px;
   font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
   color: var(--mint);
 }
 .roam-guide small {
   font-size: 12px;
   color: #c7e9e1;
+  white-space: nowrap;
+}
+.roam-guide svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+}
+.street-ui .guide-close,
+.street-ui .guide-search button {
+  padding: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: #fff1;
+}
+.guide-search {
+  margin: 14px 0 12px;
+  padding: 2px 6px 2px 13px;
+  border-radius: 12px;
+  background: #082420aa;
+  color: #c4e6d9;
+  border: 1px solid #fff3;
+}
+.guide-search:focus-within {
+  border-color: var(--mint);
+}
+.guide-search input {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  background: none;
+  color: white;
+  border: 0;
+  padding: 9px 0;
+  outline: none;
+  font:
+    500 16px/1.4 'Instrument Sans Variable',
+    sans-serif;
+  user-select: text;
+}
+.guide-search input::placeholder {
+  color: #b4ccc5;
+}
+.guide-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.guide-tabs {
+  gap: 6px;
+}
+.street-ui .guide-tabs button {
+  padding: 7px 15px;
+  background: #fff1;
+  box-shadow: none;
+  border: 1px solid transparent;
+}
+.street-ui .guide-tabs button[aria-pressed='true'] {
+  background: var(--mint);
+  color: #152f2b;
+}
+.guide-tabs small {
+  margin-left: auto;
+}
+.guide-results {
+  padding: 0 var(--gap) calc(20px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #799b8d transparent;
+  scrollbar-width: thin;
 }
 .roam-places,
+.guide-activities,
 .roam-flights {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
-.roam-flights {
-  grid-template-columns: repeat(3, 1fr);
+.roam-flights,
+.roam-places {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .roam-guide .roam-places button {
-  border-radius: 8px;
+  border-radius: 11px;
   text-align: left;
   background: #ffffff0b;
-}
-.roam-guide .roam-places button:hover {
-  background: #ffffff24;
+  min-height: 44px;
 }
 .roam-guide .roam-places button.visited::after {
   content: '✓';
@@ -353,13 +441,168 @@
   float: right;
 }
 .roam-guide .roam-flights button {
-  background: #ffdb91;
-  color: #172e2b;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 1.5;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  text-shadow: 0 1px 5px #000b;
+  font:
+    500 25px/1 Newsreader,
+    Georgia,
+    serif;
+  padding: 14px;
+}
+.roam-guide .guide-activities {
+  margin-top: 8px;
+}
+.roam-guide .guide-activities > button {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 13px;
+  border-radius: 13px;
+  background: #ffffff0a;
+  border-color: #fff1;
+  padding: 7px 14px 7px 7px;
+  font-size: 14px;
+  min-height: 62px;
+}
+.roam-guide .guide-activities > button::before,
+.roam-guide .roam-flights button::before {
+  content: '';
+  background-image: var(--guide-sheet);
+  background-size: 500% 500%;
+  background-position: var(--shot-x) var(--shot-y);
+  background-color: #2d5048;
+}
+.roam-guide .guide-activities > button::before {
+  width: 81px;
+  aspect-ratio: 1.5;
+  flex: none;
+  border-radius: 8px;
+}
+.roam-guide .roam-flights button::before,
+.roam-guide .roam-flights button::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.roam-guide .roam-flights button::after {
+  content: '';
+  background: linear-gradient(#0000 28%, #041917df);
+}
+.roam-guide .roam-flights button:is(:hover, :focus-visible)::before {
+  filter: brightness(1.17);
+}
+.street-ui .roam-guide button:is(:hover, :focus-visible):not(.roam-flights button, [aria-pressed='true']) {
+  background: #ffffff24;
+}
+.roam-guide .guide-activities .bus-planner {
+  grid-column: 1/-1;
+  margin: 0;
 }
 .roam-guide p {
   color: #c6ddd7;
   margin: 16px 0 0;
   font-size: 13px;
+}
+.roam-guide .guide-empty {
+  font-size: 16px;
+  color: white;
+  padding: 10px 0 20px;
+}
+.roam-guide .guide-empty:not([hidden]) ~ .guide-tip {
+  display: none;
+}
+.roam-guide .roam-clear {
+  margin-top: 12px;
+}
+@media (max-width: 620px) {
+  .roam-guide {
+    width: 96vw;
+    height: 94dvh;
+    border-radius: 18px;
+  }
+  .roam-guide .guide-activities {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .roam-guide .roam-places {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .roam-guide .roam-places button {
+    padding: 9px 8px;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+  }
+  .roam-guide header {
+    gap: 7px;
+  }
+  .roam-guide .roam-flights {
+    gap: 5px;
+  }
+  .roam-guide .roam-flights button {
+    padding: 8px 5px;
+    font-size: 18px;
+    border-radius: 10px;
+    justify-content: center;
+    aspect-ratio: 1.18;
+  }
+  .roam-guide .roam-flights button::before {
+    inset: 0 -13.6%;
+  }
+  .street-ui .guide-tabs button {
+    padding: 7px 10px;
+    flex: auto;
+    font-size: 12px;
+  }
+  .guide-tabs small {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
+  }
+  .guide-tools header small {
+    font-size: 11px;
+  }
+  .guide-search {
+    gap: 6px;
+    margin: 9px 0;
+    padding-left: 9px;
+  }
+  .guide-search input::placeholder {
+    font-size: 13px;
+  }
+}
+@media (max-height: 500px) {
+  .guide-tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 8px 14px;
+  }
+  .guide-tools header small {
+    display: none;
+  }
+  .guide-tools .guide-search {
+    margin: 0;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .guide-tools .guide-tabs {
+    grid-column: 1/-1;
+  }
+  .roam-guide h2 {
+    font-size: 23px;
+  }
+  .roam-guide .roam-flights button {
+    padding: 8px;
+    font-size: 19px;
+  }
 }
 .street-pad,
 .roam-jump {
@@ -430,9 +673,6 @@
   .street-ui .street-actions :is(button, summary) {
     padding: 8px 7px;
     font-size: 11px;
-  }
-  .roam-guide {
-    padding: 14px;
   }
   .roam-guide h2 {
     font-size: 26px;
