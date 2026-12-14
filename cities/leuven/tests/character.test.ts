@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { completeWalkSwing, survivorRunClip } from '../../../web/src/game/survivorRun.ts';
+import { activityClip, completeWalkSwing, survivorRunClip } from '../../../web/src/game/survivorRun.ts';
 
 const loader = new GLTFLoader();
 // The node test needs the exported bones, weights and clips, without an image decoder.
@@ -47,6 +47,41 @@ it('keeps both wrists in their cuffs through walking, sprinting and the transiti
         if (i === 95) expect(wrist.distanceTo(start[j])).toBeLessThan(0.02);
       }
     }
+  }
+  mixer.stopAllAction();
+});
+
+it('plants both shoes across the electric longboard and keeps the wrists attached', () => {
+  const board = activityClip(scene, idle, 'board');
+  scene.scale.setScalar(0.54 * 1.019);
+  const mixer = new T.AnimationMixer(scene);
+  const standing = mixer.clipAction(idle).play();
+  mixer.update(0);
+  const wrists = ['L', 'R'].map((side) => {
+    const sleeve = joint('armlo' + side),
+      hand = 'ikhand' + side;
+    return { sleeve, hand, cuff: sleeve.worldToLocal(pos(hand)) };
+  });
+  standing.stop();
+  mixer.clipAction(board).play();
+  mixer.update(0);
+  scene.updateMatrixWorld(true);
+  for (const { sleeve, hand, cuff } of wrists)
+    expect(sleeve.localToWorld(cuff).distanceTo(pos(hand))).toBeLessThan(0.003);
+  const shoes = joint('CanvasCourtShoes') as T.SkinnedMesh;
+  const points = Array.from({ length: shoes.geometry.attributes.position.count }, (_, i) =>
+    shoes.localToWorld(shoes.getVertexPosition(i, new T.Vector3())),
+  );
+  for (const side of [-1, 1]) {
+    const foot = points.filter((p) => Math.sign(p.z) === side);
+    const bounds = new T.Box3().setFromPoints(foot);
+    expect(bounds.min.y).toBeGreaterThan(-0.002);
+    expect(bounds.min.y).toBeLessThan(0.005);
+    expect(bounds.max.y).toBeLessThan(0.14);
+    const tread = foot.filter((p) => p.y < 0.006 && Math.abs(p.x) < 0.12);
+    expect(tread.length).toBeGreaterThan(150);
+    expect(new T.Box3().setFromPoints(tread).getSize(new T.Vector3()).x).toBeGreaterThan(0.19);
+    expect(foot.every((p) => Math.abs(p.z) > 0.105 && Math.abs(p.z) < 0.36)).toBe(true);
   }
   mixer.stopAllAction();
 });

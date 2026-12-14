@@ -4,36 +4,13 @@ import * as T from 'three';
 import { launch, type Flight } from './excursions.ts';
 import type { WalkGrid } from '../../../shared/game.ts';
 import { pedestrian } from './pedestrian.ts';
-import { receiveStreetSun } from './streetLighting.ts';
-
-function courierBoard() {
-  const group = new T.Group();
-  const steel = new T.MeshStandardMaterial({ color: 0x353934 });
-  const rubber = new T.MeshStandardMaterial({ color: 0x15191d });
-  const lamp = new T.MeshBasicMaterial({ color: new T.Color(4, 0.05, 0.01) });
-  const deck = new T.Mesh(new T.BoxGeometry(0.55, 0.103, 1.08), steel);
-  deck.position.y = 0.14;
-  group.add(deck);
-  const wheel = new T.CylinderGeometry(0.123, 0.123, 0.085, 18).rotateZ(Math.PI / 2);
-  for (const x of [-0.29, 0.29]) {
-    const light = new T.Mesh(new T.BoxGeometry(0.12, 0.042, 0.03), lamp);
-    light.position.set(0.66 * x, 0.153, 0.54);
-    group.add(light);
-    for (const z of [-0.4, 0.4]) {
-      const tyre = new T.Mesh(wheel, rubber);
-      tyre.position.set(x, 0.12, z);
-      group.add(tyre);
-    }
-  }
-  receiveStreetSun(group);
-  return group;
-}
+import { electricBoard } from './longboard.ts';
 
 export function followCamera(scene: T.Scene, floor: (x: number, z: number) => number) {
   const model = pedestrian(3);
-  const board = courierBoard();
+  const board = electricBoard(floor);
   const bike = playerBike(scene);
-  scene.add(model.root, board);
+  scene.add(model.root, board.root);
   const origin = new T.Vector3(),
     boom = new T.Vector3(),
     target = new T.Vector3();
@@ -42,11 +19,13 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
     gait = 0,
     stride = 0,
     extension = 0,
+    boardView = 0,
     lean = 0,
     lastYaw = 0;
   return {
     model,
     bike,
+    board,
     update(
       cam: T.PerspectiveCamera,
       nav: WalkGrid | undefined,
@@ -56,13 +35,15 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       backwards: boolean,
       enabled: boolean,
       riding: boolean,
+      rolling: number,
       flight: Flight | undefined,
       facing = cam.rotation.y,
       cycle?: Cycle,
       obstructed?: (point: T.Vector3) => boolean,
     ) {
       origin.copy(cam.position);
-      bike.root.visible = board.visible = model.root.visible = false;
+      if (!riding) board.dismount();
+      bike.root.visible = board.root.visible = model.root.visible = false;
       if (cycle) bike.update(cycle, origin.x, floor(origin.x, origin.z), origin.z, still);
       if (!enabled || !nav) {
         lastYaw = cam.rotation.y;
@@ -71,14 +52,18 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       const yaw = cam.rotation.y;
       const turn = Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw));
       lastYaw = yaw;
-      lean += ((riding ? T.MathUtils.clamp(turn * speed, -0.13, 0.13) : 0) - lean) * (1 - Math.exp(-dt * 7));
-      extension += ((riding || cycle ? 0.74 : 0) - extension) * (1 - Math.exp(-dt * 6));
+      lean +=
+        ((riding && !still ? T.MathUtils.clamp((turn * speed * 0.022) / Math.max(dt, 0.01), -0.14, 0.14) : 0) - lean) *
+        (1 - Math.exp(-dt * 7));
+      extension += ((cycle ? 0.74 : riding ? -0.2 : 0) - extension) * (1 - Math.exp(-dt * 6));
+      // Frame the tail above the help strip and away from the touch stick.
+      boardView = T.MathUtils.damp(boardView, riding ? 1 : 0, 7, dt);
       const walk = !still && lift < 0.04 && !riding && !cycle ? Math.min(speed, 7) : 0;
       stride += dt * walk * 2.7;
       boom
         .set(
-          Math.min(0.67, cam.aspect * 0.82) + walk * 0.004 * Math.sin(stride),
-          (flight ? 2.45 : 0.42) + walk * 0.003 * Math.cos(2 * stride),
+          Math.min(0.67, cam.aspect * (0.82 - 0.51 * boardView)) + walk * 0.004 * Math.sin(stride),
+          (flight ? 2.45 : 0.42 - 0.52 * boardView) + walk * 0.003 * Math.cos(2 * stride),
           flight ? 10.1 : 3.94 + extension,
         )
         .applyQuaternion(cam.quaternion);
@@ -107,25 +92,20 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
         model.update(dt, 0, false, 'cycle', cycle.crank);
         return;
       }
-      board.visible = riding;
-      board.position.set(origin.x, floor(origin.x, origin.z) + lift, origin.z);
-      board.rotation.set(0, yaw, lean * 0.5, 'YXZ');
-      model.root.position.copy(board.position);
-      if (riding) model.root.position.y += 0.19;
-      model.root.rotation.set(riding ? Math.min(speed, 15) * 0.006 : 0, facing + Math.PI, -lean, 'YXZ');
+      if (riding) {
+        board.update(model.root, origin.x, origin.z, yaw + Math.PI, lift, lean, rolling);
+        model.update(dt, 0, false, 'board');
+        return;
+      }
+      model.root.position.set(origin.x, floor(origin.x, origin.z) + lift, origin.z);
+      model.root.rotation.set(0, facing + Math.PI, 0, 'YXZ');
       gait += (Math.min(7, speed) - gait) * (1 - Math.exp(-dt * 12));
-      model.update(dt, riding || lift > 0.04 ? 0 : gait, backwards, flight);
+      model.update(dt, lift > 0.04 ? 0 : gait, backwards, flight);
     },
     dispose() {
       model.dispose();
       bike.dispose();
-      board.removeFromParent();
-      board.traverse((o) => {
-        if (o instanceof T.Mesh) {
-          o.material.dispose();
-          o.geometry.dispose();
-        }
-      });
+      board.dispose();
     },
   };
 }

@@ -78,6 +78,29 @@ function worldPosition(bone: T.Object3D, target: T.Vector3) {
   bone.position.copy(bone.parent!.worldToLocal(target.clone()));
 }
 
+function twist(bone: T.Object3D, yaw: number) {
+  const parent = bone.parent!.getWorldQuaternion(new T.Quaternion());
+  const turn = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw);
+  bone.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
+}
+
+// The hand controllers sit under the rig master. Capture the fitted pose
+// before moving a shoulder, then restore it relative to the moving cuff.
+function wristPose(forearm: T.Object3D, hand: T.Object3D) {
+  const offset = forearm.worldToLocal(hand.getWorldPosition(new T.Vector3()));
+  const grip = forearm
+    .getWorldQuaternion(new T.Quaternion())
+    .invert()
+    .multiply(hand.getWorldQuaternion(new T.Quaternion()));
+  return () => {
+    worldPosition(hand, forearm.localToWorld(offset.clone()));
+    hand.quaternion
+      .copy(hand.parent!.getWorldQuaternion(new T.Quaternion()).invert())
+      .multiply(forearm.getWorldQuaternion(new T.Quaternion()))
+      .multiply(grip);
+  };
+}
+
 // Over a heel-to-toe roll the lowest tread point has zero road velocity
 // when the ankle moves forward by its height times the change in angle.
 function shoeSupport(shoe: T.SkinnedMesh, ankle: T.Vector3) {
@@ -147,22 +170,10 @@ export function survivorRunClip(source: T.Object3D, idle: T.AnimationClip) {
       lower: knee.distanceTo(ankle),
     };
   });
-  // The hand targets are children of the rig master, not of the forearms.
-  // Retain the fitted wrist transform inside each cuff as the body moves.
   const arms = sides.map((side) => {
     const shoulder = joint('armup' + side),
-      forearm = joint('armlo' + side),
       hand = joint('ikhand' + side);
-    return {
-      shoulder,
-      forearm,
-      hand,
-      offset: forearm.worldToLocal(pos(hand)),
-      grip: forearm
-        .getWorldQuaternion(new T.Quaternion())
-        .invert()
-        .multiply(hand.getWorldQuaternion(new T.Quaternion())),
-    };
+    return { shoulder, hand, fit: wristPose(joint('armlo' + side), hand) };
   });
   const driven = [
     waist,
@@ -194,15 +205,11 @@ export function survivorRunClip(source: T.Object3D, idle: T.AnimationClip) {
     );
     const parent = waist.parent!.getWorldQuaternion(new T.Quaternion());
     waist.quaternion.premultiply(parent.clone().invert().multiply(tilt).multiply(parent));
-    for (const [i, { shoulder, forearm, hand, offset, grip }] of arms.entries()) {
+    for (const [i, { shoulder, fit }] of arms.entries()) {
       const swing = new T.Quaternion().setFromAxisAngle(xAxis, (i ? -1 : 1) * 0.17 * Math.cos(wave + 0.65));
       const basis = shoulder.parent!.getWorldQuaternion(new T.Quaternion());
       shoulder.quaternion.premultiply(basis.clone().invert().multiply(swing).multiply(basis));
-      worldPosition(hand, forearm.localToWorld(offset.clone()));
-      hand.quaternion
-        .copy(hand.parent!.getWorldQuaternion(new T.Quaternion()).invert())
-        .multiply(forearm.getWorldQuaternion(new T.Quaternion()))
-        .multiply(grip);
+      fit();
     }
     for (const [index, leg] of legs.entries()) {
       const p = (phase + index * 0.5) % 1;
@@ -270,6 +277,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
     driver = activity === 'driver',
     seated = driver || activity === 'seated',
     cycling = activity === 'cycle',
+    skating = activity === 'board',
     kicking = activity === 'kick',
     keeper = activity === 'keeper',
     football = keeper || kicking || activity === 'ready';
@@ -283,10 +291,31 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
         lower = joint(arm ? 'armlo' : 'leglo'),
         control = joint(arm ? 'ikhand' : 'ikfoot');
       const bend = position(lower);
-      return { arm, upper, lower, control, a: position(upper).distanceTo(bend), b: bend.distanceTo(position(control)) };
+      const tip = position(control).sub(bend).applyQuaternion(lower.getWorldQuaternion(new T.Quaternion()).invert());
+      const fit = skating && arm ? wristPose(lower, control) : undefined;
+      return {
+        arm,
+        upper,
+        lower,
+        control,
+        tip,
+        fit,
+        side: Math.sign(position(upper).x),
+        a: position(upper).distanceTo(bend),
+        b: bend.distanceTo(position(control)),
+      };
     }),
   );
-  if (seated || cycling) {
+  if (skating) {
+    // Turn the hips across the deck but keep the gaze down the street.
+    for (const name of ['waist', 'pelvis']) {
+      const bone = rig.getObjectByName(name)!;
+      worldPosition(bone, position(bone).add(new T.Vector3(-0.035, -0.084, 0.041)));
+      twist(bone, name === 'waist' ? 0.93 : 1.24);
+    }
+    twist(rig.getObjectByName('neck')!, -0.35);
+    twist(rig.getObjectByName('head')!, -0.54);
+  } else if (seated || cycling) {
     const hip = position(rig.getObjectByName('legupL')!);
     for (const name of ['waist', 'pelvis']) {
       const bone = rig.getObjectByName(name)!;
@@ -302,13 +331,13 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
     }
   }
   const tracks: T.KeyframeTrack[] = [];
-  if (seated || cycling)
-    for (const name of ['waist', 'pelvis']) {
+  if (seated || cycling || skating)
+    for (const name of skating ? ['waist', 'pelvis', 'neck', 'head'] : ['waist', 'pelvis']) {
       const bone = rig.getObjectByName(name)!;
       tracks.push(new T.VectorKeyframeTrack(name + '.position', [0], bone.position.toArray()));
       tracks.push(new T.QuaternionKeyframeTrack(name + '.quaternion', [0], bone.quaternion.toArray()));
     }
-  for (const { arm, upper, lower, control, a, b } of chains) {
+  for (const { arm, upper, lower, control, side, a, b, tip: restTip, fit } of chains) {
     // Hands stay at the grips. Sample the knee pose around the same 153 mm
     // cranks as the bicycle. The shoe's ball sits ahead of the ankle.
     const frames = kicking ? 24 : cycling && !arm ? 24 : 0;
@@ -331,51 +360,60 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
       const base = position(upper),
         bend = position(lower),
         end = position(control);
-      const side = Math.sign(base.x);
       // Accelerate the kicking foot from backswing through contact at
       // 0.288 s, then decelerate through the follow-through.
       const sweep = kicking ? Math.sin(Math.PI * Math.min(1, t / 0.451)) : 0;
       const swing = kicking ? Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.256) / 0.65))) : 0;
       const followThrough = kicking ? Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.413) / 0.537))) : 0;
-      const target = football
+      // Stagger the feet over the two wider sections of grip tape. The
+      // front foot toes forward and the trailing shoe sits across the deck.
+      const footAngle = side > 0 ? 1.52 : 0.92;
+      const target = skating
         ? arm
-          ? new T.Vector3(
-              side * (keeper ? 0.582 : 0.278 + 0.336 * swing),
-              keeper ? 1.093 : 0.801 + 0.285 * swing,
-              keeper ? 0.355 : 0.156 + side * 0.363 * swing,
-            )
-          : keeper
-            ? new T.Vector3(0.364 * side, 0.107, 0.173)
-            : side < 0
-              ? new T.Vector3(
-                  -0.156,
-                  0.098 + 0.47 * sweep + 0.591 * followThrough * followThrough,
-                  0.083 - 0.772 * sweep + 0.791 * swing,
-                )
-              : new T.Vector3(0.156, 0.097, 0.171)
-        : cycling
+          ? new T.Vector3(0.13 + side * 0.228, 0.925 - side * 0.034, 0.088 - side * 0.438)
+          : new T.Vector3(-0.097 * Math.sin(footAngle), 0.038, -0.226 * side - 0.097 * Math.cos(footAngle))
+        : football
           ? arm
-            ? new T.Vector3(0.244 * side, 1.215, 0.315)
-            : new T.Vector3(
-                0.144 * side,
-                0.369 + 0.153 * side * Math.cos(phase),
-                -0.084 + 0.153 * side * Math.sin(phase),
+            ? new T.Vector3(
+                side * (keeper ? 0.582 : 0.278 + 0.336 * swing),
+                keeper ? 1.093 : 0.801 + 0.285 * swing,
+                keeper ? 0.355 : 0.156 + side * 0.363 * swing,
               )
-          : seated
+            : keeper
+              ? new T.Vector3(0.364 * side, 0.107, 0.173)
+              : side < 0
+                ? new T.Vector3(
+                    -0.156,
+                    0.098 + 0.47 * sweep + 0.591 * followThrough * followThrough,
+                    0.083 - 0.772 * sweep + 0.791 * swing,
+                  )
+                : new T.Vector3(0.156, 0.097, 0.171)
+          : cycling
             ? arm
-              ? driver
-                ? new T.Vector3(0.222 * side, 0.61, 0.44)
-                : new T.Vector3(0.13 * side, 0.851, 0.46)
-              : new T.Vector3(0.135 * side, 0.089, 0.315)
-            : arm
-              ? new T.Vector3(side * (zip ? 0.306 : 0.371), zip ? 1.904 : 1.59, zip ? 0.088 : 0.05)
-              : new T.Vector3(0.13 * side, zip ? 0.26 : 0.48, zip ? 0.16 : 0.41);
+              ? new T.Vector3(0.244 * side, 1.215, 0.315)
+              : new T.Vector3(
+                  0.144 * side,
+                  0.369 + 0.153 * side * Math.cos(phase),
+                  -0.084 + 0.153 * side * Math.sin(phase),
+                )
+            : seated
+              ? arm
+                ? driver
+                  ? new T.Vector3(0.222 * side, 0.61, 0.44)
+                  : new T.Vector3(0.13 * side, 0.851, 0.46)
+                : new T.Vector3(0.135 * side, 0.089, 0.315)
+              : arm
+                ? new T.Vector3(side * (zip ? 0.306 : 0.371), zip ? 1.904 : 1.59, zip ? 0.088 : 0.05)
+                : new T.Vector3(0.13 * side, zip ? 0.26 : 0.48, zip ? 0.16 : 0.41);
       const forward = target.clone().sub(base);
       const distance = T.MathUtils.clamp(forward.length(), Math.abs(a - b) + 0.0001, a + b - 0.0001);
       forward.normalize();
       target.copy(base).addScaledVector(forward, distance);
-      const pole =
-        (seated || football) && arm
+      const pole = skating
+        ? arm
+          ? new T.Vector3(-0.46, -0.5, -0.54 * side)
+          : new T.Vector3(1, 0, side > 0 ? -0.1 : 0.62)
+        : (seated || football) && arm
           ? new T.Vector3(0.26 * side, -0.66, -0.46)
           : arm
             ? new T.Vector3(0.53 * side, -0.52, -0.65)
@@ -386,14 +424,20 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
         .clone()
         .addScaledVector(forward, along)
         .addScaledVector(pole, Math.sqrt(Math.max(0, a * a - along * along)));
-      const tip = end.sub(bend).applyQuaternion(lower.getWorldQuaternion(new T.Quaternion()).invert());
+      const tip = skating
+        ? restTip.clone()
+        : end.sub(bend).applyQuaternion(lower.getWorldQuaternion(new T.Quaternion()).invert());
       rotateTowards(upper, bend.sub(base), hinge.clone().sub(base));
       rotateTowards(
         lower,
         tip.applyQuaternion(lower.getWorldQuaternion(new T.Quaternion())),
         target.clone().sub(position(lower)),
       );
-      worldPosition(control, target);
+      if (fit) fit();
+      else {
+        worldPosition(control, target);
+        if (skating) twist(control, footAngle);
+      }
       for (const { bone, position, rotation } of bones) {
         position.push(...bone.position.toArray());
         rotation.push(...bone.quaternion.toArray());

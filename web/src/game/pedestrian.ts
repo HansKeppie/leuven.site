@@ -24,7 +24,7 @@ export function modelFile(name: string) {
       const run = idle && survivorRunClip(gltf.scene, idle);
       if (run) gltf.animations.push(run);
       if (idle)
-        for (const activity of ['glide', 'zip', 'seated', 'driver', 'cycle', 'kick', 'keeper', 'ready'])
+        for (const activity of ['glide', 'zip', 'seated', 'driver', 'cycle', 'board', 'kick', 'keeper', 'ready'])
           gltf.animations.push(activityClip(gltf.scene, idle, activity));
     }
     return gltf;

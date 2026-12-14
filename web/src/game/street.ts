@@ -503,7 +503,7 @@ export function enterStreet(
   );
   const back = h('button', { onclick: leave, title: 'Return to map (Esc)' }, 'Map');
   const view = h('button', { title: 'Change camera (V)' }, 'First person');
-  const ride = h('button', { title: 'Electric board (B)' }, 'Ride board');
+  const ride = h('button', { title: 'Electric skateboard (B)' }, 'Ride board');
   const air = liftControls();
   const climbInfo = h('span');
   const climbRate = h('strong');
@@ -2213,6 +2213,7 @@ export function enterStreet(
         !boat &&
         !winter.aboard,
       person.riding,
+      (ox - x) * Math.sin(yaw) + (oz - z) * Math.cos(yaw),
       flight.mode,
       flight.mode ? flight.facing : yaw,
       cycle,
@@ -2583,7 +2584,9 @@ export function enterStreet(
                                           ? round && !round.finished
                                             ? 'W pedal   ·   A / D steer   ·   S brake   ·   Z follow route   ·   E hand over   ·   C dismount'
                                             : 'W pedal   ·   A / D steer   ·   S brake   ·   Shift sprint   ·   Space bell   ·   C dismount'
-                                          : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
+                                          : person.riding
+                                            ? 'W accelerate   ·   S brake or reverse   ·   Drag to steer   ·   Shift boost   ·   Space jump   ·   B dismount'
+                                            : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
     );
     const pin = boat ? undefined : (round?.pin ?? places.marker);
     destination.hidden = !!flight.mode || !pin;
@@ -2831,9 +2834,12 @@ export function enterStreet(
     shadowCasters.length = 0;
     if (fishMarket.bike.visible) shadowCasters.push(fishMarket.bike);
     if (follow.bike.root.visible) shadowCasters.push(follow.bike.root);
+    if (follow.board.root.visible) shadowCasters.push(follow.board.root);
     if (follow.model.root.visible) {
       shadowCasters.push(follow.model.root);
-      if (!flight.mode && !boat && !winter.aboard && !football.active)
+      if (follow.board.root.visible)
+        contacts.add(x, floor(x, z), z, yaw, false, 1.65, 0.62, 1.51);
+      else if (!flight.mode && !boat && !winter.aboard && !football.active)
         contacts.add(x, floor(x, z) + entranceLift, z, yaw, false, 1.2, 1.08, 1.23);
     }
     people.update(
