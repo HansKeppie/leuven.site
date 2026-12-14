@@ -176,7 +176,7 @@ export function sintMichiel(scene: T.Scene, changed: () => void) {
     all: T.InstancedMesh[] = [];
   let loading = false,
     disposed = false,
-    retry = 0;
+    failed = false;
   function build(file: Awaited<ReturnType<typeof modelFile>>) {
     if (disposed) return;
     const facade = file.scene.getObjectByName('Westgevel');
@@ -212,6 +212,23 @@ export function sintMichiel(scene: T.Scene, changed: () => void) {
     scene.add(root);
     changed();
   }
+  // Loading only installs scenery. Street mode owns the player's choice
+  // to enter, which can expire while this download is still in flight.
+  function request() {
+    if (disposed || loading || root.parent) return;
+    loading = true;
+    failed = false;
+    void modelFile('SintMichiel')
+      .then(build)
+      .catch((e) => {
+        if (disposed) return;
+        failed = true;
+        console.warn('Sint-Michielskerk unavailable', e);
+      })
+      .finally(() => {
+        loading = false;
+      });
+  }
   function mask(d: number, w: number, y: number, length: number) {
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
@@ -222,6 +239,10 @@ export function sintMichiel(scene: T.Scene, changed: () => void) {
   }
   return {
     notes,
+    request,
+    get failed() {
+      return failed;
+    },
     get ready() {
       return !!root.parent;
     },
@@ -231,16 +252,7 @@ export function sintMichiel(scene: T.Scene, changed: () => void) {
     update(x: number, z: number, inside: boolean) {
       const distance = Math.hypot(x - church.x, z - church.z);
       if (!root.parent) {
-        if (!loading && distance < 316 && performance.now() > retry) {
-          loading = true;
-          void modelFile('SintMichiel')
-            .then(build)
-            .catch((e) => {
-              if (!disposed) console.warn('Sint-Michielskerk unavailable', e);
-              loading = false;
-              retry = performance.now() + 8000;
-            });
-        }
+        if (distance < 316 && !failed) request();
         return;
       }
       root.visible = distance < 403;

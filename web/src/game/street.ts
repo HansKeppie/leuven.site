@@ -277,6 +277,7 @@ export function enterStreet(
   });
   let reading: LibraryVisit | undefined;
   let nave: { view: number } | undefined, churchPending: boolean | undefined;
+  let churchDismissed = false;
   const sanctuary = sintMichiel(scene, () => {
     en.sDirty = true;
     propTick = -Infinity;
@@ -595,6 +596,7 @@ export function enterStreet(
     reading = undefined;
     nave = undefined;
     churchPending = undefined;
+    churchDismissed = false;
     winter.leave();
     boat = undefined;
     launchPending = false;
@@ -904,7 +906,9 @@ export function enterStreet(
     stop();
     unlock();
     if (!sanctuary.ready) {
+      churchDismissed = false;
       churchPending = play;
+      sanctuary.request();
       return;
     }
     churchPending = undefined;
@@ -1193,6 +1197,10 @@ export function enterStreet(
       title: 'Places and activities (M)',
       onclick: () => {
         stop();
+        churchPending = undefined;
+        concertOrgan.textContent = sanctuary.failed
+          ? 'Retry organ · Sint-Michielskerk'
+          : 'Play organ · Sint-Michielskerk';
         if (document.pointerLockElement === look) document.exitPointerLock();
         options.open = false;
         places.localBike.hidden = !!(
@@ -1410,14 +1418,24 @@ export function enterStreet(
         secondary: 'deck' as const,
       };
     if (flight.mode || bus.onboard || boat || seated || cycle || person.riding) return;
-    if (atChurch(person))
+    if (atChurch(person)) {
+      if (churchPending !== undefined || (sanctuary.failed && !churchDismissed)) {
+        return {
+          here: 'Sint-Michielskerk',
+          action: sanctuary.failed ? 'Retry (E)' : 'Opening church…',
+          primary: 'retryChurch' as const,
+          zip: 'Return to street (Z)',
+          secondary: 'cancelChurch' as const,
+        };
+      }
       return {
         here: 'Sint-Michielskerk',
-        action: sanctuary.ready ? 'Enter church (E)' : 'Opening church…',
+        action: sanctuary.ready || churchDismissed ? 'Enter church (E)' : 'Opening church…',
         primary: 'church' as const,
         zip: 'Play organ (Z)',
         secondary: 'organ' as const,
       };
+    }
     if (bus.platform) return;
     if (byGate(person) || inGround(person))
       return {
@@ -1576,6 +1594,7 @@ export function enterStreet(
     if (excursion) {
       stop();
       if (excursion.primary === 'church' || excursion.primary === 'organ') visitChurch(excursion.primary === 'organ');
+      else if (excursion.primary === 'retryChurch') visitChurch(churchPending ?? false);
       else if (excursion.primary === 'stadium') footballStart(false);
       else if (excursion.primary === 'kick') {
         football.kick(person);
@@ -1728,7 +1747,11 @@ export function enterStreet(
     if (excursion) {
       stop();
       if (excursion.secondary === 'organ') visitChurch(true);
-      else if (excursion.secondary === 'penalties') footballStart(true);
+      else if (excursion.secondary === 'cancelChurch') {
+        churchPending = undefined;
+        churchDismissed = true;
+        look.focus();
+      } else if (excursion.secondary === 'penalties') footballStart(true);
       else if (excursion.secondary === 'approach') rail.skip();
       else if (excursion.secondary === 'deck') fly('deck');
       else go(excursion.secondary);
@@ -1942,6 +1965,7 @@ export function enterStreet(
       yaw: person.yaw,
       pitch: person.pitch,
     };
+    if (!atChurch(person)) churchDismissed = false;
     if (churchPending !== undefined) {
       if (!atChurch(person) || cycle || person.riding || input.forward || input.strafe) churchPending = undefined;
       else if (sanctuary.ready) {
@@ -2408,7 +2432,12 @@ export function enterStreet(
                 ? 'First person'
                 : 'Third person',
     );
-    root.classList.toggle('compact-actions', !switchPlay.hidden || !!nave || excursion?.primary === 'church');
+    const waitingForChurch = excursion?.primary === 'retryChurch';
+    if (waitingForChurch) action.disabled = !sanctuary.failed;
+    root.classList.toggle(
+      'compact-actions',
+      !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
+    );
     view.hidden = football.challenge || (rail.active && !rail.onboard) || !!room || onDeck || !!seated;
     jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
     ride.hidden =
@@ -2489,7 +2518,8 @@ export function enterStreet(
     }
     setText(
       detail,
-      (football.active ? football.status : undefined) ??
+      (waitingForChurch && sanctuary.failed ? 'Church download failed' : undefined) ??
+        (football.active ? football.status : undefined) ??
         (rail.active ? rail.status : undefined) ??
         (reading ? (reading.upper ? 'Upper gallery' : 'Reading room') : undefined) ??
         (nave ? churchViews[nave.view].title : undefined) ??

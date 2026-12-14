@@ -681,6 +681,13 @@
     bottom: 116px;
   }
 }
+@media (max-width: 350px) {
+  /* Keep Map in the first row, clear of the street name and download status. */
+  .street-ui .street-actions :is(button, summary) {
+    padding-inline: 4px;
+    min-width: 44px;
+  }
+}
 @media (max-height: 500px) and (any-pointer: coarse) {
   .street-minimap {
     left: auto;
