@@ -208,3 +208,16 @@ it('matches the slatted hall and the radial seating sections to their footprints
     checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
   }
 });
+
+it('matches Sporthal De Nayer and the hedges beside the bike racks to the forecourt', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/DeNayer.glb')).buffer,
+    '',
+  );
+  for (const [name, metres] of [
+    ['Sporthal', [77.374, 11.825, 68.097]],
+    ['Haag', [9.719, 1.583, 0.844]],
+  ] as const) {
+    checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
+  }
+});

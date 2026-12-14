@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { denayerHeight } from '../../../shared/denayer.ts';
 import { bankHeight } from '../../../shared/sportpleinpark.ts';
 import { cycleBridgeDecks } from '../../../shared/railBridges.ts';
 import { decodeHeight } from '../../../shared/tileCodec.ts';
@@ -46,6 +47,9 @@ export function readStreetGround(root: string) {
   );
   const decks = readTriangles(root, 'bridge-decks.bin', meta.city === 'leuven');
   const grades = meta.pedestrianGrades ? readTriangles(root, PEDESTRIAN_GRADES_FILE) : undefined;
-  return (x: number, z: number) => walkingElevation(x, z, sampleStreetTerrain(meta, elevation, x, z), grades, decks)
-    + (meta.city === 'leuven' ? bankHeight(x, z) : 0);
+  return (x: number, z: number) => {
+    const floor = walkingElevation(x, z, sampleStreetTerrain(meta, elevation, x, z), grades, decks);
+    if (meta.city !== 'leuven') return floor;
+    return denayerHeight(x, z) ?? floor + bankHeight(x, z);
+  };
 }

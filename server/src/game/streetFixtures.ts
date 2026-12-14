@@ -1,3 +1,4 @@
+import { denayerBikes, denayerFixtures } from '../../../shared/denayer.ts';
 import { hallFixtures } from '../../../shared/indoor.ts';
 import { hertogFixtures, schoolBikes } from '../../../shared/hertogstraat.ts';
 import { hartFixtures } from '../../../shared/heiligHart.ts';
@@ -38,7 +39,7 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
     tracks: read(join('game','station-tracks.json')),
     living: squareTraffic(read(livingFile) ?? []).filter(
       ([kind, x, z]) => !onStationRoad(x, z, dimensions[kind][1] / 2),
-    ).concat(campusBikes, sportpleinParking, schoolBikes),
+    ).concat(campusBikes, sportpleinParking, schoolBikes, denayerBikes),
     terraces: read(marketTerracesPath),
     details,
     corridorFrontage: read(join('game', 'corridor-frontage.json')),
@@ -47,5 +48,5 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
 
 export function readStreetFixtures(cityStatic: string) {
   const { terraces, details, living } = readStreetLayouts(cityStatic);
-  return [...marketDayFixtures(), ...remyParking.flatMap(footprints), ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...churchFixtures(), ...stadiumParking.flatMap(footprints), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
+  return [...marketDayFixtures(), ...remyParking.flatMap(footprints), ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...churchFixtures(), ...stadiumParking.flatMap(footprints), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
 }

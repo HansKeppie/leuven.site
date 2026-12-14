@@ -1,3 +1,4 @@
+import { denayer, denayerDetails } from '../../../shared/denayer.ts';
 import { hall, hallDetails, hallPark } from '../../../shared/indoor.ts';
 import { hertogGate, hertogSites } from '../../../shared/hertogstraat.ts';
 import { hart, hartSites, hartPadel } from '../../../shared/heiligHart.ts';
@@ -116,7 +117,8 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const hertog = group('Hertogstraat', 'Hertogstraat school gate', hertogGate, 210, () => hertogSites);
   const indoor = group('Indoor', 'Indoor Atletiekhal en Arena', hall, 365, () => hallDetails);
   const clay = group('Sportpleinpark', 'Tennis Sportkot', hall, 305, () => hallPark);
-  const groups = [indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const sports = group('DeNayer', 'Sporthal De Nayer', denayer, 355, () => denayerDetails);
+  const groups = [sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
     update(x: number, z: number) {
       for (const site of groups) site.update(x, z);
