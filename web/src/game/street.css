@@ -909,3 +909,24 @@
     max-width: calc(100vw - 32px);
   }
 }
+
+.street-ui.on-balloon .roam-interact {
+  width: max-content;
+}
+@media (max-width: 720px) and (min-height: 501px) {
+  .street-ui.on-balloon .roam-interact {
+    gap: 5px;
+    bottom: calc(172px + env(safe-area-inset-bottom));
+  }
+  .street-ui.on-balloon .glide-rate {
+    left: calc(16px + env(safe-area-inset-left));
+    right: auto;
+    bottom: calc(26px + env(safe-area-inset-bottom));
+    text-align: left;
+  }
+}
+@media (max-width: 720px), (max-height: 500px) {
+  .street-ui.on-balloon .street-minimap {
+    display: none;
+  }
+}

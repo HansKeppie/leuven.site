@@ -69,13 +69,13 @@ export class Engine {
   }
   get mpp() { return (this.rig.pose.dist * 2 * Math.tan((this.rig.cam.fov * Math.PI) / 360)) / this.canvas.clientHeight; }
   sDirty = true; private sKey = ''; private sAge = 0; private rTick = 0;
-  streetShadow(focus: THREE.Vector3, fixtures: readonly THREE.Mesh[] = []) { this.shadow(focus, fixtures); }
-  private shadow(street?: THREE.Vector3, fixtures: readonly THREE.Mesh[] = []) {
+  streetShadow(focus: THREE.Vector3, fixtures: readonly THREE.Mesh[] = [], radius = 90) { this.shadow(focus, fixtures, radius); }
+  private shadow(street?: THREE.Vector3, fixtures: readonly THREE.Mesh[] = [], radius = 90) {
     const on = (U.uSunCol.value.x + U.uSunCol.value.y) * 0.5 > 0.06; U.uShadowOn.value = on ? 1 : 0; if (!on) return;
     // The map is fixed in the world, so it is redrawn only when the view, the sun or the loaded city changes, and now and then for moving vehicles.
-    const p = street ? {x:street.x,z:street.z,dist:110,az:0,tilt:90} : this.rig.pose, L = U.uSunDir.value, key = `${Math.round(p.x / (p.dist * 0.02))},${Math.round(p.z / (p.dist * 0.02))},${Math.round(Math.log(p.dist) * 30)},${Math.round(p.az / 3)},${Math.round(p.tilt / 3)},${L.x.toFixed(3)},${L.y.toFixed(3)},${this.city.casters.length},${this.city.built},${fixtures.length}`;
+    const p = street ? {x:street.x,z:street.z,dist:radius+20,az:0,tilt:90} : this.rig.pose, L = U.uSunDir.value, key = `${Math.round(p.x / (p.dist * 0.02))},${Math.round(p.z / (p.dist * 0.02))},${Math.round(Math.log(p.dist) * 30)},${Math.round(p.az / 3)},${Math.round(p.tilt / 3)},${L.x.toFixed(3)},${L.y.toFixed(3)},${this.city.casters.length},${this.city.built},${fixtures.length}`;
     if (key === this.sKey && !this.sDirty && (street || ++this.sAge < 24)) return; this.sKey = key; this.sDirty = false; this.sAge = 0;
-    const R = street ? 90 : Math.min(Math.max(420, p.dist * 0.44), 14000) * Math.max(1, this.rig.cam.aspect * 0.62), c = this.sCam, f = street ?? this.rig.focus;
+    const R = street ? radius : Math.min(Math.max(420, p.dist * 0.44), 14000) * Math.max(1, this.rig.cam.aspect * 0.62), c = this.sCam, f = street ?? this.rig.focus;
     // bias coverage away from the camera, where a tilted view sees more ground
     // The local atlas covers a city block. The orbit camera’s kilometre-scale
     // depth span would leave metres of daylight between feet and shadows.

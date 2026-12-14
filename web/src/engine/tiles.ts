@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { parkTrees } from '../../../shared/arenberg.ts';
 import { TrafficTile } from './trafficRoads.ts';
 import { U } from './env.ts';
 import { groundMaterial } from './ground.ts';
@@ -206,7 +207,7 @@ export class City {
     } else if (t.kind === 'l') { const o = new THREE.Mesh(geom(s.p, s.a, s.i, R), this.mats.bldFar); masked(o, 'bmask'); add(o, 7, true); o.userData.depth = farDepthMaterial; split(o, s.Blocks); }
     else if (t.kind === 't') {
       if (s.t) {
-        if (this.meta.city === 'leuven') t.trees = s.t;
+        if (this.meta.city === 'leuven') t.trees = s.t = parkTrees(s.t, t.cx, t.cz);
         const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', this.treeGeo[0].getAttribute('position')); g.setAttribute('inst', once(new THREE.InstancedBufferAttribute(s.t, 4, true))); g.instanceCount = s.t.length / 4; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 20, 0), R);
         const o = new THREE.Mesh(g, treeMaterial); o.position.set(t.cx, 0, t.cz); o.renderOrder = 8; o.visible = false; o.matrixAutoUpdate = false; o.updateMatrix(); o.userData.cast = true; o.userData.depth = treeDepth; o.userData.n = s.t.length / 4; this.group.add(o); t.objs.push(o); o.updateMatrixWorld(true);
       }

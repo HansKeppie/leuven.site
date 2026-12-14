@@ -77,7 +77,7 @@ export function liftControls() {
     down = control('Descend', 'Shift', -1);
   const element = h(
     'div',
-    { class: 'glide-controls', hidden: true, role: 'group', 'aria-label': 'Glider altitude' },
+    { class: 'glide-controls', hidden: true, role: 'group', 'aria-label': 'Flight altitude' },
     up,
     down,
   );

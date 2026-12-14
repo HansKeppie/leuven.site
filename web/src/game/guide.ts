@@ -1,3 +1,4 @@
+import { castleArrival } from '../../../shared/arenberg.ts';
 import { landing } from '../../../shared/vaartkom.ts';
 import { museumArrival, theatreArrival } from '../../../shared/kunsten.ts';
 import { doorstep, venues, type Venue } from './venues.ts';
@@ -27,7 +28,7 @@ export const landmarks = [
   ['OPEK', 24, -869, 1.48],
   ['Groot Begijnhof', -258.7, 899.32, 0.09],
   ['Naamsestraat', -1.6, 335.5, -2.83],
-  ['Arenbergkasteel', -1123, 1771, 2.13],
+  ['Arenbergkasteel', castleArrival.x, castleArrival.z, castleArrival.yaw],
   ['Kessel-Lo', 1300, -594, 2.67],
 ] as const;
 

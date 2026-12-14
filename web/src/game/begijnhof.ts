@@ -6,7 +6,7 @@ import { receiveStreetSun } from './streetLighting.ts';
 
 // The façades use the same metre grid on adjoining houses, regardless
 // of their orientation. Filter mortar and lapped roof tiles at grazing angles.
-function surface(kind: 'clay' | 'joinery' | 'leaf' | 'tile' | 'stone') {
+export function historicSurface(kind: 'clay' | 'joinery' | 'leaf' | 'tile' | 'stone') {
   const mat = new T.MeshStandardMaterial({
     side: kind === 'joinery' ? T.FrontSide : T.DoubleSide,
     vertexColors: true,
@@ -107,11 +107,11 @@ export function begijnhof(scene: T.Scene, changed: () => void) {
     batches: T.InstancedMesh[] = [];
   const lanterns: T.Vector3[] = [];
   const surfaces = {
-    clay: surface('clay'),
-    stone: surface('stone'),
-    leaf: surface('leaf'),
-    tile: surface('tile'),
-    joinery: surface('joinery'),
+    clay: historicSurface('clay'),
+    stone: historicSurface('stone'),
+    leaf: historicSurface('leaf'),
+    tile: historicSurface('tile'),
+    joinery: historicSurface('joinery'),
   };
   let roofHeight: ((x: number, z: number) => number) | undefined;
   let loaded = false,

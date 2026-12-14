@@ -8,8 +8,7 @@ const buff = '#dbc6a2',
   cream = '#eee3ce',
   iron = '#273036',
   glass = '#263a42',
-  brick = '#995342',
-  slate = '#3c424c';
+  brick = '#995342';
 function sign(parent: T.Group, text: string, x: number, y: number, z: number, w: number, h: number, c = cream) {
   const panel = document.createElement('canvas');
   panel.width = 1024;
@@ -101,57 +100,6 @@ function kruidtuin(m: Fabric, g: T.Group) {
   sign(g, 'HORTUS BOTANICUS', 0, 6.56, 0.36, 7.45, 0.41, '#f3e5bf');
 }
 
-function castle(m: Fabric) {
-  // East elevation of Arenberg Castle. A steep slate roof, pale sandstone
-  // courses and roof dormers connect the two lantern-crowned corner towers.
-  const window = (x: number, y: number, z: number, w: number, h: number) => {
-    m.box(x, y, z, w + 0.31, h + 0.25, 0.19, buff);
-    m.box(x, y, z + 0.13, w, h, 0.14, glass);
-    m.box(x, y, z + 0.22, 0.106, h, 0.107, cream);
-    m.box(x, y + h * 0.17, z + 0.22, w, 0.117, 0.103, cream);
-    m.box(x, y - h * 0.51, z + 0.194, w + 0.34, 0.127, 0.38, buff);
-  };
-  m.box(0, 5.6, -4.88, 72.3, 11.67, 11.8, brick);
-  for (let j = 0; j < 25; j++) m.box(0, 0.29 + j * 0.455, 1.052, 72.3, 0.037, 0.086, j % 3 === 0 ? buff : '#a97864');
-  for (const y of [0.5, 5.47, 11.31]) m.box(0, y, 1, 72.4, 0.38, 0.73, buff);
-  for (const s of [-1, 1]) {
-    m.paint(new T.BoxGeometry(69.7, 0.57, 9.86).rotateX(s * 0.814).translate(0, 14.85, -4.92 + s * 3.23), slate);
-  }
-  for (let j = -7; j <= 7; j++) {
-    const x = j * 3.87;
-    window(x, 8.41, 1.14, 1.78, 3.91);
-    if (Math.abs(j) > 1) window(x, 3.11, 1.14, 1.71, 2.76);
-    m.box(x, 12.57, 0.14, 1.61, 2.72, 1.92, brick);
-    window(x, 12.72, 1.14, 0.91, 1.71);
-    m.disk(x, 14.57, 0.26, 0.03, 1.52, 1.62, slate, 4);
-    m.disk(x, 15.51, 0.26, 0.031, 0.129, 0.71, buff, 8);
-  }
-  for (const s of [-1, 1]) {
-    const x = 32.64 * s;
-    m.box(x, 9.57, -2.36, 8.36, 19.65, 8.27, brick);
-    for (const y of [0.61, 5.46, 10.6, 15.57, 19.39]) m.box(x, y, -2.36, 8.58, 0.29, 8.48, buff);
-    for (let j = 0; j < 25; j++)
-      for (const a of [-1, 1]) m.box(x + a * 3.87, 0.33 + j * 0.77, 1.8, j % 2 ? 0.58 : 0.93, 0.73, 0.226, buff);
-    for (const y of [3.03, 8.11, 13.12, 17.42])
-      for (const a of [-1, 1]) window(x + 1.55 * a, y, 1.812, 1.57, y > 15 ? 2.54 : 3.37);
-    m.paint(new T.ConeGeometry(6.31, 8.15, 4).rotateY(Math.PI / 4).translate(x, 23.41, -2.36), slate);
-    m.disk(x, 26.26, -2.36, 1.32, 0.89, 2.06, iron, 12);
-    m.paint(new T.SphereGeometry(1.66, 18, 14).scale(1, 1.32, 1).translate(x, 28.59, -2.36), slate);
-    m.disk(x, 31.72, -2.36, 0.044, 0.66, 3.85, iron, 12);
-    m.disk(x, 33.73, -2.36, 0.066, 0.208, 0.81, '#eab83f');
-    for (const i of [-1, 1]) m.disk(x + i * 3.67, 20.44, 1.32, 0.035, 0.43, 3.45, buff, 8);
-  }
-  for (let i = 0; i < 9; i++) {
-    m.box(-15.53, 12 + i * 1.19, 1.58, 9.27 - i * 0.96, 1.24, 2.47, brick);
-    m.box(-15.53, 12.55 + i * 1.19, 1.61, 9.47 - i * 0.96, 0.17, 2.59, buff);
-  }
-  for (const y of [3.24, 8.58, 13.59, 17.07]) window(-15.53, y, 2.88, 2.23, 2.53);
-  m.box(0, 2.63, 1.51, 7.1, 5.64, 0.98, buff);
-  m.box(0, 2.09, 2.07, 3.03, 4.42, 0.09, '#38241b');
-  for (const s of [-1, 1]) m.disk(2.61 * s, 2.72, 2.15, 0.42, 0.45, 5.58, cream);
-  m.box(0, 5.55, 1.86, 7.34, 0.42, 1.81, buff);
-}
-
 function park(m: Fabric) {
   m.disk(0, 5.13, 0, 5.97, 6.26, 10.76, '#877461', 36);
   for (let j = 0; j < 33; j++) {
@@ -176,7 +124,6 @@ export function districts(scene: T.Scene, floor: (x: number, z: number) => numbe
   const sites: [string, number, number, number, (m: Fabric, g: T.Group) => void][] = [
     ['OPEK', -14.68, -872.02, 1.458, opek],
     ['Poortgebouw Kruidtuin', -647.85, 217.1, 1.276, kruidtuin],
-    ['Arenbergkasteel', -1192.9, 1814.55, 2.137, castle],
     ['Sint-Donatustoren', 159.7, 494.7, 0, park],
   ];
   for (const [x, z] of squareLights)
@@ -205,7 +152,7 @@ export function districts(scene: T.Scene, floor: (x: number, z: number) => numbe
       casters.length = 0;
       for (const [name, a, b, yaw, build] of sites) {
         let group = models.get(name);
-        const near = Math.hypot(x - a, z - b) < (name === 'Arenbergkasteel' ? 390 : 190);
+        const near = Math.hypot(x - a, z - b) < 190;
         if (near && !group) {
           const m = streetModel();
           group = new T.Group();

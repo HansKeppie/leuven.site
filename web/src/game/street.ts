@@ -35,6 +35,18 @@ import {
 } from '../../../shared/kunsten.ts';
 import { kunsten } from './kunsten.ts';
 import { postcards } from './postcards.ts';
+import { arenberg } from './arenberg.ts';
+import {
+  castleArrival,
+  parkStop,
+  castleWalk,
+  atGate as nearCastleGate,
+  gateLift,
+  boardingLawn,
+  millBank,
+  court,
+  gateway,
+} from '../../../shared/arenberg.ts';
 import { begijnhof } from './begijnhof.ts';
 import {
   courses,
@@ -171,6 +183,10 @@ export function enterStreet(
     en.sDirty = true;
     propTick = -Infinity;
   });
+  const park = arenberg(scene, floor, () => {
+    en.sDirty = true;
+    propTick = -Infinity;
+  });
   const lane = restaurantStreet(scene, floor, diningTables, restaurantSeats);
   const dinner = dinnerTrail(restaurantSeats);
   const cafes = terrace(scene, [...terraces.seats, ...restaurantSeats, ...quaySeats(), ...gardenSeats()], floor);
@@ -265,16 +281,29 @@ export function enterStreet(
     propTick = -Infinity;
   });
   const flight = excursions(scene, en, floor, (x, z) =>
-    Math.max(hof.height(x, z), arts.height(x, z), garden.height(x, z), harbour.height(x, z), winter.height(x, z)),
+    Math.max(
+      park.height(x, z),
+      hof.height(x, z),
+      arts.height(x, z),
+      garden.height(x, z),
+      harbour.height(x, z),
+      winter.height(x, z),
+    ),
   );
   const people = population(scene, floor, signal, audio);
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r);
   const shadowCasters: THREE.Object3D[] = [];
   const projection = new THREE.Matrix4(),
+    shadowCentre = new THREE.Vector3(),
     forwards = new THREE.Vector3();
   const museumPitch = 0.426;
   function viewPitch(d: RoamDrop) {
+    if (Math.hypot(d.x - castleArrival.x, d.z - castleArrival.z) < 1.9) return 0.209;
+    if (Math.hypot(d.x - boardingLawn.x, d.z - boardingLawn.z) < 1.9) return 0.405;
+    if (Math.hypot(d.x - millBank.x, d.z - millBank.z) < 1.9) return 0.18;
+    if (Math.hypot(d.x - court.x, d.z - court.z) < 1.9) return 0.345;
+    if (Math.hypot(d.x - gateway.x, d.z - gateway.z) < 1.9) return 0.17;
     if (Math.hypot(d.x - museumArrival.x, d.z - museumArrival.z) < 0.1) return museumPitch;
     if (Math.hypot(d.x - landing.x, d.z - landing.z) < 0.1) return -0.12;
     if (Math.hypot(d.x - theatreArrival.x, d.z - theatreArrival.z) < 0.1) return 0.319;
@@ -466,6 +495,11 @@ export function enterStreet(
     class: 'roam-action',
     hidden: true,
     onclick: () => {
+      if (flight.mode === 'balloon') {
+        flight.trip.paused = !flight.trip.paused;
+        look.focus();
+        return;
+      }
       const point = walkFromStop(bus.here);
       if (!point) return;
       const [name, x, z] = point;
@@ -663,6 +697,18 @@ export function enterStreet(
     winter.open();
     go(back ? boarding : marketArrival);
   }
+  const balloonTrip = h(
+    'button',
+    {
+      class: 'roam-bus',
+      onclick: () => {
+        card.close();
+        stop();
+        go(boardingLawn);
+      },
+    },
+    'Balloon flight · Arenberg',
+  );
   const winterWalk = h('button', { class: 'roam-bus', onclick: visitMarket }, 'Leuvense Kerstmarkt · Ferris wheel');
   const endWinter = h(
     'button',
@@ -693,7 +739,7 @@ export function enterStreet(
     cafes.favourite ? () => sit(cafes.favourite!, true) : undefined,
     cycleRide,
     dine,
-    [winterWalk, endWinter, butterflies.start, photos.start, photos.anywhere],
+    [balloonTrip, winterWalk, endWinter, butterflies.start, photos.start, photos.anywhere],
     () => setSail(),
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
@@ -760,6 +806,11 @@ export function enterStreet(
   look.focus();
   view.onclick = () => {
     if (view.hidden) return;
+    if (flight.mode === 'balloon') {
+      flight.trip.inside = !flight.trip.inside;
+      look.focus();
+      return;
+    }
     if (bus.onboard) {
       bus.view(person);
       look.focus();
@@ -847,7 +898,38 @@ export function enterStreet(
     if (!winter.ready) return winter.failed ? 'Retry market (E)' : 'Opening market…';
     return nearGate(person) ? 'Ride Ferris wheel (E)' : 'To Ferris wheel (E)';
   }
+  function castleActions() {
+    if (flight.mode || bus.onboard || bus.platform || boat || seated || cycle || person.riding) return;
+    const here = parkStop(person);
+    if (!here) return;
+    if (here === 'Ballonweide')
+      return {
+        here,
+        action: park.ready ? 'Fly balloon (E)' : 'Opening balloon…',
+        primary: undefined,
+        zip: 'Castle (Z)',
+        secondary: castleArrival,
+      };
+    if (here === 'Arenbergkasteel')
+      return { here, action: 'Castle bridge (E)', primary: gateway, zip: 'Balloon (Z)', secondary: boardingLawn };
+    if (here === 'Watermolen')
+      return { here, action: 'Castle (E)', primary: castleArrival, zip: 'Balloon (Z)', secondary: boardingLawn };
+    return { here, action: 'Balloon (E)', primary: boardingLawn, zip: 'Watermill (Z)', secondary: millBank };
+  }
   action.onclick = () => {
+    if (flight.mode === 'balloon') {
+      stop();
+      if (flight.trip.canGlide) fly('glide');
+      else go(boardingLawn);
+      return;
+    }
+    const castle = castleActions();
+    if (castle) {
+      stop();
+      if (castle.primary) go(castle.primary);
+      else if (park.ready) fly('balloon');
+      return;
+    }
     if (marketAction()) {
       stop();
       if (!winter.ready) {
@@ -934,6 +1016,18 @@ export function enterStreet(
     );
   }
   zip.onclick = () => {
+    if (flight.mode === 'balloon') {
+      flight.trip.skip(person);
+      propTick = -Infinity;
+      look.focus();
+      return;
+    }
+    const castle = castleActions();
+    if (castle) {
+      stop();
+      go(castle.secondary);
+      return;
+    }
     if (bus.onboard) {
       bus.skip(person);
       propTick = -Infinity;
@@ -1008,7 +1102,13 @@ export function enterStreet(
         return;
       }
       if (options.open && e.target instanceof Node && options.contains(e.target)) return;
-      if (e.code === 'Space' && e.target instanceof HTMLButtonElement && flight.mode !== 'glide') return;
+      if (
+        e.code === 'Space' &&
+        e.target instanceof HTMLButtonElement &&
+        flight.mode !== 'glide' &&
+        flight.mode !== 'balloon'
+      )
+        return;
       if (!e.repeat) {
         unlock();
         if (e.code === 'KeyV') view.click();
@@ -1083,11 +1183,17 @@ export function enterStreet(
       en.sDirty = true;
       propTick = -Infinity;
     }
-    const { climb, descend } = air.read(flight.mode === 'glide', keys.has('Space'), !!down('ShiftLeft', 'ShiftRight'));
+    const balloon = flight.mode === 'balloon';
+    const { trip } = flight;
+    const { climb, descend } = air.read(
+      flight.mode === 'glide' || balloon,
+      keys.has('Space'),
+      !!down('ShiftLeft', 'ShiftRight'),
+    );
     const input = {
       forward: THREE.MathUtils.clamp(stick.state.forward + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'), -1, 1),
       strafe: THREE.MathUtils.clamp(stick.state.strafe + down('KeyD') - down('KeyA'), -1, 1),
-      sprint: flight.mode === 'glide' ? descend : stick.state.sprint || !!down('ShiftLeft', 'ShiftRight'),
+      sprint: flight.mode === 'glide' || balloon ? descend : stick.state.sprint || !!down('ShiftLeft', 'ShiftRight'),
       yaw: person.yaw,
       pitch: person.pitch,
     };
@@ -1142,11 +1248,13 @@ export function enterStreet(
           ? nav
           : {
               move: (p, dx, dz) =>
-                garden.ready && Math.abs(p.x + 721.5) < 42 && Math.abs(p.z - 169.6) < 22
-                  ? gardenWalk(nav, p, dx, dz)
-                  : arts.nearby(p.x, p.z)
-                    ? galleryWalk(nav, p, dx, dz)
-                    : shopWalk(nav, p, dx, dz),
+                park.ready && nearCastleGate(p)
+                  ? castleWalk(nav, p, dx, dz)
+                  : garden.ready && Math.abs(p.x + 721.5) < 42 && Math.abs(p.z - 169.6) < 22
+                    ? gardenWalk(nav, p, dx, dz)
+                    : arts.nearby(p.x, p.z)
+                      ? galleryWalk(nav, p, dx, dz)
+                      : shopWalk(nav, p, dx, dz),
             },
         person,
         input,
@@ -1173,6 +1281,13 @@ export function enterStreet(
     const shop = shopAction();
     arts.update(x, z, dt);
     garden.update(x, z, dt, traversal.heightRevision);
+    park.update(x, z, dt, traversal.heightRevision, balloon, balloon && flight.vertical > 0.6);
+    if (balloon) {
+      park.balloon.position.set(x, trip.y, z);
+      park.balloon.rotation.y = trip.heading;
+      park.balloon.updateMatrixWorld(true);
+    }
+    const passage = park.ready && nearCastleGate(person) && !flight.mode ? gateLift(person, floor(x, z)) : 0;
     const gardenHere = localGarden(person);
     const inPark = inGarden(gardenHere.u, gardenHere.d);
     const visitGarden = gardenAction();
@@ -1215,7 +1330,10 @@ export function enterStreet(
         : 0;
     const lift = winter.aboard
       ? winter.elevation() - floor(x, z) - STREET_EYE_HEIGHT
-      : greenhouseLift + flightLift + jumpLift(jumpStart, now) + shopLift + climbSteps - (seated ? 0.49 : 0);
+      : passage + greenhouseLift + flightLift + jumpLift(jumpStart, now) + shopLift + climbSteps - (seated ? 0.49 : 0);
+    // In the air the subject is down on the ground, well beyond
+    // the walking view's twenty-metre focal distance.
+    U.uFocusDist.value = 20 + Math.min(295, Math.max(0, flightLift)) * 1.28;
     rain.shelter(bus.position);
     audio.rain(U.uShower.value * (room || (bus.onboard && bus.inside) ? 0.19 : 1));
     const distance = Math.hypot(x - ox, z - oz),
@@ -1249,13 +1367,20 @@ export function enterStreet(
       lift,
       speed,
       input.forward < 0,
-      shoulder && !room && !seated && !bus.onboard && !onDeck && !boat && !winter.aboard,
+      shoulder && !balloon && !room && !seated && !bus.onboard && !onDeck && !boat && !winter.aboard,
       person.riding,
       flight.mode,
       flight.mode ? flight.facing : yaw,
       cycle,
       bus.covers,
     );
+    if (balloon) {
+      trip.camera(cam, person);
+      follow.model.root.visible = !trip.inside;
+      follow.model.root.position.set(x, trip.y + 0.098, z);
+      follow.model.root.rotation.set(0, yaw + Math.PI, 0, 'YXZ');
+      if (!trip.inside) follow.model.update(dt, 0);
+    }
     if (boat) harbour.helm(cam, follow.model, shoulder, dt, boat);
     bus.camera(cam, nav, dt);
     cam.updateMatrixWorld(true);
@@ -1282,8 +1407,10 @@ export function enterStreet(
     browse.hidden = !gallery?.inside;
     removePrint.hidden = !gallery?.inside || gallery.index < 0 || gallery.index >= arts.art.count;
     if (gallery?.inside) setText(browse, gallery.index < 0 ? 'View prints (F)' : 'Next print (F)');
+    const castle = castleActions();
     const winterOffer = marketAction();
     action.hidden =
+      !castle &&
       !winterOffer &&
       !boat &&
       !visitGarden &&
@@ -1302,57 +1429,71 @@ export function enterStreet(
       setText(serve, order.served ? 'Next table (F)' : 'Order ' + courses[order.table.room.course] + ' (F)');
     }
     const stroll = walkFromStop(bus.here);
-    walk.hidden = !stroll;
+    walk.hidden = !stroll && !balloon;
+    if (balloon) setText(walk, trip.paused ? 'Resume (F)' : 'Hover (F)');
     if (stroll) setText(walk, 'Walk to ' + stroll[0] + ' (F)');
     const winterInvite = canOpenWinter();
-    zip.hidden = bus.onboard
-      ? !bus.next
-      : !winterInvite && !winter.aboard && !boat && !onDeck && (!gallery || gallery.inside);
+    zip.hidden =
+      castle || balloon
+        ? false
+        : bus.onboard
+          ? !bus.next
+          : !winterInvite && !winter.aboard && !boat && !onDeck && (!gallery || gallery.inside);
     setText(
       zip,
-      bus.onboard
-        ? 'Next stop (Z)'
-        : winterInvite
-          ? 'Visit Kerstmarkt (Z)'
-          : winter.aboard
-            ? winter.stopped
-              ? 'Resume (Z)'
-              : 'Pause ride (Z)'
-            : boat
-              ? gate
-                ? 'End run (Z)'
-                : boat.gate === gates.length
-                  ? 'Race again (Z)'
-                  : 'Buoy run (Z)'
-              : onRoof
-                ? 'Back to M (Z)'
-                : gallery
-                  ? 'Rooftop (Z)'
-                  : 'Zipline',
+      balloon
+        ? 'Next view (Z)'
+        : castle
+          ? castle.zip
+          : bus.onboard
+            ? 'Next stop (Z)'
+            : winterInvite
+              ? 'Visit Kerstmarkt (Z)'
+              : winter.aboard
+                ? winter.stopped
+                  ? 'Resume (Z)'
+                  : 'Pause ride (Z)'
+                : boat
+                  ? gate
+                    ? 'End run (Z)'
+                    : boat.gate === gates.length
+                      ? 'Race again (Z)'
+                      : 'Buoy run (Z)'
+                  : onRoof
+                    ? 'Back to M (Z)'
+                    : gallery
+                      ? 'Rooftop (Z)'
+                      : 'Zipline',
     );
     root.classList.toggle('on-wheel', winter.aboard);
     root.classList.toggle('on-bus', bus.onboard);
-    stick.element.hidden = !!seated || winter.aboard || bus.onboard;
+    root.classList.toggle('on-balloon', balloon);
+    stick.element.hidden = balloon || !!seated || winter.aboard || bus.onboard;
     setText(
       view,
-      bus.onboard
-        ? bus.inside
+      balloon
+        ? trip.inside
           ? 'Outside view'
-          : 'Window seat'
-        : winter.aboard
-          ? winter.back
-            ? 'Face library'
-            : 'Look back'
-          : shoulder
-            ? 'First person'
-            : 'Third person',
+          : 'Basket view'
+        : bus.onboard
+          ? bus.inside
+            ? 'Outside view'
+            : 'Window seat'
+          : winter.aboard
+            ? winter.back
+              ? 'Face library'
+              : 'Look back'
+            : shoulder
+              ? 'First person'
+              : 'Third person',
     );
     view.hidden = !!room || onDeck || !!seated;
     jump.hidden = winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
     ride.hidden = jump.hidden || !!boat;
     setText(
       action,
-      winterOffer ??
+      (balloon ? (trip.canGlide ? 'Paraglide (E)' : 'Step off (E)') : castle?.action) ??
+        winterOffer ??
         (visitGarden
           ? visitGarden.label
           : boat
@@ -1393,95 +1534,107 @@ export function enterStreet(
     }
     const altitude = Math.round(lift) + ' m above ground';
     const thermal = flight.thermal;
-    gauge.hidden = flight.mode !== 'glide';
+    gauge.hidden = flight.mode !== 'glide' && !balloon;
     if (!gauge.hidden) {
       const rate = Math.round(flight.vertical * 10) / 10;
       setText(climbRate, (rate > 0 ? '+' : '') + rate.toFixed(1) + ' m/s');
       gauge.classList.toggle('rising', rate > 0.05);
-      const note = descend
-        ? 'Descending'
-        : lift > ceiling - 1 && climb
+      const note = balloon
+        ? trip.atTop && climb
           ? 'Ceiling'
-          : climb
-            ? 'Lift'
-            : thermal && thermal.rise > 1
-              ? 'Thermal'
-              : thermal && thermal.distance < 180
-                ? 'Thermal · ' + Math.round(thermal.distance) + ' m'
-                : 'Glide';
+          : trip.atFloor && descend
+            ? 'Cruise floor'
+            : trip.paused
+              ? 'Hover'
+              : 'Balloon'
+        : descend
+          ? 'Descending'
+          : lift > ceiling - 1 && climb
+            ? 'Ceiling'
+            : climb
+              ? 'Lift'
+              : thermal && thermal.rise > 1
+                ? 'Thermal'
+                : thermal && thermal.distance < 180
+                  ? 'Thermal · ' + Math.round(thermal.distance) + ' m'
+                  : 'Glide';
       setText(climbInfo, Math.round(lift) + ' m  ·  ' + note);
     }
     setText(
       detail,
-      winter.aboard
-        ? 'Wensmolen · ' + Math.round(winter.elevation() - floor(x, z)) + ' m' + (winter.stopped ? ' · Paused' : '')
-        : greenhouse?.inside
-          ? 'Orangerie'
-          : inPark && seated
-            ? 'Garden bench'
-            : boat
-              ? cruiseStatus(boat, bestRun)
-              : gallery?.inside
-                ? gallery.index < 0
-                  ? 'Omloop · ' + arts.art.count + ' / 5 postcards'
-                  : arts.art.title(gallery.index) + ' · ' + (gallery.index + 1) + ' / 5'
-                : shopRoom
-                  ? places.stamped(shopRoom)
-                    ? '✓ ' + shopRoom.item + ' · ' + places.progress()
-                    : 'Walk to the counter · ' + places.progress()
-                  : seated
-                    ? order
-                      ? (order.served ? (!dinner.next() ? 'Tasting complete' : 'Served') : 'Muntstraat') +
-                        ' · ' +
-                        dinner.progress()
-                      : 'Café terrace'
-                    : bus.onboard
-                      ? bus.label
-                      : onDeck
-                        ? onRoof
-                          ? 'Rooftop · ' + altitude
-                          : 'Library tower · Choose a ride'
-                        : flight.mode === 'glide'
-                          ? flight.course.status || 'Paraglide · ' + altitude
-                          : flight.mode === 'zip'
-                            ? 'Zipline · ' + altitude
-                            : person.riding
-                              ? Math.round(speed * 3.6) + ' km/h'
-                              : cycle
-                                ? 'Cycling · ' + Math.round(person.velocity * 3.6) + ' km/h'
-                                : now < bikeHint
-                                  ? 'Move into an open space to cycle'
-                                  : 'Free roam',
+      balloon
+        ? 'Balloon flight · ' + altitude
+        : winter.aboard
+          ? 'Wensmolen · ' + Math.round(winter.elevation() - floor(x, z)) + ' m' + (winter.stopped ? ' · Paused' : '')
+          : greenhouse?.inside
+            ? 'Orangerie'
+            : inPark && seated
+              ? 'Garden bench'
+              : boat
+                ? cruiseStatus(boat, bestRun)
+                : gallery?.inside
+                  ? gallery.index < 0
+                    ? 'Omloop · ' + arts.art.count + ' / 5 postcards'
+                    : arts.art.title(gallery.index) + ' · ' + (gallery.index + 1) + ' / 5'
+                  : shopRoom
+                    ? places.stamped(shopRoom)
+                      ? '✓ ' + shopRoom.item + ' · ' + places.progress()
+                      : 'Walk to the counter · ' + places.progress()
+                    : seated
+                      ? order
+                        ? (order.served ? (!dinner.next() ? 'Tasting complete' : 'Served') : 'Muntstraat') +
+                          ' · ' +
+                          dinner.progress()
+                        : 'Café terrace'
+                      : bus.onboard
+                        ? bus.label
+                        : onDeck
+                          ? onRoof
+                            ? 'Rooftop · ' + altitude
+                            : 'Library tower · Choose a ride'
+                          : flight.mode === 'glide'
+                            ? flight.course.status || 'Paraglide · ' + altitude
+                            : flight.mode === 'zip'
+                              ? 'Zipline · ' + altitude
+                              : person.riding
+                                ? Math.round(speed * 3.6) + ' km/h'
+                                : cycle
+                                  ? 'Cycling · ' + Math.round(person.velocity * 3.6) + ' km/h'
+                                  : now < bikeHint
+                                    ? 'Move into an open space to cycle'
+                                    : 'Free roam',
     );
     setText(
       help,
-      winter.aboard
-        ? 'Drag to look around   ·   V reverse view   ·   P postcard   ·   Z pause   ·   E step off'
-        : greenhouse?.inside
-          ? 'WASD move   ·   Drag to look   ·   E garden   ·   P postcard'
-          : boat
-            ? 'W / S throttle   ·   A / D steer   ·   Shift boost   ·   Space horn   ·   V camera   ·   P postcard'
-            : gallery?.inside
-              ? 'WASD move   ·   Drag to look   ·   F view prints   ·   P postcard   ·   E exit'
-              : room
-                ? 'WASD move   ·   Drag to look   ·   M shop trail   ·   H hide'
-                : seated
-                  ? order
-                    ? courses[order.table.room.course] + '   ·   Drag to look around   ·   E stand up   ·   H hide'
-                    : 'Drag to look around   ·   E stand up   ·   H hide'
-                  : bus.onboard
-                    ? 'Drag to look around   ·   V camera   ·   P postcard   ·   H hide'
-                    : flight.mode === 'glide'
-                      ? 'A / D steer   ·   W / S speed   ·   Hold Space for lift   ·   Shift descend   ·   H hide'
-                      : onDeck
-                        ? onRoof
-                          ? 'WASD move   ·   Drag to look   ·   E paraglide   ·   Z return   ·   P postcard'
-                          : 'Drag to look around   ·   E paraglide   ·   Z zipline'
-                        : flight.mode
-                          ? 'Drag to look around   ·   V camera   ·   H hide'
-                          : cycle
-                            ? 'W pedal   ·   A / D steer   ·   S brake   ·   Shift sprint   ·   Space bell   ·   C dismount'
-                            : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
+      balloon
+        ? 'Drag to look   ·   V camera   ·   Space lift   ·   Shift descend   ·   P postcard   ·   H hide'
+        : winter.aboard
+          ? 'Drag to look around   ·   V reverse view   ·   P postcard   ·   Z pause   ·   E step off'
+          : greenhouse?.inside
+            ? 'WASD move   ·   Drag to look   ·   E garden   ·   P postcard'
+            : boat
+              ? 'W / S throttle   ·   A / D steer   ·   Shift boost   ·   Space horn   ·   V camera   ·   P postcard'
+              : gallery?.inside
+                ? 'WASD move   ·   Drag to look   ·   F view prints   ·   P postcard   ·   E exit'
+                : room
+                  ? 'WASD move   ·   Drag to look   ·   M shop trail   ·   H hide'
+                  : seated
+                    ? order
+                      ? courses[order.table.room.course] + '   ·   Drag to look around   ·   E stand up   ·   H hide'
+                      : 'Drag to look around   ·   E stand up   ·   H hide'
+                    : bus.onboard
+                      ? 'Drag to look around   ·   V camera   ·   P postcard   ·   H hide'
+                      : flight.mode === 'glide'
+                        ? 'A / D steer   ·   W / S speed   ·   Hold Space for lift   ·   Shift descend   ·   H hide'
+                        : onDeck
+                          ? onRoof
+                            ? 'WASD move   ·   Drag to look   ·   E paraglide   ·   Z return   ·   P postcard'
+                            : 'Drag to look around   ·   E paraglide   ·   Z zipline'
+                          : flight.mode
+                            ? 'Drag to look around   ·   V camera   ·   H hide'
+                            : cycle
+                              ? 'W pedal   ·   A / D steer   ·   S brake   ·   Shift sprint   ·   Space bell   ·   C dismount'
+                              : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
     );
     const pin = boat ? undefined : places.marker;
     destination.hidden = !!flight.mode || !pin;
@@ -1522,19 +1675,32 @@ export function enterStreet(
     forecourt.update(x, z, traversal.heightRevision);
     hof.update(x, z);
     lane.update(x, z, traversal.heightRevision, order?.served ? order : undefined, dt, reduced);
-    en.streetShadow(cam.position, [
-      ...areas.casters,
-      ...townHall.casters,
-      ...forecourt.casters,
-      ...lane.casters,
-      ...hof.casters,
-      ...arts.casters,
-      ...harbour.casters,
-      ...garden.casters,
-      ...terraces.casters,
-      ...streetDetails.casters,
-      ...leuvenStreetscape.casters,
-    ]);
+    // From above, place the sun shadow map over the neighbourhood in
+    // view. Keep the same texture budget and full precision near ground.
+    const above = Math.max(0, flightLift - 5);
+    shadowCentre.copy(cam.position);
+    if (above) {
+      shadowCentre.addScaledVector(forwards, (above * 0.76) / Math.max(0.56, -forwards.y));
+      shadowCentre.y = cam.position.y - above;
+    }
+    en.streetShadow(
+      shadowCentre,
+      [
+        ...areas.casters,
+        ...townHall.casters,
+        ...forecourt.casters,
+        ...lane.casters,
+        ...park.casters,
+        ...hof.casters,
+        ...arts.casters,
+        ...harbour.casters,
+        ...garden.casters,
+        ...terraces.casters,
+        ...streetDetails.casters,
+        ...leuvenStreetscape.casters,
+      ],
+      90 + above * 1.73,
+    );
     en.streetReflection(
       cam,
       now,
@@ -1542,7 +1708,9 @@ export function enterStreet(
         ? harbour.reflections
         : garden.reflections.length
           ? garden.reflections
-          : hof.reflections,
+          : park.reflections.length
+            ? park.reflections
+            : hof.reflections,
     );
     turf.update(x, z, traversal.groundReady && U.uTurfReady.value > 0.5);
     U.uPx.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, en.post.h);
@@ -1561,6 +1729,8 @@ export function enterStreet(
       }
       if (!flight.mode && !bus.onboard) visit(x, z);
       locationLabel.textContent =
+        (balloon && trip.title) ||
+        castle?.here ||
         (winter.here(person) && !flight.mode && !bus.onboard && 'Leuvense Kerstmarkt') ||
         (greenhouse?.inside && 'Kruidtuin · ' + greenhouse.house.name) ||
         (inPark && 'Kruidtuin') ||
@@ -1588,7 +1758,7 @@ export function enterStreet(
           if (distance < 52 ** 2) lamps.push({ x: px, y: floor(px, pz) + 7.72, z: pz, distance, strength: 1.55 });
         }
       if (U.uLamps.value > 0.005)
-        for (const p of [...hof.lights, ...garden.lights]) {
+        for (const p of [...hof.lights, ...garden.lights, ...park.lights]) {
           const distance = (x - p.x) ** 2 + (z - p.z) ** 2;
           if (distance < 24 ** 2) lamps.push({ x: p.x, y: p.y, z: p.z, distance, strength: 1.04 });
         }
@@ -1737,6 +1907,7 @@ export function enterStreet(
     townHall.dispose();
     forecourt.dispose();
     lane.dispose();
+    park.dispose();
     hof.dispose();
     arts.dispose();
     butterflies.dispose();

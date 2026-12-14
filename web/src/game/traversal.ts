@@ -1,3 +1,4 @@
+import { castleFixtures } from '../../../shared/arenberg.ts';
 import { gardenFixtures } from '../../../shared/kruidtuin.ts';
 import { quayFixtures } from '../../../shared/vaartkom.ts';
 import { porticoFixtures } from '../../../shared/kunsten.ts';
@@ -54,7 +55,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts,
-          ...gardenFixtures(), ...quayFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),

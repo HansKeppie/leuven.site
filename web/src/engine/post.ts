@@ -141,7 +141,9 @@ export class Post {
         }
       }
       float dist=length(ray);
-      float layer=exp(-max(0.,ray.y)*.13);
+      // Looking down from the balloon or canopy crosses a shallow layer
+      // of mist. Keep the existing falloff along horizontal streets.
+      float layer=exp(-max(0.,ray.y)*.13)*min(1.,35./max(1.,-ray.y));
       float bank=texture2D(uNoise,world.xz*.008-vec2(time*.004,time*.001)).r;
       float mist=1.-exp(-max(0.,dist-4.)*(.00021+(.0002+bank*.00024+uShower*.009)*layer));
       vec3 atmosphere=mix(uFogCol,vec3(.29,.375,.46)*(1.-night*.82),uShower*.67);
