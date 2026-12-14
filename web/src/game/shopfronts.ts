@@ -126,6 +126,8 @@ function build(fronts: Front[], floor: (x: number, z: number) => number, interio
   const lights: THREE.Vector3[] = [];
   const stamp = new THREE.Object3D();
   for (const [ax, az, bx, bz, kind, id, wall] of fronts) {
+    // Both the hotel arches and restaurant entry belong to the Tafelrond model.
+    if (id === 4489500706) continue;
     const w = Math.hypot(bx - ax, bz - az) - 0.22;
     const dx = (bx - ax) / (w + 0.22),
       dz = (bz - az) / (w + 0.22);

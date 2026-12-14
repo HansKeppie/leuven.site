@@ -252,6 +252,7 @@ export function highStreets(
         ([name, street, , x, z]) =>
           street !== 'Muntstraat' &&
           street !== 'Vismarkt' &&
+          !(street === 'Rector De Somerplein' && name === 'Burger King') &&
           !(
             street === 'Baron August de Becker Remyplein' &&
             ['Café Tempo', 'Memorijs', 'Multipharma', 'Pizza Hut'].includes(name)

@@ -175,7 +175,7 @@ export function retainingWall(length: number) {
 
 export function fonske() {
   const m = streetModel();
-  const bronze = '#577268', dark = '#425c52', light = '#739185';
+  const bronze = '#798783', dark = '#657371', light = '#92a39b';
   m.box(0, .34, 0, .64, .75, .59, dark);
   m.box(.03, .73, -.015, .56, .12, .57, bronze);
   m.box(.05, .91, -.03, .40, .31, .49, dark);
@@ -200,9 +200,15 @@ export function fonske() {
   m.rod([-.181, 1.94, .022], [-.318, 2.17, .055], .070, bronze, 10);
   m.rod([-.318, 2.17, .055], [-.344, 2.44, .101], .045, bronze, 10);
   m.paint(new THREE.SphereGeometry(.062, 10, 7).translate(-.350, 2.453, .106), light);
-  m.paint(new THREE.CylinderGeometry(.113, .071, .153, 12).rotateZ(.97)
+  m.paint(new THREE.CylinderGeometry(.073, .063, .183, 12).rotateZ(-2.16)
     .translate(-.345, 2.553, .124), dark);
-  m.paint(new THREE.TorusGeometry(.079, .014, 5, 14).translate(-.389, 2.53, .167), bronze);
+  m.paint(new THREE.TorusGeometry(.054, .009, 5, 14).translate(-.382, 2.509, .117), bronze);
+  m.disk(-.157, 2.208, .008, .135, .12, .092, light, 12);
+  for (const side of [-1, 1]) {
+    m.box(-.127 + side * .049, 2.111, .153, .031, .021, .014, '#273832');
+    m.rod([side * .311, .631, 0], [side * .342, .631, 0], .032, bronze, 8);
+  }
+  m.box(-.124, 2.034, .145, .063, .013, .018, '#414d49');
   m.rod([.061, 1.941, .02], [.205, 1.793, .135], .054, bronze, 10);
   m.rod([.205, 1.793, .135], [.251, 1.898, .213], .046, light, 9);
   for (const side of [-1, 1]) {

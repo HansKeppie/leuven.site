@@ -6,6 +6,8 @@ import { leuvenCorridorFabric } from './leuvenCorridorFabric.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { busOffice, hallLighting, departureBoard, martelarenmonument, stationHall, trainShed } from './martelarenplein.ts';
 import { universityLibrary, carillon, totem, libraryLight } from './ladeuzeplein.ts';
+import { fonskeSite } from '../../../shared/groteMarkt.ts';
+import { fountain } from './fonske.ts';
 import { leuvenPaving } from './leuvenPaving.ts';
 
 type Floor = (x: number, z: number) => number;
@@ -70,8 +72,10 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     [94.75, 44.94, 64.38], [89.46, 38.72, 34.74]])
     place('Sint-Pieterskerk · apse chapels', apse, x, z, bearing);
 
-  place('Tafelrond · Grote Markt', tafelrondFront(26.45, true), 99.04, 91.14, 290.07);
-  place('Tafelrond · Rector De Somerplein', tafelrondFront(14.20), 110.92, 81.2, 21);
+  const tafelrond = [
+    place('Tafelrond · Grote Markt', tafelrondFront(26.45, true), 99.04, 91.14, 290.07),
+    place('Tafelrond · Rector De Somerplein', tafelrondFront(14.20), 110.92, 81.2, 21),
+  ];
   place('Heilige Drievuldigheidscollege', collegeFront(35.58), -107.46, 274.26, 21.77);
   place('Universiteitshal · Regavleugel', regaFront(25.64), -56.34, 190.41, 293.19);
   place('Sancta Maria', sanctaMaria(12.88), 292, 305.01, 16.74);
@@ -97,7 +101,8 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   place('Universiteitsbibliotheek · beiaard', carillon(), 493.5, 189, 311, architecture, 0, true).material = flood;
   place('Totem · Ladeuzeplein', totem(), 411.64, 133.68, 293, root, 0, true);
 
-  place('Fonske', fonske(), 126.77, 55.59, 124, root, .08, true);
+  const statue = place('Fonske', fonske(), fonskeSite.x, fonskeSite.z, 124, root, .08, true);
+  const jets = fountain(statue);
   const grate = treeGrate(), basketLamp = marketLamp();
   const commonFixtures = new Map<string, THREE.BufferGeometry>([
     ['Sint-Janspomp', marketPump()],
@@ -131,10 +136,11 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   receiveStreetSun(root);
   let previousRevision = -1;
   return {
-    group: root, lamps, casters, board,
+    group: root, lamps, casters, board, tafelrond,
     replacesLamp: (x: number, z: number) => flowerLamps.some(([px, pz]) => Math.hypot(x - px, z - pz) < .35),
     update(x: number, z: number, revision: number) {
       scenery.update(x, z, revision);
+      jets.update(x, z);
       if (revision === previousRevision) return;
       previousRevision = revision;
       paving.regrade();
@@ -146,6 +152,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
       }
     },
     dispose() {
+      jets.dispose();
       scenery.dispose();
       paving.dispose();
       hallLight.dispose();

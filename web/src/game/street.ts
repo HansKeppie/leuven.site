@@ -36,6 +36,8 @@ import {
 import { kunsten } from './kunsten.ts';
 import { postcards } from './postcards.ts';
 import { BakeryRound } from './deliveries.ts';
+import { fountainView, fonskeSite, hotelApproach, hotelSeats, tafelrondView } from '../../../shared/groteMarkt.ts';
+import { groteMarkt } from './groteMarkt.ts';
 import { woensdag } from './woensdag.ts';
 import { vismarkt } from './vismarkt.ts';
 import { cafeChairs, departure, pickup, vismarktView, terraceView } from '../../../shared/vismarkt.ts';
@@ -213,6 +215,15 @@ export function enterStreet(
     en.sDirty = true;
     propTick = -Infinity;
   });
+  const mainSquare = groteMarkt(
+    scene,
+    floor,
+    () => {
+      en.sDirty = true;
+      propTick = -Infinity;
+    },
+    leuvenStreetscape.tafelrond,
+  );
   const fishMarket = vismarkt(scene, floor, () => {
     en.sDirty = true;
     propTick = -Infinity;
@@ -237,6 +248,7 @@ export function enterStreet(
       ...parkSeats(),
       ...cafeChairs(),
       ...tempoSeats(),
+      ...hotelSeats.map((seat) => ({ ...seat })),
     ],
     floor,
   );
@@ -350,6 +362,9 @@ export function enterStreet(
     forwards = new THREE.Vector3();
   const museumPitch = 0.426;
   function viewPitch(d: RoamDrop) {
+    if (Math.hypot(d.x - tafelrondView.x, d.z - tafelrondView.z) < 1.9) return 0.322;
+    if (Math.hypot(d.x - fountainView.x, d.z - fountainView.z) < 1.2) return -0.086;
+    if (Math.hypot(d.x - hotelApproach.x, d.z - hotelApproach.z) < 0.64) return -0.183;
     if (Math.hypot(d.x - vismarktView.x, d.z - vismarktView.z) < 1.9) return 0.149;
     if (Math.hypot(d.x - terraceView.x, d.z - terraceView.z) < 1.9) return 0.173;
     if (Math.hypot(d.x - stageView.x, d.z - stageView.z) < 1.9) return 0.136;
@@ -772,6 +787,18 @@ export function enterStreet(
     },
   );
   const flowers = square.florist;
+  const visitFountain = h(
+    'button',
+    {
+      class: 'roam-bus',
+      onclick: () => {
+        card.close();
+        stop();
+        go(fountainView);
+      },
+    },
+    'Fonske & Tafelrond',
+  );
   const visitFlorist = h(
     'button',
     {
@@ -851,6 +878,7 @@ export function enterStreet(
     cycleRide,
     dine,
     [
+      visitFountain,
       visitFlorist,
       breadRide,
       concert,
@@ -1029,6 +1057,22 @@ export function enterStreet(
   }
   function localActions() {
     if (flight.mode || bus.onboard || bus.platform || boat || seated || cycle || person.riding) return;
+    if (Math.hypot(person.x - fonskeSite.x, person.z - fonskeSite.z) < 5.4)
+      return {
+        here: 'Fonske',
+        action: 'Tafelrond (E)',
+        primary: tafelrondView,
+        zip: 'Terrace (Z)',
+        secondary: hotelApproach,
+      };
+    if (Math.hypot(person.x - tafelrondView.x, person.z - tafelrondView.z) < 3.42)
+      return {
+        here: 'Grote Markt',
+        action: 'Terrace (E)',
+        primary: hotelApproach,
+        zip: 'Fonske (Z)',
+        secondary: fountainView,
+      };
     if (person.x > 1190 && person.z < -500 && !cafes.nearby(person)) {
       if (Math.hypot(person.x - flowerTable.x, person.z - flowerTable.z) < 10.3)
         return {
@@ -1976,6 +2020,7 @@ export function enterStreet(
     areas.update(x, z);
     flock.visible = sky.state.night < 0.5 && Math.hypot(x - 424, z - 144) < 81;
     townHall.update(x, z);
+    mainSquare.update(x, z, traversal.heightRevision);
     forecourt.update(x, z, traversal.heightRevision);
     hof.update(x, z);
     lane.update(x, z, traversal.heightRevision, order?.served ? order : undefined, dt, reduced);
@@ -1992,6 +2037,7 @@ export function enterStreet(
       [
         ...areas.casters,
         ...townHall.casters,
+        ...mainSquare.casters,
         ...forecourt.casters,
         ...lane.casters,
         ...park.casters,
@@ -2074,6 +2120,7 @@ export function enterStreet(
           ...musicPark.lights,
           ...fishMarket.lights,
           ...square.lights,
+          ...mainSquare.lights,
         ]) {
           const distance = (x - p.x) ** 2 + (z - p.z) ** 2;
           if (distance < 24 ** 2) lamps.push({ x: p.x, y: p.y, z: p.z, distance, strength: 1.04 });
@@ -2244,6 +2291,7 @@ export function enterStreet(
     flock.material.dispose();
     flock.geometry.dispose();
     townHall.dispose();
+    mainSquare.dispose();
     forecourt.dispose();
     lane.dispose();
     piano.dispose();
