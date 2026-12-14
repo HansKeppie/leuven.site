@@ -146,7 +146,9 @@ export function railProfile(terrain: (x: number, z: number) => number) {
     const m = i * 3 - approach;
     const dest = m > journeyLength * 0.5 ? 1 : 0;
     const diff = Math.abs(dest ? journeyLength - m : m);
-    const t = Math.max(0, Math.min(1, (diff - (dest ? 31 : 74)) / 32));
+    // Hold the entire consist level, including the axles beyond the
+    // last doorway and the three-metre interpolation interval.
+    const t = Math.max(0, Math.min(1, (diff - (dest ? 39 : 74)) / 32));
     let y = 0;
     for (let j = -5; j <= 5; j++) y += beds[Math.max(0, Math.min(points.length - 1, i + j))] / 11;
     const base = stops[dest].y;

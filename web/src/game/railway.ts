@@ -1,3 +1,4 @@
+import { trainMotion } from './trainMotion.ts';
 import { RideMotion } from './rideMotion.ts';
 import * as T from 'three';
 import { trainCut } from '../engine/ground.ts';
@@ -11,7 +12,6 @@ import {
   aisleStep,
   approach,
   stops,
-  coachSpacing,
   railPoint,
   platformWalk,
   motion,
@@ -218,6 +218,7 @@ export function railway(
   const instances: T.InstancedMesh[] = [];
   const riders: ReturnType<typeof pedestrian>[] = [];
   const groups: T.Group[] = [];
+  let train: ReturnType<typeof trainMotion>, opposite: ReturnType<typeof trainMotion>;
   const sway = new RideMotion();
   const engineers: ReturnType<typeof pedestrian>[] = [];
   const passing = new T.Group();
@@ -361,7 +362,6 @@ export function railway(
         module('Cabineruit', offset * 12.029, 0, a).material = panes;
         for (const [i, stop] of stops.entries())
           displays[i].push(module('Richting' + stop.name, offset * 12.029, 0, a));
-        module('Balg', -offset * coachSpacing * 0.5, 0);
       }
       for (const side of [-1, 1])
         for (const x of [-7.318, 7.318])
@@ -399,6 +399,13 @@ export function railway(
       engineers.push(driver);
     }
     profile = railProfile(terrain);
+    const part = (id: string) => {
+      const m = new T.Mesh((source(id) as T.Mesh).geometry, mat);
+      m.name = id;
+      return m;
+    };
+    train = trainMotion(groups, profile, 0, part);
+    opposite = trainMotion(passing.children, profile, 3.825, part);
     freeRails = rails(profile, line);
     verges((source('Berm') as T.Mesh).geometry);
     receiveStreetSun(root);
@@ -491,27 +498,18 @@ export function railway(
     cam.rotation.set(p.pitch - 0.146 * rise, p.yaw, 0, 'YXZ');
     cam.updateMatrixWorld();
   }
-  function placeCar(g: T.Object3D, m: number, offset: number) {
-    const front = profile.at(m + 8.1),
-      rear = profile.at(m - 8.1);
-    const yaw = Math.atan2(rear.z - front.z, front.x - rear.x);
-    g.position.set((front.x + rear.x) * 0.5, (front.y + rear.y) * 0.5, (front.z + rear.z) * 0.5);
-    g.rotation.set(0, yaw, Math.atan2(front.y - rear.y, 16.2), 'YXZ');
-    if (offset) g.translateZ(offset);
-  }
   function animate() {
     const at = state.metres;
     passing.visible = Math.abs(at - meet) < 320;
-    for (const [k, g] of groups.entries()) {
-      const offset = (k - 1) * coachSpacing;
-      placeCar(g, at + offset, 0);
-      if (passing.visible) placeCar(passing.children[k], 2 * meet - at + offset, 3.825);
-    }
+    train.move(at);
+    const platform = state.remaining < 0.02 ? 1 - station : station;
+    train.steps(platform, state.doors);
+    if (passing.visible) opposite.move(2 * meet - at);
     if (passing.visible) for (const [i, set] of oppositeSigns.entries()) for (const m of set) m.visible = i === station;
     for (const { mesh, sign, x, side } of leaves) {
-      const amount = (state.remaining < 0.02 ? -dir() : dir()) === side ? state.doors : 0;
-      mesh.position.x = x + sign * 0.926 * amount;
-      mesh.position.z = side * (1.49 + 0.169 * Math.min(1, amount * 6));
+      const amount = stops[platform].side === side ? state.doors : 0;
+      mesh.position.x = x + sign * 0.926 * T.MathUtils.smoothstep(amount, 0.1, 1);
+      mesh.position.z = side * (1.49 + 0.169 * T.MathUtils.smoothstep(amount, 0, 0.22));
     }
     for (const [i, set] of displays.entries()) for (const m of set) m.visible = i !== station;
     moving.updateMatrixWorld(true);
@@ -654,6 +652,8 @@ export function railway(
       trainCut.uByTrain.value = false;
       root.removeFromParent();
       freeRails?.();
+      train?.dispose();
+      opposite?.dispose();
       for (const actor of [...riders, ...engineers]) actor.dispose();
       for (const m of instances) m.dispose();
       mat.dispose();

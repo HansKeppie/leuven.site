@@ -447,21 +447,43 @@ parent = building("Motorstel")
 silver, rubber, mist, blue = "ccd3d4", "212932", "d9d4c7", "204478"
 
 
-def wheel(x, y, z, r, c):
-    rod((x, y, z - 0.084), (x, y, z + 0.084), r, c, 16)
-
-
-for a in [-1, 1]:
-    box(a * 8.112, 0.463, 0, 3.407, 0.375, 2.035, iron)
+# The runtime fits two copies of the frame to the rails under each coach.
+# Each axle rolls about its own local Z axis, with the railhead at y = 0.
+box(0, 0.566, 0, 2.826, 0.191, 1.063, iron)
+for s in [-1, 1]:
+    box(0, 0.515, 1.031 * s, 2.924, 0.184, 0.115, iron)
+    box(0, 0.63, 1.035 * s, 1.559, 0.103, 0.132, metal)
     for dx in [-1.104, 1.104]:
-        x = a * 8.112 + dx
-        rod((x, 0.412, -0.97), (x, 0.412, 0.97), 0.108, black, 10)
-        for s in [-1, 1]:
-            wheel(x, 0.409, 0.714 * s, 0.415, lead)
-            wheel(x, 0.409, 0.818 * s, 0.261, metal)
-            wheel(x, 0.409, 0.895 * s, 0.092, zinc)
-            box(x, 0.65, 1.035 * s, 0.532, 0.175, 0.146, rubber)
-box(0, 0.595, 0, 22.72, 0.321, 2.317, lead)
+        box(dx, 0.65, 1.035 * s, 0.532, 0.175, 0.146, rubber)
+        x = dx * 0.591
+        for j in range(4):
+            rod((x, 0.267 + 0.044 * j, s * 1.025), (x, 0.296 + 0.044 * j, s * 1.025), 0.103, lead, 10)
+link("Draaistel")
+rod((0, 0, -0.97), (0, 0, 0.97), 0.108, black, 12)
+for side in [-1, 1]:
+    for z, width, radius, colour in [
+        (0.718, 0.141, 0.415, metal),
+        (0.642, 0.023, 0.431, iron),
+        (0.794, 0.034, 0.349, lead),
+        (0.818, 0.041, 0.26, iron),
+        (0.893, 0.145, 0.122, zinc),
+    ]:
+        rod((0, 0, side * (z - width / 2)), (0, 0, side * (z + width / 2)), radius, colour, 40)
+    for k in range(6):
+        x, y = 0.197 * cos(k * pi / 3), 0.197 * sin(k * pi / 3)
+        rod((x, y, side * 0.835), (x, y, side * 0.855), 0.028, silver, 6)
+link("Wielas")
+
+# Telescoping step below each pair of doors. Origin at the outer edge.
+box(0, 0.792, -0.217, 1.786, 0.04, 0.434, lead)
+box(0, 0.812, -0.03, 1.786, 0.028, 0.061, sun)
+for j in range(4):
+    box(0, 0.812, -0.102 - j * 0.061, 1.768, 0.008, 0.026, metal)
+link("Trede")
+
+box(0, 0.595, 0, 12.443, 0.321, 2.317, lead)
+for a in [-1, 1]:
+    box(a * 10.77, 0.595, 0, 1.634, 0.321, 2.317, lead)
 box(0, 0.778, 0, 24.126, 0.223, 2.673, black)
 box(0, 0.922, 0, 24.11, 0.105, 2.854, "8d8a82")
 box(0, 3.42, 0, 24.015, 0.204, 2.738, mist)
