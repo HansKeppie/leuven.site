@@ -218,7 +218,7 @@ void main(){
   }
   // The garden overlay carries a plot index. Give adjoining gardens
   // different growth and mowing patterns, leaving the open meadow rough.
-  if(${CITY.id === 'leuven'} && m==3 && vInfo>=128. && all(lessThan(abs(vW.xz-vec2(4140.,2091.)),vec2(240.,91.)))){
+  if(${CITY.id === 'leuven'} && m==3 && vInfo>=128. && all(lessThan(abs(vW.xz-vec2(4120.,2091.)),vec2(260.,91.)))){
     float plot=h11(floor(vInfo+.5));
     float patchTone=noise(vW.xz*.00083+plot);
     float tufts=noise(vW.xz*.0064);
@@ -352,7 +352,7 @@ void main(){
   // The draped junction uses the spare information byte for road finishes.
   if(${CITY.id === 'leuven'} && vInfo>239.5 && vW8==0. && (all(lessThan(abs(vW.xz-vec2(4365.,1958.)),vec2(50.,71.))) ||
       all(lessThan(abs(vW.xz-vec2(4085.,2017.)),vec2(19.,18.))) ||
-      all(lessThan(abs(vW.xz-vec2(3972.,2054.)),vec2(69.,52.))))){
+      all(lessThan(abs(vW.xz-vec2(3955.,2066.)),vec2(87.,64.))))){
     int id=int(vInfo+.5);
     float wear=.84+.26*rough;
     if(id==240) alb=mix(alb,vec3(.86,.85,.78)*wear,.94);

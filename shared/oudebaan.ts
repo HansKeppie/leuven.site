@@ -1,3 +1,4 @@
+import { vx, vz, vengerTrees, vengerRoad, vengerFootway, vengerPole } from './vengerstraat.ts';
 import { bendX, bendZ, bendFootway, bendRoad, bendTrees } from './oudebaanBend.ts';
 import { rondFootway, rondRoad, rondPole, rondX, rondZ } from './rondelaan.ts';
 import { rozenFootway, rozenRoad, rozenPole, rx, rz } from './rozenlaan.ts';
@@ -11,6 +12,7 @@ import type { Fixture } from './game.ts';
 // behind no. 25 open and concentrate the taller trees on its southern edge.
 const trees = [
   ...bendTrees,
+  ...vengerTrees,
   [3945, 2107, 5],
   [3953, 2096, 7],
   [3953, 2101, 4],
@@ -128,6 +130,10 @@ const clearWay = [
 ];
 export function publicPavement({ x, z }: { x: number; z: number }) {
   if (approachPavement(x, z)) return true;
+  // The public strip at 98–100 Vengerstraat runs parallel to the
+  // building line. Recover outer grid cells only on the kerb side.
+  if (x >= vx + 10 && x <= vx + 27 && z >= vz + 0.519 * (x - vx) - 2.36 && z <= vz + 0.519 * (x - vx) + 0.8)
+    return true;
   // The coarse cells at the end of the bend include the corner wall.
   // Stop at least 0.6 m short of it on the south side of the road.
   if (x >= bendX - 44 && x <= bendX - 27 && Math.abs(z - bendZ - 1.1 + 0.537 * (x - bendX)) <= 4.46) return true;
@@ -170,7 +176,9 @@ export function oudebaanSurface(x: number, z: number) {
     contains(bendFootway, x - bendX, z - bendZ)
   )
     return contains(bendRoad, x - bendX, z - bendZ) ? 'street' : 'path';
-  if (x < 3900 || x > 4380 || z < 2000 || z > 2182) return;
+  if (x >= vx - 22.5 && x <= vx + 35 && z >= vz - 21 && z <= vz + 28 && contains(vengerFootway, x - vx, z - vz))
+    return contains(vengerRoad, x - vx, z - vz) ? 'street' : 'path';
+  if (x < 3860 || x > 4380 || z < 2000 || z > 2182) return;
   const strip = strips.get(Math.floor(x / 10));
   if (strip) for (const { ring, surface } of strip) if (contains(ring, x, z)) return surface;
 }
@@ -180,6 +188,7 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  fixed(vengerPole.x, vengerPole.z, 0.085, 3.15);
   fixed(rondPole.x, rondPole.z, 0.085, 3);
   fixed(rozenPole.x, rozenPole.z, 0.085, 2.85);
   for (const [u, v] of posts) fixed(bx + u, bz + v, 0.085, 2.8);

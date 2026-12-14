@@ -1,3 +1,5 @@
+import { vengerWalls, vengerFront } from './vengerstraat.ts';
+import { vengerPole } from '../../../shared/vengerstraat.ts';
 import { rondHouses, rondPole } from '../../../shared/rondelaan.ts';
 import { rondFront } from './rondelaan.ts';
 import * as T from 'three';
@@ -154,7 +156,7 @@ export function cornerFront(house: (typeof cornerHouses)[number]) {
 }
 
 export function oudebaanCorner(
-  name: 'Rondelaan' | 'Rozenlaan',
+  name: 'Rondelaan' | 'Rozenlaan' | 'Vengerstraat',
   parent: T.Group,
   floor: (x: number, z: number) => number,
   casters: T.Mesh[],
@@ -162,7 +164,8 @@ export function oudebaanCorner(
 ) {
   const root = new T.Group();
   const rond = name === 'Rondelaan';
-  const site = rond ? rondPole : rozenPole;
+  const fork = name === 'Vengerstraat';
+  const site = fork ? vengerPole : rond ? rondPole : rozenPole;
   root.name = name + ' · Oudebaan';
   parent.add(root);
   const walls = wallFinish(),
@@ -180,13 +183,15 @@ export function oudebaanCorner(
     return object;
   }
   function build() {
-    const fronts = rond
-      ? rondHouses.map((h) => ({
-          ...rondFront(h),
-          base: h.base,
-          label: h.number === '2A' ? 'Rondelaan 2A' : 'Oudebaan 64',
-        }))
-      : cornerHouses.map((h) => ({ ...cornerFront(h), base: h.base, label: 'Oudebaan ' + h.number }));
+    const fronts = fork
+      ? vengerWalls.map(vengerFront)
+      : rond
+        ? rondHouses.map((h) => ({
+            ...rondFront(h),
+            base: h.base,
+            label: h.number === '2A' ? 'Rondelaan 2A' : 'Oudebaan 64',
+          }))
+        : cornerHouses.map((h) => ({ ...cornerFront(h), base: h.base, label: 'Oudebaan ' + h.number }));
     for (const built of fronts) {
       const body = add(built.label, built.body, built.x, built.base, built.z, built.angle);
       body.add(new T.Mesh(built.glass, glass));
@@ -195,8 +200,8 @@ export function oudebaanCorner(
     model.disk(0, 1.417, 0, 0.048, 0.066, 3.153, '#898f89');
     model.disk(0, 0.084, 0, 0.12, 0.15, 0.25, slate);
     for (const [text, angle, y] of [
-      ['Oudebaan', rond ? 0.34 : 0.061, 2.36],
-      [name, Math.PI / 2 + (rond ? 0.15 : 0.061), 2.82],
+      ['Oudebaan', fork ? 0.493 : rond ? 0.34 : 0.061, 2.36],
+      [name, fork ? -0.555 : Math.PI / 2 + (rond ? 0.15 : 0.061), 2.82],
     ] as const) {
       const w = text === 'Oudebaan' ? 1.06 : 1.415;
       // The pole fits inside both double-sided signs, behind the lettering.

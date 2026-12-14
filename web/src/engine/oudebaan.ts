@@ -1,3 +1,4 @@
+import { vx, vz, vengerRoad, vengerFootway, vengerKerbs, vengerPaint } from '../../../shared/vengerstraat.ts';
 import { bendX, bendZ, bendFootway, bendRoad, bendKerbs, bendBays } from '../../../shared/oudebaanBend.ts';
 import { rondFootway, rondKerbs, rondRoad, rondX, rondZ, covers, drains } from '../../../shared/rondelaan.ts';
 import { rozenFootway, rozenKerbs, rozenRoad, rx, rz } from '../../../shared/rozenlaan.ts';
@@ -65,6 +66,8 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   if (cx === 4500) junction(rx, rz, rozenFootway, rozenRoad, rozenKerbs);
   junction(rondX, rondZ, rondFootway, rondRoad, rondKerbs);
   if (cx === 3500) {
+    junction(vx, vz, vengerFootway, vengerRoad, vengerKerbs);
+    for (const ring of vengerPaint) paint(ring, 30, 240);
     junction(bendX, bendZ, bendFootway, bendRoad, bendKerbs);
     const slope = (bendKerbs[0][3] - bendKerbs[0][1]) / (bendKerbs[0][2] - bendKerbs[0][0]);
     const norm = Math.hypot(1, slope);
