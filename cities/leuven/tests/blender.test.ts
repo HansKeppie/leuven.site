@@ -245,3 +245,15 @@ it('matches the two uprights and crossbar to the rugby pitch', async () => {
     parts: { Rugbydoel: 1 },
   });
 });
+
+it('matches a two-metre railing bay to the bridge grade', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Dijle.glb')).buffer,
+    '',
+  );
+  checkBlender(scene.getObjectByName('Leuning')!, {
+    metres: [2.006, 1.246, 0.17],
+    tolerance: 0.003,
+    parts: { Leuning: 1 },
+  });
+});

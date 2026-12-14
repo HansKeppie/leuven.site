@@ -17,6 +17,19 @@ export const passage = { left: -10.5, right: 3.13, start: 66.4, end: 82.2, ceili
 // cross-sections together in the visible tile (packed xyz) and in the
 // walking triangles (xzy). Feather the ends into the surveyed path grades.
 export function campusBridge(x: number, z: number) {
+  // The next two crossings have a curb of about 65 cm on each bank.
+  // Lower whole sections (including the parallel footway and concrete
+  // underside) in packed sixteenths, keeping a shallow arch over the water.
+  if (x > -480 && x < -452 && z > 1118 && z < 1141) {
+    const along = 0.824 * (x + 477.375) + 0.567 * (z - 1123.1875);
+    const i = Math.round(along / 6.39);
+    if (i >= 0 && i < 5 && Math.abs(along - 6.39 * i) < 0.6) return [0, -[10, 7, 6, 7, 10][i], 0];
+  }
+  if (x > -438 && x < -427 && z > 1177 && z < 1194) {
+    const along = -0.362 * (x + 429.625) + 0.932 * (z - 1178.625);
+    const i = Math.round(along / 7.2);
+    if (i >= 0 && i < 3 && Math.abs(along - 7.2 * i) < 0.3) return [0, -[10, 8, 11][i], 0];
+  }
   if (x < -512 || x > -498 || z < 1105.5 || z > 1116.5) return;
   const { u, v } = campusLocal(x, z);
   if (Math.abs(u + 0.06 + (v + 7.25) * 0.164) > 1.7) return;
@@ -27,7 +40,7 @@ export function campusBridge(x: number, z: number) {
 export function campusBridgeTile({ sp, sa }: Sections) {
   if (!sp || !sa) return;
   for (let j = 0; j < sp.length; j += 4) {
-    if (sa[j] !== 38 && sa[j] !== 28) continue;
+    if (sa[j] !== 38 && sa[j] !== 28 && sa[j] !== 29) continue;
     const shift = campusBridge(-500 + sp[j] / 16, 1500 + sp[j + 2] / 16);
     if (shift) for (let k = 0; k < 3; k++) sp[j + k] += shift[k];
   }

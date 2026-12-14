@@ -1,3 +1,4 @@
+import { dijleRails } from '../../../shared/dijle.ts';
 import { rugby, rugbyGoals, tennis, southernClay } from '../../../shared/southernGrounds.ts';
 import { kapel, riversidePadel, chapelDetails } from '../../../shared/kapel.ts';
 import { denayer, denayerDetails } from '../../../shared/denayer.ts';
@@ -23,6 +24,7 @@ interface Placement {
   y?: number;
   rotation: number;
   stretch?: number;
+  rise?: number;
   drop?: number;
 }
 
@@ -71,6 +73,8 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
           for (const [i, g] of items.entries()) {
             const matrix = new T.Matrix4().makeRotationY(g.rotation);
             if (g.stretch) matrix.scale(new T.Vector3(g.stretch, 1, 1));
+            // Shear the local two-metre span while keeping the posts plumb.
+            if (g.rise) matrix.elements[1] = g.rise / 2;
             matrix.setPosition(g.x, g.y ?? floor(g.x, g.z) - (g.drop ?? 0), g.z);
             mesh.setMatrixAt(i, matrix);
           }
@@ -124,7 +128,8 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const riverside = group('Sportpleinpark', 'Padel aan de Dijle', kapel, 335, () => riversidePadel);
   const posts = group('Rugby', 'Rugbyveld Sportkot', rugby, 350, () => rugbyGoals);
   const courts = group('Sportpleinpark', 'Tennis Sportkot', tennis, 350, () => southernClay);
-  const groups = [posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const bridges = group('Dijle', 'Dijle', { x: -483, z: 1200 }, 390, () => dijleRails);
+  const groups = [bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
     update(x: number, z: number) {
       for (const site of groups) site.update(x, z);

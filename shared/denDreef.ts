@@ -58,7 +58,7 @@ export function stadiumRoof(x: number, z: number) {
   if (Math.abs(u - 56.16) < 3 && Math.abs(d - 39.41) < 3) return ground.y + 32.72;
   if (u < 55 && d >= 36 && d < 59) return ground.y + (a.d > 0 ? 15.7 : 10.59);
   if (d < 34.45 && u > 57 && u < 71.3) return ground.y + 10.53;
-  if (u < 37 && a.d >= 59 && a.d < 74) return ground.y + 12.39;
+  if (a.u >= -18.9 && a.u < 37 && a.d >= 59 && a.d < 74) return ground.y + 12.39;
   return -Infinity;
 }
 // Keep an open approach between the bicycle stands and the car park.
@@ -104,7 +104,8 @@ export function stadiumFixtures() {
     for (let u = -53; u <= 53; u += 2) block(u, side * (side > 0 ? 56.42 : 47.77), 1.87, side > 0 ? 16 : 11);
     for (let x = 0; x < 8; x += 1.8) block(side * (39.36 + x * 1.9), 60.87, 2.52, 4.7);
   }
-  for (let u = -34; u <= 34; u += 2) block(u, 71.25, 2.74, 11);
+  for (let d = 60; d <= 70; d += 2) block(-16, d, 2.7, 11);
+  for (let u = -16; u <= 34; u += 2) block(u, 71.25, 2.74, 11);
   return obstacles;
 }
 

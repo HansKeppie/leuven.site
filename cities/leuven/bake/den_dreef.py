@@ -235,20 +235,24 @@ link("Spelerstunnel")
 
 # The lower main block with recessed black glazing, the entrance marquee,
 # ventilation stacks, glazed lift shafts and the white sign down the centre.
-box(0, 4.521, 65.681, 66.184, 10.571, 15.77, slate)
+# Leave the bend in the Dijle clear on the ticket side. The opposite
+# end of the facade and the doors on the halfway line stay fixed.
+cut = 11 * 1.634
+box(cut / 2, 4.521, 65.681, 66.184 - cut, 10.571, 15.77, slate)
 for j in range(3):
     y = 1.069 + j * 3.097
-    box(0, y + 1.462, 73.64, 66.27, 0.271, 0.236, iron)
+    box(cut / 2, y + 1.462, 73.64, 66.27 - cut, 0.271, 0.236, iron)
     for s in [-1, 1]:
-        box(s * 17.892, y + 0.053, 73.614, 26.341, 1.336, 0.08, coal)
-        for k in range(16):
+        shift = cut if s < 0 else 0
+        box(s * 17.892 + shift / 2, y + 0.053, 73.614, 26.341 - shift, 1.336, 0.08, coal)
+        for k in range(5 if s < 0 else 16):
             box(s * (5.544 + 1.634 * k), y + 0.066, 73.687, 1.544, 1.173, 0.062, window if k % 4 else "30455a")
-    for s in [-1, 1]:
-        box(s * 34.74, 5.576, 65.467, 4.086, 13.201, 15.831, steel)
         if j:
-            box(s * 34.782, y + 0.023, 73.479, 2.426, 1.837, 0.137, window)
-        for i in range(-8, 9):
-            box(s * 34.784 + i * 0.208, 5.481, 73.46, 0.036, 13.454, 0.144, silver)
+            box(s * 34.782 + shift, y + 0.023, 73.479, 2.426, 1.837, 0.137, window)
+        if j == 0:
+            box(s * 34.74 + shift, 5.576, 65.467, 4.086, 13.201, 15.831, steel)
+            for i in range(-8, 9):
+                box(s * 34.784 + shift + i * 0.208, 5.481, 73.46, 0.036, 13.454, 0.144, silver)
 box(0, 5.314, 73.752, 5.2, 9.127, 0.211, iron)
 for i in [-1, 0, 1]:
     box(i * 1.479, 6.712, 73.896, 1.409, 5.816, 0.124, paper)
@@ -262,13 +266,13 @@ box(0, 3.21, 75.058, 9.8, 0.665, 3.524, coal)
 for s in [-1, 1]:
     rod((s * 4.429, -1.05, 76.291), (s * 4.429, 3.111, 76.291), 0.109, silver)
     rod((s * 4.429, 3.44, 76.291), (s * 5.644, 5.844, 73.591), 0.04, silver)
-    for i in range(4):
+    for i in range(2 if s < 0 else 4):
         x = s * (6.6 + i * 5.64)
         box(x, 10.318, 67.183, 2.21, 1.19, 1.718, silver)
         for j in range(6):
             box(x, 9.903 + j * 0.152, 68.063, 1.715, 0.065, 0.148, steel)
-    fascia("TICKETS" if s < 0 else "FANSHOP", s * 26.316, 2.014, 73.814, 7.031, 1.123, paper, marine)
-    for i in range(6):
+    fascia("TICKETS" if s < 0 else "FANSHOP", -10 if s < 0 else 26.316, 2.014, 73.814, 7.031, 1.123, paper, marine)
+    for i in range(2 if s < 0 else 6):
         x = s * (9.321 + 4.998 * i)
         turned(x, -0.875, 75.331, [(0, 0.39), (0.788, 0.487), (0.972, 0.534)], iron, 10)
         oval(x, 0.175, 75.331, 0.546, 0.423, 0.542, "376037", 8)
