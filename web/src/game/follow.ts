@@ -8,6 +8,7 @@ import { electricBoard } from './longboard.ts';
 
 export function followCamera(scene: T.Scene, floor: (x: number, z: number) => number) {
   const model = pedestrian(3);
+  model.root.name = 'Local player';
   const board = electricBoard(floor);
   const bike = playerBike(scene);
   scene.add(model.root, board.root);

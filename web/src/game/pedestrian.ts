@@ -92,7 +92,9 @@ export function pedestrian(seed: number) {
     },
     update(dt: number, speed: number, backwards = false, pose?: string, pedalAngle = 0) {
       if (!mixer) return;
-      if (bag) bag.visible = !pose;
+      // The pack rides on the torso through both board transitions. Keep it
+      // clear of seats and harnesses in the other activity poses.
+      if (bag) bag.visible = !pose || pose === 'board';
       const run = !backwards && speed > 4.7;
       const next = (pose && actions.get(pose)) || actions.get(run ? 'Run' : speed > 0.18 ? 'Walk' : 'Idle')!;
       if (current !== next) {
