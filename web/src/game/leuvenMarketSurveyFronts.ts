@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Shopfront, shelves, board, chalk, serif, sans, bold, iron } from './leuvenShopfrontJoinery.ts';
+import { lotteryBay } from './marketArcade.ts';
 import { paintMarketPub } from './leuvenMarketPubRooms.ts';
 import { lettering } from './mechelsestraatSignArt.ts';
 
@@ -201,12 +202,13 @@ function roomPainter(s: Shopfront, id:string, profile: Front) {
   }, 3.24);
 }
 
-export function buildMarketSurveyVenue(id: string, width: number) {
+export function buildMarketSurveyVenue(id: string, width: number, bevel = false) {
   const p = houses[id];
   if (!Object.hasOwn(houses,id) || !Number.isFinite(width) || width < 1.8) return;
   const s = new Shopfront(width - .06), w = s.width, half = w / 2;
   s.root.name = p.name || id;
   roomPainter(s,id,p);
+  if (id === 'lottery-shop') return lotteryBay(s, bevel);
   const bays = [...p.bays] as Bay[], weights = bays.map(k => k === 'd' ? .85 : k === 's' ? 1.40 : 1.52);
   const total = weights.reduce((sum,n) => sum+n,0), edge = p.face === 'stone' || p.face === 'arched' ? .19 : .115;
   const span = w - edge*2;

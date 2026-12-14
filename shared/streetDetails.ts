@@ -88,6 +88,13 @@ export interface StreetLayouts {
   terraces?: MarketTerraces;
 }
 
+// Wall from the bevel of Grote Markt 16 west along Brusselsestraat.
+// The gallery sits outside the solid wall in the baked city.
+export const brusselsestraat = {
+  x: -21.719, z: 53.5, bearing: 19.48, width: 9.75,
+  piers: [-4.56, -1.52, 1.52, 4.56], depth: 2.98,
+};
+
 export const shelterBack = { bottom: 0.16, top: 2.48 };
 export const streetDetailsFile = 'street-details.json';
 export const binRadius = 0.31;
@@ -152,6 +159,14 @@ export function streetFixtures(details?: StreetDetails): Fixture[] {
     facingRail({ x, z, facing: front.bearing }, front.width - .38, .23, 0, 3.8);
   }
   for (const shop of [...(details.centralStorefronts ?? []), ...hotels]) {
+    if (shop.id === 'lottery-shop' && 'corner' in shop && shop.corner) {
+      for (const wall of [shop, shop.corner, brusselsestraat])
+        facingRail({ ...storefrontPoint(wall, 0, .30), facing: wall.bearing }, wall.width, .3, 0, 4.2);
+      for (const u of brusselsestraat.piers) {
+        const p = storefrontPoint(brusselsestraat, u, brusselsestraat.depth);
+        fixtures.push({ ...p, radius: .45, parts: [{radius: .45, bottom: 0, top: 4.35}] });
+      }
+    }
     if (shop.id === 'rubens' && 'corner' in shop && shop.corner) {
       for (const wall of [shop, shop.corner])
         facingRail({ ...storefrontPoint(wall, 0, .35), facing: wall.bearing }, wall.width, .315, 0, 3.72);

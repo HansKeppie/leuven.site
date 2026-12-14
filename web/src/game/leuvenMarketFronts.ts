@@ -32,6 +32,7 @@ const venues: Record<string, Venue> = {
 
 /** Street-facing joinery and furniture are measured from the footprint wall (+Z faces the street). */
 export function buildLeuvenMarketCorner(id: string, width: number): THREE.Group | undefined {
+  if (id === 'lottery-shop') return buildMarketSurveyVenue(id, width, true);
   return id === 'gambrinus' || id === 'rubens' ? buildLeuvenMarketFront(id, width, true) : buildMarketSide(id, width);
 }
 

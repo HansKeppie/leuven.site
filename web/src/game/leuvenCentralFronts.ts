@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { storefrontPoint, type CentralStorefront } from '../../../shared/streetDetails.ts';
+import { brusselsestraat, storefrontPoint, type CentralStorefront } from '../../../shared/streetDetails.ts';
 import { buildLeuvenMarketCorner, buildLeuvenMarketFront } from './leuvenMarketFronts.ts';
 import { buildLeuvenShopfront, type LeuvenShopfrontId } from './leuvenShopfronts.ts';
+import { coveredGallery } from './marketArcade.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 
 function disposeFront(front: THREE.Group) {
@@ -68,6 +69,7 @@ export function addCentralStorefronts(
         model.name = `${shop.street} ${shop.address} · ${shop.name}`;
         model.add(build(shop, shop.width));
         if (shop.corner) model.add(buildLeuvenMarketCorner(shop.id, shop.corner.width) ?? build(shop, shop.corner.width));
+        if (shop.id === 'lottery-shop') model.add(coveredGallery());
         receiveStreetSun(model);
         group.add(model);
         fronts.set(shop, model);
@@ -78,11 +80,17 @@ export function addCentralStorefronts(
       if (shop.corner) {
         const corner = model.children[1] as THREE.Group;
         place(corner, shop.corner);
-        // Both Rubens signs share a datum. Its plinth already follows the slope.
-        if (shop.id === 'rubens') corner.position.y = model.position.y;
+        // The plinths of these two corners already follow the slope.
+        if (shop.id === 'rubens' || shop.id === 'lottery-shop') corner.position.y = model.position.y;
         model.updateMatrixWorld(true);
         model.worldToLocal(corner.position);
         corner.rotation.y -= model.rotation.y;
+      }
+      if (shop.id === 'lottery-shop') {
+        const gallery = model.children[2];
+        gallery.position.set(brusselsestraat.x, model.position.y, brusselsestraat.z);
+        model.worldToLocal(gallery.position);
+        gallery.rotation.y = (shop.bearing - brusselsestraat.bearing) * Math.PI / 180;
       }
       const glow = storefrontPoint(shop, 0, .85);
       lights.push(new THREE.Vector3(glow.x, model.position.y + 2.12, glow.z));

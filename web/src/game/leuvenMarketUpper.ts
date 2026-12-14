@@ -77,7 +77,6 @@ const elevations: Record<string, House[]> = {
   'in-het-woud': [h(16.7,3,3,'blue','neck','arc','balusters',1,'IN HET WOUD')],
   'frituur-belgium': [h(14.4,3,3,'blue','mansard','arc','pilasters')],
   'den-engel': [h(16.9,3,2,'cream','flat','sash','balusters',1,'IN DEN ENGEL')],
-  'lottery-shop': [h(11.85,2,2,'cream','flat','sash','quoins')],
   'gambrinus-side': [h(15.85,2,3,'ochre','mansard','cross','bands')],
   'moorinneken-side': [h(15.55,3,5,'cream','mansard','cross','festoon')],
   'barvista-side': [h(12.6,2,1,'red','flat','triple','bands',.28),h(13.9,2,1,'red','steps','triple','balusters',.34),h(12.6,2,2,'red','flat','arc','bands',.38)],
