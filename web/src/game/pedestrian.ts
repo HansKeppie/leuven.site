@@ -89,6 +89,10 @@ export function pedestrian(seed: number) {
   return {
     root,
     size,
+    get footfall() {
+      if (current && current === actions.get('Walk'))
+        return current.time < current.getClip().duration * 0.5 ? 'left' : 'right';
+    },
     get jacket() {
       return outfit;
     },

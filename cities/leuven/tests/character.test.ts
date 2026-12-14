@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import * as T from 'three';
+import { runnerWear } from '../../../web/src/game/runnerWear.ts';
 import { boardClips, boardMotion } from '../../../web/src/game/boardStance.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
@@ -172,4 +173,31 @@ it('responds to speed changes, the ramp and turns across north, then releases th
   balance.reset();
   step(0, 1.9);
   expect(balance.weights.board).toBe(1);
+});
+
+it.each(runnerWear)('scales the weight transfer and stance distance for the $size walker', ({ size }) => {
+  scene.scale.setScalar(0.54 * size);
+  const mixer = new T.AnimationMixer(scene);
+  const stride = mixer.clipAction(walk).play();
+  const hips: number[] = [],
+    hands: number[] = [];
+  for (const [index, side] of ['L', 'R'].entries()) {
+    let prev = 0;
+    for (let i = 0; i < 48; i++) {
+      stride.time = (i / 48 + index * 0.5) % 1;
+      mixer.update(0);
+      scene.updateMatrixWorld(true);
+      hips.push(pos('pelvis').x / size);
+      hands.push(pos('ikhand' + side).z / size);
+      const foot = pos('ikfoot' + side);
+      if (i >= 8 && i < 16) {
+        expect(Math.abs(foot.z - prev + (survivorWalkStride * size) / 48)).toBeLessThan(0.001);
+        expect(foot.y / size).toBeLessThan(0.04);
+      }
+      prev = foot.z;
+    }
+  }
+  expect(Math.max(...hips) - Math.min(...hips)).toBeCloseTo(0.056, 3);
+  expect(Math.max(...hands) - Math.min(...hands)).toBeGreaterThan(0.43);
+  mixer.stopAllAction();
 });

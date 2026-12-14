@@ -26,6 +26,8 @@ type Traveller = {
   side: number;
   speed: number;
   phase: number;
+  pace: number;
+  lateral: number;
   root: T.Object3D;
   walk?: ReturnType<typeof pedestrian>;
   bike?: ReturnType<typeof cyclist>;
@@ -138,6 +140,8 @@ export function population(
       walk,
       bike,
       phase: seed * 6,
+      pace: 1,
+      lateral: 0,
       wait: 0,
       turning: false,
     });
@@ -335,7 +339,13 @@ export function population(
         kind === 'driving' && a.junction
           ? 1 - 0.44 * T.MathUtils.smoothstep(Math.min(a.at, path.length - a.at), 0, 5)
           : 1;
-      const travel = dt * a.speed * pace;
+      if (a.walk) {
+        const ahead = path.at(a.at + a.direction * 0.48, side, a.direction);
+        const clear = a.junction || nav.positionOpen(ahead);
+        // Shorten the stride before a wall, then build speed over the next step.
+        a.pace = T.MathUtils.damp(a.pace, clear ? 1 : 0.35, 7, dt);
+      }
+      const travel = dt * a.speed * (a.walk ? a.pace : pace);
       const step = a.at + travel * a.direction;
       const exit = step >= path.length ? a.junction : undefined;
       const next = exit ? exit.at + (step - path.length) * exit.direction : step;
@@ -346,7 +356,10 @@ export function population(
       if (turn) {
         if (kind === 'driving' || a.turning) {
           if (d > 20) retire(a);
-          else a.walk?.update(dt, 0);
+          else if (a.walk) {
+            a.pace = a.lateral = 0;
+            a.walk.update(dt, 0);
+          }
           continue;
         }
         a.direction *= -1;
@@ -430,6 +443,25 @@ export function population(
       a.wait = Math.max(0, a.wait - dt);
       const paused = a.walk && thanking?.(root);
       const moving = !a.wait && !turn && !paused;
+      if (a.walk) {
+        if (!moving) {
+          if (!turn) a.side = side;
+          a.lateral = a.pace = 0;
+        } else if (!a.junction && dt > 0) {
+          // A person may yield to a walker, a cyclist and a bus in one frame.
+          // Ease into a single sidestep and recheck the curved path at that offset.
+          const wanted = T.MathUtils.clamp((a.side - side) / dt, -1.65, 1.65);
+          a.lateral = T.MathUtils.damp(a.lateral, wanted, 12, dt);
+          a.side = side + a.lateral * dt;
+          const adjusted = path.at(next, a.side, a.direction);
+          if (nav.positionOpen(adjusted)) Object.assign(pos, adjusted);
+          else {
+            a.side = side;
+            a.lateral = 0;
+            Object.assign(pos, path.at(next, side, a.direction));
+          }
+        } else a.lateral = 0;
+      }
       if (moving) {
         if (exit) {
           Object.assign(a, exit);
@@ -439,33 +471,41 @@ export function population(
         a.at = next;
         root.position.set(pos.x, floor(pos.x, pos.z) + 0.015, pos.z);
         if (car) for (const axle of root.children) axle.rotation.z -= travel / tyreRadius;
-        a.phase += a.speed * dt * (bike ? 1.39 : 4.7);
+        if (bike) a.phase += travel * 1.39;
       }
-      const heading = paused ? Math.atan2(p.x - x, p.z - z) : pos.heading;
+      // Off-centre walks cover different distances on the inside and outside
+      // of a bend. Face the actual travel, including a sidestep off the route.
+      const stride = a.walk && moving && dt ? Math.hypot(pos.x - x, pos.z - z) / dt : 0;
+      const heading = paused
+        ? Math.atan2(p.x - x, p.z - z)
+        : stride > 0.1
+          ? Math.atan2(pos.x - x, pos.z - z)
+          : pos.heading;
       const delta = heading - (a.walk ? 0 : Math.PI / 2) - root.rotation.y;
-      root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 8));
+      const angle = Math.atan2(Math.sin(delta), Math.cos(delta));
+      const change = angle * (1 - Math.exp(-dt * (a.walk ? 15 : 8)));
+      root.rotation.y += a.walk ? T.MathUtils.clamp(change, -dt * 6.4, dt * 6.4) : change;
       if (!a.walk) {
         const span = car ? 1.41 : 0.55;
         const slope = (floor(x + dx * span, z + dz * span) - floor(x - dx * span, z - dz * span)) / (span * 2);
         root.rotation.z = T.MathUtils.clamp(Math.atan(slope), -0.21, 0.21);
       }
-      a.walk?.update(dt, moving ? a.speed : 0);
+      if (a.walk) {
+        const previous = a.walk.footfall;
+        a.walk.update(dt, stride);
+        const foot = a.walk.footfall;
+        if (d < 13 && foot && previous && foot !== previous)
+          audio.footstep('walker', foot, stride, 'path', root.position);
+      }
       a.bike?.update(a.phase);
-      if (
-        a.walk &&
-        moving &&
-        d < 13 &&
-        Math.floor(a.phase / Math.PI) !== Math.floor((a.phase - dt * a.speed * 4.7) / Math.PI)
-      )
-        audio.footstep('walker', Math.sin(a.phase) > 0 ? 'left' : 'right', a.speed, 'path', root.position);
       if (!root.visible) continue;
       if (d < 26) casters.push(root);
       if (d < 45)
         contacts.add(
-          x,
+          root.position.x,
           root.position.y - 0.015,
-          z,
-          pos.heading,
+          root.position.z,
+          a.walk ? root.rotation.y : pos.heading,
           false,
           car ? 2 : 1,
           car ? 2.45 : 0.84,
