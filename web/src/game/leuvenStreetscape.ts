@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CivicFurnishing, CorridorFrontage } from '../../../shared/streetDetails.ts';
-import { churchApseBay, churchBay, churchPortal, collegeFront, regaFront, sanctaMaria, stationFront, tafelrondFront } from './leuvenLandmarks.ts';
+import { churchApseBay, churchBay, collegeFront, regaFront, sanctaMaria, stationFront, tafelrondFront } from './leuvenLandmarks.ts';
 import { bench, fonske, kotmadam, marketLamp, marketPump, planter, retainingWall, schoolHedge, treeGrate } from './leuvenMarketFurnishings.ts';
 import { leuvenCorridorFabric } from './leuvenCorridorFabric.ts';
 import { receiveStreetSun } from './streetLighting.ts';
@@ -61,7 +61,6 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     return object;
   }
 
-  place('Sint-Pieterskerk · south portal and Jacquemart', churchPortal(), 42.7, 53.69, 214.16);
   const bay = churchBay();
   for (const [x, z, bearing] of [[54.79, 50.44, 214.23], [59.36, 53.57, 214.35],
     [63.9, 56.67, 214.49], [68.34, 59.71, 214.2]])

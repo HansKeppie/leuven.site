@@ -1,3 +1,4 @@
+import { portalFixtures } from './pieterskerk.ts';
 import { westFixtures } from './stadhuis.ts';
 import type { Fixture } from './game.ts';
 
@@ -39,7 +40,7 @@ export const hotelSeats = canopies.flatMap((u) =>
 );
 
 export function groteMarktFixtures(): Fixture[] {
-  const fixtures: Fixture[] = westFixtures();
+  const fixtures: Fixture[] = [...westFixtures(), ...portalFixtures()];
   function solid(wall: keyof typeof marketWalls, u: number, d: number, radius: number, top: number) {
     const { x, z } = atWall(wall, u, d);
     fixtures.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });

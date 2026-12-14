@@ -1,3 +1,4 @@
+import { portalHeight } from '../../../shared/pieterskerk.ts';
 import { dijleFixtures } from '../../../shared/dijle.ts';
 import { southernGround, southernFixtures } from '../../../shared/southernGrounds.ts';
 import { kapelFixtures, chapelHeight, riversideSurface } from '../../../shared/kapel.ts';
@@ -169,7 +170,7 @@ export class Traversal {
   }
 
   height(x: number, z: number, terrain: number) {
-    return chapelHeight(x, z) ?? denayerHeight(x, z) ?? walkingElevation(x, z, terrain, this.grades, this.decks) + bankHeight(x, z);
+    return portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? walkingElevation(x, z, terrain, this.grades, this.decks) + bankHeight(x, z);
   }
 
   soundOccluded(x: number, z: number, sourceX: number, sourceZ: number) {

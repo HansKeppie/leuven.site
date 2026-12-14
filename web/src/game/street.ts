@@ -142,6 +142,7 @@ import { rooks } from './skyline.ts';
 import { districts } from './districts.ts';
 import { highStreets } from './highStreets.ts';
 import { stadhuis } from './stadhuis.ts';
+import { pieterskerk } from './pieterskerk.ts';
 import { type Tier } from '../engine/device.ts';
 import { population } from './population.ts';
 import { followCamera } from './follow.ts';
@@ -384,6 +385,7 @@ export function enterStreet(
   flock.position.set(424, floor(424, 144) + 18, 144);
   scene.add(flock);
   const townHall = stadhuis(scene);
+  const southPortal = pieterskerk(scene);
   const forecourt = stationHotels(scene, floor);
   const arts = kunsten(
     scene,
@@ -2661,6 +2663,7 @@ export function enterStreet(
     areas.update(x, z);
     flock.visible = sky.state.night < 0.5 && Math.hypot(x - 424, z - 144) < 81;
     townHall.update(x, z);
+    southPortal.update(x, z);
     mainSquare.update(x, z, traversal.heightRevision);
     shoppingStreets.update(x, z, traversal.heightRevision);
     library.update(x, z, dt, !!reading);
@@ -2682,6 +2685,7 @@ export function enterStreet(
       [
         ...areas.casters,
         ...townHall.casters,
+        ...southPortal.casters,
         ...mainSquare.casters,
         ...shoppingStreets.casters,
         ...library.casters,
@@ -2957,6 +2961,7 @@ export function enterStreet(
     flock.material.dispose();
     flock.geometry.dispose();
     townHall.dispose();
+    southPortal.dispose();
     mainSquare.dispose();
     shoppingStreets.dispose();
     book.panel.close();

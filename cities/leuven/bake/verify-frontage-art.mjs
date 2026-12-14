@@ -50,6 +50,9 @@ const server = await createServer({
   plugins: [{
     name: 'frontage-specimen-stage',
     configureServer(vite) {
+      if (catalogue === '--civic') vite.middlewares.use('/portal.glb', async (_, res) => {
+        res.end(await readFile('cities/leuven/static/game/Pietersportaal.glb'));
+      });
       vite.middlewares.use('/frontage-preview', (_, res) => {
         res.setHeader('content-type', 'text/html');
         res.end('<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#e4e3df}canvas{display:block}</style><main></main>');
@@ -61,6 +64,7 @@ const server = await createServer({
     load(id) {
       if (id !== '\0frontage-builders') return;
       return `export * as THREE from 'three';
+        export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
         export { buildLeuvenMarketFront, buildLeuvenMarketCorner } from '/src/game/leuvenMarketFronts.ts';
         export { buildLeuvenShopfront } from '/src/game/leuvenShopfronts.ts';
         export * as landmarks from '/src/game/leuvenLandmarks.ts';
@@ -76,8 +80,8 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', e => { if (/shader error|webgl.*invalid|mergeGeometries.*fail/i.test(e.text())) errors.push(e.text()); });
   await page.goto(new URL('/frontage-preview', server.resolvedUrls.local[0]).href);
-  await page.evaluate(async fabricSpans => {
-    const { THREE: T, buildLeuvenMarketFront, buildLeuvenMarketCorner, buildLeuvenShopfront, landmarks, leuvenCorridorFabric } = await import('/frontage-builders.js');
+  await page.evaluate(async ({ fabricSpans, civicPreview }) => {
+    const { THREE: T, GLTFLoader, buildLeuvenMarketFront, buildLeuvenMarketCorner, buildLeuvenShopfront, landmarks, leuvenCorridorFabric } = await import('/frontage-builders.js');
     const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(1080, 720); document.querySelector('main').append(renderer.domElement);
     const scene = new T.Scene(); scene.background = new T.Color('#dedcd5');
@@ -86,6 +90,10 @@ try {
     const camera = new T.PerspectiveCamera(42, 1.5, .05, 200);
     const row = new T.Group(); scene.add(row);
     const fabric = new Map();
+    const portal = civicPreview && (await new GLTFLoader().loadAsync('/portal.glb')).scene;
+    if (portal) portal.traverse(o => {
+      if (o.isMesh) o.material = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide });
+    });
     if (leuvenCorridorFabric) {
       const root = new T.Group(), material = new T.MeshStandardMaterial({ vertexColors: true });
       let floor = 0;
@@ -130,7 +138,7 @@ try {
       clear();
       let left = 0;
       const civic = new Map([
-        ['church-portal', landmarks.churchPortal], ['church-bay', landmarks.churchBay],
+        ['church-bay', landmarks.churchBay],
         ['college-front', landmarks.collegeFront], ['rega-front', landmarks.regaFront],
         ['tafelrond-main', w => landmarks.tafelrondFront(w, true)], ['tafelrond-side', landmarks.tafelrondFront],
         ['station-centre', w => landmarks.stationFront(w, 2, 3, true)], ['sancta-maria', landmarks.sanctaMaria],
@@ -139,7 +147,7 @@ try {
         const mesh = geometry => new T.Mesh(geometry, new T.MeshStandardMaterial({ vertexColors: true }));
         const corner = s.sourceId && buildLeuvenMarketCorner(s.sourceId, s.width);
         const source = s.sourceId ?? s.id;
-        const group = fabric.has(s.id) ? mesh(fabric.get(s.id).clone()) : civic.has(s.id) ? mesh(civic.get(s.id)(s.width))
+        const group = s.id === 'church-portal' && portal ? portal : fabric.has(s.id) ? mesh(fabric.get(s.id).clone()) : civic.has(s.id) ? mesh(civic.get(s.id)(s.width))
           : corner ?? buildLeuvenMarketFront(source, s.width) ?? buildLeuvenShopfront(source, s.width);
         group.name = s.id; group.position.x = left + s.width / 2; left += s.width;
         row.add(group); group.updateMatrixWorld(true);
@@ -197,7 +205,7 @@ try {
       renderer.render(scene, camera);
     }
     window.frontageStage = { setRow, frame, joint, clear() { clear(); for (const geometry of fabric.values()) geometry.dispose(); } };
-  }, fabricSamples.map(({ width, style }) => [0, 0, 180, width, style]));
+  }, { fabricSpans: fabricSamples.map(({ width, style }) => [0, 0, 180, width, style]), civicPreview: catalogue === '--civic' });
   async function captureModel(street, p) {
     assert.ok(p.meshes > 0 && p.triangles > 0, `${p.id} has no renderable mesh`);
     assert.ok(p.high[1] > 2 && p.high[2] - p.low[2] > .2, `${p.id} has a flat or incomplete envelope`);

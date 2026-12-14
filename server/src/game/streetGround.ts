@@ -1,3 +1,4 @@
+import { portalHeight } from '../../../shared/pieterskerk.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -51,6 +52,6 @@ export function readStreetGround(root: string) {
   return (x: number, z: number) => {
     const floor = walkingElevation(x, z, sampleStreetTerrain(meta, elevation, x, z), grades, decks);
     if (meta.city !== 'leuven') return floor;
-    return chapelHeight(x, z) ?? denayerHeight(x, z) ?? floor + bankHeight(x, z);
+    return portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? floor + bankHeight(x, z);
   };
 }
