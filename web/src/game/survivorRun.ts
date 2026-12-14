@@ -360,12 +360,11 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
   const mixer = new T.AnimationMixer(rig);
   mixer.clipAction(idle).play();
   mixer.update(0);
-  const driver = activity === 'driver',
-    dining = activity === 'diner',
+  const dining = activity === 'diner',
     reading = activity === 'reader',
     bench = activity === 'bench',
     furniture = dining || reading || bench,
-    seated = driver || activity === 'seated' || furniture,
+    seated = activity === 'seated' || furniture,
     cycling = activity === 'cycle',
     skating = Object.hasOwn(stances, activity);
   const position = (o: T.Object3D) => o.getWorldPosition(new T.Vector3());
@@ -483,9 +482,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
           : seated
             ? (sitter?.target ??
               (arm
-                ? driver
-                  ? new T.Vector3(0.222 * side, 0.61, 0.44)
-                  : new T.Vector3(0.13 * side, 0.851, 0.46)
+                ? new T.Vector3(0.13 * side, 0.851, 0.46)
                 : new T.Vector3(0.135 * side, 0.089, 0.315)))
             : arm
               ? new T.Vector3(side * 0.371, 1.59, 0.05)

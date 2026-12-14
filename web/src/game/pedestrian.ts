@@ -41,7 +41,7 @@ export function modelFile(name: string) {
           }
         }
         gltf.animations.push(...cycleClips(gltf.scene, idle));
-        for (const activity of ['seated', 'driver', ...boardClips])
+        for (const activity of ['seated', ...boardClips])
           gltf.animations.push(activityClip(gltf.scene, idle, activity));
       }
     }
@@ -55,10 +55,10 @@ export function modelFile(name: string) {
 type Seat = 'diner' | 'bench' | 'reader';
 const chairs = new Map<string, T.AnimationClip>();
 
-export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | Seat, player = false) {
+export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | 'driver' | Seat, player = false) {
   const root = new T.Group(),
     slot = seed % 4;
-  let outfit = seed % runnerWear.length;
+  let outfit = role === 'driver' ? 0 : seed % runnerWear.length;
   const coats: { mesh: T.Mesh; source: T.MeshStandardMaterial }[] = [];
   const size = runnerWear[outfit].size;
   let disposed = false,
@@ -94,9 +94,11 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | Seat, p
       receiveStreetSun(figure, true);
 
       mixer = new T.AnimationMixer(figure);
-      for (const clip of animations) actions.set(clip.name, mixer.clipAction(clip));
+      for (const clip of animations) {
+        if (role !== 'driver' || clip.name === 'Idle') actions.set(clip.name, mixer.clipAction(clip));
+      }
       const idle = actions.get('Idle');
-      if (idle && role && role !== 'bystander' && role !== 'keeper') {
+      if (idle && role && role !== 'bystander' && role !== 'keeper' && role !== 'driver') {
         const key = role + ':' + size;
         let clip = chairs.get(key);
         if (!clip) {
@@ -109,7 +111,7 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | Seat, p
       mixer.update(0);
       figure.updateMatrixWorld(true);
       settleWrists = fitWrists(figure);
-      if (player || role === 'keeper') activityRig = activityPose(figure, root);
+      if (player || role === 'keeper' || role === 'driver') activityRig = activityPose(figure, root);
       if (player) spring = jumpPose(figure, root);
       if (role === 'bystander') standing = standingMotion(figure, seed);
       bag = accessorise(figure, seed, size);
@@ -169,9 +171,9 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | Seat, p
           steer.clampWhenFinished = true;
           steer.timeScale = 0;
           if (fade) steer.fadeIn(fade);
-        } else if (old === actions.get('cycle')) actions.get('steer')!.fadeOut(fade);
+        } else if (old && old === actions.get('cycle')) actions.get('steer')!.fadeOut(fade);
         // All balance poses enter and leave with the main board action.
-        if (pose === 'board' || old === actions.get('board')) {
+        if (pose === 'board' || (old && old === actions.get('board'))) {
           for (const key of boardClips) {
             if (key === 'board') continue;
             const action = actions.get(key)!;
@@ -223,7 +225,7 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | Seat, p
       mixer.update(dt);
       if (playing && activityRig) {
         activityRig.apply(playing);
-        if (playing.kind !== 'balloon') settleWrists?.();
+        if (playing.kind !== 'balloon' && playing.kind !== 'driver') settleWrists?.();
       } else if (jump && spring) {
         spring.apply(jump.phase, jump.floor);
         settleWrists?.();

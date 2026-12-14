@@ -24,7 +24,6 @@ export function busCabin() {
     if (cabin.parent !== model) model.add(cabin);
     if (!riders.length) {
       for (const [seed, x, y, z] of [
-        [13, -0.698, 0.522, -4.84],
         [45, -0.973, 0.963, -2.64],
         [30, -0.95, 0.38, -0.846],
         [15, 0.973, 0.38, 1.98],
@@ -32,14 +31,14 @@ export function busCabin() {
         [29, 0.52, 0.38, 5.49],
       ]) {
         const rider = pedestrian(seed);
-        rider.root.name = riders.length ? 'Reiziger' : 'Chauffeur';
+        rider.root.name = 'Reiziger';
         rider.root.rotation.y = Math.PI;
         rider.root.position.set(x, y + 0.46 * (1 - rider.size / 1.019), z);
         cabin.add(rider.root);
         riders.push(rider);
       }
     }
-    for (const rider of riders) rider.update(dt, 0, false, rider === riders[0] ? 'driver' : 'seated');
+    for (const rider of riders) rider.update(dt, 0, false, 'seated');
     const { line, destination } = bus.route;
     const stop = bus.here ?? bus.next;
     const label = [line, destination, bus.here, stop].join('/');

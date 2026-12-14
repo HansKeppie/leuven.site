@@ -176,12 +176,13 @@ for s in (-1, 1):
             [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)],
             ivory,
         )
+part("Ruiten", glass)
 add(
     [(-1.124, 1.074, -5.965), (-1.124, 2.46, -5.965), (1.124, 2.46, -5.965), (1.124, 1.074, -5.965)],
     [(0, 1, 2, 3)],
     ivory,
 )
-part("Ruiten", glass)
+part("Voorruit", surface("Windscreen", (0.052, 0.102, 0.137), 0.17))
 
 # Each pair of plug doors shares one movement at the two entrances.
 for s in (-1, 1):
@@ -304,17 +305,7 @@ box(-0.622, 0.769, -5.653, 1.086, 0.558, 0.439, charcoal)
 box(-0.602, 1.023, -5.655, 1.177, 0.107, 0.441, seal)
 box(-0.659, 1.117, -5.516, 0.429, 0.169, 0.128, seal)
 box(-0.659, 1.131, -5.446, 0.376, 0.112, 0.011, "498998")
-rod((-0.697, 0.817, -5.478), (-0.697, 1.131, -5.25), 0.061, seal)
-
-
-def rim(a):
-    return (-0.697 + 0.222 * cos(a), 1.132 + 0.128 * sin(a), -5.281 - 0.174 * sin(a))
-
-
-for k in range(20):
-    rod(rim(k * tau / 20), rim((k + 1) * tau / 20), 0.018, seal)
-for a in (0, pi, -pi / 2):
-    rod((-0.697, 1.132, -5.281), rim(a), 0.024, charcoal)
+rod((-0.697, 0.878, -5.509), (-0.697, 1.222, -5.251), 0.061, seal)
 box(-0.127, 0.916, -4.995, 0.096, 0.998, 1.241, charcoal)
 box(-0.133, 1.372, -5.329, 0.268, 0.261, 0.232, seal)
 box(-0.638, 0.85, -4.308, 1.027, 0.952, 0.079, metal)
@@ -324,6 +315,21 @@ box(-0.644, 2.334, -4.308, 1.006, 0.239, 0.062, snow)
 box(0, 2.347, -4.079, 1.125, 0.412, 0.092, seal)
 box(0, 2.54, -4.079, 0.148, 0.154, 0.064, charcoal)
 part("Salon", trim)
+
+# Own pivot for the wheel, with its normal angled towards the driver.
+def rim(a):
+    return (0.222 * cos(a), 0.222 * 0.6 * sin(a), -0.222 * 0.8 * sin(a))
+
+
+for k in range(32):
+    rod(rim(k * tau / 32), rim((k + 1) * tau / 32), 0.018, seal)
+for a in (0, pi, -pi / 2):
+    rod((0, 0, 0), rim(a), 0.022, charcoal)
+rod((0, -0.013, -0.00975), (0, 0.024, 0.018), 0.078, seal, 16)
+rod((0, 0.024, 0.018), (0, 0.026, 0.0195), 0.028, nickel, 12)
+part("Stuur", trim)
+bpy.data.objects["Stuur"].location = (-0.697, 5.251, 1.222)
+
 
 for mesh in bpy.data.meshes:
     if mesh.users and mesh.validate():

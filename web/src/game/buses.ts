@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { gameAsset } from './assets.ts';
-import { modelFile } from './pedestrian.ts';
+import { driverSeat, turnLimit, wheelAxis } from './driverPose.ts';
+import { modelFile, pedestrian } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { Path, type BusRoute } from './routes.ts';
 import type { Explorer, Point, WalkGrid } from '../../../shared/game.ts';
@@ -33,6 +34,10 @@ type Bus = BusTrip & {
   model?: T.Group;
   sign: T.MeshBasicMaterial;
   doors?: T.Object3D[];
+  crew: number;
+  driver?: ReturnType<typeof pedestrian>;
+  wheel?: T.Object3D;
+  steer: number;
   opening: number;
 };
 export function buses(scene: T.Scene, floor: (x: number, z: number) => number, signal: AbortSignal, audio: GameAudio) {
@@ -152,6 +157,10 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
       glass.material.depthWrite = false;
       glass.material.opacity = 0.54;
       glass.material.side = T.FrontSide;
+      const windscreen = template.getObjectByName('Voorruit') as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+      windscreen.material.transparent = true;
+      windscreen.material.depthWrite = false;
+      windscreen.material.opacity = 0.26;
       const trim = template.getObjectByName('Salon') as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
       if (!trim.material.userData.cabinLighting) {
         trim.material.userData.cabinLighting = true;
@@ -177,7 +186,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
         for (let j = 0; j < n; j++) {
           // Simulated departures are independent of the live timetable.
           const s = ((rector?.[0] ?? 0) + index * 197 + (j * path.length) / n) % path.length;
-          fleet.push(Object.assign(new BusTrip(route, path, s), { sign, opening: 0 }));
+          fleet.push(Object.assign(new BusTrip(route, path, s), { sign, opening: 0, crew: fleet.length, steer: 0 }));
         }
       }
     })
@@ -193,11 +202,25 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     const rear = sign.clone();
     rear.rotation.set(0, 0, 0);
     rear.position.set(0, 2.35, 6.05);
-    model.add(sign, rear);
+    // One driver for the lifetime of the visible bus, independent of
+    // the passenger cabin. Vary portraits but keep the same fitted size.
+    const driver = pedestrian(bus.crew, 'driver');
+    driver.root.name = 'Chauffeur';
+    driver.root.position.copy(driverSeat);
+    driver.root.rotation.y = Math.PI;
+    bus.driver = driver;
+    bus.wheel = model.getObjectByName('Stuur')!;
+    model.add(sign, rear, driver.root);
     scene.add(model);
     bus.model = model;
     bus.doors = [model.getObjectByName('DoorFront')!, model.getObjectByName('DoorBack')!];
     return model;
+  }
+  function remove(bus: Bus) {
+    bus.driver?.dispose();
+    bus.model?.removeFromParent();
+    bus.model = bus.doors = bus.wheel = bus.driver = undefined;
+    bus.steer = 0;
   }
   const visible: Bus[] = [];
   function covers(p: Point) {
@@ -223,10 +246,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
       const pos = bus.position,
         d = Math.hypot(p.x - pos.x, p.z - pos.z);
       if (d > 180) {
-        if (bus.model) {
-          bus.model.removeFromParent();
-          bus.model = bus.doors = undefined;
-        }
+        if (bus.model) remove(bus);
         continue;
       }
       if (bus !== passenger) {
@@ -249,10 +269,21 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
         visible.push(bus);
       }
       const model = bus.model ?? add(bus);
-      model.visible = true;
+      // The skeleton is cloned asynchronously. Never render an empty
+      // cockpit or a standing figure during the first frame of a new bus.
+      model.visible = !!bus.driver!.root.children.length;
       const y = pose(bus);
       model.position.set(pos.x, y, pos.z);
       model.rotation.copy(incline);
+      // Look ahead along the actual lane. Follow the short arc across
+      // the heading wrap and unwind the wheel on arrival at a stop.
+      const bend = bus.path.at(bus.s + 4.8).heading - pos.heading;
+      const angle = bus.wait
+        ? 0
+        : T.MathUtils.clamp(1.6 * Math.atan2(Math.sin(bend), Math.cos(bend)), -turnLimit, turnLimit);
+      bus.steer = T.MathUtils.damp(bus.steer, angle, 6, dt);
+      bus.wheel!.quaternion.setFromAxisAngle(wheelAxis, bus.steer);
+      bus.driver!.update(dt, 0, false, { kind: 'driver', steer: bus.steer });
       const target = bus.wait > 0.84 ? 1 : 0;
       bus.opening += T.MathUtils.clamp(target - bus.opening, -1.37 * dt, 1.37 * dt);
       const t = bus.opening;
@@ -328,7 +359,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     },
     dispose() {
       cabin.dispose();
-      for (const bus of fleet) bus.model?.removeFromParent();
+      for (const bus of fleet) remove(bus);
       for (const sign of screens) {
         sign.map?.dispose();
         sign.dispose();

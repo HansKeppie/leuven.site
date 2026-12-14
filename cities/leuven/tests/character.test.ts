@@ -1,3 +1,4 @@
+import { driverSeat, turnLimit, wheelAxis } from '../../../web/src/game/driverPose.ts';
 import { basketFloor, basketPose, standInBasket } from '../../../web/src/game/basketMotion.ts';
 import { cablePoint, zipDuration, zipGrip, zipMotion, zipProgress } from '../../../web/src/game/zipMotion.ts';
 import { brakeTarget, wingMotion } from '../../../web/src/game/wingMotion.ts';
@@ -453,7 +454,7 @@ function activityRig(seed: number) {
   function pose(state: Parameters<typeof rig.apply>[0]) {
     rig.restore();
     rig.apply(state);
-    if (state.kind !== 'balloon') wrists();
+    if (state.kind !== 'balloon' && state.kind !== 'driver') wrists();
     root.updateMatrixWorld(true);
     for (const { bone, tip, local } of sockets)
       expect(bone.localToWorld(local.clone()).distanceTo(pos(tip)), tip).toBeLessThan(0.003);
@@ -681,6 +682,60 @@ it('keeps the balloon rider braced on both feet with wrists at the padded rail a
     expect(clearance).toBeGreaterThan(0.25);
     expect(gap).toBeLessThan(0.002);
     expect(penetration).toBeLessThan(0.002);
+  } finally {
+    rig.finish();
+  }
+});
+
+it('turns the wheel of the exported Stadsbus under both palms with the driver seated and shoes planted', async () => {
+  const { scene: bus } = await loader.parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Stadsbus.glb')).buffer,
+    '',
+  );
+  const wheel = bus.getObjectByName('Stuur') as T.Mesh;
+  const rig = activityRig(0);
+  rig.root.position.copy(driverSeat);
+  rig.root.rotation.y = Math.PI;
+  bus.add(rig.root);
+  const hands = joint('Hands') as T.SkinnedMesh,
+    shoes = joint('CanvasCourtShoes') as T.SkinnedMesh,
+    trousers = joint('manpants') as T.SkinnedMesh;
+  const onRim = (i: number) => {
+    const a = (i * Math.PI) / 16;
+    return wheel.localToWorld(new T.Vector3(0.222 * Math.cos(a), 0.1332 * Math.sin(a), -0.1776 * Math.sin(a)));
+  };
+  const nearest = new T.Vector3();
+  try {
+    for (let i = -12; i <= 12; i++) {
+      const steer = (turnLimit * i) / 12;
+      wheel.quaternion.setFromAxisAngle(wheelAxis, steer);
+      bus.rotation.set(i * 0.006, i * 0.69, 0, 'YXZ');
+      bus.position.set(937 - i, 26 + i, -142);
+      bus.updateMatrixWorld(true);
+      rig.pose({ kind: 'driver', steer });
+      // Check the 32 individual straight sections, including the angled
+      // edges next to each spoke, rather than a circle through the rim.
+      for (const side of [-1, 1]) {
+        const mid = side === 1 ? 16 : 0;
+        const sections = Array.from({ length: 6 }, (_, j) => new T.Line3(onRim(mid + j - 3), onRim(mid + j - 2)));
+        const grip = vertexDistance(hands, (p) => {
+          let d = Infinity;
+          for (const line of sections) d = Math.min(d, line.closestPointToPoint(p, true, nearest).distanceTo(p));
+          return d - 0.018;
+        });
+        expect(Math.abs(grip)).toBeLessThan(0.002);
+        const heel = vertexDistance(shoes, (p) => {
+          rig.root.worldToLocal(p);
+          return p.x * side > 0 ? p.y + 0.001 : Infinity;
+        });
+        expect(Math.abs(heel)).toBeLessThan(0.002);
+        const seat = vertexDistance(trousers, (p) => {
+          rig.root.worldToLocal(p);
+          return p.x * side > 0 && p.z > 0 && p.z < 0.17 ? p.y - 0.4515 : Infinity;
+        });
+        expect(Math.abs(seat)).toBeLessThan(0.005);
+      }
+    }
   } finally {
     rig.finish();
   }
