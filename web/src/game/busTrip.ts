@@ -1,0 +1,143 @@
+import type { Point } from '../../../shared/game.ts';
+import { approach, Path, type BusRoute } from './routes.ts';
+
+export interface Boarding {
+  route: BusRoute;
+  index: number;
+}
+
+// Some shapes go from a lane to a platform coordinate and straight back
+// along the same segment. Keep the call at the junction, and subtract
+// exactly that excursion from the distances of subsequent calls.
+export function streetRoute(source: BusRoute): BusRoute {
+  const path = new Path(source.points);
+  const omit = new Set<number>();
+  const stops = source.stops.map(([s, name]): [number, string] => [s, name]);
+  for (let i = source.points.length - 1; i >= 2; i--) {
+    const [x, z] = source.points[i - 2];
+    const a = path.distances[i - 2],
+      b = path.distances[i];
+    if (b - a > 20 || source.points[i][0] !== x || source.points[i][1] !== z) continue;
+    omit.add(i);
+    omit.add(i - 1);
+    for (const call of stops) if (call[0] > a) call[0] = Math.max(a, call[0] - (b - a));
+  }
+  return { ...source, points: source.points.filter((_, i) => !omit.has(i)), stops };
+}
+
+// The station canopy is solid on the walking grid. Meet each bus at the
+// open end of its platform so a passenger can step onto the square.
+function platformDistance(route: BusRoute, index: number) {
+  const [s, name] = route.stops[index];
+  // Two narrow Kessel-Lo pavements have no usable landing at the pin.
+  if (route.destination === 'Heverlee Toverberg') {
+    if (name === 'Kessel-Lo L.Ruelensstraat') return s - 21;
+    if (name === 'Kessel-Lo Kerkstraat') return s - 14;
+  }
+  if (!name.startsWith('Station perron') || index === route.stops.length - 1) return s;
+  if (route.line === '10') return s + 13;
+  return s + (/perron (4|6|8)$/.test(name) ? 24 : 14);
+}
+
+export class BusTrip {
+  s: number;
+  speed = 7;
+  wait = 0;
+  stop: number;
+  position: ReturnType<Path['at']>;
+  constructor(
+    readonly route: BusRoute,
+    readonly path: Path,
+    start: number,
+  ) {
+    this.s = start;
+    this.stop = route.stops.filter((_, i) => platformDistance(route, i) < start).length;
+    this.position = this.pose();
+  }
+  private pose() {
+    const pos = this.path.at(this.s, 1.42);
+    // Look along the wheelbase so that a corner is one turn instead of
+    // a series of jolts at each sample in the route shape.
+    const a = this.path.at(this.s - 4.8, 1.42),
+      b = this.path.at(this.s + 4.8, 1.42);
+    pos.heading = Math.atan2(b.x - a.x, b.z - a.z);
+    return pos;
+  }
+  get next() {
+    return this.route.stops[this.stop]?.[1];
+  }
+  get here() {
+    return this.wait > 0 ? this.route.stops[this.stop - 1]?.[1] : undefined;
+  }
+  get remaining() {
+    return (this.next ? platformDistance(this.route, this.stop) : this.path.length) - this.s;
+  }
+  arrive(index: number, express = false) {
+    this.stop = index + 1;
+    this.s = platformDistance(this.route, index);
+    // The one-click sightseeing ride departs in motion, past the office.
+    if (express) this.s += 72;
+    this.speed = express ? 3 : 0;
+    this.wait = express ? 0 : 7;
+    this.position = this.pose();
+  }
+  step(dt: number, occupied: boolean, blocked = false) {
+    if (occupied && !this.next) return false;
+    if (this.wait > 0) {
+      this.wait = Math.max(0, this.wait - dt);
+      return false;
+    }
+    if (blocked || dt <= 0) return false;
+    const { speed, travel } = approach(this.remaining, this.speed, dt);
+    this.s += travel;
+    this.speed = speed;
+    if (this.remaining < 0.04) {
+      if (this.next) {
+        this.arrive(this.stop);
+        return true;
+      }
+      this.s = 0;
+      this.stop = 0;
+    }
+    this.position = this.pose();
+    return false;
+  }
+  covers(p: Point, margin = 0.25) {
+    const { x, z, heading } = this.position;
+    const dx = p.x - x,
+      dz = p.z - z;
+    if (Math.abs(dx) > 7 + margin || Math.abs(dz) > 7 + margin) return false;
+    const f = Math.sin(heading),
+      g = Math.cos(heading);
+    return Math.abs(dx * f + dz * g) < 6.05 + margin && Math.abs(dx * g - dz * f) < 1.32 + margin;
+  }
+  // Wait at a crossing or drift to the side when travelling along the bus lane.
+  makeRoom(p: Point, heading: number, speed: number) {
+    const { x, z, heading: direction } = this.position;
+    const f = Math.sin(direction),
+      g = Math.cos(direction);
+    const along = (p.x - x) * f + (p.z - z) * g,
+      side = -(p.x - x) * g + (p.z - z) * f;
+    if (along < -6.5 || along > 8 + (this.speed + speed) * 1.6 || Math.abs(side) > 3.8) return;
+    const across = Math.sin(direction - heading);
+    if (Math.abs(across) > 0.56) {
+      if (Math.abs(side) > 1.65 && side * across < 0 && along < 7.7 + this.speed * 0.84) return 0;
+      return;
+    }
+    if (Math.abs(side) > 2.05) return;
+    return (side < 0 ? -1 : 1) * Math.sign(Math.cos(direction - heading)) * 1.68;
+  }
+  exit(open: (p: Point) => boolean) {
+    const { x, z, heading } = this.position;
+    const sin = Math.sin(heading),
+      cos = Math.cos(heading);
+    // Try the front door, then the middle one. Stay outside the body
+    // even on curves, where the street bends away from the chassis.
+    for (const forward of [4.49, -0.47, 2, -3, 6, -6])
+      for (const side of [2.95, 2.4, 3.8, 1.92, 4.7, 5.6]) {
+        const p = { x: x + sin * forward - cos * side, z: z + cos * forward + sin * side, yaw: heading + Math.PI };
+        if (open(p)) return p;
+      }
+    return { x: x - 3 * cos, z: z + 3 * sin, yaw: heading + Math.PI };
+  }
+}

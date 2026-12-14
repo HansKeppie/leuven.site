@@ -860,3 +860,52 @@
     padding-inline: 10px;
   }
 }
+
+.roam-guide .bus-planner {
+  margin-top: 8px;
+  border-radius: 18px;
+  background: #ffffff0b;
+}
+.bus-planner summary {
+  text-align: center;
+}
+.bus-planner[open] {
+  padding: 0 12px 12px;
+}
+.bus-planner[open] summary {
+  margin: 0 -12px;
+}
+.bus-planner label {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+  color: #b7dad0;
+}
+.bus-planner select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  color: white;
+  border-radius: 9px;
+}
+.roam-guide .bus-planner small {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+}
+.street-ui.on-bus .roam-interact {
+  width: max-content;
+}
+@media (any-pointer: coarse), (max-width: 930px), (max-height: 480px) {
+  .street-ui.on-bus .roam-interact {
+    bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  .street-ui.on-bus .street-minimap {
+    bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 720px) {
+  .street-ui.on-bus .street-head {
+    max-width: calc(100vw - 32px);
+  }
+}

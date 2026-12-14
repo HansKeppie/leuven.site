@@ -293,10 +293,14 @@ export function population(
         d = Math.hypot(x - p.x, z - p.z);
       // A walker can step through the space between the shoulder camera
       // and the player. Keep their head outside the lens in either view.
-      if (camera && kind !== 'driving') {
-        const close = Math.hypot(camera.x - x, camera.z - z) < 0.48 && camera.y - root.position.y < 2.22;
-        root.visible = !close;
-      }
+      const close =
+        camera &&
+        kind !== 'driving' &&
+        Math.hypot(camera.x - x, camera.z - z) < 0.48 &&
+        camera.y - root.position.y < 2.22;
+      // Route spawns and sharp turns can overlap the bus before the
+      // walker has time to move aside. Keep the cabin clear.
+      root.visible = !close && !visible.some((bus) => bus.covers(root.position, kind === 'driving' ? 0.61 : 0.17));
       const next = a.at + dt * a.speed * a.direction;
       const pos = path.at(next, side, a.direction);
       const edge = next < 0.1 || next > path.length - 0.1;
@@ -360,6 +364,23 @@ export function population(
           else if (a.speed > other.speed) a.wait = 0.12;
         }
       }
+      if (!car && !turn && !a.junction) {
+        for (const bus of visible) {
+          const step = bus.makeRoom(root.position, pos.heading, a.speed);
+          if (step === undefined) continue;
+          if (step === 0) a.wait = 0.19;
+          else if (Math.abs(a.side) < 5.4) {
+            const offset = a.side + dt * step;
+            const yielding = path.at(next, offset, a.direction);
+            if (nav.positionOpen(yielding)) {
+              a.side = offset;
+              pos.x = yielding.x;
+              pos.z = yielding.z;
+            }
+          }
+          break;
+        }
+      }
       if (car || bike) {
         for (const bus of visible) if (blocked(bus.position, car ? 10 : 7.6, 2.1)) a.wait = 0.33;
         for (const other of actors)
@@ -393,6 +414,7 @@ export function population(
         Math.floor(a.phase / Math.PI) !== Math.floor((a.phase - dt * a.speed * 4.7) / Math.PI)
       )
         audio.footstep('walker', Math.sin(a.phase) > 0 ? 'left' : 'right', a.speed, 'path', root.position);
+      if (!root.visible) continue;
       if (d < 26) casters.push(root);
       if (d < 45)
         contacts.add(

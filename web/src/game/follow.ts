@@ -59,6 +59,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       flight: Flight | undefined,
       facing = cam.rotation.y,
       cycle?: Cycle,
+      obstructed?: (point: T.Vector3) => boolean,
     ) {
       origin.copy(cam.position);
       bike.root.visible = board.visible = model.root.visible = false;
@@ -84,7 +85,10 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       let clear = 1;
       for (let i = 1; i <= 19; i++) {
         target.copy(origin).addScaledVector(boom, i / 19);
-        if ((!flight && !nav.positionOpen(target)) || floor(target.x, target.z) + 0.32 > target.y) {
+        if (
+          (!flight && (!nav.positionOpen(target) || obstructed?.(target))) ||
+          floor(target.x, target.z) + 0.32 > target.y
+        ) {
           clear = Math.max(0, (i - 2) / 19);
           break;
         }

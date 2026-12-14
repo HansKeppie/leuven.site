@@ -75,61 +75,6 @@ def export(name):
 white, yellow, glass, black, chrome = "f7f6ec", "ffbf08", "243947", "192027", "a2b1b8"
 red, sea, coral = "c32e27", "047d93", "f05435"
 clear()
-# Compact 12-metre low-floor bus. Beltline glass, yellow boarding rails,
-# two inset door pairs, roof equipment, hub covers and asymmetric mirrors.
-box(0, 1.63, 0, 2.48, 2.66, 11.86, white, 0.19)
-box(0, 2.04, 0, 2.505, 1.52, 11.91, glass, 0.155)
-box(0, 3.015, -0.14, 2.26, 0.19, 9.3, white, 0.088)
-box(0, 3.17, 2.02, 1.89, 0.22, 4.14, chrome, 0.09)
-box(0, 0.42, 0, 2.49, 0.28, 11.85, chrome, 0.096)
-for side in (-1, 1):
-    for z in (-3.54, 3.01):
-        x = side * 1.21
-        rod((x - 0.08, 0.49, z), (x + 0.08, 0.49, z), 0.55, black, 48)
-        rod((x, 0.49, z), (x + side * 0.096, 0.49, z), 0.325, chrome, 36)
-        rod((x, 0.49, z), (x + side * 0.11, 0.49, z), 0.2, black, 30)
-        rod((x, 0.49, z), (x + side * 0.13, 0.49, z), 0.127, chrome, 30)
-        for k in range(10):
-            a = pi * 0.2 * k
-            y, t = 0.49 + 0.238 * cos(a), z + 0.238 * sin(a)
-            rod((x, y, t), (x + 0.102 * side, y, t), 0.031, black)
-    for i in range(9):
-        box(1.256 * side, 2.02, -4.65 + i * 1.18, 0.024, 1.49, 0.056, black)
-    for y, h in ((2.42, 0.046), (1.3, 0.102), (0.63, 0.026)):
-        box(side * 1.25, y, 0, 0.025, h, 11.61, black)
-    for z in (-2.32, 4.57):
-        box(1.252 * side, 0.94, z, 0.022, 0.64, 0.98, yellow)
-    for j in range(6):
-        box(side * 1.254, 0.79 + j * 0.052, 4.87, 0.028, 0.022, 0.99, black)
-    for z in (-5.61, -2.71, 2.08, 4.1, 5.62):
-        box(side * 1.25, 0.585, z, 0.023, 0.078, 0.164, yellow, 0.01)
-    rod((side * 1.13, 2.54, -5.7), (side * 1.49, 2.58, -6.12), 0.04, black)
-    box(1.49 * side, 2.37, -6.11, 0.16, 0.47, 0.147, yellow, 0.047)
-    box(0.91 * side, 0.7, -5.922, 0.48, 0.28, 0.09, black, 0.038)
-    for dx in (-0.11, 0.11):
-        x = 0.89 * side + dx
-        rod((x, 0.72, -5.96), (x, 0.72, -6.012), 0.086, white, 20)
-    box(side * 1.01, 0.92, 5.929, 0.2, 0.91, 0.08, red, 0.037)
-    for y in (0.63, 0.93, 1.23):
-        rod((1.01 * side, y, 5.96), (1.01 * side, y, 5.98), 0.066, white if y == 0.93 else red, 16)
-for z in (-5.05, 0.44):
-    box(1.268, 1.5, z, 0.042, 2.43, 1.31, black, 0.016)
-    for t in (z - 0.31, z + 0.31):
-        box(1.293, 1.53, t, 0.02, 2.23, 0.54, glass)
-        box(1.313, 1.51, t - 0.18, 0.02, 1.83, 0.028, yellow)
-box(0, 1.9, -5.94, 2.28, 1.59, 0.08, glass, 0.036)
-box(0, 2.635, -5.988, 2.12, 0.34, 0.036, black)
-box(0.39, 0.823, -5.947, 0.51, 0.576, 0.035, yellow)
-box(-0.38, 0.872, 5.942, 0.78, 0.85, 0.042, yellow)
-box(0, 2.43, 5.958, 1.97, 0.35, 0.035, black)
-for z in (-5.956, 5.974):
-    box(0, 0.49, z, 0.55, 0.124, 0.028, white)
-for x in (-0.6, 0.6):
-    rod((x, 1.12, -6.01), (x + 0.43, 1.43, -6.01), 0.014, black)
-    rod((x - 0.15, 1.29, -6.01), (x + 0.66, 1.51, -6.01), 0.021, black)
-export("Stadsbus")
-
-clear()
 
 
 # Closed ram-air cells. Rounded leading edge and elliptical planform with

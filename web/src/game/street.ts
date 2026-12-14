@@ -71,6 +71,8 @@ import { h } from '../ui/dom.ts';
 import { streetRain } from './streetRain.ts';
 import { GameAudio } from './audio.ts';
 import { moveStick } from './moveStick.ts';
+import type { Boarding } from './busTrip.ts';
+import { busPlanner, walkFromStop } from './busPlanner.ts';
 import { audioControls } from './audioControls.ts';
 import { loadStreetMaterials, loadStreetStone, loadTownHallRelief } from './materials.ts';
 import { streetTurf } from './streetTurf.ts';
@@ -445,7 +447,34 @@ export function enterStreet(
     look.focus();
   }
   const bus = people.service;
-  function board(tour = false) {
+  const rideLink = new URL(location.href);
+  let startBus = rideLink.searchParams.get('bus') === '1' && !rideLink.searchParams.has('kerstmarkt');
+  if (startBus) {
+    rideLink.searchParams.delete('bus');
+    history.replaceState(history.state, '', rideLink);
+    // A slow network should never override a subsequent choice.
+    const manual = () => {
+      startBus = false;
+    };
+    root.addEventListener('pointerdown', manual, { signal, once: true });
+    window.addEventListener('keydown', manual, { signal, once: true, capture: true });
+  }
+  function alight() {
+    go(bus.disembark((p) => traversal.walkGrid!.positionOpen(p)));
+  }
+  const walk = h('button', {
+    class: 'roam-action',
+    hidden: true,
+    onclick: () => {
+      const point = walkFromStop(bus.here);
+      if (!point) return;
+      const [name, x, z] = point;
+      alight();
+      places.setMarker({ name, x, z, radius: 5 });
+      person.yaw = Math.atan2(person.x - x, person.z - z);
+    },
+  });
+  function board(tour: boolean | Boarding = false) {
     if (!traversal.walkGrid) return;
     if (tour ? !bus.ready : !bus.platform) return;
     winter.leave();
@@ -456,6 +485,7 @@ export function enterStreet(
     order = undefined;
     flight.place(person, traversal.walkGrid, entrance);
     bus.board(person, tour);
+    places.setMarker();
     jumpStart = undefined;
     propTick = -Infinity;
     look.focus();
@@ -667,6 +697,11 @@ export function enterStreet(
     () => setSail(),
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
+  const planner = busPlanner((at) => {
+    card.close();
+    board(at);
+  });
+  tour.after(planner.element);
   const destination = h('div', { class: 'roam-marker', hidden: true });
   const explore = h(
     'button',
@@ -698,7 +733,18 @@ export function enterStreet(
     h('div', { class: 'street-head' }, locationLabel, detail, destination, transitNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     minimap.element,
-    h('div', { class: 'roam-interact' }, action, zip, serve, browse, removePrint, butterflies.observe, photos.quick),
+    h(
+      'div',
+      { class: 'roam-interact' },
+      action,
+      zip,
+      walk,
+      serve,
+      browse,
+      removePrint,
+      butterflies.observe,
+      photos.quick,
+    ),
     stick.element,
     air.element,
     gauge,
@@ -714,6 +760,11 @@ export function enterStreet(
   look.focus();
   view.onclick = () => {
     if (view.hidden) return;
+    if (bus.onboard) {
+      bus.view(person);
+      look.focus();
+      return;
+    }
     if (winter.aboard) {
       person.yaw = winter.aim(!winter.back);
       person.pitch = winter.back ? -0.51 : 0.038;
@@ -870,7 +921,7 @@ export function enterStreet(
       const next = order?.served && !places.marker ? dinner.next() : undefined;
       if (next) places.setMarker({ name: next.table.room.name, x: next.x, z: next.z, radius: 2 });
       go(next ? { ...seated, yaw: towardNextTable(seated, next) } : seated);
-    } else if (bus.onboard) go(bus.disembark());
+    } else if (bus.onboard) alight();
     else if (!flight.mode && bus.platform) board();
     else if (flight.mode === 'deck' || flight.mode === 'terrace') fly('glide');
     else if (flight.mode) go({ ...entrance, yaw: -2.38 });
@@ -883,6 +934,12 @@ export function enterStreet(
     );
   }
   zip.onclick = () => {
+    if (bus.onboard) {
+      bus.skip(person);
+      propTick = -Infinity;
+      look.focus();
+      return;
+    }
     if (canOpenWinter()) {
       visitMarket();
       return;
@@ -961,6 +1018,7 @@ export function enterStreet(
         if (e.code === 'KeyB') ride.click();
         if (e.code === 'KeyC') cycleRide();
         if (e.code === 'KeyE' && !action.hidden) action.click();
+        if (e.code === 'KeyF' && !walk.hidden) walk.click();
         if (e.code === 'KeyF' && !butterflies.observe.hidden) butterflies.observe.click();
         if (e.code === 'KeyF' && !serve.hidden) serve.click();
         if (e.code === 'KeyF' && galleryAction()?.inside) browse.click();
@@ -1005,6 +1063,10 @@ export function enterStreet(
     if (!placed) {
       flight.place(person, nav, start);
       placed = true;
+    }
+    if (startBus && bus.ready) {
+      startBus = false;
+      board(true);
     }
     const mode = lighting.value as StreetLightMode;
     const conditions =
@@ -1090,6 +1152,20 @@ export function enterStreet(
         input,
         dt,
       );
+    // A passing bus is a temporary obstacle, never a permanent trap if
+    // someone lands or spawns within its footprint.
+    if (
+      !flight.mode &&
+      !bus.onboard &&
+      !boat &&
+      !winter.aboard &&
+      bus.covers(person) &&
+      !bus.covers({ x: ox, z: oz })
+    ) {
+      person.x = ox;
+      person.z = oz;
+      person.velocity = 0;
+    }
     const flightLift = flight.update(person, nav, input, dt, climb);
     const { x, z, yaw } = person;
     harbour.update(x, z, boat, dt);
@@ -1140,7 +1216,8 @@ export function enterStreet(
     const lift = winter.aboard
       ? winter.elevation() - floor(x, z) - STREET_EYE_HEIGHT
       : greenhouseLift + flightLift + jumpLift(jumpStart, now) + shopLift + climbSteps - (seated ? 0.49 : 0);
-    audio.rain(U.uShower.value * (room ? 0.19 : 1));
+    rain.shelter(bus.position);
+    audio.rain(U.uShower.value * (room || (bus.onboard && bus.inside) ? 0.19 : 1));
     const distance = Math.hypot(x - ox, z - oz),
       speed = distance / Math.max(0.001, dt);
     const aspect = en.canvas.clientWidth / en.canvas.clientHeight;
@@ -1177,22 +1254,19 @@ export function enterStreet(
       flight.mode,
       flight.mode ? flight.facing : yaw,
       cycle,
+      bus.covers,
     );
     if (boat) harbour.helm(cam, follow.model, shoulder, dt, boat);
-    if (bus.onboard) {
-      const offset = new THREE.Vector3(0, 1.92, 12.9).applyQuaternion(cam.quaternion);
-      cam.position.add(offset);
-      cam.position.y = Math.max(cam.position.y, floor(cam.position.x, cam.position.z) + 1.4);
-    }
+    bus.camera(cam, nav, dt);
     cam.updateMatrixWorld(true);
     cam.getWorldDirection(forwards);
     audio.updateListener(cam.position, forwards);
-    audio.board(boat ? Math.abs(boat.speed) * 0.67 : person.riding ? Math.abs(person.velocity) : 0);
+    audio.board(boat ? Math.abs(boat.speed) * 0.67 : person.riding ? Math.abs(person.velocity) : bus.speed * 0.57);
     U.uTorch.value.set(
       x,
       floor(x, z) + 1.43 + lift,
       z,
-      !room && !order && !winter.aboard && torch
+      !room && !order && !winter.aboard && !bus.onboard && torch
         ? (sky.state.night * 57 + U.uLamps.value * 32) * (winter.here(person) ? 0.09 : 1)
         : 0,
     );
@@ -1201,6 +1275,7 @@ export function enterStreet(
     U.uTorchDir.value.normalize();
     const near = Math.hypot(x - entrance.x, z - entrance.z) < 15;
     tour.disabled = !bus.ready;
+    if (planner.element.hidden && bus.routes.length) planner.load(bus.routes);
     const atDock = pierAction();
     const gate = boat && gates[boat.gate];
     const seat = !boat && !flight.mode && !bus.onboard && cafes.nearby(person);
@@ -1226,35 +1301,53 @@ export function enterStreet(
       serve.disabled = !lane.ready;
       setText(serve, order.served ? 'Next table (F)' : 'Order ' + courses[order.table.room.course] + ' (F)');
     }
+    const stroll = walkFromStop(bus.here);
+    walk.hidden = !stroll;
+    if (stroll) setText(walk, 'Walk to ' + stroll[0] + ' (F)');
     const winterInvite = canOpenWinter();
-    zip.hidden = !winterInvite && !winter.aboard && !boat && !onDeck && (!gallery || gallery.inside);
+    zip.hidden = bus.onboard
+      ? !bus.next
+      : !winterInvite && !winter.aboard && !boat && !onDeck && (!gallery || gallery.inside);
     setText(
       zip,
-      winterInvite
-        ? 'Visit Kerstmarkt (Z)'
-        : winter.aboard
-          ? winter.stopped
-            ? 'Resume (Z)'
-            : 'Pause ride (Z)'
-          : boat
-            ? gate
-              ? 'End run (Z)'
-              : boat.gate === gates.length
-                ? 'Race again (Z)'
-                : 'Buoy run (Z)'
-            : onRoof
-              ? 'Back to M (Z)'
-              : gallery
-                ? 'Rooftop (Z)'
-                : 'Zipline',
+      bus.onboard
+        ? 'Next stop (Z)'
+        : winterInvite
+          ? 'Visit Kerstmarkt (Z)'
+          : winter.aboard
+            ? winter.stopped
+              ? 'Resume (Z)'
+              : 'Pause ride (Z)'
+            : boat
+              ? gate
+                ? 'End run (Z)'
+                : boat.gate === gates.length
+                  ? 'Race again (Z)'
+                  : 'Buoy run (Z)'
+              : onRoof
+                ? 'Back to M (Z)'
+                : gallery
+                  ? 'Rooftop (Z)'
+                  : 'Zipline',
     );
     root.classList.toggle('on-wheel', winter.aboard);
-    stick.element.hidden = !!seated || winter.aboard;
+    root.classList.toggle('on-bus', bus.onboard);
+    stick.element.hidden = !!seated || winter.aboard || bus.onboard;
     setText(
       view,
-      winter.aboard ? (winter.back ? 'Face library' : 'Look back') : shoulder ? 'First person' : 'Third person',
+      bus.onboard
+        ? bus.inside
+          ? 'Outside view'
+          : 'Window seat'
+        : winter.aboard
+          ? winter.back
+            ? 'Face library'
+            : 'Look back'
+          : shoulder
+            ? 'First person'
+            : 'Third person',
     );
-    view.hidden = !!room || onDeck || bus.onboard || !!seated;
+    view.hidden = !!room || onDeck || !!seated;
     jump.hidden = winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
     ride.hidden = jump.hidden || !!boat;
     setText(
@@ -1377,7 +1470,7 @@ export function enterStreet(
                     ? courses[order.table.room.course] + '   ·   Drag to look around   ·   E stand up   ·   H hide'
                     : 'Drag to look around   ·   E stand up   ·   H hide'
                   : bus.onboard
-                    ? 'Drag to look around   ·   E get off   ·   H hide'
+                    ? 'Drag to look around   ·   V camera   ·   P postcard   ·   H hide'
                     : flight.mode === 'glide'
                       ? 'A / D steer   ·   W / S speed   ·   Hold Space for lift   ·   Shift descend   ·   H hide'
                       : onDeck

@@ -25,6 +25,7 @@ export function streetRain(scene: T.Scene) {
         night: U.uNight,
         torch: U.uTorch,
         aim: U.uTorchDir,
+        bus: { value: new T.Vector4(0, 0, 0, 0) },
       },
       transparent: true,
       depthWrite: false,
@@ -34,7 +35,7 @@ export function streetRain(scene: T.Scene) {
       vertexShader: `
     ${ROOM_MASK}
     uniform float clock,rain,night;
-    uniform vec4 torch;
+    uniform vec4 torch,bus;
     uniform vec3 aim;
     attribute vec4 seed;
     varying vec2 v;
@@ -46,7 +47,9 @@ export function streetRain(scene: T.Scene) {
       // Keep the concourse dry while rain remains visible through the doorway.
       vec2 station=world.xz-vec2(1057.69,-169.61);
       vec2 hall=vec2(dot(station,vec2(.24683,.96908)),dot(station,vec2(.96908,-.24683)));
-      if(shopOpening(world) || (abs(hall.x)<11.16 && hall.y>0. && hall.y<19.5 && world.y<45.1)){
+      vec2 fromBus=world.xz-bus.xy;
+      bool aboard=dot(bus.zw,bus.zw)>.5 && abs(dot(bus.zw,fromBus))<6.12 && abs(dot(vec2(bus.w,-bus.z),fromBus))<1.34;
+      if(aboard || shopOpening(world) || (abs(hall.x)<11.16 && hall.y>0. && hall.y<19.5 && world.y<45.1)){
         gl_Position=vec4(2.,2.,2.,1.);
         return;
       }
@@ -72,6 +75,11 @@ export function streetRain(scene: T.Scene) {
     step = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   return {
+    shelter(pos?: { x: number; z: number; heading: number }) {
+      const cover = drops.material.uniforms.bus.value;
+      if (pos) cover.set(pos.x, pos.z, Math.sin(pos.heading), Math.cos(pos.heading));
+      else cover.set(0, 0, 0, 0);
+    },
     footprint(x: number, z: number, yaw: number, side: number, speed: number) {
       if (reduced) return;
       const footprints = U.uFootfalls.value;

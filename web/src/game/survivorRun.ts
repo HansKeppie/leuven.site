@@ -218,7 +218,8 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
   mixer.clipAction(idle).play();
   mixer.update(0);
   const zip = activity === 'zip',
-    seated = activity === 'seated',
+    driver = activity === 'driver',
+    seated = driver || activity === 'seated',
     cycling = activity === 'cycle';
   const position = (o: T.Object3D) => o.getWorldPosition(new T.Vector3());
   // The hand and foot controllers stay in world space. Capture the segment
@@ -285,7 +286,9 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
           : new T.Vector3(0.144 * side, 0.369 + 0.153 * side * Math.cos(phase), -0.084 + 0.153 * side * Math.sin(phase))
         : seated
           ? arm
-            ? new T.Vector3(0.13 * side, 0.851, 0.46)
+            ? driver
+              ? new T.Vector3(0.222 * side, 0.61, 0.44)
+              : new T.Vector3(0.13 * side, 0.851, 0.46)
             : new T.Vector3(0.135 * side, 0.089, 0.315)
           : arm
             ? new T.Vector3(side * (zip ? 0.306 : 0.371), zip ? 1.904 : 1.59, zip ? 0.088 : 0.05)
