@@ -4,7 +4,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { outfit as accessorise } from './outfits.ts';
 import { gameAsset } from './assets.ts';
 import { runnerCoat, runnerHands, runnerWear } from './runnerWear.ts';
-import { survivorRunClip, survivorRunStride, activityClip, completeWalkSwing } from './survivorRun.ts';
+import { survivorGait, survivorRunStride, survivorWalkStride, activityClip, fitWrists } from './survivorRun.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 
 const cache = new Map<string, Promise<GLTF>>();
@@ -18,14 +18,18 @@ export function modelFile(name: string) {
   });
   const file = loader.loadAsync(gameAsset(name + '.glb')).then((gltf) => {
     if (name === 'Survivor') {
-      const walk = gltf.animations.find((c) => c.name === 'Walk');
-      if (walk) completeWalkSwing(walk);
       const idle = gltf.animations.find((c) => c.name === 'Idle');
-      const run = idle && survivorRunClip(gltf.scene, idle);
-      if (run) gltf.animations.push(run);
-      if (idle)
+      if (idle) {
+        for (const gait of ['Walk', 'Run'] as const) {
+          const clip = survivorGait(gltf.scene, idle, gait);
+          if (clip) {
+            gltf.animations = gltf.animations.filter((c) => c.name !== gait);
+            gltf.animations.push(clip);
+          }
+        }
         for (const activity of ['glide', 'zip', 'seated', 'driver', 'cycle', 'board', 'kick', 'keeper', 'ready'])
           gltf.animations.push(activityClip(gltf.scene, idle, activity));
+      }
     }
     return gltf;
   });
@@ -45,6 +49,8 @@ export function pedestrian(seed: number) {
     skeleton: T.Skeleton | undefined;
   let bag: T.Mesh | undefined;
   let current: T.AnimationAction | undefined;
+  let settleWrists: (() => void) | undefined,
+    fade = 0;
   const actions = new Map<string, T.AnimationAction>();
   void modelFile('Survivor')
     .then(({ scene, animations }) => {
@@ -73,6 +79,7 @@ export function pedestrian(seed: number) {
       idle?.play();
       mixer.update(0);
       figure.updateMatrixWorld(true);
+      settleWrists = fitWrists(figure);
       bag = accessorise(figure, seed, size);
       idle?.stop();
       root.add(figure);
@@ -95,16 +102,17 @@ export function pedestrian(seed: number) {
       // The pack rides on the torso through both board transitions. Keep it
       // clear of seats and harnesses in the other activity poses.
       if (bag) bag.visible = !pose || pose === 'board';
-      const run = !backwards && speed > 4.7;
+      const run = speed > 4.7;
       const next = (pose && actions.get(pose)) || actions.get(run ? 'Run' : speed > 0.18 ? 'Walk' : 'Idle')!;
       if (current !== next) {
         const old = current;
         next.reset().play();
         next.time =
-          old && speed > 0.18
+          old && (old.getClip().name === 'Walk' || old.getClip().name === 'Run') && speed > 0.18
             ? (old.time / old.getClip().duration) * next.getClip().duration
             : (seed * 0.217) % next.getClip().duration;
-        old?.crossFadeTo(next, 0.19, false);
+        fade = old ? 0.16 : 0;
+        old?.crossFadeTo(next, fade, false);
         current = next;
       }
       if (pose === 'cycle' || pose === 'kick') {
@@ -117,8 +125,16 @@ export function pedestrian(seed: number) {
         speed < 0.18
           ? 1
           : (backwards ? -1 : 1) *
-            T.MathUtils.clamp((next.getClip().duration * speed) / ((run ? survivorRunStride : 1.18) * size), 0.24, 5);
+            T.MathUtils.clamp(
+              (next.getClip().duration * speed) / ((run ? survivorRunStride : survivorWalkStride) * size),
+              0,
+              5,
+            );
       mixer.update(dt);
+      if (fade > 0) {
+        fade -= dt;
+        if (!pose || pose === 'board') settleWrists?.();
+      }
     },
     dispose() {
       disposed = true;

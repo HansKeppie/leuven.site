@@ -482,6 +482,7 @@ export function enterStreet(
     return 0.035;
   }
   const person: Explorer = { ...start, pitch: viewPitch(start), velocity: 0, riding: false };
+  let strideYaw = person.yaw;
   let framingMuseum = person.pitch === museumPitch;
   let framingChurch = person.pitch === facadePitch;
   let shoulder = true,
@@ -2194,6 +2195,14 @@ export function enterStreet(
     );
     const distance = Math.hypot(x - ox, z - oz),
       speed = distance / Math.max(0.001, dt);
+    // Let the feet follow the actual displacement after collision resolution,
+    // independent of where the player is looking. Backpedalling reverses the gait.
+    const reverse = input.forward < 0;
+    const moving = speed > .18 && speed < 9 && !person.riding && !cycle && !flight.mode && !boat;
+    const direction = moving ? Math.atan2(ox - x, oz - z) + (reverse ? Math.PI : 0) : yaw;
+    const angle = direction - strideYaw;
+    strideYaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-dt * 17));
+    const facing = flight.mode ? flight.facing : cycle?.yaw ?? (person.riding ? yaw : strideYaw);
     const aspect = en.canvas.clientWidth / en.canvas.clientHeight;
     if (framingChurch) {
       if (!atChurch(person) || Math.cos(yaw - church.yaw) < 0.86 || bus.onboard || flight.mode) framingChurch = false;
@@ -2236,7 +2245,7 @@ export function enterStreet(
       dt,
       lift,
       speed,
-      input.forward < 0,
+      reverse,
       shoulder &&
         !football.active &&
         !rail.active &&
@@ -2251,7 +2260,7 @@ export function enterStreet(
       person.riding,
       (ox - x) * Math.sin(yaw) + (oz - z) * Math.cos(yaw),
       flight.mode,
-      flight.mode ? flight.facing : yaw,
+      facing,
       cycle,
       bus.covers,
     );
@@ -2884,8 +2893,8 @@ export function enterStreet(
         x,
         y: feetY,
         z,
-        yaw: cycle?.yaw ?? (flight.mode ? flight.facing : yaw),
-        speed: Math.min(70, speed) * (input.forward < 0 ? -1 : 1),
+        yaw: facing,
+        speed: Math.min(70, speed) * (reverse ? -1 : 1),
         jacket: follow.model.jacket,
         mode: bus.onboard || rail.active || balloon || winter.aboard || boat || nave || reading
           ? 'ride'

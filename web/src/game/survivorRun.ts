@@ -3,7 +3,8 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
 // Distance travelled between landings of the same shoe. At full speed each
 // stance lasts 110 ms and the two feet together make 4.18 landings per second.
-export const survivorRunStride = 3.35;
+export const survivorRunStride = 3.35,
+  survivorWalkStride = 1.53;
 const xAxis = new T.Vector3(1, 0, 0);
 const sides = ['L', 'R'] as const;
 const joints = [
@@ -12,19 +13,6 @@ const joints = [
   ...sides.flatMap((side) => ['legup', 'leglo', 'ikfoot', 'armup', 'armlo', 'ikhand'].map((joint) => joint + side)),
 ];
 type Knot = readonly [phase: number, value: number, tangent: number];
-
-// The exported arm take holds its last pose for the second half of Walk.
-// Return along the original swing together with the independent wrist tracks.
-export function completeWalkSwing(walk: T.AnimationClip) {
-  for (const track of walk.tracks) {
-    if (!/^(armup|armlo|ikhand)[LR]\./.test(track.name)) continue;
-    const size = track.getValueSize();
-    const frames = track.times.length;
-    for (let i = 0; i < Math.floor(frames / 2); i++) {
-      track.values.copyWithin((frames - 1 - i) * size, i * size, (i + 1) * size);
-    }
-  }
-}
 
 function curve(phase: number, keys: readonly Knot[]) {
   const end = keys.findIndex(([time]) => time > phase);
@@ -39,7 +27,7 @@ function curve(phase: number, keys: readonly Knot[]) {
 
 // The flat stance segment moves backwards by exactly the actor's travel.
 // Beyond toe-off the heel folds up before the knee brings the foot through.
-const reach: Knot[] = [
+const runReach: Knot[] = [
   [0, 0.32, -survivorRunStride],
   [0.23, 0.32 - 0.23 * survivorRunStride, -survivorRunStride],
   [0.34, -0.59, 0],
@@ -48,7 +36,7 @@ const reach: Knot[] = [
   [0.91, 0.415, 0],
   [1, 0.32, -survivorRunStride],
 ];
-const clearance: Knot[] = [
+const runClearance: Knot[] = [
   [0, 0, 0],
   [0.23, 0, 0],
   [0.43, 0.29, 0.8],
@@ -56,7 +44,7 @@ const clearance: Knot[] = [
   [0.82, 0.095, -0.78],
   [1, 0, 0],
 ];
-const roll: Knot[] = [
+const runRoll: Knot[] = [
   [0, -0.13, 1.1],
   [0.075, 0, 0.4],
   [0.15, 0.12, 3.5],
@@ -66,6 +54,34 @@ const roll: Knot[] = [
   [0.82, -0.19, -0.5],
   [0.9, -0.2, 0],
   [1, -0.13, 1.1],
+];
+
+// A brisk walk has a brief double-support period. The heel rolls onto a
+// flat sole, then the toe stays down until the other foot has taken over.
+const walkReach: Knot[] = [
+  [0, 0.336, -survivorWalkStride],
+  [0.54, 0.336 - 0.54 * survivorWalkStride, -survivorWalkStride],
+  [0.61, -0.542, 0],
+  [0.79, -0.054, 3.92],
+  [0.95, 0.37, 0],
+  [1, 0.336, -survivorWalkStride],
+];
+const walkClearance: Knot[] = [
+  [0, 0, 0],
+  [0.54, 0, 0],
+  [0.67, 0.067, 0],
+  [0.81, 0.058, -0.12],
+  [1, 0, 0],
+];
+const walkRoll: Knot[] = [
+  [0, -0.19, 1.15],
+  [0.11, 0, 0],
+  [0.33, 0, 0],
+  [0.54, 0.59, 3.1],
+  [0.63, 0.73, 0],
+  [0.83, -0.045, -2.35],
+  [0.94, -0.232, 0],
+  [1, -0.19, 1.15],
 ];
 
 function rotateTowards(bone: T.Object3D, from: T.Vector3, to: T.Vector3) {
@@ -78,10 +94,14 @@ function worldPosition(bone: T.Object3D, target: T.Vector3) {
   bone.position.copy(bone.parent!.worldToLocal(target.clone()));
 }
 
-function twist(bone: T.Object3D, yaw: number) {
+function turnJoint(bone: T.Object3D, axis: T.Vector3, angle: number) {
   const parent = bone.parent!.getWorldQuaternion(new T.Quaternion());
-  const turn = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw);
+  const turn = new T.Quaternion().setFromAxisAngle(axis, angle);
   bone.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
+}
+
+function twist(bone: T.Object3D, yaw: number) {
+  turnJoint(bone, new T.Vector3(0, 1, 0), yaw);
 }
 
 // The hand controllers sit under the rig master. Capture the fitted pose
@@ -98,6 +118,17 @@ function wristPose(forearm: T.Object3D, hand: T.Object3D) {
       .copy(hand.parent!.getWorldQuaternion(new T.Quaternion()).invert())
       .multiply(forearm.getWorldQuaternion(new T.Quaternion()))
       .multiply(grip);
+  };
+}
+
+// Blending the independent controllers moves hands in a straight line
+// while sleeves follow an arc. Fit the grip after mixing during a fade.
+export function fitWrists(figure: T.Object3D) {
+  const fits = sides.map((side) =>
+    wristPose(figure.getObjectByName('armlo' + side)!, figure.getObjectByName('ikhand' + side)!),
+  );
+  return () => {
+    for (const fit of fits) fit();
   };
 }
 
@@ -132,8 +163,12 @@ function shoeSupport(shoe: T.SkinnedMesh, ankle: T.Vector3) {
   };
 }
 
-/** Sample the original running cycle once for this asset, in metres at game scale. */
-export function survivorRunClip(source: T.Object3D, idle: T.AnimationClip) {
+/** Solve at game scale once, then share the sampled tracks across walkers. */
+export function survivorGait(source: T.Object3D, idle: T.AnimationClip, gait: 'Walk' | 'Run') {
+  const run = gait === 'Run';
+  const reach = run ? runReach : walkReach,
+    clearance = run ? runClearance : walkClearance,
+    roll = run ? runRoll : walkRoll;
   if (
     !(source.getObjectByName('CanvasCourtShoes') instanceof T.SkinnedMesh) ||
     !joints.every((name) => source.getObjectByName(name) instanceof T.Bone)
@@ -172,14 +207,16 @@ export function survivorRunClip(source: T.Object3D, idle: T.AnimationClip) {
   });
   const arms = sides.map((side) => {
     const shoulder = joint('armup' + side),
+      elbow = joint('armlo' + side),
       hand = joint('ikhand' + side);
-    return { shoulder, hand, fit: wristPose(joint('armlo' + side), hand) };
+    return { shoulder, elbow, hand, fit: wristPose(elbow, hand) };
   });
   const driven = [
     waist,
     pelvis,
+    joint('neck'),
     ...legs.flatMap((leg) => [leg.thigh, leg.shin, leg.control]),
-    ...arms.flatMap(({ shoulder, hand }) => [shoulder, hand]),
+    ...arms.flatMap(({ shoulder, elbow, hand }) => [shoulder, elbow, hand]),
   ];
   const states = driven.map((bone) => ({
     bone,
@@ -198,24 +235,37 @@ export function survivorRunClip(source: T.Object3D, idle: T.AnimationClip) {
       bone.quaternion.copy(rotation);
     }
     const wave = Math.PI * 2 * phase;
-    const offset = new T.Vector3(0.016 * Math.cos(wave), -0.12 - 0.035 * Math.cos(2 * wave - 1.4), 0.032);
+    const transfer = Math.sin(wave + (run ? 0.65 : 0));
+    const offset = run
+      ? new T.Vector3(0.013 * transfer, -0.12 - 0.035 * Math.cos(2 * wave - 1.4), 0.032)
+      : new T.Vector3(0.028 * transfer, -0.061 - 0.033 * Math.cos(2 * wave - 0.48), 0.004);
     for (const state of states.slice(0, 2)) worldPosition(state.bone, state.origin.clone().add(offset));
-    const tilt = new T.Quaternion().setFromEuler(
-      new T.Euler(0.2 + 0.03 * Math.cos(2 * wave), 0.08 * Math.sin(wave), -0.025 * Math.cos(wave)),
-    );
-    const parent = waist.parent!.getWorldQuaternion(new T.Quaternion());
-    waist.quaternion.premultiply(parent.clone().invert().multiply(tilt).multiply(parent));
-    for (const [i, { shoulder, fit }] of arms.entries()) {
-      const swing = new T.Quaternion().setFromAxisAngle(xAxis, (i ? -1 : 1) * 0.17 * Math.cos(wave + 0.65));
-      const basis = shoulder.parent!.getWorldQuaternion(new T.Quaternion());
-      shoulder.quaternion.premultiply(basis.clone().invert().multiply(swing).multiply(basis));
+    // The advancing hip rotates opposite the shoulders. Counter-rotate
+    // the neck so the eyes stay on the path through the weight transfer.
+    const lead = Math.cos(wave + (run ? 0.47 : -0.12));
+    const yaw = (run ? 0.15 : 0.096) * lead;
+    const pitch = run ? 0.214 + 0.025 * Math.cos(2 * wave) : 0.064 + 0.011 * Math.cos(2 * wave);
+    twist(pelvis, -(run ? 0.104 : 0.115) * lead);
+    twist(waist, yaw);
+    turnJoint(waist, xAxis, pitch);
+    turnJoint(waist, new T.Vector3(0, 0, 1), -0.022 * transfer);
+    twist(joint('neck'), -0.82 * yaw);
+    turnJoint(joint('neck'), xAxis, -0.74 * pitch);
+    for (const [i, { shoulder, elbow, fit }] of arms.entries()) {
+      const swing = (i ? -1 : 1) * Math.cos(wave + (run ? 0.36 : -0.26));
+      turnJoint(shoulder, xAxis, run ? 0.09 + 0.656 * swing : 0.056 + 0.335 * swing);
+      turnJoint(elbow, xAxis, run ? -1.21 + 0.18 * swing : -0.157 + 0.112 * swing);
       fit();
     }
     for (const [index, leg] of legs.entries()) {
       const p = (phase + index * 0.5) % 1;
       const angle = curve(p, roll);
       const { height, advance } = leg.support(angle);
-      const ankle = new T.Vector3(leg.ankle.x * 0.82, curve(p, clearance) + height, curve(p, reach) + advance);
+      const ankle = new T.Vector3(
+        leg.ankle.x * (run ? 0.66 : 0.75),
+        curve(p, clearance) + height,
+        curve(p, reach) + advance,
+      );
       const hip = pos(leg.thigh),
         knee = pos(leg.shin);
       const forward = ankle.clone().sub(hip);
@@ -262,7 +312,7 @@ export function survivorRunClip(source: T.Object3D, idle: T.AnimationClip) {
   }
   mixer.stopAllAction();
   mixer.uncacheRoot(rig);
-  return new T.AnimationClip('Run', 1, tracks);
+  return new T.AnimationClip(gait, 1, tracks);
 }
 
 /** Pose the two-link arm and leg chains in the harness, pedalling or on a terrace chair, in player-local metres.

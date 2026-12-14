@@ -17,7 +17,6 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
     target = new T.Vector3();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let length = 1,
-    gait = 0,
     stride = 0,
     extension = 0,
     boardView = 0,
@@ -100,8 +99,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       }
       model.root.position.set(origin.x, floor(origin.x, origin.z) + lift, origin.z);
       model.root.rotation.set(0, facing + Math.PI, 0, 'YXZ');
-      gait += (Math.min(7, speed) - gait) * (1 - Math.exp(-dt * 12));
-      model.update(dt, lift > 0.04 ? 0 : gait, backwards, flight);
+      model.update(dt, lift > 0.04 ? 0 : Math.min(7, speed), backwards, flight);
     },
     dispose() {
       model.dispose();

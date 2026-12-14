@@ -2,7 +2,13 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { activityClip, completeWalkSwing, survivorRunClip } from '../../../web/src/game/survivorRun.ts';
+import {
+  activityClip,
+  fitWrists,
+  survivorGait,
+  survivorWalkStride,
+  survivorRunStride,
+} from '../../../web/src/game/survivorRun.ts';
 
 const loader = new GLTFLoader();
 // The node test needs the exported bones, weights and clips, without an image decoder.
@@ -12,9 +18,8 @@ const { scene, animations } = await loader.parseAsync(
   '',
 );
 const idle = animations.find((clip) => clip.name === 'Idle')!;
-const walk = animations.find((clip) => clip.name === 'Walk')!;
-completeWalkSwing(walk);
-const run = survivorRunClip(scene, idle)!;
+const walk = survivorGait(scene, idle, 'Walk')!;
+const run = survivorGait(scene, idle, 'Run')!;
 const joint = (name: string) => scene.getObjectByName(name)!;
 const pos = (name: string) => joint(name).getWorldPosition(new T.Vector3());
 
@@ -23,6 +28,7 @@ it('keeps both wrists in their cuffs through walking, sprinting and the transiti
   const mixer = new T.AnimationMixer(scene);
   const rest = mixer.clipAction(idle).play();
   mixer.update(0);
+  const settle = fitWrists(scene);
   const wrists = ['L', 'R'].map((side) => {
     const sleeve = joint('armlo' + side),
       hand = 'ikhand' + side;
@@ -39,6 +45,7 @@ it('keeps both wrists in their cuffs through walking, sprinting and the transiti
       walking.time = (i / 96) * walk.duration;
       running.time = (i / 96) * run.duration;
       mixer.update(0);
+      if (weight > 0 && weight < 1) settle();
       for (const [j, { sleeve, cuff, hand }] of wrists.entries()) {
         const wrist = pos(hand);
         const error = wrist.distanceTo(sleeve.localToWorld(cuff.clone()));
@@ -85,3 +92,54 @@ it('plants both shoes across the electric longboard and keeps the wrists attache
   }
   mixer.stopAllAction();
 });
+
+it.each([
+  { gait: 'walk', clip: walk, stride: survivorWalkStride, support: 0.54, swing: 0.42 },
+  { gait: 'sprint', clip: run, stride: survivorRunStride, support: 0.23, swing: 0.5 },
+])(
+  'rolls both soles through $gait stance without sliding and swings the opposite arm',
+  ({ clip, stride, support, swing }) => {
+    const size = 1.019;
+    scene.scale.setScalar(0.54 * size);
+    const mixer = new T.AnimationMixer(scene);
+    const action = mixer.clipAction(clip).play();
+    const shoes = joint('CanvasCourtShoes') as T.SkinnedMesh;
+    const point = (i: number) => shoes.localToWorld(shoes.getVertexPosition(i, new T.Vector3()));
+    for (const [j, side] of ['L', 'R'].entries()) {
+      const hands: number[] = [],
+        lifts: number[] = [];
+      let contact = -1,
+        z = 0;
+      for (let i = 0; i < 96; i++) {
+        const phase = i / 96;
+        action.time = (phase + j * 0.5) % 1;
+        mixer.update(0);
+        scene.updateMatrixWorld(true);
+        const hand = pos('ikhand' + side);
+        hands.push(hand.z);
+        expect(Math.abs(hand.x)).toBeGreaterThan(0.205);
+        if (!i) expect(hand.z).toBeLessThan(pos('ikhand' + (j ? 'L' : 'R')).z - 0.33);
+        expect(pos('leglo' + side).distanceTo(pos('ikfoot' + side))).toBeCloseTo(0.422, 2);
+        let lowest = Infinity,
+          index = 0;
+        for (let v = 0; v < shoes.geometry.attributes.position.count; v++) {
+          const p = point(v);
+          if (p.x > 0 === (side === 'L') && p.y < lowest) {
+            lowest = p.y;
+            index = v;
+          }
+        }
+        lifts.push(lowest);
+        if (phase <= support) {
+          expect(Math.abs(lowest)).toBeLessThan(0.005);
+          if (contact !== -1) expect(Math.abs(point(contact).z - z + (stride * size) / 96)).toBeLessThan(0.002);
+        }
+        contact = index;
+        z = point(index).z;
+      }
+      expect(Math.max(...hands) - Math.min(...hands)).toBeGreaterThan(swing);
+      expect(Math.max(...lifts)).toBeGreaterThan(clip === run ? 0.29 : 0.05);
+    }
+    mixer.stopAllAction();
+  },
+);
