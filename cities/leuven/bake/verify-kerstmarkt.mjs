@@ -81,6 +81,8 @@ async function clear() {
       ),
   );
   await p.locator('.street-head span:text("Free roam")').waitFor();
+  // Closing removes the model immediately. The next frame refreshes the actions.
+  await button(/Visit Kerstmarkt/).waitFor();
   assert.equal(await button(/Step off|Ride Ferris wheel|To Ferris wheel/).isVisible(), false);
   assert.equal(await p.getByLabel('Street lighting').inputValue(), 'day');
 }
@@ -166,7 +168,6 @@ try {
   await target(boarding);
   await clear();
   await snap('summer');
-  await button(/Visit Kerstmarkt/).waitFor();
   await p.keyboard.down('w');
   await p.waitForFunction((z) => window.lb.U.uTorch.value.z > z + 3.4, boarding.z);
   await p.keyboard.up('w');
