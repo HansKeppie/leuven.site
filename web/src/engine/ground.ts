@@ -77,15 +77,17 @@ void main(){
     else m=0;
   }
   vec3 track=vec3(0.);
-  bool sportkot=false;
+  bool sportkot=false, infield=false;
   if(${CITY.id === 'leuven'} && (m==22 || m<=6 || m==13) && all(lessThan(abs(vW.xz-trackOrigin),vec2(88.)))){
     track=trackCoordinates(vW.xz);
     sportkot=m==22 || (track.z>=-.13 && track.z<=trackWidth+.18)
       || (abs(track.x)<63. && track.y>=-.13 && track.y<=trackWidth+.18);
-    if(sportkot){m=22;baseSurface=false;}
+    infield=!sportkot && track.z<0.;
+    if(sportkot || infield){m=22;baseSurface=false;}
   }
   vec3 alb=uPal[m]; vec3 N=terrainN(vW.xz,2.1); float rough=noise(vW.xz*.011)*.6+noise(vW.xz*.0017)*.4; vec3 emit=vec3(0.); float road=0.;
   if(sportkot) alb=rubberTrack(track,vW.xz,px);
+  if(infield) alb=trainingField(track,vW.xz,px);
   bool veg=(m>=1&&m<=6)||m==8||m==18||m==24||m==25;
   if(uPedestrianGrade>.5||m==21||m==38||m==20&&abs(normalize(cross(dFdx(vW),dFdy(vW))).y)<.4){
     N=normalize(cross(dFdx(vW),dFdy(vW)))*(uStreetReflPass>.5?-1.:1.);

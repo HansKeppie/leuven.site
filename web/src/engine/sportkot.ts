@@ -1,4 +1,4 @@
-import { oval, sportkotFrame } from '../../../shared/sportkot.ts';
+import { field, oval, sportkotFrame, training } from '../../../shared/sportkot.ts';
 
 const { x, z, lane, lanes, halfWidth, shoulder, tip } = oval;
 const { c, s, straight, end, turn } = sportkotFrame;
@@ -53,5 +53,52 @@ vec3 rubberTrack(vec3 track, vec2 world, float px){
   }
   paint=max(paint,kerb);
   return mix(rubber,vec3(.87,.86,.81),paint*(1.-smoothstep(.8,2.4,px)));
+}
+float fieldBox(vec2 p, vec2 dimensions) {
+  vec2 edge=abs(p)-dimensions;
+  return trackLine(max(edge.x,edge.y),.056);
+}
+vec3 trainingField(vec3 track, vec2 world, float px){
+  vec2 local=track.xy+vec2(0.,${halfWidth});
+  vec2 p=local-vec2(${field.u},${field.v}), q=abs(p);
+  vec2 bounds=vec2(${field.length / 2},${field.width / 2});
+  float grain=(noise(world*48.)-.5)*(1.-smoothstep(.01,.08,px));
+  float strip=step(.5,fract((p.x+bounds.x)/10.22));
+  vec3 turf=vec3(.049,.135,.053)*(.87+strip*.065+.25*noise(world*.4)+.43*grain);
+  vec3 white=vec3(.82,.85,.77);
+  float fade=1.-smoothstep(.85,2.,px);
+  if(all(lessThan(q,bounds+1.5))){
+    float chalk=fieldBox(p,bounds);
+    float gold=0.;
+    if(all(lessThanEqual(q,bounds+.05))){
+      float centre=length(p);
+      vec2 goal=vec2(bounds.x-q.x,q.y);
+      float spot=length(goal-vec2(11.,0.));
+      chalk=max(chalk,fieldBox(goal,vec2(16.5,20.16)));
+      chalk=max(chalk,fieldBox(goal,vec2(5.5,9.16)));
+      if(goal.x>16.5) chalk=max(chalk,trackLine(spot-9.15,.053));
+      chalk=max(chalk,trackLine(length(q-bounds)-1.,.05));
+      chalk=max(chalk,max(trackLine(p.x,.056),trackLine(centre-9.15,.052)));
+      chalk=max(chalk,1.-smoothstep(.10,.15+min(.18,px),min(centre,spot)));
+      // Two transverse practice areas share the main field.
+      vec2 halfPitch=vec2(q.x-bounds.x*.5,p.y);
+      gold=fieldBox(halfPitch,vec2(19.8,28.));
+      gold=max(gold,trackLine(length(halfPitch)-6.,.038));
+      if(abs(halfPitch.x)<19.8) gold=max(gold,trackLine(halfPitch.y,.04));
+    }
+    return mix(mix(turf,vec3(.71,.49,.078),gold*fade),white,chalk*fade);
+  }
+  vec2 court=vec2(local.x-(local.x<0. ? ${training.centres[0]} : ${training.centres[1]}),local.y);
+  vec2 halfSize=vec2(${training.width / 2},${training.length / 2});
+  if(all(lessThan(abs(court),halfSize+1.))){
+    float line=fieldBox(court,halfSize);
+    if(all(lessThan(abs(court),halfSize))){
+      float arc=length(vec2(max(0.,abs(court.x)-1.83),halfSize.y-abs(court.y)));
+      line=max(line,max(trackLine(arc-5.,.04),trackLine(court.y,.046)));
+    }
+    return mix(turf*.78,white,line*fade);
+  }
+  if(local.x < -51. && abs(local.y)<20.)return vec3(.184,.026,.027)*(.9+.15*grain);
+  return vec3(.167,.141,.129)*(.84+.19*noise(world*2.7)+grain*.37);
 }
 `;

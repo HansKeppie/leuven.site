@@ -2,7 +2,7 @@ import { groteMarktFixtures } from '../../../shared/groteMarkt.ts';
 import { vismarktFixtures } from '../../../shared/vismarkt.ts';
 import { parkFixtures } from '../../../shared/stadspark.ts';
 import { castleFixtures } from '../../../shared/arenberg.ts';
-import { onSportkotTrack } from '../../../shared/sportkot.ts';
+import { onSportkotTrack, sportkotFixtures } from '../../../shared/sportkot.ts';
 import { gardenFixtures } from '../../../shared/kruidtuin.ts';
 import { quayFixtures } from '../../../shared/vaartkom.ts';
 import { cycleBridgeDecks } from '../../../shared/railBridges.ts';
@@ -64,7 +64,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
@@ -116,7 +116,7 @@ export class Traversal {
   }
 
   canPlant(x: number, z: number) {
-    return this.footing(x, z) === 'grass' && this.nav?.positionOpen({ x, z }) === true;
+    return !onSportkotTrack(x, z, true) && footingAt(this.surfaces, x, z) === 'grass' && this.nav?.positionOpen({ x, z }) === true;
   }
 
   height(x: number, z: number, terrain: number) {

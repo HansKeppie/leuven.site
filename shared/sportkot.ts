@@ -1,3 +1,5 @@
+import type { Fixture } from './game.ts';
+
 // Metres in the Sportcampus Arenberg oval. Local u follows the home straight
 // towards the south-east. Two tangent arcs approximate each mapped transition
 // and tighter end bend. The lane-one measuring line is 30 cm off the kerb.
@@ -47,4 +49,52 @@ export function sportkotTrees(data: Int16Array, cx: number, cz: number) {
     next += 4;
   }
   return data.subarray(0, next);
+}
+
+// Local bounds estimated from the three pitch polygons inside the track.
+// The two training pitches run across the main field's long axis.
+export const field = { u: 2.2, v: -1.32, length: 102.2, width: 60.6 };
+export const training = { centres: [-61.9, 64.1], length: 38.4, width: 17.2 };
+
+export const sportkotGoals = [-1, 1].flatMap((side) => [
+  {
+    ...sportkotPoint(field.u + (side * field.length) / 2, field.v),
+    angle: oval.yaw + (side < 0 ? Math.PI : 0),
+    name: 'Voetbaldoel',
+    width: 7.32,
+    height: 2.44,
+    depth: 1.86,
+  },
+  ...training.centres.map((u) => ({
+    ...sportkotPoint(u, (side * training.length) / 2),
+    angle: oval.yaw + (side * Math.PI) / 2,
+    name: 'Hockeydoel',
+    width: 3.66,
+    height: 2.14,
+    depth: 1.16,
+  })),
+]);
+
+export function goalPoint(goal: (typeof sportkotGoals)[number], depth: number, across: number) {
+  const c = Math.cos(goal.angle),
+    s = Math.sin(goal.angle);
+  return { x: goal.x + depth * c - across * s, z: goal.z + depth * s + across * c };
+}
+
+export function sportkotFixtures() {
+  const fixtures: Fixture[] = [];
+  for (const g of sportkotGoals) {
+    // The mouth is open. Only the posts, side panels and back net stop a walker.
+    function panel(d: number, z: number, radius: number) {
+      fixtures.push({ ...goalPoint(g, d, z), radius, parts: [{ radius, bottom: 0, top: g.height }] });
+    }
+    const cells = Math.ceil(g.width / 0.38);
+    for (let i = 0; i <= cells; i++) panel(g.depth, g.width * (i / cells - 0.5), 0.18);
+    for (const side of [-1, 1]) {
+      const z = (side * g.width) / 2;
+      panel(0, z, 0.075);
+      for (let d = 0.28; d < g.depth; d += 0.29) panel(d, z, 0.12);
+    }
+  }
+  return fixtures;
 }

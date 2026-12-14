@@ -54,3 +54,16 @@ it('checks colour, scale, vertices and the transform of every instance', () => {
   geometry.getAttribute('position').setX(0, Infinity);
   expect(() => checkBlender(scene, spec)).toThrow('Orgelkas has missing or non-finite vertices');
 });
+
+it('checks the two coloured Sportkot goal frames and nets before placement', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Sportkot.glb')).buffer,
+    '',
+  );
+  for (const [name, metres] of [
+    ['Voetbaldoel', [1.95, 2.568, 7.48]],
+    ['Hockeydoel', [1.247, 2.253, 3.82]],
+  ] as const) {
+    checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
+  }
+});
