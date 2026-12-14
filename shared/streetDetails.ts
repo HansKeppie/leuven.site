@@ -152,6 +152,10 @@ export function streetFixtures(details?: StreetDetails): Fixture[] {
     facingRail({ x, z, facing: front.bearing }, front.width - .38, .23, 0, 3.8);
   }
   for (const shop of [...(details.centralStorefronts ?? []), ...hotels]) {
+    if (shop.id === 'rubens' && 'corner' in shop && shop.corner) {
+      for (const wall of [shop, shop.corner])
+        facingRail({ ...storefrontPoint(wall, 0, .35), facing: wall.bearing }, wall.width, .315, 0, 3.72);
+    }
     if (!shop.terrace) continue;
     for (const [along, outward, parasol] of shop.terrace.tables) {
       const { x, z } = storefrontPoint(shop, along, outward);

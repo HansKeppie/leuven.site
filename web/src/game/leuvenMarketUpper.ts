@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { paintedSign, lettering } from './mechelsestraatSignArt.ts';
+import { rubens } from './rubens.ts';
 import { streetModel } from './streetModel.ts';
 
 type Crown = 'steps' | 'bell' | 'scroll' | 'neck' | 'dormer' | 'flat' | 'triangle' | 'mansard';
@@ -65,7 +66,8 @@ const elevations: Record<string, House[]> = {
   louvizza: [h(12.8,2,3,'brown','steps','cross','bands')],
   'oude-55': [h(11.4,2,2,'ochre','flat','sash','plain')],
   dominos: [h(15,3,4,'red','mansard','sash','quoins')],
-  rubens: [h(11.2,2,4,'red','mansard','cross','quoins')],
+  rubens: [h(rubens.eave+rubens.attic,2,4,'red','mansard','cross','quoins')],
+  'rubens-side': [h(rubens.eave+rubens.attic,2,4,'red','mansard','cross','quoins')],
   'bar-louis': [h(13.7,2,2,'cream','dormer','sash','balusters')],
   agora: [h(10.45,2,2,'red','mansard','cross','bands')],
   'klein-tafelrond': [h(10.8,2,2,'ochre','neck','cross','bands')],
@@ -207,16 +209,17 @@ function paintTablet(c:CanvasRenderingContext2D,x:number,y:number,w:number,label
 }
 
 function upperHouse(p:House,id:string,width:number,offset:number,seed:number,model:ReturnType<typeof streetModel>) {
-  const low=id==='moorinneken'?4.21:3.26, top=p.height;
+  const atRubens=id==='rubens'||id==='rubens-side';
+  const low=atRubens?4.26:id==='moorinneken'?4.21:3.26, top=p.height;
   const attic=p.crown==='flat'?0:p.crown==='mansard'?Math.min(1.6,width*.254):Math.min((top-low)*.33,Math.max(1.24,width*.58),4.15);
   const eave=top-attic, pitched=p.crown!=='flat' && p.crown!=='mansard' && p.crown!=='dormer';
   const profile=roofProfile(p.crown,width,eave,top), spacing=(eave-low)/p.floors;
   const pitch=width/p.bays, lights:Light[]=[];
   for(let i=0;i<p.floors;i++) {
-    const sill=low+(i+.215)*spacing;
+    const sill=atRubens?rubens.upper[i].sill:low+(i+.215)*spacing;
     for(let j=0;j<p.bays;j++) lights.push({x:(j+.5)*pitch-width/2,y:sill,
-      width:Math.max(.39,Math.min(pitch*(p.bays===1?.71:.66),p.lights==='triple'?3.25:1.75)),
-      height:Math.min(spacing*(i===0?.68:.62),3.14),style:p.lights});
+      width:atRubens?1.19:Math.max(.39,Math.min(pitch*(p.bays===1?.71:.66),p.lights==='triple'?3.25:1.75)),
+      height:atRubens?rubens.upper[i].height:Math.min(spacing*(i===0?.68:.62),3.14),style:p.lights});
   }
   const gableLights:Light[]=[];
   if(pitched){
@@ -309,6 +312,12 @@ function upperHouse(p:House,id:string,width:number,offset:number,seed:number,mod
   };
   for(const light of lights.concat(gableLights)){
     drips(light.x,light.y,light.width+.21);
+    if(atRubens){
+      box(light.x,light.y+light.height+.06,.475,light.width+.37,.12,.17,'#e1ddcc');
+      box(light.x,light.y+light.height/2,.447,.072,light.height,.078,'#f3efe3');
+      box(light.x,light.y+light.height*.65-.041,.447,light.width,.082,.08,'#f3efe3');
+      for(const d of [-1,1])box(light.x+d*(light.width/2+.033),light.y+light.height/2,.443,.071,light.height,.071,'#e4dece');
+    }
     if(p.detail==='quoins'||p.detail==='medallion'||p.detail==='bands'){
       for(const d of [-1,1]){
         for(let k=0;k<3;k++) box(light.x+d*(light.width/2+.045),light.y+light.height*(.16+.30*k),.452,.151,.116,.099,lightStone);
@@ -344,7 +353,7 @@ function upperHouse(p:House,id:string,width:number,offset:number,seed:number,mod
     }
   }
   for(let i=0;i<=p.floors;i++){
-    if(i>0&&i<p.floors&&p.detail==='plain')continue;
+    if(i>0&&i<p.floors&&(p.detail==='plain'||atRubens))continue;
     const y=low+i*spacing;
     box(0,y-.045,.449,width,.084,.173,darkStone);box(0,y+.021,.493,width,.077,.224,lightStone);
     if(i===p.floors){
@@ -401,9 +410,12 @@ function upperHouse(p:House,id:string,width:number,offset:number,seed:number,mod
     }
   }else if(p.crown!=='flat'){
     const slate=p.masonry==='brown'?'#686968':'#6d7476';
-    const g=new THREE.PlaneGeometry(width,Math.hypot(attic,.91));g.rotateX(-Math.atan2(.91,attic));
-    model.paint(g.translate(offset,eave+attic/2,wallZ-.50),slate);
-    const n=p.crown==='dormer'?1:Math.max(1,Math.min(3,Math.round(width/3.15)));
+    // The existing hipped roof at Rubens already joins both walls.
+    if(!atRubens){
+      const g=new THREE.PlaneGeometry(width,Math.hypot(attic,.91));g.rotateX(-Math.atan2(.91,attic));
+      model.paint(g.translate(offset,eave+attic/2,wallZ-.50),slate);
+    }
+    const n=p.crown==='dormer'||atRubens?1:Math.max(1,Math.min(3,Math.round(width/3.15)));
     for(let i=0;i<n;i++){
       const x=(i-(n-1)/2)*width/(n+.55),w=Math.min(.96,width*.29),dh=attic*.60;
       box(x,eave+dh*.53,.342,w,dh,.48,darkStone);

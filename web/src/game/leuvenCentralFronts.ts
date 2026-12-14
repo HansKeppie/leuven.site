@@ -78,6 +78,8 @@ export function addCentralStorefronts(
       if (shop.corner) {
         const corner = model.children[1] as THREE.Group;
         place(corner, shop.corner);
+        // Both Rubens signs share a datum. Its plinth already follows the slope.
+        if (shop.id === 'rubens') corner.position.y = model.position.y;
         model.updateMatrixWorld(true);
         model.worldToLocal(corner.position);
         corner.rotation.y -= model.rotation.y;

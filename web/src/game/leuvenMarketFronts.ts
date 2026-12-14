@@ -5,6 +5,7 @@ import { lettering, paintedSign } from './mechelsestraatSignArt.ts';
 import { buildMarketSide } from './leuvenMarketReturns.ts';
 import { addMarketUpper } from './leuvenMarketUpper.ts';
 import { buildMarketSurveyVenue } from './leuvenMarketSurveyFronts.ts';
+import { fitRubens } from './rubens.ts';
 import { marketRoom } from './leuvenMarketRooms.ts';
 
 const cream = '#ded1b5', stone = '#c1af90', slate = '#677073', ink = '#292a2b';
@@ -31,7 +32,7 @@ const venues: Record<string, Venue> = {
 
 /** Street-facing joinery and furniture are measured from the footprint wall (+Z faces the street). */
 export function buildLeuvenMarketCorner(id: string, width: number): THREE.Group | undefined {
-  return id === 'gambrinus' ? buildLeuvenMarketFront(id, width, true) : buildMarketSide(id, width);
+  return id === 'gambrinus' || id === 'rubens' ? buildLeuvenMarketFront(id, width, true) : buildMarketSide(id, width);
 }
 
 export function buildLeuvenMarketFront(id: string, width: number, side = false): THREE.Group | undefined {
@@ -47,8 +48,8 @@ export function buildLeuvenMarketFront(id: string, width: number, side = false):
   root.name = name;
   const { box, rod, disk } = mesh;
   const glassPanes: THREE.BufferGeometry[] = [];
-  const room = marketRoom(id, w - .12, 2.74);
-  room.position.set(0, 1.43, .115);
+  const room = marketRoom(id, w - .12, id === 'rubens' ? 3.75 : 2.74);
+  room.position.set(0, id === 'rubens' ? 1.48 : 1.43, .115);
   room.material.emissive.set('#6c5c4d');
   room.material.emissiveMap = room.material.map;
   room.material.emissiveIntensity = .42;
@@ -215,11 +216,6 @@ export function buildLeuvenMarketFront(id: string, width: number, side = false):
     disk(bx, y + .106, z - .04, .027, .032, .15, '#72806a', 8);
     disk(bx, y + .195, z - .04, .015, .015, .049, '#70806b', 8);
   }
-  function curtain(x: number, span: number) {
-    for (let i = 0; i < 12; i++)
-      box(x + span * ((i + .5) / 12 - .5), 1.38, .36, span / 12 + .006,
-        .97 - .045 * Math.cos(i * 1.78), .033, i % 2 ? '#dfd4ba' : '#bcb59f');
-  }
   function arcade(count: number, oak: string, pier: string, doorway: number, mullions = 1) {
     const bay = w / count;
     for (let i = 0; i < count; i++) {
@@ -270,8 +266,8 @@ export function buildLeuvenMarketFront(id: string, width: number, side = false):
   // The slabs meet the rear wall and sit inside the outer masonry returns.
   const liningWidth = w - .04, wallFace = .092;
   box(0, 1.50, .042, liningWidth, 3.04, .10, '#594f45');
-  box(0, .055, (wallFace + .625) / 2, liningWidth, .11, .625 - wallFace, '#847e70');
-  box(0, 2.70, (wallFace + .585) / 2, liningWidth, .095, .585 - wallFace, '#877762');
+  if (id !== 'rubens') box(0, .055, (wallFace + .625) / 2, liningWidth, .11, .625 - wallFace, '#847e70');
+  if (id !== 'rubens') box(0, 2.70, (wallFace + .585) / 2, liningWidth, .095, .585 - wallFace, '#877762');
 
   switch (id) {
     case 'moorinneken': {
@@ -346,17 +342,9 @@ export function buildLeuvenMarketFront(id: string, width: number, side = false):
       }
       break;
     }
-    case 'rubens': {
-      const count = Math.max(3, Math.round(w / 2)), bay = w / count;
-      for (let i = 0; i < count; i++) {
-        const x = (i + .5) * bay - half;
-        if (i === 1) leaf(x, bay - .22, '#53544e');
-        else { windowBay(x, bay - .25, .48, '#616057', 2); curtain(x, bay - .30); }
-        if (i) pilaster(x - bay / 2, .23, stone, cream);
-      }
-      cornice('#ddd4bc', stone); banner(0, 2.84, w * .93, '#e6dfce', 'RUBENS', roman, .30, '#514f47', .064);
+    case 'rubens':
+      fitRubens(root, mesh, glassPanes, w, side);
       break;
-    }
     case 'ambiorix':
       windowBay(-w * .16, w * .64, .29, '#3f403d', 2);
       leaf(w * .335, w * .27, '#4b443d');
