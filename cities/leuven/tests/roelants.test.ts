@@ -4,7 +4,18 @@ import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
-import { cityGrid, WalkGrid, clearPath } from '../../../shared/game.ts';
+import { athleticsGrid } from '../../../shared/athleticsGrid.ts';
+import {
+  cages,
+  fieldFixtures,
+  fieldPoint,
+  fieldSurface,
+  jump,
+  lowerMatShell,
+  mats,
+  shotRings,
+} from '../../../shared/arenaField.ts';
+import { cityGrid, WALK_CLEARANCE_SUBDIVISIONS, WalkGrid, clearPath } from '../../../shared/game.ts';
 import { arenaSeats, standShell } from '../../../shared/arenaStand.ts';
 import { arena, arenaLocal, arenaFrame, arenaPoint, arenaStarts, onArenaTrack } from '../../../shared/roelants.ts';
 import { decodeTile } from '../../../shared/tileCodec.ts';
@@ -15,13 +26,11 @@ const tiles = tilesDir();
 const walls = join(tiles, 'walk-clearance.bin.gz');
 const live = tilesCity() === 'leuven' && existsSync(walls);
 const { grid, bits } = cityGrid(Uint8Array.from(gunzipSync(readFileSync(dir + '/game/leuven.bin.gz'))).buffer);
-const nav = new WalkGrid(
-  grid,
-  bits,
-  readStreetFixtures(dir),
-  live ? gunzipSync(readFileSync(walls)) : undefined,
-  live ? JSON.parse(readFileSync(join(tiles, 'game-nav.json'), 'utf8')) : grid,
-);
+const mask = live ? gunzipSync(readFileSync(walls)) : undefined;
+const centre = live ? JSON.parse(readFileSync(join(tiles, 'game-nav.json'), 'utf8')) : grid;
+athleticsGrid(grid, bits);
+if (mask) athleticsGrid(centre, mask, WALK_CLEARANCE_SUBDIVISIONS);
+const nav = new WalkGrid(grid, bits, readStreetFixtures(dir), mask, centre);
 const { radius, lane, strip } = arena;
 
 it('stages eight 400 m starts inside the first bend at Gaston Roelants', () => {
@@ -124,5 +133,57 @@ it.runIf(live)('lowers the original front wall beneath the first step at all thr
       if (Math.abs(u) < 45 && v > 55 && v < 57) front.push(s.p[i + 1] / 16);
     }
     expect(Math.max(...front), kind).toBeCloseTo(33.125, 3);
+  }
+});
+
+it('separates the runways, pits and sector fans from the inner lane', () => {
+  const surface = (u: number, v: number) => {
+    const p = arenaPoint(u, v);
+    return fieldSurface(p.x, p.z);
+  };
+  expect(surface(0, 0)).toBe('grass');
+  expect(surface(jump.start, jump.v)).toBe('sand');
+  expect(surface(0, jump.v)).toBe('street');
+  expect(surface(jump.end, jump.v)).toBe('sand');
+  expect(clearPath(nav, arenaPoint(jump.start - 3, jump.v), arenaPoint(jump.end + 3, jump.v))).toBe(true);
+  for (const { u, v, dir } of shotRings) {
+    expect(surface(u, v)).toBe('street');
+    expect(surface(u + 13 * Math.cos(dir), v + 13 * Math.sin(dir))).toBe('sand');
+  }
+  for (const f of fieldFixtures()) expect(onArenaTrack(f.x, f.z)).toBe(false);
+  const kerb = arenaLap(0.3);
+  for (let i = 0; i < kerb.length; i += 0.5) {
+    const p = kerb.at(i);
+    if (!nav.positionOpen(p) || fieldSurface(p.x, p.z)) throw Error('Overlap at ' + i + ' m');
+  }
+});
+
+it('limits collisions to the landing pads and netting with open cage mouths', () => {
+  for (const c of cages) {
+    expect(clearPath(nav, fieldPoint(c, 0, 13), fieldPoint(c, 0, -2.8))).toBe(true);
+    expect(clearPath(nav, fieldPoint(c, 0, 6), fieldPoint(c, 0, -4))).toBe(false);
+    for (const side of [-1, 1]) expect(nav.positionOpen(fieldPoint(c, 3.54 * side, 2.31))).toBe(false);
+  }
+  for (const m of mats) {
+    const z = m.name === 'Polsstok' ? 5.38 : 3.21;
+    expect(clearPath(nav, fieldPoint(m, -4.6, z), fieldPoint(m, 4.6, z))).toBe(true);
+    expect(nav.positionOpen(m)).toBe(false);
+    expect(clearPath(nav, fieldPoint(m, 0, z), fieldPoint(m, 0, 0))).toBe(false);
+  }
+});
+
+it.runIf(live)('removes only the misclassified roof over the high-jump landing', () => {
+  for (const kind of ['b', 'm']) {
+    const bytes = gunzipSync(readFileSync(join(tiles, kind, '2_0.bin.gz')));
+    const { s } = decodeTile(Uint8Array.from(bytes).buffer);
+    const original = s.p.slice();
+    lowerMatShell(s);
+    const changed = [];
+    for (let i = 0; i < s.p.length; i++) if (s.p[i] !== original[i]) changed.push(i);
+    expect(changed.length).toBe(8);
+    for (const i of changed) {
+      expect(i % 4).toBe(1);
+      expect(s.p[i] / 16).toBeLessThan(33);
+    }
   }
 });

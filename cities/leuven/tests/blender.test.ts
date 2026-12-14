@@ -93,3 +93,17 @@ it('keeps the stand, seat and clubhouse in metres before placing them at Gaston 
     checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
   }
 });
+
+it('checks the landing mats and net geometry at Kessel-Lo', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Atletiekveld.glb')).buffer,
+    '',
+  );
+  for (const [name, metres] of [
+    ['Hoogspringen', [7.28, 2.31, 5.369]],
+    ['Polsstok', [5.8, 5.46, 10.009]],
+    ['Werpkooi', [7.422, 7.162, 8.494]],
+  ] as const) {
+    checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
+  }
+});

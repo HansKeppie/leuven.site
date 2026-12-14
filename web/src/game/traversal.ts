@@ -1,6 +1,8 @@
+import { fieldFixtures, fieldSurface } from '../../../shared/arenaField.ts';
+import { athleticsGrid } from '../../../shared/athleticsGrid.ts';
 import { standFixtures } from '../../../shared/arenaStand.ts';
 import { onArenaTrack } from '../../../shared/roelants.ts';
-import { campusFixtures, openCampusPassage, onCampusDrive } from '../../../shared/sportcampus.ts';
+import { campusFixtures, onCampusDrive } from '../../../shared/sportcampus.ts';
 import { groteMarktFixtures } from '../../../shared/groteMarkt.ts';
 import { vismarktFixtures } from '../../../shared/vismarkt.ts';
 import { parkFixtures } from '../../../shared/stadspark.ts';
@@ -67,14 +69,14 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
         ];
         const clearance = walls && new Uint8Array(walls);
-        openCampusPassage(grid, bits);
-        if (clearance) openCampusPassage(centre, clearance, WALK_CLEARANCE_SUBDIVISIONS);
+        athleticsGrid(grid, bits);
+        if (clearance) athleticsGrid(centre, clearance, WALK_CLEARANCE_SUBDIVISIONS);
         this.nav = new WalkGrid(grid, bits, obstacles, clearance, centre);
       })
       .catch(() => {
@@ -107,6 +109,8 @@ export class Traversal {
   footing(x: number, z: number): Footing {
     if (onSportkotTrack(x, z) || onArenaTrack(x, z)) return 'street';
     if (onCampusDrive(x, z)) return 'path';
+    const field = fieldSurface(x, z);
+    if (field) return field === 'sand' ? 'path' : field;
     return footingAt(this.surfaces, x, z) ?? 'street';
   }
 
@@ -126,6 +130,7 @@ export class Traversal {
     return (
       !onSportkotTrack(x, z, true) &&
       !onArenaTrack(x, z) &&
+      !fieldSurface(x, z) &&
       !onCampusDrive(x, z) &&
       footingAt(this.surfaces, x, z) === 'grass' &&
       this.nav?.positionOpen({ x, z }) === true

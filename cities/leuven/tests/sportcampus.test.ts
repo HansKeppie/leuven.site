@@ -1,3 +1,4 @@
+import { athleticsGrid } from '../../../shared/athleticsGrid.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -7,14 +8,7 @@ import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { readWalkGrid } from '../../../server/src/game/walkGrid.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { cityGrid, WalkGrid, clearPath, WALK_CLEARANCE_SUBDIVISIONS } from '../../../shared/game.ts';
-import {
-  campusBridgeTile,
-  campusShell,
-  campusPoint,
-  campusLocal,
-  openCampusPassage,
-  passage,
-} from '../../../shared/sportcampus.ts';
+import { campusBridgeTile, campusShell, campusPoint, campusLocal, passage } from '../../../shared/sportcampus.ts';
 import { cycleBridgeDecks } from '../../../shared/railBridges.ts';
 import { SurfaceTriangles } from '../../../shared/streetGround.ts';
 import { decodeTile } from '../../../shared/tileCodec.ts';
@@ -33,8 +27,8 @@ it('connects Tervuursevest to the first bend through the passage on foot and by 
   const fixtures = readStreetFixtures(dir);
   const centre = live ? JSON.parse(readFileSync(navFile, 'utf8')) : grid;
   const walls = live ? new Uint8Array(read(join(tiles, 'walk-clearance.bin.gz'))) : undefined;
-  openCampusPassage(grid, bits);
-  if (walls) openCampusPassage(centre, walls, WALK_CLEARANCE_SUBDIVISIONS);
+  athleticsGrid(grid, bits);
+  if (walls) athleticsGrid(centre, walls, WALK_CLEARANCE_SUBDIVISIONS);
   const navs = [new WalkGrid(grid, bits, fixtures, walls, centre)];
   if (live) navs.push(readWalkGrid(navFile, fixtures));
   for (const nav of navs) {

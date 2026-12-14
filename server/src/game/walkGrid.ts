@@ -1,4 +1,4 @@
-import { openCampusPassage } from '../../../shared/sportcampus.ts';
+import { athleticsGrid } from '../../../shared/athleticsGrid.ts';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -15,7 +15,7 @@ export function readWalkGrid(path: string, fixtures?: readonly Fixture[]) {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
-  openCampusPassage(grid, bytes);
-  if (clearance) openCampusPassage(grid, clearance, WALK_CLEARANCE_SUBDIVISIONS);
+  athleticsGrid(grid, bytes);
+  if (clearance) athleticsGrid(grid, clearance, WALK_CLEARANCE_SUBDIVISIONS);
   return new WalkGrid(grid, bytes, fixtures, clearance);
 }

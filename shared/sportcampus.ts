@@ -1,4 +1,4 @@
-import type { Fixture, GridFile } from './game.ts';
+import type { Fixture } from './game.ts';
 import type { Site } from './livingCity.ts';
 import type { Sections } from './tileCodec.ts';
 
@@ -12,41 +12,6 @@ export function campusLocal(x: number, z: number) {
   return { u: (x + 516) * c + (z - 1120) * s, v: -(x + 516) * s + (z - 1120) * c };
 }
 export const passage = { left: -10.5, right: 3.13, start: 66.4, end: 82.2, ceiling: 27.375 };
-
-// The walking grid and its finer wall mask use separate origins and opposite
-// bit conventions. Reopen the covered drive and the missing bridge landing.
-export function openCampusPassage(grid: Omit<GridFile, 'bits'>, data: Uint8Array, subdivisions = 1) {
-  const step = grid.step / subdivisions,
-    width = grid.width * subdivisions,
-    height = grid.height * subdivisions;
-  function patch(u0: number, v0: number, extent: number, isOpen: (u: number, v: number) => boolean | undefined) {
-    const centre = campusPoint(u0, v0);
-    const x0 = Math.floor((centre.x - grid.x0) / step),
-      z0 = Math.floor((centre.z - grid.z0) / step);
-    const range = Math.ceil(extent / step);
-    for (let j = Math.max(0, z0 - range); j < Math.min(height, z0 + range + 1); j++) {
-      for (let i = Math.max(0, x0 - range); i < Math.min(width, x0 + range + 1); i++) {
-        const { u, v } = campusLocal(grid.x0 + (i + 0.5) * step, grid.z0 + (j + 0.5) * step);
-        const open = isOpen(u, v);
-        if (open === undefined) continue;
-        const n = j * width + i;
-        if (open === (subdivisions === 1)) data[n >> 3] |= 1 << (n & 7);
-        else data[n >> 3] &= ~(1 << (n & 7));
-      }
-    }
-  }
-  patch(-3.7, 74.3, 16, (u, v) => {
-    if (u >= passage.left + 0.6 && u <= passage.right + 1.5 && v >= passage.start - 1.6 && v <= passage.end + 1.6)
-      return true;
-  });
-  patch(2, -19, 12, (u, v) => {
-    const across = Math.abs(u + 0.06 + (v + 7.25) * 0.164);
-    if (v < -26.9 || v > -12.2 || across > 2.6) return;
-    // The full 3.2 m slab includes kerbs. Keep feet within its 2.4 m path.
-    if (subdivisions === 1) return across < 1.6 ? true : undefined;
-    if (v >= -25 && v <= -13.6) return across < 1.1;
-  });
-}
 
 // The baked Tervuursevest crossing ends over the water. Move its three
 // cross-sections together in the visible tile (packed xyz) and in the

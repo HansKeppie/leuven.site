@@ -8,6 +8,7 @@ import { arena, arenaFrame, arenaPoint } from '../../../shared/roelants.ts';
 
 const [origin = 'http://localhost:8787', out = '/tmp/leuven-sportkot'] = process.argv.slice(2);
 const kessel = process.argv[4] === 'roelants';
+const inner = process.argv[5] === 'inner';
 const oval = kessel ? arena : sportkot;
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL ?? 'chrome' });
@@ -22,7 +23,7 @@ try {
     localStorage.setItem('lb.quality', '"medium"');
     sessionStorage.setItem('lb.force', '1');
   });
-  const lap = kessel ? arenaLap((arena.lanes - 0.5) * arena.lane) : sportkotLap(oval.lane / 2);
+  const lap = kessel ? arenaLap((inner ? 0.5 : arena.lanes - 0.5) * arena.lane) : sportkotLap(oval.lane / 2);
   const start = lap.at(0);
   const angle = -Math.PI / 2 - oval.yaw;
   const shot = (name) => page.screenshot({ path: join(out, name + '.jpg'), quality: 92 });
@@ -82,7 +83,7 @@ try {
   assert.ok(lap.nearest(await position()).distance < oval.lane / 2);
   assert.ok(Math.hypot(previous.x - start.x, previous.z - start.z) < 1.5);
   console.log('Lap', progress.toFixed(2), 'm, maximum deviation', error.toFixed(2), 'm');
-  if (kessel) {
+  if (kessel && !inner) {
     // Look down the finish line at walking speed, then run the east strip.
     for (const [name, u, v, metres] of [
       ['finish', arenaFrame.straight - 5, arena.radius + 3.5 * arena.lane, 9],

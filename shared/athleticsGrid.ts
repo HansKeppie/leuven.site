@@ -1,0 +1,47 @@
+import type { GridFile, Point } from './game.ts';
+import { southMat } from './arenaField.ts';
+import { arenaLocal } from './roelants.ts';
+import { campusLocal, campusPoint, passage } from './sportcampus.ts';
+
+// The walking grid and its finer wall mask use separate origins and opposite
+// bit conventions. Only edit each surveyed footprint and its clearance.
+export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, subdivisions = 1) {
+  const step = grid.step / subdivisions,
+    width = grid.width * subdivisions,
+    height = grid.height * subdivisions;
+  function patch(
+    centre: Point,
+    local: typeof campusLocal,
+    extent: number,
+    isOpen: (u: number, v: number) => boolean | undefined,
+  ) {
+    const x0 = Math.floor((centre.x - grid.x0) / step),
+      z0 = Math.floor((centre.z - grid.z0) / step);
+    const range = Math.ceil(extent / step);
+    for (let j = Math.max(0, z0 - range); j < Math.min(height, z0 + range + 1); j++) {
+      for (let i = Math.max(0, x0 - range); i < Math.min(width, x0 + range + 1); i++) {
+        const { u, v } = local(grid.x0 + (i + 0.5) * step, grid.z0 + (j + 0.5) * step);
+        const open = isOpen(u, v);
+        if (open === undefined) continue;
+        const n = j * width + i;
+        if (open === (subdivisions === 1)) data[n >> 3] |= 1 << (n & 7);
+        else data[n >> 3] &= ~(1 << (n & 7));
+      }
+    }
+  }
+  patch(campusPoint(-3.7, 74.3), campusLocal, 16, (u, v) => {
+    if (u >= passage.left + 0.6 && u <= passage.right + 1.5 && v >= passage.start - 1.6 && v <= passage.end + 1.6)
+      return true;
+  });
+  patch(campusPoint(2, -19), campusLocal, 12, (u, v) => {
+    const across = Math.abs(u + 0.06 + (v + 7.25) * 0.164);
+    if (v < -26.9 || v > -12.2 || across > 2.6) return;
+    // The full 3.2 m slab includes kerbs. Keep feet within its 2.4 m path.
+    if (subdivisions === 1) return across < 1.6 ? true : undefined;
+    if (v >= -25 && v <= -13.6) return across < 1.1;
+  });
+  // The Kessel-Lo landing mat now has fixtures at the edges of its padding.
+  patch(southMat, arenaLocal, 9, (u, v) => {
+    if (Math.abs(u - southMat.u) < 4.6 && Math.abs(v - southMat.v) < 5.9) return true;
+  });
+}
