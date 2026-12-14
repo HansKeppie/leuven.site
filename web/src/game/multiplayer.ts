@@ -52,6 +52,7 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
       yaw += k * Math.atan2(Math.sin(p.yaw - yaw), Math.cos(p.yaw - yaw));
       const distance = Math.hypot(cam.position.x - x, cam.position.y - y - 1.4, cam.position.z - z);
       bike.root.visible = board.root.visible = false;
+      if (p.mode !== 'board') board.dismount();
       tag.visible = labels && distance < 50;
       tag.position.set(x, y + 2.18, z);
       const height = T.MathUtils.clamp(distance * 0.045, 0.13, 1);
@@ -60,8 +61,8 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
       if (!model.root.visible) return;
       model.setJacket(p.jacket);
       if (p.mode === 'board') {
-        board.update(model.root, x, z, yaw + Math.PI, y - floor(x, z), 0, travel);
-        model.update(dt, 0, false, 'board');
+        const stance = board.update(model.root, x, z, yaw + Math.PI, y - floor(x, z), dt, travel, p.speed);
+        model.update(dt, 0, false, 'board', 0, stance);
         shadows.push(board.root);
       } else if (p.mode === 'cycle') {
         cycle.yaw = yaw;

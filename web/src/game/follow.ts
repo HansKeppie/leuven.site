@@ -19,9 +19,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
   let length = 1,
     stride = 0,
     extension = 0,
-    boardView = 0,
-    lean = 0,
-    lastYaw = 0;
+    boardView = 0;
   return {
     model,
     bike,
@@ -45,16 +43,8 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       if (!riding) board.dismount();
       bike.root.visible = board.root.visible = model.root.visible = false;
       if (cycle) bike.update(cycle, origin.x, floor(origin.x, origin.z), origin.z, still);
-      if (!enabled || !nav) {
-        lastYaw = cam.rotation.y;
-        return;
-      }
+      if (!enabled || !nav) return;
       const yaw = cam.rotation.y;
-      const turn = Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw));
-      lastYaw = yaw;
-      lean +=
-        ((riding && !still ? T.MathUtils.clamp((turn * speed * 0.022) / Math.max(dt, 0.01), -0.14, 0.14) : 0) - lean) *
-        (1 - Math.exp(-dt * 7));
       extension += ((cycle ? 0.74 : riding ? -0.2 : 0) - extension) * (1 - Math.exp(-dt * 6));
       // Frame the tail above the help strip and away from the touch stick.
       boardView = T.MathUtils.damp(boardView, riding ? 1 : 0, 7, dt);
@@ -93,8 +83,8 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
         return;
       }
       if (riding) {
-        board.update(model.root, origin.x, origin.z, yaw + Math.PI, lift, lean, rolling);
-        model.update(dt, 0, false, 'board');
+        const stance = board.update(model.root, origin.x, origin.z, yaw + Math.PI, lift, dt, rolling, undefined, still);
+        model.update(dt, 0, false, 'board', 0, stance);
         return;
       }
       model.root.position.set(origin.x, floor(origin.x, origin.z) + lift, origin.z);

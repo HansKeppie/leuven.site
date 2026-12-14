@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
+import { boardMotion } from './boardStance.ts';
 
 // Dimensions match bake/longboard.py. The independent trucks keep the four
 // wheels on the road while the deck and rider bank together.
@@ -9,6 +10,7 @@ export const wheelRadius = 0.055,
   deckHeight = 0.116;
 
 export function electricBoard(floor: (x: number, z: number) => number) {
+  const balance = boardMotion();
   const root = new T.Group(),
     deck = new T.Group();
   root.name = 'Leuven · electric longboard';
@@ -51,7 +53,17 @@ export function electricBoard(floor: (x: number, z: number) => number) {
 
   return {
     root,
-    update(rider: T.Group, x: number, z: number, yaw: number, lift: number, lean: number, travel: number) {
+    update(
+      rider: T.Group,
+      x: number,
+      z: number,
+      yaw: number,
+      lift: number,
+      dt: number,
+      travel: number,
+      speed = travel / Math.max(dt, 0.001),
+      still = false,
+    ) {
       if (!loading)
         void load().catch((e) => {
           failed = true;
@@ -62,6 +74,7 @@ export function electricBoard(floor: (x: number, z: number) => number) {
       const front = floor(x + dx, z + dz),
         back = floor(x - dx, z - dz);
       const slope = T.MathUtils.clamp(Math.atan2(front - back, 2 * halfWheelbase), -0.32, 0.32);
+      const lean = balance.update(dt, speed, yaw, slope, still);
       root.position.set(x, (front + back) / 2 + lift + 0.003, z);
       root.rotation.set(-slope, yaw, 0, 'YXZ');
       root.visible = true;
@@ -76,8 +89,10 @@ export function electricBoard(floor: (x: number, z: number) => number) {
         .applyQuaternion(root.quaternion)
         .add(root.position);
       rider.quaternion.copy(root.quaternion).multiply(deck.quaternion);
+      return balance.weights;
     },
     dismount() {
+      balance.reset();
       if (failed) failed = loading = false;
       root.visible = false;
     },

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import * as T from 'three';
+import { boardClips, boardMotion } from '../../../web/src/game/boardStance.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   activityClip,
@@ -58,8 +59,8 @@ it('keeps both wrists in their cuffs through walking, sprinting and the transiti
   mixer.stopAllAction();
 });
 
-it('plants both shoes across the electric longboard and keeps the wrists attached', () => {
-  const board = activityClip(scene, idle, 'board');
+it.each(boardClips)('plants both shoes across the electric longboard and keeps the wrists attached in %s', (pose) => {
+  const board = activityClip(scene, idle, pose);
   scene.scale.setScalar(0.54 * 1.019);
   const mixer = new T.AnimationMixer(scene);
   const standing = mixer.clipAction(idle).play();
@@ -143,3 +144,32 @@ it.each([
     mixer.stopAllAction();
   },
 );
+
+it('responds to speed changes, the ramp and turns across north, then releases the load', () => {
+  const balance = boardMotion();
+  const dt = 1 / 60;
+  function step(speed: number, angle = 0, pitch = 0) {
+    const bank = balance.update(dt, speed, angle, pitch);
+    expect(Math.abs(bank)).toBeLessThanOrEqual(0.14);
+    const sum = boardClips.reduce((v, k) => v + balance.weights[k], 0);
+    expect(sum).toBeCloseTo(1, 6);
+    return bank;
+  }
+  for (let i = 0; i < 60; i++) step(i * dt * 8);
+  expect(balance.weights.accelerate).toBeGreaterThan(0.9);
+  for (let i = 0; i < 60; i++) step(8);
+  expect(balance.weights.coast).toBeGreaterThan(0.95);
+  for (let i = 0; i < 30; i++) step(8, i * 0.019);
+  expect(balance.weights.carveLeft).toBeGreaterThan(0.95);
+  for (let i = 0; i < 60; i++) step(8, (29 - i) * 0.019 + 2 * Math.PI);
+  expect(balance.weights.carveRight).toBeGreaterThan(0.95);
+  for (let i = 0; i < 32; i++) step(8, -0.57);
+  expect(Math.abs(step(8, -0.569 - 2 * Math.PI))).toBeLessThan(0.005);
+  for (let i = 0; i < 30; i++) step(8 - 16 * (i + 1) * dt, -0.57);
+  expect(balance.weights.brake).toBeGreaterThan(0.95);
+  for (let i = 0; i < 15; i++) step(0, -0.57, 0.013 * i);
+  expect(balance.weights.compress).toBeGreaterThan(0.35);
+  balance.reset();
+  step(0, 1.9);
+  expect(balance.weights.board).toBe(1);
+});

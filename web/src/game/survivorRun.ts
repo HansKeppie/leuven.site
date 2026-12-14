@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { stances, type BoardWeights } from './boardStance.ts';
 
 // Distance travelled between landings of the same shoe. At full speed each
 // stance lasts 110 ms and the two feet together make 4.18 landings per second.
@@ -327,7 +328,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
     driver = activity === 'driver',
     seated = driver || activity === 'seated',
     cycling = activity === 'cycle',
-    skating = activity === 'board',
+    skating = Object.hasOwn(stances, activity),
     kicking = activity === 'kick',
     keeper = activity === 'keeper',
     football = keeper || kicking || activity === 'ready';
@@ -356,15 +357,27 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
       };
     }),
   );
+  const { flex, drive, carve } = stances[activity as keyof BoardWeights] ?? stances.board;
   if (skating) {
     // Turn the hips across the deck but keep the gaze down the street.
     for (const name of ['waist', 'pelvis']) {
       const bone = rig.getObjectByName(name)!;
-      worldPosition(bone, position(bone).add(new T.Vector3(-0.035, -0.084, 0.041)));
-      twist(bone, name === 'waist' ? 0.93 : 1.24);
+      worldPosition(
+        bone,
+        position(bone).add(
+          new T.Vector3(-0.035 - 0.042 * flex + 0.048 * carve, -0.084 - 0.114 * flex, 0.041 + 0.078 * drive),
+        ),
+      );
+      twist(bone, name === 'waist' ? 0.93 - 0.19 * flex + 0.1 * carve : 1.24);
+      if (name === 'waist') {
+        turnJoint(bone, xAxis, 0.14 * flex + 0.19 * drive);
+        turnJoint(bone, new T.Vector3(0, 0, 1), -0.06 * carve - 0.067 * flex);
+      }
     }
-    twist(rig.getObjectByName('neck')!, -0.35);
-    twist(rig.getObjectByName('head')!, -0.54);
+    const neck = rig.getObjectByName('neck')!;
+    twist(neck, -0.35 + 0.11 * flex);
+    turnJoint(neck, xAxis, -0.1 * flex - 0.14 * drive);
+    twist(rig.getObjectByName('head')!, -0.54 + 0.08 * flex + 0.18 * carve);
   } else if (seated || cycling) {
     const hip = position(rig.getObjectByName('legupL')!);
     for (const name of ['waist', 'pelvis']) {
@@ -420,7 +433,11 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
       const footAngle = side > 0 ? 1.52 : 0.92;
       const target = skating
         ? arm
-          ? new T.Vector3(0.13 + side * 0.228, 0.925 - side * 0.034, 0.088 - side * 0.438)
+          ? new T.Vector3(
+              0.174 + side * (0.19 + 0.038 * flex) - 0.175 * carve,
+              0.89 - side * 0.017 + side * (0.175 * carve - 0.062 * drive) + 0.092 * flex,
+              0.086 - side * (0.382 + 0.146 * flex) + 0.049 * drive,
+            )
           : new T.Vector3(-0.097 * Math.sin(footAngle), 0.038, -0.226 * side - 0.097 * Math.cos(footAngle))
         : football
           ? arm
@@ -461,7 +478,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
       target.copy(base).addScaledVector(forward, distance);
       const pole = skating
         ? arm
-          ? new T.Vector3(-0.46, -0.5, -0.54 * side)
+          ? new T.Vector3(-0.57, -0.65, -0.19)
           : new T.Vector3(1, 0, side > 0 ? -0.1 : 0.62)
         : (seated || football) && arm
           ? new T.Vector3(0.26 * side, -0.66, -0.46)

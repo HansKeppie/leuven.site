@@ -6,6 +6,7 @@ import { gameAsset } from './assets.ts';
 import { runnerCoat, runnerHands, runnerWear } from './runnerWear.ts';
 import { survivorGait, survivorRunStride, survivorWalkStride, activityClip, fitWrists } from './survivorRun.ts';
 import { receiveStreetSun } from './streetLighting.ts';
+import { boardClips, type BoardWeights } from './boardStance.ts';
 
 const cache = new Map<string, Promise<GLTF>>();
 export function modelFile(name: string) {
@@ -27,7 +28,7 @@ export function modelFile(name: string) {
             gltf.animations.push(clip);
           }
         }
-        for (const activity of ['glide', 'zip', 'seated', 'driver', 'cycle', 'board', 'kick', 'keeper', 'ready'])
+        for (const activity of ['glide', 'zip', 'seated', 'driver', 'cycle', ...boardClips, 'kick', 'keeper', 'ready'])
           gltf.animations.push(activityClip(gltf.scene, idle, activity));
       }
     }
@@ -97,7 +98,7 @@ export function pedestrian(seed: number) {
       for (const { mesh, source } of coats) mesh.material = runnerCoat(source, outfit);
       receiveStreetSun(root, true);
     },
-    update(dt: number, speed: number, backwards = false, pose?: string, pedalAngle = 0) {
+    update(dt: number, speed: number, backwards = false, pose?: string, pedalAngle = 0, stance?: BoardWeights) {
       if (!mixer) return;
       // The pack rides on the torso through both board transitions. Keep it
       // clear of seats and harnesses in the other activity poses.
@@ -113,7 +114,21 @@ export function pedestrian(seed: number) {
             : (seed * 0.217) % next.getClip().duration;
         fade = old ? 0.16 : 0;
         old?.crossFadeTo(next, fade, false);
+        // All balance poses enter and leave with the main board action.
+        if (pose === 'board' || old === actions.get('board')) {
+          for (const key of boardClips) {
+            if (key === 'board') continue;
+            const action = actions.get(key)!;
+            if (pose === 'board') {
+              action.reset().play();
+              if (fade) action.fadeIn(fade);
+            } else action.fadeOut(fade);
+          }
+        }
         current = next;
+      }
+      if (pose === 'board') {
+        for (const key of boardClips) actions.get(key)!.weight = stance?.[key] ?? Number(key === 'board');
       }
       if (pose === 'cycle' || pose === 'kick') {
         next.timeScale = 0;
@@ -131,10 +146,8 @@ export function pedestrian(seed: number) {
               5,
             );
       mixer.update(dt);
-      if (fade > 0) {
-        fade -= dt;
-        if (!pose || pose === 'board') settleWrists?.();
-      }
+      if (pose === 'board' || (fade > 0 && !pose)) settleWrists?.();
+      if (fade > 0) fade -= dt;
     },
     dispose() {
       disposed = true;
