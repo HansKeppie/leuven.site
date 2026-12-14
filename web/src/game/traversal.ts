@@ -1,3 +1,4 @@
+import { oudebaanFixtures, oudebaanSurface } from '../../../shared/oudebaan.ts';
 import { portalHeight } from '../../../shared/pieterskerk.ts';
 import { dijleFixtures } from '../../../shared/dijle.ts';
 import { southernGround, southernFixtures } from '../../../shared/southernGrounds.ts';
@@ -81,7 +82,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
@@ -119,6 +120,8 @@ export class Traversal {
   }
 
   footing(x: number, z: number): Footing {
+    const garden = oudebaanSurface(x, z);
+    if (garden) return garden;
     if (onSportkotTrack(x, z) || onArenaTrack(x, z)) return 'street';
     const stadium = stadiumSurface(x, z);
     if (stadium) return stadium;
@@ -164,7 +167,7 @@ export class Traversal {
       !forecourt(x, z) &&
       !onFinsePiste(x, z, 0.65) &&
       !onCampusDrive(x, z) &&
-      footingAt(this.surfaces, x, z) === 'grass' &&
+      (oudebaanSurface(x, z) ?? footingAt(this.surfaces, x, z)) === 'grass' &&
       this.nav?.positionOpen({ x, z }) === true
     );
   }

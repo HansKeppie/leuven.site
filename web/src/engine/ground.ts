@@ -216,6 +216,19 @@ void main(){
       pavement=Pavement(mix(first.slope,second.slope,blend),mix(first.roughness,second.roughness,blend),mix(first.ao,second.ao,blend));
     }
   }
+  // The garden overlay carries a plot index. Give adjoining gardens
+  // different growth and mowing patterns, leaving the open meadow rough.
+  if(${CITY.id === 'leuven'} && m==3 && vInfo>=128. && all(lessThan(abs(vW.xz-vec2(4140.,2096.)),vec2(240.,86.)))){
+    float plot=h11(floor(vInfo+.5));
+    float patchTone=noise(vW.xz*.00083+plot);
+    float tufts=noise(vW.xz*.0064);
+    vec3 growth=mix(vec3(.44,.62,.56),vec3(.97,.88,.68),plot*.8+patchTone*.2);
+    float stripe=smoothstep(.35,.65,fract(dot(vW.xz,vec2(.54,-.038))+plot));
+    bool meadow=vW.x>4245. && vW.x<4317. && vW.z<2145.;
+    if(meadow) growth=mix(vec3(.46,.61,.53),vec3(1.11,.88,.66),smoothstep(.17,.8,patchTone*.63+tufts*.37));
+    else growth*=.94+.08*stripe*(1.-smoothstep(.45,1.3,px));
+    alb*=growth*(.65+.37*patchTone+.29*tufts);
+  }
   if(streetTexture && baseSurface && m!=17 && m!=28 && !veg){
     vec3 fill=paverColor;
     float grit=dot(fill,vec3(.2126,.7152,.0722));

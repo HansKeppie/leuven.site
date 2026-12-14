@@ -1,0 +1,134 @@
+import * as T from 'three';
+import plots from '../../../shared/oudebaan.json' with { type: 'json' };
+import kit from './gardenParts.json' with { type: 'json' };
+import type { Sections } from './codec.ts';
+import { COMMON_FRAG, U } from './env.ts';
+import { drapeOverlay } from './drapeOverlay.ts';
+import { streetBlocks } from './streetBlocks.ts';
+
+// Two 1 km tiles meet partway down the gardens. Drape both sets of plots
+// over the actual terrain triangles so grass and drives join at the seam.
+export function gardenGround(base: Sections, cx: number, cz: number) {
+  const op: number[] = [],
+    oa: number[] = [],
+    oi: number[] = [];
+  function paint(ring: number[], material: number, plot = 0) {
+    const pts: T.Vector2[] = [];
+    const start = op.length / 4;
+    for (let i = 0; i < ring.length; i += 2) {
+      const x = Math.round((ring[i] - cx) * 16),
+        z = Math.round((ring[i + 1] - cz) * 16);
+      pts.push(new T.Vector2(x, z));
+      op.push(x, 0, z, 0);
+      oa.push(material, 127, 0, plot);
+    }
+    for (const [a, b, c] of T.ShapeUtils.triangulateShape(pts, [])) oi.push(start + a, start + c, start + b);
+  }
+  plots.lawns.forEach((p, i) => paint(p, 3, 128 + i));
+  for (const p of plots.paving) paint(p, 28);
+  return drapeOverlay({ bp: base.bp, bi: base.bi, ba: base.ba, op, oa, oi });
+}
+
+const panels = [kit.privet, kit.yew, kit.panel, kit.privet];
+export function gardenModels(cx: number, cz: number, height: (x: number, z: number) => number) {
+  const xyz: number[] = [],
+    rgba: number[] = [],
+    ids: number[] = [];
+  function put(
+    model: typeof kit.shed,
+    x: number,
+    z: number,
+    c: number,
+    s: number,
+    w: number,
+    h: number,
+    d: number,
+    level: boolean,
+  ) {
+    if (x < cx - 500 || x >= cx + 500) return;
+    const start = xyz.length / 4;
+    const ground = height(x, z);
+    const shade = level ? 1 : 0.91 + 0.09 * Math.sin(x * 3 + z);
+    for (const [u, y, v, r, g, b] of model.vertices) {
+      const a = x + c * u * w - s * v * d,
+        t = z + s * u * w + c * v * d;
+      const foot = level ? ground : height(a, t);
+      xyz.push(Math.round((a - cx) * 16), Math.round((foot + y * h) * 16), Math.round((t - cz) * 16), 0);
+      rgba.push(r * shade, g * shade, b * shade, level ? 0 : 255);
+    }
+    for (const j of model.indices) ids.push(start + j);
+  }
+  for (const [i, [x, z, w, d, a]] of plots.sheds.entries()) {
+    put(
+      i % 2 || w > 5 ? kit.garage : kit.shed,
+      x,
+      z,
+      Math.cos(a),
+      Math.sin(a),
+      w / 3.5,
+      w > 5 ? 1.27 : 1,
+      d / 4.6,
+      true,
+    );
+  }
+  for (const [kind, x, z, a, b] of plots.edges) {
+    const length = Math.hypot(a - x, b - z);
+    const count = Math.ceil(length / 2.75);
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      put(
+        panels[kind],
+        x + (a - x) * t,
+        z + (b - z) * t,
+        (a - x) / length,
+        (b - z) / length,
+        length / (count * 2.5),
+        [0.86, 1.1, 1, 0.71][kind],
+        kind === 3 ? 0.85 : 1,
+        false,
+      );
+    }
+  }
+  const p = new Int16Array(xyz);
+  const i = xyz.length / 4 > 65535 ? new Uint32Array(ids) : new Uint16Array(ids);
+  return { p, a: new Uint8Array(rgba), i, blocks: streetBlocks(p, i, 1000) };
+}
+
+let material: T.ShaderMaterial | undefined;
+export function gardenMaterial() {
+  return (material ??= new T.ShaderMaterial({
+    uniforms: { ...U },
+    side: T.DoubleSide,
+    vertexShader: `
+      attribute vec4 pos4;
+      attribute vec4 attr;
+      varying vec3 vW;
+      varying vec4 vTint;
+      void main(){
+        vTint=attr;
+        vec4 world=modelMatrix*vec4(pos4.xyz,1.);
+        vW=world.xyz;
+        gl_Position=projectionMatrix*viewMatrix*world;
+      }`,
+    fragmentShader:
+      COMMON_FRAG +
+      `
+      varying vec3 vW;
+      varying vec4 vTint;
+      void main(){
+        vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));
+        vec3 tint=pow(vTint.rgb,vec3(2.2));
+        if(vTint.a>.5 && vTint.g>vTint.r){
+          vec2 leaves=vW.xz+vW.y*vec2(.6,-.83);
+          float uneven=noise(leaves*.013);
+          float grain=noise(leaves*.087);
+          tint*=vec3(.86,.95,1.)*(.46+.47*uneven+.56*grain);
+          n=normalize(n+vec3(grain-.5,uneven-.5,grain-.5)*.49);
+          tint=mix(tint,tint*vec3(1.48,.78,.62),uAutumn*uLeaf*.65);
+        }
+        tint=mix(tint,vec3(.86,.88,.92),uSnow*smoothstep(.4,.96,n.y));
+        tint=mix(tint,vec3(.73,.7,.64),uPlain);
+        gl_FragColor=vec4(fog(lit(tint,n,vW,.96),vW,cameraPosition),1.);
+      }`,
+  }));
+}

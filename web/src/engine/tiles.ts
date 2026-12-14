@@ -1,3 +1,5 @@
+import { gardenTrees } from '../../../shared/oudebaan.ts';
+import { gardenGround, gardenMaterial, gardenModels } from './oudebaan.ts';
 import { chapelShell } from '../../../shared/kapel.ts';
 import { trailTrees } from '../../../shared/finse.ts';
 import { indoorShell, indoorTrees } from '../../../shared/indoor.ts';
@@ -42,6 +44,16 @@ function geom(p: Int16Array, a: Uint8Array, i: Uint16Array | Uint32Array, r: num
   g.setAttribute('attr', once(new THREE.BufferAttribute(a, 4, true))); g.setIndex(once(new THREE.BufferAttribute(i, 1)));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 40 / SC, 0), r / SC);
   return g;
+}
+
+function draped({ qp, qa, qi, qsurface }: Sections, radius: number) {
+  const mesh = new THREE.BufferGeometry();
+  mesh.setAttribute('pos4', once(new THREE.BufferAttribute(qp, 4)));
+  mesh.setAttribute('attr', once(new THREE.BufferAttribute(qa, 4, true)));
+  if (qsurface) mesh.setAttribute('wearingCourse', once(new THREE.BufferAttribute(qsurface, 1, true)));
+  mesh.setIndex(once(new THREE.BufferAttribute(qi, 1)));
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 40 / SC, 0), radius / SC);
+  return mesh;
 }
 
 // The market has rounded crowns on both terrace rows. The Bond's trees
@@ -211,18 +223,27 @@ export class City {
       }
       if (s.op) {
         if (s.qp) {
-          const road = new THREE.BufferGeometry();
-          road.setAttribute('pos4', once(new THREE.BufferAttribute(s.qp, 4)));
-          road.setAttribute('attr', once(new THREE.BufferAttribute(s.qa, 4, true)));
-          if (s.qsurface) road.setAttribute('wearingCourse', once(new THREE.BufferAttribute(s.qsurface, 1, true)));
-          road.setIndex(once(new THREE.BufferAttribute(s.qi, 1)));
-          road.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 40 / SC, 0), R / SC);
-          const overlay = new THREE.Mesh(road, this.mats.overlay);
+          const overlay = new THREE.Mesh(draped(s, R), this.mats.overlay);
           add(overlay, 1);
         } else {
           const overlay = new THREE.Mesh(geom(s.op, s.oa, s.oi, R, s.osurface), this.mats.overlay);
           add(overlay, 1);
         }
+      }
+      if (this.meta.city === 'leuven' && t.ty === -3 && (t.tx === 3 || t.tx === 4)) {
+        const surface = gardenGround(s, t.cx, t.cz);
+        if (surface) {
+          const lawns = new THREE.Mesh(draped(surface, R), this.mats.overlay);
+          lawns.name = 'Oudebaan gardens';
+          add(lawns, 2);
+          t.bytes += surface.qp.byteLength + surface.qa.byteLength + surface.qi.byteLength;
+        }
+        const { p, a, i, blocks } = gardenModels(t.cx, t.cz, (x, z) => this.height(x, z));
+        const hedges = new THREE.Mesh(geom(p, a, i, R), gardenMaterial());
+        hedges.name = 'Oudebaan boundaries';
+        add(hedges, 7, true);
+        split(hedges, blocks);
+        t.bytes += p.byteLength + a.byteLength + i.byteLength;
       }
       if (s.sp) add(new THREE.Mesh(geom(s.sp, s.sa, s.si, R + 500, s.ssurface), this.mats.structure), 6, true);
       if (s.pp) add(new THREE.Mesh(geom(s.pp, s.pa, s.pi, R), this.mats.grade), 6, true);
@@ -242,7 +263,7 @@ export class City {
           const campus = indoorTrees(sportkotTrees(s.t, t.cx, t.cz), t.cx, t.cz, ground);
           const grove = trailTrees(campus, t.cx, t.cz, ground);
           const trees = clearParkTrees(parkTrees(grove, t.cx, t.cz), t.cx, t.cz, ground);
-          t.trees = s.t = squareTrees(trees, t.cx, t.cz, ground);
+          t.trees = s.t = gardenTrees(squareTrees(trees, t.cx, t.cz, ground), t.cx, t.cz, ground);
         }
         const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', this.treeGeo[0].getAttribute('position')); g.setAttribute('inst', once(new THREE.InstancedBufferAttribute(s.t, 4, true))); g.instanceCount = s.t.length / 4; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 20, 0), R);
         const o = new THREE.Mesh(g, treeMaterial); o.position.set(t.cx, 0, t.cz); o.renderOrder = 8; o.visible = false; o.matrixAutoUpdate = false; o.updateMatrix(); o.userData.cast = true; o.userData.depth = treeDepth; o.userData.n = s.t.length / 4; this.group.add(o); t.objs.push(o); o.updateMatrixWorld(true);

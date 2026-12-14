@@ -1,0 +1,17 @@
+{
+  "ADP": {
+    "url": "https://geo.api.vlaanderen.be/GRB/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=GRB:ADP&srsName=EPSG:4326&outputFormat=application/json&count=5000&bbox=4.754919743053105,50.85993411182446,4.76401338157895,50.863170184106444,CRS:84",
+    "features": 389,
+    "sha256": "a247ad2f9044ba57a5d7667e87bba58468e05633fc30daa41fc9c054baaa05b3"
+  },
+  "GBG": {
+    "url": "https://geo.api.vlaanderen.be/GRB/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=GRB:GBG&srsName=EPSG:4326&outputFormat=application/json&count=5000&bbox=4.754919743053105,50.85993411182446,4.76401338157895,50.863170184106444,CRS:84",
+    "features": 446,
+    "sha256": "4bbef620ce11613231aa722d487068b310311b12c843cf45033ef1360f68199e"
+  },
+  "WBN": {
+    "url": "https://geo.api.vlaanderen.be/GRB/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=GRB:WBN&srsName=EPSG:4326&outputFormat=application/json&count=5000&bbox=4.754919743053105,50.85993411182446,4.76401338157895,50.863170184106444,CRS:84",
+    "features": 43,
+    "sha256": "243c9de71a97287ee6155699be0c94a648055a34c66a2ff7c8483a99a8101654"
+  }
+}

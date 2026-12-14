@@ -1,0 +1,158 @@
+import gardens from './oudebaan.json' with { type: 'json' };
+import type { Fixture } from './game.ts';
+
+// Approximate crowns read from the 2025 winter orthophoto. Leave the field
+// behind no. 25 open and concentrate the taller trees on its southern edge.
+const trees = [
+  [3945, 2107, 5],
+  [3953, 2096, 7],
+  [3953, 2101, 4],
+  [3964, 2097, 6],
+  [3982, 2116, 6],
+  [3985, 2115, 10],
+  [3989, 2122, 7],
+  [3995, 2114, 12],
+  [4000, 2119, 8],
+  [4009, 2118, 11],
+  [4016, 2124, 5],
+  [4025, 2075, 10],
+  [4031, 2078, 8],
+  [4044, 2072, 11],
+  [4051, 2076, 6],
+  [4054, 2121, 4],
+  [4063, 2066, 6],
+  [4073, 2068, 4],
+  [4081, 2072, 8],
+  [4090, 2073, 4],
+  [4096, 2061, 6],
+  [4105, 2075, 7],
+  [4110, 2091, 5],
+  [4116, 2061, 10],
+  [4121, 2078, 6],
+  [4129, 2084, 9],
+  [4132, 2066, 7],
+  [4137, 2091, 10],
+  [4140, 2061, 6],
+  [4147, 2070, 8],
+  [4152, 2065, 10],
+  [4167, 2125, 11],
+  [4171, 2118, 8],
+  [4180, 2134, 7],
+  [4187, 2123, 7],
+  [4197, 2095, 6],
+  [4206, 2086, 5],
+  [4211, 2060, 7],
+  [4218, 2094, 8],
+  [4223, 2072, 9],
+  [4227, 2063, 6],
+  [4249, 2131, 11],
+  [4255, 2127, 8],
+  [4263, 2138, 5],
+  [4268, 2086, 5],
+  [4275, 2082, 9],
+  [4280, 2095, 8],
+  [4283, 2107, 11],
+  [4288, 2089, 12],
+  [4292, 2098, 8],
+  [4297, 2091, 10],
+  [4301, 2087, 9],
+  [4306, 2094, 11],
+  [4312, 2090, 7],
+  [4315, 2101, 9],
+  [4319, 2091, 10],
+  [4322, 2097, 12],
+  [4330, 2089, 7],
+  [4336, 2092, 10],
+  [4343, 2088, 9],
+  [4350, 2090, 6],
+  [4285, 2120, 8],
+  [4291, 2114, 11],
+  [4298, 2110, 13],
+  [4304, 2118, 6],
+  [4311, 2113, 9],
+  [4316, 2109, 8],
+  [4321, 2115, 6],
+  [4324, 2124, 8],
+  [4319, 2139, 11],
+  [4308, 2141, 6],
+  [4292, 2129, 5],
+  [4287, 2136, 6],
+  [4331, 2141, 7],
+  [4335, 2151, 9],
+  [4325, 2160, 5],
+  [4325, 2069, 5],
+  [4311, 2057, 4],
+  [4331, 2062, 5],
+  [4352, 2070, 5],
+  [4352, 2120, 6],
+];
+export function gardenTrees(data: Int16Array, cx: number, cz: number, floor: (x: number, z: number) => number) {
+  if (cz !== 2500 || (cx !== 3500 && cx !== 4500)) return data;
+  const extra: number[] = [];
+  for (const [x, z, h] of trees) {
+    if (x < cx - 500 || x >= cx + 500) continue;
+    extra.push((x - cx) * 16, Math.round(floor(x, z) * 16), (z - cz) * 16, h * 10);
+  }
+  const all = new Int16Array(data.length + extra.length);
+  all.set(data);
+  all.set(extra, data.length);
+  return all;
+}
+
+function contains(ring: number[], x: number, z: number) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+    const a = ring[i + 1],
+      b = ring[j + 1];
+    if (a > z !== b > z && x < ring[i] + ((ring[j] - ring[i]) * (z - a)) / (b - a)) inside = !inside;
+  }
+  return inside;
+}
+
+// Grass blades sample thousands of points around the player. Only test
+// polygons in that 10 m strip. Paving takes precedence over the garden.
+const strips = new Map<number, { ring: number[]; surface: 'grass' | 'path' }[]>();
+for (const surface of ['path', 'grass'] as const) {
+  for (const ring of surface === 'path' ? gardens.paving : gardens.lawns) {
+    const xs = ring.filter((_, j) => j % 2 === 0);
+    for (let k = Math.floor(Math.min(...xs) / 10); k <= Math.floor(Math.max(...xs) / 10); k++) {
+      if (!strips.has(k)) strips.set(k, []);
+      strips.get(k)!.push({ ring, surface });
+    }
+  }
+}
+
+export function oudebaanSurface(x: number, z: number) {
+  if (x < 3900 || x > 4380 || z < 2010 || z > 2182) return;
+  const strip = strips.get(Math.floor(x / 10));
+  if (strip) for (const { ring, surface } of strip) if (contains(ring, x, z)) return surface;
+}
+
+export function oudebaanFixtures() {
+  const obstacles: Fixture[] = [];
+  function fixed(x: number, z: number, radius: number, top: number) {
+    obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
+  }
+  for (const [x, z, h] of trees) fixed(x, z, 0.1 + h * 0.009, h * 0.72);
+  for (const [kind, x, z, a, b] of gardens.edges) {
+    const fence = kind === 2;
+    const count = Math.ceil(Math.hypot(a - x, b - z) / (fence ? 0.55 : 0.95));
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      fixed(x + t * (a - x), z + t * (b - z), fence ? 0.105 : 0.38, fence ? 1.67 : 1.75);
+    }
+  }
+  for (const [x, z, w, d, angle] of gardens.sheds) {
+    const c = Math.cos(angle),
+      s = Math.sin(angle);
+    const cols = Math.ceil(w / 1.26),
+      rows = Math.ceil(d / 1.26);
+    for (let i = 0; i < cols; i++)
+      for (let j = 0; j < rows; j++) {
+        const u = w * ((i + 0.5) / cols - 0.5),
+          v = d * ((j + 0.5) / rows - 0.5);
+        fixed(x + u * c - v * s, z + u * s + v * c, 0.64, 2.52);
+      }
+  }
+  return obstacles;
+}
