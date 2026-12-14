@@ -316,17 +316,51 @@ export function survivorGait(source: T.Object3D, idle: T.AnimationClip, gait: 'W
   return new T.AnimationClip(gait, 1, tracks);
 }
 
+function seatTarget(
+  seat: number,
+  size: number,
+  reading: boolean,
+  bench: boolean,
+  arm: boolean,
+  side: number,
+  b: number,
+  t: number,
+) {
+  // Rest the ball of the foot on the floor when a shorter lower leg
+  // cannot reach with a flat sole. Measure the support from the toe arc.
+  const ratio = size / 1.019;
+  const heel = !arm ? Math.max(0, (seat + 0.053 * size - b - 0.037 * ratio) / (0.214 * ratio)) : 0;
+  // Alternate a small gesture over the table with resting on the lap.
+  const gesture = arm ? Math.sin(Math.PI * T.MathUtils.clamp((t - (side > 0 ? 0.14 : 0.61)) / 0.27, 0, 1)) ** 2 : 0;
+  const sole = Math.max(
+    0.037 * Math.cos(heel) + 0.214 * Math.sin(heel),
+    0.031 * Math.cos(heel) + 0.245 * Math.sin(heel),
+  );
+  const target = arm
+    ? new T.Vector3(
+        ((bench ? 0.15 : 0.172) - gesture * 0.036) * side,
+        (reading ? 0.973 : bench ? 0.78 : 0.9) + gesture * (reading ? 0.04 : 0.075),
+        (bench ? 0.155 : reading ? 0.282 : 0.341) - gesture * 0.041,
+      )
+    : new T.Vector3(0.107 * side, sole * ratio, 0.313 + side * 0.009);
+  return { target, heel };
+}
+
 /** Pose the two-link arm and leg chains in the harness, pedalling or on a terrace chair, in player-local metres.
  * The hands and shoes use independent IK controllers on the exported rig. */
-export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity: string) {
+export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity: string, size = 1.019) {
   const rig = clone(source);
-  rig.scale.setScalar(0.54 * 1.019);
+  rig.scale.setScalar(0.54 * size);
   const mixer = new T.AnimationMixer(rig);
   mixer.clipAction(idle).play();
   mixer.update(0);
   const zip = activity === 'zip',
     driver = activity === 'driver',
-    seated = driver || activity === 'seated',
+    dining = activity === 'diner',
+    reading = activity === 'reader',
+    bench = activity === 'bench',
+    furniture = dining || reading || bench,
+    seated = driver || activity === 'seated' || furniture,
     cycling = activity === 'cycle',
     skating = Object.hasOwn(stances, activity),
     kicking = activity === 'kick',
@@ -343,7 +377,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
         control = joint(arm ? 'ikhand' : 'ikfoot');
       const bend = position(lower);
       const tip = position(control).sub(bend).applyQuaternion(lower.getWorldQuaternion(new T.Quaternion()).invert());
-      const fit = skating && arm ? wristPose(lower, control) : undefined;
+      const fit = (skating || furniture) && arm ? wristPose(lower, control) : undefined;
       return {
         arm,
         upper,
@@ -357,6 +391,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
       };
     }),
   );
+  const seat = reading ? 0.495 : bench ? 0.485 : 0.466;
   const { flex, drive, carve } = stances[activity as keyof BoardWeights] ?? stances.board;
   if (skating) {
     // Turn the hips across the deck but keep the gaze down the street.
@@ -380,15 +415,17 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
     twist(rig.getObjectByName('head')!, -0.54 + 0.08 * flex + 0.18 * carve);
   } else if (seated || cycling) {
     const hip = position(rig.getObjectByName('legupL')!);
+    const hipY = cycling ? 0.951 : furniture ? seat + 0.066 * size : 0.493;
+    const hipZ = cycling ? -0.16 : -0.035;
     for (const name of ['waist', 'pelvis']) {
       const bone = rig.getObjectByName(name)!;
-      worldPosition(
-        bone,
-        position(bone).add(new T.Vector3(0, (cycling ? 0.951 : 0.493) - hip.y, (cycling ? -0.16 : -0.035) - hip.z)),
-      );
+      worldPosition(bone, position(bone).add(new T.Vector3(0, hipY - hip.y, hipZ - hip.z)));
       if (name === 'waist') {
         const parent = bone.parent!.getWorldQuaternion(new T.Quaternion());
-        const lean = new T.Quaternion().setFromAxisAngle(xAxis, cycling ? 0.384 : 0.135);
+        const lean = new T.Quaternion().setFromAxisAngle(
+          xAxis,
+          cycling ? 0.384 : reading ? 0.24 : bench ? 0.045 : 0.135,
+        );
         bone.quaternion.premultiply(parent.clone().invert().multiply(lean).multiply(parent));
       }
     }
@@ -403,7 +440,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
   for (const { arm, upper, lower, control, side, a, b, tip: restTip, fit } of chains) {
     // Hands stay at the grips. Sample the knee pose around the same 153 mm
     // cranks as the bicycle. The shoe's ball sits ahead of the ankle.
-    const frames = kicking ? 24 : cycling && !arm ? 24 : 0;
+    const frames = furniture && arm ? 36 : kicking ? 24 : cycling && !arm ? 24 : 0;
     const times = [];
     const bones = [upper, lower, control].map((bone) => ({
       bone,
@@ -414,7 +451,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
     }));
     for (let i = 0; i <= frames; i++) {
       const t = frames ? i / frames : 0;
-      times.push(t);
+      times.push(furniture ? t * 6 : t);
       for (const { bone, p, q } of bones) {
         bone.position.copy(p);
         bone.quaternion.copy(q);
@@ -431,6 +468,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
       // Stagger the feet over the two wider sections of grip tape. The
       // front foot toes forward and the trailing shoe sits across the deck.
       const footAngle = side > 0 ? 1.52 : 0.92;
+      const sitter = furniture ? seatTarget(seat, size, reading, bench, arm, side, b, t) : undefined;
       const target = skating
         ? arm
           ? new T.Vector3(
@@ -464,11 +502,12 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
                   -0.084 + 0.153 * side * Math.sin(phase),
                 )
             : seated
-              ? arm
-                ? driver
-                  ? new T.Vector3(0.222 * side, 0.61, 0.44)
-                  : new T.Vector3(0.13 * side, 0.851, 0.46)
-                : new T.Vector3(0.135 * side, 0.089, 0.315)
+              ? (sitter?.target ??
+                (arm
+                  ? driver
+                    ? new T.Vector3(0.222 * side, 0.61, 0.44)
+                    : new T.Vector3(0.13 * side, 0.851, 0.46)
+                  : new T.Vector3(0.135 * side, 0.089, 0.315)))
               : arm
                 ? new T.Vector3(side * (zip ? 0.306 : 0.371), zip ? 1.904 : 1.59, zip ? 0.088 : 0.05)
                 : new T.Vector3(0.13 * side, zip ? 0.26 : 0.48, zip ? 0.16 : 0.41);
@@ -491,9 +530,10 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
         .clone()
         .addScaledVector(forward, along)
         .addScaledVector(pole, Math.sqrt(Math.max(0, a * a - along * along)));
-      const tip = skating
-        ? restTip.clone()
-        : end.sub(bend).applyQuaternion(lower.getWorldQuaternion(new T.Quaternion()).invert());
+      const tip =
+        skating || furniture
+          ? restTip.clone()
+          : end.sub(bend).applyQuaternion(lower.getWorldQuaternion(new T.Quaternion()).invert());
       rotateTowards(upper, bend.sub(base), hinge.clone().sub(base));
       rotateTowards(
         lower,
@@ -504,6 +544,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
       else {
         worldPosition(control, target);
         if (skating) twist(control, footAngle);
+        if (sitter?.heel) turnJoint(control, xAxis, sitter.heel);
       }
       for (const { bone, position, rotation } of bones) {
         position.push(...bone.position.toArray());
@@ -514,6 +555,25 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
       tracks.push(new T.VectorKeyframeTrack(bone.name + '.position', times, position));
       tracks.push(new T.QuaternionKeyframeTrack(bone.name + '.quaternion', times, rotation));
     }
+  }
+  if (furniture) {
+    const neck = rig.getObjectByName('neck')!,
+      base = neck.quaternion.clone();
+    const values: number[] = [];
+    for (const [pitch, yaw] of [
+      [0, 0],
+      [0.025, -0.09],
+      [0.025, -0.09],
+      [0.091, 0.028],
+      [0.015, 0.15],
+      [0, 0],
+    ]) {
+      neck.quaternion.copy(base);
+      turnJoint(neck, xAxis, (reading ? 0.26 : bench ? -0.065 : -0.04) + pitch);
+      twist(neck, yaw * (reading ? 0.55 : 1));
+      values.push(...neck.quaternion.toArray());
+    }
+    tracks.push(new T.QuaternionKeyframeTrack('neck.quaternion', [0, 1.35, 2.4, 3.15, 4.7, 6], values));
   }
   for (const track of idle.tracks) {
     if (tracks.some((t) => t.name === track.name)) continue;

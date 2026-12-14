@@ -34,7 +34,7 @@ function nameplate(id: number) {
 }
 
 function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
-  const model = pedestrian(3),
+  const model = pedestrian(3, 'diner'),
     tag = nameplate(id);
   const board = electricBoard(floor),
     bike = playerBike(scene),

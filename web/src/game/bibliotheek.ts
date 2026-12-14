@@ -225,9 +225,9 @@ export function university(scene: T.Scene, changed: () => void, fallback: T.Mesh
         [-7, -1, 5],
         [-8, -1, 3],
       ]) {
-        const actor = pedestrian(students.length + 123);
+        const actor = pedestrian(students.length + 123, 'reader');
         actor.root.name = 'Reader';
-        actor.root.position.set(i * readingHall.gap + s * 0.932, 0.47 * (1 - actor.size / 1.019), -3.337 - j * 1.048);
+        actor.root.position.set(i * readingHall.gap + s * 0.932, 0, -3.337 - j * 1.048);
         actor.root.rotation.y = (-s * Math.PI) / 2;
         students.push(actor);
         hall.add(actor.root);

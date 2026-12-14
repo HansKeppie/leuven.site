@@ -47,7 +47,7 @@ export function terrace(scene: T.Scene, seats: CafeSeat[], floor: (x: number, z:
       }
     for (const { s, i } of candidates) {
       if (guests.has(s)) continue;
-      const guest = pedestrian(i + 71);
+      const guest = pedestrian(i + 71, 'diner');
       guest.root.name = 'Terrace guest';
       guest.root.rotation.y = s.yaw;
       guests.set(s, guest);
@@ -57,7 +57,7 @@ export function terrace(scene: T.Scene, seats: CafeSeat[], floor: (x: number, z:
   function update(p: Point, dt: number, casters: T.Object3D[]) {
     if (Math.hypot(lastX - p.x, lastZ - p.z) > 3) refresh(p);
     for (const [s, guest] of guests) {
-      const y = floor(s.x, s.z) + 0.46 * (1 - guest.size / 1.019);
+      const y = floor(s.x, s.z);
       guest.root.position.set(s.x, y, s.z);
       guest.update(dt, 0, false, 'seated');
       if (Math.hypot(s.x - p.x, s.z - p.z) < 24) casters.push(guest.root);

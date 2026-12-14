@@ -12,7 +12,7 @@ import { receiveStreetSun } from './streetLighting.ts';
 import type { GameAudio } from './audio.ts';
 import type { contactShadows } from './contact.ts';
 import { buses } from './buses.ts';
-import { margaretha, waitingAtShelter } from '../../../shared/margarethaplein.ts';
+import { margaretha, waitingAtShelter, platformSeats, treeSeats } from '../../../shared/margarethaplein.ts';
 import { stationJunction } from '../../../shared/martelarenplein.ts';
 import { stationTurns, laneOffset, plazaInterior, type Lane } from './stationTraffic.ts';
 
@@ -47,6 +47,8 @@ export function population(
   signal: AbortSignal,
   audio: GameAudio,
 ) {
+  const seats = [platformSeats[0], platformSeats[2], treeSeats[0]];
+  const passengers = [...waitingAtShelter, ...seats];
   const waiting: ReturnType<typeof pedestrian>[] = [];
   const service = buses(scene, floor, signal, audio);
   const routes = new Map<number, Set<Route>>();
@@ -307,19 +309,20 @@ export function population(
   ) {
     time += dt;
     if (Math.hypot(p.x - margaretha.x, p.z - margaretha.z) < 64) {
-      for (const [i, spot] of waitingAtShelter.entries()) {
+      for (const [i, spot] of passengers.entries()) {
+        const seated = i >= waitingAtShelter.length;
         if (!waiting[i]) {
-          const actor = pedestrian(176 + i, 'bystander');
-          actor.root.name = 'Platform B · Waiting';
+          const actor = pedestrian(176 + i, seated ? 'bench' : 'bystander');
+          actor.root.name = seated ? 'Bench visitor' : 'Platform B · Waiting';
           actor.root.rotation.y = spot.yaw;
           scene.add(actor.root);
           waiting.push(actor);
         }
         const { x, z, yaw } = spot;
         const actor = waiting[i],
-          y = floor(x, z) + 0.015;
+          y = floor(x, z) + (seated ? 0 : 0.015);
         actor.root.position.set(x, y, z);
-        actor.update(dt, 0);
+        actor.update(dt, 0, false, seated ? 'seated' : undefined);
         actor.root.visible = !camera || Math.hypot(camera.x - x, camera.z - z) > 0.48 || camera.y - y > 2.22;
         if (!actor.root.visible) continue;
         if (Math.hypot(x - p.x, z - p.z) < 26) casters.push(actor.root);

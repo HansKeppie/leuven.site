@@ -340,6 +340,7 @@ export function enterStreet(
   type Order = { table: DiningTable; side: number; served: boolean };
   let order: Order | undefined;
   let seated: RoamDrop | undefined;
+  let seatFacing = 0;
   let cycle: Cycle | undefined;
   let bikeHint = 0,
     bellAt = -Infinity;
@@ -723,6 +724,7 @@ export function enterStreet(
     cycle = undefined;
     order = seat.table ? { table: seat.table, side: seat.side!, served: false } : undefined;
     seated = { x: person.x, z: person.z, yaw: person.yaw };
+    seatFacing = yaw - Math.PI;
     Object.assign(person, {
       x,
       z,
@@ -2895,9 +2897,10 @@ export function enterStreet(
     players.update(
       {
         x,
-        y: feetY,
+        // The seated camera is already lowered. Send the floor to other players.
+        y: seated ? floor(x, z) : feetY,
         z,
-        yaw: facing,
+        yaw: seated ? seatFacing : facing,
         speed: Math.min(70, speed) * (reverse ? -1 : 1),
         jacket: follow.model.jacket,
         mode: bus.onboard || rail.active || balloon || winter.aboard || boat || nave || reading

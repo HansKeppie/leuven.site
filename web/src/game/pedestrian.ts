@@ -40,7 +40,10 @@ export function modelFile(name: string) {
   return file;
 }
 
-export function pedestrian(seed: number, role?: 'bystander') {
+type Seat = 'diner' | 'bench' | 'reader';
+const chairs = new Map<string, T.AnimationClip>();
+
+export function pedestrian(seed: number, role?: 'bystander' | Seat) {
   const root = new T.Group(),
     slot = seed % 4;
   let outfit = seed % runnerWear.length;
@@ -79,11 +82,20 @@ export function pedestrian(seed: number, role?: 'bystander') {
       mixer = new T.AnimationMixer(figure);
       for (const clip of animations) actions.set(clip.name, mixer.clipAction(clip));
       const idle = actions.get('Idle');
+      if (idle && role && role !== 'bystander') {
+        const key = role + ':' + size;
+        let clip = chairs.get(key);
+        if (!clip) {
+          clip = activityClip(scene, idle.getClip(), role, size);
+          chairs.set(key, clip);
+        }
+        actions.set('seated', mixer.clipAction(clip));
+      }
       idle?.play();
       mixer.update(0);
       figure.updateMatrixWorld(true);
       settleWrists = fitWrists(figure);
-      if (role) standing = standingMotion(figure, seed);
+      if (role === 'bystander') standing = standingMotion(figure, seed);
       bag = accessorise(figure, seed, size);
       idle?.stop();
       root.add(figure);
@@ -153,6 +165,7 @@ export function pedestrian(seed: number, role?: 'bystander') {
               0,
               5,
             );
+      if (role && pose === 'seated') next.timeScale = 0.83 + 0.33 * T.MathUtils.euclideanModulo(seed * 0.618034, 1);
       const rest = standing && actions.get('Idle');
       if (standing && next === rest) next.timeScale = standing.rate;
       mixer.update(dt);

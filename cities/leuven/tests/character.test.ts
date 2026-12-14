@@ -250,3 +250,56 @@ it.each(runnerWear)('keeps the standing $size model planted with both wrists in 
   expect(pos('pelvis').distanceTo(base)).toBeLessThan(0.0001);
   mixer.stopAllAction();
 });
+
+it.each(runnerWear)('fits the $size visitor to the café chair, shelter bench and library desk', ({ size }) => {
+  scene.scale.setScalar(0.54 * size);
+  const mixer = new T.AnimationMixer(scene);
+  const rest = mixer.clipAction(idle).play();
+  mixer.update(0);
+  const arms = ['L', 'R'].map((side) => {
+    const sleeve = joint('armlo' + side),
+      hand = 'ikhand' + side;
+    return { hand, sleeve, cuff: sleeve.worldToLocal(pos(hand)) };
+  });
+  rest.stop();
+  function bounds(name: string, include: (v: T.Vector3) => boolean = () => true) {
+    const mesh = joint(name) as T.SkinnedMesh;
+    const box = new T.Box3(),
+      v = new T.Vector3();
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
+      if (include(v)) box.expandByPoint(v);
+    }
+    return box;
+  }
+  for (const [role, seat, clear] of [
+    ['diner', 0.466, 0.774],
+    ['bench', 0.485, 0.64],
+    ['reader', 0.495, 0.837],
+  ] as const) {
+    const action = mixer.clipAction(activityClip(scene, idle, role, size)).play();
+    const heights: number[] = [];
+    for (let frame = 0; frame < 24; frame++) {
+      action.time = frame / 4;
+      mixer.update(0);
+      scene.updateMatrixWorld(true);
+      if (!frame) {
+        const hip = bounds('manpants', (v) => v.z >= 0 && v.z < 0.17);
+        expect(Math.abs(hip.min.y - seat)).toBeLessThan(0.012);
+        for (const side of [-1, 1]) {
+          const foot = bounds('CanvasCourtShoes', (v) => side * v.x > 0);
+          expect(Math.abs(foot.min.y)).toBeLessThan(0.003);
+          expect(foot.min.z).toBeGreaterThan(0.245);
+        }
+      }
+      const hands = bounds('Hands');
+      expect(hands.min.y).toBeGreaterThan(clear);
+      if (role === 'reader') expect(hands.max.z).toBeLessThan(0.417);
+      for (const { hand, sleeve, cuff } of arms)
+        expect(sleeve.localToWorld(cuff.clone()).distanceTo(pos(hand))).toBeLessThan(0.005);
+      heights.push(pos('ikhandL').y);
+    }
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(0.03);
+    action.stop();
+  }
+});
