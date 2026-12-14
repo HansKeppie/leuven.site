@@ -1,3 +1,5 @@
+import { southernGround, pitchTrees } from './southernGrounds.ts';
+
 // Finse Piste in metres from the Leuven city origin, clockwise from the
 // rugby fork. Join the nine mapped stretches across the shared paths by
 // the Arena, the river and De Nayer. Keep the centre off the north court
@@ -48,6 +50,7 @@ export function onFinsePiste(x: number, z: number, margin = 0) {
 // Positions leave the mapped paths, playing surfaces and doorways clear.
 // prettier-ignore
 const grove = [
+  ...pitchTrees,
   // West of the padel path and around the small chapel.
   [-590, 1202.2, 15], [-591.6, 1214.4, 17], [-593, 1227.8, 12], [-594.9, 1239.5, 16], [-596.6, 1249.6, 13],
   [-577.8, 1260.7, 17], [-581.3, 1270.2, 14], [-574.2, 1276.2, 16], [-568.4, 1276.3, 17], [-564.2, 1273.5, 14],
@@ -85,7 +88,7 @@ export function trailTrees(data: Int16Array, cx: number, cz: number, floor: (x: 
   for (let i = 0; i < data.length; i += 4) {
     const x = cx + data[i] / 16,
       z = cz + data[i + 2] / 16;
-    if (onFinsePiste(x, z, 0.65)) continue;
+    if (onFinsePiste(x, z, 0.65) || southernGround(x, z)) continue;
     result.set(data.subarray(i, i + 4), next);
     next += 4;
   }

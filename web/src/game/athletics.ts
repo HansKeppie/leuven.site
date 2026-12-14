@@ -1,3 +1,4 @@
+import { rugby, rugbyGoals, tennis, southernClay } from '../../../shared/southernGrounds.ts';
 import { kapel, riversidePadel, chapelDetails } from '../../../shared/kapel.ts';
 import { denayer, denayerDetails } from '../../../shared/denayer.ts';
 import { hall, hallDetails, hallPark } from '../../../shared/indoor.ts';
@@ -121,7 +122,9 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const sports = group('DeNayer', 'Sporthal De Nayer', denayer, 355, () => denayerDetails);
   const chapel = group('Kapel', 'Kapel bij de piste', kapel, 335, () => chapelDetails);
   const riverside = group('Sportpleinpark', 'Padel aan de Dijle', kapel, 335, () => riversidePadel);
-  const groups = [chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const posts = group('Rugby', 'Rugbyveld Sportkot', rugby, 350, () => rugbyGoals);
+  const courts = group('Sportpleinpark', 'Tennis Sportkot', tennis, 350, () => southernClay);
+  const groups = [posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
     update(x: number, z: number) {
       for (const site of groups) site.update(x, z);

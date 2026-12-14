@@ -233,3 +233,15 @@ it('matches the low modernist chapel to the taper of the mapped parcel', async (
     parts: { Kapel: 1 },
   });
 });
+
+it('matches the two uprights and crossbar to the rugby pitch', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Rugby.glb')).buffer,
+    '',
+  );
+  checkBlender(scene.getObjectByName('Rugbydoel')!, {
+    metres: [5.816, 8.852, 0.211],
+    tolerance: 0.003,
+    parts: { Rugbydoel: 1 },
+  });
+});
