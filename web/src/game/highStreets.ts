@@ -281,6 +281,7 @@ export function highStreets(
       shops = data.shops.filter(
         ([name, street, , x, z]) =>
           street !== 'Muntstraat' &&
+          !(street === 'Naamsestraat' && name === 'Bar Bao') &&
           !(street === 'Diestsestraat' && name === 'Galeria Inno') &&
           street !== 'Vismarkt' &&
           !(street === 'Rector De Somerplein' && name === 'Burger King') &&

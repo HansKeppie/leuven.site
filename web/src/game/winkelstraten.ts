@@ -1,3 +1,4 @@
+import { valduc } from '../../../shared/valduc.ts';
 import * as T from 'three';
 import { U } from '../engine/env.ts';
 import { modelFile } from './pedestrian.ts';
@@ -14,6 +15,16 @@ export type StreetWall = [
   eave: number,
   style: string,
   ground: number,
+];
+// The generic wall fitter skips the low hip behind the Valduc corner.
+export const valducWall: StreetWall = [
+  valduc.x,
+  valduc.z,
+  valduc.yaw,
+  valduc.width,
+  valduc.base + valduc.eave,
+  'Valduc',
+  0,
 ];
 type Piece = (
   name: string,
@@ -32,6 +43,12 @@ export function elevation(row: StreetWall, grade: number, put: Piece) {
   const [x, z, , w, eave, style, ground] = row;
   const height = eave - grade;
   if (height < 5.68) return;
+  if (style === 'Valduc') {
+    put('Valduc', 0, valduc.base - grade);
+    put('ValducSteen', 0, valduc.base - grade);
+    put('ValducGlas', 0, valduc.base - grade);
+    return;
+  }
   if (style.startsWith('Inno')) {
     put(style, 0, 0, 1, (height + 0.06) / 13.2);
     put(style + 'Glas', 0, 0, 1, (height + 0.06) / 13.2);
@@ -267,13 +284,14 @@ export function winkelstraten(
         } else
           batches.set(part.name, {
             geometry: part.geometry,
-            material: part.name.endsWith('Glas') ? glass : trim,
+            material: part.name === 'ValducSteen' ? brick : part.name.endsWith('Glas') ? glass : trim,
             matrices: [],
             colours: [],
             size: 0,
           });
       }
       walls = Object.values(groups).flat();
+      walls.push(valducWall);
       scene.add(root);
     } catch (error) {
       if (!signal.aborted) console.warn('Shopping streets unavailable', error);

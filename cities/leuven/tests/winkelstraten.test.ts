@@ -8,7 +8,9 @@ import { tilesDir, tilesCity } from '../../../server/src/core/load.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { cityGrid, WalkGrid, clearPath } from '../../../shared/game.ts';
 
-import { elevation, type StreetWall } from '../../../web/src/game/winkelstraten.ts';
+import { valduc, valducPoint, valducRoof } from '../../../shared/valduc.ts';
+import { checkBlender } from './checkBlender.ts';
+import { elevation, valducWall, type StreetWall } from '../../../web/src/game/winkelstraten.ts';
 import { innoView } from '../../../web/src/game/wardrobe.ts';
 
 const base = 'cities/leuven/static';
@@ -60,7 +62,7 @@ it('uses only available Blender modules and leaves the shop windows clear', asyn
     '',
   );
   const used = new Set<string>();
-  for (const row of wallsByStreet) {
+  for (const row of [...wallsByStreet, valducWall]) {
     const height = 12;
     const parts: string[] = [];
     elevation(row, row[4] - height, (name, u, y, sx = 1, sy = 1) => {
@@ -78,4 +80,41 @@ it('uses only available Blender modules and leaves the shop windows clear', asyn
   }
   for (const part of ['Erker', 'Dakkapel', 'Klokgevel', 'Trapgevel', 'Galerij', 'Balkon'])
     expect(used.has(part), part).toBe(true);
+});
+
+it('meets both mapped ends of Naamsestraat 46 without narrowing the pavement', () => {
+  const edge = valduc.width / 2;
+  const north = valducPoint(edge, 0),
+    south = valducPoint(-edge, 0);
+  expect(north.x).toBeCloseTo(-20);
+  expect(north.z).toBeCloseTo(390.375);
+  expect(south.x).toBeCloseTo(-16.8125);
+  expect(south.z).toBeCloseTo(401.5);
+  expect(clearPath(nav, valducPoint(-edge, -1.5), valducPoint(edge, -1.5))).toBe(true);
+  for (const d of [-1, 0, 2.325, 4.65, 6.975, 9.3, 10]) {
+    const p = valducPoint(0, d);
+    const y = valducRoof(p.x, p.z);
+    if (d < 0 || d > 9.3) expect(y).toBe(-Infinity);
+    else expect(y - valduc.base).toBeCloseTo(13.42 - (Math.abs(4.65 - d) * 3.88) / 4.65);
+  }
+});
+
+it('fits the shop glass, brick gable and tiled roof together at the same grade', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync(base + '/game/Winkelstraten.glb')).buffer,
+    '',
+  );
+  const spec = {
+    Valduc: [14.608, 14.077, 9.813],
+    ValducGlas: [10.524, 3.349, 0],
+    ValducSteen: [14.444, 13.94, 9.418],
+  } as const;
+  const grades = new Map<string, number>();
+  elevation(valducWall, 37, (name, u, h) => grades.set(name, 37 + h));
+  expect([...grades.keys()].sort()).toEqual(Object.keys(spec).sort());
+  for (const [name, metres] of Object.entries(spec)) {
+    const bounds = checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
+    expect(grades.get(name)).toBeCloseTo(valduc.base);
+    if (name === 'ValducSteen') expect(bounds.max.y).toBeCloseTo(13.42);
+  }
 });

@@ -1,3 +1,4 @@
+import { valducRoof } from '../../../shared/valduc.ts';
 import {
   onSquare,
   arrival as marketArrival,
@@ -435,6 +436,7 @@ export function enterStreet(
       libraryRoof(x, z),
       stadiumRoof(x, z),
       churchRoof(x, z),
+      valducRoof(x, z),
     ),
   );
   const people = population(scene, floor, signal, audio);
