@@ -65,7 +65,8 @@ for (const tx of [3, 4])
         const { s } = decodeTile(bytes, kind === 'b');
         if (kind === 'm') oudebaanRoofs(s, tx * 1000 + 500);
         const changed: number[] = [];
-        for (let i = 0; i < raw.p.length; i += 4) if (raw.a[i] !== s.a[i]) changed.push(i);
+        for (let i = 0; i < raw.p.length; i += 4)
+          if (raw.a[i] !== s.a[i] && (tx === 3 || raw.p[i] < -1600)) changed.push(i);
         const n = kind === 'b' ? 10 : 12;
         expect(changed.length).toBe(houses.length * n);
         for (const h of houses) {

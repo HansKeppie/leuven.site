@@ -1,3 +1,15 @@
+import {
+  kx,
+  kz,
+  courtTrees,
+  courtRoad,
+  court,
+  courtIsland,
+  courtBeds,
+  courtPosts,
+  courtGravel,
+  courtMouth,
+} from './korbeekhof.ts';
 import { hofX, hofZ, hofTrees, hofRoad, hofFootway, hofPole } from './vengerhof.ts';
 import { vx, vz, vengerTrees, vengerRoad, vengerFootway, vengerPole } from './vengerstraat.ts';
 import { bendX, bendZ, bendFootway, bendRoad, bendTrees } from './oudebaanBend.ts';
@@ -15,6 +27,7 @@ const trees = [
   ...bendTrees,
   ...vengerTrees,
   ...hofTrees,
+  ...courtTrees,
   [3945, 2107, 5],
   [3953, 2096, 7],
   [3953, 2101, 4],
@@ -132,6 +145,10 @@ const clearWay = [
 ];
 export function publicPavement({ x, z }: { x: number; z: number }) {
   if (approachPavement(x, z)) return true;
+  // The shed next to Korbeekhof 7 touches the western kerb. Reopen
+  // only the traffic side of that line, with 64 cm of wall clearance.
+  if (x >= kx + 7 && x <= kx + 12.6 && z >= kz + 39 && z <= kz + 47.56 && x - kx >= 10.85 + 0.345 * (z - kz - 47.57))
+    return true;
   // The door landings at 77A and 77 share coarse cells with the house.
   // Leave over a metre between the recovered strips and the wall planes.
   if (x >= hofX - 22 && x <= hofX - 20 && z >= hofZ + 1.24 && z <= hofZ + 2.36 + 0.49 * (x - hofX + 21.43)) return true;
@@ -187,7 +204,18 @@ export function oudebaanSurface(x: number, z: number) {
     return contains(vengerRoad, x - vx, z - vz) ? 'street' : 'path';
   if (x >= hofX - 45 && x < hofX + 12.5 && z >= hofZ - 26 && z <= hofZ + 15 && contains(hofFootway, x - hofX, z - hofZ))
     return contains(hofRoad, x - hofX, z - hofZ) ? 'street' : 'path';
-  if (x < 3810 || x > 4380 || z < 2000 || z > 2182) return;
+  if (x >= kx + 51 && x <= kx + 90 && z >= kz + 96 && z <= kz + 120 && contains(courtMouth, x - kx, z - kz))
+    return 'street';
+  if (x >= kx - 20 && x <= kx + 75 && z >= kz - 31 && z <= kz + 112 && contains(court, x - kx, z - kz)) {
+    const u = x - kx,
+      v = z - kz;
+    if (contains(courtIsland, u, v)) {
+      if (contains(courtGravel, u, v)) return 'path';
+      return courtBeds.some((r) => contains(r, u, v)) ? 'grass' : 'path';
+    }
+    return contains(courtRoad, u, v) ? 'street' : 'path';
+  }
+  if (x < 3810 || x > 4530 || z < 2000 || z > 2182) return;
   const strip = strips.get(Math.floor(x / 10));
   if (strip) for (const { ring, surface } of strip) if (contains(ring, x, z)) return surface;
 }
@@ -197,6 +225,7 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  for (const [u, v] of courtPosts) fixed(kx + u, kz + v, 0.075, 4.52);
   fixed(hofPole.x, hofPole.z, 0.085, 3.15);
   fixed(vengerPole.x, vengerPole.z, 0.085, 3.15);
   fixed(rondPole.x, rondPole.z, 0.085, 3);

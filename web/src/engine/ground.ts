@@ -218,7 +218,7 @@ void main(){
   }
   // The garden overlay carries a plot index. Give adjoining gardens
   // different growth and mowing patterns, leaving the open meadow rough.
-  if(${CITY.id === 'leuven'} && m==3 && vInfo>=128. && all(lessThan(abs(vW.xz-vec2(4095.,2091.)),vec2(285.,91.)))){
+  if(${CITY.id === 'leuven'} && m==3 && vInfo>=128. && all(lessThan(abs(vW.xz-vec2(4165.,2091.)),vec2(355.,91.)))){
     float plot=h11(floor(vInfo+.5));
     float patchTone=noise(vW.xz*.00083+plot);
     float tufts=noise(vW.xz*.0064);
@@ -345,13 +345,14 @@ void main(){
       }
   // Clay, charcoal and grey concrete block paving on the Oudebaan drives.
   if(${CITY.id === 'leuven'} && m==28 && vInfo>246.5 && vInfo<249.5 &&
-     all(lessThan(abs(vW.xz-vec2(4030.,2061.)),vec2(220.,78.)))){
+     all(lessThan(abs(vW.xz-vec2(4165.,2070.)),vec2(355.,94.)))){
     vec3 neutral=vec3(dot(alb,vec3(.21,.72,.07)));
     alb=neutral*(vInfo<247.5?vec3(.83,.82,.78):vInfo<248.5?vec3(.56,.58,.59):vec3(.89,.55,.39));
   }
   // The draped junction uses the spare information byte for road finishes.
   if(${CITY.id === 'leuven'} && vInfo>239.5 && vW8==0. && (all(lessThan(abs(vW.xz-vec2(4365.,1958.)),vec2(50.,71.))) ||
       all(lessThan(abs(vW.xz-vec2(4085.,2017.)),vec2(19.,18.))) ||
+      all(lessThan(abs(vW.xz-vec2(4470.,2103.)),vec2(62.,78.))) ||
       all(lessThan(abs(vW.xz-vec2(3925.,2066.)),vec2(115.,64.))))){
     int id=int(vInfo+.5);
     float wear=.84+.26*rough;
@@ -367,6 +368,7 @@ void main(){
     if(id==250) alb=vec3(.078,.08,.075)*wear;
     if(id==251) alb=vec3(.015,.016,.018);
     if(id==245) alb*=vec3(.74,.76,.81);
+    if(id==252) alb=vec3(.63,.51,.34)*wear*(.97+.39*(noise(vW.xz*26.)-.5)*(1.-smoothstep(.012,.065,px)));
     if(id==246) alb=mix(alb,vec3(dot(alb,vec3(.21,.72,.07))),.55)*.91;
   }
   // Narrow stone courses run down the middle of Muntstraat. Follow

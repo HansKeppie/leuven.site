@@ -199,7 +199,7 @@ export function streetFronts(
   function build() {
     for (const built of make()) {
       const root = new T.Mesh(built.body, walls);
-      root.name = 'Oudebaan ' + built.number;
+      root.name = name.split(' · ')[0] + ' ' + built.number;
       root.userData.depth = depth;
       root.add(new T.Mesh(built.glass, glass));
       casters.push(root);

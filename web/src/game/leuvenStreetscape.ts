@@ -1,3 +1,5 @@
+import { kx, kz, courtHouses, courtPosts } from '../../../shared/korbeekhof.ts';
+import { courtFront, courtLamp } from './korbeekhof.ts';
 import { oudebaanCorner } from './rozenlaan.ts';
 import { bendX, bendZ, bendHouses } from '../../../shared/oudebaanBend.ts';
 import { bendFront } from './oudebaanBend.ts';
@@ -51,6 +53,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   const turns = (['Rozenlaan', 'Rondelaan', 'Vengerstraat', 'Vengerhof'] as const).map(name => oudebaanCorner(name, root, floor, casters, depth));
   const houses = [
     easternFronts(root, casters, depth),
+    streetFronts(root, casters, depth, 'Korbeekhof · courtyard', kx, kz + 26, () => courtHouses.map(courtFront)),
     streetFronts(root, casters, depth, 'Oudebaan · 70–78', bendX, bendZ, () => bendHouses.map(bendFront)),
   ];
   const crossings = bierbeekSignals(root, floor, fixtures, casters, depth);
@@ -74,6 +77,8 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     return object;
   }
 
+  const lantern = courtLamp();
+  for (const [x, z] of courtPosts) place('Korbeekhof · lantern', lantern, kx + x, kz + z, 0, root, 0, true);
   const bay = churchBay();
   for (const [x, z, bearing] of [[54.79, 50.44, 214.23], [59.36, 53.57, 214.35],
     [63.9, 56.67, 214.49], [68.34, 59.71, 214.2]])
@@ -197,6 +202,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
       shelter.position.y = floor(margaretha.x, margaretha.z);
       for (const { mesh, heightAt, lift } of items) mesh.position.y = floor(...heightAt) + lift;
       lamps.length = 0;
+      for (const [u, v] of courtPosts) lamps.push(new THREE.Vector3(kx + u, floor(kx + u, kz + v) + 4.3, kz + v));
       for (const [px, pz, bearing] of flowerLamps) {
         const a = bearing * Math.PI / 180;
         lamps.push(new THREE.Vector3(px - 1.14 * Math.cos(a), floor(px, pz) + 3.34, pz - 1.14 * Math.sin(a)));

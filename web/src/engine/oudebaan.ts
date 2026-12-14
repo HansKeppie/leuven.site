@@ -1,3 +1,17 @@
+import {
+  kx,
+  kz,
+  courtWorld,
+  courtIsland,
+  courtBeds,
+  courtGravel,
+  court,
+  courtRoad,
+  courtKerbs,
+  courtCovers,
+  courtMouth,
+  courtMarks,
+} from '../../../shared/korbeekhof.ts';
 import { hofX, hofZ, hofRoad, hofFootway, hofKerbs, hofPaint, hofCovers } from '../../../shared/vengerhof.ts';
 import { vx, vz, vengerRoad, vengerFootway, vengerKerbs, vengerPaint } from '../../../shared/vengerstraat.ts';
 import { bendX, bendZ, bendFootway, bendRoad, bendKerbs, bendBays } from '../../../shared/oudebaanBend.ts';
@@ -41,10 +55,15 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   approachLawns.forEach((p, i) => paint(p, 3, 212 + (i % 28)));
   for (const p of entrancePaths) paint(p, 28);
   for (const [i, p] of approachPaving.entries()) paint(p, 28, 247 + (i % 3));
-  function junction(rx: number, rz: number, footway: number[], road: number[], kerbs: number[][]) {
+  function junction(rx: number, rz: number, footway: number[], road: number[], kerbs: number[][], blockPaving = false) {
     const corner = (ring: number[]) => ring.map((v, i) => v + (i % 2 ? rz : rx));
     paint(corner(footway), 28, 246);
-    paint(corner(road), 30);
+    paint(corner(road), blockPaving ? 28 : 30, blockPaving ? 245 : 0);
+    if (blockPaving) {
+      paint(courtWorld(courtIsland), 28, 246);
+      for (const bed of courtBeds) paint(courtWorld(bed), 3, 167);
+      paint(courtWorld(courtGravel), 28, 252);
+    }
     for (const kerb of kerbs) {
       for (let j = 2; j < kerb.length; j += 2) {
         const x = kerb[j - 2],
@@ -64,7 +83,15 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
       }
     }
   }
-  if (cx === 4500) junction(rx, rz, rozenFootway, rozenRoad, rozenKerbs);
+  if (cx === 4500) {
+    junction(rx, rz, rozenFootway, rozenRoad, rozenKerbs);
+    const inner = [];
+    for (let i = courtIsland.length - 2; i >= 0; i -= 2) inner.push(courtIsland[i], courtIsland[i + 1]);
+    inner.push(inner[0], inner[1]);
+    paint(courtWorld(courtMouth), 30);
+    for (const mark of courtMarks) paint(mark, 30, 240);
+    junction(kx, kz, court, courtRoad, [...courtKerbs, inner], true);
+  }
   junction(rondX, rondZ, rondFootway, rondRoad, rondKerbs);
   if (cx === 3500) {
     junction(hofX, hofZ, hofFootway, hofRoad, hofKerbs);
@@ -91,6 +118,7 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   for (const [ox, oz, spots] of [
     [rondX, rondZ, covers],
     [hofX, hofZ, hofCovers],
+    [kx, kz, courtCovers],
   ] as const)
     for (const [x, z] of spots) {
       for (const radius of [0.37, 0.29]) {
