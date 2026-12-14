@@ -189,7 +189,7 @@ export class City {
       indoorShell(s, t.cx, t.cz);
       campusShell(s, t.cx, t.cz);
     }
-    if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 4 && t.ty === -3) oudebaanRoofs(s);
+    if (this.meta.city === 'leuven' && t.kind === 'm' && (t.tx === 3 || t.tx === 4) && t.ty === -3) oudebaanRoofs(s, t.cx);
     if (t.kind === 'g') {
       if (this.meta.city === 'leuven' && t.cx === -500 && t.cz === 1500) campusBridgeTile(s);
       if (this.meta.city === 'leuven' && s.sp && t.cx === 1500 && Math.abs(t.cz) === 500) {

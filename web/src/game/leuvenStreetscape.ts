@@ -1,4 +1,4 @@
-import { rozenlaanCorner } from './rozenlaan.ts';
+import { oudebaanCorner } from './rozenlaan.ts';
 import { easternFronts } from './oudebaanFronts.ts';
 import { bierbeekSignals } from './bierbeekstraat.ts';
 import { modelFile } from './pedestrian.ts';
@@ -46,7 +46,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   const geometries = new Set<THREE.BufferGeometry>();
   const items: { mesh: THREE.Mesh; heightAt: Point; lift: number }[] = [];
   const casters: THREE.Mesh[] = [];
-  const turn = rozenlaanCorner(root, floor, casters, depth);
+  const turns = (['Rozenlaan', 'Rondelaan'] as const).map(name => oudebaanCorner(name, root, floor, casters, depth));
   const houses = easternFronts(root, casters, depth);
   const crossings = bierbeekSignals(root, floor, fixtures, casters, depth);
   function place(
@@ -180,7 +180,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     replacesLamp: (x: number, z: number) => flowerLamps.some(([px, pz]) => Math.hypot(x - px, z - pz) < .35),
     update(x: number, z: number, revision: number) {
       scenery.update(x, z, revision);
-      turn.update(x, z);
+      for (const turn of turns) turn.update(x, z);
       houses.update(x, z);
       crossings.update(x, z, revision);
       jets.update(x, z);
@@ -201,7 +201,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
       disposed = true;
       canopy.dispose();
       steel.dispose();
-      turn.dispose();
+      for (const turn of turns) turn.dispose();
       houses.dispose();
       crossings.dispose();
       jets.dispose();

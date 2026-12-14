@@ -1,3 +1,4 @@
+import { rondX, rondZ, rondPaths, rondLawns, rondEdges } from './rondelaan.ts';
 import { rozenHedges, rozenLawns, rozenPaths, rx, rz } from './rozenlaan.ts';
 // Distances east of x 4100. GRB WGO gives 6.1 m between kerb lines.
 // The front boundary sits 5 m either side of the centre (+/- 30 cm).
@@ -11,7 +12,7 @@ export function approachPavement(x: number, z: number) {
   // Stay at least 70 cm clear of the fronts that meet the public pavement.
   return x >= 4101 && x <= 4247 && Math.abs(z - 2026.225 + 0.0587 * (x - 4100)) <= 4.16;
 }
-type Part = 'privet' | 'yew' | 'wall' | 'picket' | 'pier' | 'postbox' | 'shrub';
+type Part = 'privet' | 'yew' | 'wall' | 'rail' | 'picket' | 'pier' | 'postbox' | 'shrub';
 export type FrontPart = { kind: Part; x: number; z: number; w: number; h: number; d: number; angle: number };
 export const approachParts: FrontPart[] = [];
 export const approachLawns: number[][] = [...rozenLawns];
@@ -231,3 +232,17 @@ for (const [x, z, u, v, h] of rozenHedges)
     d: 0.65,
     angle: Math.atan2(v - z, u - x),
   });
+
+approachLawns.push(...rondLawns);
+approachPaving.push(...rondPaths);
+for (const [kind, x, z, u, v, h] of rondEdges) {
+  approachParts.push({
+    kind,
+    x: rondX + (x + u) / 2,
+    z: rondZ + (z + v) / 2,
+    w: Math.hypot(u - x, v - z),
+    h,
+    d: kind === 'rail' ? 0.14 : 0.57,
+    angle: Math.atan2(v - z, u - x),
+  });
+}

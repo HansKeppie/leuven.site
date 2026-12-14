@@ -351,7 +351,8 @@ void main(){
   }
   // The draped junction uses the spare information byte for road finishes.
   if(${CITY.id === 'leuven'} && vInfo>239.5 && vW8==0. && (all(lessThan(abs(vW.xz-vec2(4365.,1958.)),vec2(50.,71.))) ||
-      all(lessThan(abs(vW.xz-vec2(4085.,2017.)),vec2(19.,18.))))){
+      all(lessThan(abs(vW.xz-vec2(4085.,2017.)),vec2(19.,18.))) ||
+      all(lessThan(abs(vW.xz-vec2(4012.,2033.)),vec2(28.,28.))))){
     int id=int(vInfo+.5);
     float wear=.84+.26*rough;
     if(id==240) alb=mix(alb,vec3(.86,.85,.78)*wear,.94);
@@ -363,6 +364,8 @@ void main(){
       float dotMask=(1.-smoothstep(.20,.29+px*10.,length(cell)))*(1.-smoothstep(.01,.08,px));
       alb=vec3(.68,.62,.48)*wear*(.86+.43*dotMask);
     }
+    if(id==250) alb=vec3(.078,.08,.075)*wear;
+    if(id==251) alb=vec3(.015,.016,.018);
     if(id==245) alb*=vec3(.74,.76,.81);
     if(id==246) alb=mix(alb,vec3(dot(alb,vec3(.21,.72,.07))),.55)*.91;
   }

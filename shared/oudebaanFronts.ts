@@ -1,3 +1,4 @@
+import { rondX, rondZ, rondHouses } from './rondelaan.ts';
 import type { Sections } from './tileCodec.ts';
 import { cornerHouses, rx, rz } from './rozenlaan.ts';
 
@@ -49,25 +50,28 @@ export const entrancePaths = [
   [4317.55, 2016.2, 4319.4, 2016, 4319.59, 2017.48, 4317.72, 2017.65],
 ];
 
-export function oudebaanRoofs({ p, a, info }: Sections) {
+const turns = [
+  ...cornerHouses.map((h) => ({ ...h, x: rx + h.x, z: rz + h.z })),
+  ...rondHouses.map((h) => ({ ...h, x: rondX + h.x, z: rondZ + h.z })),
+];
+export function oudebaanRoofs({ p, a, info }: Sections, cx = 4500) {
   if (!p || !a) return;
   for (let j = 0; j < p.length; j += 4) {
     if (a[j] !== 0 || p[j + 3] >= 0 || p[j + 2] > -7407) continue;
     // A material seed can recur. Check the original footprint as well.
     const house =
-      p[j] < -6000
-        ? cornerHouses.find(
-            (h) => h.key === a[j + 1] && p[j] === (rx + h.x - 4500) * 16 && p[j + 2] === (rz + h.z - 2500) * 16,
-          )
+      cx === 3500 || p[j] < -6000
+        ? turns.find((h) => h.key === a[j + 1] && p[j] === (h.x - cx) * 16 && p[j + 2] === (h.z - 2500) * 16)
         : southFronts.find((h) => {
             if (h.key !== a[j + 1]) return false;
             const front = j + (h.number < 7 ? 8 : 4);
-            return Math.abs(p[front] - (h.x - 4500) * 16) <= 1 && p[front + 2] === (h.z - 2500) * 16;
+            return Math.abs(p[front] - (h.x - cx) * 16) <= 1 && p[front + 2] === (h.z - 2500) * 16;
           });
     if (!house) continue;
     const end = j + (info ? 10 : 12) * 4;
     if (end > p.length || a[end - 3] !== house.key) continue;
     const { base, eaves, rise } = house;
+    const terrace = house.number === 3 || house.number === 5;
     // The west ridge runs to the gable. Stop the east ridge short
     // of both end walls, leaving a hip at each side of the bungalow.
     if (info && house.number === 44) {
@@ -79,7 +83,7 @@ export function oudebaanRoofs({ p, a, info }: Sections) {
     }
     // Both terraced houses share a ridge along the street. Rotate the
     // vertex order of their four-sided rings to meet the existing roof faces.
-    if (info && house.number < 7) {
+    if (info && terrace) {
       for (const start of [j, j + 16]) {
         for (const k of [0, 2]) {
           const last = p[start + 12 + k];
@@ -99,8 +103,8 @@ export function oudebaanRoofs({ p, a, info }: Sections) {
     }
     for (let k = j; k < end; k += 4) {
       // Stable palette entries for the slate hipped pair and clay gables.
-      a[k] = house.number < 7 ? 2 : 1;
-      if (house.number >= 7) a[k + 1] = house.number === 9 || house.number === 44 ? 125 : 142;
+      a[k] = terrace ? 2 : 1;
+      if (!terrace) a[k + 1] = house.number === 9 || house.number === 44 ? 125 : 142;
       // The window shader uses the wall height. Using ridge height here
       // cuts a third storey of windows through the triangular gable ends.
       a[k + 2] = Math.round(eaves);

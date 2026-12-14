@@ -1,3 +1,5 @@
+import { rondHouses, rondPole } from '../../../shared/rondelaan.ts';
+import { rondFront } from './rondelaan.ts';
 import * as T from 'three';
 import { cornerHouses, rozenPole, rx, rz } from '../../../shared/rozenlaan.ts';
 import { streetModel } from './streetModel.ts';
@@ -151,14 +153,17 @@ export function cornerFront(house: (typeof cornerHouses)[number]) {
   };
 }
 
-export function rozenlaanCorner(
+export function oudebaanCorner(
+  name: 'Rondelaan' | 'Rozenlaan',
   parent: T.Group,
   floor: (x: number, z: number) => number,
   casters: T.Mesh[],
   depth: T.Material,
 ) {
   const root = new T.Group();
-  root.name = 'Rozenlaan · Oudebaan';
+  const rond = name === 'Rondelaan';
+  const site = rond ? rondPole : rozenPole;
+  root.name = name + ' · Oudebaan';
   parent.add(root);
   const walls = wallFinish(),
     glass = carvedFinish();
@@ -175,17 +180,23 @@ export function rozenlaanCorner(
     return object;
   }
   function build() {
-    for (const house of cornerHouses) {
-      const built = cornerFront(house);
-      const body = add('Oudebaan ' + house.number, built.body, built.x, house.base, built.z, built.angle);
+    const fronts = rond
+      ? rondHouses.map((h) => ({
+          ...rondFront(h),
+          base: h.base,
+          label: h.number === '2A' ? 'Rondelaan 2A' : 'Oudebaan 64',
+        }))
+      : cornerHouses.map((h) => ({ ...cornerFront(h), base: h.base, label: 'Oudebaan ' + h.number }));
+    for (const built of fronts) {
+      const body = add(built.label, built.body, built.x, built.base, built.z, built.angle);
       body.add(new T.Mesh(built.glass, glass));
     }
     const model = streetModel();
     model.disk(0, 1.417, 0, 0.048, 0.066, 3.153, '#898f89');
     model.disk(0, 0.084, 0, 0.12, 0.15, 0.25, slate);
     for (const [text, angle, y] of [
-      ['Oudebaan', 0.061, 2.36],
-      ['Rozenlaan', Math.PI / 2 + 0.061, 2.82],
+      ['Oudebaan', rond ? 0.34 : 0.061, 2.36],
+      [name, Math.PI / 2 + (rond ? 0.15 : 0.061), 2.82],
     ] as const) {
       const w = text === 'Oudebaan' ? 1.06 : 1.415;
       // The pole fits inside both double-sided signs, behind the lettering.
@@ -199,17 +210,17 @@ export function rozenlaanCorner(
         labels.push(face);
       }
     }
-    const support = add('Rozenlaan · pole', model.finish(), 0, 0, 0, 0);
+    const support = add(name + ' · pole', model.finish(), 0, 0, 0, 0);
     pole.add(support);
     root.add(pole);
     receiveStreetSun(root);
   }
   return {
     update(x: number, z: number) {
-      root.visible = Math.abs(x - rx) < 157 && Math.abs(z - rz) < 157;
+      root.visible = Math.abs(x - site.x) < 157 && Math.abs(z - site.z) < 157;
       if (!root.visible) return;
       if (!root.children.length) build();
-      pole.position.set(rozenPole.x, floor(rozenPole.x, rozenPole.z), rozenPole.z);
+      pole.position.set(site.x, floor(site.x, site.z), site.z);
     },
     dispose() {
       root.traverse((o) => {

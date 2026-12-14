@@ -1,3 +1,4 @@
+import { rondFootway, rondRoad, rondPole, rondX, rondZ } from './rondelaan.ts';
 import { rozenFootway, rozenRoad, rozenPole, rx, rz } from './rozenlaan.ts';
 import { bx, bz, publicWay, carriageway, posts } from './bierbeekstraat.ts';
 import { entrancePaths } from './oudebaanFronts.ts';
@@ -148,6 +149,14 @@ export function oudebaanSurface(x: number, z: number) {
     return contains(carriageway, x - bx, z - bz) ? 'street' : 'path';
   if (x >= rx - 23 && x <= rx + 11.5 && z >= rz - 25 && z <= rz + 9 && contains(rozenFootway, x - rx, z - rz))
     return contains(rozenRoad, x - rx, z - rz) ? 'street' : 'path';
+  if (
+    x >= rondX - 27 &&
+    x <= rondX + 25 &&
+    z >= rondZ - 34 &&
+    z <= rondZ + 18 &&
+    contains(rondFootway, x - rondX, z - rondZ)
+  )
+    return contains(rondRoad, x - rondX, z - rondZ) ? 'street' : 'path';
   if (x < 3900 || x > 4380 || z < 2000 || z > 2182) return;
   const strip = strips.get(Math.floor(x / 10));
   if (strip) for (const { ring, surface } of strip) if (contains(ring, x, z)) return surface;
@@ -158,6 +167,7 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  fixed(rondPole.x, rondPole.z, 0.085, 3);
   fixed(rozenPole.x, rozenPole.z, 0.085, 2.85);
   for (const [u, v] of posts) fixed(bx + u, bz + v, 0.085, 2.8);
   for (const [x, z, h] of trees) fixed(x, z, 0.1 + h * 0.009, h * 0.72);

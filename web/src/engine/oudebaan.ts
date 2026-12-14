@@ -1,3 +1,4 @@
+import { rondFootway, rondKerbs, rondRoad, rondX, rondZ, covers, drains } from '../../../shared/rondelaan.ts';
 import { rozenFootway, rozenKerbs, rozenRoad, rx, rz } from '../../../shared/rozenlaan.ts';
 import * as T from 'three';
 import { entrancePaths } from '../../../shared/oudebaanFronts.ts';
@@ -34,14 +35,14 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   const { paint, finish } = groundPainter(base, cx, cz);
   plots.lawns.forEach((p, i) => paint(p, 3, 128 + i));
   for (const p of plots.paving) paint(p, 28);
-  if (cx === 4500) {
-    approachLawns.forEach((p, i) => paint(p, 3, 212 + i));
-    for (const p of entrancePaths) paint(p, 28);
-    for (const [i, p] of approachPaving.entries()) paint(p, 28, 247 + (i % 3));
+  approachLawns.forEach((p, i) => paint(p, 3, 212 + i));
+  for (const p of entrancePaths) paint(p, 28);
+  for (const [i, p] of approachPaving.entries()) paint(p, 28, 247 + (i % 3));
+  function junction(rx: number, rz: number, footway: number[], road: number[], kerbs: number[][]) {
     const corner = (ring: number[]) => ring.map((v, i) => v + (i % 2 ? rz : rx));
-    paint(corner(rozenFootway), 28, 246);
-    paint(corner(rozenRoad), 30);
-    for (const kerb of rozenKerbs) {
+    paint(corner(footway), 28, 246);
+    paint(corner(road), 30);
+    for (const kerb of kerbs) {
       for (let j = 2; j < kerb.length; j += 2) {
         const x = kerb[j - 2],
           z = kerb[j - 1],
@@ -59,6 +60,33 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
         }
       }
     }
+  }
+  if (cx === 4500) junction(rx, rz, rozenFootway, rozenRoad, rozenKerbs);
+  junction(rondX, rondZ, rondFootway, rondRoad, rondKerbs);
+  // Flush covers and slotted channels follow the same triangles as the asphalt.
+  for (const [x, z] of covers) {
+    for (const radius of [0.37, 0.29]) {
+      const ring = Array.from({ length: 16 }, (_, i) => [
+        rondX + x + radius * Math.cos((i * Math.PI) / 8),
+        rondZ + z + radius * Math.sin((i * Math.PI) / 8),
+      ]);
+      paint(ring.flat(), 30, radius > 0.3 ? 243 : 250);
+    }
+  }
+  for (const [x, z, angle] of drains) {
+    const c = Math.cos(angle),
+      s = Math.sin(angle);
+    const panel = (a: number, b: number, w: number, d: number, id: number) => {
+      const ring = [
+        [-w, -d],
+        [w, -d],
+        [w, d],
+        [-w, d],
+      ].flatMap(([u, v]) => [rondX + x + c * (a + u) - s * (b + v), rondZ + z + s * (a + u) + c * (b + v)]);
+      paint(ring, 30, id);
+    };
+    panel(0, 0, 0.37, 0.186, 250);
+    for (let i = -2; i <= 2; i++) panel(0.122 * i, 0, 0.031, 0.13, 251);
   }
   return finish();
 }
@@ -125,27 +153,26 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
       );
     }
   }
-  if (cx === 4500)
-    for (const { kind, x, z, w, h, d, angle } of approachParts) {
-      const hedge = kind === 'privet' || kind === 'yew';
-      const c = Math.cos(angle),
-        s = Math.sin(angle);
-      const bays = hedge ? Math.ceil(w / 2.45) : 1;
-      for (let i = 0; i < bays; i++) {
-        const u = w * ((i + 0.5) / bays - 0.5);
-        put(
-          kit[kind],
-          x + c * u,
-          z + s * u,
-          c,
-          s,
-          w / (bays * (hedge ? 2.5 : 1)),
-          h / (hedge ? 1.7 : 1),
-          d / (hedge ? 0.8 : 1),
-          false,
-        );
-      }
+  for (const { kind, x, z, w, h, d, angle } of approachParts) {
+    const hedge = kind === 'privet' || kind === 'yew';
+    const c = Math.cos(angle),
+      s = Math.sin(angle);
+    const bays = hedge ? Math.ceil(w / 2.45) : kind === 'rail' ? Math.ceil(w / 1.49) : 1;
+    for (let i = 0; i < bays; i++) {
+      const u = w * ((i + 0.5) / bays - 0.5);
+      put(
+        kit[kind],
+        x + c * u,
+        z + s * u,
+        c,
+        s,
+        w / (bays * (hedge ? 2.5 : 1)),
+        h / (hedge ? 1.7 : 1),
+        d / (hedge ? 0.8 : 1),
+        false,
+      );
     }
+  }
   const p = new Int16Array(xyz);
   const i = xyz.length / 4 > 65535 ? new Uint32Array(ids) : new Uint16Array(ids);
   return { p, a: new Uint8Array(rgba), i, blocks: streetBlocks(p, i, 1000) };

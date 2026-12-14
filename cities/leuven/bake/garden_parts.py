@@ -124,6 +124,16 @@ for i in range(-4, 5):
 box(.316, .798, .53, .134, .081, .76, "aca188")
 export("picket")
 
+# Fixed railings share posts at the ends of each bay. Only the small
+# pedestrian gates above have a latch and capped posts on both sides.
+for y in (.22, .82):
+    box(0, y, 0, 1, .074, .57, "39433c")
+for i in range(-4, 5):
+    box(i/9, .507, .16, .055, .866, .52, "4c594f")
+box(-.48, .42, 0, .076, 1.09, .96, "354239")
+box(-.48, .97, 0, .084, .06, 1.13, "697468")
+export("rail")
+
 oval(0, .397, 0, .49, .425, .498, "435c2d", 9)
 for x,z,lift,tone in ((-.17,.13,.61,"617836"),(.13,-.126,.674,"748542"),(.15,.16,.49,"576c31")):
     oval(x, lift, z, .294, .335, .299, tone, 7)
