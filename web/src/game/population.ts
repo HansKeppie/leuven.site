@@ -12,10 +12,11 @@ import { receiveStreetSun } from './streetLighting.ts';
 import type { GameAudio } from './audio.ts';
 import type { contactShadows } from './contact.ts';
 import { buses } from './buses.ts';
+import { stationJunction } from '../../../shared/martelarenplein.ts';
+import { stationTurns, laneOffset, plazaInterior, type Lane } from './stationTraffic.ts';
 
 type Kind = 'walking' | 'cycling' | 'driving';
 type Route = { path: Path; mode: StreetRoute[0]; oneway: boolean; name: string; id: number };
-type Lane = { path: Path; direction: number; at: number; side: number };
 type Traveller = {
   kind: Kind;
   path: Path;
@@ -45,6 +46,7 @@ export function population(
 ) {
   const service = buses(scene, floor, signal, audio);
   const routes = new Map<number, Set<Route>>();
+  let turns = stationTurns([]);
   const actors = new Set<Traveller>();
   let tyres: T.BufferGeometry | undefined;
   const cars = new Map<number, T.BufferGeometry>();
@@ -70,6 +72,7 @@ export function population(
       for (const [id, [mode, oneway, name, points]] of streets.entries()) {
         index({ mode, oneway: !!oneway, name, path: new Path(points), id });
       }
+      turns = stationTurns(routes.get(cell(stationJunction.x, stationJunction.z)) ?? []);
       // Negative IDs keep the seed for every surveyed route stable.
       squareWalks.forEach((path, i) => index({ mode: 'path', oneway: false, name: '', path, id: -1 - i }));
       interval = 0;
@@ -142,11 +145,6 @@ export function population(
   // OSM ways often end at the next intersection. Retain the traveller across
   // a connected junction and ease from one lane centre to the next.
   function connect(a: Traveller, nav: WalkGrid) {
-    if (a.junction) {
-      Object.assign(a, a.junction);
-      a.junction = undefined;
-      return true;
-    }
     const edge = a.path.at(a.direction > 0 ? a.path.length : 0, 0, a.direction);
     const origin = a.root.position;
     const car = a.kind === 'driving';
@@ -166,7 +164,7 @@ export function population(
         if (car && route.oneway && direction < 0) continue;
         const to = at + direction * (car ? 5 : 3);
         if (to < 1 || to > route.path.length - 1) continue;
-        const side = route.mode === 'road' ? (car ? (route.oneway ? 0 : 1.43) : a.walk ? 4.65 : 2.41) : 0.64;
+        const side = route.mode === 'road' ? (car ? (route.oneway ? 0 : laneOffset) : a.walk ? 4.65 : 2.41) : 0.64;
         const goal = route.path.at(to, side, direction);
         const alignment = Math.cos(goal.heading - edge.heading);
         const weight = alignment + random(a.slot + route.id) * 0.47;
@@ -225,6 +223,7 @@ export function population(
         mode === 'plaza' &&
         (name === 'Diestsestraat' || name === 'Brusselsestraat' || name === 'Leopold Vanderkelenstraat');
       const bustling = mode === 'plaza' || name === 'Bondgenotenlaan';
+      const interior = mode === 'plaza' && name === 'Martelarenplein' ? plazaInterior(path) : 0;
       for (const kind of ['walking', 'cycling', 'driving'] as const) {
         if (
           (kind === 'driving' && mode !== 'road') ||
@@ -240,11 +239,16 @@ export function population(
         for (let i = Math.floor((at - radius) / spacing); i * spacing < at + radius; i++) {
           if (count[kind] >= capacity[kind] * (1 - 0.59 * night)) break;
           const seed = id * 100 + i * 7 + spacing;
-          const direction = (oneway && kind === 'driving') || random(seed) > 0.5 ? 1 : -1;
+          const entry = kind === 'driving' && turns.get(path)?.entry;
+          // Feed the junction from both approaches. The first spawn slot on
+          // the avenue otherwise sends every car away from the station.
+          const direction =
+            entry && i === 0 ? entry.direction : (oneway && kind === 'driving') || random(seed) > 0.5 ? 1 : -1;
           const speed = (kind === 'walking' ? 1.31 : kind === 'cycling' ? 4.18 : 7.6) * (0.85 + 0.3 * random(seed + 2));
           const s = i * spacing + offset + ((time * speed * direction) % spacing);
           if (s < 2 || s > path.length - 2) continue;
-          const side =
+          if (entry && (s - entry.at) * entry.direction >= 0) continue;
+          let side =
             mode === 'road'
               ? kind === 'walking'
                 ? 4.15 + random(seed + 3) * 1.6
@@ -252,12 +256,13 @@ export function population(
                   ? 2.41
                   : oneway
                     ? 0
-                    : 1.43
+                    : laneOffset
               : mode === 'plaza'
                 ? name === 'Muntstraat'
                   ? 0.27 + random(seed + 3) * 0.17
                   : (shopping && kind === 'walking' ? 0.76 : 0.25) + random(seed + 3) * 1.72
                 : 0.39;
+          if (interior) side = (0.65 + side) * interior * direction;
           const pos = path.at(s, side, direction),
             d = Math.hypot(p.x - pos.x, p.z - pos.z);
           if (d > (bustling ? radius : radius * 0.89) || d < (jumped ? 4 : Math.min(32, path.length * 0.32))) continue;
@@ -301,6 +306,17 @@ export function population(
       interval = 1.5;
     }
     for (const a of actors) {
+      const crossing = a.kind === 'driving' && turns.get(a.path);
+      if (crossing && a.direction === crossing.entry.direction) {
+        const travelled = (a.at - crossing.entry.at) * a.direction;
+        if (travelled >= 0) {
+          a.junction = crossing.exit;
+          a.path = crossing.path;
+          a.side = 0;
+          a.direction = 1;
+          a.at = travelled;
+        }
+      }
       const { path, root, kind, side } = a;
       const { x, z } = root.position,
         d = Math.hypot(x - p.x, z - p.z);
@@ -314,9 +330,17 @@ export function population(
       // Route spawns and sharp turns can overlap the bus before the
       // walker has time to move aside. Keep the cabin clear.
       root.visible = !close && !visible.some((bus) => bus.covers(root.position, kind === 'driving' ? 0.61 : 0.17));
-      const next = a.at + dt * a.speed * a.direction;
-      const pos = path.at(next, side, a.direction);
-      const edge = next < 0.1 || next > path.length - 0.1;
+      // Slow down on the approach and accelerate out of the curve.
+      const pace =
+        kind === 'driving' && a.junction
+          ? 1 - 0.44 * T.MathUtils.smoothstep(Math.min(a.at, path.length - a.at), 0, 5)
+          : 1;
+      const travel = dt * a.speed * pace;
+      const step = a.at + travel * a.direction;
+      const exit = step >= path.length ? a.junction : undefined;
+      const next = exit ? exit.at + (step - path.length) * exit.direction : step;
+      const pos = exit ? exit.path.at(next, exit.side, exit.direction) : path.at(next, side, a.direction);
+      const edge = !a.junction && (next < 0.1 || next > path.length - 0.1);
       if (edge && connect(a, nav)) continue;
       const turn = edge || !nav.positionOpen(pos);
       if (turn) {
@@ -407,10 +431,14 @@ export function population(
       const paused = a.walk && thanking?.(root);
       const moving = !a.wait && !turn && !paused;
       if (moving) {
+        if (exit) {
+          Object.assign(a, exit);
+          a.junction = undefined;
+        }
         a.turning = false;
         a.at = next;
         root.position.set(pos.x, floor(pos.x, pos.z) + 0.015, pos.z);
-        if (car) for (const axle of root.children) axle.rotation.z -= (a.speed * dt) / tyreRadius;
+        if (car) for (const axle of root.children) axle.rotation.z -= travel / tyreRadius;
         a.phase += a.speed * dt * (bike ? 1.39 : 4.7);
       }
       const heading = paused ? Math.atan2(p.x - x, p.z - z) : pos.heading;

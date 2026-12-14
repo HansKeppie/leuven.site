@@ -1,6 +1,7 @@
 import { marketDayFixtures, remyParking } from '../../../shared/beckerRemy.ts';
 import { groteMarktFixtures } from '../../../shared/groteMarkt.ts';
 import { squareTraffic, vismarktFixtures } from '../../../shared/vismarkt.ts';
+import { onStationRoad } from '../../../shared/martelarenplein.ts';
 import { parkFixtures } from '../../../shared/stadspark.ts';
 import { castleFixtures } from '../../../shared/arenberg.ts';
 import { gardenFixtures } from '../../../shared/kruidtuin.ts';
@@ -11,7 +12,7 @@ import { platformFixtures } from '../../../shared/spoorlijn.ts';
 import { libraryFixtures } from '../../../shared/bibliotheek.ts';
 import { porticoFixtures } from '../../../shared/kunsten.ts';
 import { begijnhofFixtures } from '../../../shared/begijnhof.ts';
-import { footprints, livingFile } from '../../../shared/livingCity.ts';
+import { dimensions, footprints, livingFile } from '../../../shared/livingCity.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { marketFixtures, marketTerracesPath } from '../../../shared/marketTerraces.ts';
@@ -25,7 +26,9 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
   const details = read(join('game', streetDetailsFile));
   return {
     tracks: read(join('game','station-tracks.json')),
-    living: squareTraffic(read(livingFile) ?? []),
+    living: squareTraffic(read(livingFile) ?? []).filter(
+      ([kind, x, z]) => !onStationRoad(x, z, dimensions[kind][1] / 2),
+    ),
     terraces: read(marketTerracesPath),
     details,
     corridorFrontage: read(join('game', 'corridor-frontage.json')),

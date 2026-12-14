@@ -1,5 +1,21 @@
 import type { CentralStorefront } from './streetDetails.ts';
 
+// Shared endpoint of Bondgenotenlaan and both surface legs of Tiensevest.
+export const stationJunction = { x: 996.05, z: -151.19 };
+
+// Offsetting furniture from the edges of the three pedestrian polygons can
+// put a row of racks in the middle of the adjacent carriageway.
+export function onStationRoad(x: number, z: number, halfWidth: number) {
+  x -= stationJunction.x;
+  z -= stationJunction.z;
+  const east = 0.968 * x - 0.251 * z;
+  const south = 0.251 * x + 0.968 * z;
+  return (
+    (east >= -45 && east <= 0 && Math.abs(south) < 3 + halfWidth) ||
+    (south >= -69 && south <= 51 && Math.abs(east) < 3 + halfWidth)
+  );
+}
+
 export type TerraceSite = Pick<CentralStorefront, 'x' | 'z' | 'bearing' | 'terrace' | 'replaces'> & {
   // Leave the seats of this table free for visitors arriving from the map.
   openTable?: number;
