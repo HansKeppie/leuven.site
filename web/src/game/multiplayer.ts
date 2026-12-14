@@ -9,6 +9,7 @@ import { pedestrian } from './pedestrian.ts';
 import { playerBike } from './playerBike.ts';
 import { roamChat } from './roamChat.ts';
 import { playerColor, roamConnection } from './roamConnection.ts';
+import { remoteMotion } from './remoteMotion.ts';
 import { speechBubbles } from './speech.ts';
 
 type Floor = (x: number, z: number) => number;
@@ -42,19 +43,14 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
   board.root.name = 'Board ' + id;
   bike.root.name = 'Bike ' + id;
   scene.add(model.root, tag, board.root);
-  let { x, y, z, yaw } = start;
+  const advance = remoteMotion(start);
   return {
     root: model.root,
     tag,
-    draw(p: Pose, dt: number, cam: T.Camera, labels: boolean, shadows: T.Object3D[], contacts: Contacts) {
-      const gap = Math.hypot(p.x - x, p.y - y, p.z - z);
-      // Snap across Explore jumps instead of cutting through buildings.
-      const k = gap > 8 ? 1 : 1 - Math.exp(-dt * 16);
-      const travel = gap > 8 ? 0 : k * ((x - p.x) * Math.sin(yaw) + (z - p.z) * Math.cos(yaw));
-      x += k * (p.x - x);
-      y += k * (p.y - y);
-      z += k * (p.z - z);
-      yaw += k * Math.atan2(Math.sin(p.yaw - yaw), Math.cos(p.yaw - yaw));
+    draw(next: Pose, dt: number, cam: T.Camera, labels: boolean, shadows: T.Object3D[], contacts: Contacts) {
+      const { pose: p, travel, stride, warped } = advance(next, dt);
+      const { x, y, z, yaw } = p;
+      if (warped) board.dismount();
       const distance = Math.hypot(cam.position.x - x, cam.position.y - y - 1.4, cam.position.z - z);
       bike.root.visible = board.root.visible = false;
       if (p.mode !== 'board') board.dismount();
@@ -81,7 +77,8 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
       } else {
         model.root.position.set(x, y, z);
         model.root.rotation.set(0, yaw + Math.PI, 0, 'YXZ');
-        model.update(dt, Math.abs(p.speed), p.speed < 0, p.mode === 'walk' ? undefined : p.mode);
+        const speed = p.mode === 'walk' && y - floor(x, z) > 0.05 ? 0 : stride;
+        model.update(dt, speed, p.speed < 0, p.mode === 'walk' ? undefined : p.mode);
       }
       shadows.push(model.root);
       if (Math.abs(y - floor(x, z)) < 0.35) contacts.add(x, y, z, yaw, false);
@@ -139,7 +136,7 @@ export function multiplayer(scene: T.Scene, floor: Floor, stop: () => void, look
       shadows: T.Object3D[],
       contacts: Contacts,
     ) {
-      connection.publish(self);
+      connection.publish(self, dt);
       if (actors.size || connection.others.size) {
         const distance = (p: Pose) => Math.hypot(self.x - p.x, self.y - p.y, self.z - p.z);
         const nearby = [...connection.others]

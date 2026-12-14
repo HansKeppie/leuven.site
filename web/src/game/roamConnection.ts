@@ -30,7 +30,8 @@ export function roamConnection(
     lastReply = 0,
     retryAt = 0,
     delay = 1000;
-  let pose: Pose | undefined,
+  let elapsed = 0,
+    pose: Pose | undefined,
     previous = '',
     sent = 0;
   function reset() {
@@ -106,7 +107,7 @@ export function roamConnection(
     if (!position) return;
     const packet = JSON.stringify({ ...position, chat: chat.subscribed() });
     if (packet && (packet !== previous || now - sent >= keepAlive)) {
-      socket.send(packet);
+      socket.send(JSON.stringify({ ...position, chat: chat.subscribed(), tick: Math.round(elapsed) }));
       previous = packet;
       sent = now;
     }
@@ -136,7 +137,8 @@ export function roamConnection(
       socket.send(JSON.stringify({ say: text }));
       return true;
     },
-    publish(next: Pose) {
+    publish(next: Pose, dt: number) {
+      elapsed += dt * 1000;
       pose = next;
     },
     toggle(value: boolean) {

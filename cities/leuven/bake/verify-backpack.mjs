@@ -37,7 +37,7 @@ await playerViews('backpack', async ({ enter, position, views }) => {
   const [x] = await position(rider);
   await rider.keyboard.down('w');
   try {
-    await rider.waitForFunction((x) => window.trial.player.position.x < x - 1, x);
+    await rider.waitForFunction((x) => window.trial.player.position.x < x - 2.2, x);
     await views(rider, 'riding');
   } finally {
     await rider.keyboard.up('w');

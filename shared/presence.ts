@@ -9,6 +9,8 @@ export type Pose = {
   speed: number;
   jacket: number;
   mode: (typeof activities)[number];
+  /** Elapsed simulation milliseconds in this street visit. */
+  tick?: number;
 };
 export type Roster = Map<number, Pose>;
 export type PlayerPin = [id: number, x: number, y: number, z: number];
@@ -30,7 +32,7 @@ export function chatText(raw: unknown) {
 
 export function readPose(value: unknown): Pose | undefined {
   if (!value || typeof value !== 'object') return;
-  const { x, y, z, yaw, speed, jacket, mode } = value as Pose;
+  const { x, y, z, yaw, speed, jacket, mode, tick } = value as Pose;
   if (
     ![x, y, z, yaw, speed].every(Number.isFinite) ||
     Math.abs(x) > 20000 ||
@@ -45,5 +47,7 @@ export function readPose(value: unknown): Pose | undefined {
   )
     return;
   const cm = (n: number) => Math.round(n * 100) / 100;
-  return { x: cm(x), y: cm(y), z: cm(z), yaw: cm(yaw % (2 * Math.PI)), speed: cm(speed), jacket, mode };
+  const pose: Pose = { x: cm(x), y: cm(y), z: cm(z), yaw: cm(yaw % (2 * Math.PI)), speed: cm(speed), jacket, mode };
+  if (tick !== undefined && Number.isSafeInteger(tick) && tick >= 0) pose.tick = tick;
+  return pose;
 }

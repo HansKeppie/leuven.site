@@ -1,0 +1,81 @@
+import { poseInterval, type Pose } from '../../../shared/presence.ts';
+
+const interval = poseInterval / 1000;
+const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
+const turn = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+// Replay short segments at the sender's cadence. A little spare time absorbs
+// jitter without accelerating to every new snapshot or predicting through walls.
+export function remoteMotion(start: Pose) {
+  let from = start,
+    latest = start,
+    elapsed = 0,
+    remaining = 0,
+    rate = 1;
+  const queue: { to: Pose; duration: number }[] = [];
+  const pose = { ...start };
+  const frame = { pose, travel: 0, stride: 0, warped: false };
+  return (next: Pose, dt: number) => {
+    const x = pose.x,
+      z = pose.z,
+      yaw = pose.yaw;
+    frame.warped = false;
+    // A snapshot also includes unchanged players. Don't restart their segments.
+    if (next !== latest) {
+      const prev = latest;
+      latest = next;
+      const gap = Math.hypot(next.x - prev.x, next.y - prev.y, next.z - prev.z);
+      if (
+        gap ||
+        next.yaw !== prev.yaw ||
+        next.mode !== prev.mode ||
+        next.speed !== prev.speed ||
+        next.jacket !== prev.jacket
+      ) {
+        const delta = next.tick !== undefined && prev.tick !== undefined ? (next.tick - prev.tick) / 1000 : interval;
+        const duration = delta >= 0.03 && delta <= 0.32 ? delta : interval;
+        const maxStep = Math.max(2, Math.max(Math.abs(prev.speed), Math.abs(next.speed)) * duration * 1.6 + 0.5);
+        if (gap > Math.min(8, maxStep) || remaining > 0.4 || queue.length >= 6) {
+          queue.length = 0;
+          elapsed = remaining = 0;
+          from = next;
+          frame.warped = true;
+        } else {
+          if (!queue.length) {
+            elapsed = -0.045;
+            remaining = -elapsed;
+          }
+          queue.push({ to: next, duration });
+          remaining += duration;
+          rate = clamp(1 + (remaining - 0.145) * 1.4, 0.9, 1.25);
+        }
+      }
+    }
+    const step = Math.min(remaining, dt * rate);
+    elapsed += step;
+    remaining -= step;
+    while (queue.length && elapsed >= queue[0].duration - 1e-8) {
+      const segment = queue.shift()!;
+      elapsed -= segment.duration;
+      from = segment.to;
+    }
+    if (!queue.length) {
+      Object.assign(pose, from);
+      elapsed = remaining = 0;
+    } else {
+      const { to, duration } = queue[0];
+      const u = Math.max(0, elapsed / duration);
+      pose.x = from.x + (to.x - from.x) * u;
+      pose.y = from.y + (to.y - from.y) * u;
+      pose.z = from.z + (to.z - from.z) * u;
+      pose.yaw = from.yaw + turn(to.yaw - from.yaw) * u;
+      pose.speed = from.speed + (to.speed - from.speed) * u;
+      pose.mode = u < 0.5 ? from.mode : to.mode;
+      pose.jacket = to.jacket;
+    }
+    const bearing = yaw + turn(pose.yaw - yaw) / 2;
+    frame.travel = frame.warped ? 0 : (x - pose.x) * Math.sin(bearing) + (z - pose.z) * Math.cos(bearing);
+    frame.stride = frame.warped || dt <= 0 ? 0 : Math.min(8, Math.hypot(x - pose.x, z - pose.z) / dt);
+    return frame;
+  };
+}
