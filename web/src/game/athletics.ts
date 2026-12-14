@@ -1,3 +1,4 @@
+import { hart, hartSites, hartPadel } from '../../../shared/heiligHart.ts';
 import { stadiumGoals, stadiumSites, pitchPoint } from '../../../shared/boudewijn.ts';
 import { parkSites, skate } from '../../../shared/sportpleinpark.ts';
 import { driveSites } from '../../../shared/sportpleinpad.ts';
@@ -108,7 +109,9 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const goals = group('Sportkot', 'Boudewijnstadion', pitchPoint(103, 32), 370, () =>
     stadiumGoals.map((g) => ({ ...g, rotation: -g.angle })),
   );
-  const groups = [pitch, entrance, stand, field, drive, park, stadium, goals];
+  const school = group('HeiligHart', 'Heilig Hartinstituut', hart, 330, () => hartSites);
+  const padel = group('Sportpleinpark', 'Heverlee padel', hart, 330, () => hartPadel);
+  const groups = [pitch, entrance, stand, field, drive, park, stadium, goals, school, padel];
   return {
     update(x: number, z: number) {
       for (const site of groups) site.update(x, z);

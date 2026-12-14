@@ -166,3 +166,17 @@ it('matches the gates, fences, signs and fixtures along Désiré Mellaertspad', 
   ] as const)
     checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
 });
+
+it('fits the open Heilig Hart canopy, supports and planters to the track', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/HeiligHart.glb')).buffer,
+    '',
+  );
+  for (const [name, metres] of [
+    ['Luifel', [53.79, 4.49, 31.88]],
+    ['Spant', [0.47, 7.68, 28.71]],
+    ['Plantvak', [1.25, 1.274, 6.79]],
+  ] as const) {
+    checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
+  }
+});

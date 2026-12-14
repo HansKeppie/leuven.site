@@ -1,4 +1,4 @@
-import type { Fixture } from './game.ts';
+import { courtKit } from './courtKit.ts';
 
 // Sportpleinpad runs along the northern edge of the skatepark. u goes east
 // along the path and v south towards the athletics track.
@@ -48,31 +48,10 @@ export function courtGround(x: number, z: number) {
   );
 }
 
-function site(name: string, u: number, v: number, angle = 0, stretch = 1, drop = 0) {
-  return { name, ...parkPoint(u, v), rotation: skate.yaw + angle, stretch, drop };
-}
+const { site, sites: parkSites, barriers, line, panels, padel } = courtKit(parkPoint, skate.yaw);
+export { parkSites };
 const halfTurn = Math.PI / 2;
-export const parkSites: ReturnType<typeof site>[] = [site('Tennishal', 14.11, -56.57)];
-const barriers: Fixture[] = [];
-function line(u: number, v: number, x: number, z: number, radius: number, top: number) {
-  const count = Math.ceil(Math.hypot(x - u, z - v) / (radius + 0.24));
-  for (let i = 0; i <= count; i++) {
-    const p = parkPoint(u + ((x - u) * i) / count, v + ((z - v) * i) / count);
-    barriers.push({ ...p, radius, parts: [{ radius, bottom: 0, top }] });
-  }
-}
-function panels(name: string, u: number, v: number, x: number, z: number) {
-  const count = Math.round(Math.hypot(x - u, z - v) / 2);
-  const angle = Math.atan2(v - z, x - u);
-  const scale = Math.hypot(x - u, z - v) / (2 * count);
-  for (let i = 0; i < count; i++) {
-    const a = u + ((x - u) * (i + 0.5)) / count,
-      b = v + ((z - v) * (i + 0.5)) / count;
-    parkSites.push(site(name, a, b, angle, scale));
-    if (name === 'Padelwand') parkSites.push(site('Glas', a, b, angle, scale));
-  }
-  line(u, v, x, z, 0.066, name === 'Padelwand' ? 4 : 3.1);
-}
+parkSites.push(site('Tennishal', 14.11, -56.57));
 // The doubles courts share an enclosure on the west. Windscreens stop
 // short of the gates, with open mesh along the service side.
 for (const [a, b, d, e] of clayBounds) {
@@ -91,18 +70,7 @@ for (const { u, v, across } of clayCourts) {
   parkSites.push(site('Tennisnet', u, v, across ? halfTurn : 0));
   line(u - a, v - b, u + a, v + b, 0.08, 1.08);
 }
-for (const { u, v } of padelCourts) {
-  for (const side of [-1, 1]) {
-    panels('Padelwand', u + 10 * side, v - 5, u + 10 * side, v + 5);
-    for (const dir of [-1, 1]) {
-      panels('Padelwand', u + 10 * dir, v + 5 * side, u + 6 * dir, v + 5 * side);
-      panels('Gaas', u + 6 * dir, v + 5 * side, u + 1 * dir, v + 5 * side);
-    }
-    parkSites.push(site('Lichtmast', u + 6 * side, v + 5, -halfTurn));
-  }
-  parkSites.push(site('Padelnet', u, v, halfTurn));
-  line(u, v - 4.9, u, v + 4.9, 0.06, 0.94);
-}
+padel(padelCourts);
 
 export const skateEnds = [
   { name: 'Quarterpipe', u: 5.27, v: 2.92, length: 2.24, width: 2.96, angle: 0 },

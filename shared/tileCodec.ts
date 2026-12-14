@@ -1,3 +1,4 @@
+import { hartShell } from './heiligHart.ts';
 import { lowerMatShell } from './arenaField.ts';
 import { standShell } from './arenaStand.ts';
 import { gymnasiumPassage, campusShell } from './sportcampus.ts';
@@ -24,6 +25,7 @@ export function decodeTile(buf: ArrayBuffer, surveyedRoofs = false): { head: any
     standShell(s, 2500, -500);
     lowerMatShell(s);
   }
+  if (surveyedRoofs && head.names?.includes('Sporthal (E)')) hartShell(s, 500, 2500);
   if (surveyedRoofs && head.names?.includes('Gymnasium - Zwembad')) {
     gymnasiumPassage(s);
     campusShell(s, -500, 1500);

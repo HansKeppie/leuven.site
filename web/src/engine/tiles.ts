@@ -1,3 +1,4 @@
+import { hartShell } from '../../../shared/heiligHart.ts';
 import { lowerMatShell } from '../../../shared/arenaField.ts';
 import { standShell } from '../../../shared/arenaStand.ts';
 import * as THREE from 'three';
@@ -165,6 +166,9 @@ export class City {
     if (this.meta.city === 'leuven' && t.ty === 0 && ((t.kind === 'l' && t.tx === 0) || (t.kind === 'm' && t.tx === 2))) {
       standShell(s, t.cx, t.cz);
       if (t.kind === 'm') lowerMatShell(s);
+    }
+    if (this.meta.city === 'leuven' && t.tx === 0 && ((t.kind === 'l' && t.ty === -1) || (t.kind === 'm' && t.ty === -3))) {
+      hartShell(s, t.cx, t.cz);
     }
     if (this.meta.city === 'leuven' && t.tx === -1 && ((t.kind === 'l' && t.ty === -1) || (t.kind === 'm' && t.ty === -2))) {
       campusShell(s, t.cx, t.cz);

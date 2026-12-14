@@ -1,4 +1,5 @@
 import type { GridFile, Point } from './game.ts';
+import { hartPoint, hartLocal, shelter } from './heiligHart.ts';
 import { southMat } from './arenaField.ts';
 import { arenaLocal } from './roelants.ts';
 import { campusLocal, campusPoint, passage } from './sportcampus.ts';
@@ -39,6 +40,11 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
     // The full 3.2 m slab includes kerbs. Keep feet within its 2.4 m path.
     if (subdivisions === 1) return across < 1.6 ? true : undefined;
     if (v >= -25 && v <= -13.6) return across < 1.1;
+  });
+  // The sports canopy has no exterior walls. Replace its rasterised
+  // footprint (including grid rounding) with the individual columns.
+  patch(hartPoint(shelter.u, shelter.v), hartLocal, 40, (u, v) => {
+    if (Math.abs(u - shelter.u) < 29.3 && Math.abs(v - shelter.v) < 18.4) return true;
   });
   // The Kessel-Lo landing mat now has fixtures at the edges of its padding.
   patch(southMat, arenaLocal, 9, (u, v) => {

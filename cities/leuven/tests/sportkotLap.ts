@@ -1,3 +1,4 @@
+import { hart, hartPoint } from '../../../shared/heiligHart.ts';
 import { oval, sportkotFrame, sportkotPoint } from '../../../shared/sportkot.ts';
 import { arena, arenaFrame, arenaPoint } from '../../../shared/roelants.ts';
 import { Path } from '../../../web/src/game/routes.ts';
@@ -19,13 +20,20 @@ export function sportkotLap(offset: number) {
 }
 
 export function arenaLap(offset: number) {
-  const r = arena.radius + offset;
+  return circularEnds(arenaFrame.straight, arena.radius + offset, arenaPoint);
+}
+
+export function hartLap(offset: number) {
+  return circularEnds(hart.straight, hart.radius + offset, hartPoint);
+}
+
+function circularEnds(straight: number, r: number, point: typeof arenaPoint) {
   const quarter: [number, number][] = [[0, r]];
   for (let i = 0; i <= 150; i++) {
     const t = (i * Math.PI) / 300;
-    quarter.push([arenaFrame.straight + r * Math.sin(t), r * Math.cos(t)]);
+    quarter.push([straight + r * Math.sin(t), r * Math.cos(t)]);
   }
-  return mirrorLap(quarter, arenaPoint);
+  return mirrorLap(quarter, point);
 }
 
 function mirrorLap(quarter: [number, number][], point: typeof sportkotPoint) {
