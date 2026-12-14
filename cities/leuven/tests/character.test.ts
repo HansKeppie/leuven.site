@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import * as T from 'three';
 import { runnerWear } from '../../../web/src/game/runnerWear.ts';
+import { standingMotion } from '../../../web/src/game/standing.ts';
 import { boardClips, boardMotion } from '../../../web/src/game/boardStance.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
@@ -199,5 +200,53 @@ it.each(runnerWear)('scales the weight transfer and stance distance for the $siz
   }
   expect(Math.max(...hips) - Math.min(...hips)).toBeCloseTo(0.056, 3);
   expect(Math.max(...hands) - Math.min(...hands)).toBeGreaterThan(0.43);
+  mixer.stopAllAction();
+});
+
+it.each(runnerWear)('keeps the standing $size model planted with both wrists in their sleeves', ({ size, sleeve }) => {
+  scene.scale.setScalar(0.54 * size);
+  const mixer = new T.AnimationMixer(scene);
+  mixer.clipAction(idle).play();
+  mixer.update(0);
+  scene.updateMatrixWorld(true);
+  const motion = standingMotion(scene, sleeve);
+  const fit = fitWrists(scene);
+  const sides = ['L', 'R'].map((side) => {
+    const arm = joint('armlo' + side),
+      shin = joint('leglo' + side),
+      foot = pos('ikfoot' + side);
+    return {
+      side,
+      arm,
+      shin,
+      foot,
+      wrist: arm.worldToLocal(pos('ikhand' + side)),
+      ankle: shin.worldToLocal(foot.clone()),
+    };
+  });
+  const base = pos('pelvis');
+  let shift = 0,
+    drift = 0,
+    cuff = 0,
+    ankle = 0;
+  for (let i = 0; i < 600; i++) {
+    motion.restore();
+    mixer.update(0.1);
+    motion.apply(0.1, 1);
+    fit();
+    shift = Math.max(shift, Math.abs(pos('pelvis').x - base.x));
+    for (const s of sides) {
+      drift = Math.max(drift, s.foot.distanceTo(pos('ikfoot' + s.side)));
+      cuff = Math.max(cuff, s.arm.localToWorld(s.wrist.clone()).distanceTo(pos('ikhand' + s.side)));
+      ankle = Math.max(ankle, s.shin.localToWorld(s.ankle.clone()).distanceTo(s.foot));
+    }
+  }
+  expect(shift).toBeGreaterThan(0.015);
+  expect(shift).toBeLessThan(0.032);
+  expect(drift).toBeLessThan(0.001);
+  expect(cuff).toBeLessThan(0.001);
+  expect(ankle).toBeLessThan(0.003);
+  motion.restore();
+  expect(pos('pelvis').distanceTo(base)).toBeLessThan(0.0001);
   mixer.stopAllAction();
 });

@@ -2,6 +2,7 @@ import * as T from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { outfit as accessorise } from './outfits.ts';
+import { standingMotion } from './standing.ts';
 import { gameAsset } from './assets.ts';
 import { runnerCoat, runnerHands, runnerWear } from './runnerWear.ts';
 import { survivorGait, survivorRunStride, survivorWalkStride, activityClip, fitWrists } from './survivorRun.ts';
@@ -39,7 +40,7 @@ export function modelFile(name: string) {
   return file;
 }
 
-export function pedestrian(seed: number) {
+export function pedestrian(seed: number, role?: 'bystander') {
   const root = new T.Group(),
     slot = seed % 4;
   let outfit = seed % runnerWear.length;
@@ -49,6 +50,7 @@ export function pedestrian(seed: number) {
     mixer: T.AnimationMixer | undefined,
     skeleton: T.Skeleton | undefined;
   let bag: T.Mesh | undefined;
+  let standing: ReturnType<typeof standingMotion> | undefined;
   let current: T.AnimationAction | undefined;
   let settleWrists: (() => void) | undefined,
     fade = 0;
@@ -81,6 +83,7 @@ export function pedestrian(seed: number) {
       mixer.update(0);
       figure.updateMatrixWorld(true);
       settleWrists = fitWrists(figure);
+      if (role) standing = standingMotion(figure, seed);
       bag = accessorise(figure, seed, size);
       idle?.stop();
       root.add(figure);
@@ -104,6 +107,7 @@ export function pedestrian(seed: number) {
     },
     update(dt: number, speed: number, backwards = false, pose?: string, pedalAngle = 0, stance?: BoardWeights) {
       if (!mixer) return;
+      standing?.restore();
       // The pack rides on the torso through both board transitions. Keep it
       // clear of seats and harnesses in the other activity poses.
       if (bag) bag.visible = !pose || pose === 'board';
@@ -149,8 +153,13 @@ export function pedestrian(seed: number) {
               0,
               5,
             );
+      const rest = standing && actions.get('Idle');
+      if (standing && next === rest) next.timeScale = standing.rate;
       mixer.update(dt);
-      if (pose === 'board' || (fade > 0 && !pose)) settleWrists?.();
+      if (standing && rest?.isRunning()) {
+        standing.apply(dt, rest.getEffectiveWeight());
+        settleWrists?.();
+      } else if (pose === 'board' || (fade > 0 && !pose)) settleWrists?.();
       if (fade > 0) fade -= dt;
     },
     dispose() {

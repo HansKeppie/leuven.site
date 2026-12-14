@@ -12,6 +12,7 @@ import { receiveStreetSun } from './streetLighting.ts';
 import type { GameAudio } from './audio.ts';
 import type { contactShadows } from './contact.ts';
 import { buses } from './buses.ts';
+import { margaretha, waitingAtShelter } from '../../../shared/margarethaplein.ts';
 import { stationJunction } from '../../../shared/martelarenplein.ts';
 import { stationTurns, laneOffset, plazaInterior, type Lane } from './stationTraffic.ts';
 
@@ -46,6 +47,7 @@ export function population(
   signal: AbortSignal,
   audio: GameAudio,
 ) {
+  const waiting: ReturnType<typeof pedestrian>[] = [];
   const service = buses(scene, floor, signal, audio);
   const routes = new Map<number, Set<Route>>();
   let turns = stationTurns([]);
@@ -92,7 +94,7 @@ export function population(
     const slot = serial++ % 4;
     let walk: Traveller['walk'], bike: Traveller['bike'], root: T.Object3D;
     if (kind === 'walking') {
-      walk = pedestrian(serial);
+      walk = pedestrian(serial, 'bystander');
       root = walk.root;
     } else if (kind === 'cycling') {
       if (!cycles.has(slot)) cycles.set(slot, cyclist(slot, body));
@@ -304,6 +306,28 @@ export function population(
     thanking?: (obj: T.Object3D) => boolean,
   ) {
     time += dt;
+    if (Math.hypot(p.x - margaretha.x, p.z - margaretha.z) < 64) {
+      for (const [i, spot] of waitingAtShelter.entries()) {
+        if (!waiting[i]) {
+          const actor = pedestrian(176 + i, 'bystander');
+          actor.root.name = 'Platform B · Waiting';
+          actor.root.rotation.y = spot.yaw;
+          scene.add(actor.root);
+          waiting.push(actor);
+        }
+        const { x, z, yaw } = spot;
+        const actor = waiting[i],
+          y = floor(x, z) + 0.015;
+        actor.root.position.set(x, y, z);
+        actor.update(dt, 0);
+        actor.root.visible = !camera || Math.hypot(camera.x - x, camera.z - z) > 0.48 || camera.y - y > 2.22;
+        if (!actor.root.visible) continue;
+        if (Math.hypot(x - p.x, z - p.z) < 26) casters.push(actor.root);
+        contacts.add(x, y - 0.015, z, yaw, false);
+      }
+    } else if (waiting.length) {
+      for (const actor of waiting.splice(0)) actor.dispose();
+    }
     const visible = service.update(p, dt, contacts, casters);
     if ((interval -= dt) <= 0 || Math.hypot(lastX - p.x, lastZ - p.z) > 26) {
       refresh(p, nav, night);
@@ -522,6 +546,7 @@ export function population(
         .map((a) => a.root),
     dispose() {
       service.dispose();
+      for (const actor of waiting) actor.dispose();
       for (const a of actors) retire(a);
       tyres?.dispose();
       for (const geom of cars.values()) geom.dispose();

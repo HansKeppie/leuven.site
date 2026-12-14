@@ -26,6 +26,9 @@ export async function film(page, options = {}) {
       copy.position.copy(p(Math.sin(angle) * view.distance, view.height + view.rise, Math.cos(angle) * view.distance));
       copy.lookAt(p(0, view.height, 0));
       copy.fov = view.fov;
+      // For a counter or a stall, clip foreground scenery at the test camera.
+      // Keep the entire figure, including the feet and the backpack, in frame.
+      if (view.clearance) copy.near = Math.max(cam.near, view.distance - view.clearance);
       copy.updateProjectionMatrix();
       copy.updateMatrixWorld(true);
       const result = draw.call(this, scene, copy, ...args);

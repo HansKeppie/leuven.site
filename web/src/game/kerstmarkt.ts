@@ -407,7 +407,7 @@ function visitors(scene: T.Scene, floor: (x: number, z: number) => number) {
         g.walker = undefined;
       } else if (distance < 32 || g.walker) {
         if (!g.walker) {
-          g.walker = pedestrian(g.seed);
+          g.walker = pedestrian(g.seed, 'bystander');
           g.walker.root.name = 'Winterwandeling';
           scene.add(g.walker.root);
         }
@@ -434,7 +434,7 @@ function visitors(scene: T.Scene, floor: (x: number, z: number) => number) {
         }
       for (const { s } of order)
         if (!people.has(s)) {
-          const m = pedestrian(s.seed);
+          const m = pedestrian(s.seed, 'bystander');
           m.root.name = 'Kerstmarktbezoeker';
           m.root.rotation.y = s.yaw;
           people.set(s, m);

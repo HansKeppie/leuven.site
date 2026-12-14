@@ -80,7 +80,7 @@ export function woensdag(
   }
   function crowd() {
     function add(name: string, point: Drop, walking = false) {
-      const actor = pedestrian(601 + patrons.length);
+      const actor = pedestrian(601 + patrons.length, 'bystander');
       actor.root.name = name;
       root.add(actor.root);
       patrons.push({ actor, point, walking, delay: 0 });
@@ -153,7 +153,7 @@ export function woensdag(
         obj.visible = Math.hypot(p.x - x, p.z - z) < 52;
         if (!obj.visible) continue;
         obj.position.set(x, floor(x, z) + (obj.name === 'Marktkramer' ? 0.143 : 0.017), z);
-        const angle = held ? Math.atan2(p.x - x, p.z - z) : yaw + 0.114 * Math.sin(clock * 1.447 + i);
+        const angle = held ? Math.atan2(p.x - x, p.z - z) : yaw;
         const turn = angle - obj.rotation.y;
         obj.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 9.74));
         actor.update(dt, walking && !held ? 1.124 : 0);

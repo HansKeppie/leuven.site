@@ -495,7 +495,8 @@ function makeRoom(v: Venue, index: number) {
   );
   group.add(front, goods, glassPane, lamps);
   receiveStreetSun(group);
-  const owner = pedestrian(index * 3 + 16);
+  const owner = pedestrian(index * 3 + 16, 'bystander');
+  owner.root.name = 'Shopkeeper';
   owner.root.position.set(v.width * 0.5 - 1.25, 0, -5.397);
   group.add(owner.root);
   const batches: T.InstancedMesh[] = [];
@@ -517,11 +518,12 @@ function makeRoom(v: Venue, index: number) {
     update(dt: number, x: number, z: number) {
       const dx = x - v.x,
         dz = z - v.z;
-      owner.root.rotation.y = T.MathUtils.clamp(
+      const facing = T.MathUtils.clamp(
         Math.atan2(dx * v.c - dz * v.s - owner.root.position.x, dx * v.s + dz * v.c - owner.root.position.z),
         -0.62,
         0.62,
       );
+      owner.root.rotation.y = T.MathUtils.damp(owner.root.rotation.y, facing, 4, dt);
       owner.update(dt, 0);
     },
     dispose() {

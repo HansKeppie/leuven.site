@@ -14,6 +14,7 @@ import {
   freedomTree,
   margarethaSeats,
   platformSeats,
+  waitingAtShelter,
   screen,
   onChoirPath,
 } from '../../../shared/margarethaplein.ts';
@@ -59,7 +60,7 @@ it('keeps both pavements, the route around the tree and the gap in the wind scre
     }
   }
   expect(readStreetLayouts('cities/leuven/static').living?.some(([kind, x, z]) => onChoirPath(kind, x, z))).toBe(false);
-  for (const p of [freedomTree, ...margarethaSeats, ...platformSeats]) expect(nav.positionOpen(p)).toBe(false);
+  for (const p of [freedomTree, ...margarethaSeats, ...platformSeats, ...waitingAtShelter]) expect(nav.positionOpen(p)).toBe(false);
   for (const u of [-10, -6, -2, 2, 6, 10]) expect(nav.positionOpen(point(u, screen(u)))).toBe(false);
 });
 

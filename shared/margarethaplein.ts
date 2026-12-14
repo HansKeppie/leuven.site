@@ -21,11 +21,19 @@ export const platformSeats = [-7.5, -2.5, 2.5, 7.5].map((u) => ({
   yaw: margaretha.yaw - Math.atan(0.019 * u),
 }));
 
+// Gaps between the benches keep the platform and both screen openings clear.
+export const waitingAtShelter = [
+  { u: -5.58, d: 0.79, turn: 0.47 },
+  { u: -4.59, d: 0.98, turn: -0.98 },
+  { u: 4.76, d: 0.83, turn: -0.43 },
+].map(({ u, d, turn }) => ({ ...margarethaPoint(u, screen(u) + d), yaw: margaretha.yaw + turn }));
+
 export function margarethaFixtures() {
   const out: Fixture[] = [];
   function column(p: { x: number; z: number }, radius: number, top: number) {
     out.push({ x: p.x, z: p.z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  for (const spot of waitingAtShelter) column(spot, 0.26, 1.84);
   column(freedomTree, 0.29, 5.5);
   for (const seat of [...margarethaSeats, ...platformSeats]) {
     for (let i = -2; i <= 2; i++)

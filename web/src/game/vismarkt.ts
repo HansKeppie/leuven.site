@@ -150,7 +150,7 @@ export function vismarkt(scene: T.Scene, floor: (x: number, z: number) => number
     const round = cycle?.round;
     if (round && !guests.length) {
       for (let i = 0; i < bags.length; i++) {
-        const guest = pedestrian(219 + i);
+        const guest = pedestrian(219 + i, 'bystander');
         guest.root.name = 'Vismarkt · Customer ' + (i + 1);
         const food = new T.Mesh(bags[i].geometry, painted);
         food.name = 'Bread order ' + (i + 1);
