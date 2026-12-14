@@ -35,6 +35,8 @@ export function remoteMotion(start: Pose) {
         next.speed !== prev.speed ||
         next.jacket !== prev.jacket ||
         next.jump !== prev.jump ||
+        next.wing?.some((value, i) => value !== prev.wing?.[i]) ||
+        (!next.wing && !!prev.wing) ||
         next.bike?.some((value, i) => value !== prev.bike?.[i]) ||
         (!next.bike && !!prev.bike)
       ) {
@@ -69,6 +71,7 @@ export function remoteMotion(start: Pose) {
       Object.assign(pose, from);
       pose.bike = from.bike;
       pose.jump = from.jump;
+      pose.wing = from.wing;
       elapsed = remaining = 0;
     } else {
       const { to, duration } = queue[0];
@@ -87,6 +90,10 @@ export function remoteMotion(start: Pose) {
       if (from.mode !== to.mode || end < begin) pose.jump = u < 0.5 ? from.jump : to.jump;
       else if (from.jump === undefined && to.jump === undefined) pose.jump = undefined;
       else pose.jump = begin + (end - begin) * u;
+      const wing = from.wing,
+        target = to.wing;
+      pose.wing =
+        wing && target ? (wing.map((v, i) => v + (target[i] - v) * u) as Pose['wing']) : u < 0.5 ? wing : target;
       const a = from.bike,
         b = to.bike;
       pose.bike =

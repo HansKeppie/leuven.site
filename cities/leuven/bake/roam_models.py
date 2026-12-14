@@ -3,6 +3,7 @@
 from pathlib import Path
 from math import cos, sin, pi
 import bpy
+import sys
 from mathutils import Vector
 
 out = Path(__file__).resolve().parents[1] / "static/game"
@@ -131,17 +132,58 @@ bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.mesh.remove_doubles(threshold=0.0001)
 bpy.ops.object.mode_set(mode="OBJECT")
+# Join the upper fan to the sail. Store each lower junction in game
+# coordinates so the moving risers can follow the seat independently.
+def joined(parts, name):
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in parts:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join()
+    obj = bpy.context.object
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    obj.name = name
+    return obj
+
+
+junctions, brakes = [], []
 for side in (-1, 1):
     for row in (0.29, 0.63):
         for t in (0.18, 0.51, 0.84):
             knot = (side * (t * 2.7 + 0.13), 3.7 - 0.41 * t, (row - 0.5) * 1.61)
-            rod((side * 0.21, 1.23, 0.02), knot, 0.012, black, 6)
+            junctions.extend(knot)
             for i in (-0.11, 0, 0.11):
                 rod(knot, sail((t + i) * side, row, -1), 0.008, black, 5)
-    rod((side * 0.15, 0.83, 0.03), (side * 0.24, 1.66, 0.08), 0.024, black)
-box(0, 1.16, 0.183, 0.388, 0.63, 0.257, sea, 0.11)
-box(0, 0.943, 0.23, 0.407, 0.141, 0.205, yellow, 0.057)
-export("Parapente")
+    knot = (side * 1.97, 3.886, 0.637)
+    brakes.extend(knot)
+    for t in (0.3, 0.52, 0.71, 0.91):
+        rod(knot, sail(t * side, 1, -1), 0.008, coral, 5)
+wing = joined([canopy] + [o for o in bpy.context.scene.objects if o != canopy], "Canopy")
+wing["junctions"] = junctions
+wing["brakes"] = brakes
+
+# Padded seat, waist belt, leg webbing, steel links and shoulder straps.
+box(0, 1.121, 0.212, 0.426, 0.684, 0.241, sea, 0.105)
+box(0, 0.943, 0.268, 0.436, 0.135, 0.173, yellow, 0.055)
+box(0, 0.678, -0.084, 0.477, 0.114, 0.472, black, 0.052)
+box(0, 0.723, -0.104, 0.469, 0.083, 0.424, sea, 0.04)
+box(0, 0.957, -0.147, 0.409, 0.073, 0.065, black, 0.024)
+box(0, 0.957, -0.182, 0.104, 0.066, 0.036, chrome, 0.011)
+for side in (-1, 1):
+    loop = (side * 0.248, 1.229, 0)
+    for z in (-0.247, 0.113):
+        rod((side * 0.211, 0.69, z), loop, 0.027, black, 8)
+    rod((side * 0.167, 1.418, 0.025), (side * 0.143, 1.383, -0.13), 0.036, black)
+    rod((side * 0.143, 1.383, -0.13), (side * 0.134, 0.955, -0.158), 0.031, black)
+    rod((side * 0.239, 1.201, 0), (side * 0.25, 1.268, 0), 0.033, chrome)
+    rod((side * 0.197, 0.771, -0.253), (side * 0.048, 0.784, -0.26), 0.028, black)
+seat = joined([o for o in bpy.context.scene.objects if o != wing], "Suspension")
+seat["riser"] = [0.248, 1.229, 0.0]
+bpy.ops.export_scene.gltf(
+    filepath=str(out / "Parapente.glb"), export_format="GLB", export_yup=True, export_extras=True
+)
+if "--wing-only" in sys.argv:
+    sys.exit(0)
 
 # Grote Markt. One reusable, 3.03 m Gothic bay in the surveyed market wall.
 # The ornament projects towards -Z. Origin at the base of its window.

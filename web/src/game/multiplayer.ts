@@ -1,3 +1,5 @@
+import { paraglider } from './paraglider.ts';
+import { airborneWing } from './wingMotion.ts';
 import { jumpShadow } from './jump.ts';
 import * as T from 'three';
 import type { WalkGrid } from '../../../shared/game.ts';
@@ -37,12 +39,14 @@ function nameplate(id: number) {
 function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
   const model = pedestrian(3, 'diner', true),
     tag = nameplate(id);
+  const glider = paraglider(scene);
   const board = electricBoard(floor),
     bike = playerBike(scene),
     cycle = cycleMotion(start.yaw);
   model.root.name = 'Player ' + id;
   board.root.name = 'Board ' + id;
   bike.root.name = 'Bike ' + id;
+  glider.root.name = 'Paraglider ' + id;
   scene.add(model.root, tag, board.root);
   const advance = remoteMotion(start);
   return {
@@ -53,7 +57,7 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
       const { x, y, z, yaw } = p;
       if (warped) board.dismount();
       const distance = Math.hypot(cam.position.x - x, cam.position.y - y - 1.4, cam.position.z - z);
-      bike.root.visible = board.root.visible = false;
+      glider.root.visible = bike.root.visible = board.root.visible = false;
       if (p.mode !== 'board') board.dismount();
       tag.visible = labels && distance < 50;
       tag.position.set(x, y + 2.18, z);
@@ -62,7 +66,11 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
       model.root.visible = distance > 0.7;
       if (!model.root.visible) return;
       model.setJacket(p.jacket);
-      if (p.mode === 'board') {
+      if (p.mode === 'glide') {
+        const wing = p.wing ?? airborneWing;
+        glider.update(model.root, x, y, z, yaw, wing);
+        model.update(dt, 0, false, { kind: 'glide', wing });
+      } else if (p.mode === 'board') {
         const stance = board.update(
           model.root,
           x,
@@ -109,6 +117,7 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
     dispose() {
       model.dispose();
       board.dispose();
+      glider.dispose();
       bike.dispose();
       tag.removeFromParent();
       tag.material.map?.dispose();

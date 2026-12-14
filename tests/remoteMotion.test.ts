@@ -107,3 +107,16 @@ it('carries knee flex through ground contact even when a player stays in place',
   for (const jump of [null, -0.01, Infinity, 1.52, '1', NaN])
     expect(readPose({ ...start, jump })?.jump).toBeUndefined();
 });
+
+it('shares the wing and seat angles without carrying brake inputs into walking', () => {
+  const base: Pose = { ...start, mode: 'glide', wing: [0.4, 0.15, 0.3, 0.04, 0.5, 1] };
+  const move = remoteMotion(base);
+  const bank: Pose = { ...base, tick: 100, wing: [-0.2, 0.05, -0.1, -0.04, 0.3, 1] };
+  const mid = move(bank, 0.17).pose.wing!;
+  for (const [i, n] of [0.1, 0.1, 0.1, 0, 0.4, 1].entries()) expect(mid[i]).toBeCloseTo(n);
+  move(bank, 0.1);
+  expect(move({ ...start, tick: 200 }, 0.5).pose.wing).toBeUndefined();
+  expect(readPose({ ...base, wing: [2, -3, 11, 3, -1, 7] })?.wing).toEqual([0.5, -0.26, 0.54, 0.22, 0, 1]);
+  expect(readPose({ ...base, wing: [0, 0, NaN, 0, 0, 1] })?.wing).toBeUndefined();
+  expect(readPose({ ...base, mode: 'walk' })?.wing).toBeUndefined();
+});

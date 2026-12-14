@@ -1,4 +1,5 @@
-import { footballPose } from '../../../web/src/game/footballPose.ts';
+import { brakeTarget, wingMotion } from '../../../web/src/game/wingMotion.ts';
+import { activityPose } from '../../../web/src/game/activityPose.ts';
 import { Football, ballRadius, keeperLine, kickDuration, windup } from '../../../web/src/game/football.ts';
 import { penaltySpot } from '../../../shared/denDreef.ts';
 import { readFileSync } from 'node:fs';
@@ -427,7 +428,7 @@ it.each(runnerWear)('keeps the $size jumper connected from takeoff through both 
   expect(edge).toBeLessThan(0.012);
 });
 
-function onPitch(seed: number) {
+function activityRig(seed: number) {
   const root = new T.Group();
   scene.scale.setScalar(0.54 * runnerWear[seed].size);
   root.add(scene);
@@ -435,7 +436,7 @@ function onPitch(seed: number) {
   mixer.clipAction(idle).play();
   mixer.update(0);
   root.updateMatrixWorld(true);
-  const rig = footballPose(scene, root),
+  const rig = activityPose(scene, root),
     wrists = fitWrists(scene);
   const sockets = ['L', 'R'].flatMap((side) =>
     [
@@ -471,7 +472,7 @@ function vertexDistance(mesh: T.SkinnedMesh, measure: (p: T.Vector3) => number) 
 }
 
 it('plants one boot and brings the other to the ball at release then back to the grass', () => {
-  const rig = onPitch(3);
+  const rig = activityRig(3);
   const shoes = joint('CanvasCourtShoes') as T.SkinnedMesh;
   const ball = new T.Vector3(-0.144, ballRadius, 0.677);
   rig.pose({ kind: 'strike', time: 0 });
@@ -510,7 +511,7 @@ it.each([0, 1.84, -1.84, 3.29, -3.29])(
     const high = Math.abs(d) > 3;
     if (high) player.pitch += (1.92 - 1.04) / 6.82;
     match.kick(player);
-    const rig = onPitch(5);
+    const rig = activityRig(5);
     const stand = new T.Group();
     stand.add(rig.root);
     rig.root.position.y = -0.94;
@@ -545,3 +546,40 @@ it.each([0, 1.84, -1.84, 3.29, -3.29])(
     }
   },
 );
+
+it('holds both brake toggles through lift, opposite banks, descent and flare', () => {
+  const rig = activityRig(3);
+  const canopy = wingMotion();
+  canopy.launch();
+  let grip = 0,
+    offset = 0;
+  try {
+    for (let i = 0; i < 480; i++) {
+      const landing = i >= 360;
+      const wing = canopy.step(
+        1 / 60,
+        i < 110 ? 0.49 : i < 220 ? -0.49 : 0,
+        i < 170 ? 10 : -12,
+        i < 240 ? 6.5 : 15.5,
+        landing ? (480 - i) * 0.024 : 20,
+        landing,
+      );
+      const [, , sway, pitch] = wing;
+      rig.root.rotation.set(pitch, 0, sway, 'ZXY');
+      rig.root.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), i * 0.044));
+      rig.root.rotateY(Math.PI);
+      rig.pose({ kind: 'glide', wing });
+      for (const [j, side] of ['L', 'R'].entries()) {
+        const hand = rig.root.worldToLocal(pos('ikhand' + side));
+        grip = Math.max(grip, hand.distanceTo(brakeTarget(wing, j ? -1 : 1)));
+        const hip = rig.root.worldToLocal(pos('legup' + side));
+        offset = Math.max(offset, Math.abs(hip.y - 0.765));
+      }
+    }
+    expect(grip).toBeLessThan(0.001);
+    expect(offset).toBeLessThan(0.055);
+    expect(rig.root.worldToLocal(pos('ikfootL')).y).toBeLessThan(0.1);
+  } finally {
+    rig.finish();
+  }
+});

@@ -1,4 +1,4 @@
-import { footballPose, type MatchPose } from './footballPose.ts';
+import { activityPose, type Activity } from './activityPose.ts';
 import { JUMP_DURATION_MS } from '../../../shared/game.ts';
 import * as T from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
@@ -41,7 +41,7 @@ export function modelFile(name: string) {
           }
         }
         gltf.animations.push(...cycleClips(gltf.scene, idle));
-        for (const activity of ['glide', 'zip', 'seated', 'driver', ...boardClips])
+        for (const activity of ['zip', 'seated', 'driver', ...boardClips])
           gltf.animations.push(activityClip(gltf.scene, idle, activity));
       }
     }
@@ -67,7 +67,7 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | Seat, p
   let bag: T.Mesh | undefined;
   let standing: ReturnType<typeof standingMotion> | undefined;
   let spring: ReturnType<typeof jumpPose> | undefined;
-  let match: ReturnType<typeof footballPose> | undefined;
+  let activityRig: ReturnType<typeof activityPose> | undefined;
   let current: T.AnimationAction | undefined;
   let settleWrists: (() => void) | undefined,
     fade = 0;
@@ -109,7 +109,7 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | Seat, p
       mixer.update(0);
       figure.updateMatrixWorld(true);
       settleWrists = fitWrists(figure);
-      if (player || role === 'keeper') match = footballPose(figure, root);
+      if (player || role === 'keeper') activityRig = activityPose(figure, root);
       if (player) spring = jumpPose(figure, root);
       if (role === 'bystander') standing = standingMotion(figure, seed);
       bag = accessorise(figure, seed, size);
@@ -137,13 +137,13 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | Seat, p
       dt: number,
       speed: number,
       backwards = false,
-      activity?: string | MatchPose | { phase: number; floor: (x: number, z: number) => number },
+      activity?: string | Activity | { phase: number; floor: (x: number, z: number) => number },
       pedalAngle = 0,
       stance?: BoardWeights,
       steering = 0,
     ) {
       if (!mixer) return;
-      match?.restore();
+      activityRig?.restore();
       spring?.restore();
       standing?.restore();
       const pose = typeof activity === 'string' ? activity : undefined;
@@ -220,8 +220,8 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | Seat, p
         next.time = euclideanModulo(next.time + ease * correction, 1);
       }
       mixer.update(dt);
-      if (playing && match) {
-        match.apply(playing);
+      if (playing && activityRig) {
+        activityRig.apply(playing);
         settleWrists?.();
       } else if (jump && spring) {
         spring.apply(jump.phase, jump.floor);

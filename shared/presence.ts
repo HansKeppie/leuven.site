@@ -1,6 +1,7 @@
 // Game coordinates in metres, signed speed in m/s and heading in radians.
 // A player may only update their own pose. The server assigns the number.
 const activities = ['walk', 'board', 'cycle', 'glide', 'zip', 'seated', 'ride'] as const;
+export type Wing = [bank: number, pitch: number, swing: number, tilt: number, brake: number, tuck: number];
 export type Pose = {
   x: number;
   y: number;
@@ -13,6 +14,7 @@ export type Pose = {
   tick?: number;
   /** 0 at takeoff, 1 at touchdown, then recovery. */
   jump?: number;
+  wing?: Wing;
   /** Radians. Wheel travel alone cannot distinguish pedalling from coasting. */
   bike?: [crank: number, turn: number, bank: number, grade: number];
 };
@@ -36,7 +38,7 @@ export function chatText(raw: unknown) {
 
 export function readPose(value: unknown): Pose | undefined {
   if (!value || typeof value !== 'object') return;
-  const { x, y, z, yaw, speed, jacket, mode, tick, bike, jump } = value as Pose;
+  const { x, y, z, yaw, speed, jacket, mode, tick, bike, jump, wing } = value as Pose;
   if (
     ![x, y, z, yaw, speed].every(Number.isFinite) ||
     Math.abs(x) > 20000 ||
@@ -61,6 +63,17 @@ export function readPose(value: unknown): Pose | undefined {
     jump <= 1.48
   )
     pose.jump = Math.round(jump * 1000) / 1000;
+  if (mode === 'glide' && Array.isArray(wing) && wing.length === 6 && wing.every(Number.isFinite)) {
+    const bound = (v: number, limit: number) => Math.round(1000 * Math.max(-limit, Math.min(v, limit))) / 1000;
+    pose.wing = [
+      bound(wing[0], 0.5),
+      bound(wing[1], 0.26),
+      bound(wing[2], 0.54),
+      bound(wing[3], 0.22),
+      Math.max(0, bound(wing[4], 1)),
+      Math.max(0, bound(wing[5], 1)),
+    ];
+  }
   if (mode === 'cycle' && Array.isArray(bike) && bike.length === 4 && bike.every(Number.isFinite)) {
     const limit = (v: number, max: number) => cm(Math.max(-max, Math.min(v, max)));
     pose.bike = [cm(bike[0] % (2 * Math.PI)), limit(bike[1], 1.57), limit(bike[2], 0.32), limit(bike[3], 0.35)];

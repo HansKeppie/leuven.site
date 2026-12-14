@@ -1,3 +1,4 @@
+import { wingMotion } from './wingMotion.ts';
 import { riversideLaunch } from '../../../shared/denDreef.ts';
 import { launch, balconyWalk, balconyY, belfry, front } from '../../../shared/bibliotheek.ts';
 import { BalloonTour } from './balloon.ts';
@@ -30,9 +31,9 @@ export function excursions(
 ) {
   const trip = new BalloonTour();
   const course = gliderCourse(scene, launch, heading);
-  const structures = new T.Group(),
-    harness = new T.Group();
-  scene.add(structures, harness);
+  const structures = new T.Group();
+  const wing = wingMotion();
+  scene.add(structures);
   let fromRiverside = false;
   let mode: Flight | undefined,
     y = 0,
@@ -85,14 +86,9 @@ export function excursions(
     if (loading) return;
     loading = true;
     streamRoofs(launch.x, launch.z);
-    void modelFile('Parapente')
-      .then((g) => {
-        if (disposed) return;
-        const wing = g.scene.clone();
-        receiveStreetSun(wing);
-        harness.add(wing);
-      })
-      .catch((e) => console.warn('Paraglider unavailable', e));
+    void modelFile('Parapente').catch(() => {
+      loading = false;
+    });
   }
   const startY = () => balconyY;
   const endY = () => floor(finish.x, finish.z);
@@ -191,7 +187,10 @@ export function excursions(
     progress = bank = descent = 0;
     vertical = -1.72;
     thermal = undefined;
-    if (next === 'glide') streamRoofs(p.x, p.z);
+    if (next === 'glide') {
+      wing.launch();
+      streamRoofs(p.x, p.z);
+    }
     landing = undefined;
     speed = next === 'zip' ? 2 : 11;
     facing = p.yaw;
@@ -281,12 +280,11 @@ export function excursions(
       if (dt > 0 && mode) vertical = T.MathUtils.clamp((y - before) / dt, -16, 13);
     }
     course.update(p, y);
-    harness.visible = mode === 'glide';
+    if (mode === 'glide') wing.step(dt, bank, vertical, speed, y - floor(p.x, p.z), !!landing);
     trolley.visible = mode === 'zip';
-    if (mode === 'glide' || mode === 'zip') {
-      const obj = mode === 'glide' ? harness : trolley;
-      obj.position.set(p.x, y, p.z);
-      obj.rotation.set(0, facing, bank, 'YXZ');
+    if (trolley.visible) {
+      trolley.position.set(p.x, y, p.z);
+      trolley.rotation.set(0, facing, bank, 'YXZ');
     }
     return mode ? y - floor(p.x, p.z) : 0;
   }
@@ -302,6 +300,9 @@ export function excursions(
     },
     get thermal() {
       return mode === 'glide' ? thermal : undefined;
+    },
+    get wing() {
+      return mode === 'glide' ? wing.pose : undefined;
     },
     get facing() {
       return facing;
@@ -328,7 +329,6 @@ export function excursions(
         line.geometry.dispose();
         line.material.dispose();
       }
-      harness.removeFromParent();
     },
   };
 }

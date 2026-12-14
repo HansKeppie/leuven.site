@@ -2271,6 +2271,7 @@ export function enterStreet(
       cycle,
       bus.covers,
       airborne?.phase,
+      flight.wing,
     );
     if (balloon) {
       trip.camera(cam, person);
@@ -2906,6 +2907,7 @@ export function enterStreet(
         speed: Math.min(70, speed) * (reverse ? -1 : 1),
         jacket: follow.model.jacket,
         jump: airborne?.phase,
+        wing: flight.wing,
         bike: cycle ? [cycle.crank, cycle.turn, cycle.bank, cycle.grade] : undefined,
         mode: bus.onboard || rail.active || balloon || winter.aboard || boat || nave || reading
           ? 'ride'
