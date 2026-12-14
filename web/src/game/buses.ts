@@ -1,3 +1,4 @@
+import { RideMotion } from './rideMotion.ts';
 import * as T from 'three';
 import { gameAsset } from './assets.ts';
 import { driverSeat, turnLimit, wheelAxis } from './driverPose.ts';
@@ -35,6 +36,7 @@ type Bus = BusTrip & {
   sign: T.MeshBasicMaterial;
   doors?: T.Object3D[];
   crew: number;
+  motion: RideMotion;
   driver?: ReturnType<typeof pedestrian>;
   wheel?: T.Object3D;
   steer: number;
@@ -65,6 +67,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     if (tour) {
       const index = tour === true ? bus.route.stops.findIndex((s) => s[1].startsWith('Station perron')) : tour.index;
       bus.arrive(index, tour === true);
+      bus.motion.reset(bus.speed);
       bus.opening = 0;
     }
     passenger = bus;
@@ -81,6 +84,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
   function skip(p: Explorer) {
     if (!passenger?.next) return;
     passenger.arrive(passenger.stop);
+    passenger.motion.reset();
     face(p);
     chime(passenger);
   }
@@ -186,7 +190,15 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
         for (let j = 0; j < n; j++) {
           // Simulated departures are independent of the live timetable.
           const s = ((rector?.[0] ?? 0) + index * 197 + (j * path.length) / n) % path.length;
-          fleet.push(Object.assign(new BusTrip(route, path, s), { sign, opening: 0, crew: fleet.length, steer: 0 }));
+          fleet.push(
+            Object.assign(new BusTrip(route, path, s), {
+              sign,
+              opening: 0,
+              crew: fleet.length,
+              motion: new RideMotion(),
+              steer: 0,
+            }),
+          );
         }
       }
     })
@@ -209,6 +221,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     driver.root.position.copy(driverSeat);
     driver.root.rotation.y = Math.PI;
     bus.driver = driver;
+    bus.motion.reset(bus.speed);
     bus.wheel = model.getObjectByName('Stuur')!;
     model.add(sign, rear, driver.root);
     scene.add(model);
@@ -233,6 +246,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     if (passenger) visible.push(passenger);
     for (const bus of fleet) {
       const previous = bus.position;
+      let yielding = false;
       if (bus !== passenger) {
         const { x, z, heading } = bus.position;
         const dx = p.x - x,
@@ -240,8 +254,8 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
           f = Math.sin(heading),
           g = Math.cos(heading);
         const d = Math.hypot(dx, dz);
-        const blocked = !passenger && dx * f + dz * g > 0 && d < 8 && Math.abs(dx * g - dz * f) < 1.76;
-        if (bus.step(dt, false, blocked) && d < 35) chime(bus);
+        yielding = !passenger && dx * f + dz * g > 0 && d < 8 && Math.abs(dx * g - dz * f) < 1.76;
+        if (bus.step(dt, false, yielding) && d < 35) chime(bus);
       }
       const pos = bus.position,
         d = Math.hypot(p.x - pos.x, p.z - pos.z);
@@ -283,7 +297,8 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
         : T.MathUtils.clamp(1.6 * Math.atan2(Math.sin(bend), Math.cos(bend)), -turnLimit, turnLimit);
       bus.steer = T.MathUtils.damp(bus.steer, angle, 6, dt);
       bus.wheel!.quaternion.setFromAxisAngle(wheelAxis, bus.steer);
-      bus.driver!.update(dt, 0, false, { kind: 'driver', steer: bus.steer });
+      bus.motion.update(yielding ? 0 : bus.speed, dt);
+      bus.driver!.update(dt, 0, false, { kind: 'driver', steer: bus.steer, lean: bus.motion.lean });
       const target = bus.wait > 0.84 ? 1 : 0;
       bus.opening += T.MathUtils.clamp(target - bus.opening, -1.37 * dt, 1.37 * dt);
       const t = bus.opening;
@@ -291,7 +306,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
       const out = T.MathUtils.smoothstep(t, 0, 0.24) * 0.153;
       bus.doors![0].position.set(out, 0, -shift);
       bus.doors![1].position.set(out, 0, shift);
-      if (bus === passenger) cabin.update(bus, model, dt);
+      if (bus === passenger) cabin.update(bus, model, dt, bus.motion.lean);
       else if (d < 50) {
         // A bus yielding to a pedestrian keeps its cruising speed for
         // resuming the route. Only actual displacement makes tyre noise.

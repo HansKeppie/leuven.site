@@ -55,7 +55,12 @@ export function modelFile(name: string) {
 type Seat = 'diner' | 'bench' | 'reader';
 const chairs = new Map<string, T.AnimationClip>();
 
-export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | 'driver' | Seat, player = false) {
+export function pedestrian(
+  seed: number,
+  role?: 'bystander' | 'keeper' | 'driver' | 'passenger' | Seat,
+  player = false,
+) {
+  const seated = role === 'driver' || role === 'passenger';
   const root = new T.Group(),
     slot = seed % 4;
   let outfit = role === 'driver' ? 0 : seed % runnerWear.length;
@@ -95,10 +100,10 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | 'driver
 
       mixer = new T.AnimationMixer(figure);
       for (const clip of animations) {
-        if (role !== 'driver' || clip.name === 'Idle') actions.set(clip.name, mixer.clipAction(clip));
+        if (!seated || clip.name === 'Idle') actions.set(clip.name, mixer.clipAction(clip));
       }
       const idle = actions.get('Idle');
-      if (idle && role && role !== 'bystander' && role !== 'keeper' && role !== 'driver') {
+      if (idle && role && role !== 'bystander' && role !== 'keeper' && !seated) {
         const key = role + ':' + size;
         let clip = chairs.get(key);
         if (!clip) {
@@ -111,7 +116,7 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | 'driver
       mixer.update(0);
       figure.updateMatrixWorld(true);
       settleWrists = fitWrists(figure);
-      if (player || role === 'keeper' || role === 'driver') activityRig = activityPose(figure, root);
+      if (player || role === 'keeper' || seated) activityRig = activityPose(figure, root);
       if (player) spring = jumpPose(figure, root);
       if (role === 'bystander') standing = standingMotion(figure, seed);
       bag = accessorise(figure, seed, size);
@@ -225,7 +230,7 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | 'driver
       mixer.update(dt);
       if (playing && activityRig) {
         activityRig.apply(playing);
-        if (playing.kind !== 'balloon' && playing.kind !== 'driver') settleWrists?.();
+        if (playing.kind !== 'balloon' && !seated) settleWrists?.();
       } else if (jump && spring) {
         spring.apply(jump.phase, jump.floor);
         settleWrists?.();

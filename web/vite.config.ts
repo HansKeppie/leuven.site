@@ -90,7 +90,16 @@ const city: Plugin = {
 export default defineConfig({
   root,
   publicDir: join(root, 'static'),
-  build: { outDir: out, emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 1200 },
+  build: {
+    outDir: out, emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 1200,
+    // Keep the surveyed alignment and rail profile cacheable across changes
+    // to the passengers, cab or street scene.
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: 'rail-profile', test: /\/shared\/spoor(lijn|bed)\.(ts|json)$/ }] },
+      },
+    },
+  },
   server: { port: 5173, host: true, proxy: { '/api': { target: 'http://localhost:8787', ws: true } } },
   plugins: [city],
 });

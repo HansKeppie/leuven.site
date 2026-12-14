@@ -5,10 +5,10 @@ import { Vector3 } from 'three';
 export const driverSeat = new Vector3(-0.698, 0.522, -4.839);
 export const wheelAxis = new Vector3(0, 0.8, 0.6);
 export const turnLimit = 0.49;
-export function driverPose(steer: number) {
+export function driverPose(steer: number, lean: number) {
   return {
     hip: new Vector3(0, -0.228, 0.096),
-    pitch: 0.113,
+    pitch: 0.113 + 0.45 * lean,
     twist: 0.1 * steer,
     goal(side: number) {
       const hand = (side > 0 ? new Vector3(0.1757, 0.0268, -0.0414) : new Vector3(-0.1889, 0.0325, -0.0109))

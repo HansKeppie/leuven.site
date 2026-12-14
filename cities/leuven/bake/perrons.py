@@ -615,11 +615,52 @@ points = (
 for j in range(3):
     for k in range(10):
         a, b = j * 10 + k, j * 10 + (k + 1) % 10
-        add([points[n] for n in [a, b, b + 10, a + 10]], [(0, 1, 2, 3)], sun if j > 0 else slate)
-add(points[-10:], [tuple(range(10))], sun)
-box(2.484, 2.907, 0, 0.139, 1.548, 1.934, black)
-box(2.558, 2.832, 0, 0.052, 1.227, 1.791, "274157")
-box(2.592, 2.693, 0, 0.02, 0.678, 1.737, "416377")
+        corners = [points[n] for n in [a, b, b + 10, a + 10]]
+        if k not in (2, 8) or j > 0:
+            add(corners, [(0, 1, 2, 3)], sun if j > 0 else slate)
+        else:
+            # Leave a clear opening in the side of the cab.
+            bottom, top, far_top, far_bottom = corners if k == 2 else [corners[i] for i in (1, 0, 3, 2)]
+            def edge(p, h):
+                return (p[0], h, p[2])
+            for patch in [
+                [bottom, edge(bottom, 2.291), edge(far_bottom, 2.291), far_bottom],
+                [edge(top, 3.122), top, far_top, edge(far_top, 3.122)],
+            ]:
+                add(patch, [(0, 1, 2, 3)], slate)
+
+# Frame a real windscreen within the ten-sided end section.
+inside = [(-.895, 2.218), (.895, 2.218), (.895, 2.31), (.895, 3.235), (.895, 3.361),
+          (.75, 3.361), (-.75, 3.361), (-.895, 3.361), (-.895, 3.235), (-.895, 2.31)]
+for j in range(10):
+    k = (j + 1) % 10
+    add([points[30 + j], points[30 + k]] + [(2.46, inside[i][1], inside[i][0]) for i in (k, j)],
+        [(0, 1, 2, 3)], sun)
+for s in [-1, 1]:
+    box(2.503, 2.795, s * .934, .166, 1.307, .09, black)
+    for x, z in [(-.105, 1.467), (1.078, 1.431)]:
+        box(x, 2.708, s * z, .106, .849, .111, night)
+    for y in (2.291, 3.122):
+        box(.493, y, s * 1.458, 1.25, .079, .092, night)
+box(2.503, 2.174, 0, .166, .102, 1.916, black)
+box(2.503, 3.509, 0, .166, .307, 1.916, black)
+# A raised driving seat, dashboard, twin controller handles and bulkhead.
+box(-.064, 2.563, 0, .071, 2.847, 2.869, cool)
+box(1.151, 1.446, 0, 2.44, .148, 2.68, iron)
+box(1.16, 1.719, 0, .227, .398, .245, lead)
+box(1.22, 1.905, 0, .45, .133, .465, fabric)
+box(1.035, 2.346, 0, .145, .884, .467, fabric, .056)
+box(1.009, 2.821, 0, .158, .17, .392, lead)
+box(2.089, 1.847, 0, .448, .664, 2.27, slate)
+box(1.928, 2.127, 0, .872, .101, 2.317, lead)
+for s in (-1, 1):
+    z = s * .21
+    rod((1.56, 2.168, z), (1.558, 2.223, z), .017, metal)
+    oval(1.558, 2.223, z, .032, .032, .032, black)
+    box(1.944, 2.209, s * .43, .105, .172, .414, black, .214)
+    box(1.887, 2.218, s * .43, .008, .141, .369, "467485", .214)
+    for j in range(5):
+        box(1.764, 2.19, s * (.402 + j * .055), .026, .019, .032, sun if j == 0 else zinc)
 box(2.568, 3.486, 0, 0.039, 0.249, 1.669, night)
 box(2.442, 1.308, 0, 0.195, 0.559, 2.381, lead)
 box(2.451, 0.793, 0, 0.23, 0.628, 2.127, iron)
@@ -637,8 +678,6 @@ for s in [-1, 1]:
         )
     rod((2.613, 2.126, s * 0.616), (2.61, 2.491, s * 0.057), 0.021, lead)
     box(2.604, 2.473, s * 0.368, 0.018, 0.026, 0.655, lead)
-    box(0.668, 2.732, s * 1.426, 1.054, 0.899, 0.079, night)
-    box(0.77, 2.74, s * 1.469, 0.806, 0.702, 0.031, glass)
     box(0.236, 1.59, s * 1.457, 1.105, 1.221, 0.082, silver)
 for s in [-1, 1]:
     rod((2.574, 2.136, s * 0.962), (2.468, 3.535, s * 0.954), 0.036, lead)
@@ -649,6 +688,12 @@ for s in [-1, 1]:
         box(2.581, 0.566 + j * 0.127, s * 0.556, 0.037, 0.082, 0.226, lead)
 sign("08165", 2.484, 1.831, 0, 0.723, 0.207, night, pi / 2)
 link("Stuurpost")
+add([(2.552, y, z) for y, z in [(2.218, -.904), (2.218, .904), (3.364, .904), (3.364, -.904)]],
+    [(0, 1, 2, 3)], ivory)
+for s in [-1, 1]:
+    add([(-.105, 2.291, 1.467*s), (1.078, 2.291, 1.431*s),
+         (1.078, 3.122, 1.431*s), (-.105, 3.122, 1.467*s)], [(0, 1, 2, 3)], ivory)
+link("Cabineruit")
 for name in ["Leuven", "Heverlee"]:
     sign(name, 2.606, 3.466, 0, 1.133, 0.148, sun, pi / 2)
     link("Richting" + name)

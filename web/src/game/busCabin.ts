@@ -20,25 +20,31 @@ export function busCabin() {
   cabin.add(screen);
   let title = '';
   const riders: ReturnType<typeof pedestrian>[] = [];
-  function update(bus: BusTrip, model: T.Group, dt: number) {
+  function update(bus: BusTrip, model: T.Group, dt: number, lean: number) {
     if (cabin.parent !== model) model.add(cabin);
     if (!riders.length) {
       for (const [seed, x, y, z] of [
         [45, -0.973, 0.963, -2.64],
         [30, -0.95, 0.38, -0.846],
         [15, 0.973, 0.38, 1.98],
-        [20, -0.52, 0.963, 3.57],
-        [29, 0.52, 0.38, 5.49],
+        [20, -0.973, 0.963, 3.568],
+        [29, 0.518, 0.38, 5.494],
       ]) {
-        const rider = pedestrian(seed);
+        const rider = pedestrian(seed, 'passenger');
         rider.root.name = 'Reiziger';
         rider.root.rotation.y = Math.PI;
-        rider.root.position.set(x, y + 0.46 * (1 - rider.size / 1.019), z);
+        rider.root.position.set(x, y, z);
         cabin.add(rider.root);
         riders.push(rider);
       }
     }
-    for (const rider of riders) rider.update(dt, 0, false, 'seated');
+    for (const rider of riders)
+      rider.update(dt, 0, false, {
+        kind: 'passenger',
+        seat: 'bus',
+        size: rider.size,
+        lean: lean * (0.75 + 0.04 * (rider.jacket % 7)),
+      });
     const { line, destination } = bus.route;
     const stop = bus.here ?? bus.next;
     const label = [line, destination, bus.here, stop].join('/');

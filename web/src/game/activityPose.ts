@@ -1,3 +1,4 @@
+import { seatedPose, type Seated } from './rideMotion.ts';
 import { driverPose } from './driverPose.ts';
 import { basketPose, type Balance } from './basketMotion.ts';
 import * as T from 'three';
@@ -9,10 +10,27 @@ import type { Wing } from '../../../shared/presence.ts';
 
 export type Activity =
   | MatchPose
-  | { kind: 'driver'; steer: number }
+  | Seated
+  | { kind: 'driver'; steer: number; lean: number }
   | { kind: 'balloon'; motion: Balance }
   | { kind: 'zip'; motion: ZipMotion }
   | { kind: 'glide'; wing: Wing };
+function targets(frame: Activity) {
+  switch (frame.kind) {
+    case 'passenger':
+      return seatedPose(frame);
+    case 'driver':
+      return driverPose(frame.steer, frame.lean);
+    case 'zip':
+      return hangingPose(frame.motion);
+    case 'balloon':
+      return basketPose(frame.motion);
+    case 'glide':
+      return flyingPose(frame.wing);
+    default:
+      return matchTargets(frame);
+  }
+}
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const pos = (o: T.Object3D) => o.getWorldPosition(new T.Vector3());
 
@@ -99,16 +117,7 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
         j.position.copy(p);
         j.quaternion.copy(q);
       }
-      const pose =
-        frame.kind === 'zip'
-          ? hangingPose(frame.motion)
-          : frame.kind === 'glide'
-            ? flyingPose(frame.wing)
-            : frame.kind === 'balloon'
-              ? basketPose(frame.motion)
-              : frame.kind === 'driver'
-                ? driverPose(frame.steer)
-                : matchTargets(frame);
+      const pose = targets(frame);
       const rotation = owner.getWorldQuaternion(new T.Quaternion());
       const axis = v(1, 0, 0).applyQuaternion(rotation),
         up = v(0, 1, 0).applyQuaternion(rotation);
@@ -127,19 +136,16 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
         const point = owner.localToWorld(arm ? hand : foot);
         const pole = arm ? v(0.46 * sign, -0.73, -0.51) : v(0.095 * sign, 0, 1);
         pole.applyQuaternion(rotation);
-        if (
-          chain.grip &&
-          (frame.kind === 'glide' || frame.kind === 'zip' || frame.kind === 'balloon' || frame.kind === 'driver')
-        )
-          chain.grip(point, pole);
+        const seated = frame.kind === 'passenger';
+        if (chain.grip && frame.kind !== 'strike' && frame.kind !== 'keeper') chain.grip(point, pole);
         else fitLimb(chain, point, pole);
-        if (arm && (frame.kind === 'balloon' || frame.kind === 'driver')) {
+        if (arm && (frame.kind === 'balloon' || frame.kind === 'driver' || seated)) {
           // Keep the palms on the rim as the elbows flex. For the driver
           // rotate around the slanted column as well as turning the wrist.
           worldPosition(chain.control, point);
           turnJoint(chain.control, axis, -Math.PI / 2);
           turnJoint(chain.control, v(0, 0, 1).applyQuaternion(rotation), (sign * Math.PI) / 2);
-          turnJoint(chain.control, axis, frame.kind === 'balloon' ? -0.17 : -0.085);
+          turnJoint(chain.control, axis, frame.kind === 'driver' ? -0.085 : -0.17);
           if (frame.kind === 'driver') {
             // Wrap the fingers around the outside of the wheel with the
             // thumbs at the spokes. The two hands are sculpted differently.

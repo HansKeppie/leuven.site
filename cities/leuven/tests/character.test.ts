@@ -1,3 +1,4 @@
+import { RideMotion } from '../../../web/src/game/rideMotion.ts';
 import { driverSeat, turnLimit, wheelAxis } from '../../../web/src/game/driverPose.ts';
 import { basketFloor, basketPose, standInBasket } from '../../../web/src/game/basketMotion.ts';
 import { cablePoint, zipDuration, zipGrip, zipMotion, zipProgress } from '../../../web/src/game/zipMotion.ts';
@@ -454,7 +455,7 @@ function activityRig(seed: number) {
   function pose(state: Parameters<typeof rig.apply>[0]) {
     rig.restore();
     rig.apply(state);
-    if (state.kind !== 'balloon' && state.kind !== 'driver') wrists();
+    if (state.kind !== 'balloon' && state.kind !== 'driver' && state.kind !== 'passenger') wrists();
     root.updateMatrixWorld(true);
     for (const { bone, tip, local } of sockets)
       expect(bone.localToWorld(local.clone()).distanceTo(pos(tip)), tip).toBeLessThan(0.003);
@@ -712,7 +713,7 @@ it('turns the wheel of the exported Stadsbus under both palms with the driver se
       bus.rotation.set(i * 0.006, i * 0.69, 0, 'YXZ');
       bus.position.set(937 - i, 26 + i, -142);
       bus.updateMatrixWorld(true);
-      rig.pose({ kind: 'driver', steer });
+      rig.pose({ kind: 'driver', steer, lean: i % 2 === 0 ? -0.108 : 0.108 });
       // Check the 32 individual straight sections, including the angled
       // edges next to each spoke, rather than a circle through the rim.
       for (const side of [-1, 1]) {
@@ -740,3 +741,68 @@ it('turns the wheel of the exported Stadsbus under both palms with the driver se
     rig.finish();
   }
 });
+
+it.each([30, 60, 120])(
+  'responds to speed changes in both directions and settles in a stopped vehicle at %i Hz',
+  (fps) => {
+    const motion = new RideMotion();
+    for (const direction of [1, -1]) {
+      motion.reset();
+      for (let i = 1; i <= fps; i++) motion.update((2 * i * direction) / fps, 1 / fps);
+      expect(motion.lean * direction).toBeCloseTo(-0.07, 3);
+      for (let i = 1; i <= fps; i++) motion.update(2 * direction, 1 / fps);
+      expect(Math.abs(motion.lean)).toBeLessThan(0.001);
+      for (let i = 1; i <= fps; i++) motion.update(2 * direction * (1 - i / fps), 1 / fps);
+      expect(motion.lean * direction).toBeCloseTo(0.07, 3);
+      for (let i = 1; i <= fps; i++) motion.update(0, 1 / fps);
+      expect(Math.abs(motion.lean)).toBeLessThan(0.001);
+      motion.reset(direction * 15);
+      motion.update(direction * 15, 1 / fps);
+      expect(motion.lean).toBe(0);
+    }
+  },
+);
+
+it.each(runnerWear)(
+  'holds both feet and palms in place as the $size passenger leans on a bus and a train',
+  ({ size }) => {
+    const index = runnerWear.findIndex((w) => w.size === size);
+    const rig = activityRig(index),
+      shoes = joint('CanvasCourtShoes') as T.SkinnedMesh,
+      pants = joint('manpants') as T.SkinnedMesh,
+      hands = joint('Hands') as T.SkinnedMesh;
+    try {
+      for (const seat of ['bus', 'rail', 'cab'] as const) {
+        if (seat === 'cab' && size !== 1) continue;
+        const station = seat === 'rail' ? 0.5075 : 0.4515;
+        let points: T.Vector3[] | undefined;
+        const reach = [];
+        for (const lean of [-0.09, 0, 0.09]) {
+          rig.pose({ kind: 'passenger', seat, size, lean });
+          reach.push(pos('neck').z);
+          const contacts = ['ikfootL', 'ikfootR', 'ikhandL', 'ikhandR', 'pelvis'].map(pos);
+          points ??= contacts;
+          for (const [j, p] of points.entries()) expect(p.distanceTo(contacts[j])).toBeLessThan(0.0001);
+          for (const side of [-1, 1]) {
+            const sole = vertexDistance(shoes, (p) => (p.x * side > 0 ? p.y : Infinity));
+            expect(Math.abs(sole)).toBeLessThan(0.003);
+            const low = vertexDistance(pants, (p) =>
+              p.x * side > 0 && p.z >= 0 && p.z < (seat === 'rail' ? 0.18 : 0.245) ? p.y - station : Infinity,
+            );
+            expect(Math.abs(low)).toBeLessThan(0.01);
+            if (seat === 'cab') {
+              const handle = vertexDistance(
+                hands,
+                (p) => Math.hypot(p.x - 0.21 * side, p.y - 0.703, p.z - 0.398) - 0.032,
+              );
+              expect(Math.abs(handle)).toBeLessThan(0.003);
+            }
+          }
+        }
+        expect(reach[2] - reach[0]).toBeGreaterThan(0.078);
+      }
+    } finally {
+      rig.finish();
+    }
+  },
+);

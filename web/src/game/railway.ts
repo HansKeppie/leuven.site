@@ -1,3 +1,4 @@
+import { RideMotion } from './rideMotion.ts';
 import * as T from 'three';
 import { trainCut } from '../engine/ground.ts';
 import { U, shopUniforms } from '../engine/env.ts';
@@ -217,6 +218,8 @@ export function railway(
   const instances: T.InstancedMesh[] = [];
   const riders: ReturnType<typeof pedestrian>[] = [];
   const groups: T.Group[] = [];
+  const sway = new RideMotion();
+  const engineers: ReturnType<typeof pedestrian>[] = [];
   const passing = new T.Group();
   const shrubs: T.InstancedMesh[] = [];
   const oppositeSigns: T.Mesh[][] = [[], []];
@@ -248,11 +251,11 @@ export function railway(
   let y = 0;
 
   function passengers(parent: T.Group, seat: number, x: number, h: number, z: number, yaw: number, bench = false) {
-    const actor = pedestrian(370 + seat);
+    const actor = pedestrian(370 + seat, bench ? 'bench' : 'passenger');
     actor.root.name = bench ? 'Waiting' : 'Passenger';
     parent.add(actor.root);
     riders.push(actor);
-    actor.root.position.set(x, h + 0.468 * (1 - actor.size / 1.019), z);
+    actor.root.position.set(x, h, z);
     actor.root.rotation.y = yaw;
   }
   function batch(parent: T.Group, source: T.Object3D, keys?: string[]) {
@@ -355,6 +358,7 @@ export function railway(
       if (offset !== 0) {
         const a = offset > 0 ? 0 : Math.PI;
         module('Stuurpost', offset * 12.029, 0, a);
+        module('Cabineruit', offset * 12.029, 0, a).material = panes;
         for (const [i, stop] of stops.entries())
           displays[i].push(module('Richting' + stop.name, offset * 12.029, 0, a));
         module('Balg', -offset * coachSpacing * 0.5, 0);
@@ -389,6 +393,11 @@ export function railway(
         passengers(car, 100 + 4 * k + j, j * 2.114 + s * 0.454, 0.976, s * 1.102, (s * Math.PI) / 2);
       }
     }
+    for (const seed of [13, 26]) {
+      const driver = pedestrian(seed, 'driver');
+      driver.root.name = 'Machinist';
+      engineers.push(driver);
+    }
     profile = railProfile(terrain);
     freeRails = rails(profile, line);
     verges((source('Berm') as T.Mesh).geometry);
@@ -412,6 +421,7 @@ export function railway(
     onboard = false;
     time = 0;
     state = motion(station, 0);
+    sway.reset();
     view = 0;
     const s = stops[station];
     Object.assign(p, railPoint(station, arriving ? -7.318 : station ? 14 : -53, 4.212 * s.side), {
@@ -538,10 +548,36 @@ export function railway(
     trainCut.uByTrain.value = onboard;
     line.visible = moving.visible || distances[1] < 180 || distances[0] < 157;
     if (line.visible) for (const h of shrubs) h.visible = Math.hypot(p.x - h.position.x, p.z - h.position.z) < 245;
-    if (moving.visible) animate();
+    if (moving.visible) {
+      animate();
+      sway.update(state.direction * state.speed, dt);
+      for (const [i, driver] of engineers.entries()) {
+        if (i && !passing.visible) continue;
+        const direction = i ? -dir() : dir();
+        const car = i ? passing.children[1 + direction] : groups[1 + direction];
+        if (driver.root.parent !== car) {
+          car.add(driver.root);
+          driver.root.position.set(direction * (12.029 + 1.16), 1.52, 0);
+          driver.root.rotation.y = (direction * Math.PI) / 2;
+        }
+        driver.update(dt, 0, false, {
+          kind: 'passenger',
+          seat: 'cab',
+          size: 1,
+          lean: i ? 0 : sway.lean * direction * 0.57,
+        });
+      }
+    }
     for (const r of riders) {
       if (!r.root.parent?.visible || (!moving.visible && r.root.parent.parent === moving)) continue;
-      r.update(dt, 0, false, 'seated');
+      if (r.root.parent.parent !== moving) r.update(dt, 0, false, 'seated');
+      else
+        r.update(dt, 0, false, {
+          kind: 'passenger',
+          seat: 'rail',
+          size: r.size,
+          lean: sway.lean * Math.sign(r.root.rotation.y) * (0.76 + 0.04 * (r.jacket % 7)),
+        });
     }
   }
   return {
@@ -597,7 +633,11 @@ export function railway(
       return shade.flatMap((list, i) => (locations[i].visible ? list : []));
     },
     skip() {
-      time = Math.max(time, rideDuration - 10);
+      if (time < rideDuration - 10) {
+        time = rideDuration - 10;
+        const next = motion(station, time);
+        sway.reset(next.speed * next.direction);
+      }
     },
     switchView(p: Explorer) {
       aisle = undefined;
@@ -614,7 +654,7 @@ export function railway(
       trainCut.uByTrain.value = false;
       root.removeFromParent();
       freeRails?.();
-      for (const actor of riders) actor.dispose();
+      for (const actor of [...riders, ...engineers]) actor.dispose();
       for (const m of instances) m.dispose();
       mat.dispose();
       panes.dispose();
