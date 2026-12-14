@@ -127,13 +127,15 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
   const span = new T.Vector3(),
     elbow = new T.Vector3(),
     hand = new T.Vector3();
+  const interval = 18 + 7 * seed;
+  let travel = seed * interval;
   let stopped = 0,
     support = 0,
     phase = (seed * 6) % (2 * Math.PI),
     roll = 0,
     steer = 0,
     bank = 0;
-  function update(dt: number, distance: number, rate: number) {
+  function update(dt: number, distance: number, rate: number, braking = false) {
     const speed = dt ? distance / dt : 0;
     stopped = speed < 0.05 ? stopped + dt : 0;
     support = T.MathUtils.damp(support, stopped > 0.24 ? 1 : 0, speed > 0.1 ? 18 : 9, dt);
@@ -150,7 +152,11 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
       .applyAxisAngle(spin, steer)
       .add(fork.position);
     front.rotation.set(0, steer, roll, 'YXZ');
-    phase = (phase + distance * 1.39) % (2 * Math.PI);
+    // Rest the cranks on a bend or while braking, and occasionally
+    // coast on a straight. Each rider has a different cruising rhythm.
+    travel = (travel + distance) % interval;
+    const coasting = speed > 0.05 && (braking || Math.abs(rate) > 0.86 || (speed > 3.1 && travel < 4.2));
+    if (!coasting) phase = (phase + distance * 1.39) % (2 * Math.PI);
     cranks.rotation.z = -phase;
     for (const { sign, arm, forearm, upper, lower, shoe, pedal } of limbs) {
       // Keep the grip anchored to the rotating bars, solving the elbow
@@ -190,6 +196,7 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
       lower.position.copy(upper.position).addScaledVector(span.copy(down).applyQuaternion(upper.quaternion), 0.423);
       lower.rotation.z = theta - bend;
     }
+    return coasting;
   }
   update(0, 0, 0);
   return { root, update };

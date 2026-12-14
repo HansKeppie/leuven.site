@@ -66,3 +66,23 @@ it.each([0, 1, 2, 3])(
     material.dispose();
   },
 );
+
+it('keeps spinning the wheels with the pedals at rest on the way into a stop', () => {
+  const shape = cyclistShape(0),
+    mat = new T.MeshStandardMaterial(),
+    a = cyclist(shape, mat, 0.47);
+  const crank = a.root.getObjectByName('Cranks')!.rotation;
+  const wheel = a.root.getObjectByName('Rear wheel')!.rotation;
+  expect(a.update(0.1, 0.4, 0)).toBe(false);
+  const start = crank.z,
+    rolling = wheel.z;
+  expect(a.update(0.1, 0.35, 0, true)).toBe(true);
+  expect(crank.z).toBe(start);
+  expect(wheel.z).not.toBe(rolling);
+  expect(a.update(0.1, 0, 0)).toBe(false);
+  expect(a.update(0.1, 0.05, 0)).toBe(false);
+  expect(crank.z).not.toBe(start);
+  a.root.skeleton.dispose();
+  shape.geometry.dispose();
+  mat.dispose();
+});

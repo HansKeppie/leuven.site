@@ -122,6 +122,8 @@ await playerViews('cyclists', async ({ enter, out }) => {
     const wrap = (v) => Math.atan2(Math.sin(v), Math.cos(v));
     let roll = 0,
       drive = 0,
+      coasting = 0,
+      pedalling = 0,
       link = 0,
       slip = 0;
     for (let i = 1; i < rows.length; i++) {
@@ -129,7 +131,11 @@ await playerViews('cyclists', async ({ enter, out }) => {
         r = rows[i];
       const d = Math.hypot(r.x - prev.x, r.z - prev.z);
       roll = Math.max(roll, Math.abs(wrap(r.rear - prev.rear + d / 0.343)), Math.abs(wrap(r.front - r.rear)));
-      drive = Math.max(drive, Math.abs(wrap(r.crank - prev.crank + 1.39 * d)));
+      if (r.crank === prev.crank) coasting += d;
+      else {
+        pedalling += d;
+        drive = Math.max(drive, Math.abs(wrap(r.crank - prev.crank + 1.39 * d)));
+      }
       link = Math.max(
         link,
         Math.hypot(r.pedal[0] + 0.02 - 0.161 * Math.cos(r.crank), r.pedal[1] - 0.318 - 0.161 * Math.sin(r.crank)),
@@ -163,6 +169,8 @@ await playerViews('cyclists', async ({ enter, out }) => {
     assert.equal(hidden.length, 0);
     assert.ok(stop.visible && rows.at(-1).visible && peak('steer') > 0.13 && peak('bank') > 0.09);
     assert.ok(rows.some((r) => r.visible && Math.abs(r.steer) > 0.13 && Math.abs(r.bank) > 0.09));
+    console.log('Pedalling and coasting distances', pedalling, coasting);
+    assert.ok(pedalling > 5 && coasting > 0.5);
     assert.ok(roll < 1e-5 && drive < 1e-5 && link < 1e-5 && slip < 0.001);
     await page.close();
   }

@@ -362,6 +362,7 @@ export function population(
         // Shorten the stride before a wall, then build speed over the next step.
         a.pace = T.MathUtils.damp(a.pace, clear ? 1 : 0.35, 7, dt);
       }
+      let braking = false;
       if (a.bike) {
         const ahead = path.at(a.at + a.direction * 1.75, side, a.direction);
         const facing = root.rotation.y + Math.PI / 2;
@@ -375,6 +376,7 @@ export function population(
           if (along > 0 && Math.abs(across) < 0.55)
             target = Math.min(target, 0.12 + 0.88 * T.MathUtils.smoothstep(along, 1.7, 4.8));
         }
+        braking = target < a.pace - 0.02;
         a.pace = T.MathUtils.damp(a.pace, target, target < a.pace ? 7 : 1.6, dt);
       }
       const travel = dt * a.speed * (a.walk || a.bike ? a.pace : pace);
@@ -539,7 +541,8 @@ export function population(
       if (a.bike) {
         const advance = Math.hypot(root.position.x - x, root.position.z - z);
         const rate = dt ? (root.rotation.y - before) / dt : 0;
-        a.bike.update(dt, advance, rate);
+        const coasting = a.bike.update(dt, advance, rate, braking);
+        if (root.visible && d < 24) audio.vehicle(root.id, 'bike', root.position, dt ? advance / dt : 0, coasting);
       }
       if (!root.visible) continue;
       if (car && d < 50) {

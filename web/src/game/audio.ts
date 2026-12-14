@@ -393,8 +393,8 @@ export class GameAudio {
     }
   }
 
-  vehicle(id: number, kind: Vehicle, at: Point3, speed: number) {
-    if (this.audible) this.road.add(this.listenerPosition, id, kind, at, speed);
+  vehicle(id: number, kind: Vehicle, at: Point3, speed: number, coast = false) {
+    if (this.audible) this.road.add(this.listenerPosition, id, kind, at, speed, coast);
   }
   playRoad(wall: (x: number, z: number, a: number, b: number) => boolean) {
     if (this.ctx && this.ambience && this.noise)

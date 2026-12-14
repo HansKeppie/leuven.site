@@ -1,3 +1,4 @@
+import { streetMeters } from './streetMeters.mjs';
 import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -8,87 +9,7 @@ await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL ?? 'chrome' });
 const errors = [];
 try {
-  async function enter(drop) {
-    const p = await browser.newPage({ viewport: { width: 960, height: 680 } });
-    p.on('pageerror', (e) => errors.push(e.message));
-    await p.addInitScript(() => {
-      localStorage.setItem('leuven.multiplayer', 'off');
-      localStorage.setItem('lb.quality', '"medium"');
-      sessionStorage.setItem('lb.force', '1');
-      localStorage.setItem('leuven.street.audio.v1', JSON.stringify({ effects: 0, ambience: 0.45 }));
-      const t = (window.road = { tracks: [] });
-      const nodes = new WeakMap(),
-        engines = new WeakMap();
-      const connect = AudioNode.prototype.connect,
-        start = AudioBufferSourceNode.prototype.start;
-      AudioNode.prototype.connect = function (node, ...args) {
-        nodes.set(this, node);
-        if (this instanceof OscillatorNode) engines.set(node, this);
-        if (engines.has(this)) engines.set(node, engines.get(this));
-        return connect.call(this, node, ...args);
-      };
-      AudioBufferSourceNode.prototype.start = function (...args) {
-        const tyre = nodes.get(nodes.get(this)),
-          filter = nodes.get(tyre),
-          pan = nodes.get(filter);
-        if (this.loop && pan instanceof PannerNode && engines.has(filter)) {
-          const ctx = this.context,
-            split = ctx.createChannelSplitter(2);
-          connect.call(pan, split);
-          const meters = [0, 1].map((side) => {
-            const meter = ctx.createAnalyser();
-            meter.fftSize = 1024;
-            split.connect(meter, side);
-            return meter;
-          });
-          const data = new Float32Array(1024);
-          const level = (m) => {
-            m.getFloatTimeDomainData(data);
-            return Math.sqrt(data.reduce((s, n) => s + n * n, 0) / data.length);
-          };
-          const motor = engines.get(filter);
-          const rows = [];
-          t.tracks.push(rows);
-          const timer = setInterval(() => {
-            const x = pan.positionX.value,
-              z = pan.positionZ.value;
-            const car = t.scene?.children
-              .filter((c) => c.visible && (c.name === 'driving' || c.name.startsWith('Bus ')))
-              .map((c) => ({ id: c.id, name: c.name, d: Math.hypot(c.position.x - x, c.position.z - z) }))
-              .sort((a, b) => a.d - b.d)[0];
-            rows.push({
-              time: ctx.currentTime,
-              x,
-              z,
-              tyre: tyre.gain.value,
-              motor: nodes.get(motor).gain.value,
-              hz: motor.frequency.value,
-              ...car,
-              left: level(meters[0]),
-              right: level(meters[1]),
-            });
-          }, 65);
-          this.addEventListener('ended', () => {
-            clearInterval(timer);
-            split.disconnect();
-          });
-        }
-        return start.apply(this, args);
-      };
-    });
-    await p.goto(origin + '/?roam=' + drop, { waitUntil: 'domcontentloaded' });
-    await p.waitForSelector('.street-head span:text("Free roam")');
-    await p.keyboard.press('h');
-    await p.evaluate(() => {
-      const { post } = window.lb.e,
-        draw = post.render;
-      post.render = function (scene, ...args) {
-        window.road.scene = scene;
-        return draw.call(this, scene, ...args);
-      };
-    });
-    return p;
-  }
+  const enter = (drop) => streetMeters(browser, origin, errors, drop);
   const [p, square] = await Promise.all([enter('832.04,-109.45,.35'), enter('419,122,1.82')]);
   await p.waitForTimeout(9950);
   await p.keyboard.down('s');
