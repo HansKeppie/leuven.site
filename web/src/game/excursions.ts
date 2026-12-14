@@ -1,3 +1,12 @@
+import {
+  zipStart,
+  zipFinish as finish,
+  zipHeading as heading,
+  cablePoint,
+  cableY,
+  zipProgress,
+  zipDuration,
+} from './zipMotion.ts';
 import { wingMotion } from './wingMotion.ts';
 import { riversideLaunch } from '../../../shared/denDreef.ts';
 import { launch, balconyWalk, balconyY, belfry, front } from '../../../shared/bibliotheek.ts';
@@ -17,12 +26,7 @@ import { receiveStreetSun } from './streetLighting.ts';
 
 export const entrance = { x: 462, z: 175 };
 export { launch };
-const finish = { x: 407, z: 91 };
-const heading = Math.atan2(launch.x - finish.x, launch.z - finish.z);
 export type Flight = 'deck' | 'terrace' | 'glide' | 'zip' | 'balloon';
-export const cableHeight = (start: number, end: number, t: number) =>
-  T.MathUtils.lerp(start, end, t) - 6.4 * 4 * t * (1 - t);
-
 export function excursions(
   scene: T.Scene,
   en: Engine,
@@ -92,13 +96,7 @@ export function excursions(
   }
   const startY = () => balconyY;
   const endY = () => floor(finish.x, finish.z);
-  function cable(t: number): [number, number, number] {
-    return [
-      T.MathUtils.lerp(launch.x, finish.x, t),
-      cableHeight(startY(), endY(), t) + 2.35,
-      T.MathUtils.lerp(launch.z, finish.z, t),
-    ];
-  }
+  const cable = (t: number) => cablePoint(t, endY());
   function structure() {
     built = true;
     const wire = streetModel(),
@@ -106,18 +104,25 @@ export function excursions(
       steel = '#273c45',
       timber = '#b27d4c';
     const a = startY();
-    for (let i = 0; i < 32; i++) wire.rod(cable(i / 32), cable((i + 1) / 32), 0.036, steel);
-    for (const [x, y, z] of [cable(0), cable(1)]) {
+    for (let i = -1; i < 97; i++) wire.rod(cable(i / 96), cable((i + 1) / 96), 0.036, steel, 10);
+    // Leave room ahead of both rollers at the stop.
+    for (let i = 0; i < 5; i++)
+      wire.rod(cable(1 + 0.0025 + i * 0.00065), cable(1 + 0.00315 + i * 0.00065), 0.11, i % 2 ? steel : '#efa928', 12);
+    // Clamp the ends beyond the rider's travel. This keeps both wheels and
+    // the swinging harness clear of the crossbeams at launch and landing.
+    for (const t of [-1 / 96, 1 + 1 / 96]) {
+      const [x, y, z] = cable(t);
+      const base = (t < 0 ? a : floor(x, z)) - y - 0.06;
       // The wire and supports use world coordinates. Only the wooden deck
       // below is modeled around a local origin.
       const rx = Math.cos(heading),
         rz = -Math.sin(heading);
       const local = (u: number, v: number): [number, number, number] => [x + rx * u, y + v, z + rz * u];
       for (const s of [-1, 1]) {
-        wire.rod(local(s * 1.22, -2.54), local(s * 1.22, 0.18), 0.081, steel);
-        wire.rod(local(s * 1.22, -1.02), local(s * 0.43, 0.08), 0.054, '#efa928');
+        wire.rod(local(s * 1.22, base), local(s * 1.22, 0), 0.081, steel);
+        wire.rod(local(s * 1.22, -0.95), local(s * 0.43, 0), 0.054, '#efa928');
       }
-      wire.rod(local(-1.35, 0.13), local(1.35, 0.13), 0.107, steel);
+      wire.rod(local(-1.35, 0), local(1.35, 0), 0.107, steel);
     }
     // Join the stone balustrade at the edge of the gallery, keeping the walkway clear.
     const bridge = Math.hypot(launch.x - belfry.x, launch.z - belfry.z) - 6.037;
@@ -134,18 +139,13 @@ export function excursions(
       .rotateY(front.yaw + Math.PI)
       .translate(launch.x, a, launch.z);
     const mesh = new T.Mesh(timberwork, new T.MeshStandardMaterial({ vertexColors: true }));
+    line.name = 'Library cable';
+    line.geometry.dispose();
     line.geometry = wire.finish();
     structures.add(mesh, line);
     receiveStreetSun(structures);
   }
   const line = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({ vertexColors: true }));
-  const trolley = new T.Group();
-  const bar = new T.Mesh(new T.BoxGeometry(0.83, 0.065, 0.09), new T.MeshStandardMaterial({ color: 0xffa325 }));
-  bar.position.y = 1.94;
-  const strap = new T.Mesh(new T.BoxGeometry(0.07, 1.33, 0.06), new T.MeshStandardMaterial({ color: 0x233440 }));
-  strap.position.y = 1.72;
-  trolley.add(bar, strap);
-  scene.add(trolley);
   function place(p: Explorer, nav: WalkGrid, where: Point) {
     const ground = nav.positionOpen(where) ? where : nav.nearest(where);
     p.x = ground.x;
@@ -177,7 +177,7 @@ export function excursions(
       y = trip.y;
       p.pitch = -0.24;
     } else {
-      const origin = terrace ? terraceView : fromMuseum ? terraceLaunch : launch;
+      const origin = terrace ? terraceView : fromMuseum ? terraceLaunch : next === 'zip' ? zipStart : launch;
       p.x = origin.x;
       p.z = origin.z;
       y = terrace ? deck.floor : fromMuseum ? deck.floor + 3.34 : startY();
@@ -192,7 +192,7 @@ export function excursions(
       streamRoofs(p.x, p.z);
     }
     landing = undefined;
-    speed = next === 'zip' ? 2 : 11;
+    speed = 11;
     facing = p.yaw;
     course.reset(challenge, y);
     mode = next;
@@ -202,7 +202,6 @@ export function excursions(
     if (nearby && !built) structure();
     if (nearby) prepare();
     structures.visible = nearby;
-    line.visible = mode === 'zip';
     if (mode === 'balloon') {
       trip.update(p, dt, climb, input.sprint);
       y = trip.y;
@@ -212,14 +211,12 @@ export function excursions(
     } else if (mode === 'terrace') moveRunner({ move: roofWalk }, p, input, dt);
     else if (mode === 'deck') moveRunner({ move: balconyWalk }, p, input, dt);
     else if (mode === 'zip') {
-      // Gravitational acceleration, drag and a brake over the final span.
-      speed = Math.min(19, speed + dt * 5.7, Math.sqrt(9 + 2 * 13 * 120 * (1 - progress)));
-      progress = Math.min(1, progress + (dt * speed) / 120);
-      const [x, h, z] = cable(progress);
+      progress += dt;
+      const [x, h, z] = cable(zipProgress(progress));
       p.x = x;
       p.z = z;
-      y = h - 2.35;
-      if (progress >= 1) place(p, nav, finish);
+      y = h - cableY;
+      if (progress >= zipDuration) place(p, nav, finish);
     } else if (mode === 'glide' && landing && !climb) {
       bank = T.MathUtils.damp(bank, 0, 4, dt);
       const ground = floor(landing.x, landing.z);
@@ -281,11 +278,6 @@ export function excursions(
     }
     course.update(p, y);
     if (mode === 'glide') wing.step(dt, bank, vertical, speed, y - floor(p.x, p.z), !!landing);
-    trolley.visible = mode === 'zip';
-    if (trolley.visible) {
-      trolley.position.set(p.x, y, p.z);
-      trolley.rotation.set(0, facing, bank, 'YXZ');
-    }
     return mode ? y - floor(p.x, p.z) : 0;
   }
   return {
@@ -304,6 +296,9 @@ export function excursions(
     get wing() {
       return mode === 'glide' ? wing.pose : undefined;
     },
+    showCable(peer: boolean) {
+      line.visible = peer || mode === 'zip';
+    },
     get facing() {
       return facing;
     },
@@ -316,15 +311,13 @@ export function excursions(
       disposed = true;
       course.dispose();
       roofs.clear();
-      for (const group of [trolley, structures]) {
-        group.traverse((o) => {
-          if (o instanceof T.Mesh) {
-            o.material.dispose();
-            o.geometry.dispose();
-          }
-        });
-        group.removeFromParent();
-      }
+      structures.traverse((o) => {
+        if (o instanceof T.Mesh) {
+          o.material.dispose();
+          o.geometry.dispose();
+        }
+      });
+      structures.removeFromParent();
       if (!built) {
         line.geometry.dispose();
         line.material.dispose();

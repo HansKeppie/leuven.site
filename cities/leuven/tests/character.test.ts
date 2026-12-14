@@ -1,3 +1,4 @@
+import { cablePoint, zipDuration, zipGrip, zipMotion, zipProgress } from '../../../web/src/game/zipMotion.ts';
 import { brakeTarget, wingMotion } from '../../../web/src/game/wingMotion.ts';
 import { activityPose } from '../../../web/src/game/activityPose.ts';
 import { Football, ballRadius, keeperLine, kickDuration, windup } from '../../../web/src/game/football.ts';
@@ -579,6 +580,44 @@ it('holds both brake toggles through lift, opposite banks, descent and flare', (
     expect(grip).toBeLessThan(0.001);
     expect(offset).toBeLessThan(0.055);
     expect(rig.root.worldToLocal(pos('ikfootL')).y).toBeLessThan(0.1);
+  } finally {
+    rig.finish();
+  }
+});
+
+it('keeps both hands on the trolley while the seat swings and both feet land', () => {
+  const rig = activityRig(3);
+  const endY = 26;
+  let previous = 0,
+    early = 0,
+    late = 0,
+    grip = 0;
+  try {
+    for (let i = 0; i <= 480; i++) {
+      const progress = zipProgress((i * zipDuration) / 480);
+      const [x, y, z] = cablePoint(progress, endY);
+      const motion = zipMotion(x, z, endY);
+      expect(motion.progress).toBeCloseTo(progress, 7);
+      expect(motion.travel).toBeGreaterThanOrEqual(previous);
+      previous = motion.travel;
+      if (i < 120) early = Math.max(early, motion.swing);
+      if (i > 360) late = Math.min(late, motion.swing);
+      rig.root.position.set(x, y, z);
+      rig.root.rotation.set(motion.swing, 0.68, 0, 'YXZ');
+      rig.pose({ kind: 'zip', motion });
+      for (const [j, side] of ['L', 'R'].entries()) {
+        const hand = rig.root.worldToLocal(pos('ikhand' + side));
+        grip = Math.max(grip, hand.distanceTo(zipGrip(j ? -1 : 1)));
+        const foot = rig.root.worldToLocal(pos('ikfoot' + side));
+        if (i === 0 || i === 480) expect(foot.y).toBeLessThan(0.11);
+        if (i === 240) expect(foot.y).toBeGreaterThan(0.38);
+      }
+    }
+    expect(grip).toBeLessThan(0.001);
+    expect(early).toBeGreaterThan(0.16);
+    expect(late).toBeLessThan(-0.2);
+    expect(zipProgress(0.01)).toBeLessThan(0.00001);
+    expect(zipProgress(zipDuration - 0.01)).toBeGreaterThan(0.99999);
   } finally {
     rig.finish();
   }

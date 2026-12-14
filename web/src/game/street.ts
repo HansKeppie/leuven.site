@@ -2919,6 +2919,7 @@ export function enterStreet(
       },
       follow.model.root, nav, dt, cam, !root.classList.contains('clean-view'), shadowCasters, contacts,
     );
+    flight.showCable(players.onZip);
     if (fishMarket.bike.visible) shadowCasters.push(fishMarket.bike);
     if (follow.bike.root.visible) shadowCasters.push(follow.bike.root);
     if (follow.board.root.visible) shadowCasters.push(follow.board.root);

@@ -360,8 +360,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
   const mixer = new T.AnimationMixer(rig);
   mixer.clipAction(idle).play();
   mixer.update(0);
-  const zip = activity === 'zip',
-    driver = activity === 'driver',
+  const driver = activity === 'driver',
     dining = activity === 'diner',
     reading = activity === 'reader',
     bench = activity === 'bench',
@@ -489,8 +488,8 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
                   : new T.Vector3(0.13 * side, 0.851, 0.46)
                 : new T.Vector3(0.135 * side, 0.089, 0.315)))
             : arm
-              ? new T.Vector3(side * (zip ? 0.306 : 0.371), zip ? 1.904 : 1.59, zip ? 0.088 : 0.05)
-              : new T.Vector3(0.13 * side, zip ? 0.26 : 0.48, zip ? 0.16 : 0.41);
+              ? new T.Vector3(side * 0.371, 1.59, 0.05)
+              : new T.Vector3(0.13 * side, 0.48, 0.41);
       const forward = target.clone().sub(base);
       const distance = T.MathUtils.clamp(forward.length(), Math.abs(a - b) + 0.0001, a + b - 0.0001);
       forward.normalize();

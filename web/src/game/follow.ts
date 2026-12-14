@@ -1,3 +1,4 @@
+import { zipline } from './zipline.ts';
 import { paraglider } from './paraglider.ts';
 import type { Wing } from '../../../shared/presence.ts';
 import type { Cycle } from './cycling.ts';
@@ -13,6 +14,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
   model.root.name = 'Local player';
   const board = electricBoard(floor);
   const glider = paraglider(scene);
+  const trolley = zipline(scene, floor);
   const bike = playerBike(scene);
   scene.add(model.root, board.root);
   const origin = new T.Vector3(),
@@ -47,7 +49,8 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       origin.copy(cam.position);
       if (!riding) board.dismount();
       bike.root.visible = board.root.visible = model.root.visible = false;
-      glider.root.visible = false;
+      trolley.root.visible = glider.root.visible = false;
+      const ride = flight === 'zip' ? trolley.update(model.root, origin.x, origin.z) : undefined;
       if (wing) glider.update(model.root, origin.x, floor(origin.x, origin.z) + lift, origin.z, facing, wing);
       if (cycle) bike.update(cycle, origin.x, floor(origin.x, origin.z), origin.z, still);
       if (!enabled || !nav) return;
@@ -60,11 +63,13 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       // Preserve room for both tips of the ten-metre wing on narrow screens.
       const distance = wing
         ? Math.max(10.1, Math.min(26, 6.92 / (cam.aspect * Math.tan((cam.fov * Math.PI) / 360))))
-        : 10.1;
+        : ride
+          ? 5.8
+          : 10.1;
       boom
         .set(
           wing ? 0 : Math.min(0.67, cam.aspect * (0.82 - 0.51 * boardView)) + walk * 0.004 * Math.sin(stride),
-          (flight ? 2.45 : 0.42 - 0.52 * boardView) + walk * 0.003 * Math.cos(2 * stride),
+          (ride ? 1.15 : flight ? 2.45 : 0.42 - 0.52 * boardView) + walk * 0.003 * Math.cos(2 * stride),
           flight ? distance : 3.94 + extension,
         )
         .applyQuaternion(cam.quaternion);
@@ -87,6 +92,10 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       if (length < 0.31) return;
       cam.position.addScaledVector(boom, length);
       model.root.visible = true;
+      if (ride) {
+        model.update(dt, 0, false, ride);
+        return;
+      }
       if (wing) {
         model.update(dt, 0, false, { kind: 'glide', wing });
         return;
@@ -127,6 +136,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       bike.dispose();
       board.dispose();
       glider.dispose();
+      trolley.dispose();
     },
   };
 }

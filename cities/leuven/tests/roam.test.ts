@@ -6,7 +6,8 @@ import { gunzipSync } from 'node:zlib';
 import { cityGrid, clearPath, WalkGrid, moveRunner } from '../../../shared/game.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { landmarks } from '../../../web/src/game/guide.ts';
-import { cableHeight, entrance } from '../../../web/src/game/excursions.ts';
+import { cableHeight } from '../../../web/src/game/zipMotion.ts';
+import { entrance } from '../../../web/src/game/excursions.ts';
 import { approach, Path, type BusRoute, type StreetRoute } from '../../../web/src/game/routes.ts';
 
 const dir = 'cities/leuven/static';

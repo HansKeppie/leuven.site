@@ -29,7 +29,8 @@ import {
   winterWalks,
 } from '../../../shared/kerstmarkt.ts';
 import { Path } from '../../../web/src/game/routes.ts';
-import { entrance, launch, cableHeight } from '../../../web/src/game/excursions.ts';
+import { cableHeight, zipStart as launch, zipFinish as finish } from '../../../web/src/game/zipMotion.ts';
+import { entrance } from '../../../web/src/game/excursions.ts';
 const base = 'cities/leuven/static';
 const { grid, bits } = cityGrid(Uint8Array.from(gunzipSync(readFileSync(base + '/game/leuven.bin.gz'))).buffer);
 const walls = join(tilesDir(), 'walk-clearance.bin.gz');
@@ -63,7 +64,6 @@ it('fits Ladeuzeplein without blocking the library, regular visitors or the cabl
   expect(winter.positionOpen(gate)).toBe(false);
   expect(winter.positionOpen(entrance)).toBe(true);
   expect(winter.positionOpen({ x: 401, z: 104 })).toBe(true);
-  const finish = { x: 407, z: 91 };
   expect(winter.positionOpen(finish)).toBe(true);
   for (let i = 0; i < 101; i++) {
     const k = i / 100,

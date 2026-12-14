@@ -1,10 +1,11 @@
 import * as T from 'three';
 import { fitLimb, limb, turnJoint, worldPosition } from './survivorRun.ts';
 import { type MatchPose, matchTargets } from './footballPose.ts';
+import { hangingPose, type ZipMotion } from './zipMotion.ts';
 import { flyingPose } from './wingMotion.ts';
 import type { Wing } from '../../../shared/presence.ts';
 
-export type Activity = MatchPose | { kind: 'glide'; wing: Wing };
+export type Activity = MatchPose | { kind: 'zip'; motion: ZipMotion } | { kind: 'glide'; wing: Wing };
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const pos = (o: T.Object3D) => o.getWorldPosition(new T.Vector3());
 
@@ -91,7 +92,12 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
         j.position.copy(p);
         j.quaternion.copy(q);
       }
-      const pose = frame.kind === 'glide' ? flyingPose(frame.wing) : matchTargets(frame);
+      const pose =
+        frame.kind === 'zip'
+          ? hangingPose(frame.motion)
+          : frame.kind === 'glide'
+            ? flyingPose(frame.wing)
+            : matchTargets(frame);
       const rotation = owner.getWorldQuaternion(new T.Quaternion());
       const axis = v(1, 0, 0).applyQuaternion(rotation),
         up = v(0, 1, 0).applyQuaternion(rotation);
@@ -108,7 +114,7 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
         const point = owner.localToWorld(arm ? hand : foot);
         const pole = arm ? v(0.46 * sign, -0.73, -0.51) : v(0.095 * sign, 0, 1);
         pole.applyQuaternion(rotation);
-        if (chain.grip && frame.kind === 'glide') chain.grip(point, pole);
+        if (chain.grip && (frame.kind === 'glide' || frame.kind === 'zip')) chain.grip(point, pole);
         else fitLimb(chain, point, pole);
         if (!arm) {
           if (frame.kind === 'keeper') {

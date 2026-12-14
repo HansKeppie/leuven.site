@@ -41,7 +41,7 @@ export function modelFile(name: string) {
           }
         }
         gltf.animations.push(...cycleClips(gltf.scene, idle));
-        for (const activity of ['zip', 'seated', 'driver', ...boardClips])
+        for (const activity of ['seated', 'driver', ...boardClips])
           gltf.animations.push(activityClip(gltf.scene, idle, activity));
       }
     }

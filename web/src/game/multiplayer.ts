@@ -1,3 +1,4 @@
+import { zipline } from './zipline.ts';
 import { paraglider } from './paraglider.ts';
 import { airborneWing } from './wingMotion.ts';
 import { jumpShadow } from './jump.ts';
@@ -40,24 +41,29 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
   const model = pedestrian(3, 'diner', true),
     tag = nameplate(id);
   const glider = paraglider(scene);
+  const trolley = zipline(scene, floor);
   const board = electricBoard(floor),
     bike = playerBike(scene),
     cycle = cycleMotion(start.yaw);
   model.root.name = 'Player ' + id;
   board.root.name = 'Board ' + id;
   bike.root.name = 'Bike ' + id;
+  trolley.root.name = 'Zipline ' + id;
   glider.root.name = 'Paraglider ' + id;
   scene.add(model.root, tag, board.root);
   const advance = remoteMotion(start);
   return {
     root: model.root,
+    get onZip() {
+      return trolley.root.visible;
+    },
     tag,
     draw(next: Pose, dt: number, cam: T.Camera, labels: boolean, shadows: T.Object3D[], contacts: Contacts) {
       const { pose: p, travel, stride, warped } = advance(next, dt);
       const { x, y, z, yaw } = p;
       if (warped) board.dismount();
       const distance = Math.hypot(cam.position.x - x, cam.position.y - y - 1.4, cam.position.z - z);
-      glider.root.visible = bike.root.visible = board.root.visible = false;
+      trolley.root.visible = glider.root.visible = bike.root.visible = board.root.visible = false;
       if (p.mode !== 'board') board.dismount();
       tag.visible = labels && distance < 50;
       tag.position.set(x, y + 2.18, z);
@@ -66,7 +72,9 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
       model.root.visible = distance > 0.7;
       if (!model.root.visible) return;
       model.setJacket(p.jacket);
-      if (p.mode === 'glide') {
+      if (p.mode === 'zip') {
+        model.update(dt, 0, false, trolley.update(model.root, x, z));
+      } else if (p.mode === 'glide') {
         const wing = p.wing ?? airborneWing;
         glider.update(model.root, x, y, z, yaw, wing);
         model.update(dt, 0, false, { kind: 'glide', wing });
@@ -118,6 +126,7 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
       model.dispose();
       board.dispose();
       glider.dispose();
+      trolley.dispose();
       bike.dispose();
       tag.removeFromParent();
       tag.material.map?.dispose();
@@ -158,6 +167,10 @@ export function multiplayer(scene: T.Scene, floor: Floor, stop: () => void, look
       return connection.id;
     },
     others: connection.others,
+    get onZip() {
+      for (const actor of actors.values()) if (actor.onZip) return true;
+      return false;
+    },
     update(
       self: Pose,
       local: T.Object3D,
