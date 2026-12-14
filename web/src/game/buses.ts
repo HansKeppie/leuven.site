@@ -1,7 +1,8 @@
 import { RideMotion } from './rideMotion.ts';
 import * as T from 'three';
 import { gameAsset } from './assets.ts';
-import { driverSeat, turnLimit, wheelAxis } from './driverPose.ts';
+import { busChassis, busPose } from './busMotion.ts';
+import { driverSeat } from './driverPose.ts';
 import { modelFile, pedestrian } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { Path, type BusRoute } from './routes.ts';
@@ -34,13 +35,10 @@ function destination(route: BusRoute) {
 type Bus = BusTrip & {
   model?: T.Group;
   sign: T.MeshBasicMaterial;
-  doors?: T.Object3D[];
+  chassis?: ReturnType<typeof busChassis>;
   crew: number;
   motion: RideMotion;
   driver?: ReturnType<typeof pedestrian>;
-  wheel?: T.Object3D;
-  steer: number;
-  opening: number;
 };
 export function buses(scene: T.Scene, floor: (x: number, z: number) => number, signal: AbortSignal, audio: GameAudio) {
   const fleet: Bus[] = [];
@@ -68,7 +66,6 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
       const index = tour === true ? bus.route.stops.findIndex((s) => s[1].startsWith('Station perron')) : tour.index;
       bus.arrive(index, tour === true);
       bus.motion.reset(bus.speed);
-      bus.opening = 0;
     }
     passenger = bus;
     platform = undefined;
@@ -106,16 +103,6 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     cabin.clear();
   }
   const incline = new T.Euler(0, 0, 0, 'YXZ');
-  function pose(bus: Bus) {
-    const pos = bus.position;
-    const x = Math.sin(pos.heading) * 3,
-      z = Math.cos(pos.heading) * 3;
-    const h0 = floor(pos.x - x, pos.z - z),
-      h1 = floor(pos.x + x, pos.z + z);
-    const y = Math.max(floor(pos.x, pos.z), (h0 + h1) / 2) + 0.02;
-    incline.set(Math.atan2(h1 - h0, 6), pos.heading + Math.PI, 0, 'YXZ');
-    return y;
-  }
   const offset = new T.Vector3();
   const probe = new T.Vector3();
   let boom = 1;
@@ -123,7 +110,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     if (!passenger) return;
     if (inside) {
       const pos = passenger.position;
-      const y = pose(passenger);
+      const y = busPose(pos, floor, incline);
       boom = 1;
       offset.set(0, 1.855, cam.aspect < 0.82 ? -2.01 : -2.58).applyEuler(incline);
       cam.position.set(pos.x, y, pos.z).add(offset);
@@ -193,10 +180,8 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
           fleet.push(
             Object.assign(new BusTrip(route, path, s), {
               sign,
-              opening: 0,
               crew: fleet.length,
               motion: new RideMotion(),
-              steer: 0,
             }),
           );
         }
@@ -222,18 +207,16 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     driver.root.rotation.y = Math.PI;
     bus.driver = driver;
     bus.motion.reset(bus.speed);
-    bus.wheel = model.getObjectByName('Stuur')!;
     model.add(sign, rear, driver.root);
     scene.add(model);
     bus.model = model;
-    bus.doors = [model.getObjectByName('DoorFront')!, model.getObjectByName('DoorBack')!];
+    bus.chassis = busChassis(model, floor);
     return model;
   }
   function remove(bus: Bus) {
     bus.driver?.dispose();
     bus.model?.removeFromParent();
-    bus.model = bus.doors = bus.wheel = bus.driver = undefined;
-    bus.steer = 0;
+    bus.model = bus.chassis = bus.driver = undefined;
   }
   const visible: Bus[] = [];
   function covers(p: Point) {
@@ -286,26 +269,9 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
       // The skeleton is cloned asynchronously. Never render an empty
       // cockpit or a standing figure during the first frame of a new bus.
       model.visible = !!bus.driver!.root.children.length;
-      const y = pose(bus);
-      model.position.set(pos.x, y, pos.z);
-      model.rotation.copy(incline);
-      // Look ahead along the actual lane. Follow the short arc across
-      // the heading wrap and unwind the wheel on arrival at a stop.
-      const bend = bus.path.at(bus.s + 4.8).heading - pos.heading;
-      const angle = bus.wait
-        ? 0
-        : T.MathUtils.clamp(1.6 * Math.atan2(Math.sin(bend), Math.cos(bend)), -turnLimit, turnLimit);
-      bus.steer = T.MathUtils.damp(bus.steer, angle, 6, dt);
-      bus.wheel!.quaternion.setFromAxisAngle(wheelAxis, bus.steer);
+      const steer = bus.chassis!(bus, dt);
       bus.motion.update(yielding ? 0 : bus.speed, dt);
-      bus.driver!.update(dt, 0, false, { kind: 'driver', steer: bus.steer, lean: bus.motion.lean });
-      const target = bus.wait > 0.84 ? 1 : 0;
-      bus.opening += T.MathUtils.clamp(target - bus.opening, -1.37 * dt, 1.37 * dt);
-      const t = bus.opening;
-      const shift = T.MathUtils.smoothstep(t, 0.12, 1) * 0.605;
-      const out = T.MathUtils.smoothstep(t, 0, 0.24) * 0.153;
-      bus.doors![0].position.set(out, 0, -shift);
-      bus.doors![1].position.set(out, 0, shift);
+      bus.driver!.update(dt, 0, false, { kind: 'driver', steer, lean: bus.motion.lean });
       if (bus === passenger) cabin.update(bus, model, dt, bus.motion.lean);
       else if (d < 50) {
         // A bus yielding to a pedestrian keeps its cruising speed for
@@ -314,7 +280,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
         audio.vehicle(model.id, 'bus', model.position, speed);
       }
       casters.push(model);
-      if (d < 43) contacts.add(pos.x, y, pos.z, pos.heading, false, 2.5, 3.55, 14.4);
+      if (d < 43) contacts.add(pos.x, model.position.y, pos.z, pos.heading, false, 2.5, 3.55, 14.4);
     }
     return visible;
   }

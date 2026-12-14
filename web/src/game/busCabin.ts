@@ -24,10 +24,10 @@ export function busCabin() {
     if (cabin.parent !== model) model.add(cabin);
     if (!riders.length) {
       for (const [seed, x, y, z] of [
-        [45, -0.973, 0.963, -2.64],
+        [45, -0.973, 1.06, -2.64],
         [30, -0.95, 0.38, -0.846],
         [15, 0.973, 0.38, 1.98],
-        [20, -0.973, 0.963, 3.568],
+        [20, -0.973, 1.06, 3.568],
         [29, 0.518, 0.38, 5.494],
       ]) {
         const rider = pedestrian(seed, 'passenger');

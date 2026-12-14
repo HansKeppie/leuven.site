@@ -67,7 +67,13 @@ def panel(rows, c):
     add(sections, polys, c, 0)
 
 
-panel([(0.24, 1.14, 5.86, 0.24, 0), (0.31, 1.23, 5.97, 0.2, 0), (0.37, 1.245, 5.98, 0.2, 0)], charcoal)
+# Narrow chassis leaves room for the front tyres to swivel.
+axles = (-3.10, 3.04)
+track = 1.078
+panel([(0.24, 0.62, 5.86, 0.1, 0), (0.37, 0.62, 5.98, 0.1, 0)], charcoal)
+for end in (-1, 1):
+    box(0, 0.307, end * 5.789, 2.35, 0.126, 0.33, charcoal)
+
 panel(
     [
         (2.56, 1.25, 5.96, 0.21, 0),
@@ -95,38 +101,40 @@ doors = (-4.49, 0.47)
 for s in (-1, 1):
     for lo, hi in [(-5.84, 5.84)] if s < 0 else [(-5.84, -5.12), (-3.86, -0.16), (1.1, 5.84)]:
 
-        def band(y, h, c, w=0.088):
-            box(s * 1.206, y, (lo + hi) / 2, w, h, hi - lo, c)
+        def band(y, h, c, w=0.088, a=lo, b=hi):
+            box(s * 1.206, y, (a + b) / 2, w, h, b - a, c)
 
-        band(0.47, 0.27, nickel)
-        band(0.84, 0.47, ivory)
+        for az, bz in [(-5.84, -3.70), (-2.50, 2.44), (3.64, 5.84)]:
+            a, b = max(lo, az), min(hi, bz)
+            if b <= a:
+                continue
+            band(0.31, 0.14, charcoal, 0.14, a, b)
+            band(0.47, 0.27, nickel, 0.088, a, b)
+            band(0.84, 0.47, ivory, 0.088, a, b)
+            band(0.619, 0.024, charcoal, 0.091, a, b)
         band(1.11, 0.1, seal)
         band(2.51, 0.19, seal)
         band(2.77, 0.035, metal, 0.094)
-        band(0.619, 0.024, charcoal, 0.091)
     for z in (-5.8, -5.14, -3.84, -2, -0.18, 1.12, 2.52, 4.05, 5.78):
         box(s * 1.204, 1.78, z, 0.1, 1.36, 0.083, seal)
         box(s * 1.151, 1.77, z, 0.019, 1.37, 0.094, snow)
     for z in (-5.85, 5.85):
         box(s * 1.125, 1.45, z, 0.17, 2.27, 0.18, seal)
-    for z in (-3.1, 3.04):
-        # Wheel wells, rubber sidewalls, two-tone recessed wheel discs and bolts.
-        box(s * 0.895, 0.67, z, 0.54, 0.56, 1.18, charcoal)
-        box(s * 0.895, 0.955, z, 0.58, 0.068, 1.22, metal)
-        for r, start, end, c, n in [
-            (0.555, 1.242, 1.257, seal, 32),
-            (0.491, 1.25, 1.292, rubber, 36),
-            (0.332, 1.29, 1.316, nickel, 32),
-            (0.219, 1.31, 1.33, metal, 24),
-            (0.131, 1.33, 1.344, snow, 20),
-        ]:
-            rod((s * start, 0.49, z), (s * end, 0.49, z), r, c, n)
-        for i in range(10):
-            a = tau * i / 10
-            for r, t, w, c in [(0.265, 1.317, 0.036, seal), (0.172, 1.336, 0.021, snow)]:
-                y = 0.49 + r * sin(a)
-                u = z + r * cos(a)
-                rod((s * (t - 0.01), y, u), (s * t, y, u), w, c)
+    for z in axles:
+        # Shadow behind the tyre and a rounded lip around the cut-out.
+        box(s * 0.622, 0.663, z, 0.065, 0.847, 1.3, seal)
+        for side in (-1, 1):
+            box(s * 0.915, 0.664, z + side * 0.618, 0.59, 0.832, 0.035, charcoal)
+            box(s * 1.206, 0.778, z + side * 0.582, 0.087, 0.575, 0.037, nickel)
+            for i in range(10):
+                a, b = pi * i / 20, pi * (i + 1) / 20
+                def edge(t, r):
+                    return (s * 1.251, 0.49 + r * sin(t), z + side * r * cos(t))
+                u, v = edge(a, 0.565), edge(b, 0.565)
+                rod(u, v, 0.024, charcoal, 6)
+                poly = (0, 1, 2, 3) if side == s else (3, 2, 1, 0)
+                add([u, v, (v[0], 1.065, v[2]), (u[0], 1.065, u[2])], [poly], nickel)
+            box(s * 1.226, 0.365, z + side * 0.583, 0.066, 0.25, 0.046, charcoal)
     for z in (-5.61, -2.23, 1.51, 4.01, 5.67):
         box(s * 1.254, 0.568, z, 0.024, 0.049, 0.112, yellow)
     for z in (-1.35, 4.62):
@@ -202,14 +210,18 @@ for s in (-1, 1):
 # Oak-effect non-slip floor, step nosings and priority area opposite the middle doors.
 for i in range(16):
     x = (i - 7.5) * 0.148
-    box(x, 0.367, 0, 0.147, 0.024, 11.73, ["b38d67", "bb9266", "c69d74", "ad8969", "d0a47c"][i * 3 % 5])
+    for a, b in [(-5.865, -3.71), (-2.49, 2.43), (3.65, 5.865)] if abs(x) > 0.61 else [(-5.865, 5.865)]:
+        box(x, 0.367, (a + b) / 2, 0.147, 0.024, b - a, ["b38d67", "bb9266", "c69d74", "ad8969", "d0a47c"][i * 3 % 5])
 for z in doors:
     box(1.158, 0.397, z, 0.159, 0.044, 1.24, yellow)
     box(1.161, 0.421, z, 0.08, 0.008, 1.18, charcoal)
 for s in (-1, 1):
     for z in (-3.095, 3.051):
-        box(s * 0.851, 0.638, z, 0.662, 0.544, 1.874, snow)
-        box(s * 0.851, 0.93, z, 0.667, 0.067, 1.88, charcoal)
+        box(s * 0.555, 0.709, z, 0.074, 0.68, 1.874, snow)
+        for side in (-1, 1):
+            box(s * 0.851, 0.709, z + side * 0.807, 0.662, 0.68, 0.26, snow)
+        box(s * 0.851, 1.048, z, 0.667, 0.024, 1.88, charcoal)
+        box(s * 0.89, 1.03, z, 0.666, 0.012, 1.28, seal)
     box(s * 0.905, 2.486, 0, 0.449, 0.172, 11.42, snow)
     box(s * 0.808, 2.39, 0, 0.118, 0.026, 11.38, ivory)
     for i in range(13):
@@ -279,7 +291,7 @@ def chair(x, y, z):
 for side in (-1, 1):
     for z in (-2.64, -1.714, 1.979, 3.568, 4.524, 5.494):
         for x in (0.518, 0.973):
-            chair(side * x, 0.963 if z in (-2.64, 3.568) else 0.38, z)
+            chair(side * x, 1.06 if z in (-2.64, 3.568) else 0.38, z)
     if side < 0:
         chair(-0.949, 0.38, -0.846)
         chair(-0.519, 0.38, -0.846)
@@ -329,6 +341,30 @@ rod((0, -0.013, -0.00975), (0, 0.024, 0.018), 0.078, seal, 16)
 rod((0, 0.024, 0.018), (0, 0.026, 0.0195), 0.028, nickel, 12)
 part("Stuur", trim)
 bpy.data.objects["Stuur"].location = (-0.697, 5.251, 1.222)
+
+
+# One rolling pivot at each contact. The tyre has a 49 cm rolling
+# radius. The tread, shoulder, hub and nuts turn together.
+for axle, z in zip(("Front", "Rear"), axles):
+    for side, s in (("Left", -1), ("Right", 1)):
+        for r, start, end, c, n in [
+            (0.458, -0.15, 0.15, rubber, 40),
+            (0.479, -0.131, 0.131, seal, 40),
+            (0.332, 0.149, 0.161, nickel, 32),
+            (0.219, 0.16, 0.172, metal, 24),
+            (0.131, 0.171, 0.18, snow, 20),
+        ]:
+            rod((s * start, 0, 0), (s * end, 0, 0), r, c, n)
+        for x in (-0.09, -0.03, 0.03, 0.09):
+            rod((x - 0.026, 0, 0), (x + 0.026, 0, 0), 0.49, rubber, 48)
+        for i in range(10):
+            a = tau * i / 10
+            for r, t, w, c in [(0.265, 0.164, 0.036, seal), (0.172, 0.18, 0.021, snow)]:
+                y, u = r * sin(a), r * cos(a)
+                rod((s * (t - 0.01), y, u), (s * t, y, u), w, c)
+        name = "Tyre" + axle + side
+        part(name)
+        bpy.data.objects[name].location = (s * track, -z, 0.49)
 
 
 for mesh in bpy.data.meshes:
