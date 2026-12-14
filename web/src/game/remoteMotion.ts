@@ -1,6 +1,9 @@
 import { poseInterval, type Pose } from '../../../shared/presence.ts';
 
 const interval = poseInterval / 1000;
+// The two 10 Hz clocks can miss each other once. Hold one broadcast
+// interval plus a render frame so a late update does not stop the legs.
+const reserve = interval + 0.02;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const turn = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
@@ -42,12 +45,12 @@ export function remoteMotion(start: Pose) {
           frame.warped = true;
         } else {
           if (!queue.length) {
-            elapsed = -0.045;
+            elapsed = -reserve;
             remaining = -elapsed;
           }
           queue.push({ to: next, duration });
           remaining += duration;
-          rate = clamp(1 + (remaining - 0.145) * 1.4, 0.9, 1.25);
+          rate = clamp(1 + (remaining - reserve - interval) * 1.4, 0.9, 1.25);
         }
       }
     }

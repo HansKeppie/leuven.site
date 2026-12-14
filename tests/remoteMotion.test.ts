@@ -51,11 +51,24 @@ it('matches the total distance under jitter, dropped samples and reverse motion'
 });
 it('uses the short turn at north and jumps directly over implausible steps without spinning wheels', () => {
   const move = remoteMotion({ ...start, yaw: Math.PI - 0.1 });
-  const turn = move({ ...start, yaw: -Math.PI + 0.1, tick: 100 }, 0.095);
+  const turn = move({ ...start, yaw: -Math.PI + 0.1, tick: 100 }, 0.17);
   expect(turn.pose.yaw).toBeCloseTo(Math.PI);
   const jump = { ...start, x: 5, z: 2, mode: 'board' as const, tick: 200 };
   expect(move(jump, 0.016)).toMatchObject({ pose: jump, warped: true, stride: 0, travel: 0 });
   expect(move({ ...jump, x: 1000, tick: 300 }, 0.016).pose.x).toBe(1000);
   expect(readPose({ ...start, tick: 100 })).toMatchObject({ tick: 100 });
   expect(readPose({ ...start, tick: -4 })).not.toHaveProperty('tick');
+});
+
+it('does not pause a sprint when a snapshot arrives one broadcast late', () => {
+  const move = remoteMotion(start);
+  let pose = start;
+  for (let i = 0; i < 78; i++) {
+    if (i % 6 === 0 && i !== 42) {
+      const tick = (i / 6 + 1) * 100;
+      pose = { ...start, z: -0.0068 * tick, tick, speed: 6.8 };
+    }
+    const { stride } = move(pose, 1 / 60);
+    if (i >= 12) expect(stride).toBeGreaterThan(5.9);
+  }
 });
