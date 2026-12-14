@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { FootstepBank, PassingSteps } from '../../../web/src/game/footsteps.ts';
 
 function group(n: number, stagger: boolean) {
@@ -50,26 +50,38 @@ it('softens a slow step, fades smoothly to silence and ignores people at rest', 
   expect(level(1, 0)).toBe(0);
 });
 
-it('keeps individual sole sounds short, with different tails for stone, asphalt, paths and grass', () => {
+it('keeps individual sole sounds short, with different tails for stone, asphalt, paths and grass', ({ onTestFinished }) => {
   const ctx = {
     createBuffer(_channels: number, count: number, rate: number) {
       const samples = new Float32Array(count);
       return { duration: count / rate, getChannelData: () => samples };
     },
   } as unknown as AudioContext;
+  // Exercise both ends of the random toe delay and sole drag, including
+  // rounding up to the next 24 kHz sample. Keep the noise reproducible.
+  let seed = 42;
+  const random = vi.spyOn(Math, 'random').mockImplementation(() => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  });
+  onTestFinished(() => {
+    random.mockRestore();
+  });
   const bank = new FootstepBank();
-  for (const [material, min, max] of [
-    ['square', 0.119, 0.135],
-    ['street', 0.144, 0.162],
-    ['path', 0.167, 0.186],
-    ['grass', 0.202, 0.224],
+  for (const [material, shortest, longest] of [
+    ['square', 2879, 3218],
+    ['street', 3472, 3873],
+    ['path', 4019, 4478],
+    ['grass', 4863, 5410],
   ] as const) {
     const variants = new Set<AudioBuffer>();
     for (const foot of ['left', 'right'] as const) {
+      const end = foot === 'left' ? 0 : 1 - Number.EPSILON;
+      // Variant, pitch, toe delay and drag.
+      for (let i = 0; i < 4; i++) random.mockReturnValueOnce(end);
       const sound = bank.contact(ctx, 'walker', material, foot);
       variants.add(sound);
-      expect(sound.duration).toBeGreaterThan(min);
-      expect(sound.duration).toBeLessThan(max);
+      expect(sound.duration).toBe((foot === 'left' ? shortest : longest) / 24000);
       const samples = sound.getChannelData(0);
       const rms = (row: Float32Array) => Math.sqrt(row.reduce((total, x) => total + x * x, 0) / row.length);
       expect(rms(samples)).toBeGreaterThan(0.005);
@@ -78,6 +90,6 @@ it('keeps individual sole sounds short, with different tails for stone, asphalt,
       expect(Math.max(...samples.map(Math.abs))).toBeLessThan(0.6);
     }
     for (let i = 0; i < 20; i++) variants.add(bank.contact(ctx, 'walker', material, i % 2 ? 'left' : 'right'));
-    expect(variants.size).toBeLessThanOrEqual(3);
+    expect(variants.size).toBe(3);
   }
 });
