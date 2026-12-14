@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
-import { Mesh } from 'three';
+import { checkBlender } from './checkBlender.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tilesDir, tilesCity } from '../../../server/src/core/load.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
@@ -126,39 +126,35 @@ it('links the stonework, nave, seating and organ pipes in the Blender model', as
     Uint8Array.from(readFileSync(base + '/game/SintMichiel.glb')).buffer,
     '',
   );
-  for (const [id, count] of Object.entries({
-    Retabel: 1,
-    Zuil: 8,
-    Koorvenster: 1,
-    Portaal: 1,
-    LeienDaken: 1,
-    Straatramen: 20,
-    Schip: 1,
-    Kapiteel: 14,
-    Arcade: 12,
-    Gordelboog: 7,
-    Lichtbeuk: 30,
-    Viering: 1,
-    Stoel: 294,
-    Preekstoel: 1,
-    Hoogaltaar: 1,
-    Paneel: 8,
-    Zijkapellen: 1,
-    Hoogzaal: 1,
-    Orgelkas: 1,
-    Pijpwerk: 102,
-    Snijwerk: 1,
-    Houtsnijwerk: 9,
-    Bloemstuk: 2,
-    Kaarsen: 2,
-    Kruispijler: 4,
-  })) {
-    const part = scene.getObjectByName(id) as Mesh;
-    expect(part?.isMesh, id).toBe(true);
-    expect(
-      part.parent?.children.filter((q) => (q as Mesh).geometry === part.geometry),
-      id,
-    ).toHaveLength(count);
-    expect(part.geometry.getAttribute('color').count).toBe(part.geometry.getAttribute('position').count);
-  }
+  checkBlender(scene, {
+    metres: [37.43, 36.48, 66.71],
+    tolerance: 0.1,
+    parts: {
+      Retabel: 1,
+      Zuil: 8,
+      Koorvenster: 1,
+      Portaal: 1,
+      LeienDaken: 1,
+      Straatramen: 20,
+      Schip: 1,
+      Kapiteel: 14,
+      Arcade: 12,
+      Gordelboog: 7,
+      Lichtbeuk: 30,
+      Viering: 1,
+      Stoel: 294,
+      Preekstoel: 1,
+      Hoogaltaar: 1,
+      Paneel: 8,
+      Zijkapellen: 1,
+      Hoogzaal: 1,
+      Orgelkas: 1,
+      Pijpwerk: 102,
+      Snijwerk: 1,
+      Houtsnijwerk: 9,
+      Bloemstuk: 2,
+      Kaarsen: 2,
+      Kruispijler: 4,
+    },
+  });
 });

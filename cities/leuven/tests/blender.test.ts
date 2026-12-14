@@ -1,0 +1,56 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { BoxGeometry, Float32BufferAttribute, Group, Mesh } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { checkBlender, type BlenderSpec } from './checkBlender.ts';
+
+it('checks the electric longboard kit before the game instances its wheels and trucks', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Longboard.glb')).buffer,
+    '',
+  );
+  // The wheel sits at the origin until mounted, 55 mm below the street.
+  checkBlender(scene, {
+    metres: [0.268, 0.223, 1.02],
+    tolerance: 0.003,
+    parts: { Deck: 1, Tail: 1, Truck: 1, Wheel: 1, Motors: 1 },
+  });
+});
+
+function fixture() {
+  const scene = new Group();
+  const geometry = new BoxGeometry(1, 2, 3);
+  const position = geometry.getAttribute('position');
+  geometry.setAttribute('color', new Float32BufferAttribute(new Float32Array(3 * position.count).fill(0.5), 3));
+  const mesh = new Mesh(geometry);
+  mesh.name = 'Orgelkas';
+  scene.add(mesh);
+  const spec: BlenderSpec = { metres: [1, 2, 3], tolerance: 0.01, parts: { Orgelkas: 1 } };
+  return { scene, geometry, mesh, spec };
+}
+
+it('reports the missing part by name on an incomplete export', () => {
+  const { scene, spec } = fixture();
+  expect(() => checkBlender(scene, spec)).not.toThrow();
+  spec.parts.Pijpwerk = 102;
+  expect(() => checkBlender(scene, spec)).toThrow('Missing Blender mesh Pijpwerk');
+});
+
+it('checks colour, scale, vertices and the transform of every instance', () => {
+  const { scene, geometry, mesh, spec } = fixture();
+  const second = mesh.clone();
+  second.name = 'Second';
+  scene.add(second);
+  expect(() => checkBlender(scene, spec)).toThrow('Orgelkas expected 1 instances');
+  spec.parts.Orgelkas = 2;
+  second.position.x = NaN;
+  expect(() => checkBlender(scene, spec)).toThrow('Second has invalid bounds');
+  second.position.x = 0;
+  scene.scale.setScalar(1000);
+  expect(() => checkBlender(scene, spec)).toThrow('Expected 1 × 2 × 3 m');
+  scene.scale.setScalar(1);
+  geometry.deleteAttribute('color');
+  expect(() => checkBlender(scene, spec)).toThrow('Orgelkas needs a finite RGB colour');
+  geometry.getAttribute('position').setX(0, Infinity);
+  expect(() => checkBlender(scene, spec)).toThrow('Orgelkas has missing or non-finite vertices');
+});
