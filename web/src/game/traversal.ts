@@ -1,3 +1,4 @@
+import { hallFixtures, hallGround } from '../../../shared/indoor.ts';
 import { hertogFixtures, schoolApproach } from '../../../shared/hertogstraat.ts';
 import { hartFixtures, hartSurface } from '../../../shared/heiligHart.ts';
 import { boudewijnFixtures, stadiumSurface } from '../../../shared/boudewijn.ts';
@@ -74,7 +75,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
@@ -117,6 +118,8 @@ export class Traversal {
     if (stadium) return stadium;
     const school = hartSurface(x, z);
     if (school) return school;
+    const indoor = hallGround(x, z);
+    if (indoor) return indoor;
     if (courtGround(x, z)) return 'street';
     if (onCampusDrive(x, z)) return 'path';
     const field = fieldSurface(x, z);
@@ -144,6 +147,7 @@ export class Traversal {
       !courtGround(x, z) &&
       !stadiumSurface(x, z) &&
       !hartSurface(x, z) &&
+      !hallGround(x, z) &&
       !onCampusDrive(x, z) &&
       footingAt(this.surfaces, x, z) === 'grass' &&
       this.nav?.positionOpen({ x, z }) === true
@@ -176,6 +180,8 @@ export class Traversal {
     const stadium = stadiumSurface(x, z);
     if (stadium) return stadium === 'path' ? 'Désiré Mellaertspad' : 'Boudewijnstadion';
     if (hartSurface(x, z)) return 'Heilig Hartinstituut';
+    const indoor = hallGround(x, z);
+    if (indoor) return indoor === 'grass' ? 'Arena · Sportkot' : 'Indoor Atletiekhal';
     const approach = schoolApproach(x, z);
     if (approach) return approach;
     if (!this.labels) return '';

@@ -1,3 +1,4 @@
+import { indoorShell, indoorTrees } from '../../../shared/indoor.ts';
 import { hartShell } from '../../../shared/heiligHart.ts';
 import { lowerMatShell } from '../../../shared/arenaField.ts';
 import { standShell } from '../../../shared/arenaStand.ts';
@@ -171,6 +172,7 @@ export class City {
       hartShell(s, t.cx, t.cz);
     }
     if (this.meta.city === 'leuven' && t.tx === -1 && ((t.kind === 'l' && t.ty === -1) || (t.kind === 'm' && t.ty === -2))) {
+      indoorShell(s, t.cx, t.cz);
       campusShell(s, t.cx, t.cz);
     }
     if (t.kind === 'g') {
@@ -234,7 +236,7 @@ export class City {
       if (s.t) {
         if (this.meta.city === 'leuven') {
           const ground = (x: number, z: number) => this.height(x, z);
-          const campus = sportkotTrees(s.t, t.cx, t.cz);
+          const campus = indoorTrees(sportkotTrees(s.t, t.cx, t.cz), t.cx, t.cz, ground);
           const trees = clearParkTrees(parkTrees(campus, t.cx, t.cz), t.cx, t.cz, ground);
           t.trees = s.t = squareTrees(trees, t.cx, t.cz, ground);
         }

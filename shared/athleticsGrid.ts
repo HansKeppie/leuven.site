@@ -1,4 +1,5 @@
 import type { GridFile, Point } from './game.ts';
+import { hallPoint, hallLocal, theatre } from './indoor.ts';
 import { hartPoint, hartLocal, shelter } from './heiligHart.ts';
 import { southMat } from './arenaField.ts';
 import { arenaLocal } from './roelants.ts';
@@ -40,6 +41,21 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
     // The full 3.2 m slab includes kerbs. Keep feet within its 2.4 m path.
     if (subdivisions === 1) return across < 1.6 ? true : undefined;
     if (v >= -25 && v <= -13.6) return across < 1.1;
+  });
+  // The old arena wall filled the spaces in front of the first row.
+  // Keep the new curved seating solid and the narrow return by the
+  // tennis enclosure open despite rounding of the coarse building mask.
+  patch(hallPoint(-45, 24), hallLocal, 38, (u, v) => {
+    if (u <= -68 || u >= -19 || v <= 1.3 || v >= 42) return;
+    const r = Math.hypot(u - theatre.u, v - theatre.v);
+    const a = Math.atan2(v - theatre.v, u - theatre.u);
+    return (
+      r < theatre.inner || r > theatre.outer || a < theatre.start || a > theatre.start + theatre.angle * theatre.count
+    );
+  });
+  patch(hallPoint(-9, -18), hallLocal, 43, (u, v) => {
+    if (u > -52 && u < 1.08 && v > -24.8 && v < -15.62) return true;
+    if (u >= 1.08 && u < 36 && v > -24.8 && v < -21.01) return true;
   });
   // The sports canopy has no exterior walls. Replace its rasterised
   // footprint (including grid rounding) with the individual columns.

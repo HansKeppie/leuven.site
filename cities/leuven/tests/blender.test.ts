@@ -194,3 +194,17 @@ it('matches the school gate, brick repeat and covered bike stands to their measu
     checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
   }
 });
+
+it('matches the slatted hall and the radial seating sections to their footprints', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Indoor.glb')).buffer,
+    '',
+  );
+  for (const [name, metres] of [
+    ['Atletiekhal', [87.91, 10.957, 26.37]],
+    ['Zitboog', [2.639, 2.993, 5.545]],
+    ['Theaterlicht', [1.69, 8.776, 0.302]],
+  ] as const) {
+    checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
+  }
+});
