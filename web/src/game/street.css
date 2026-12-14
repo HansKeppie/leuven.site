@@ -1082,3 +1082,92 @@
     height: 27dvh;
   }
 }
+
+.street-ui.making-flowers > :not(.flower-bar) {
+  visibility: hidden;
+}
+.street-ui .flower-bar {
+  margin: auto auto calc(16px + env(safe-area-inset-bottom));
+  width: min(94vw, 642px);
+  background: #102a27f5;
+  color: #fff8df;
+  border: 1px solid #fff4;
+  border-radius: 20px;
+  pointer-events: auto;
+  padding: 14px;
+  text-shadow: none;
+  box-shadow: 0 12px 50px #06141370;
+  touch-action: manipulation;
+}
+.flower-bar::backdrop {
+  background: linear-gradient(transparent 46%, #03130d44);
+}
+.flower-bar header, .flower-bar footer, .flower-bar > div {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.flower-bar strong {
+  font: 500 24px Newsreader, Georgia, serif;
+}
+.flower-bar header span {
+  color: #ffdd90;
+  font-size: 13px;
+  flex: 1;
+}
+.flower-bar > div {
+  margin: 10px 0;
+}
+.street-ui .flower-bar button {
+  position: static;
+  min-height: 38px;
+  padding: 5px 12px;
+  border: 1px solid #ffffff36;
+  background: #ffffff10;
+  border-radius: 12px;
+  color: inherit;
+  font-size: 13px;
+}
+.street-ui .flower-bar > div button {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  padding: 11px 0 7px;
+  flex: 1;
+  background: #f7eed9;
+  color: #172f2b;
+}
+.flower-bar kbd {
+  font: inherit;
+  font-size: 11px;
+  opacity: .75;
+}
+.flower-bar i {
+  background: #964d2c;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin: 6px;
+  box-shadow: 0 7px var(--petals), 0 -7px var(--petals), 6px 3px var(--petals), -6px 3px var(--petals), 6px -3px var(--petals), -6px -3px var(--petals);
+}
+.street-ui .flower-bar footer button:last-child {
+  flex: 1;
+  background: #ffda84;
+  color: #122a23;
+}
+.street-ui .flower-bar button:disabled {
+  opacity: .55;
+}
+.street-ui .flower-bar button:enabled:hover {
+  border-color: #efbf5e;
+  filter: brightness(1.09);
+}
+@media (max-width: 550px), (max-height: 520px) {
+  .street-ui .flower-bar { padding: 9px; margin-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .street-ui .flower-bar > div button { font-size: clamp(9px, 2.85vw, 13px); padding: 5px 0; }
+  .flower-bar kbd { display: none; }
+  .flower-bar header, .flower-bar footer, .flower-bar > div { gap: 4px; }
+  .flower-bar > div { margin: 5px 0; }
+  .flower-bar strong { font-size: 17px; }
+  .flower-bar header span { font-size: 11px; }
+}

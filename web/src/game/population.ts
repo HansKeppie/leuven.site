@@ -289,6 +289,7 @@ export function population(
     rider?: Cycle,
     bell = false,
     camera?: T.Vector3,
+    thanking?: (obj: T.Object3D) => boolean,
   ) {
     time += dt;
     const visible = service.update(p, dt, contacts, casters);
@@ -400,7 +401,8 @@ export function population(
             a.wait = 0.23;
       }
       a.wait = Math.max(0, a.wait - dt);
-      const moving = !a.wait && !turn;
+      const paused = a.walk && thanking?.(root);
+      const moving = !a.wait && !turn && !paused;
       if (moving) {
         a.turning = false;
         a.at = next;
@@ -408,7 +410,8 @@ export function population(
         if (car) for (const axle of root.children) axle.rotation.z -= (a.speed * dt) / tyreRadius;
         a.phase += a.speed * dt * (bike ? 1.39 : 4.7);
       }
-      const delta = pos.heading - (a.walk ? 0 : Math.PI / 2) - root.rotation.y;
+      const heading = paused ? Math.atan2(p.x - x, p.z - z) : pos.heading;
+      const delta = heading - (a.walk ? 0 : Math.PI / 2) - root.rotation.y;
       root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 8));
       if (!a.walk) {
         const span = car ? 1.41 : 0.55;
@@ -442,6 +445,10 @@ export function population(
   return {
     update,
     service,
+    walkers: () =>
+      Array.from(actors)
+        .filter((a) => a.walk && a.root.visible)
+        .map((a) => a.root),
     dispose() {
       service.dispose();
       for (const a of actors) retire(a);

@@ -36,6 +36,7 @@ import {
 import { kunsten } from './kunsten.ts';
 import { postcards } from './postcards.ts';
 import { BakeryRound } from './deliveries.ts';
+import { woensdag } from './woensdag.ts';
 import { vismarkt } from './vismarkt.ts';
 import { cafeChairs, departure, pickup, vismarktView, terraceView } from '../../../shared/vismarkt.ts';
 import { parkPiano } from './parkPiano.ts';
@@ -83,7 +84,17 @@ import { shopSites } from './shopSites.ts';
 import { liftControls, ceiling } from './gliderLift.ts';
 import { shopRooms } from './shopRooms.ts';
 import { doorstep, nearVenue, shopWalk, type Venue } from './venues.ts';
-import { squareLights, squarePlantings } from '../../../shared/beckerRemy.ts';
+import {
+  squareLights,
+  squarePlantings,
+  tempoSeats,
+  remy,
+  remyParking,
+  marketEntrance,
+  tempoView,
+  iceView,
+  flowerTable,
+} from '../../../shared/beckerRemy.ts';
 import { terrace, type CafeSeat } from './terrace.ts';
 import { rooks } from './skyline.ts';
 import { districts } from './districts.ts';
@@ -173,7 +184,7 @@ export function enterStreet(
   U.uFocusDist.value = 20;
   const audio = new GameAudio();
   const source = __STREET_LAYOUTS__;
-  const layouts = { ...source, living: source.living?.concat(squarePlantings) };
+  const layouts = { ...source, living: source.living?.concat(squarePlantings, remyParking) };
   const traversal = new Traversal(en.city.version, signal, layouts, en.city.meta.pedestrianGrades);
   const floor = (x: number, z: number) => traversal.height(x, z, en.city.height(x, z));
   const follow = followCamera(scene, floor),
@@ -218,7 +229,15 @@ export function enterStreet(
   const dinner = dinnerTrail(restaurantSeats);
   const cafes = terrace(
     scene,
-    [...terraces.seats, ...restaurantSeats, ...quaySeats(), ...gardenSeats(), ...parkSeats(), ...cafeChairs()],
+    [
+      ...terraces.seats,
+      ...restaurantSeats,
+      ...quaySeats(),
+      ...gardenSeats(),
+      ...parkSeats(),
+      ...cafeChairs(),
+      ...tempoSeats(),
+    ],
     floor,
   );
   type Order = { table: DiningTable; side: number; served: boolean };
@@ -739,6 +758,32 @@ export function enterStreet(
     stop();
     go(steps);
   });
+  const square = woensdag(
+    scene,
+    floor,
+    () => {
+      en.sDirty = true;
+      propTick = -Infinity;
+    },
+    () => {
+      root.classList.remove('making-flowers');
+      stop();
+      look.focus();
+    },
+  );
+  const flowers = square.florist;
+  const visitFlorist = h(
+    'button',
+    {
+      class: 'roam-bus',
+      onclick: () => {
+        card.close();
+        stop();
+        go(marketEntrance);
+      },
+    },
+    'Flower market · Kessel-Lo',
+  );
   const breadRide = h(
     'button',
     {
@@ -805,7 +850,17 @@ export function enterStreet(
     cafes.favourite ? () => sit(cafes.favourite!, true) : undefined,
     cycleRide,
     dine,
-    [breadRide, concert, balloonTrip, winterWalk, endWinter, butterflies.start, photos.start, photos.anywhere],
+    [
+      visitFlorist,
+      breadRide,
+      concert,
+      balloonTrip,
+      winterWalk,
+      endWinter,
+      butterflies.start,
+      photos.start,
+      photos.anywhere,
+    ],
     () => setSail(),
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
@@ -854,6 +909,7 @@ export function enterStreet(
       serve,
       browse,
       removePrint,
+      flowers.give,
       butterflies.observe,
       photos.quick,
     ),
@@ -866,6 +922,7 @@ export function enterStreet(
     butterflies.field,
     photos.preview,
     piano.panel,
+    flowers.panel,
   );
   jump.className = 'roam-jump';
   document.body.append(root);
@@ -970,8 +1027,34 @@ export function enterStreet(
     if (Math.hypot(person.x - pickup.x, person.z - pickup.z) < 11)
       return fishMarket.ready ? 'Start bread run (E)' : 'Opening bakery…';
   }
-  function parkActions() {
+  function localActions() {
     if (flight.mode || bus.onboard || bus.platform || boat || seated || cycle || person.riding) return;
+    if (person.x > 1190 && person.z < -500 && !cafes.nearby(person)) {
+      if (Math.hypot(person.x - flowerTable.x, person.z - flowerTable.z) < 10.3)
+        return {
+          here: 'Kessel-Lo',
+          action: square.ready ? 'Make bouquet (E)' : 'Opening market…',
+          primary: 'bouquet' as const,
+          zip: 'Café Tempo (Z)',
+          secondary: tempoView,
+        };
+      if (Math.hypot(person.x - tempoView.x, person.z - tempoView.z) < 18.5)
+        return {
+          here: 'Café Tempo',
+          action: 'Flower market (E)',
+          primary: marketEntrance,
+          zip: 'Memorijs (Z)',
+          secondary: iceView,
+        };
+      if (Math.hypot(person.x - iceView.x, person.z - iceView.z) < 14)
+        return {
+          here: 'Memorijs',
+          action: 'Flower market (E)',
+          primary: marketEntrance,
+          zip: 'Café Tempo (Z)',
+          secondary: tempoView,
+        };
+    }
     if (person.x > 62 && person.x < 191 && person.z > 439 && person.z < 544 && !cafes.nearby(person)) {
       const { u, d } = localStage(person);
       if (Math.abs(u) < 16 && d > -8.13 && d < 25)
@@ -1047,10 +1130,18 @@ export function enterStreet(
       else go(boardingLawn);
       return;
     }
-    const excursion = parkActions();
+    const excursion = localActions();
     if (excursion) {
       stop();
-      if (excursion.primary === 'piano') {
+      if (excursion.primary === 'bouquet') {
+        if (!square.ready) return;
+        if (document.pointerLockElement === look) document.exitPointerLock();
+        options.open = false;
+        go(remy(-7.65, -2.667, -0.412));
+        person.pitch = -0.139;
+        root.classList.add('making-flowers');
+        flowers.open();
+      } else if (excursion.primary === 'piano') {
         if (!musicPark.ready) return;
         if (document.pointerLockElement === look) document.exitPointerLock();
         options.open = false;
@@ -1168,7 +1259,7 @@ export function enterStreet(
       look.focus();
       return;
     }
-    const excursion = parkActions();
+    const excursion = localActions();
     if (excursion) {
       stop();
       go(excursion.secondary);
@@ -1241,6 +1332,10 @@ export function enterStreet(
     'keydown',
     (e) => {
       e.stopImmediatePropagation();
+      if (flowers.panel.open) {
+        flowers.key(e);
+        return;
+      }
       if (piano.panel.open) {
         piano.key(e);
         return;
@@ -1268,6 +1363,7 @@ export function enterStreet(
         if (e.code === 'KeyB') ride.click();
         if (e.code === 'KeyC') cycleRide();
         if (e.code === 'KeyE' && !action.hidden) action.click();
+        if (e.code === 'KeyF' && !flowers.give.hidden) flowers.give.click();
         if (e.code === 'KeyF' && !walk.hidden) walk.click();
         if (e.code === 'KeyF' && !butterflies.observe.hidden) butterflies.observe.click();
         if (e.code === 'KeyF' && !serve.hidden) serve.click();
@@ -1543,6 +1639,11 @@ export function enterStreet(
       if (!trip.inside) follow.model.update(dt, 0);
     }
     fishMarket.update(x, z, traversal.heightRevision, dt, cycle, follow.bike.root);
+    square.update(person, traversal.heightRevision, dt);
+    if (flowers.panel.open) {
+      follow.model.root.visible = false;
+      flowers.camera(cam, square.tableY);
+    }
     if (piano.panel.open) {
       const seat = stagePoint(0.027, -0.842);
       follow.model.root.visible = false;
@@ -1575,9 +1676,20 @@ export function enterStreet(
     browse.hidden = !gallery?.inside;
     removePrint.hidden = !gallery?.inside || gallery.index < 0 || gallery.index >= arts.art.count;
     if (gallery?.inside) setText(browse, gallery.index < 0 ? 'View prints (F)' : 'Next print (F)');
-    const excursion = parkActions();
+    const excursion = localActions();
     const winterOffer = marketAction();
     const round = cycle?.round;
+    const onFoot =
+      !seated &&
+      !cycle &&
+      !person.riding &&
+      !bus.onboard &&
+      !flight.mode &&
+      !winter.aboard &&
+      !boat &&
+      !room &&
+      !gallery?.inside &&
+      !piano.panel.open;
     const bread = bakeryOffer();
     const handoff = round?.finished
       ? 'Park bike (E)'
@@ -1751,6 +1863,7 @@ export function enterStreet(
     setText(
       detail,
       round?.status ??
+        (onFoot ? flowers.label : undefined) ??
         (balloon
           ? 'Balloon flight · ' + altitude
           : winter.aboard
@@ -1884,6 +1997,7 @@ export function enterStreet(
         ...park.casters,
         ...musicPark.casters,
         ...fishMarket.casters,
+        ...square.casters,
         ...hof.casters,
         ...arts.casters,
         ...harbour.casters,
@@ -1953,7 +2067,14 @@ export function enterStreet(
           if (distance < 52 ** 2) lamps.push({ x: px, y: floor(px, pz) + 7.72, z: pz, distance, strength: 1.55 });
         }
       if (U.uLamps.value > 0.005)
-        for (const p of [...hof.lights, ...garden.lights, ...park.lights, ...musicPark.lights, ...fishMarket.lights]) {
+        for (const p of [
+          ...hof.lights,
+          ...garden.lights,
+          ...park.lights,
+          ...musicPark.lights,
+          ...fishMarket.lights,
+          ...square.lights,
+        ]) {
           const distance = (x - p.x) ** 2 + (z - p.z) ** 2;
           if (distance < 24 ** 2) lamps.push({ x: p.x, y: p.y, z: p.z, distance, strength: 1.04 });
         }
@@ -2054,7 +2175,29 @@ export function enterStreet(
       shadowCasters.push(follow.model.root);
       if (!flight.mode && !boat && !winter.aboard) contacts.add(x, floor(x, z), z, yaw, false, 1.2, 1.08, 1.23);
     }
-    people.update(person, nav, dt, sky.state.night, contacts, shadowCasters, cycle, now - bellAt < 2350, cam.position);
+    people.update(
+      person,
+      nav,
+      dt,
+      sky.state.night,
+      contacts,
+      shadowCasters,
+      cycle,
+      now - bellAt < 2350,
+      cam.position,
+      flowers.thanking,
+    );
+    square.shadows(person, cam.position, shadowCasters, contacts);
+    flowers.update(
+      dt,
+      follow.model.root,
+      cam,
+      person,
+      nav,
+      onFoot,
+      walk.hidden && serve.hidden && butterflies.observe.hidden && !room && !bus.platform,
+      () => [...square.neighbours(), ...people.walkers()],
+    );
     cafes.update(person, dt, shadowCasters);
     streetDetails.shadePlants(contacts);
     contacts.finish();
@@ -2107,6 +2250,7 @@ export function enterStreet(
     park.dispose();
     musicPark.dispose();
     fishMarket.dispose();
+    square.dispose();
     hof.dispose();
     arts.dispose();
     butterflies.dispose();

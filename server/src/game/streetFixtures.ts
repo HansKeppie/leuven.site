@@ -1,3 +1,4 @@
+import { marketDayFixtures, remyParking } from '../../../shared/beckerRemy.ts';
 import { squareTraffic, vismarktFixtures } from '../../../shared/vismarkt.ts';
 import { parkFixtures } from '../../../shared/stadspark.ts';
 import { castleFixtures } from '../../../shared/arenberg.ts';
@@ -28,5 +29,5 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
 
 export function readStreetFixtures(cityStatic: string) {
   const { terraces, details, living } = readStreetLayouts(cityStatic);
-  return [...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
+  return [...marketDayFixtures(), ...remyParking.flatMap(footprints), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
 }

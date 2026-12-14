@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clearParkTrees, parkTree } from '../../../shared/stadspark.ts';
+import { squareTrees } from '../../../shared/beckerRemy.ts';
 import { parkTrees } from '../../../shared/arenberg.ts';
 import { TrafficTile } from './trafficRoads.ts';
 import { U } from './env.ts';
@@ -208,7 +209,11 @@ export class City {
     } else if (t.kind === 'l') { const o = new THREE.Mesh(geom(s.p, s.a, s.i, R), this.mats.bldFar); masked(o, 'bmask'); add(o, 7, true); o.userData.depth = farDepthMaterial; split(o, s.Blocks); }
     else if (t.kind === 't') {
       if (s.t) {
-        if (this.meta.city === 'leuven') t.trees = s.t = clearParkTrees(parkTrees(s.t, t.cx, t.cz), t.cx, t.cz, (x, z) => this.height(x, z));
+        if (this.meta.city === 'leuven') {
+          const ground = (x: number, z: number) => this.height(x, z);
+          const trees = clearParkTrees(parkTrees(s.t, t.cx, t.cz), t.cx, t.cz, ground);
+          t.trees = s.t = squareTrees(trees, t.cx, t.cz, ground);
+        }
         const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', this.treeGeo[0].getAttribute('position')); g.setAttribute('inst', once(new THREE.InstancedBufferAttribute(s.t, 4, true))); g.instanceCount = s.t.length / 4; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 20, 0), R);
         const o = new THREE.Mesh(g, treeMaterial); o.position.set(t.cx, 0, t.cz); o.renderOrder = 8; o.visible = false; o.matrixAutoUpdate = false; o.updateMatrix(); o.userData.cast = true; o.userData.depth = treeDepth; o.userData.n = s.t.length / 4; this.group.add(o); t.objs.push(o); o.updateMatrixWorld(true);
       }

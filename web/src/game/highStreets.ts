@@ -252,6 +252,10 @@ export function highStreets(
         ([name, street, , x, z]) =>
           street !== 'Muntstraat' &&
           street !== 'Vismarkt' &&
+          !(
+            street === 'Baron August de Becker Remyplein' &&
+            ['Café Tempo', 'Memorijs', 'Multipharma', 'Pizza Hut'].includes(name)
+          ) &&
           !(street === 'Martelarenplein' && hotels.some((h) => h.name === name)) &&
           !venues.some((v) => Math.hypot(x - v.x, z - v.z) < 0.5),
       );

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { bakery, marketSpot, pickup, planeTrees } from '../../../shared/vismarkt.ts';
+import { marketWindows } from './marketWindows.ts';
 import { shopUniforms, U } from '../engine/env.ts';
 import { modelFile, pedestrian } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
@@ -27,27 +28,7 @@ export function vismarkt(scene: T.Scene, floor: (x: number, z: number) => number
     brick = historicSurface('clay');
   const roof = historicSurface('tile');
   const florist = marketSpot(-5.96, 1.48, 0.054);
-  const windows = new T.MeshStandardMaterial({ roughness: 0.17, side: T.DoubleSide, vertexColors: true });
-  windows.customProgramCacheKey = () => 'vismarkt-windows';
-  windows.onBeforeCompile = (shader) => {
-    shader.uniforms.uLitWindows = U.uLamps;
-    shader.fragmentShader =
-      'uniform float uLitWindows;\n' +
-      shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-     vec3 bounce=transformDirectionByInverseViewMatrix(reflect(-normalize(vViewPosition),normal),viewMatrix);
-     float skyline=smoothstep(.15,.26,bounce.y+.079*sin(bounce.z*26.)+.042*sin(bounce.x*56.));
-     float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-     outgoingLight+=mix(.26*uGndCol,uSkyCol,skyline)*(.195+.42*edge);
-     float floorIndex=floor((vStreetWorld.y-21.)/3.);
-     if(floorIndex>0. && mod(floorIndex,3.)<1.5){
-       outgoingLight+=uLitWindows*diffuseColor.rgb*vec3(3.71,1.69,.67);
-     }
-     #include <opaque_fragment>
-   `,
-      );
-  };
+  const windows = marketWindows();
   const glass = new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xffc37b, side: T.DoubleSide });
   const casters: T.Mesh[] = [],
     pedal: T.Mesh[] = [],

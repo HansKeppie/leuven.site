@@ -5,7 +5,7 @@ import { gardenFixtures } from '../../../shared/kruidtuin.ts';
 import { quayFixtures } from '../../../shared/vaartkom.ts';
 import { porticoFixtures } from '../../../shared/kunsten.ts';
 import { begijnhofFixtures } from '../../../shared/begijnhof.ts';
-import { lightPosts } from '../../../shared/beckerRemy.ts';
+import { lightPosts,marketDayFixtures } from '../../../shared/beckerRemy.ts';
 import { footprints } from '../../../shared/livingCity.ts';
 import { WALK_CLEARANCE_FILE, WalkGrid, cityGrid, type GridFile } from '../../../shared/game.ts';
 import {
@@ -56,7 +56,7 @@ export class Traversal {
       .then(([centre, walls, { grid, bits }]) => {
         if (signal.aborted) return;
         const obstacles = [
-          ...lightPosts,
+          ...lightPosts, ...marketDayFixtures(),
           ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),

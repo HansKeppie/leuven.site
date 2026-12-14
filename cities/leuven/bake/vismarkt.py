@@ -12,7 +12,7 @@ import bpy
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from blender_mesh import add, box, rod, oval, turned, save, vertices, faces, colours, smooth
+from blender_mesh import add, box, rod, oval, turned, save, sign, vertices, faces, colours, smooth
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -45,42 +45,6 @@ def finish(name):
     cs.extend(colours[first:])
     ss.extend(smooth[first:])
     del vertices[offset:], faces[first:], colours[first:], smooth[first:]
-
-
-def move(start, x, y, z, a=0):
-    c, s = cos(a), sin(a)
-    for k in range(start, len(vertices)):
-        u, v, w = vertices[k]
-        vertices[k] = (x + c * u - s * v, -z + s * u + c * v, y + w)
-
-
-# Embossed lettering with Blender's built-in font. Cache each word in its
-# own unit rectangle so the capitals sit on the appropriate fascia.
-words = {}
-
-
-def sign(word, x, y, z, width, height, col=cream, a=0):
-    if word not in words:
-        curve = bpy.data.curves.new("Letters", "FONT")
-        curve.body = word
-        curve.resolution_u = 3
-        curve.space_character = 1.09
-        obj = bpy.data.objects.new("Typeset", curve)
-        bpy.context.collection.objects.link(obj)
-        bpy.context.view_layer.update()
-        mesh = obj.to_mesh()
-        xs = [v.co.x for v in mesh.vertices]
-        ys = [v.co.y for v in mesh.vertices]
-        mx, my = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-        words[word] = (
-            [((u - mx) / (max(xs) - min(xs)), (v - my) / (max(ys) - min(ys))) for u, v in zip(xs, ys)],
-            [tuple(p.vertices) for p in mesh.polygons],
-        )
-        obj.to_mesh_clear()
-        bpy.data.objects.remove(obj, do_unlink=True)
-        bpy.data.curves.remove(curve)
-    coords, polys = words[word]
-    add([(x + width * u * cos(a), y + height * v, z - width * u * sin(a)) for u, v in coords], polys, col)
 
 
 def arch(x, y, z, r, h, thick, c):

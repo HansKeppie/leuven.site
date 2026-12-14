@@ -1,3 +1,4 @@
+import { marketEntrance } from '../../../shared/beckerRemy.ts';
 import { vismarktView } from '../../../shared/vismarkt.ts';
 import { parkView } from '../../../shared/stadspark.ts';
 import { castleArrival } from '../../../shared/arenberg.ts';
@@ -32,7 +33,7 @@ export const landmarks = [
   ['Groot Begijnhof', -258.7, 899.32, 0.09],
   ['Naamsestraat', -1.6, 335.5, -2.83],
   ['Arenbergkasteel', castleArrival.x, castleArrival.z, castleArrival.yaw],
-  ['Kessel-Lo', 1300, -594, 2.67],
+  ['Kessel-Lo', marketEntrance.x, marketEntrance.z, marketEntrance.yaw],
 ] as const;
 
 export function guide(
