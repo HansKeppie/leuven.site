@@ -1,3 +1,4 @@
+import { kapelFixtures } from '../../../shared/kapel.ts';
 import { denayerBikes, denayerFixtures } from '../../../shared/denayer.ts';
 import { hallFixtures } from '../../../shared/indoor.ts';
 import { hertogFixtures, schoolBikes } from '../../../shared/hertogstraat.ts';
@@ -48,5 +49,5 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
 
 export function readStreetFixtures(cityStatic: string) {
   const { terraces, details, living } = readStreetLayouts(cityStatic);
-  return [...marketDayFixtures(), ...remyParking.flatMap(footprints), ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...churchFixtures(), ...stadiumParking.flatMap(footprints), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
+  return [...marketDayFixtures(), ...remyParking.flatMap(footprints), ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...churchFixtures(), ...stadiumParking.flatMap(footprints), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
 }

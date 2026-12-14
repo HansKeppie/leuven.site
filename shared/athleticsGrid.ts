@@ -1,4 +1,5 @@
 import type { GridFile, Point } from './game.ts';
+import { kapelLocal, kapelPoint } from './kapel.ts';
 import { hallPoint, hallLocal, theatre } from './indoor.ts';
 import { hartPoint, hartLocal, shelter } from './heiligHart.ts';
 import { southMat } from './arenaField.ts';
@@ -41,6 +42,11 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
     // The full 3.2 m slab includes kerbs. Keep feet within its 2.4 m path.
     if (subdivisions === 1) return across < 1.6 ? true : undefined;
     if (v >= -25 && v <= -13.6) return across < 1.1;
+  });
+  // The first two padel courts replace a shed. Keep the nets and
+  // fencing solid using the same fixtures as the other three courts.
+  patch(kapelPoint(-3, 3), kapelLocal, 14, (u, v) => {
+    if (u > -10.5 && u < 3.8 && v > -7.3 && v < 13.95) return true;
   });
   // The old arena wall filled the spaces in front of the first row.
   // Keep the new curved seating solid and the narrow return by the

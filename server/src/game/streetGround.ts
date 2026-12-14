@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { chapelHeight } from '../../../shared/kapel.ts';
 import { denayerHeight } from '../../../shared/denayer.ts';
 import { bankHeight } from '../../../shared/sportpleinpark.ts';
 import { cycleBridgeDecks } from '../../../shared/railBridges.ts';
@@ -50,6 +51,6 @@ export function readStreetGround(root: string) {
   return (x: number, z: number) => {
     const floor = walkingElevation(x, z, sampleStreetTerrain(meta, elevation, x, z), grades, decks);
     if (meta.city !== 'leuven') return floor;
-    return denayerHeight(x, z) ?? floor + bankHeight(x, z);
+    return chapelHeight(x, z) ?? denayerHeight(x, z) ?? floor + bankHeight(x, z);
   };
 }

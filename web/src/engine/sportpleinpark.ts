@@ -6,11 +6,9 @@ const decimal = (n: number) => n.toFixed(3);
 // Keep the surface on the actual terrain. The base pitch polygons still
 // describe five clay courts, predating the conversion to two padel courts.
 export const skatePaint = /* glsl */ `
-vec3 irisSurface(vec2 q,bool padel,float rough,float px){
+vec3 courtSurface(vec2 q,bool padel,vec3 paint,float rough,float px){
   float grain=(noise(q*4.8)-.5)*(1.-smoothstep(.01,.13,px));
-  vec3 clay=vec3(.385,.115,.056);
-  vec3 blue=vec3(.025,.236,.453);
-  vec3 surface=(padel?blue:clay)*(.82+.24*rough+.49*grain+.13*noise(q*.16));
+  vec3 surface=paint*(.82+.24*rough+.49*grain+.13*noise(q*.16));
   vec2 size=padel?vec2(10.,5.):vec2(11.885,5.485);
   vec2 d=abs(q);
   vec2 edge=d-size;
@@ -21,6 +19,9 @@ vec3 irisSurface(vec2 q,bool padel,float rough,float px){
   if(!padel && d.x<size.x)line=max(line,trackLine(d.y-singles,.025));
   if(d.x<service || (!padel && d.x>11.76 && d.x<size.x))line=max(line,trackLine(d.y,.025));
   return mix(surface,vec3(.91,.891,.813),line*(1.-smoothstep(.44,1.4,px)));
+}
+vec3 irisSurface(vec2 q,bool padel,float rough,float px){
+  return courtSurface(q,padel,padel?vec3(.025,.236,.453):vec3(.385,.115,.056),rough,px);
 }
 vec3 sportpleinSurface(vec2 world,vec3 base,float rough,float px) {
   vec2 p=mat2(${c},${s},-${s},${c})*(world-vec2(${skate.x},${skate.z}));

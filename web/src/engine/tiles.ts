@@ -1,3 +1,4 @@
+import { chapelShell } from '../../../shared/kapel.ts';
 import { trailTrees } from '../../../shared/finse.ts';
 import { indoorShell, indoorTrees } from '../../../shared/indoor.ts';
 import { hartShell } from '../../../shared/heiligHart.ts';
@@ -173,6 +174,7 @@ export class City {
       hartShell(s, t.cx, t.cz);
     }
     if (this.meta.city === 'leuven' && t.tx === -1 && ((t.kind === 'l' && t.ty === -1) || (t.kind === 'm' && t.ty === -2))) {
+      if (t.kind === 'm') chapelShell(s, t.cx, t.cz);
       indoorShell(s, t.cx, t.cz);
       campusShell(s, t.cx, t.cz);
     }

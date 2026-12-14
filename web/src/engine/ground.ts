@@ -1,3 +1,4 @@
+import { kapelPaint } from './kapel.ts';
 import { finsePaint, trailTexture } from './finse.ts';
 import { lane as muntstraat } from '../../../shared/muntstraat.ts';
 import { CITY } from '../../../shared/city.ts';
@@ -51,6 +52,7 @@ ${boudewijnPaint}
 ${hartPaint}
 ${indoorPaint}
 ${denayerPaint}
+${kapelPaint}
 ${CITY.id === 'leuven' ? finsePaint : ''}
 ${hertogPaint}
 // The two columns of this matrix are the world-XZ directions of increasing U and V.
@@ -401,6 +403,8 @@ void main(){
     alb=indoorGround(vW.xz,alb,rough,px);
   if(${CITY.id === 'leuven'} && all(lessThan(abs(vW.xz-vec2(-723.,1382.)),vec2(42.,39.))))
     alb=denayerGround(vW.xz,alb,rough,px);
+  if(${CITY.id === 'leuven'} && all(lessThan(abs(vW.xz-vec2(-578.,1231.)),vec2(25.,44.))))
+    alb=kapelGround(vW.xz,alb,rough,px);
   ${CITY.id === 'leuven' ? entrancePaint : ''}
   ${CITY.id === 'leuven' ? 'alb=woodchips(vW.xz,alb,rough,px);' : ''}
   float plow=road>.5?mix(.55,.12,smoothstep(28.5,31.5,float(feature))):1.; float sn=uSnow*plow*smoothstep(.2,.75,N.y)*(.72+.28*smoothstep(.2,.7,rough)); if(m==26||m==37) sn*=.15;

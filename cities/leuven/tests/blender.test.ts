@@ -221,3 +221,15 @@ it('matches Sporthal De Nayer and the hedges beside the bike racks to the foreco
     checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
   }
 });
+
+it('matches the low modernist chapel to the taper of the mapped parcel', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Kapel.glb')).buffer,
+    '',
+  );
+  checkBlender(scene.getObjectByName('Kapel')!, {
+    metres: [13.819, 4.496, 12.701],
+    tolerance: 0.003,
+    parts: { Kapel: 1 },
+  });
+});
