@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { cycleBridgeDecks } from '../../../shared/railBridges.ts';
 import { decodeHeight } from '../../../shared/tileCodec.ts';
 import { PEDESTRIAN_GRADES_FILE, SurfaceTriangles, decodeFooting, footingAt, groundFinish, sampleStreetTerrain, walkingElevation, type HeightGrid } from '../../../shared/streetGround.ts';
 
@@ -28,20 +29,21 @@ export function readGroundFinish(root: string) {
   };
 }
 
-function readTriangles(root: string, name: string) {
+function readTriangles(root: string, name: string, leuvenBridges = false) {
   try {
-    return new SurfaceTriangles(new Float32Array(readAsset(join(root, name))));
+    const points = new Float32Array(readAsset(join(root, name)));
+    return new SurfaceTriangles(leuvenBridges ? cycleBridgeDecks(points) : points);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
 }
 
 export function readStreetGround(root: string) {
-  const meta: HeightGrid & { pedestrianGrades?: boolean } = JSON.parse(readFileSync(join(root, 'meta.json'), 'utf8'));
+  const meta: HeightGrid & { city?: string; pedestrianGrades?: boolean } = JSON.parse(readFileSync(join(root, 'meta.json'), 'utf8'));
   const elevation = Float32Array.from(
     decodeHeight(readAsset(join(root, 'height.bin')), meta.gw, meta.gh), (height) => height / 16,
   );
-  const decks = readTriangles(root, 'bridge-decks.bin');
+  const decks = readTriangles(root, 'bridge-decks.bin', meta.city === 'leuven');
   const grades = meta.pedestrianGrades ? readTriangles(root, PEDESTRIAN_GRADES_FILE) : undefined;
   return (x: number, z: number) => walkingElevation(x, z, sampleStreetTerrain(meta, elevation, x, z), grades, decks);
 }

@@ -36,7 +36,9 @@ export function livingRails(
   let ax = Infinity,
     az = Infinity;
   return {
-    update(x: number, z: number) {
+    update(x: number, z: number, visible = true) {
+      mesh.visible = visible;
+      if (!visible) return;
       if (Math.hypot(ax - x, az - z) < 8) return;
       ax = x;
       az = z;

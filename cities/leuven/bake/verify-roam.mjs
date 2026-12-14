@@ -148,7 +148,8 @@ try {
   const stops = await p
     .locator('.roam-places>button')
     .evaluateAll((nodes) => nodes.map((b) => b.getAttribute('aria-label')));
-  assert.equal(stops.length, 24);
+  assert.equal(stops.length, 25);
+  assert.ok(stops.includes('Station Heverlee'));
   assert.ok(stops.includes('Vismarkt'));
   for (const name of stops) {
     await explore(p, name);

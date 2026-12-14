@@ -141,8 +141,9 @@ export function streetTransit(
       busy = false;
     }
   }
-  function update(x: number, z: number, now: number) {
-    rails.update(x, z);
+  function update(x: number, z: number, now: number, reserved=false) {
+    // The local train has its own rail bed through the two cuttings.
+    rails.update(x, z, !reserved || z < 441);
     if(now>nextBoard && Math.hypot(x-1058,z+170)<80){
       stationBoard?.refresh(feed,now);
       nextBoard=now+1000;
@@ -157,6 +158,9 @@ export function streetTransit(
     if (feed && now - feed.at < 300000)
       for (const j of feed.journeys) {
         if (!j.train) continue;
+        // The playable shuttle occupies track 1. Keep the live departure
+        // board and the other eight through tracks independent of it.
+        if (reserved && j.path.some(([x,z])=>Math.hypot(x-1085.8,z+174.33)<2))continue;
         const state = progress(j.calls, now);
         if (!state) continue;
         const { metres, stop, waiting } = state;
@@ -191,6 +195,7 @@ export function streetTransit(
         v.dispose();
         visible.delete(id);
       }
+    if (reserved) label='';
     if (notice.textContent !== label) {
       notice.textContent = label;
       notice.hidden = !label;

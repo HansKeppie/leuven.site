@@ -4,6 +4,8 @@ import { parkFixtures } from '../../../shared/stadspark.ts';
 import { castleFixtures } from '../../../shared/arenberg.ts';
 import { gardenFixtures } from '../../../shared/kruidtuin.ts';
 import { quayFixtures } from '../../../shared/vaartkom.ts';
+import { cycleBridgeDecks } from '../../../shared/railBridges.ts';
+import { platformFixtures } from '../../../shared/spoorlijn.ts';
 import { libraryFixtures } from '../../../shared/bibliotheek.ts';
 import { porticoFixtures } from '../../../shared/kunsten.ts';
 import { begijnhofFixtures } from '../../../shared/begijnhof.ts';
@@ -59,7 +61,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
@@ -79,7 +81,7 @@ export class Traversal {
     void get('bridge-decks.bin')
       .then((r) => r.arrayBuffer())
       .then((buffer) => {
-        this.decks = new SurfaceTriangles(new Float32Array(buffer));
+        this.decks = new SurfaceTriangles(cycleBridgeDecks(new Float32Array(buffer)));
         this.heightRevision++;
       })
       .catch(() => {});

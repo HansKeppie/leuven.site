@@ -1,3 +1,4 @@
+import { heverleeDoor } from '../../../shared/spoorlijn.ts';
 import { marketEntrance } from '../../../shared/beckerRemy.ts';
 import { vismarktView } from '../../../shared/vismarkt.ts';
 import { parkView } from '../../../shared/stadspark.ts';
@@ -33,6 +34,7 @@ export const landmarks = [
   ['Groot Begijnhof', -258.7, 899.32, 0.09],
   ['Naamsestraat', -1.6, 335.5, -2.83],
   ['Arenbergkasteel', castleArrival.x, castleArrival.z, castleArrival.yaw],
+  ['Station Heverlee', heverleeDoor.x, heverleeDoor.z, heverleeDoor.yaw],
   ['Kessel-Lo', marketEntrance.x, marketEntrance.z, marketEntrance.yaw],
 ] as const;
 

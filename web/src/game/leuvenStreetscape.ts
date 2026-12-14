@@ -87,7 +87,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     [-34.94, 4.61, 14.5, 2], [-19.43, 6.61, 16.54, 1],
     [19.42, 6.58, 16.4, 1], [34.43, 4.4, 13.65, 2],
   ]) station('Station Leuven · wings', stationFront(width, levels, levels === 2 ? 3 : 4).translate(x, 0, -depth));
-  station('Station Leuven · train shed', trainShed());
+  const shed = station('Station Leuven · train shed', trainShed());
   place('De Lijn · Martelarenplein',busOffice(),1008.785,-209.285,165.52,architecture,0,true);
   const hall = station('Station Leuven · stationshal', stationHall());
   const hallLight=hallLighting();
@@ -139,7 +139,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   receiveStreetSun(root);
   let previousRevision = -1;
   return {
-    group: root, lamps, casters, board, tafelrond, library,
+    group: root, lamps, casters, board, tafelrond, library, shed,
     replacesLamp: (x: number, z: number) => flowerLamps.some(([px, pz]) => Math.hypot(x - px, z - pz) < .35),
     update(x: number, z: number, revision: number) {
       scenery.update(x, z, revision);

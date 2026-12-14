@@ -37,6 +37,9 @@ Pavement pavementData(vec4 packedMap,mat2 axes){
   return Pavement(axes*(xy/nz),packedMap.b,clamp((packedMap.a*255.-128.)/127.,0.,1.));
 }
 void main(){
+  #ifdef RAIL_CUT
+  if(belowBridge(vW.xz)) discard;
+  #endif
   int m=int(vMat+.5);
   ${'' /* far tiles give way, cell by cell, to loaded near tiles */}
   REFLCLIP
@@ -376,11 +379,33 @@ void main(){
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
 }`;
 
+// During a rail journey the line descends below two road bridges. The
+// limits follow the rails every 24 m north to south. Leave the separate
+// structure layer intact so traffic can cross above the carriages.
+export const trainCut = {
+  uByTrain: { value: false },
+  uRailEdges: { value: Array.from({length: 46}, () => new THREE.Vector2()) },
+};
+const valley = /* glsl */ `
+uniform bool uByTrain;
+uniform vec2 uRailEdges[46];
+bool belowBridge(vec2 point) {
+  if(!uByTrain || point.y<552. || point.y>1612. || (point.y>996. && point.y<1296.)) return false;
+  float t=(point.y-552.)/24.;
+  int i=int(floor(t));
+  vec2 sides=mix(uRailEdges[i],uRailEdges[i+1],fract(t));
+  return point.x>sides.x && point.x<sides.y;
+}
+`;
+
 export function groundMaterial(mode: 'base' | 'overlay' | 'structure' | 'grade' | 'far' | 'faroverlay') {
   const far = mode.startsWith('far'), ov = mode === 'overlay' || mode === 'faroverlay';
+  const terrain = mode === 'base' || mode === 'overlay';
   const m = new THREE.ShaderMaterial({
-    uniforms: { ...U, uPal: { value: col }, uMode: { value: far ? 2 : 0 }, uGroundOverlay: { value: ov ? 1 : 0 }, uPedestrianGrade: { value: mode === 'grade' ? 1 : 0 }, uMaskLo: { value: 0 }, uFarO: { value: new THREE.Vector2() } },
-    vertexShader: VERT, fragmentShader: FRAG, side: ov ? THREE.FrontSide : THREE.DoubleSide,
+    uniforms: { ...U, ...(terrain ? trainCut : {}), uPal: { value: col }, uMode: { value: far ? 2 : 0 }, uGroundOverlay: { value: ov ? 1 : 0 }, uPedestrianGrade: { value: mode === 'grade' ? 1 : 0 }, uMaskLo: { value: 0 }, uFarO: { value: new THREE.Vector2() } },
+    vertexShader: VERT,
+    fragmentShader: terrain ? '#define RAIL_CUT\n' + valley + FRAG : FRAG,
+    side: ov ? THREE.FrontSide : THREE.DoubleSide,
   });
   Object.assign(m.defaultAttributeValues, { wearingCourse: [0] });
   if (ov) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1.5; m.polygonOffsetUnits = -6; }
