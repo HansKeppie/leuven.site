@@ -79,3 +79,17 @@ it('checks the Gymnasium, campus signs, covered passage and hall before placemen
     parts: { Gymnasium: 1, Sportcentrum: 1, Topsporthal: 1, Verbindingsgang: 1, Wegwijzer: 1 },
   });
 });
+
+it('keeps the stand, seat and clubhouse in metres before placing them at Gaston Roelants', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Roelants.glb')).buffer,
+    '',
+  );
+  for (const [name, metres] of [
+    ['Tribune', [84.48, 12.02, 14.954]],
+    ['Kuipstoel', [0.448, 0.114, 0.373]],
+    ['Elfkamper', [24.481, 4.106, 12.726]],
+  ] as const) {
+    checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
+  }
+});

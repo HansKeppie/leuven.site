@@ -13,7 +13,7 @@ try {
     sessionStorage.setItem('lb.force', '1');
   });
   for (const [name, x, z, yaw, , preview] of landmarks) {
-    if (!preview) continue;
+    if (!preview || (process.argv[3] && process.argv[3] !== preview.file)) continue;
     await page.goto(origin + '/?roam=' + [x, z, yaw].join(','), { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.street-head span:text("Free roam")');
     await page.waitForFunction(() => window.lb.e.city.pending === 0);

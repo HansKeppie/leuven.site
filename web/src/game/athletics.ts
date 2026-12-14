@@ -1,0 +1,100 @@
+import * as T from 'three';
+import { arenaSeats, grandstand } from '../../../shared/arenaStand.ts';
+import { oval, sportkotGoals } from '../../../shared/sportkot.ts';
+import { campusDetails, campusPoint } from '../../../shared/sportcampus.ts';
+import { modelFile } from './pedestrian.ts';
+import { receiveStreetSun } from './streetLighting.ts';
+
+interface Placement {
+  name: string;
+  x: number;
+  z: number;
+  y?: number;
+  rotation: number;
+}
+
+export function athletics(scene: T.Scene, floor: (x: number, z: number) => number, changed: () => void) {
+  const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, side: T.DoubleSide });
+  let disposed = false;
+
+  function group(
+    file: string,
+    label: string,
+    center: { x: number; z: number },
+    radius: number,
+    sites: () => Placement[],
+  ) {
+    const root = new T.Group();
+    root.name = label;
+    const meshes: T.InstancedMesh[] = [];
+    let loading = false,
+      retry = 0;
+
+    async function load() {
+      loading = true;
+      try {
+        const { scene: kit } = await modelFile(file);
+        if (disposed) return;
+        const parts = new Map<T.Mesh, Placement[]>();
+        for (const site of sites()) {
+          const source = kit.getObjectByName(site.name);
+          if (!(source instanceof T.Mesh)) throw Error('Missing ' + site.name);
+          const list = parts.get(source) ?? [];
+          list.push(site);
+          parts.set(source, list);
+        }
+        for (const [source, items] of parts) {
+          const mesh = new T.InstancedMesh(source.geometry, material, items.length);
+          mesh.name = source.name;
+          for (const [i, g] of items.entries()) {
+            const matrix = new T.Matrix4().makeRotationY(g.rotation);
+            matrix.setPosition(g.x, g.y ?? floor(g.x, g.z), g.z);
+            mesh.setMatrixAt(i, matrix);
+          }
+          root.add(mesh);
+          meshes.push(mesh);
+        }
+        receiveStreetSun(root);
+        scene.add(root);
+        changed();
+      } catch (error) {
+        retry = performance.now() + 15000;
+        if (!disposed) console.warn(file + ' unavailable', error);
+      } finally {
+        loading = false;
+      }
+    }
+    return {
+      update(x: number, z: number) {
+        root.visible = Math.hypot(x - center.x, z - center.z) < radius;
+        if (root.visible && !root.parent && !loading && performance.now() > retry) void load();
+      },
+      get casters() {
+        return root.visible && root.parent ? meshes : [];
+      },
+      dispose() {
+        root.removeFromParent();
+        for (const mesh of meshes) mesh.dispose();
+      },
+    };
+  }
+  const pitch = group('Sportkot', 'Sportcampus Arenberg', oval, 380, () =>
+    sportkotGoals.map((g) => ({ ...g, rotation: -g.angle })),
+  );
+  const entrance = group('Sportcampus', 'Gymnasium drive', campusPoint(0, 55), 300, () => campusDetails);
+  const stand = group('Roelants', 'Atletiekarena Gaston Roelants', grandstand, 420, arenaSeats);
+  const groups = [pitch, entrance, stand];
+  return {
+    update(x: number, z: number) {
+      for (const site of groups) site.update(x, z);
+    },
+    get casters() {
+      return groups.flatMap((site) => site.casters);
+    },
+    dispose() {
+      disposed = true;
+      for (const site of groups) site.dispose();
+      material.dispose();
+    },
+  };
+}

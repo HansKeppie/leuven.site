@@ -60,7 +60,7 @@ import {
 } from '../../../shared/sintMichiel.ts';
 import { organConsole } from './organ.ts';
 import { sintMichiel, naveLayer } from './sintMichiel.ts';
-import { sportkot } from './sportkot.ts';
+import { athletics } from './athletics.ts';
 import { denDreef } from './denDreef.ts';
 import { railway } from './railway.ts';
 import { pictureQuiz } from './leeszaal.ts';
@@ -249,7 +249,7 @@ export function enterStreet(
     },
     reduced,
   );
-  const campus = sportkot(scene, floor, () => {
+  const tracks = athletics(scene, floor, () => {
     en.sDirty = true;
   });
   const football = stadium.match;
@@ -2101,7 +2101,7 @@ export function enterStreet(
     harbour.update(x, z, boat, dt);
     rooms.update(x, z, dt, traversal.heightRevision);
     stadium.update(person, dt);
-    campus.update(x, z);
+    tracks.update(x, z);
     const shop = shopAction();
     arts.update(x, z, dt);
     garden.update(x, z, dt, traversal.heightRevision);
@@ -2686,7 +2686,7 @@ export function enterStreet(
         ...sanctuary.casters,
         ...rail.casters,
         ...stadium.casters,
-        ...campus.casters,
+        ...tracks.casters,
         ...forecourt.casters,
         ...lane.casters,
         ...park.casters,
@@ -2959,7 +2959,7 @@ export function enterStreet(
     shoppingStreets.dispose();
     book.panel.close();
     stadium.dispose();
-    campus.dispose();
+    tracks.dispose();
     rail.dispose();
     library.dispose();
     sanctuary.dispose();

@@ -1,3 +1,4 @@
+import { standShell } from './arenaStand.ts';
 import { gymnasiumPassage, campusShell } from './sportcampus.ts';
 import { museumRoof } from './museumRoof.ts';
 import { correctSurveyedRoofs } from './surveyedRoofs.ts';
@@ -18,6 +19,7 @@ export function decodeTile(buf: ArrayBuffer, surveyedRoofs = false): { head: any
   for (const [k, [off, n, t, c]] of Object.entries<any>(head.s)) s[k] = t === 'i2' ? unI2(src, o + off, n / c, c) : t === 'u1' ? unU1(src, o + off, n / c, c) : t === 'u2' ? unU2(src, o + off, n) : unU4(src, o + off, n);
   if (surveyedRoofs) correctSurveyedRoofs(s);
   if (surveyedRoofs && head.names?.includes('M-Museum')) museumRoof(s);
+  if (surveyedRoofs && head.names?.includes('Daring Club Leuven Atletiek')) standShell(s, 2500, -500);
   if (surveyedRoofs && head.names?.includes('Gymnasium - Zwembad')) {
     gymnasiumPassage(s);
     campusShell(s, -500, 1500);

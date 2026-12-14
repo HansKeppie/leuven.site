@@ -5,7 +5,8 @@ import { expect, it } from 'vitest';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { cityGrid, WalkGrid, clearPath } from '../../../shared/game.ts';
-import { arena, arenaFrame, arenaPoint, arenaStarts, onArenaTrack } from '../../../shared/roelants.ts';
+import { arenaSeats, standShell } from '../../../shared/arenaStand.ts';
+import { arena, arenaLocal, arenaFrame, arenaPoint, arenaStarts, onArenaTrack } from '../../../shared/roelants.ts';
 import { decodeTile } from '../../../shared/tileCodec.ts';
 import { arenaLap } from './sportkotLap.ts';
 
@@ -77,4 +78,51 @@ it.runIf(live)('leaves the track clear of trees beside Sportpleinpad', () => {
     trees++;
   }
   expect(trees).toBeGreaterThan(5);
+});
+
+it('keeps the spectator path and the clubhouse frontage clear, with solid railings', () => {
+  expect(clearPath(nav, arenaPoint(-68, 53.35), arenaPoint(46, 53.35))).toBe(true);
+  expect(clearPath(nav, arenaPoint(-66, 68.6), arenaPoint(-46, 68.6))).toBe(true);
+  for (const u of [-28, -14, 0, 20, 33]) {
+    expect(nav.positionOpen(arenaPoint(u, 54.42))).toBe(false);
+  }
+  expect(nav.positionOpen(arenaPoint(-54, 56.33))).toBe(false);
+  expect(nav.positionOpen(arenaPoint(-54, 67.02))).toBe(false);
+  for (const u of [-7.67, 10.28]) {
+    expect(nav.positionOpen(arenaPoint(u, 54.13))).toBe(true);
+  }
+});
+
+it('fits the red seats on the concrete steps around the central aisle and four portals', () => {
+  const seats = arenaSeats().filter((p) => p.name === 'Kuipstoel');
+  const heights = new Set(seats.map((p) => p.y));
+  expect(heights.size).toBe(14);
+  expect(seats.length).toBeGreaterThan(1000);
+  for (const seat of seats) {
+    const { u, v } = arenaLocal(seat.x, seat.z);
+    const x = 1.78 - u,
+      row = Math.round((v - 55.77) / 0.82);
+    expect(seat.y).toBeCloseTo(33.73 + 0.415 * row, 3);
+    expect(Math.abs(x)).toBeGreaterThan(0.9);
+    if (row < 5) expect(Math.min(Math.abs(x + 8.5), Math.abs(x - 9.45))).toBeGreaterThan(1.8);
+    else if (row < 10) expect(Math.abs(Math.abs(x) - 16)).toBeGreaterThan(1.8);
+  }
+});
+
+it.runIf(live)('lowers the original front wall beneath the first step at all three distances', () => {
+  for (const kind of ['b', 'm', 'l']) {
+    const far = kind === 'l',
+      cx = far ? 2000 : 2500,
+      cz = far ? -2000 : -500;
+    const bytes = gunzipSync(readFileSync(join(tiles, kind, far ? '0_0.bin.gz' : '2_0.bin.gz')));
+    const { s } = decodeTile(Uint8Array.from(bytes).buffer, kind === 'b');
+    if (kind !== 'b') standShell(s, cx, cz);
+    const front = [];
+    for (let i = 0; i < s.p.length; i += 4) {
+      if (s.a[i + 1] !== 231 || s.a[i + 2] !== 4) continue;
+      const { u, v } = arenaLocal(cx + s.p[i] / 16, cz + s.p[i + 2] / 16);
+      if (Math.abs(u) < 45 && v > 55 && v < 57) front.push(s.p[i + 1] / 16);
+    }
+    expect(Math.max(...front), kind).toBeCloseTo(33.125, 3);
+  }
 });

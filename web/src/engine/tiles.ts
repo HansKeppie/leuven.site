@@ -1,3 +1,4 @@
+import { standShell } from '../../../shared/arenaStand.ts';
 import * as THREE from 'three';
 import { clearParkTrees, parkTree } from '../../../shared/stadspark.ts';
 import { squareTrees } from '../../../shared/beckerRemy.ts';
@@ -160,6 +161,9 @@ export class City {
     };
     const masked = (o: THREE.Mesh, which: 'gmask' | 'bmask') => { o.onBeforeRender = (_r, _s, _c, _g, mat: any) => { if (!mat.uniforms?.uMaskLo) return; mat.uniforms.uMaskLo.value = (t as any)[which] ?? 0; mat.uniformsNeedUpdate = true; }; };
     const R = t.kind === 'f' || t.kind === 'l' ? 2900 : 740;
+    if (this.meta.city === 'leuven' && t.ty === 0 && ((t.kind === 'l' && t.tx === 0) || (t.kind === 'm' && t.tx === 2))) {
+      standShell(s, t.cx, t.cz);
+    }
     if (this.meta.city === 'leuven' && t.tx === -1 && ((t.kind === 'l' && t.ty === -1) || (t.kind === 'm' && t.ty === -2))) {
       campusShell(s, t.cx, t.cz);
     }
