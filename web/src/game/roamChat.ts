@@ -1,9 +1,16 @@
 import { chatLimit, chatText, type ChatLine } from '../../../shared/presence.ts';
 import { h, svg } from '../ui/dom.ts';
 import { playerColor } from './roamConnection.ts';
+import type { speechBubbles } from './speech.ts';
 import './roamChat.css';
 
-export function roamChat(send: (text: string) => boolean, stop: () => void, look: HTMLElement, signal: AbortSignal) {
+export function roamChat(
+  send: (text: string) => boolean,
+  stop: () => void,
+  look: HTMLElement,
+  signal: AbortSignal,
+  speech: ReturnType<typeof speechBubbles>,
+) {
   const count = h('b', { hidden: true });
   const toggle = h(
     'button',
@@ -128,6 +135,7 @@ export function roamChat(send: (text: string) => boolean, stop: () => void, look
         log.replaceChildren();
       }
       if (me !== id) {
+        speech.clear();
         me = id;
         status();
       }
@@ -138,6 +146,7 @@ export function roamChat(send: (text: string) => boolean, stop: () => void, look
         return;
       }
       const own = line.sender === me;
+      speech.receive(line, own);
       const label = h('b', {}, own ? 'You' : 'P' + line.sender);
       label.style.color = own ? 'var(--mint)' : playerColor(line.sender);
       const nearEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 24;

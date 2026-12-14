@@ -107,7 +107,7 @@ export class WalkGrid {
     return this.groundOpen(cell) && this.wallClear(p) && !this.fixturesByCell.get(cell)?.some(({ x, z, radius }) =>
       (p.x - x) ** 2 + (p.z - z) ** 2 < (radius + fixtureClearance) ** 2);
   }
-  private wallClear(p: Point) {
+  wallClear(p: Point) {
     if (!this.clearance) return true;
     const { x0, z0, width, height, step } = this.clearanceGrid;
     const fineStep = step / WALK_CLEARANCE_SUBDIVISIONS;

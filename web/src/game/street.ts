@@ -1241,6 +1241,7 @@ export function enterStreet(
   );
   root.append(
     look,
+    players.speech.layer,
     h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, destination, transitNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     players.chat.panel,
@@ -2905,7 +2906,7 @@ export function enterStreet(
           : flight.mode === 'glide' || flight.mode === 'zip' ? flight.mode
           : seated ? 'seated' : 'walk',
       },
-      dt, cam, !root.classList.contains('clean-view'), shadowCasters, contacts,
+      follow.model.root, nav, dt, cam, !root.classList.contains('clean-view'), shadowCasters, contacts,
     );
     if (fishMarket.bike.visible) shadowCasters.push(fishMarket.bike);
     if (follow.bike.root.visible) shadowCasters.push(follow.bike.root);

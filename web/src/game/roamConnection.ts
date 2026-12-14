@@ -19,7 +19,7 @@ export function multiplayerEnabled() {
 }
 
 export function roamConnection(
-  status: (enabled: boolean, id: number, others: number) => void,
+  status: (enabled: boolean, id: number, others: Roster) => void,
   receive: (line?: ChatLine) => void,
 ) {
   const others: Roster = new Map();
@@ -40,7 +40,7 @@ export function roamConnection(
     me = 0;
     previous = '';
     others.clear();
-    status(enabled, me, 0);
+    status(enabled, me, others);
   }
   function reconnect() {
     reset();
@@ -80,7 +80,7 @@ export function roamConnection(
           }
           lastReply = performance.now();
           delay = 1000;
-          status(enabled, me, others.size);
+          status(enabled, me, others);
         } catch {
           reconnect();
         }
@@ -117,7 +117,7 @@ export function roamConnection(
   }
   window.addEventListener('pagehide', hide);
   window.addEventListener('pageshow', show);
-  status(enabled, me, 0);
+  status(enabled, me, others);
   return {
     others,
     get id() {

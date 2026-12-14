@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { WalkGrid } from '../../../shared/game.ts';
 import type { Pose } from '../../../shared/presence.ts';
 import { h } from '../ui/dom.ts';
 import type { contactShadows } from './contact.ts';
@@ -8,6 +9,7 @@ import { pedestrian } from './pedestrian.ts';
 import { playerBike } from './playerBike.ts';
 import { roamChat } from './roamChat.ts';
 import { playerColor, roamConnection } from './roamConnection.ts';
+import { speechBubbles } from './speech.ts';
 
 type Floor = (x: number, z: number) => number;
 type Contacts = ReturnType<typeof contactShadows>;
@@ -42,6 +44,8 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
   scene.add(model.root, tag, board.root);
   let { x, y, z, yaw } = start;
   return {
+    root: model.root,
+    tag,
     draw(p: Pose, dt: number, cam: T.Camera, labels: boolean, shadows: T.Object3D[], contacts: Contacts) {
       const gap = Math.hypot(p.x - x, p.y - y, p.z - z);
       // Snap across Explore jumps instead of cutting through buildings.
@@ -102,12 +106,14 @@ export function multiplayer(scene: T.Scene, floor: Floor, stop: () => void, look
     input,
     h('div', {}, 'Multiplayer', h('small', {}, 'Share my in-game position')),
   );
-  const chat = roamChat((text): boolean => connection.say(text), stop, look, signal);
-  const connection = roamConnection((enabled, id, count) => {
+  const speech = speechBubbles();
+  const chat = roamChat((text): boolean => connection.say(text), stop, look, signal, speech);
+  const connection = roamConnection((enabled, id, others) => {
     chat.connection(enabled, id);
+    speech.prune(id, others);
     input.checked = enabled;
     badge.dataset.player = String(id);
-    const text = !enabled ? 'Solo' : !id ? 'Connecting…' : `${count + 1} online`;
+    const text = !enabled ? 'Solo' : !id ? 'Connecting…' : `${others.size + 1} online`;
     if (badge.textContent === text) return;
     badge.textContent = text;
     badge.style.color = id ? '#b6f593' : '';
@@ -117,29 +123,41 @@ export function multiplayer(scene: T.Scene, floor: Floor, stop: () => void, look
   return {
     badge,
     chat,
+    speech,
     setting,
     get id() {
       return connection.id;
     },
     others: connection.others,
-    update(self: Pose, dt: number, cam: T.Camera, labels: boolean, shadows: T.Object3D[], contacts: Contacts) {
+    update(
+      self: Pose,
+      local: T.Object3D,
+      nav: WalkGrid,
+      dt: number,
+      cam: T.Camera,
+      labels: boolean,
+      shadows: T.Object3D[],
+      contacts: Contacts,
+    ) {
       connection.publish(self);
-      if (!actors.size && !connection.others.size) return;
-      const distance = (p: Pose) => Math.hypot(self.x - p.x, self.y - p.y, self.z - p.z);
-      const nearby = [...connection.others]
-        .filter(([, p]) => p.mode !== 'ride' && distance(p) < 90)
-        .sort((a, b) => distance(a[1]) - distance(b[1]))
-        .slice(0, 12);
-      for (const [id, actor] of actors)
-        if (!nearby.some(([key]) => id === key)) {
-          actors.delete(id);
-          actor.dispose();
+      if (actors.size || connection.others.size) {
+        const distance = (p: Pose) => Math.hypot(self.x - p.x, self.y - p.y, self.z - p.z);
+        const nearby = [...connection.others]
+          .filter(([, p]) => p.mode !== 'ride' && distance(p) < 90)
+          .sort((a, b) => distance(a[1]) - distance(b[1]))
+          .slice(0, 12);
+        for (const [id, actor] of actors)
+          if (!nearby.some(([key]) => id === key)) {
+            actors.delete(id);
+            actor.dispose();
+          }
+        for (const [id, p] of nearby) {
+          const actor = actors.get(id) ?? avatar(scene, floor, id, p);
+          actors.set(id, actor);
+          actor.draw(p, dt, cam, labels, shadows, contacts);
         }
-      for (const [id, p] of nearby) {
-        const actor = actors.get(id) ?? avatar(scene, floor, id, p);
-        actors.set(id, actor);
-        actor.draw(p, dt, cam, labels, shadows, contacts);
       }
+      speech.draw(cam, nav, labels, connection.id, { root: local }, actors);
     },
     dispose() {
       connection.dispose();
