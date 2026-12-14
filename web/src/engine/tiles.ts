@@ -90,11 +90,8 @@ export class City {
     if (!this.have[kind]?.has(key)) return;
     const { s } = await this.decode(`/city/${kind}/${key}.bin?v=${this.version}`, false, kind === 'b' && this.meta.city === 'leuven' ? 'collision' : undefined);
     // At street scale the overlay and base share the same surface.
-    if (kind === 'g' && this.hasStreetOverlay(tx, ty)) delete s.op;
+    if (kind === 'g' && this.meta.city === 'leuven') delete s.op;
     return s;
-  }
-  private hasStreetOverlay(tx: number, ty: number) {
-    return this.meta.city === 'leuven' && tx >= -2 && tx <= 1 && ty >= -2 && ty <= 1;
   }
   async init(onProgress: (s: string) => void) {
     this.meta = await (await fetch('/city/meta.json', { cache: 'no-cache' })).json(); this.version = this.meta.v ?? this.meta.built;
@@ -287,7 +284,9 @@ export class City {
       const t = this.queue.shift()!;
       if (this.frame - t.used > 90) { t.state = 0; continue; }
       this.inflight++;
-      const streetOverlay = t.kind === 'g' && this.hasStreetOverlay(t.tx, t.ty);
+      // All of Leuven is walkable. Independently interpolated roads can sink
+      // below a slope anywhere, including beyond the detailed centre mask.
+      const streetOverlay = t.kind === 'g' && this.meta.city === 'leuven';
       this.decode(`/city/${t.kind}/${t.tx}_${t.ty}.bin?v=${this.version}`, streetOverlay, t.kind === 'b' && this.meta.city === 'leuven' ? 'render' : undefined,
         this.meta.city === 'leuven' ? (t.kind === 'f' || t.kind === 'l' ? 4000 : 1000) : undefined)
         .then((d) => this.ready.push(() => { this.build(t, d); t.state = 2; this.built++; }))

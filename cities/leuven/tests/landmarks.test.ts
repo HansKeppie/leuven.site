@@ -28,7 +28,7 @@ describe.skipIf(!existsSync(join(dir, 'meta.json')) || tilesCity() !== 'leuven')
     }
   });
   it('aligns the road and pavement with the underlying terrain triangles', () => {
-    // Sample interior points of the rendered triangles in the two tiles that
+    // Include the two central tiles that
     // previously drew overlays up to 20 cm above or 11 cm below the surface.
     const height = (
       coords: ArrayLike<number>, indices: ArrayLike<number>, x: number, z: number,
@@ -49,13 +49,19 @@ describe.skipIf(!existsSync(join(dir, 'meta.json')) || tilesCity() !== 'leuven')
       }
       return NaN;
     };
-    for (const [tx, worldX, worldZ] of [[-1, -71.75, 180.75], [0, 262, 33.75]]) {
-      const archive = gunzipSync(readFileSync(join(dir, `g/${tx}_-1.bin.gz`)));
+    // The street slopes west of no. 25. A separately interpolated road
+    // fell below the paving here and north of the bend at Vengerstraat.
+    for (const [tx, ty, worldX, worldZ] of [
+      [-1, -1, -71.75, 180.75], [0, -1, 262, 33.75],
+      [4, -3, 4200.1, 2019.38], [4, -3, 4176, 2021.04], [4, -3, 4131.6, 2024.07],
+      [4, -3, 4000.1, 2044.47], [3, -3, 3999.9, 2044.55], [3, -3, 3946, 2073.8],
+    ]) {
+      const archive = gunzipSync(readFileSync(join(dir, `g/${tx}_${ty}.bin.gz`)));
       const { s } = decodeTile(Uint8Array.from(archive).buffer);
       const overlay = drapeOverlay(s)!;
-      const x = 16 * (worldX - (tx * 1000 + 500)), z = 16 * (worldZ - 500);
+      const x = 16 * (worldX - (tx * 1000 + 500)), z = 16 * (worldZ + ty * 1000 + 500);
       const ground = height(s.bp, s.bi, x, z, 1, (a) => s.ba[a] === 0);
-      const pavement = (material: number) => material === 17 || (material >= 27 && material <= 32);
+      const pavement = (material: number) => ty === -3 ? material === 30 : material === 17 || (material >= 27 && material <= 32);
       const matched = height(overlay.qp, overlay.qi, x, z, 32767, (a) => pavement(overlay.qa[a]));
       expect(matched).toBeCloseTo(ground, 4);
     }

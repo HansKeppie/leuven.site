@@ -72,6 +72,28 @@ export function drapeOverlay({ bp, ba, bi, op, oa, oi, osurface }: Sections) {
   const surfaces: number[] = [];
   const checked = new Set<Surface>();
   const positions: number[] = [], attributes: number[] = [], indices: number[] = [];
+  // Clipping duplicates corners at every terrain edge and inside each
+  // road quad. Reuse identical GPU vertices, preserving the paint order
+  // and keeping coincident kerbs, different finishes and lane UVs distinct.
+  const cache = new Map<number, number>();
+  function vertex(v: OverlayVertex, surface: Surface, o: number) {
+    const { a, b, c, area } = surface;
+    const x = Math.fround(v.x / packedScale), z = Math.fround(v.z / packedScale);
+    const y = Math.fround((side(b, c, v) * a.y + side(c, a, v) * b.y + side(a, b, v) * c.y) / (area * packedScale));
+    const across = Math.round(v.across), along = Math.fround(v.along / packedScale);
+    const key = Math.round(v.x * 64) * 4194304 + Math.round(v.z * 64);
+    const at = cache.get(key);
+    if (at !== undefined && positions[at] === x && positions[at + 1] === y && positions[at + 2] === z &&
+      positions[at + 3] === along && attributes[at] === oa[o] && attributes[at + 1] === across &&
+      attributes[at + 2] === oa[o + 2] && attributes[at + 3] === oa[o + 3] &&
+      (!osurface || surfaces[at / 4] === osurface[o / 4])) return at / 4;
+    const start = positions.length;
+    cache.set(key, start);
+    positions.push(x, y, z, along);
+    attributes.push(oa[o], across, oa[o + 2], oa[o + 3]);
+    if (osurface) surfaces.push(osurface[o / 4]);
+    return start / 4;
+  }
   for (let i = 0; i < oi.length; i += 3) {
     const p = overlay(oi[i]), q = overlay(oi[i + 1]), r = overlay(oi[i + 2]);
     const o = 4 * oi[i];
@@ -81,22 +103,24 @@ export function drapeOverlay({ bp, ba, bi, op, oa, oi, osurface }: Sections) {
       for (const surface of terrain.get(z * 256 + x) ?? []) {
         if (checked.has(surface)) continue;
         checked.add(surface);
-        const { a, b, c, area } = surface;
+        const { a, b, c } = surface;
         const ab = clip([p, q, r], a, b);
         if (ab.length < 3) continue;
         const bc = clip(ab, b, c);
         if (bc.length < 3) continue;
         const poly = clip(bc, c, a);
         if (poly.length < 3) continue;
-        const start = positions.length / 4;
+        let first = -1, prev = -1;
         for (let j = 1; j < poly.length - 1; j++) {
-          if (Math.abs(side(poly[0], poly[j], poly[j + 1])) >= .001) indices.push(start, start + j, start + j + 1);
-        }
-        for (const v of poly) {
-          const y = (side(b, c, v) * a.y + side(c, a, v) * b.y + side(a, b, v) * c.y) / area;
-          positions.push(v.x / packedScale, y / packedScale, v.z / packedScale, v.along / packedScale);
-          if (osurface) surfaces.push(osurface[oi[i]]);
-          attributes.push(oa[o], Math.round(v.across), oa[o + 2], oa[o + 3]);
+          if (Math.abs(side(poly[0], poly[j], poly[j + 1])) < .001) {
+            prev = -1;
+            continue;
+          }
+          if (first < 0) first = vertex(poly[0], surface, o);
+          if (prev < 0) prev = vertex(poly[j], surface, o);
+          const next = vertex(poly[j + 1], surface, o);
+          indices.push(first, prev, next);
+          prev = next;
         }
       }
     }
