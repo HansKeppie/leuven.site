@@ -435,6 +435,30 @@
   background: #ffffff0b;
   min-height: 44px;
 }
+.roam-guide .roam-places button.place-preview {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 18px);
+  padding: 6px 12px 6px 6px;
+  font-size: clamp(14px, 2vw, 18px);
+}
+.place-preview img {
+  width: min(41%, 192px);
+  height: auto;
+  border-radius: 7px;
+}
+.place-preview small {
+  display: block;
+  white-space: normal;
+  margin-top: 4px;
+  color: #b6d6c9;
+  font-size: 12px;
+  font-weight: 400;
+}
+.place-preview.visited::after {
+  margin-left: auto;
+}
 .roam-guide .roam-places button.visited::after {
   content: '✓';
   color: var(--mint);

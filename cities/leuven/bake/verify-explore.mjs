@@ -73,6 +73,16 @@ async function checkTrack(p, touch, name, queries, x, z, yaw) {
     await button(p, name).waitFor();
     if (query === 'Arenberg') await button(p, 'Arenbergkasteel').waitFor();
   }
+  const view = button(p, name).locator('img');
+  await view.scrollIntoViewIfNeeded();
+  assert.deepEqual(
+    await view.evaluate(async (img) => {
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    }),
+    [384, 216],
+  );
+  await shot(p, name + (touch ? '-list-touch' : '-list-desktop'));
   await p.getByLabel('How to explore').selectOption('mark');
   await choose(name);
   await p.locator('.roam-marker').filter({ hasText: name }).waitFor();
@@ -110,6 +120,16 @@ async function checkTrack(p, touch, name, queries, x, z, yaw) {
 }
 const sportkot = (p, touch) =>
   checkTrack(p, touch, 'Sportkot', ['Sportkot', 'Arenberg', 'atletiekpiste', 'running track'], -702.5, 1310.2, -1.32);
+const arena = (p, touch) =>
+  checkTrack(
+    p,
+    touch,
+    'Gaston Roelants',
+    ['Gaston Roelants', 'DCLA', 'atletiek Kessel-Lo', 'atletiek kessello'],
+    2206.6,
+    -474.4,
+    2.77,
+  );
 try {
   const p = await open(false);
   await shot(p, 'explore');
@@ -132,6 +152,7 @@ try {
   await button(p, 'Explore').click();
   await button(p, 'Clear marker · Sint-Michielskerk').click();
   await sportkot(p, false);
+  await arena(p, false);
   await find(p).fill('BRUSSELSESTRAAT panos');
   await button(p, 'Panos').waitFor();
   assert.equal(await matches(p).count(), 1);
@@ -144,8 +165,9 @@ try {
   const m = await open(true);
   await shot(m, 'mobile');
   await sportkot(m, true);
+  await arena(m, true);
   const total = await matches(m).count();
-  assert.equal(await m.locator('.roam-places button:visible').count(), 28);
+  assert.equal(await m.locator('.roam-places button:visible').count(), 29);
   for (const [query, result] of [
     ['orgel', 'Play organ · Sint-Michielskerk'],
     ['Sint Michiel', 'Sint-Michielskerk'],
@@ -168,6 +190,10 @@ try {
   await shot(m, 'shops');
   await button(m, 'Places').tap();
   await shot(m, 'places');
+  await find(m).fill('atletiekpiste');
+  assert.equal(await matches(m).count(), 2);
+  await shot(m, 'both-tracks');
+  await button(m, 'Clear search').tap();
   await m.setViewportSize({ width: 780, height: 360 });
   await button(m, 'All').tap();
   await shot(m, 'landscape');
@@ -179,7 +205,7 @@ try {
     .waitFor();
   await m.close();
   assert.deepEqual(issues, []);
-  console.log('Mobile results, reset, no matches, 28 places, 7 shops and zipline passed');
+  console.log('Mobile results, reset, no matches, 29 places, 7 shops and zipline passed');
 } finally {
   await browser.close();
 }

@@ -39,10 +39,25 @@ export const landmarks = [
   ['Naamsestraat', -1.6, 335.5, -2.83],
   ['Sint-Michielskerk', churchArrival.x, churchArrival.z, churchArrival.yaw],
   ['Arenbergkasteel', castleArrival.x, castleArrival.z, castleArrival.yaw],
-  ['Sportkot', -702.5, 1310.2, -1.32, 'Sportcampus Arenberg atletiek atletiekpiste athletics running track Finse piste'],
   ['Den Dreef', stadiumGate.x, stadiumGate.z, stadiumGate.yaw],
   ['Station Heverlee', heverleeDoor.x, heverleeDoor.z, heverleeDoor.yaw],
   ['Kessel-Lo', marketEntrance.x, marketEntrance.z, marketEntrance.yaw],
+  [
+    'Sportkot',
+    -702.5,
+    1310.2,
+    -1.32,
+    'Sportcampus atletiek atletiekpiste athletics running track Finse piste',
+    { file: 'sportkot.webp', caption: 'Arenberg · Heverlee' },
+  ],
+  [
+    'Gaston Roelants',
+    2206.6,
+    -474.4,
+    2.77,
+    'DCLA Daring Club Leuven Atletiek atletiekpiste athletics running track Sportpleinpad Diestsesteenweg',
+    { file: 'roelants.webp', caption: 'Atletiekarena · Kessel-Lo' },
+  ],
 ] as const;
 
 export function guide(
@@ -91,10 +106,18 @@ export function guide(
     }
     choice.value = 'jump';
   }
-  const entries = landmarks.map(([name, x, z, yaw, aliases]) => {
+  const entries = landmarks.map(([name, x, z, yaw, aliases, preview]) => {
     const button = h('button', { 'aria-label': name, onclick: () => select(name, { x, z, yaw }) }, name);
+    if (preview) {
+      button.classList.add('place-preview');
+      button.setAttribute('aria-description', preview.caption);
+      button.replaceChildren(
+        h('img', { loading: 'lazy', alt: '', src: gameAsset(preview.file), width: 384, height: 216 }),
+        h('span', {}, name, h('small', {}, preview.caption)),
+      );
+    }
     stops.append(button);
-    return { name, x, z, button, search: aliases ? name + ' ' + aliases : name };
+    return { name, x, z, button, search: [name, aliases, preview?.caption].join(' ') };
   });
   const stamps = new Set<string>();
   try {
