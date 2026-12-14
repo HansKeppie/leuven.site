@@ -1,4 +1,5 @@
 import type { Sections } from './tileCodec.ts';
+import { cornerHouses, rx, rz } from './rozenlaan.ts';
 
 // Southern street wall, west to east. Front corners coincide with the
 // 1/16 m Overture outlines. Heights use the difference between the
@@ -48,19 +49,34 @@ export const entrancePaths = [
   [4317.55, 2016.2, 4319.4, 2016, 4319.59, 2017.48, 4317.72, 2017.65],
 ];
 
-export function southRoofs({ p, a, info }: Sections) {
+export function oudebaanRoofs({ p, a, info }: Sections) {
   if (!p || !a) return;
   for (let j = 0; j < p.length; j += 4) {
-    if (p[j] < -3261 || p[j] > -2350 || p[j + 2] < -7809 || p[j + 2] > -7407 || a[j] !== 0) continue;
-    const house = southFronts.find((h) => h.key === a[j + 1]);
+    if (a[j] !== 0 || p[j + 3] >= 0 || p[j + 2] > -7407) continue;
+    // A material seed can recur. Check the original footprint as well.
+    const house =
+      p[j] < -6000
+        ? cornerHouses.find(
+            (h) => h.key === a[j + 1] && p[j] === (rx + h.x - 4500) * 16 && p[j + 2] === (rz + h.z - 2500) * 16,
+          )
+        : southFronts.find((h) => {
+            if (h.key !== a[j + 1]) return false;
+            const front = j + (h.number < 7 ? 8 : 4);
+            return Math.abs(p[front] - (h.x - 4500) * 16) <= 1 && p[front + 2] === (h.z - 2500) * 16;
+          });
     if (!house) continue;
-    const count = info ? 10 : 12;
-    const end = j + count * 4;
-    if (end > p.length || a[end - 3] !== house.key || p[j + 3] >= 0) continue;
-    // A material seed can recur. Check the actual footprint as well.
-    const front = j + (house.number < 7 ? 8 : 4);
-    if (Math.abs(p[front] - (house.x - 4500) * 16) > 1 || p[front + 2] !== (house.z - 2500) * 16) continue;
+    const end = j + (info ? 10 : 12) * 4;
+    if (end > p.length || a[end - 3] !== house.key) continue;
     const { base, eaves, rise } = house;
+    // The west ridge runs to the gable. Stop the east ridge short
+    // of both end walls, leaving a hip at each side of the bungalow.
+    if (info && house.number === 44) {
+      for (const k of [0, 2]) {
+        const dx = Math.round((p[j + 36 + k] - p[j + 32 + k]) * 0.297);
+        p[j + 32 + k] += dx;
+        p[j + 36 + k] -= dx;
+      }
+    }
     // Both terraced houses share a ridge along the street. Rotate the
     // vertex order of their four-sided rings to meet the existing roof faces.
     if (info && house.number < 7) {
@@ -84,16 +100,22 @@ export function southRoofs({ p, a, info }: Sections) {
     for (let k = j; k < end; k += 4) {
       // Stable palette entries for the slate hipped pair and clay gables.
       a[k] = house.number < 7 ? 2 : 1;
-      if (house.number >= 7) a[k + 1] = house.number === 9 ? 125 : 142;
+      if (house.number >= 7) a[k + 1] = house.number === 9 || house.number === 44 ? 125 : 142;
       // The window shader uses the wall height. Using ridge height here
       // cuts a third storey of windows through the triangular gable ends.
       a[k + 2] = Math.round(eaves);
     }
-    if (info)
+    if (info) {
+      // The picker records bounding boxes in quarter metres with north up.
+      const west = Math.min(p[j], p[j + 4], p[j + 8], p[j + 12]) / 4;
+      const north = -Math.min(p[j + 2], p[j + 6], p[j + 10], p[j + 14]) / 4;
       for (let k = 0; k < info.length; k += 7) {
-        if (Math.abs(info[k] - (house.x - 4500) * 4) <= 1 && Math.abs(info[k + 3] - (2500 - house.endZ) * 4) <= 1)
+        if (Math.abs(info[k] - west) <= 1 && Math.abs(info[k + 3] - north) <= 1) {
           info[k + 5] = Math.round((base + eaves + rise) * 4);
+          break;
+        }
       }
+    }
     j = end - 4;
   }
 }

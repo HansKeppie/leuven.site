@@ -1,3 +1,4 @@
+import { rozenHedges, rozenLawns, rozenPaths, rx, rz } from './rozenlaan.ts';
 // Distances east of x 4100. GRB WGO gives 6.1 m between kerb lines.
 // The front boundary sits 5 m either side of the centre (+/- 30 cm).
 // Depth runs from that boundary into the plot.
@@ -13,7 +14,7 @@ export function approachPavement(x: number, z: number) {
 type Part = 'privet' | 'yew' | 'wall' | 'picket' | 'pier' | 'postbox' | 'shrub';
 export type FrontPart = { kind: Part; x: number; z: number; w: number; h: number; d: number; angle: number };
 export const approachParts: FrontPart[] = [];
-export const approachLawns: number[][] = [];
+export const approachLawns: number[][] = [...rozenLawns];
 export const approachPaving: number[][] = [];
 export const openDrives: { side: number; along: number; depth: number }[] = [];
 type Run = [start: number, end: number];
@@ -217,3 +218,16 @@ function streetSide(side: number) {
   path(113.18, 116.48, 7.42, 5.47);
   path(133.14, 135.77, 9.73, 7.94);
 }
+
+// Continue the hedges around the corner without closing the Rozenlaan entrances.
+approachPaving.push(...rozenPaths);
+for (const [x, z, u, v, h] of rozenHedges)
+  approachParts.push({
+    kind: 'yew',
+    x: rx + (x + u) / 2,
+    z: rz + (z + v) / 2,
+    w: Math.hypot(u - x, v - z),
+    h,
+    d: 0.65,
+    angle: Math.atan2(v - z, u - x),
+  });

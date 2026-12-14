@@ -9,7 +9,7 @@ const paint = { red: '#ff3122', amber: '#ffb217', green: '#26ff89' };
 const metal = '#888d8b',
   black = '#202626',
   white = '#ebece2';
-function plate(label: string) {
+export function streetPlate(label: string) {
   const width = label === 'Oudebaan' ? 1.04 : 1.39;
   return paintedSign(
     width,
@@ -211,8 +211,8 @@ export function bierbeekSignals(
         if (kind === 'side') mount(sign(kind), root, 2.025, 0, 0.12);
       } else if (kind === 'street') {
         for (const turn of [0, Math.PI]) {
-          mount(plate('Oudebaan'), root, 2.39, turn);
-          mount(plate('Bierbeekstraat'), root, 2.67, turn + Math.PI / 2);
+          mount(streetPlate('Oudebaan'), root, 2.39, turn);
+          mount(streetPlate('Bierbeekstraat'), root, 2.67, turn + Math.PI / 2);
         }
       } else {
         post.box(0, 2.31, 0.064, 0.677, 0.677, 0.025, metal);

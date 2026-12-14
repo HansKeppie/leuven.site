@@ -1,3 +1,4 @@
+import { rozenFootway, rozenKerbs, rozenRoad, rx, rz } from '../../../shared/rozenlaan.ts';
 import * as T from 'three';
 import { entrancePaths } from '../../../shared/oudebaanFronts.ts';
 import { approachLawns, approachParts, approachPaving } from '../../../shared/oudebaanApproach.ts';
@@ -37,6 +38,27 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     approachLawns.forEach((p, i) => paint(p, 3, 212 + i));
     for (const p of entrancePaths) paint(p, 28);
     for (const [i, p] of approachPaving.entries()) paint(p, 28, 247 + (i % 3));
+    const corner = (ring: number[]) => ring.map((v, i) => v + (i % 2 ? rz : rx));
+    paint(corner(rozenFootway), 28, 246);
+    paint(corner(rozenRoad), 30);
+    for (const kerb of rozenKerbs) {
+      for (let j = 2; j < kerb.length; j += 2) {
+        const x = kerb[j - 2],
+          z = kerb[j - 1],
+          dx = kerb[j] - x,
+          dz = kerb[j + 1] - z;
+        const length = Math.hypot(dx, dz),
+          count = Math.ceil(length / 1.05);
+        const point = (t: number, d: number) => [x + t * dx - (dz * d) / length, z + t * dz + (dx * d) / length];
+        // Flush stone returns, with the gutter on the traffic side.
+        paint(corner([...point(0, 0), ...point(1, 0), ...point(1, 0.17), ...point(0, 0.17)]), 30, 243);
+        for (let i = 0; i < count; i++) {
+          const a = i / count,
+            b = (i + 1) / count - 0.04 / length;
+          paint(corner([...point(a, 0), ...point(b, 0), ...point(b, -0.16), ...point(a, -0.16)]), 28, 242);
+        }
+      }
+    }
   }
   return finish();
 }
