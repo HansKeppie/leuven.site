@@ -1,3 +1,4 @@
+import { parkVehicle } from './livingVehicles.ts';
 import { museum } from '../../../shared/kunsten.ts';
 import type { ShopSites } from './shopSites.ts';
 import { livingActivity } from './livingActivity.ts';
@@ -222,13 +223,10 @@ export function livingCity(
       }
       batch.visible = true;
       batch.count = items.length;
-      for (const [i, [, px, pz, yaw, seed]] of items.entries()) {
-        batch.setMatrixAt(
-          i,
-          matrix
-            .makeRotationY(yaw)
-            .setPosition(px, items[i][0] === 'river' ? (waterLevel(px, pz) ?? -500) : floor(px, pz), pz),
-        );
+      for (const [i, [kind, px, pz, yaw, seed]] of items.entries()) {
+        if (kind === 'car' || kind === 'van') parkVehicle(matrix, kind, seed % variants(kind), px, pz, yaw, floor);
+        else matrix.makeRotationY(yaw).setPosition(px, kind === 'river' ? (waterLevel(px, pz) ?? -500) : floor(px, pz), pz);
+        batch.setMatrixAt(i, matrix);
         batch.setColorAt(i, tint.setScalar(0.78 + (seed % 43) / 100));
       }
       batch.instanceMatrix.needsUpdate = true;

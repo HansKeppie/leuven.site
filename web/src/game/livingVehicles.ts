@@ -259,3 +259,28 @@ function wheel(m: ReturnType<typeof propModel>, x: number, y: number, side: numb
     );
   }
 }
+
+// A single rigid plane through the four tyre contacts. Averaging the two
+// axle slopes keeps the chassis steady across a terrain triangle seam.
+export function parkVehicle(
+  matrix: T.Matrix4,
+  kind: Vehicle,
+  variant: number,
+  x: number,
+  z: number,
+  yaw: number,
+  floor: (x: number, z: number) => number,
+) {
+  const a = axleOffset(kind, variant),
+    b = 0.819;
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  const h = (u: number, v: number) => floor(x + c * u + s * v, z - s * u + c * v);
+  const fl = h(a, -b),
+    fr = h(a, b),
+    rl = h(-a, -b),
+    rr = h(-a, b);
+  const pitch = Math.atan((fl + fr - rl - rr) / (4 * a));
+  const roll = Math.atan((fl + rl - fr - rr) / (4 * b));
+  matrix.makeRotationFromEuler(new T.Euler(roll, yaw, pitch, 'YZX')).setPosition(x, (fl + fr + rl + rr) / 4, z);
+}

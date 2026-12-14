@@ -1,3 +1,14 @@
+import {
+  courtyard,
+  groundPath,
+  fittedPath,
+  fittedWalk,
+  fittedRide,
+  localRides,
+  oudebaanWalks,
+  OudebaanPath,
+  roadTraffic,
+} from './oudebaanTraffic.ts';
 import { crossingRoom, inBierbeekJunction } from '../../../shared/bierbeekstraat.ts';
 import { makeRoom, type Cycle } from './cycling.ts';
 import { squareWalks } from './squareWalks.ts';
@@ -78,11 +89,15 @@ export function population(
     .then((streets: StreetRoute[]) => {
       if (signal.aborted) return;
       for (const [id, [mode, oneway, name, points]] of streets.entries()) {
-        index({ mode, oneway: !!oneway, name, path: new Path(points), id });
+        const path =
+          name === 'Oudebaan' ? new OudebaanPath(points) : new Path(mode === 'path' ? groundPath(points) : points);
+        if (!courtyard(name, path)) index({ mode, oneway: !!oneway, name, path, id });
       }
       turns = stationTurns(routes.get(cell(stationJunction.x, stationJunction.z)) ?? []);
       // Negative IDs keep the seed for every surveyed route stable.
       squareWalks.forEach((path, i) => index({ mode: 'path', oneway: false, name: '', path, id: -1 - i }));
+      oudebaanWalks.forEach((path, i) => index({ mode: 'path', oneway: false, name: '', path, id: -2000 - i }));
+      localRides.forEach((path, i) => index({ mode: 'cycle', oneway: false, name: '', path, id: -2100 - i }));
       interval = 0;
     })
     .catch((e) => {
@@ -144,6 +159,7 @@ export function population(
   // OSM ways often end at the next intersection. Retain the traveller across
   // a connected junction and ease from one lane centre to the next.
   function connect(a: Traveller, nav: WalkGrid) {
+    if (fittedPath(a.path)) return false;
     const edge = a.path.at(a.direction > 0 ? a.path.length : 0, 0, a.direction);
     const origin = a.root.position;
     const car = a.kind === 'driving';
@@ -152,6 +168,8 @@ export function population(
     for (const route of routes.get(cell(edge.x, edge.z)) ?? []) {
       if (
         route.path === a.path ||
+        fittedPath(route.path) ||
+        (a.walk && roadTraffic(route.name, edge.x, edge.z)) ||
         (car && route.mode !== 'road') ||
         (a.kind === 'walking' && route.mode === 'cycle') ||
         (a.kind === 'cycling' && route.mode === 'path')
@@ -218,6 +236,10 @@ export function population(
       .filter((r) => r.distance < 140)
       .sort((a, b) => a.distance - b.distance);
     for (const { path, mode, oneway, name, id, at, distance } of candidates) {
+      const nearest = path.at(at);
+      const traffic = roadTraffic(name, nearest.x, nearest.z);
+      const onFoot = fittedWalk(path),
+        localBike = fittedRide(path);
       const shopping =
         mode === 'plaza' &&
         (name === 'Diestsestraat' || name === 'Brusselsestraat' || name === 'Leopold Vanderkelenstraat');
@@ -227,12 +249,22 @@ export function population(
         if (
           (kind === 'driving' && mode !== 'road') ||
           (kind === 'cycling' && mode === 'path') ||
-          (kind === 'walking' && mode === 'cycle')
+          (kind === 'walking' && (mode === 'cycle' || traffic))
         )
           continue;
         if (distance > reach[kind]) continue;
         const stride = shopping ? 4.8 : bustling ? 7 : 19;
-        const spacing = id < 0 ? 13 : kind === 'driving' ? 67 : kind === 'cycling' ? (bustling ? 29 : 67) : stride;
+        const spacing = onFoot
+          ? 46
+          : localBike
+            ? 148
+            : id < 0
+              ? 13
+              : kind === 'driving'
+                ? (traffic?.driving ?? 67)
+                : kind === 'cycling'
+                  ? (traffic?.cycling ?? (bustling ? 29 : 67))
+                  : stride;
         const offset = random(id + spacing) * spacing;
         const radius = reach[kind];
         for (let i = Math.floor((at - radius) / spacing); i * spacing < at + radius; i++) {
@@ -243,7 +275,9 @@ export function population(
           // the avenue otherwise sends every car away from the station.
           const direction =
             entry && i === 0 ? entry.direction : (oneway && kind === 'driving') || random(seed) > 0.5 ? 1 : -1;
-          const speed = (kind === 'walking' ? 1.31 : kind === 'cycling' ? 4.18 : 7.6) * (0.85 + 0.3 * random(seed + 2));
+          const speed =
+            (kind === 'walking' ? 1.31 : kind === 'cycling' ? (localBike ? 3.42 : 4.18) : (traffic?.speed ?? 7.6)) *
+            (0.85 + 0.3 * random(seed + 2));
           const s = i * spacing + offset + ((time * speed * direction) % spacing);
           if (s < 2 || s > path.length - 2) continue;
           if (entry && (s - entry.at) * entry.direction >= 0) continue;
@@ -261,6 +295,8 @@ export function population(
                   ? 0.27 + random(seed + 3) * 0.17
                   : (shopping && kind === 'walking' ? 0.76 : 0.25) + random(seed + 3) * 1.72
                 : 0.39;
+          if (onFoot) side = 0.13;
+          if (localBike) side = 0;
           if (interior) side = (0.65 + side) * interior * direction;
           const pos = path.at(s, side, direction),
             d = Math.hypot(p.x - pos.x, p.z - pos.z);
@@ -503,6 +539,7 @@ export function population(
           const wanted = T.MathUtils.clamp((a.side - side) / dt, -1.65, 1.65);
           a.lateral = T.MathUtils.damp(a.lateral, wanted, 12, dt);
           a.side = side + a.lateral * dt;
+          if (fittedWalk(path)) a.side = T.MathUtils.clamp(a.side, -0.2, 0.2);
           const adjusted = path.at(next, a.side, a.direction);
           if (nav.positionOpen(adjusted)) Object.assign(pos, adjusted);
           else {

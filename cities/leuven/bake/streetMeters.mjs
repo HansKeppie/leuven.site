@@ -62,6 +62,7 @@ export async function streetMeters(browser, origin, errors, drop, bikes = false)
             x,
             z,
             tyre: tyre.gain.value,
+            cutoff: filter.frequency.value,
             ...(bikes
               ? { tick: nodes.get(motor).gain.value, rate: motor.playbackRate.value }
               : { motor: nodes.get(motor).gain.value, hz: motor.frequency.value }),

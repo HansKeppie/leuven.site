@@ -1,3 +1,4 @@
+import { bendPoint } from '../../../shared/oudebaanParking.ts';
 import {
   courtX,
   courtZ,
@@ -172,14 +173,8 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     junction(vx, vz, vengerFootway, vengerRoad, vengerKerbs);
     for (const ring of vengerPaint) paint(ring, 30, 240);
     junction(bendX, bendZ, bendFootway, bendRoad, bendKerbs);
-    const slope = (bendKerbs[0][3] - bendKerbs[0][1]) / (bendKerbs[0][2] - bendKerbs[0][0]);
-    const norm = Math.hypot(1, slope);
     const line = (from: number, to: number, near: number, far: number) => {
-      const point = (x: number, d: number) => [
-        bendX + x - (d * slope) / norm,
-        bendZ + bendKerbs[0][1] + (x - bendKerbs[0][0]) * slope + d / norm,
-      ];
-      paint([...point(from, near), ...point(to, near), ...point(to, far), ...point(from, far)], 30, 240);
+      paint([...bendPoint(from, near), ...bendPoint(to, near), ...bendPoint(to, far), ...bendPoint(from, far)], 30, 240);
     };
     for (const [a, b] of bendBays) {
       line(a, b, 2.08, 2.2);
