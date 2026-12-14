@@ -3,16 +3,20 @@ import { createServer } from 'node:http';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { attachRoam } from '../server/src/game/presence.ts';
-import { readPose, staleAfter, type Pose } from '../shared/presence.ts';
+import { readPose, staleAfter, type PlayerPin, type Pose } from '../shared/presence.ts';
 
 const origin = 'https://leuven.site';
 const start: Pose = { x: 41, y: 25.7, z: 83.3, yaw: 1.4, speed: 0, jacket: 3, mode: 'walk' };
 let url: string;
+let pins: PlayerPin[];
 let close: () => void;
 
 beforeEach(async () => {
   const server = createServer();
-  const shutdown = attachRoam(server, origin, '');
+  pins = [];
+  const shutdown = attachRoam(server, origin, '', (next) => {
+    pins = next;
+  });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
@@ -89,4 +93,11 @@ it('drops invalid packets without removing the other players', async () => {
     { mode: 'unknown' },
   ])
     expect(readPose({ ...start, ...invalid })).toBeUndefined();
+});
+
+it('publishes only map coordinates and clears the final dot when the last player leaves', async () => {
+  const a = await player();
+  await vi.waitFor(() => expect(pins).toEqual([[a.id, start.x, start.y, start.z]]));
+  a.ws.close();
+  await vi.waitFor(() => expect(pins).toEqual([]));
 });

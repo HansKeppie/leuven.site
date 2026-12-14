@@ -1,3 +1,4 @@
+import type { PlayerPin } from '../../../shared/presence.ts';
 import type { CityEvent, Delta, Entity, EnvReading, Observation, SourceHealth } from '../../../shared/model.ts';
 
 type Fn = () => void;
@@ -6,6 +7,7 @@ export class Live {
   entities = new Map<string, Entity>(); events = new Map<string, CityEvent>(); env = new Map<string, EnvReading>(); obs = new Map<string, Observation>(); health = new Map<string, SourceHealth>();
   skew = 0; connected = false; lastMsg = 0; private es: EventSource | null = null; private wait = 1000;
   onEntity: ((e: Entity, fresh: boolean) => void)[] = []; onDrop: ((id: string) => void)[] = []; onStatic: Fn[] = []; onEvents: ((added: CityEvent[], snapshot: boolean) => void)[] = []; onEnv: ((k: string) => void)[] = []; onObs: Fn[] = []; onState: Fn[] = []; onReset: Fn[] = [];
+  players: PlayerPin[] = [];
   onViewers?: (count: number | null) => void;
   now() { return Date.now() + this.skew; }
   get<T = any>(k: string): T | undefined { return this.env.get(k)?.value as T; }
@@ -14,6 +16,7 @@ export class Live {
     es.addEventListener('s', (m) => { this.wait = 1000; this.snapshot(JSON.parse((m as MessageEvent).data)); this.state(true); });
     es.addEventListener('d', (m) => { this.lastMsg = Date.now(); this.delta(JSON.parse((m as MessageEvent).data), false); });
     es.addEventListener('t', (m) => { this.lastMsg = Date.now(); this.clock(+(m as MessageEvent).data); });
+    es.addEventListener('players', (event) => { this.players = JSON.parse(event.data); });
     es.addEventListener('viewers', (event) => {
       const count = Number(event.data);
       if (Number.isSafeInteger(count) && count > 0) this.onViewers?.(count);
@@ -22,7 +25,7 @@ export class Live {
     if (!this.dog) this.dog = setInterval(() => { if (this.es && Date.now() - this.lastMsg > 45000) { this.state(false); this.es.close(); this.start(); } }, 10000);
   }
   private dog: any = 0;
-  private state(c: boolean) { if (c !== this.connected) { this.connected = c; if (!c) this.onViewers?.(null); this.onState.forEach((f) => f()); } }
+  private state(c: boolean) { if (c !== this.connected) { this.connected = c; if (!c) { this.players = []; this.onViewers?.(null); } this.onState.forEach((f) => f()); } }
   private clock(t: number) { const s = t - Date.now(); this.skew = this.skew ? this.skew * 0.9 + s * 0.1 : s; }
   private snapshot(d: Delta) {
     const keep = new Set((d.up ?? []).map((e) => e.id)); for (const id of [...this.entities.keys()]) if (!keep.has(id)) { this.entities.delete(id); this.onDrop.forEach((f) => f(id)); }

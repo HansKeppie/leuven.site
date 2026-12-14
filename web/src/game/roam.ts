@@ -1,11 +1,19 @@
 import type { RoamDrop } from '../../../shared/game.ts';
 import type { Engine } from '../engine/engine.ts';
 import { h } from '../ui/dom.ts';
+import { cityPlayers } from './cityPlayers.ts';
+import type { Live } from '../live/store.ts';
 import { enterStreet } from './street.ts';
 
-export function joinCityGame(en: Engine, mast: Element, streets: () => readonly [string, number, number][]) {
+export function joinCityGame(
+  en: Engine,
+  live: Live,
+  mast: Element,
+  streets: () => readonly [string, number, number][],
+) {
   const button = h('button', { class: 'drop-in', title: 'Double-click anywhere to start walking there' }, 'Free roam');
   mast.append(button);
+  const returnToMap = cityPlayers(en, live, mast);
   let street: ReturnType<typeof enterStreet> | undefined;
   function link(drop?: RoamDrop) {
     const url = new URL(location.href);
@@ -17,6 +25,7 @@ export function joinCityGame(en: Engine, mast: Element, streets: () => readonly 
     history.replaceState(history.state, '', url);
   }
   function leave() {
+    returnToMap(street?.playerId ?? 0);
     street?.dispose();
     street = undefined;
     link();

@@ -226,7 +226,7 @@ const server = createServer({ keepAliveTimeout: 65000, headersTimeout: 15000, re
   const fail = (e: unknown) => { if (e instanceof Busy) return res.headersSent ? void res.destroy() : tooMany(res, 5); tally.err++; console.error(u.pathname, e); if (!res.headersSent) send(req, res, { error: 'internal' }, 500); else res.destroy(); };
   if (u.pathname.startsWith('/api/')) api(req, res, u).catch(fail); else file(req, res, u).catch(fail);
 });
-const closeRoam = CITY.streetGame ? attachRoam(server, PUBLIC_URL, TRUST) : undefined;
+const closeRoam = CITY.streetGame ? attachRoam(server, PUBLIC_URL, TRUST, (pins) => streams.setPlayers(pins)) : undefined;
 server.maxConnections = +(process.env.MAX_CONNECTIONS ?? 2000); server.on('clientError', (_e, sock) => { if (sock.writable) sock.end('HTTP/1.1 400 Bad Request\r\nconnection: close\r\n\r\n'); });
 // own the port before polling: a second copy must never query every source twice
 server.on('error', (e) => { console.error('cannot serve:', e); process.exit(1); });

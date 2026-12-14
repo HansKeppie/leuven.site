@@ -113,6 +113,10 @@ export function multiplayer(scene: T.Scene, floor: Floor) {
   return {
     badge,
     setting,
+    get id() {
+      return connection.id;
+    },
+    others: connection.others,
     update(self: Pose, dt: number, cam: T.Camera, labels: boolean, shadows: T.Object3D[], contacts: Contacts) {
       connection.publish(self);
       if (!actors.size && !connection.others.size) return;

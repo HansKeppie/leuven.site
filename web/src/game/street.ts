@@ -2648,6 +2648,7 @@ export function enterStreet(
             ? undefined
             : (pin ?? entrance),
       thermal?.centre,
+      players.others,
     );
     const rhythm = climate?.update(sky.state.time, U.uHour.value, dt, U.uShower.value);
     living?.sound.update(audio, x, z, now / 1000, U.uHour.value, rhythm?.rain ?? 0, (a, b) =>
@@ -3057,5 +3058,5 @@ export function enterStreet(
 
     document.body.classList.remove('street-active');
   }
-  return { dispose };
+  return { dispose, get playerId() { return players.id; } };
 }

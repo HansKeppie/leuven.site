@@ -11,6 +11,7 @@ export type Pose = {
   mode: (typeof activities)[number];
 };
 export type Roster = Map<number, Pose>;
+export type PlayerPin = [id: number, x: number, y: number, z: number];
 export const poseInterval = 100;
 export const keepAlive = 3000;
 export const staleAfter = 15000;

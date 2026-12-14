@@ -1,12 +1,12 @@
 import type { Server } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import { clientKey, RateLimiter } from '../core/guard.ts';
-import { keepAlive, poseInterval, readPose, staleAfter, type Pose } from '../../../shared/presence.ts';
+import { keepAlive, poseInterval, readPose, staleAfter, type PlayerPin, type Pose } from '../../../shared/presence.ts';
 
 type Peer = { id: number; address: string; seen: number; pose?: Pose };
 
 // One live room per game server. No position history, accounts or chat.
-export function attachRoam(server: Server, publicUrl: string, trust: string) {
+export function attachRoam(server: Server, publicUrl: string, trust: string, onMap?: (pins: PlayerPin[]) => void) {
   const room = new WebSocketServer({
     noServer: true,
     clientTracking: false,
@@ -57,7 +57,7 @@ export function attachRoam(server: Server, publicUrl: string, trust: string) {
     });
   });
   const timer = setInterval(() => {
-    if (!peers.size) return;
+    if (!peers.size && !changed) return;
     const now = Date.now();
     for (const [ws, peer] of peers) {
       if (now - peer.seen > staleAfter || ws.bufferedAmount > 128 * 1024) {
@@ -70,7 +70,10 @@ export function attachRoam(server: Server, publicUrl: string, trust: string) {
     changed = false;
     broadcastAt = now;
     // A single complete snapshot also covers missed updates and departures.
-    const snapshot = JSON.stringify([...peers.values()].filter((p) => p.pose).map((p) => [p.id, p.pose]));
+    const roster: [number, Pose][] = [];
+    for (const { id, pose } of peers.values()) if (pose) roster.push([id, pose]);
+    onMap?.(roster.map(([id, p]) => [id, p.x, p.y, p.z]));
+    const snapshot = JSON.stringify(roster);
     for (const ws of peers.keys()) if (ws.readyState === WebSocket.OPEN && !ws.bufferedAmount) ws.send(snapshot);
   }, poseInterval);
   timer.unref();

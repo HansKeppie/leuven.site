@@ -108,7 +108,7 @@ bindMapGestures(canvas, () => en.rig.wasDrag, (e) => { const [x, y] = at(e), m =
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { sessionStorage.setItem('lb.lost', String(+(sess('lost') ?? 0) + 1)); sessionStorage.removeItem('lb.force'); } catch { /* ignore */ } setTimeout(() => location.reload(), 1200); });
 if (CITY.streetGame) {
   void import('./game/roam.ts').then(({ joinCityGame }) => {
-    dropIn = joinCityGame(en, app.root.querySelector('.mast')!, () => app.streets);
+    dropIn = joinCityGame(en, live, app.root.querySelector('.mast')!, () => app.streets);
   });
 }
 en.start(); (window as any).lb = { e: en, U, live, fleet, traffic, world, app, clock, labels, weather };

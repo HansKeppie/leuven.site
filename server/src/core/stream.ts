@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { constants, deflateRawSync } from 'node:zlib';
+import type { PlayerPin } from '../../../shared/presence.ts';
 import type { Store } from './store.ts';
 
 // A gzip stream is a header plus raw deflate blocks. Ending each block with a full flush makes blocks independent, so every
@@ -20,6 +21,21 @@ export class Streams {
   /** Shared by the stream and /api/snapshot; rebuilt at most once per change. */
   snapshot() { if (!this.snap) { this.store.flush(); const raw = JSON.stringify(this.store.snapshot()); this.snap = { raw, gz: pack(`retry: 3000\nevent: s\ndata: ${raw}\n\n`) }; } return this.snap; }
   private broadcast(msg: string) { let z: Buffer | null = null; for (const c of this.clients) this.write(c, c.gz ? (z ??= pack(msg)) : msg); }
+  // The aerial view only needs positions. Keep the latest set out of the
+  // city snapshot and history, and coalesce fast movement into four updates/s.
+  private players = '[]';
+  private playerUpdate?: NodeJS.Timeout;
+  setPlayers(pins: PlayerPin[]) {
+    const next = JSON.stringify(pins);
+    if (this.players === next) return;
+    this.players = next;
+    if (!this.playerUpdate) {
+      this.playerUpdate = setTimeout(() => {
+        this.playerUpdate = undefined;
+        this.broadcast(`event: players\ndata: ${this.players}\n\n`);
+      }, 250).unref();
+    }
+  }
   private viewersChanged() {
     // Batch simultaneous arrivals and departures into one update for all viewers.
     if (this.viewerUpdate) return;
@@ -42,6 +58,10 @@ export class Streams {
     this.perKey.set(key, (this.perKey.get(key) ?? 0) + 1);
     this.peak = Math.max(this.peak, this.size);
     this.viewersChanged();
+    if (this.players !== '[]') {
+      const current = `event: players\ndata: ${this.players}\n\n`;
+      this.write(c, gz ? pack(current) : current);
+    }
     const bye = () => {
       if (!this.clients.delete(c)) return;
       const remaining = (this.perKey.get(key) ?? 1) - 1;

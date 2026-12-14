@@ -1876,3 +1876,73 @@
     margin-bottom: 5px;
   }
 }
+
+.has-players .minimap-north {
+  top: -6%;
+  padding: 1px 5px;
+}
+#ui > .city-players {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ambient .city-players, .bare .city-players {
+  display: none;
+}
+.city-player {
+  position: absolute;
+  left: -20px;
+  top: -20px;
+  width: 40px;
+  height: 40px;
+  pointer-events: auto;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.city-player span {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translate(-50%,var(--shift));
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #0c2627f5;
+  border: 1.5px solid currentColor;
+  box-shadow: 0 2px 7px #071a1999;
+}
+.city-player i {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: auto;
+  border-radius: 50%;
+  border: 2.5px solid #0c2627;
+  background: currentColor;
+  box-shadow: 0 0 0 1px #fffd, 0 2px 7px #071a1999;
+}
+.city-player[data-kind=arrow] i {
+  width: 24px;
+  height: 24px;
+  transform: rotate(var(--angle));
+  border: 0;
+  background: #0c2627;
+  clip-path: polygon(100% 50%,0 0,22% 50%,0 100%);
+}
+.city-player[data-kind=arrow] i::before {
+  content: '';
+  position: absolute;
+  inset: 5px 6px;
+  background: currentColor;
+  clip-path: inherit;
+}
+.city-player:hover span, .city-player:focus-visible span {
+  background: #071415;
+  box-shadow: 0 0 0 2px white;
+}
+/* Don't let the empty space beside the collapsed activity feed eat map taps. */
+.leuven .feedbox:has(.feedhead[aria-expanded='false']) {
+  width: max-content;
+}

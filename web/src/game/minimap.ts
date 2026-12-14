@@ -1,6 +1,9 @@
 import { inBasin } from '../../../shared/vaartkom.ts';
 import type { Point } from '../../../shared/game.ts';
 import { h } from '../ui/dom.ts';
+import type { Roster } from '../../../shared/presence.ts';
+import { streetPin, type ScreenPoint } from './playerMarkers.ts';
+import { playerColor } from './roamConnection.ts';
 import type { Traversal } from './traversal.ts';
 
 export const MINIMAP_RADIUS = 60;
@@ -94,7 +97,9 @@ export function streetMinimap(traversal: Traversal) {
     stroke: '#92ffe5',
     'stroke-width': '2.2',
   });
-  overlay.append(thermal, updraft, point, player);
+  const peers = shape('g', { stroke: '#0c2526', 'stroke-width': '2', 'stroke-linejoin': 'round' });
+  const pins = new Map<number, SVGPathElement>();
+  overlay.append(thermal, updraft, point, peers, player);
   const element = h(
     'div',
     { class: 'street-minimap', role: 'img', 'aria-label': 'North-up street map' },
@@ -103,7 +108,7 @@ export function streetMinimap(traversal: Traversal) {
   let lastX = Infinity,
     lastZ = Infinity,
     lastYaw = NaN;
-  function draw(center: Point, yaw: number, target?: Point, rising?: Point & { r: number }) {
+  function draw(center: Point, yaw: number, target?: Point, rising?: Point & { r: number }, others?: Roster) {
     if (Math.hypot(center.x - lastX, center.z - lastZ) > 0.25) {
       raster(terrain, center);
       lastX = center.x;
@@ -126,6 +131,47 @@ export function streetMinimap(traversal: Traversal) {
       const { x, z } = marker(center, target);
       point.setAttribute('transform', 'translate(' + x + ' ' + z + ')');
     }
+    for (const [id, pin] of pins) {
+      if (!others?.has(id)) {
+        pins.delete(id);
+        pin.remove();
+      }
+    }
+    if (!others?.size) {
+      if (element.classList.contains('has-players')) {
+        element.classList.remove('has-players');
+        element.setAttribute('aria-label', 'North-up street map');
+      }
+      return;
+    }
+    element.classList.add('has-players');
+    const occupied: ScreenPoint[] = [];
+    if (target) {
+      const t = marker(center, target);
+      occupied.push({ x: t.x, y: t.z });
+    }
+    const names = ['North-up street map'];
+    for (const [id, pose] of others) {
+      let pin = pins.get(id);
+      if (!pin) {
+        pin = shape('path', { class: 'minimap-player', fill: playerColor(id), 'data-player': String(id) });
+        pins.set(id, pin);
+        peers.append(pin);
+      }
+      const pos = streetPin(center, pose, MINIMAP_RADIUS, occupied);
+      occupied.push(pos);
+      const { x, y, angle, distance, outside } = pos;
+      const kind = outside ? 'arrow' : 'dot';
+      if (pin.dataset.kind !== kind) {
+        pin.dataset.kind = kind;
+        pin.setAttribute('d', outside ? 'M8 0L-6 7 -3 0 -6 -7Z' : 'M5 0A5 5 0 1 1-5 0A5 5 0 1 1 5 0Z');
+      }
+      pin.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(angle * 180) / Math.PI})`);
+      const compass = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'];
+      names.push(`P${id}, ${Math.round(distance)} m ${compass[(Math.round((angle * 4) / Math.PI) + 8) % 8]}`);
+    }
+    const label = names.join('. ');
+    if (element.getAttribute('aria-label') !== label) element.setAttribute('aria-label', label);
   }
   return { element, draw };
 }

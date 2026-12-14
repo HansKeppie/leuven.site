@@ -99,6 +99,9 @@ export function roamConnection(status: (enabled: boolean, id: number, others: nu
   status(enabled, me, 0);
   return {
     others,
+    get id() {
+      return me;
+    },
     publish(next: Pose) {
       pose = next;
     },
