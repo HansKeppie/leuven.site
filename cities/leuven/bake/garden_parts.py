@@ -10,7 +10,7 @@ import bpy
 import bmesh
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from blender_mesh import add, box, save
+from blender_mesh import add, box, oval, save
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -92,6 +92,42 @@ for shade, top, base in (("4d672f", "758b41", "48502c"), ("39532d", "607d39", "3
         add(sections, [(i,i+1,i+9,i+8) for i in range(k,end,8)],
             base if k in (0,6) else top if k in (2,3,4) else shade)
     export("privet" if not parts.get("privet") else "yew")
+
+# Units below fit a one-metre bounding box. Keep openings and projecting
+# caps large enough to survive the 1/16 m position grid of the city tiles.
+box(0, .35, 0, 1, 1.02, .83, "92533e")
+box(0, .91, 0, 1, .18, 1, "b3aca0")
+box(0, .067, 0, 1, .23, .95, "736f64")
+export("wall")
+
+box(0, .37, 0, .89, 1.09, .88, "86462f")
+box(0, .96, 0, 1, .095, 1, "c4baaa")
+box(0, .75, .48, .79, .228, .139, "66645b")
+box(0, .76, .572, .635, .076, .066, "1e2728")
+box(0, .12, 0, 1, .237, 1, "74746f")
+export("pier")
+
+box(0, .32, 0, .257, 1, .34, "44494a")
+box(0, .82, 0, .97, .35, .9, "45504d")
+box(0, .968, 0, 1.13, .077, 1.14, "78807e")
+box(0, .842, .46, .83, .069, .26, "1c2322")
+box(.13, .734, .488, .37, .054, .095, "d8cdad")
+export("postbox")
+
+for s in (-1, 1):
+    box(.45*s, .43, 0, .092, 1.13, 1, "555752")
+    box(.45*s, 1.018, 0, .124, .079, 1.15, "99988d")
+for y in (.22, .824):
+    box(0, y, 0, .84, .075, .49, "444843")
+for i in range(-4, 5):
+    box(.089*i, .53, .16, .051, .85-.016*abs(i), .55, "525451")
+box(.316, .798, .53, .134, .081, .76, "aca188")
+export("picket")
+
+oval(0, .397, 0, .49, .425, .498, "435c2d", 9)
+for x,z,lift,tone in ((-.17,.13,.61,"617836"),(.13,-.126,.674,"748542"),(.15,.16,.49,"576c31")):
+    oval(x, lift, z, .294, .335, .299, tone, 7)
+export("shrub")
 
 out = Path(__file__).resolve().parents[3] / "web/src/engine/gardenParts.json"
 out.write_text(json.dumps(parts, separators=(",", ":")).replace("],[", "],\n[") + "\n")

@@ -1,0 +1,32 @@
+import { streetWalk } from './streetWalk.mjs';
+import { approachPoint, north, south } from '../../../shared/oudebaanApproach.ts';
+
+await streetWalk('oudebaan-approach', async ({ arrive, walk, look, overhead }) => {
+  const ready = () => !!window.scene.getObjectByName('Oudebaan boundaries');
+  const foot = (side, x) => approachPoint(side, x, -1.11);
+  await arrive({ x: 4143.02, z: 2023.31 }, { x: 4200, z: 2019 }, ready);
+  await look('east', { x: 4200, z: 2019 }, 0.03);
+  await walk(foot(north, 43.6));
+  await walk(foot(north, 39.95));
+  await walk(approachPoint(north, 39.95, 4));
+  await look('open-drive', foot(north, 39.95), -0.23);
+  await walk(foot(north, 39.95));
+  await walk(foot(north, 33.6));
+  await look('gate', approachPoint(north, 32.6, 0.4), -0.49);
+  await walk(foot(north, 25.61));
+  await look('pier', approachPoint(north, 25.3, 0.4), -0.38);
+  await walk(foot(north, 17));
+  await look('turn', { x: 4091, z: 2027 }, 0.015);
+  await arrive(foot(south, 124), foot(south, 87), ready, true);
+  await look('west', foot(south, 78), 0.02);
+  await walk(foot(south, 113.8));
+  await look('box', approachPoint(south, 113.78, 0.41), -0.39);
+  await walk(foot(south, 102.2));
+  await look('wall', approachPoint(south, 99.2, 0.51), -0.18);
+  await walk(foot(south, 89.14));
+  await walk(approachPoint(south, 89.14, 8.2));
+  await look('lane', foot(south, 89.14), -0.03);
+  await walk(foot(south, 89.14));
+  await look('across', approachPoint(north, 93, 4), 0.05);
+  await overhead({ x: 4175, z: 2021 }, 147);
+});

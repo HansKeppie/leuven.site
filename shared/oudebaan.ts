@@ -1,5 +1,6 @@
 import { bx, bz, publicWay, carriageway, posts } from './bierbeekstraat.ts';
 import { entrancePaths } from './oudebaanFronts.ts';
+import { approachLawns, approachParts, approachPaving, approachPavement } from './oudebaanApproach.ts';
 import gardens from './oudebaan.json' with { type: 'json' };
 import type { Fixture } from './game.ts';
 
@@ -122,6 +123,7 @@ const clearWay = [
   11.5, 10, 11.5, -3, 11.6, -3.4, 12, -3.6, 12.2, -11.6, 2.8, -11.6, 2.4, -4.3, -3.7, 11.8, -41.6, -2.4,
 ];
 export function publicPavement({ x, z }: { x: number; z: number }) {
+  if (approachPavement(x, z)) return true;
   return x >= bx - 42 && x <= bx + 52 && z >= bz - 12 && z <= bz + 128 && contains(clearWay, x - bx, z - bz);
 }
 
@@ -129,7 +131,9 @@ export function publicPavement({ x, z }: { x: number; z: number }) {
 // polygons in that 10 m strip. Paving takes precedence over the garden.
 const strips = new Map<number, { ring: number[]; surface: 'grass' | 'path' }[]>();
 for (const surface of ['path', 'grass'] as const) {
-  for (const ring of surface === 'path' ? [...gardens.paving, ...entrancePaths] : gardens.lawns) {
+  for (const ring of surface === 'path'
+    ? [...gardens.paving, ...entrancePaths, ...approachPaving]
+    : [...gardens.lawns, ...approachLawns]) {
     const xs = ring.filter((_, j) => j % 2 === 0);
     for (let k = Math.floor(Math.min(...xs) / 10); k <= Math.floor(Math.max(...xs) / 10); k++) {
       if (!strips.has(k)) strips.set(k, []);
@@ -141,7 +145,7 @@ for (const surface of ['path', 'grass'] as const) {
 export function oudebaanSurface(x: number, z: number) {
   if (x >= bx - 42 && x <= bx + 52 && z >= bz - 12 && z <= bz + 128 && contains(publicWay, x - bx, z - bz))
     return contains(carriageway, x - bx, z - bz) ? 'street' : 'path';
-  if (x < 3900 || x > 4380 || z < 2010 || z > 2182) return;
+  if (x < 3900 || x > 4380 || z < 2000 || z > 2182) return;
   const strip = strips.get(Math.floor(x / 10));
   if (strip) for (const { ring, surface } of strip) if (contains(ring, x, z)) return surface;
 }
@@ -153,6 +157,14 @@ export function oudebaanFixtures() {
   }
   for (const [u, v] of posts) fixed(bx + u, bz + v, 0.085, 2.8);
   for (const [x, z, h] of trees) fixed(x, z, 0.1 + h * 0.009, h * 0.72);
+  for (const { kind, x, z, w, h, d, angle } of approachParts) {
+    const r = d / 2;
+    const count = kind === 'shrub' ? 1 : Math.ceil(w / (d + 0.28));
+    for (let i = 0; i < count; i++) {
+      const u = w * ((i + 0.5) / count - 0.5);
+      fixed(x + Math.cos(angle) * u, z + Math.sin(angle) * u, r, h);
+    }
+  }
   for (const [kind, x, z, a, b] of gardens.edges) {
     const fence = kind === 2;
     const count = Math.ceil(Math.hypot(a - x, b - z) / (fence ? 0.55 : 0.95));

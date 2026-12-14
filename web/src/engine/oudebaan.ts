@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { entrancePaths } from '../../../shared/oudebaanFronts.ts';
+import { approachLawns, approachParts, approachPaving } from '../../../shared/oudebaanApproach.ts';
 import plots from '../../../shared/oudebaan.json' with { type: 'json' };
 import kit from './gardenParts.json' with { type: 'json' };
 import type { Sections } from './codec.ts';
@@ -32,7 +33,11 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   const { paint, finish } = groundPainter(base, cx, cz);
   plots.lawns.forEach((p, i) => paint(p, 3, 128 + i));
   for (const p of plots.paving) paint(p, 28);
-  if (cx === 4500) for (const p of entrancePaths) paint(p, 28);
+  if (cx === 4500) {
+    approachLawns.forEach((p, i) => paint(p, 3, 212 + i));
+    for (const p of entrancePaths) paint(p, 28);
+    for (const [i, p] of approachPaving.entries()) paint(p, 28, 247 + (i % 3));
+  }
   return finish();
 }
 
@@ -61,7 +66,9 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
         t = z + s * u * w + c * v * d;
       const foot = level ? ground : height(a, t);
       xyz.push(Math.round((a - cx) * 16), Math.round((foot + y * h) * 16), Math.round((t - cz) * 16), 0);
-      rgba.push(r * shade, g * shade, b * shade, level ? 0 : 255);
+      const brick = (model === kit.wall || model === kit.pier) && r > g * 1.4;
+      const foliage = model === kit.privet || model === kit.yew || model === kit.shrub;
+      rgba.push(r * shade, g * shade, b * shade, brick ? 96 : foliage ? 255 : 0);
     }
     for (const j of model.indices) ids.push(start + j);
   }
@@ -96,6 +103,27 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
       );
     }
   }
+  if (cx === 4500)
+    for (const { kind, x, z, w, h, d, angle } of approachParts) {
+      const hedge = kind === 'privet' || kind === 'yew';
+      const c = Math.cos(angle),
+        s = Math.sin(angle);
+      const bays = hedge ? Math.ceil(w / 2.45) : 1;
+      for (let i = 0; i < bays; i++) {
+        const u = w * ((i + 0.5) / bays - 0.5);
+        put(
+          kit[kind],
+          x + c * u,
+          z + s * u,
+          c,
+          s,
+          w / (bays * (hedge ? 2.5 : 1)),
+          h / (hedge ? 1.7 : 1),
+          d / (hedge ? 0.8 : 1),
+          false,
+        );
+      }
+    }
   const p = new Int16Array(xyz);
   const i = xyz.length / 4 > 65535 ? new Uint32Array(ids) : new Uint16Array(ids);
   return { p, a: new Uint8Array(rgba), i, blocks: streetBlocks(p, i, 1000) };
@@ -125,13 +153,22 @@ export function gardenMaterial() {
       void main(){
         vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));
         vec3 tint=pow(vTint.rgb,vec3(2.2));
-        if(vTint.a>.5 && vTint.g>vTint.r){
+        if(vTint.a>.5){
           vec2 leaves=vW.xz+vW.y*vec2(.6,-.83);
           float uneven=noise(leaves*.013);
           float grain=noise(leaves*.087);
           tint*=vec3(.86,.95,1.)*(.46+.47*uneven+.56*grain);
           n=normalize(n+vec3(grain-.5,uneven-.5,grain-.5)*.49);
           tint=mix(tint,tint*vec3(1.48,.78,.62),uAutumn*uLeaf*.65);
+        }else if(vTint.a>.25){
+          vec2 row=vec2(abs(n.z)>.5?vW.x:vW.z,vW.y)/vec2(.222,.076);
+          vec2 px=fwidth(row);
+          row.x+=.5*mod(floor(row.y),2.);
+          vec2 joints=smoothstep(vec2(.478,.441)-px*.5,vec2(.478,.441)+px*.5+.002,abs(fract(row)-.5));
+          float nearWall=1.-smoothstep(.42,1.8,px.y);
+          float clay=noise((floor(row)+.5)*.216);
+          tint=mix(tint*(1.+(clay-.5)*.42*nearWall),vec3(.46,.395,.34),
+            .094+nearWall*(max(joints.x,joints.y)-.15)*.59);
         }
         tint=mix(tint,vec3(.86,.88,.92),uSnow*smoothstep(.4,.96,n.y));
         tint=mix(tint,vec3(.73,.7,.64),uPlain);
