@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { steerAngle, pedal } from './cycleFit.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { wheelRadius, type Cycle } from './cycling.ts';
@@ -40,21 +41,17 @@ export function playerBike(scene: T.Scene) {
   }
   return {
     root,
+    get steering() {
+      return fork.rotation.y;
+    },
     update(state: Cycle, x: number, y: number, z: number, reduced: boolean) {
       if (!loading && !state.round) void load().catch((e) => console.warn('Bicycle model unavailable', e));
       root.position.set(x, y + 0.008, z);
       root.rotation.set(-state.grade, state.yaw + Math.PI, reduced ? 0 : state.bank, 'YXZ');
-      fork.rotation.y = state.turn * 0.47;
+      fork.rotation.y = state.round ? 0 : steerAngle(state.turn);
       for (const wheel of wheels) wheel.rotation.x = state.wheel;
       crank.rotation.x = state.crank;
-      for (let i = 0; i < 2; i++) {
-        const side = i * 2 - 1;
-        pedals[i].position.set(
-          0.144 * side,
-          0.317 + 0.153 * side * Math.cos(state.crank),
-          0.153 * side * Math.sin(state.crank),
-        );
-      }
+      for (let i = 0; i < 2; i++) pedal(i * 2 - 1, state.crank, pedals[i].position);
       root.visible = !state.round;
     },
     dispose() {

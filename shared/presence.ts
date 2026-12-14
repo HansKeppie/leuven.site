@@ -11,6 +11,8 @@ export type Pose = {
   mode: (typeof activities)[number];
   /** Elapsed simulation milliseconds in this street visit. */
   tick?: number;
+  /** Radians. Wheel travel alone cannot distinguish pedalling from coasting. */
+  bike?: [crank: number, turn: number, bank: number, grade: number];
 };
 export type Roster = Map<number, Pose>;
 export type PlayerPin = [id: number, x: number, y: number, z: number];
@@ -32,7 +34,7 @@ export function chatText(raw: unknown) {
 
 export function readPose(value: unknown): Pose | undefined {
   if (!value || typeof value !== 'object') return;
-  const { x, y, z, yaw, speed, jacket, mode, tick } = value as Pose;
+  const { x, y, z, yaw, speed, jacket, mode, tick, bike } = value as Pose;
   if (
     ![x, y, z, yaw, speed].every(Number.isFinite) ||
     Math.abs(x) > 20000 ||
@@ -49,5 +51,9 @@ export function readPose(value: unknown): Pose | undefined {
   const cm = (n: number) => Math.round(n * 100) / 100;
   const pose: Pose = { x: cm(x), y: cm(y), z: cm(z), yaw: cm(yaw % (2 * Math.PI)), speed: cm(speed), jacket, mode };
   if (tick !== undefined && Number.isSafeInteger(tick) && tick >= 0) pose.tick = tick;
+  if (mode === 'cycle' && Array.isArray(bike) && bike.length === 4 && bike.every(Number.isFinite)) {
+    const limit = (v: number, max: number) => cm(Math.max(-max, Math.min(v, max)));
+    pose.bike = [cm(bike[0] % (2 * Math.PI)), limit(bike[1], 1.57), limit(bike[2], 0.32), limit(bike[3], 0.35)];
+  }
   return pose;
 }

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { ridingWrist, maxSteer, pedalFoot } from './cycleFit.ts';
 import { stances, type BoardWeights } from './boardStance.ts';
 
 // Distance travelled between landings of the same shoe. At full speed each
@@ -377,7 +378,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
         control = joint(arm ? 'ikhand' : 'ikfoot');
       const bend = position(lower);
       const tip = position(control).sub(bend).applyQuaternion(lower.getWorldQuaternion(new T.Quaternion()).invert());
-      const fit = (skating || furniture) && arm ? wristPose(lower, control) : undefined;
+      const fit = (skating || furniture || cycling) && arm ? wristPose(lower, control) : undefined;
       return {
         arm,
         upper,
@@ -440,7 +441,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
   for (const { arm, upper, lower, control, side, a, b, tip: restTip, fit } of chains) {
     // Hands stay at the grips. Sample the knee pose around the same 153 mm
     // cranks as the bicycle. The shoe's ball sits ahead of the ankle.
-    const frames = furniture && arm ? 36 : kicking ? 24 : cycling && !arm ? 24 : 0;
+    const frames = cycling ? (arm ? 16 : 60) : furniture && arm ? 36 : kicking ? 24 : 0;
     const times = [];
     const bones = [upper, lower, control].map((bone) => ({
       bone,
@@ -457,6 +458,8 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
         bone.quaternion.copy(q);
       }
       const phase = t * Math.PI * 2;
+      const steer = (2 * t - 1) * maxSteer;
+      const shoe = cycling && !arm ? pedalFoot(side, phase) : undefined;
       const base = position(upper),
         bend = position(lower),
         end = position(control);
@@ -495,12 +498,8 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
                 : new T.Vector3(0.156, 0.097, 0.171)
           : cycling
             ? arm
-              ? new T.Vector3(0.244 * side, 1.215, 0.315)
-              : new T.Vector3(
-                  0.144 * side,
-                  0.369 + 0.153 * side * Math.cos(phase),
-                  -0.084 + 0.153 * side * Math.sin(phase),
-                )
+              ? ridingWrist(side, steer)
+              : shoe!.target
             : seated
               ? (sitter?.target ??
                 (arm
@@ -531,7 +530,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
         .addScaledVector(forward, along)
         .addScaledVector(pole, Math.sqrt(Math.max(0, a * a - along * along)));
       const tip =
-        skating || furniture
+        skating || furniture || cycling
           ? restTip.clone()
           : end.sub(bend).applyQuaternion(lower.getWorldQuaternion(new T.Quaternion()).invert());
       rotateTowards(upper, bend.sub(base), hinge.clone().sub(base));
@@ -544,6 +543,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
       else {
         worldPosition(control, target);
         if (skating) twist(control, footAngle);
+        if (shoe) turnJoint(control, xAxis, shoe.pitch);
         if (sitter?.heel) turnJoint(control, xAxis, sitter.heel);
       }
       for (const { bone, position, rotation } of bones) {
@@ -555,6 +555,19 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
       tracks.push(new T.VectorKeyframeTrack(bone.name + '.position', times, position));
       tracks.push(new T.QuaternionKeyframeTrack(bone.name + '.quaternion', times, rotation));
     }
+  }
+  if (cycling) {
+    // Lift the rider's gaze out of the forward lean, looking through turns.
+    const neck = rig.getObjectByName('neck')!,
+      base = neck.quaternion.clone();
+    const values: number[] = [];
+    for (const steer of [-maxSteer, 0, maxSteer]) {
+      neck.quaternion.copy(base);
+      turnJoint(neck, xAxis, -0.305);
+      twist(neck, steer * 0.82);
+      values.push(...neck.quaternion.toArray());
+    }
+    tracks.push(new T.QuaternionKeyframeTrack('neck.quaternion', [0, 0.5, 1], values));
   }
   if (furniture) {
     const neck = rig.getObjectByName('neck')!,
@@ -602,4 +615,13 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
   mixer.stopAllAction();
   mixer.uncacheRoot(rig);
   return new T.AnimationClip(activity, seated ? 6 : 1, tracks);
+}
+
+// Sample pedal phase and fork angle independently. A rider can still
+// steer while coasting or braking with the pedals at rest.
+export function cycleClips(source: T.Object3D, idle: T.AnimationClip) {
+  const legs = activityClip(source, idle, 'cycle');
+  const bars = legs.tracks.filter((t) => /^(armup|armlo|ikhand|neck)/.test(t.name));
+  legs.tracks = legs.tracks.filter((t) => !bars.includes(t));
+  return [legs, new T.AnimationClip('steer', 1, bars)] as const;
 }

@@ -68,11 +68,16 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
       } else if (p.mode === 'cycle') {
         cycle.yaw = yaw;
         cycle.wheel += travel / wheelRadius;
-        cycle.crank += travel * 1.65;
+        if (p.bike) [cycle.crank, cycle.turn, cycle.bank, cycle.grade] = p.bike;
+        else {
+          // Clients which joined before bike poses were shared.
+          cycle.turn = cycle.bank = cycle.grade = 0;
+          cycle.crank += travel * 1.082;
+        }
         bike.update(cycle, x, y, z, false);
         model.root.position.copy(bike.root.position);
         model.root.rotation.copy(bike.root.rotation);
-        model.update(dt, 0, false, 'cycle', cycle.crank);
+        model.update(dt, 0, false, 'cycle', cycle.crank, undefined, bike.steering);
         shadows.push(bike.root);
       } else {
         model.root.position.set(x, y, z);

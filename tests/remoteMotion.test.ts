@@ -72,3 +72,23 @@ it('does not pause a sprint when a snapshot arrives one broadcast late', () => {
     if (i >= 12) expect(stride).toBeGreaterThan(5.9);
   }
 });
+
+it('rolls through top dead centre, steers on the spot and coasts without pedalling', () => {
+  const bike: Pose = { ...start, mode: 'cycle', bike: [6.1, 0, 0, 0] };
+  const move = remoteMotion(bike);
+  const mid = move({ ...bike, z: -0.4, speed: 4, tick: 100, bike: [0.18, 0.2, -0.1, 0.02] }, 0.17);
+  expect(mid.pose.bike![0]).toBeCloseTo(2 * Math.PI, 2);
+  expect(mid.pose.bike!.slice(1)).toEqual([0.1, -0.05, 0.01]);
+  const coast: Pose = { ...bike, z: -0.8, tick: 200, speed: 4, bike: [0.18, 0, 0, 0] };
+  expect(move(coast, 0.1).pose.bike![0]).toBe(0.18);
+  move(coast, 0.5);
+  const stopped = { ...coast, speed: 0, tick: 300 };
+  move(stopped, 0.5);
+  const steer = { ...stopped, tick: 400, bike: [0.18, -0.6, 0, 0] as Pose['bike'] };
+  expect(move(steer, 0.17).pose.bike![1]).toBeCloseTo(-0.3);
+  move(steer, 0.1);
+  expect(move({ ...start, tick: 500 }, 0.5).pose.bike).toBeUndefined();
+  expect(readPose({ ...bike, bike: [1, 20, -42, 1] })?.bike).toEqual([1, 1.57, -0.32, 0.35]);
+  expect(readPose({ ...bike, bike: [1, 0, null, 0] })?.bike).toBeUndefined();
+  expect(readPose({ ...start, bike: bike.bike })?.bike).toBeUndefined();
+});

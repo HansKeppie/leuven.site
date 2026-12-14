@@ -33,7 +33,9 @@ export function remoteMotion(start: Pose) {
         next.yaw !== prev.yaw ||
         next.mode !== prev.mode ||
         next.speed !== prev.speed ||
-        next.jacket !== prev.jacket
+        next.jacket !== prev.jacket ||
+        next.bike?.some((value, i) => value !== prev.bike?.[i]) ||
+        (!next.bike && !!prev.bike)
       ) {
         const delta = next.tick !== undefined && prev.tick !== undefined ? (next.tick - prev.tick) / 1000 : interval;
         const duration = delta >= 0.03 && delta <= 0.32 ? delta : interval;
@@ -64,6 +66,7 @@ export function remoteMotion(start: Pose) {
     }
     if (!queue.length) {
       Object.assign(pose, from);
+      pose.bike = from.bike;
       elapsed = remaining = 0;
     } else {
       const { to, duration } = queue[0];
@@ -75,6 +78,14 @@ export function remoteMotion(start: Pose) {
       pose.speed = from.speed + (to.speed - from.speed) * u;
       pose.mode = u < 0.5 ? from.mode : to.mode;
       pose.jacket = to.jacket;
+      const a = from.bike,
+        b = to.bike;
+      pose.bike =
+        a && b
+          ? [a[0] + turn(b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u]
+          : u < 0.5
+            ? a
+            : b;
     }
     const bearing = yaw + turn(pose.yaw - yaw) / 2;
     frame.travel = frame.warped ? 0 : (x - pose.x) * Math.sin(bearing) + (z - pose.z) * Math.cos(bearing);

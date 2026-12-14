@@ -79,7 +79,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       if (cycle) {
         model.root.position.copy(bike.root.position);
         model.root.rotation.copy(bike.root.rotation);
-        model.update(dt, 0, false, 'cycle', cycle.crank);
+        model.update(dt, 0, false, 'cycle', cycle.crank, undefined, bike.steering);
         return;
       }
       if (riding) {

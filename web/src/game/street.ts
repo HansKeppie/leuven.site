@@ -2903,6 +2903,7 @@ export function enterStreet(
         yaw: seated ? seatFacing : facing,
         speed: Math.min(70, speed) * (reverse ? -1 : 1),
         jacket: follow.model.jacket,
+        bike: cycle ? [cycle.crank, cycle.turn, cycle.bank, cycle.grade] : undefined,
         mode: bus.onboard || rail.active || balloon || winter.aboard || boat || nave || reading
           ? 'ride'
           : cycle ? 'cycle'

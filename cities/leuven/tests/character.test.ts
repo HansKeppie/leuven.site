@@ -2,11 +2,13 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import * as T from 'three';
 import { runnerWear } from '../../../web/src/game/runnerWear.ts';
+import { grip, maxSteer, pedal, steeringTime } from '../../../web/src/game/cycleFit.ts';
 import { standingMotion } from '../../../web/src/game/standing.ts';
 import { boardClips, boardMotion } from '../../../web/src/game/boardStance.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   activityClip,
+  cycleClips,
   fitWrists,
   survivorGait,
   survivorWalkStride,
@@ -302,4 +304,45 @@ it.each(runnerWear)('fits the $size visitor to the café chair, shelter bench an
     expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(0.03);
     action.stop();
   }
+});
+
+it('holds the grips while both soles follow their pedals through a revolution', () => {
+  scene.scale.setScalar(0.54 * 1.019);
+  const mixer = new T.AnimationMixer(scene);
+  const [legs, arms] = cycleClips(scene, idle);
+  const crank = mixer.clipAction(legs).play();
+  const bars = mixer.clipAction(arms).setLoop(T.LoopOnce, 1).play();
+  const hands = joint('Hands') as T.SkinnedMesh,
+    shoes = joint('CanvasCourtShoes') as T.SkinnedMesh;
+  const point = new T.Vector3();
+  for (let i = 0; i < 96; i++) {
+    const angle = ((2 * i) / 95 - 1) * maxSteer;
+    bars.time = steeringTime(angle);
+    crank.time = i / 96;
+    mixer.update(0);
+    scene.updateMatrixWorld(true);
+    for (const side of [-1, 1]) {
+      const palm = grip(side, angle);
+      const pad = pedal(side, crank.time * 2 * Math.PI);
+      const fingers = new T.Vector3();
+      let count = 0,
+        tread = Infinity;
+      for (let j = 0; j < hands.geometry.attributes.position.count; j++) {
+        hands.getVertexPosition(j, point).applyMatrix4(hands.matrixWorld);
+        if (point.x * side <= 0) continue;
+        fingers.add(point);
+        count++;
+      }
+      expect(fingers.divideScalar(count).distanceTo(palm)).toBeLessThan(0.014);
+      for (let j = 0; j < shoes.geometry.attributes.position.count; j++) {
+        shoes.getVertexPosition(j, point).applyMatrix4(shoes.matrixWorld).sub(pad);
+        if (Math.abs(point.x) < 0.053 && Math.abs(point.z) < 0.043) tread = Math.min(tread, point.y);
+      }
+      expect(Math.abs(tread - 0.011)).toBeLessThan(0.004);
+      const hip = pos(side > 0 ? 'legupL' : 'legupR');
+      expect(hip.y - 0.887).toBeCloseTo(0.064, 3);
+      expect(hip.z).toBeCloseTo(-0.16, 3);
+    }
+  }
+  mixer.stopAllAction();
 });

@@ -2,10 +2,18 @@ import * as T from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { outfit as accessorise } from './outfits.ts';
+import { steeringTime } from './cycleFit.ts';
 import { standingMotion } from './standing.ts';
 import { gameAsset } from './assets.ts';
 import { runnerCoat, runnerHands, runnerWear } from './runnerWear.ts';
-import { survivorGait, survivorRunStride, survivorWalkStride, activityClip, fitWrists } from './survivorRun.ts';
+import {
+  survivorGait,
+  survivorRunStride,
+  survivorWalkStride,
+  activityClip,
+  cycleClips,
+  fitWrists,
+} from './survivorRun.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { boardClips, type BoardWeights } from './boardStance.ts';
 
@@ -29,7 +37,8 @@ export function modelFile(name: string) {
             gltf.animations.push(clip);
           }
         }
-        for (const activity of ['glide', 'zip', 'seated', 'driver', 'cycle', ...boardClips, 'kick', 'keeper', 'ready'])
+        gltf.animations.push(...cycleClips(gltf.scene, idle));
+        for (const activity of ['glide', 'zip', 'seated', 'driver', ...boardClips, 'kick', 'keeper', 'ready'])
           gltf.animations.push(activityClip(gltf.scene, idle, activity));
       }
     }
@@ -117,12 +126,20 @@ export function pedestrian(seed: number, role?: 'bystander' | Seat) {
       for (const { mesh, source } of coats) mesh.material = runnerCoat(source, outfit);
       receiveStreetSun(root, true);
     },
-    update(dt: number, speed: number, backwards = false, pose?: string, pedalAngle = 0, stance?: BoardWeights) {
+    update(
+      dt: number,
+      speed: number,
+      backwards = false,
+      pose?: string,
+      pedalAngle = 0,
+      stance?: BoardWeights,
+      steering = 0,
+    ) {
       if (!mixer) return;
       standing?.restore();
       // The pack rides on the torso through both board transitions. Keep it
       // clear of seats and harnesses in the other activity poses.
-      if (bag) bag.visible = !pose || pose === 'board';
+      if (bag) bag.visible = !pose || pose === 'board' || pose === 'cycle';
       const run = speed > 4.7;
       const next = (pose && actions.get(pose)) || actions.get(run ? 'Run' : speed > 0.18 ? 'Walk' : 'Idle')!;
       if (current !== next) {
@@ -134,6 +151,12 @@ export function pedestrian(seed: number, role?: 'bystander' | Seat) {
             : (seed * 0.217) % next.getClip().duration;
         fade = old ? 0.16 : 0;
         old?.crossFadeTo(next, fade, false);
+        if (pose === 'cycle') {
+          const steer = actions.get('steer')!.reset().setLoop(T.LoopOnce, 1).play();
+          steer.clampWhenFinished = true;
+          steer.timeScale = 0;
+          if (fade) steer.fadeIn(fade);
+        } else if (old === actions.get('cycle')) actions.get('steer')!.fadeOut(fade);
         // All balance poses enter and leave with the main board action.
         if (pose === 'board' || old === actions.get('board')) {
           for (const key of boardClips) {
@@ -151,9 +174,14 @@ export function pedestrian(seed: number, role?: 'bystander' | Seat) {
         for (const key of boardClips) actions.get(key)!.weight = stance?.[key] ?? Number(key === 'board');
       }
       if (pose === 'cycle' || pose === 'kick') {
+        if (pose === 'cycle') actions.get('steer')!.time = steeringTime(steering);
         next.timeScale = 0;
         next.time = pose === 'kick' ? pedalAngle : T.MathUtils.euclideanModulo(pedalAngle / (Math.PI * 2), 1);
         mixer.update(dt);
+        if (fade > 0 && pose === 'cycle') {
+          settleWrists?.();
+          fade -= dt;
+        }
         return;
       }
       next.timeScale =
