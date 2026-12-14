@@ -1,3 +1,4 @@
+import { westFixtures } from './stadhuis.ts';
 import type { Fixture } from './game.ts';
 
 // Poses measured at the middle of the street-facing wall. Local +Z points
@@ -38,7 +39,7 @@ export const hotelSeats = canopies.flatMap((u) =>
 );
 
 export function groteMarktFixtures(): Fixture[] {
-  const fixtures: Fixture[] = [];
+  const fixtures: Fixture[] = westFixtures();
   function solid(wall: keyof typeof marketWalls, u: number, d: number, radius: number, top: number) {
     const { x, z } = atWall(wall, u, d);
     fixtures.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
