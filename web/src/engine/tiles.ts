@@ -1,3 +1,4 @@
+import { trailTrees } from '../../../shared/finse.ts';
 import { indoorShell, indoorTrees } from '../../../shared/indoor.ts';
 import { hartShell } from '../../../shared/heiligHart.ts';
 import { lowerMatShell } from '../../../shared/arenaField.ts';
@@ -237,7 +238,8 @@ export class City {
         if (this.meta.city === 'leuven') {
           const ground = (x: number, z: number) => this.height(x, z);
           const campus = indoorTrees(sportkotTrees(s.t, t.cx, t.cz), t.cx, t.cz, ground);
-          const trees = clearParkTrees(parkTrees(campus, t.cx, t.cz), t.cx, t.cz, ground);
+          const grove = trailTrees(campus, t.cx, t.cz, ground);
+          const trees = clearParkTrees(parkTrees(grove, t.cx, t.cz), t.cx, t.cz, ground);
           t.trees = s.t = squareTrees(trees, t.cx, t.cz, ground);
         }
         const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', this.treeGeo[0].getAttribute('position')); g.setAttribute('inst', once(new THREE.InstancedBufferAttribute(s.t, 4, true))); g.instanceCount = s.t.length / 4; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 20, 0), R);

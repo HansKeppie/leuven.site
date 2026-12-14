@@ -1,3 +1,4 @@
+import { onFinsePiste } from '../../../shared/finse.ts';
 import { denayerFixtures, denayerHeight, forecourt } from '../../../shared/denayer.ts';
 import { hallFixtures, hallGround } from '../../../shared/indoor.ts';
 import { hertogFixtures, schoolApproach } from '../../../shared/hertogstraat.ts';
@@ -121,7 +122,7 @@ export class Traversal {
     if (school) return school;
     const indoor = hallGround(x, z);
     if (indoor) return indoor;
-    if (forecourt(x, z)) return 'path';
+    if (forecourt(x, z) || onFinsePiste(x, z)) return 'path';
     if (courtGround(x, z)) return 'street';
     if (onCampusDrive(x, z)) return 'path';
     const field = fieldSurface(x, z);
@@ -151,6 +152,7 @@ export class Traversal {
       !hartSurface(x, z) &&
       !hallGround(x, z) &&
       !forecourt(x, z) &&
+      !onFinsePiste(x, z, 0.65) &&
       !onCampusDrive(x, z) &&
       footingAt(this.surfaces, x, z) === 'grass' &&
       this.nav?.positionOpen({ x, z }) === true
@@ -185,6 +187,7 @@ export class Traversal {
     if (hartSurface(x, z)) return 'Heilig Hartinstituut';
     const indoor = hallGround(x, z);
     if (forecourt(x, z)) return 'Sporthal De Nayer';
+    if (onFinsePiste(x, z)) return 'Finse Piste';
     if (indoor) return indoor === 'grass' ? 'Arena · Sportkot' : 'Indoor Atletiekhal';
     const approach = schoolApproach(x, z);
     if (approach) return approach;

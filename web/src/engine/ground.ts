@@ -1,3 +1,4 @@
+import { finsePaint, trailTexture } from './finse.ts';
 import { lane as muntstraat } from '../../../shared/muntstraat.ts';
 import { CITY } from '../../../shared/city.ts';
 import * as THREE from 'three';
@@ -50,6 +51,7 @@ ${boudewijnPaint}
 ${hartPaint}
 ${indoorPaint}
 ${denayerPaint}
+${CITY.id === 'leuven' ? finsePaint : ''}
 ${hertogPaint}
 // The two columns of this matrix are the world-XZ directions of increasing U and V.
 const mat2 paverAxes=mat2(.8660254,.5,-.5,.8660254);
@@ -400,6 +402,7 @@ void main(){
   if(${CITY.id === 'leuven'} && all(lessThan(abs(vW.xz-vec2(-723.,1382.)),vec2(42.,39.))))
     alb=denayerGround(vW.xz,alb,rough,px);
   ${CITY.id === 'leuven' ? entrancePaint : ''}
+  ${CITY.id === 'leuven' ? 'alb=woodchips(vW.xz,alb,rough,px);' : ''}
   float plow=road>.5?mix(.55,.12,smoothstep(28.5,31.5,float(feature))):1.; float sn=uSnow*plow*smoothstep(.2,.75,N.y)*(.72+.28*smoothstep(.2,.7,rough)); if(m==26||m==37) sn*=.15;
   alb=mix(alb,vec3(.86,.88,.92),clamp(sn,0.,1.)); alb*=1.-.34*uWet*(1.-sn)*(road>.5||!veg?1.:.45);
   float detail=0.,surfaceAO=quayAO;
@@ -475,7 +478,7 @@ export function groundMaterial(mode: 'base' | 'overlay' | 'structure' | 'grade' 
   const far = mode.startsWith('far'), ov = mode === 'overlay' || mode === 'faroverlay';
   const terrain = mode === 'base' || mode === 'overlay';
   const m = new THREE.ShaderMaterial({
-    uniforms: { ...U, ...(terrain ? trainCut : {}), uPal: { value: col }, uMode: { value: far ? 2 : 0 }, uGroundOverlay: { value: ov ? 1 : 0 }, uPedestrianGrade: { value: mode === 'grade' ? 1 : 0 }, uMaskLo: { value: 0 }, uFarO: { value: new THREE.Vector2() } },
+    uniforms: { ...U, ...(CITY.id === 'leuven' ? { uFinse: { value: trailTexture() } } : {}), ...(terrain ? trainCut : {}), uPal: { value: col }, uMode: { value: far ? 2 : 0 }, uGroundOverlay: { value: ov ? 1 : 0 }, uPedestrianGrade: { value: mode === 'grade' ? 1 : 0 }, uMaskLo: { value: 0 }, uFarO: { value: new THREE.Vector2() } },
     vertexShader: VERT,
     fragmentShader: terrain ? '#define RAIL_CUT\n' + valley + FRAG : FRAG,
     side: ov ? THREE.FrontSide : THREE.DoubleSide,
