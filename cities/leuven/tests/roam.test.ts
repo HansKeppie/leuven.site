@@ -43,9 +43,9 @@ it('uses a continuous surface beyond the ring for walking, boarding and landing'
   }
 });
 
-it('gives shopping street arrivals a clear walk ahead and space for the follow camera', () => {
+it('gives shopping street and track arrivals a clear walk ahead and space for the follow camera', () => {
   for (const [name, x, z, yaw] of landmarks) {
-    if (!name.endsWith('straat') && name !== 'Bondgenotenlaan') continue;
+    if (!name.endsWith('straat') && name !== 'Bondgenotenlaan' && name !== 'Sportkot') continue;
     for (const distance of [8, -4]) {
       const end = { x: x - distance * Math.sin(yaw), z: z - distance * Math.cos(yaw) };
       expect(clearPath(nav, { x, z }, end), name + ' at ' + distance + ' m').toBe(true);

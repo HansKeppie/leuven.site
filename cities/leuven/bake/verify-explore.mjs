@@ -64,6 +64,52 @@ const matches = (p) =>
   p.locator(
     '.guide-activities > button:visible,.roam-flights button:visible,.roam-places button:visible,.roam-shops button:visible',
   );
+async function checkTrack(p, touch, name, queries, x, z, yaw) {
+  const choose = (label) => (touch ? button(p, label).tap() : button(p, label).click());
+  const position = () => p.evaluate(() => window.lb.U.uTorch.value.toArray().slice(0, 3));
+  const before = await position();
+  for (const query of queries) {
+    await find(p).fill(query);
+    await button(p, name).waitFor();
+    if (query === 'Arenberg') await button(p, 'Arenbergkasteel').waitFor();
+  }
+  await p.getByLabel('How to explore').selectOption('mark');
+  await choose(name);
+  await p.locator('.roam-marker').filter({ hasText: name }).waitFor();
+  assert.deepEqual(await position(), before);
+  await choose('Explore');
+  await find(p).fill(name);
+  assert.equal(await matches(p).count(), 1);
+  if (touch) await choose(name);
+  else await find(p).press('Enter');
+  await p.locator('.street-head strong').filter({ hasText: name }).waitFor();
+  await p.waitForFunction(() => window.lb.e.city.pending === 0);
+  assert.equal(await p.locator('.roam-marker').isVisible(), false);
+  const start = await position();
+  assert.ok(Math.hypot(start[0] - x, start[2] - z) < 1);
+  await shot(p, name + (touch ? '-touch' : '-desktop'));
+  if (touch) {
+    const pad = await p.locator('.street-pad').boundingBox();
+    const finger = { x: pad.x + pad.width / 2, y: pad.y + pad.height / 2 };
+    const cdp = await p.context().newCDPSession(p);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [finger] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...finger, y: finger.y - 36 }] });
+    await p.waitForTimeout(1150);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+  } else {
+    await p.keyboard.down('w');
+    await p.waitForTimeout(1150);
+    await p.keyboard.up('w');
+  }
+  const end = await position();
+  assert.ok((start[0] - end[0]) * Math.sin(yaw) + (start[2] - end[2]) * Math.cos(yaw) > 1);
+  await choose('Explore');
+  assert.ok(await button(p, name).evaluate((b) => b.classList.contains('visited')));
+  console.log(name, touch ? 'touch' : 'desktop', 'search, marker, arrival and first steps passed');
+}
+const sportkot = (p, touch) =>
+  checkTrack(p, touch, 'Sportkot', ['Sportkot', 'Arenberg', 'atletiekpiste', 'running track'], -702.5, 1310.2, -1.32);
 try {
   const p = await open(false);
   await shot(p, 'explore');
@@ -85,6 +131,7 @@ try {
   assert.deepEqual(await p.evaluate(() => window.lb.U.uTorch.value.toArray().slice(0, 3)), before);
   await button(p, 'Explore').click();
   await button(p, 'Clear marker · Sint-Michielskerk').click();
+  await sportkot(p, false);
   await find(p).fill('BRUSSELSESTRAAT panos');
   await button(p, 'Panos').waitFor();
   assert.equal(await matches(p).count(), 1);
@@ -96,8 +143,9 @@ try {
 
   const m = await open(true);
   await shot(m, 'mobile');
+  await sportkot(m, true);
   const total = await matches(m).count();
-  assert.equal(await m.locator('.roam-places button:visible').count(), 27);
+  assert.equal(await m.locator('.roam-places button:visible').count(), 28);
   for (const [query, result] of [
     ['orgel', 'Play organ · Sint-Michielskerk'],
     ['Sint Michiel', 'Sint-Michielskerk'],
@@ -131,7 +179,7 @@ try {
     .waitFor();
   await m.close();
   assert.deepEqual(issues, []);
-  console.log('Mobile results, reset, no matches, 27 places, 7 shops and zipline passed');
+  console.log('Mobile results, reset, no matches, 28 places, 7 shops and zipline passed');
 } finally {
   await browser.close();
 }

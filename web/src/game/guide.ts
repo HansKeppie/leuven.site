@@ -39,6 +39,7 @@ export const landmarks = [
   ['Naamsestraat', -1.6, 335.5, -2.83],
   ['Sint-Michielskerk', churchArrival.x, churchArrival.z, churchArrival.yaw],
   ['Arenbergkasteel', castleArrival.x, castleArrival.z, castleArrival.yaw],
+  ['Sportkot', -702.5, 1310.2, -1.32, 'Sportcampus Arenberg atletiek atletiekpiste athletics running track Finse piste'],
   ['Den Dreef', stadiumGate.x, stadiumGate.z, stadiumGate.yaw],
   ['Station Heverlee', heverleeDoor.x, heverleeDoor.z, heverleeDoor.yaw],
   ['Kessel-Lo', marketEntrance.x, marketEntrance.z, marketEntrance.yaw],
@@ -90,10 +91,10 @@ export function guide(
     }
     choice.value = 'jump';
   }
-  const entries = landmarks.map(([name, x, z, yaw]) => {
+  const entries = landmarks.map(([name, x, z, yaw, aliases]) => {
     const button = h('button', { 'aria-label': name, onclick: () => select(name, { x, z, yaw }) }, name);
     stops.append(button);
-    return { name, x, z, button };
+    return { name, x, z, button, search: aliases ? name + ' ' + aliases : name };
   });
   const stamps = new Set<string>();
   try {
@@ -355,8 +356,8 @@ export function guide(
     list.hidden = n === large;
     let locations = 0,
       stores = 0;
-    for (const { name, button } of entries) {
-      button.hidden = !show('Places') || !match(name);
+    for (const { search, button } of entries) {
+      button.hidden = !show('Places') || !match(search);
       if (!button.hidden) locations++;
     }
     for (const { button, v } of trail) {
