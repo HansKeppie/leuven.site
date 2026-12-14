@@ -86,6 +86,10 @@ export class WalkGrid {
       }
     }
   }
+  /** Temporary street events share both survey grids with the ordinary city. */
+  withFixtures(additions: readonly Fixture[]) {
+    return new WalkGrid(this.grid, this.bits, [...this.fixtures, ...additions], this.clearance, this.clearanceGrid);
+  }
   index({ x, z }: Point) {
     const { x0, z0, width, height, step } = this.grid;
     const i = Math.floor((x - x0) / step),

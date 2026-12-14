@@ -10,7 +10,10 @@ export function joinCityGame(en: Engine, mast: Element, streets: () => readonly 
   function link(drop?: RoamDrop) {
     const url = new URL(location.href);
     if (drop) url.searchParams.set('roam', [drop.x, drop.z, drop.yaw].join(','));
-    else url.searchParams.delete('roam');
+    else {
+      url.searchParams.delete('roam');
+      url.searchParams.delete('kerstmarkt');
+    }
     history.replaceState(history.state, '', url);
   }
   function leave() {

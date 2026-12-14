@@ -1,3 +1,4 @@
+import { U } from '../engine/env.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { streetModel } from './streetModel.ts';
@@ -204,4 +205,42 @@ export function totem() {
     m.rod([1.93, y + .41, side * .21], [2.41, y + .82, side * .66], .043, dark);
   }
   return m.finish();
+}
+
+// Architectural uplights, lamps in the reading room and the clock picked
+// out in gold. Both library meshes have their local origin at pavement level.
+export function libraryLight() {
+  const flood = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88 });
+  flood.customProgramCacheKey = () => 'library-night';
+  flood.onBeforeCompile = shader => {
+    shader.uniforms.libraryNight = U.uLamps;
+    shader.vertexShader = 'varying vec3 vBay;\n' + shader.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vBay=position;');
+    shader.fragmentShader = 'varying vec3 vBay; uniform float libraryNight;\n' + shader.fragmentShader
+      .replace('#include <opaque_fragment>', `
+        vec3 p=vBay;
+        float y=p.y;
+        vec3 stone=diffuseColor.rgb;
+        vec3 gold=vec3(1.,.693,.384);
+        float bay=abs(mod(p.x,71.36/17.)-2.099);
+        float beam=1.-smoothstep(.17,1.91,bay);
+        float width=1.-smoothstep(14.,21.,y);
+        float arch=1.-smoothstep(2.,6.2,abs(y-4.1));
+        vec3 light=stone*gold*(.18+.86*width*(.32+.59*beam)+arch*.65);
+        if(y>7.95 && y<13.45 && p.z>.27 && p.z<.39 && vColor.b>vColor.r){
+           float pane=floor(p.x+29.);
+           light+=gold*.92*(.77+.22*sin(pane*12.69));
+        }
+        if(y>16.6 && y<22.5 && p.z>.21 && p.z<.36 && vColor.b>vColor.r)light+=gold*.88;
+        if(y>15.9 && abs(p.x)<5.9 && p.z>0.)light+=stone*gold*1.1;
+        if(y>25. && max(abs(p.x),abs(p.z))<6.7){
+          float crown=smoothstep(51.,54.,y);
+          light=gold*stone*(.54+.34*cos((y-26.)*1.25)+crown*.87);
+          if(crown>.5 && vColor.r<.018)light+=gold*.49;
+          if(y>43.8 && y<49.1 && vColor.r>.51 && vColor.g<.42)light+=gold*1.86;
+        }
+        outgoingLight+=light*libraryNight*.49;
+        #include <opaque_fragment>`);
+  };
+  return flood;
 }

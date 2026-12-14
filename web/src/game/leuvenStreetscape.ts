@@ -5,7 +5,7 @@ import { bench, fonske, kotmadam, marketLamp, marketPump, planter, retainingWall
 import { leuvenCorridorFabric } from './leuvenCorridorFabric.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { busOffice, hallLighting, departureBoard, martelarenmonument, stationHall, trainShed } from './martelarenplein.ts';
-import { universityLibrary, carillon, totem } from './ladeuzeplein.ts';
+import { universityLibrary, carillon, totem, libraryLight } from './ladeuzeplein.ts';
 import { leuvenPaving } from './leuvenPaving.ts';
 
 type Floor = (x: number, z: number) => number;
@@ -92,8 +92,9 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   hall.add(board, ...board.hands);
   place('Martelarenmonument', martelarenmonument(), 1010.74, -155.52, 180, root, 0, true);
 
-  place('Universiteitsbibliotheek · Ladeuzeplein', universityLibrary(), 472.35, 185.81, 311, architecture, 0, true);
-  place('Universiteitsbibliotheek · beiaard', carillon(), 493.5, 189, 311, architecture, 0, true);
+  const flood = libraryLight();
+  place('Universiteitsbibliotheek · Ladeuzeplein', universityLibrary(), 472.35, 185.81, 311, architecture, 0, true).material = flood;
+  place('Universiteitsbibliotheek · beiaard', carillon(), 493.5, 189, 311, architecture, 0, true).material = flood;
   place('Totem · Ladeuzeplein', totem(), 411.64, 133.68, 293, root, 0, true);
 
   place('Fonske', fonske(), 126.77, 55.59, 124, root, .08, true);
@@ -148,6 +149,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
       scenery.dispose();
       paving.dispose();
       hallLight.dispose();
+      flood.dispose();
       board.dispose();
       root.removeFromParent();
       for (const geometry of geometries) geometry.dispose();

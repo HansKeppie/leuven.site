@@ -124,9 +124,9 @@ export function postcards(
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-zA-Z0-9]+/g, '-')
       .toLowerCase();
-  function afterFrame(person: Point, label: string, walking: boolean, ready: boolean) {
+  function afterFrame(person: Point, label: string, walking: boolean, ready: boolean, scenicRide = false) {
     const site = walking ? viewpoint(person) : undefined;
-    quick.hidden = !site || !ready;
+    quick.hidden = !scenicRide && (!site || !ready);
     if (!pending) return;
     pending = false;
     const name = site?.name || label || 'Leuven';
