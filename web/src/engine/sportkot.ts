@@ -20,10 +20,6 @@ vec3 trackCoordinates(vec2 world) {
   }
   return vec3(p.x,p.y-${halfWidth},d);
 }
-float trackLine(float d, float halfSize) {
-  float pixel=max(.001,fwidth(d));
-  return (1.-smoothstep(halfSize-.5*pixel,halfSize+.5*pixel,abs(d))) * min(1.,2.*halfSize/pixel);
-}
 float laneLines(float d){
   return trackLine(d-clamp(floor(d/laneWidth+.5),0.,${lanes}.0)*laneWidth,.026);
 }

@@ -1,3 +1,4 @@
+import { onArenaTrack } from '../../../shared/roelants.ts';
 import { campusFixtures, openCampusPassage, onCampusDrive } from '../../../shared/sportcampus.ts';
 import { groteMarktFixtures } from '../../../shared/groteMarkt.ts';
 import { vismarktFixtures } from '../../../shared/vismarkt.ts';
@@ -103,7 +104,7 @@ export class Traversal {
   }
 
   footing(x: number, z: number): Footing {
-    if (onSportkotTrack(x, z)) return 'street';
+    if (onSportkotTrack(x, z) || onArenaTrack(x, z)) return 'street';
     if (onCampusDrive(x, z)) return 'path';
     return footingAt(this.surfaces, x, z) ?? 'street';
   }
@@ -123,6 +124,7 @@ export class Traversal {
   canPlant(x: number, z: number) {
     return (
       !onSportkotTrack(x, z, true) &&
+      !onArenaTrack(x, z) &&
       !onCampusDrive(x, z) &&
       footingAt(this.surfaces, x, z) === 'grass' &&
       this.nav?.positionOpen({ x, z }) === true

@@ -2,6 +2,7 @@ import { lane as muntstraat } from '../../../shared/muntstraat.ts';
 import { CITY } from '../../../shared/city.ts';
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
+import { arenaPaint } from './roelants.ts';
 import { sportkotPaint } from './sportkot.ts';
 
 // index order must match MAT in tools/bake/bake.py  [day colour]
@@ -29,7 +30,12 @@ uniform float uTurfReady;
 uniform sampler2D uQuayStone,uQuayNormal;
 uniform float uQuayReady,uStreetReflPass;
 float band(float x,float c,float w,float aa){return 1.-smoothstep(w,w+aa,abs(x-c));}
+float trackLine(float d, float halfSize) {
+  float pixel=max(.001,fwidth(d));
+  return (1.-smoothstep(halfSize-.5*pixel,halfSize+.5*pixel,abs(d))) * min(1.,2.*halfSize/pixel);
+}
 ${sportkotPaint}
+${arenaPaint}
 // The two columns of this matrix are the world-XZ directions of increasing U and V.
 const mat2 paverAxes=mat2(.8660254,.5,-.5,.8660254);
 struct Pavement { vec2 slope; float roughness; float ao; };
@@ -93,7 +99,15 @@ void main(){
     infield=!sportkot && track.z<0.;
     if(sportkot || infield){m=22;baseSurface=false;}
   }
+  bool roelants=false;
+  if(${CITY.id === 'leuven'} && (m==22 || m<=6 || m==13 || m==28) && all(lessThan(abs(vW.xz-arenaOrigin),vec2(76.,91.)))){
+    track=arenaCoordinates(vW.xz);
+    roelants=m==22 || (track.z>=-.2 && track.z<=arenaWidth+.2)
+      || homeStraight(track.xy) || warmingUp(track.xy);
+    if(roelants){m=22;baseSurface=false;}
+  }
   vec3 alb=uPal[m]; vec3 N=terrainN(vW.xz,2.1); float rough=noise(vW.xz*.011)*.6+noise(vW.xz*.0017)*.4; vec3 emit=vec3(0.); float road=0.;
+  if(roelants) alb=arenaRubber(track,vW.xz,px);
   if(sportkot) alb=rubberTrack(track,vW.xz,px);
   if(infield) alb=trainingField(track,vW.xz,px);
   bool veg=(m>=1&&m<=6)||m==8||m==18||m==24||m==25;

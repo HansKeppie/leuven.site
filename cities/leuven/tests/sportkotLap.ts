@@ -1,4 +1,5 @@
 import { oval, sportkotFrame, sportkotPoint } from '../../../shared/sportkot.ts';
+import { arena, arenaFrame, arenaPoint } from '../../../shared/roelants.ts';
 import { Path } from '../../../web/src/game/routes.ts';
 
 // Start halfway down the sprint straight, sampling the tangent arcs on
@@ -14,6 +15,20 @@ export function sportkotLap(offset: number) {
     const y = t < turn ? halfWidth - shoulder : 0;
     quarter.push([x + r * Math.sin(t), y + r * Math.cos(t)]);
   }
+  return mirrorLap(quarter, sportkotPoint);
+}
+
+export function arenaLap(offset: number) {
+  const r = arena.radius + offset;
+  const quarter: [number, number][] = [[0, r]];
+  for (let i = 0; i <= 150; i++) {
+    const t = (i * Math.PI) / 300;
+    quarter.push([arenaFrame.straight + r * Math.sin(t), r * Math.cos(t)]);
+  }
+  return mirrorLap(quarter, arenaPoint);
+}
+
+function mirrorLap(quarter: [number, number][], point: typeof sportkotPoint) {
   const half: [number, number][] = [
     ...quarter,
     ...quarter
@@ -24,7 +39,7 @@ export function sportkotLap(offset: number) {
   const points = [...half, ...half.slice(1).map(([x, y]): [number, number] => [-x, -y])];
   return new Path(
     points.map(([u, v]) => {
-      const { x, z } = sportkotPoint(u, v);
+      const { x, z } = point(u, v);
       return [x, z];
     }),
   );
