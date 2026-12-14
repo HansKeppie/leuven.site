@@ -442,7 +442,7 @@ export function enterStreet(
       valducRoof(x, z),
     ),
   );
-  const people = population(scene, floor, signal, audio);
+  const people = population(scene, floor, signal, audio, (x, z) => traversal.footing(x, z));
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r);
   const shadowCasters: THREE.Object3D[] = [];

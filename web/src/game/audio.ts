@@ -393,9 +393,12 @@ export class GameAudio {
     if (this.audible) this.passing.consider(position, this.listenerPosition.distanceTo(position), speed, foot);
   }
 
-  playWalkers() {
+  playWalkers(footing: (x: number, z: number) => Footing) {
     const step = this.passing.take(this.ctx?.currentTime ?? 0);
-    if (step && this.spatialSteps < 2) this.footstep(step.foot, step.speed, 'path', step);
+    if (step && this.spatialSteps < 2) {
+      const { x, z } = step.position;
+      this.footstep(step.foot, step.speed, footing(x, z), step);
+    }
   }
 
   footstep(foot: StepFoot, speed: number, footing: Footing, walker?: { position: Vector3; level: number }) {

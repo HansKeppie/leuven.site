@@ -9,6 +9,7 @@ import { Path, type StreetRoute } from './routes.ts';
 import { axleOffset, tyreRadius, vehicle, wheels } from './livingVehicles.ts';
 import { propMaterial } from './livingFinish.ts';
 import { receiveStreetSun } from './streetLighting.ts';
+import type { Footing } from '../../../shared/streetGround.ts';
 import type { GameAudio } from './audio.ts';
 import type { contactShadows } from './contact.ts';
 import { buses } from './buses.ts';
@@ -45,6 +46,7 @@ export function population(
   floor: (x: number, z: number) => number,
   signal: AbortSignal,
   audio: GameAudio,
+  footing: (x: number, z: number) => Footing,
 ) {
   const seats = [platformSeats[0], platformSeats[2], treeSeats[0]];
   const passengers = [...waitingAtShelter, ...seats];
@@ -528,8 +530,11 @@ export function population(
         const previous = a.walk.footfall;
         a.walk.update(dt, stride);
         const foot = a.walk.footfall;
-        if (d < 14 && root.visible && foot)
-          audio.walker(root.position, stride, previous && foot !== previous ? foot : undefined);
+        if (d < 14 && root.visible && foot && audio.audible) {
+          const contact = previous && foot !== previous ? foot : undefined;
+          const ankle = contact && root.getObjectByName(contact === 'left' ? 'ikfootL' : 'ikfootR');
+          audio.walker(ankle?.getWorldPosition(new T.Vector3()) ?? root.position, stride, contact);
+        }
       }
       if (a.bike) {
         const advance = Math.hypot(root.position.x - x, root.position.z - z);
@@ -550,7 +555,7 @@ export function population(
           car ? 5.5 : bike ? 2.35 : 0.94,
         );
     }
-    audio.playWalkers();
+    audio.playWalkers(footing);
   }
   return {
     update,
