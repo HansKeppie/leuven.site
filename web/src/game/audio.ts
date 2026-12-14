@@ -1,7 +1,8 @@
 import { pipeOrgan } from './organSound.ts';
 import { CITY } from '../../../shared/city.ts';
 import { playStreetSound, type StreetSound } from './livingSound.ts';
-// Original Web Audio synthesis. No samples or network requests.
+import { TerraceSound } from './terraceSound.ts';
+import type { Point3 } from '../../../shared/game.ts';
 import { Vector3 } from 'three';
 import { FootstepBank, PassingSteps, type StepFoot } from './footsteps.ts';
 import type { Footing } from '../../../shared/streetGround.ts';
@@ -23,6 +24,7 @@ export class GameAudio {
   private steps = new FootstepBank();
   private spatialSteps = 0;
   private passing = new PassingSteps();
+  private tables = new TerraceSound();
   private listenerPosition = new Vector3();
 
   readonly levels = { effects: 0.8, ambience: 0.45 };
@@ -389,6 +391,11 @@ export class GameAudio {
     }
   }
 
+  terrace(diners: () => Iterable<Point3>, hour: number, wall: (x: number, z: number, a: number, b: number) => boolean) {
+    if (this.ctx && this.ambience)
+      this.tables.update(this.ctx, this.ambience, this.listenerPosition, diners, hour, wall, this.audible);
+  }
+
   walker(position: Vector3, speed: number, foot?: StepFoot) {
     if (this.audible) this.passing.consider(position, this.listenerPosition.distanceTo(position), speed, foot);
   }
@@ -439,6 +446,7 @@ export class GameAudio {
 
   dispose() {
     this.disposed = true;
+    this.tables.dispose();
     clearTimeout(this.chimeTimer);
 
     this.ambienceSources.forEach((source) => {

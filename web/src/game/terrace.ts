@@ -3,7 +3,13 @@ import type * as T from 'three';
 import type { Point, RoamDrop } from '../../../shared/game.ts';
 import { pedestrian } from './pedestrian.ts';
 
-export type CafeSeat = RoamDrop & { occupied: boolean; reserved?: boolean; table?: DiningTable; side?: number };
+export type CafeSeat = RoamDrop & {
+  occupied: boolean;
+  bench?: boolean;
+  reserved?: boolean;
+  table?: DiningTable;
+  side?: number;
+};
 
 export function terrace(scene: T.Scene, seats: CafeSeat[], floor: (x: number, z: number) => number) {
   const guests = new Map<CafeSeat, ReturnType<typeof pedestrian>>();
@@ -64,6 +70,10 @@ export function terrace(scene: T.Scene, seats: CafeSeat[], floor: (x: number, z:
     }
   }
   return {
+    *diners() {
+      for (const [seat, guest] of guests)
+        if (!seat.bench && guest.root.visible && guest.root.children.length) yield guest.root.position;
+    },
     favourite,
     nearby,
     update,

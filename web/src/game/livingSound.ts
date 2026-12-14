@@ -1,11 +1,10 @@
 import { Neighbourhood, type Detail, type Site } from '../../../shared/livingCity.ts';
 import type { GameAudio } from './audio.ts';
 
-export type StreetSound = 'bells' | 'carillon' | 'water' | 'wind' | 'rain' | 'bird' | 'music' | 'rail' | 'platform';
+export type StreetSound = 'bells' | 'carillon' | 'water' | 'wind' | 'rain' | 'bird' | 'rail' | 'platform';
 const tones: Partial<Record<StreetSound, number[]>> = {
   bells: [261.63, 392, 523.26],
   carillon: [784, 659, 587, 523, 659, 587, 494, 523],
-  music: [110, 165, 146, 130],
   bird: [2300, 3100, 2650],
   platform: [659, 523, 784],
 };
@@ -65,17 +64,7 @@ export function playStreetSound(
       if (short && i >= 4) break;
       const oscillator = ctx.createOscillator();
       oscillator.frequency.value = hz * (kind === 'bird' ? 0.92 + Math.random() * 0.16 : 1);
-      const delay =
-        i *
-        (kind === 'bells'
-          ? 0
-          : kind === 'carillon'
-            ? 0.43
-            : kind === 'music'
-              ? 0.31
-              : kind === 'platform'
-                ? 0.2
-                : 0.102);
+      const delay = i * (kind === 'bells' ? 0 : kind === 'carillon' ? 0.43 : kind === 'platform' ? 0.2 : 0.102);
       if (kind === 'bird') oscillator.frequency.exponentialRampToValueAtTime(hz * 1.25, ctx.currentTime + delay + 0.12);
       play(
         oscillator,
@@ -123,7 +112,6 @@ const intervals: Partial<Record<StreetSound, number>> = {
   water: 1.64,
   wind: 6,
   bird: 7,
-  music: 8,
   rain: 1.5,
 };
 export function soundscape(floor: (x: number, z: number) => number) {
@@ -135,7 +123,6 @@ export function soundscape(floor: (x: number, z: number) => number) {
     anchors.add(x, z, [x, z, k]);
   }
   function cafe(x: number, z: number) {
-    anchor(x, z, 'music');
     anchor(x, z, 'rain');
   }
   function add([kind, x, z, , s]: Site | Detail) {
@@ -170,12 +157,11 @@ export function soundscape(floor: (x: number, z: number) => number) {
     for (const [a, b, k] of anchors.near(x, z, 38)) {
       if ((next.get(k) ?? 0) > now) continue;
       if ((k === 'rain' && !rain) || (k === 'bird' && (hour < 5 || hour > 21))) continue;
-      if (k === 'music' && hour >= 2 && hour < 9) continue;
       const d = Math.hypot(x - a, z - b);
-      if (d < (nearest.get(k)?.[2] ?? (k === 'water' ? 38 : k === 'music' ? 14 : 24))) nearest.set(k, [a, b, d]);
+      if (d < (nearest.get(k)?.[2] ?? (k === 'water' ? 38 : 24))) nearest.set(k, [a, b, d]);
     }
     for (const [k, [a, b]] of nearest) {
-      audio.streetSound(k, a, floor(a, b) + (k === 'bird' ? 4 : 1.3), b, blocked(a, b) || k === 'music');
+      audio.streetSound(k, a, floor(a, b) + (k === 'bird' ? 4 : 1.3), b, blocked(a, b));
       next.set(k, now + intervals[k]! * (0.86 + Math.random() * 0.51));
     }
   }

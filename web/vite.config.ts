@@ -11,7 +11,7 @@ const tiles = join(process.env.TILES_DIR ? resolve(repo, process.env.TILES_DIR) 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 // a plain horizon for a city that has not drawn its own skyline for the loading screen
 const BOOT = '<svg viewBox="0 0 560 150" aria-hidden="true"><path class="ghost" pathLength="1" d="M0 128H560"/><path class="ink" pathLength="1" d="M0 128H560"/><path class="sea" d="M40 138q14-5 28 0t28 0M150 141q14-5 28 0t28 0 28 0M300 138q14-5 28 0t28 0M420 141q14-5 28 0t28 0 28 0"/></svg>';
-const MIME: Record<string, string> = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.webm': 'video/webm', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.json': 'application/json', '.ico': 'image/x-icon', '.txt': 'text/plain' };
+const MIME: Record<string, string> = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.webm': 'video/webm', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.json': 'application/json', '.ico': 'image/x-icon', '.txt': 'text/plain' };
 
 /** Leuven: its facts inlined for the browser, its words in the page, its own static files served and shipped. */
 const city: Plugin = {
@@ -28,7 +28,7 @@ const city: Plugin = {
             revisions[item.name.slice(0, -3)] = createHash('sha256').update(readFileSync(join(directory, item.name))).digest('hex').slice(0, 12);
             continue;
           }
-          if (!item.isFile() || !/\.(glb|webp|json)$/.test(item.name)) continue;
+          if (!item.isFile() || !/\.(glb|webp|mp3|json)$/.test(item.name)) continue;
           const asset = subdir ? `${subdir}/${item.name}` : item.name;
           revisions[asset] = createHash('sha256').update(readFileSync(join(game, asset))).digest('hex').slice(0, 12);
         }

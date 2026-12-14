@@ -322,14 +322,15 @@ export function enterStreet(
   });
   const lane = restaurantStreet(scene, floor, diningTables, restaurantSeats);
   const dinner = dinnerTrail(restaurantSeats);
+  const soundWall = (x: number, z: number, a: number, b: number) => traversal.soundOccluded(x, z, a, b);
   const cafes = terrace(
     scene,
     [
       ...terraces.seats,
       ...restaurantSeats,
-      ...quaySeats(),
-      ...gardenSeats(),
-      ...parkSeats(),
+      ...quaySeats().map((seat) => ({ ...seat, bench: true })),
+      ...gardenSeats().map((seat) => ({ ...seat, bench: true })),
+      ...parkSeats().map((seat) => ({ ...seat, bench: true })),
       ...cafeChairs(),
       ...tempoSeats(),
       ...hotelSeats.map((seat) => ({ ...seat })),
@@ -2952,6 +2953,7 @@ export function enterStreet(
       () => [...square.neighbours(), ...people.walkers()],
     );
     cafes.update(person, dt, shadowCasters);
+    audio.terrace(cafes.diners, U.uHour.value, soundWall);
     streetDetails.shadePlants(contacts);
     contacts.finish();
     actorShadows.draw(cam.position, shadowCasters, en.quality, now);
