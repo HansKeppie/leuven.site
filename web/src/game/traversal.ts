@@ -1,3 +1,4 @@
+import { driveFixtures } from '../../../shared/sportpleinpad.ts';
 import { fieldFixtures, fieldSurface } from '../../../shared/arenaField.ts';
 import { athleticsGrid } from '../../../shared/athleticsGrid.ts';
 import { standFixtures } from '../../../shared/arenaStand.ts';
@@ -69,7 +70,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),

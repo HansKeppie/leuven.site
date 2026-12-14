@@ -2,6 +2,7 @@ import { lane as muntstraat } from '../../../shared/muntstraat.ts';
 import { CITY } from '../../../shared/city.ts';
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
+import { entrancePaint } from './sportpleinpad.ts';
 import { fieldPaint } from './arenaField.ts';
 import { arenaPaint } from './roelants.ts';
 import { sportkotPaint } from './sportkot.ts';
@@ -374,6 +375,7 @@ void main(){
       alb*=vec3(.91,.94,.99)*(1.-relief);
     }
   }
+  ${CITY.id === 'leuven' ? entrancePaint : ''}
   float plow=road>.5?mix(.55,.12,smoothstep(28.5,31.5,float(feature))):1.; float sn=uSnow*plow*smoothstep(.2,.75,N.y)*(.72+.28*smoothstep(.2,.7,rough)); if(m==26||m==37) sn*=.15;
   alb=mix(alb,vec3(.86,.88,.92),clamp(sn,0.,1.)); alb*=1.-.34*uWet*(1.-sn)*(road>.5||!veg?1.:.45);
   float detail=0.,surfaceAO=quayAO;

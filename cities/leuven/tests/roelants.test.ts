@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
-import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
-import { athleticsGrid } from '../../../shared/athleticsGrid.ts';
+import { playableGrid } from './playableGrid.ts';
+import { arenaGate, driveSites, parkingPoint, sportpleinParking } from '../../../shared/sportpleinpad.ts';
 import {
   cages,
   fieldFixtures,
@@ -15,22 +15,15 @@ import {
   mats,
   shotRings,
 } from '../../../shared/arenaField.ts';
-import { cityGrid, WALK_CLEARANCE_SUBDIVISIONS, WalkGrid, clearPath } from '../../../shared/game.ts';
+import { clearPath } from '../../../shared/game.ts';
 import { arenaSeats, standShell } from '../../../shared/arenaStand.ts';
 import { arena, arenaLocal, arenaFrame, arenaPoint, arenaStarts, onArenaTrack } from '../../../shared/roelants.ts';
 import { decodeTile } from '../../../shared/tileCodec.ts';
 import { arenaLap } from './sportkotLap.ts';
 
-const dir = 'cities/leuven/static';
 const tiles = tilesDir();
-const walls = join(tiles, 'walk-clearance.bin.gz');
-const live = tilesCity() === 'leuven' && existsSync(walls);
-const { grid, bits } = cityGrid(Uint8Array.from(gunzipSync(readFileSync(dir + '/game/leuven.bin.gz'))).buffer);
-const mask = live ? gunzipSync(readFileSync(walls)) : undefined;
-const centre = live ? JSON.parse(readFileSync(join(tiles, 'game-nav.json'), 'utf8')) : grid;
-athleticsGrid(grid, bits);
-if (mask) athleticsGrid(centre, mask, WALK_CLEARANCE_SUBDIVISIONS);
-const nav = new WalkGrid(grid, bits, readStreetFixtures(dir), mask, centre);
+const live = tilesCity() === 'leuven' && existsSync(join(tiles, 'walk-clearance.bin.gz'));
+const nav = playableGrid();
 const { radius, lane, strip } = arena;
 
 it('stages eight 400 m starts inside the first bend at Gaston Roelants', () => {
@@ -186,4 +179,33 @@ it.runIf(live)('removes only the misclassified roof over the high-jump landing',
       expect(s.p[i] / 16).toBeLessThan(33);
     }
   }
+});
+
+it('keeps the drive and both arms of Sportpleinpad open beside the parked cars and bicycles', () => {
+  const turn = { x: 2124.36, z: -540.95 };
+  const split = { x: 2133.5, z: -485.8 };
+  const fork = { x: 2141.9, z: -464.1 };
+  const club = { x: 2142.1, z: -439.6 };
+  const route = [
+    turn,
+    { x: 2129.9, z: -503.4 },
+    split,
+    { x: 2135.3, z: -479.2 },
+    fork,
+    { x: 2143.6, z: -456 },
+    club,
+    arenaGate,
+    { x: 2140.2, z: -430.1 },
+  ];
+  for (const [i, a] of route.slice(1).entries()) expect(clearPath(nav, route[i], a), String(i)).toBe(true);
+  for (const side of [-1, 1]) {
+    expect(clearPath(nav, turn, { x: turn.x + side * 25, z: turn.z - side * 3.46 })).toBe(true);
+  }
+  expect(clearPath(nav, split, { x: 2106, z: -495 })).toBe(true);
+  expect(clearPath(nav, fork, { x: 2204, z: -476.3 })).toBe(true);
+  expect(clearPath(nav, parkingPoint(-6.5, 0), parkingPoint(-6.5, 18))).toBe(true);
+  expect(clearPath(nav, { x: 2121, z: -454.5 }, { x: 2137, z: -442.23 })).toBe(true);
+  expect(sportpleinParking.filter(([kind]) => kind === 'rack')).toHaveLength(7);
+  for (const [, x, z] of sportpleinParking) expect(nav.positionOpen({ x, z })).toBe(false);
+  for (const p of driveSites) expect(nav.positionOpen(p), p.name).toBe(false);
 });

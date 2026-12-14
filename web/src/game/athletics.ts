@@ -1,3 +1,4 @@
+import { driveSites } from '../../../shared/sportpleinpad.ts';
 import { fieldSites } from '../../../shared/arenaField.ts';
 import * as T from 'three';
 import { arenaSeats, grandstand } from '../../../shared/arenaStand.ts';
@@ -86,7 +87,8 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const entrance = group('Sportcampus', 'Gymnasium drive', campusPoint(0, 55), 300, () => campusDetails);
   const stand = group('Roelants', 'Atletiekarena Gaston Roelants', grandstand, 420, arenaSeats);
   const field = group('Atletiekveld', 'Kessel-Lo infield', arena, 380, () => fieldSites);
-  const groups = [pitch, entrance, stand, field];
+  const drive = group('Sportpleinpad', 'Diestsesteenweg arrival', driveSites[1], 270, () => driveSites);
+  const groups = [pitch, entrance, stand, field, drive];
   return {
     update(x: number, z: number) {
       for (const site of groups) site.update(x, z);

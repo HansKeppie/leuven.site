@@ -2,8 +2,8 @@ import { streetDetail } from '../../../web/src/game/livingDetails.ts';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { readWalkGrid } from '../../../server/src/game/walkGrid.ts';
-import { readStreetFixtures, readStreetLayouts } from '../../../server/src/game/streetFixtures.ts';
+import { playableGrid } from './playableGrid.ts';
+import { readStreetLayouts } from '../../../server/src/game/streetFixtures.ts';
 import { tilesDir } from '../../../server/src/core/load.ts';
 import { footprints, dimensions, Neighbourhood } from '../../../shared/livingCity.ts';
 import { furniture } from '../../../web/src/game/livingCity.ts';
@@ -40,7 +40,7 @@ it('renders each fixture variant with finite geometry', () => {
     }
 });
 it.skipIf(!existsSync(navFile))('blocks solids and keeps a walking strip behind them', () => {
-  const nav = readWalkGrid(navFile, readStreetFixtures(root));
+  const nav = playableGrid();
   for (const [kind, x, z, yaw] of sites) {
     const offset = dimensions[kind][1] / 2 + 0.72;
     if (

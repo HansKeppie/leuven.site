@@ -107,3 +107,19 @@ it('checks the landing mats and net geometry at Kessel-Lo', async () => {
     checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
   }
 });
+
+it('checks the signs, sports hall entrance and open gates on Sportpleinpad', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Sportpleinpad.glb')).buffer,
+    '',
+  );
+  for (const [name, metres] of [
+    ['Sportpleinpad', [2.18, 2.85, 0.19]],
+    ['Wegwijzer', [1.88, 2.777, 0.219]],
+    ['Atletiekarena', [2.38, 2.982, 0.205]],
+    ['Sporthal', [7.98, 4.648, 1.178]],
+    ['Toegangshek', [0.173, 2.239, 2.924]],
+  ] as const) {
+    checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
+  }
+});
