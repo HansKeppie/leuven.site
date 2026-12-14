@@ -1,3 +1,4 @@
+import { jumpShadow } from './jump.ts';
 import * as T from 'three';
 import type { WalkGrid } from '../../../shared/game.ts';
 import type { Pose } from '../../../shared/presence.ts';
@@ -34,7 +35,7 @@ function nameplate(id: number) {
 }
 
 function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
-  const model = pedestrian(3, 'diner'),
+  const model = pedestrian(3, 'diner', true),
     tag = nameplate(id);
   const board = electricBoard(floor),
     bike = playerBike(scene),
@@ -62,7 +63,18 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
       if (!model.root.visible) return;
       model.setJacket(p.jacket);
       if (p.mode === 'board') {
-        const stance = board.update(model.root, x, z, yaw + Math.PI, y - floor(x, z), dt, travel, p.speed);
+        const stance = board.update(
+          model.root,
+          x,
+          z,
+          yaw + Math.PI,
+          y - floor(x, z),
+          dt,
+          travel,
+          p.speed,
+          false,
+          p.jump,
+        );
         model.update(dt, 0, false, 'board', 0, stance);
         shadows.push(board.root);
       } else if (p.mode === 'cycle') {
@@ -82,11 +94,17 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
       } else {
         model.root.position.set(x, y, z);
         model.root.rotation.set(0, yaw + Math.PI, 0, 'YXZ');
-        const speed = p.mode === 'walk' && y - floor(x, z) > 0.05 ? 0 : stride;
-        model.update(dt, speed, p.speed < 0, p.mode === 'walk' ? undefined : p.mode);
+        const speed = p.mode === 'walk' && p.jump === undefined && y - floor(x, z) > 0.05 ? 0 : stride;
+        model.update(
+          dt,
+          speed,
+          p.speed < 0,
+          p.mode !== 'walk' ? p.mode : p.jump === undefined ? undefined : { phase: p.jump, floor },
+        );
       }
       shadows.push(model.root);
-      if (Math.abs(y - floor(x, z)) < 0.35) contacts.add(x, y, z, yaw, false);
+      if (p.jump !== undefined) contacts.add(x, floor(x, z), z, yaw, false, jumpShadow(p.jump));
+      else if (Math.abs(y - floor(x, z)) < 0.35) contacts.add(x, y, z, yaw, false);
     },
     dispose() {
       model.dispose();

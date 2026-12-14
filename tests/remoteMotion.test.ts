@@ -92,3 +92,18 @@ it('rolls through top dead centre, steers on the spot and coasts without pedalli
   expect(readPose({ ...bike, bike: [1, 0, null, 0] })?.bike).toBeUndefined();
   expect(readPose({ ...start, bike: bike.bike })?.bike).toBeUndefined();
 });
+
+it('carries knee flex through ground contact even when a player stays in place', () => {
+  const move = remoteMotion(start);
+  const mid = { ...start, jump: 0.22, y: 0.58, tick: 100 };
+  expect(move(mid, 0.17).pose.jump).toBeCloseTo(0.11);
+  move(mid, 0.2);
+  const touch = { ...start, jump: 1, tick: 600 };
+  move(touch, 0.4);
+  expect(move({ ...start, jump: 1.16, tick: 700 }, 0.17).pose.jump).toBeCloseTo(1.08);
+  expect(move({ ...start, tick: 1000 }, 0.8).pose.jump).toBeUndefined();
+  expect(readPose({ ...start, jump: 0.12345, mode: 'board' })?.jump).toBe(0.123);
+  expect(readPose({ ...start, jump: 0.12345, mode: 'ride' })?.jump).toBeUndefined();
+  for (const jump of [null, -0.01, Infinity, 1.52, '1', NaN])
+    expect(readPose({ ...start, jump })?.jump).toBeUndefined();
+});

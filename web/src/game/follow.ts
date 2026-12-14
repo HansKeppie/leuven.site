@@ -7,7 +7,7 @@ import { pedestrian } from './pedestrian.ts';
 import { electricBoard } from './longboard.ts';
 
 export function followCamera(scene: T.Scene, floor: (x: number, z: number) => number) {
-  const model = pedestrian(3);
+  const model = pedestrian(3, undefined, true);
   model.root.name = 'Local player';
   const board = electricBoard(floor);
   const bike = playerBike(scene);
@@ -38,6 +38,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       facing = cam.rotation.y,
       cycle?: Cycle,
       obstructed?: (point: T.Vector3) => boolean,
+      phase?: number,
     ) {
       origin.copy(cam.position);
       if (!riding) board.dismount();
@@ -83,13 +84,29 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
         return;
       }
       if (riding) {
-        const stance = board.update(model.root, origin.x, origin.z, yaw + Math.PI, lift, dt, rolling, undefined, still);
+        const stance = board.update(
+          model.root,
+          origin.x,
+          origin.z,
+          yaw + Math.PI,
+          lift,
+          dt,
+          rolling,
+          undefined,
+          still,
+          phase,
+        );
         model.update(dt, 0, false, 'board', 0, stance);
         return;
       }
       model.root.position.set(origin.x, floor(origin.x, origin.z) + lift, origin.z);
       model.root.rotation.set(0, facing + Math.PI, 0, 'YXZ');
-      model.update(dt, lift > 0.04 ? 0 : Math.min(7, speed), backwards, flight);
+      model.update(
+        dt,
+        phase === undefined && lift > 0.04 ? 0 : Math.min(7, speed),
+        backwards,
+        flight ?? (phase === undefined ? undefined : { phase, floor }),
+      );
     },
     dispose() {
       model.dispose();

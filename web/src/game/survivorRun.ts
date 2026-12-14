@@ -1,3 +1,4 @@
+import { landingWeight } from './jump.ts';
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { ridingWrist, maxSteer, pedalFoot } from './cycleFit.ts';
@@ -165,6 +166,32 @@ function shoeSupport(shoe: T.SkinnedMesh, ankle: T.Vector3) {
   };
 }
 
+function fitLeg(
+  leg: { thigh: T.Object3D; shin: T.Object3D; control: T.Object3D; upper: number; lower: number; shinLocal: T.Vector3 },
+  ankle: T.Vector3,
+  pole: T.Vector3,
+) {
+  const pos = (joint: T.Object3D) => joint.getWorldPosition(new T.Vector3());
+  const hip = pos(leg.thigh),
+    knee = pos(leg.shin);
+  const forward = ankle.clone().sub(hip);
+  const distance = Math.min(forward.length(), leg.upper + leg.lower - 0.0001);
+  forward.normalize();
+  pole.addScaledVector(forward, -pole.dot(forward)).normalize();
+  const along = (leg.upper ** 2 - leg.lower ** 2 + distance ** 2) / (2 * distance);
+  const bent = hip
+    .clone()
+    .addScaledVector(forward, along)
+    .addScaledVector(pole, Math.sqrt(Math.max(0, leg.upper ** 2 - along ** 2)));
+  rotateTowards(leg.thigh, knee.sub(hip), bent.clone().sub(hip));
+  rotateTowards(
+    leg.shin,
+    leg.shinLocal.clone().applyQuaternion(leg.shin.getWorldQuaternion(new T.Quaternion())),
+    ankle.clone().sub(pos(leg.shin)),
+  );
+  worldPosition(leg.control, ankle);
+}
+
 /** Solve at game scale once, then share the sampled tracks across walkers. */
 export function survivorGait(source: T.Object3D, idle: T.AnimationClip, gait: 'Walk' | 'Run') {
   const run = gait === 'Run';
@@ -268,25 +295,7 @@ export function survivorGait(source: T.Object3D, idle: T.AnimationClip, gait: 'W
         curve(p, clearance) + height,
         curve(p, reach) + advance,
       );
-      const hip = pos(leg.thigh),
-        knee = pos(leg.shin);
-      const forward = ankle.clone().sub(hip);
-      const distance = Math.min(forward.length(), leg.upper + leg.lower - 0.0001);
-      forward.normalize();
-      const pole = new T.Vector3(0, 0, 1);
-      pole.addScaledVector(forward, -pole.dot(forward)).normalize();
-      const along = (leg.upper ** 2 - leg.lower ** 2 + distance ** 2) / (2 * distance);
-      const bent = hip
-        .clone()
-        .addScaledVector(forward, along)
-        .addScaledVector(pole, Math.sqrt(Math.max(0, leg.upper ** 2 - along ** 2)));
-      rotateTowards(leg.thigh, knee.sub(hip), bent.clone().sub(hip));
-      rotateTowards(
-        leg.shin,
-        leg.shinLocal.clone().applyQuaternion(leg.shin.getWorldQuaternion(new T.Quaternion())),
-        ankle.clone().sub(pos(leg.shin)),
-      );
-      worldPosition(leg.control, ankle);
+      fitLeg(leg, ankle, new T.Vector3(0, 0, 1));
       const parent = leg.control.parent!.getWorldQuaternion(new T.Quaternion());
       leg.control.quaternion.premultiply(
         parent.clone().invert().multiply(new T.Quaternion().setFromAxisAngle(xAxis, angle)).multiply(parent),
@@ -624,4 +633,99 @@ export function cycleClips(source: T.Object3D, idle: T.AnimationClip) {
   const bars = legs.tracks.filter((t) => /^(armup|armlo|ikhand|neck)/.test(t.name));
   legs.tracks = legs.tracks.filter((t) => !bars.includes(t));
   return [legs, new T.AnimationClip('steer', 1, bars)] as const;
+}
+
+/** Add a tuck and a landing on top of the current stride. The ankle
+ * controllers keep their world contacts while the knees take the load. */
+export function jumpPose(figure: T.Object3D, owner: T.Object3D) {
+  const bone = (name: string) => figure.getObjectByName(name)!;
+  const pos = (joint: T.Object3D) => joint.getWorldPosition(new T.Vector3());
+  const waist = bone('waist'),
+    pelvis = bone('pelvis'),
+    neck = bone('neck');
+  const legs = sides.map((side) => {
+    const thigh = bone('legup' + side),
+      shin = bone('leglo' + side),
+      foot = bone('ikfoot' + side);
+    const hip = pos(thigh),
+      knee = pos(shin),
+      ankle = pos(foot);
+    return {
+      thigh,
+      shin,
+      control: foot,
+      upper: hip.distanceTo(knee),
+      lower: knee.distanceTo(ankle),
+      rest: foot.quaternion.clone(),
+      shinLocal: ankle.sub(knee).applyQuaternion(shin.getWorldQuaternion(new T.Quaternion()).invert()),
+    };
+  });
+  const arms = sides.map((side) => ({ arm: bone('armup' + side), elbow: bone('armlo' + side) }));
+  const saved = [...joints.map(bone), neck].map((joint) => ({ joint, p: new T.Vector3(), q: new T.Quaternion() }));
+  let applied = false;
+  return {
+    restore() {
+      if (!applied) return;
+      for (const { joint, p, q } of saved) {
+        joint.position.copy(p);
+        joint.quaternion.copy(q);
+      }
+      applied = false;
+    },
+    apply(phase: number, ground: (x: number, z: number) => number) {
+      const { smoothstep, clamp } = T.MathUtils;
+      const flight = smoothstep(phase, 0, 0.33) * (1 - smoothstep(phase, 0.64, 1));
+      const tuck = Math.sin(Math.PI * clamp(phase, 0, 1)) ** 2;
+      const load = landingWeight(phase);
+      for (const { joint, p, q } of saved) {
+        p.copy(joint.position);
+        q.copy(joint.quaternion);
+      }
+      applied = true;
+      const right = xAxis.clone().applyQuaternion(owner.quaternion);
+      const forward = new T.Vector3(0, 0, 1).applyQuaternion(owner.quaternion);
+      const shift = new T.Vector3(0, -0.045 * tuck - 0.16 * load, -0.067 * load).applyQuaternion(owner.quaternion);
+      for (const joint of [waist, pelvis]) worldPosition(joint, pos(joint).add(shift));
+      const pitch = 0.115 * tuck + 0.315 * load;
+      turnJoint(waist, right, pitch);
+      turnJoint(neck, right, -0.77 * pitch);
+      for (const [i, { arm, elbow }] of arms.entries()) {
+        turnJoint(arm, forward, (i ? -1 : 1) * (0.46 * flight + 0.29 * load));
+        turnJoint(arm, right, (i ? -0.59 : 0.37) * flight + 0.52 * load);
+        turnJoint(elbow, right, -0.45 * tuck - 0.21 * load);
+      }
+      const groundWeight = smoothstep(phase, 0.75, 0.995) * (1 - smoothstep(phase, 1.23, 1.48));
+      const origin = groundWeight ? ground(owner.position.x, owner.position.z) : 0;
+      let lower = 0;
+      const ankles = legs.map((leg, i) => {
+        const { control: foot, rest } = leg;
+        const ankle = pos(foot);
+        if (flight > 0) {
+          const goal = owner.localToWorld(new T.Vector3(i ? -0.118 : 0.118, i ? 0.36 : 0.267, i ? -0.371 : 0.227));
+          ankle.lerp(goal, flight);
+          foot.quaternion.slerp(rest, flight);
+          turnJoint(foot, right, (i ? 0.85 : 0.22) * flight);
+        }
+        if (groundWeight) {
+          // Tilt the tread to the grade below the ankle, preserving its
+          // heel-to-toe roll. Limit the tilt across abrupt changes of level.
+          const h = ground(ankle.x, ankle.z);
+          const ahead = ankle.clone().addScaledVector(forward, 0.15);
+          const back = ankle.clone().addScaledVector(forward, -0.15);
+          const grade = Math.atan2(ground(ahead.x, ahead.z) - ground(back.x, back.z), 0.3);
+          turnJoint(foot, right, -clamp(grade, -0.22, 0.22) * groundWeight);
+          ankle.y += clamp(h - origin, -0.12, 0.15) * groundWeight;
+          // Lower the hips as a downhill step comes into reach. The shin
+          // should never need to stretch to reach a foot on the lower side.
+          const span = pos(leg.thigh).sub(ankle);
+          const reach = Math.sqrt(Math.max(0, (leg.upper + leg.lower - 0.0002) ** 2 - span.x ** 2 - span.z ** 2));
+          lower = Math.max(lower, span.y - reach);
+        }
+        return ankle;
+      });
+      if (lower > 0)
+        for (const joint of [waist, pelvis]) worldPosition(joint, pos(joint).add(new T.Vector3(0, -lower, 0)));
+      for (const [i, leg] of legs.entries()) fitLeg(leg, ankles[i], forward.clone());
+    },
+  };
 }

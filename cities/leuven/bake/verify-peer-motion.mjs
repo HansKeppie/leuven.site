@@ -30,6 +30,8 @@ await playerViews('peer-motion', async ({ enter, out }) => {
               pos: player.position.toArray(),
               forward: player.getWorldDirection(player.position.clone()).toArray(),
               foot: local('ikfootL'),
+              other: local('ikfootR'),
+              hip: local('legupL')[1],
               anchor: world('ikfootL').toArray(),
               hand: local('ikhandL'),
               board: board.visible,
@@ -133,7 +135,14 @@ await playerViews('peer-motion', async ({ enter, out }) => {
         assert.ok(Math.sqrt(variance) < 1);
       }
     }
-    const rise = span(sample(list, 'jump', 0).map((r) => r.pos[1]));
+    const jump = sample(list, 'jump', 0);
+    const rise = span(jump.map((r) => r.pos[1]));
+    // At the apex both shoes leave their usual tracks together.
+    const tuck = jump.filter((r) => r.foot[1] > 0.25 && r.other[1] > 0.34);
+    const recovery = jump.concat(sample(list, 'turn', 0));
+    const crouch = Math.min(...recovery.map((r) => r.hip));
+    console.log('tucked frames', tuck.length, 'lowest hip', crouch);
+    assert.ok(tuck.length > 1 && crouch < 0.61 && recovery.at(-1).hip > crouch + 0.08);
     const change = span(
       sample(list, 'turn', 0)
         .concat(sample(list, 'reverse', 0))

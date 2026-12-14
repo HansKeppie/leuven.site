@@ -178,11 +178,10 @@ import { addMarketTerraces } from './streetPropsFinish.ts';
 import { streetMinimap } from './minimap.ts';
 import { createStreetProp } from './art.ts';
 import { excursions, entrance, type Flight } from './excursions.ts';
+import { jumpFrom, jumpShadow } from './jump.ts';
 import { guide } from './guide.ts';
 import {
   moveRunner,
-  jumpLift,
-  JUMP_DURATION_MS,
   STREET_EYE_HEIGHT,
   type Explorer,
   type RoamDrop,
@@ -489,7 +488,7 @@ export function enterStreet(
   let shoulder = true,
     torch = true,
     placed = false;
-  let jumpStart: number | undefined,
+  let currentJump: ReturnType<typeof jumpFrom> | undefined,
     stride = 0,
     left = true;
   const keys = new Set<string>();
@@ -624,7 +623,7 @@ export function enterStreet(
     framingMuseum = person.pitch === museumPitch;
     framingChurch = person.pitch === facadePitch;
     propTick = -Infinity;
-    jumpStart = undefined;
+    currentJump = undefined;
     link(drop);
     look.focus();
   }
@@ -658,7 +657,7 @@ export function enterStreet(
     people.service.cancel();
     flight.start(person, mode, challenge);
     propTick = -Infinity;
-    jumpStart = undefined;
+    currentJump = undefined;
     look.focus();
   }
   const bus = people.service;
@@ -712,7 +711,7 @@ export function enterStreet(
     flight.place(person, traversal.walkGrid, entrance);
     bus.board(person, tour);
     places.setMarker();
-    jumpStart = undefined;
+    currentJump = undefined;
     propTick = -Infinity;
     look.focus();
   }
@@ -733,7 +732,7 @@ export function enterStreet(
       riding: false,
       velocity: 0,
     });
-    jumpStart = undefined;
+    currentJump = undefined;
     propTick = -Infinity;
     look.focus();
   }
@@ -752,7 +751,7 @@ export function enterStreet(
       person.velocity = 0;
     } else if (heading !== undefined) {
       person.riding = false;
-      jumpStart = undefined;
+      currentJump = undefined;
       bikeHint = 0;
       person.velocity = 0;
       person.yaw = heading;
@@ -1344,7 +1343,7 @@ export function enterStreet(
       return;
     }
     const now = performance.now();
-    if (!jump.hidden && (jumpStart === undefined || now - jumpStart >= JUMP_DURATION_MS)) jumpStart = now;
+    if (!jump.hidden && !currentJump?.airborne) currentJump = jumpFrom(now, floor(person.x, person.z));
     look.focus();
   };
   function pierAction() {
@@ -1679,7 +1678,7 @@ export function enterStreet(
       else if (visit.inside) go(gardenPoint(visit.house.u, 11.38, Math.PI));
       else {
         cycle = undefined;
-        jumpStart = undefined;
+        currentJump = undefined;
         Object.assign(person, gardenPoint(visit.house.u, 7.44), { pitch: -0.161, velocity: 0, riding: false });
         link(gardenPoint(visit.house.u, 11.38));
       }
@@ -1701,7 +1700,7 @@ export function enterStreet(
       if (gallery.inside) go(galleryPoint(0, 3.21, Math.PI));
       else {
         cycle = undefined;
-        jumpStart = undefined;
+        currentJump = undefined;
         Object.assign(person, galleryPoint(0, -1.47), { pitch: 0.106, riding: false, velocity: 0 });
         link(museumArrival);
       }
@@ -1715,7 +1714,7 @@ export function enterStreet(
       if (!inside) {
         cycle = undefined;
         Object.assign(person, doorstep(v, -1.11), { pitch: -0.11, riding: false, velocity: 0 });
-        jumpStart = undefined;
+        currentJump = undefined;
         link(doorstep(v));
       } else if (collect) places.collect(v);
       else go({ ...doorstep(v, 2.52), yaw: v.yaw + Math.PI });
@@ -2154,7 +2153,7 @@ export function enterStreet(
       propTick = -Infinity;
       if (room) {
         cycle = undefined;
-        jumpStart = undefined;
+        currentJump = undefined;
         person.riding = false;
         person.velocity = 0;
       }
@@ -2172,6 +2171,8 @@ export function enterStreet(
       greenhouse && (greenhouse.inside || Math.abs(gardenHere.u - greenhouse.house.u) < 1.55)
         ? (greenhouse.house.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(gardenHere.d, 9.3, 10.36))
         : 0;
+    const airborne = currentJump?.sample(now, floor(x, z));
+    if (airborne?.phase === undefined) currentJump = undefined;
     const lift = football.active
       ? field.y - floor(x, z)
       : rail.active
@@ -2188,7 +2189,7 @@ export function enterStreet(
                 passage +
                 greenhouseLift +
                 flightLift +
-                jumpLift(jumpStart, now) +
+                (airborne?.lift ?? 0) +
                 shopLift +
                 climbSteps -
                 (seated ? 0.49 : 0);
@@ -2269,6 +2270,7 @@ export function enterStreet(
       facing,
       cycle,
       bus.covers,
+      airborne?.phase,
     );
     if (balloon) {
       trip.camera(cam, person);
@@ -2903,6 +2905,7 @@ export function enterStreet(
         yaw: seated ? seatFacing : facing,
         speed: Math.min(70, speed) * (reverse ? -1 : 1),
         jacket: follow.model.jacket,
+        jump: airborne?.phase,
         bike: cycle ? [cycle.crank, cycle.turn, cycle.bank, cycle.grade] : undefined,
         mode: bus.onboard || rail.active || balloon || winter.aboard || boat || nave || reading
           ? 'ride'
@@ -2919,9 +2922,9 @@ export function enterStreet(
     if (follow.model.root.visible) {
       shadowCasters.push(follow.model.root);
       if (follow.board.root.visible)
-        contacts.add(x, floor(x, z), z, yaw, false, 1.65, 0.62, 1.51);
+        contacts.add(x, floor(x, z), z, yaw, false, 1.65 * jumpShadow(airborne?.phase), 0.62, 1.51);
       else if (!flight.mode && !boat && !winter.aboard && !football.active)
-        contacts.add(x, floor(x, z) + entranceLift, z, yaw, false, 1.2, 1.08, 1.23);
+        contacts.add(x, floor(x, z) + entranceLift, z, yaw, false, 1.2 * jumpShadow(airborne?.phase), 1.08, 1.23);
     }
     people.update(
       person,

@@ -1,3 +1,4 @@
+import { JUMP_DURATION_MS } from '../../../shared/game.ts';
 import * as T from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -12,6 +13,7 @@ import {
   survivorWalkStride,
   activityClip,
   cycleClips,
+  jumpPose,
   fitWrists,
 } from './survivorRun.ts';
 import { receiveStreetSun } from './streetLighting.ts';
@@ -52,7 +54,7 @@ export function modelFile(name: string) {
 type Seat = 'diner' | 'bench' | 'reader';
 const chairs = new Map<string, T.AnimationClip>();
 
-export function pedestrian(seed: number, role?: 'bystander' | Seat) {
+export function pedestrian(seed: number, role?: 'bystander' | Seat, player = false) {
   const root = new T.Group(),
     slot = seed % 4;
   let outfit = seed % runnerWear.length;
@@ -63,6 +65,7 @@ export function pedestrian(seed: number, role?: 'bystander' | Seat) {
     skeleton: T.Skeleton | undefined;
   let bag: T.Mesh | undefined;
   let standing: ReturnType<typeof standingMotion> | undefined;
+  let spring: ReturnType<typeof jumpPose> | undefined;
   let current: T.AnimationAction | undefined;
   let settleWrists: (() => void) | undefined,
     fade = 0;
@@ -104,6 +107,7 @@ export function pedestrian(seed: number, role?: 'bystander' | Seat) {
       mixer.update(0);
       figure.updateMatrixWorld(true);
       settleWrists = fitWrists(figure);
+      if (player) spring = jumpPose(figure, root);
       if (role === 'bystander') standing = standingMotion(figure, seed);
       bag = accessorise(figure, seed, size);
       idle?.stop();
@@ -130,13 +134,16 @@ export function pedestrian(seed: number, role?: 'bystander' | Seat) {
       dt: number,
       speed: number,
       backwards = false,
-      pose?: string,
+      activity?: string | { phase: number; floor: (x: number, z: number) => number },
       pedalAngle = 0,
       stance?: BoardWeights,
       steering = 0,
     ) {
       if (!mixer) return;
+      spring?.restore();
       standing?.restore();
+      const pose = typeof activity === 'string' ? activity : undefined;
+      const jump = typeof activity === 'object' ? activity : undefined;
       // The pack rides on the torso through both board transitions. Keep it
       // clear of seats and harnesses in the other activity poses.
       if (bag) bag.visible = !pose || pose === 'board' || pose === 'cycle';
@@ -196,8 +203,22 @@ export function pedestrian(seed: number, role?: 'bystander' | Seat) {
       if (role && pose === 'seated') next.timeScale = 0.83 + 0.33 * T.MathUtils.euclideanModulo(seed * 0.618034, 1);
       const rest = standing && actions.get('Idle');
       if (standing && next === rest) next.timeScale = standing.rate;
+      // Align the leading foot with the first stride after the jump while
+      // both feet are tucked, then let the normal gait advance from impact.
+      if (jump && jump.phase > 0.16 && jump.phase <= 1 && speed > 0.18) {
+        const { euclideanModulo, smoothstep } = T.MathUtils;
+        const seconds = JUMP_DURATION_MS / 1000;
+        const target = 0.02 + ((jump.phase - 1) * seconds - dt) * next.timeScale;
+        const correction = euclideanModulo(target - next.time + 0.25, 0.5) - 0.25;
+        const ease =
+          smoothstep(jump.phase, 0.16, 0.4) * Math.min(1, dt / Math.max(0.001, (0.69 - jump.phase) * seconds));
+        next.time = euclideanModulo(next.time + ease * correction, 1);
+      }
       mixer.update(dt);
-      if (standing && rest?.isRunning()) {
+      if (jump && spring) {
+        spring.apply(jump.phase, jump.floor);
+        settleWrists?.();
+      } else if (standing && rest?.isRunning()) {
         standing.apply(dt, rest.getEffectiveWeight());
         settleWrists?.();
       } else if (pose === 'board' || (fade > 0 && !pose)) settleWrists?.();

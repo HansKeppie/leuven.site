@@ -34,6 +34,7 @@ export function remoteMotion(start: Pose) {
         next.mode !== prev.mode ||
         next.speed !== prev.speed ||
         next.jacket !== prev.jacket ||
+        next.jump !== prev.jump ||
         next.bike?.some((value, i) => value !== prev.bike?.[i]) ||
         (!next.bike && !!prev.bike)
       ) {
@@ -67,6 +68,7 @@ export function remoteMotion(start: Pose) {
     if (!queue.length) {
       Object.assign(pose, from);
       pose.bike = from.bike;
+      pose.jump = from.jump;
       elapsed = remaining = 0;
     } else {
       const { to, duration } = queue[0];
@@ -78,6 +80,13 @@ export function remoteMotion(start: Pose) {
       pose.speed = from.speed + (to.speed - from.speed) * u;
       pose.mode = u < 0.5 ? from.mode : to.mode;
       pose.jacket = to.jacket;
+      // Blend into takeoff and out of recovery, but never play a landing
+      // backwards if the player jumps again on the first frame of contact.
+      const begin = from.jump ?? 0,
+        end = to.jump ?? 1.48;
+      if (from.mode !== to.mode || end < begin) pose.jump = u < 0.5 ? from.jump : to.jump;
+      else if (from.jump === undefined && to.jump === undefined) pose.jump = undefined;
+      else pose.jump = begin + (end - begin) * u;
       const a = from.bike,
         b = to.bike;
       pose.bike =

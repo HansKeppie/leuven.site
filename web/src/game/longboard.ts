@@ -63,6 +63,7 @@ export function electricBoard(floor: (x: number, z: number) => number) {
       travel: number,
       speed = travel / Math.max(dt, 0.001),
       still = false,
+      phase?: number,
     ) {
       if (!loading)
         void load().catch((e) => {
@@ -74,7 +75,7 @@ export function electricBoard(floor: (x: number, z: number) => number) {
       const front = floor(x + dx, z + dz),
         back = floor(x - dx, z - dz);
       const slope = T.MathUtils.clamp(Math.atan2(front - back, 2 * halfWheelbase), -0.32, 0.32);
-      const lean = balance.update(dt, speed, yaw, slope, still);
+      const lean = balance.update(dt, speed, yaw, slope, still, phase);
       root.position.set(x, (front + back) / 2 + lift + 0.003, z);
       root.rotation.set(-slope, yaw, 0, 'YXZ');
       root.visible = true;

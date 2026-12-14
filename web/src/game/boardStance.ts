@@ -1,3 +1,4 @@
+import { landingWeight } from './jump.ts';
 import { MathUtils } from 'three';
 
 // The board points along local +Z. Positive bank is a left turn (+X).
@@ -36,7 +37,7 @@ export function boardMotion() {
     reset() {
       mounted = false;
     },
-    update(dt: number, speed: number, yaw: number, slope: number, still = false) {
+    update(dt: number, speed: number, yaw: number, slope: number, still = false, phase?: number) {
       const { clamp, damp } = MathUtils;
       if (!mounted) {
         bank = thrust = flex = 0;
@@ -58,7 +59,7 @@ export function boardMotion() {
       lastYaw = yaw;
       pitch = slope;
       velocity = speed;
-      const compression = flex * 0.88;
+      const compression = Math.max(flex * 0.88, landingWeight(phase));
       const carve = (bank / 0.14) * (1 - compression);
       const drive = thrust * (1 - compression - Math.abs(carve));
       const remaining = 1 - compression - Math.abs(carve) - Math.abs(drive);

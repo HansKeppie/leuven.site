@@ -10,6 +10,7 @@ import {
   activityClip,
   cycleClips,
   fitWrists,
+  jumpPose,
   survivorGait,
   survivorWalkStride,
   survivorRunStride,
@@ -345,4 +346,80 @@ it('holds the grips while both soles follow their pedals through a revolution', 
     }
   }
   mixer.stopAllAction();
+});
+
+it.each(runnerWear)('keeps the $size jumper connected from takeoff through both foot contacts', ({ size }) => {
+  const owner = new T.Group();
+  scene.scale.setScalar(0.54 * size);
+  owner.add(scene);
+  owner.position.set(13, 0, 45);
+  owner.rotation.y = 1.723;
+  const mixer = new T.AnimationMixer(scene);
+  const rest = mixer.clipAction(idle).play();
+  mixer.update(0);
+  owner.updateMatrixWorld(true);
+  const spring = jumpPose(scene, owner),
+    fit = fitWrists(scene);
+  const sides = ['L', 'R'].map((side) => {
+    const arm = joint('armlo' + side),
+      shin = joint('leglo' + side);
+    return {
+      side,
+      arm,
+      shin,
+      wrist: arm.worldToLocal(pos('ikhand' + side)),
+      ankle: shin.worldToLocal(pos('ikfoot' + side)),
+    };
+  });
+  const shoes = joint('CanvasCourtShoes') as T.SkinnedMesh;
+  rest.stop();
+  let wrist = 0,
+    ankle = 0,
+    contact = 0,
+    drift = 0,
+    edge = 0;
+  for (const [clip, pace] of [
+    [idle, 0],
+    [walk, 2.45 / survivorWalkStride],
+    [run, 6.8 / survivorRunStride],
+  ] as const) {
+    const action = mixer.clipAction(clip).play();
+    for (const incline of [0, 0.15, -0.15]) {
+      const ground = (x: number, z: number) =>
+        incline *
+        ((x - owner.position.x) * Math.sin(owner.rotation.y) + (z - owner.position.z) * Math.cos(owner.rotation.y));
+      for (let f = 0; f <= 66; f++) {
+        const phase = f / 45;
+        action.time = T.MathUtils.euclideanModulo(0.02 + ((phase - 1) * 0.75 * pace) / size, clip.duration);
+        mixer.update(0);
+        const start = pos('pelvis');
+        spring.apply(phase, ground);
+        fit();
+        owner.updateMatrixWorld(true);
+        for (const s of sides) {
+          wrist = Math.max(wrist, s.arm.localToWorld(s.wrist.clone()).distanceTo(pos('ikhand' + s.side)));
+          ankle = Math.max(ankle, s.shin.localToWorld(s.ankle.clone()).distanceTo(pos('ikfoot' + s.side)));
+        }
+        if (f === 45 || f === 48 || f === 50) {
+          let lowest = Infinity;
+          for (let i = 0; i < shoes.geometry.attributes.position.count; i++) {
+            const v = shoes.localToWorld(shoes.getVertexPosition(i, new T.Vector3()));
+            lowest = Math.min(lowest, v.y - ground(v.x, v.z));
+          }
+          if (incline) edge = Math.max(edge, Math.abs(lowest));
+          else contact = Math.max(contact, Math.abs(lowest));
+        }
+        spring.restore();
+        drift = Math.max(drift, pos('pelvis').distanceTo(start));
+      }
+    }
+    action.stop();
+  }
+  mixer.stopAllAction();
+  owner.remove(scene);
+  expect(drift).toBeLessThan(0.0001);
+  expect(wrist).toBeLessThan(0.002);
+  expect(ankle).toBeLessThan(0.006);
+  expect(contact).toBeLessThan(0.006);
+  expect(edge).toBeLessThan(0.012);
 });
