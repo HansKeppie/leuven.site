@@ -1,0 +1,146 @@
+.street-ui button.roam-chat-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  padding: 5px 10px;
+  vertical-align: middle;
+  font-size: 12px;
+}
+.roam-chat-toggle svg,
+#roam-chat svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.roam-chat-toggle b {
+  color: #112825;
+  background: var(--mint);
+  padding: 1px 5px;
+  border-radius: 14px;
+}
+#roam-chat {
+  --room: 100dvh;
+  --offset: 0px;
+  --top: calc(102px + env(safe-area-inset-top));
+  --start: max(6px, min(var(--top), var(--room) - 275px));
+  position: absolute;
+  z-index: 6;
+  left: calc(26px + env(safe-area-inset-left));
+  top: calc(var(--start) + var(--offset));
+  width: min(340px, 100% - 24px);
+  height: min(346px, var(--room) - var(--start) - 6px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  border: 1px solid #fff3;
+  box-shadow: 0 10px 24px #07181642;
+  border-radius: 18px;
+  padding: 12px 14px 14px;
+  background: #0b2423f5;
+  pointer-events: auto;
+}
+#roam-chat header,
+#roam-chat form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#roam-chat header {
+  padding-bottom: 7px;
+  border-bottom: 1px solid #fff2;
+}
+#roam-chat strong {
+  font:
+    500 22px/1 Newsreader,
+    Georgia,
+    serif;
+  padding-top: 5px;
+}
+#roam-chat .chat-log {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  user-select: text;
+  padding-top: 10px;
+  scrollbar-width: thin;
+}
+#roam-chat .chat-log:empty::before {
+  content: 'Say hello to players across Leuven.';
+  display: block;
+  color: #c7d8d1;
+  text-align: center;
+  margin: 12% 0;
+}
+#roam-chat .chat-log > div {
+  padding: 0 4px 8px 0;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+#roam-chat b {
+  margin-right: 8px;
+}
+#roam-chat bdi {
+  white-space: pre-wrap;
+}
+#roam-chat small {
+  color: #d5e3d9;
+  padding: 8px 0;
+  font-size: 12px;
+}
+#roam-chat input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #fff4;
+  border-radius: 14px;
+  background: #ffffff0d;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 12px;
+}
+#roam-chat input::placeholder {
+  color: #bbcdc6;
+}
+#roam-chat input:focus {
+  outline: 2px solid var(--mint);
+  outline-offset: -1px;
+}
+#roam-chat button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-height: 0;
+  background: var(--mint);
+  color: #112825;
+  padding: 0;
+}
+#roam-chat button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#roam-chat button.chat-close {
+  background: transparent;
+  color: inherit;
+  height: 32px;
+  width: 32px;
+  border: none;
+}
+#roam-chat button:enabled:hover {
+  background: #fff6e3;
+  color: #112825;
+}
+@media (max-width: 930px), (max-height: 480px) {
+  #roam-chat {
+    left: 12px;
+    --top: 94px;
+  }
+}
+@media (max-width: 720px) {
+  #roam-chat {
+    --top: calc(150px + env(safe-area-inset-top));
+  }
+}

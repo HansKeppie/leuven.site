@@ -6,6 +6,7 @@ import { cycleMotion, wheelRadius } from './cycling.ts';
 import { electricBoard } from './longboard.ts';
 import { pedestrian } from './pedestrian.ts';
 import { playerBike } from './playerBike.ts';
+import { roamChat } from './roamChat.ts';
 import { playerColor, roamConnection } from './roamConnection.ts';
 
 type Floor = (x: number, z: number) => number;
@@ -92,7 +93,7 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
   };
 }
 
-export function multiplayer(scene: T.Scene, floor: Floor) {
+export function multiplayer(scene: T.Scene, floor: Floor, stop: () => void, look: HTMLElement, signal: AbortSignal) {
   const badge = h('small', { class: 'roam-presence', title: 'Multiplayer · Change in Settings' });
   const input = h('input', { type: 'checkbox' });
   const setting = h(
@@ -101,18 +102,21 @@ export function multiplayer(scene: T.Scene, floor: Floor) {
     input,
     h('div', {}, 'Multiplayer', h('small', {}, 'Share my in-game position')),
   );
+  const chat = roamChat((text): boolean => connection.say(text), stop, look, signal);
   const connection = roamConnection((enabled, id, count) => {
+    chat.connection(enabled, id);
     input.checked = enabled;
+    badge.dataset.player = String(id);
     const text = !enabled ? 'Solo' : !id ? 'Connecting…' : `${count + 1} online`;
     if (badge.textContent === text) return;
     badge.textContent = text;
     badge.style.color = id ? '#b6f593' : '';
-    badge.dataset.player = String(id);
-  });
+  }, chat.receive);
   input.onchange = () => connection.toggle(input.checked);
   const actors = new Map<number, ReturnType<typeof avatar>>();
   return {
     badge,
+    chat,
     setting,
     get id() {
       return connection.id;

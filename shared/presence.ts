@@ -16,6 +16,18 @@ export const poseInterval = 100;
 export const keepAlive = 3000;
 export const staleAfter = 15000;
 
+export const chatLimit = 160;
+export type ChatLine = { sender: number; text: string };
+
+// Keep one line per message. Match the input's maxlength in UTF-16 units.
+export function chatText(raw: unknown) {
+  if (typeof raw !== 'string' || raw.length > chatLimit) return '';
+  return raw
+    .replace(/[\p{Cc}\u2028\u2029]/gu, ' ')
+    .replace(/[\u200b\u202a-\u202e\u2066-\u2069]/g, '')
+    .trim();
+}
+
 export function readPose(value: unknown): Pose | undefined {
   if (!value || typeof value !== 'object') return;
   const { x, y, z, yaw, speed, jacket, mode } = value as Pose;

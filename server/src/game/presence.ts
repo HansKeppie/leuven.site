@@ -1,16 +1,24 @@
 import type { Server } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import { clientKey, RateLimiter } from '../core/guard.ts';
-import { keepAlive, poseInterval, readPose, staleAfter, type PlayerPin, type Pose } from '../../../shared/presence.ts';
+import {
+  chatText,
+  keepAlive,
+  poseInterval,
+  readPose,
+  staleAfter,
+  type PlayerPin,
+  type Pose,
+} from '../../../shared/presence.ts';
 
-type Peer = { id: number; address: string; seen: number; pose?: Pose };
+type Peer = { id: number; address: string; seen: number; pose?: Pose; chat?: boolean };
 
-// One live room per game server. No position history, accounts or chat.
+// One live room per game server. No position history or chat transcript.
 export function attachRoam(server: Server, publicUrl: string, trust: string, onMap?: (pins: PlayerPin[]) => void) {
   const room = new WebSocketServer({
     noServer: true,
     clientTracking: false,
-    maxPayload: 256,
+    maxPayload: 1024,
     perMessageDeflate: false,
   });
   const peers = new Map<WebSocket, Peer>();
@@ -46,8 +54,24 @@ export function attachRoam(server: Server, publicUrl: string, trust: string, onM
         } catch {
           return ws.terminate();
         }
+        if (typeof data === 'object' && data && 'say' in data) {
+          const text = chatText(data.say);
+          if (!peer.chat || !peer.pose || !text) return;
+          if (!limiter.take('chat:' + peer.id, 0.8, 4) || !limiter.take('room:' + address, 3, 10)) {
+            ws.send(JSON.stringify({ slow: true }));
+            return;
+          }
+          const line = JSON.stringify({ sender: peer.id, text });
+          for (const [recipient, viewer] of peers) {
+            if (viewer.chat && recipient.readyState === WebSocket.OPEN && recipient.bufferedAmount < 16384)
+              recipient.send(line);
+          }
+          return;
+        }
         const pose = readPose(data);
         if (!pose) return ws.terminate();
+        // Older open tabs understand only pose arrays.
+        peer.chat = (data as { chat?: unknown }).chat === true;
         peer.seen = Date.now();
         peer.pose = pose;
         changed = true;

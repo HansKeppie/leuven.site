@@ -1,4 +1,13 @@
-import { keepAlive, poseInterval, readPose, staleAfter, type Pose, type Roster } from '../../../shared/presence.ts';
+import {
+  chatText,
+  keepAlive,
+  poseInterval,
+  readPose,
+  staleAfter,
+  type ChatLine,
+  type Pose,
+  type Roster,
+} from '../../../shared/presence.ts';
 
 const setting = 'leuven.multiplayer';
 export function multiplayerEnabled() {
@@ -9,7 +18,10 @@ export function multiplayerEnabled() {
   }
 }
 
-export function roamConnection(status: (enabled: boolean, id: number, others: number) => void) {
+export function roamConnection(
+  status: (enabled: boolean, id: number, others: number) => void,
+  receive: (line?: ChatLine) => void,
+) {
   const others: Roster = new Map();
   let enabled = multiplayerEnabled(),
     away = false;
@@ -51,6 +63,13 @@ export function roamConnection(status: (enabled: boolean, id: number, others: nu
           if (!me) {
             if (!Number.isSafeInteger(message) || message <= 0) return reconnect();
             me = message;
+          } else if (!Array.isArray(message)) {
+            if (message?.slow === true) receive();
+            else if (Number.isSafeInteger(message?.sender) && message.sender > 0) {
+              const text = chatText(message.text);
+              if (text) receive({ sender: message.sender, text });
+            }
+            return;
           } else {
             others.clear();
             for (const [id, value] of message) {
@@ -79,7 +98,9 @@ export function roamConnection(status: (enabled: boolean, id: number, others: nu
     }
     if (now - lastReply > staleAfter) return reconnect();
     if (!me || socket.readyState !== WebSocket.OPEN || socket.bufferedAmount) return;
-    const packet = JSON.stringify(readPose(pose));
+    const position = readPose(pose);
+    if (!position) return;
+    const packet = JSON.stringify({ ...position, chat: true });
     if (packet && (packet !== previous || now - sent >= keepAlive)) {
       socket.send(packet);
       previous = packet;
@@ -101,6 +122,11 @@ export function roamConnection(status: (enabled: boolean, id: number, others: nu
     others,
     get id() {
       return me;
+    },
+    say(text: string) {
+      if (!me || !previous || socket?.readyState !== WebSocket.OPEN || socket.bufferedAmount > 8192) return false;
+      socket.send(JSON.stringify({ say: text }));
+      return true;
     },
     publish(next: Pose) {
       pose = next;

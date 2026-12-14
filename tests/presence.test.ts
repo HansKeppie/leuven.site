@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { attachRoam } from '../server/src/game/presence.ts';
-import { readPose, staleAfter, type PlayerPin, type Pose } from '../shared/presence.ts';
+import { chatLimit, chatText, readPose, staleAfter, type PlayerPin, type Pose } from '../shared/presence.ts';
 
 const origin = 'https://leuven.site';
 const start: Pose = { x: 41, y: 25.7, z: 83.3, yaw: 1.4, speed: 0, jacket: 3, mode: 'walk' };
@@ -34,14 +34,16 @@ afterEach(() => {
 
 async function player(pose: object = start) {
   const ws = new WebSocket(url, { origin });
+  const messages: unknown[] = [];
   let peers = new Map<number, Pose>();
   ws.on('message', (data) => {
     const packet = JSON.parse(data.toString());
     if (Array.isArray(packet)) peers = new Map(packet);
+    else if (typeof packet === 'object') messages.push(packet);
   });
   const [hello] = await once(ws, 'message');
   ws.send(JSON.stringify(pose));
-  return { ws, id: Number(hello.toString()), peers: () => peers };
+  return { ws, messages, id: Number(hello.toString()), peers: () => peers };
 }
 
 it('relays only current game poses under server-issued numbers across the whole city', async () => {
@@ -100,4 +102,43 @@ it('publishes only map coordinates and clears the final dot when the last player
   await vi.waitFor(() => expect(pins).toEqual([[a.id, start.x, start.y, start.z]]));
   a.ws.close();
   await vi.waitFor(() => expect(pins).toEqual([]));
+});
+
+it('accepts short, single-line chat including accents and emoji', () => {
+  expect(chatText('  Hé\n\u202ethere 🛹  ')).toBe('Hé there 🛹');
+  expect(chatText('x'.repeat(chatLimit))).toHaveLength(chatLimit);
+  for (const bad of [false, null, [], {}, 76, 'x'.repeat(chatLimit + 1), '  \u0000\u200b '])
+    expect(chatText(bad)).toBe('');
+});
+
+it('echoes once under the sender’s own id and keeps text off maps, legacy clients and later connections', async () => {
+  const a = await player({ ...start, chat: true });
+  const b = await player({ ...start, chat: true, x: 2200 });
+  const older = await player();
+  await vi.waitFor(() => expect(a.peers().size).toBe(3));
+  older.ws.send(JSON.stringify({ say: 'old' }));
+  for (const say of [null, ' ', 'x'.repeat(chatLimit + 1), '<b>Dag!</b>'])
+    a.ws.send(JSON.stringify({ say, sender: b.id }));
+  const first = { sender: a.id, text: '<b>Dag!</b>' };
+  await vi.waitFor(() => expect(b.messages).toEqual([first]));
+  const late = await player({ ...start, chat: true });
+  await vi.waitFor(() => expect(late.peers().size).toBe(4));
+  b.ws.send(JSON.stringify({ say: 'Hey!' }));
+  const reply = { sender: b.id, text: 'Hey!' };
+  await vi.waitFor(() => expect(late.messages).toEqual([reply]));
+  expect(a.messages).toEqual([first, reply]);
+  expect(older.messages).toEqual([]);
+  expect(b.peers().get(a.id)).toEqual(start);
+  expect(pins.find((pin) => pin[0] === a.id)).toEqual([a.id, start.x, start.y, start.z]);
+});
+
+it('throttles chat separately from movement and warns only the sender', async () => {
+  const a = await player({ ...start, chat: true });
+  const b = await player({ ...start, chat: true });
+  await vi.waitFor(() => expect(a.peers().size).toBe(2));
+  for (let i = 0; i < 5; i++) a.ws.send(JSON.stringify({ say: 'hi' }));
+  a.ws.send(JSON.stringify({ ...start, chat: true, x: 70 }));
+  await vi.waitFor(() => expect(b.peers().get(a.id)?.x).toBe(70));
+  expect(a.messages).toEqual([...b.messages, { slow: true }]);
+  expect(b.messages).toHaveLength(4);
 });

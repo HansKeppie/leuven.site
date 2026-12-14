@@ -498,7 +498,7 @@ export function enterStreet(
     tabIndex: 0,
     'aria-label': 'Street view. Drag to look around.',
   });
-  const players = multiplayer(scene, floor);
+  const players = multiplayer(scene, floor, stop, look, signal);
   const minimap = streetMinimap(traversal);
   const modeName = 'Leuven';
   const locationLabel = h('strong', {}, 'Leuven');
@@ -1241,8 +1241,9 @@ export function enterStreet(
   );
   root.append(
     look,
-    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, destination, transitNotice),
+    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, destination, transitNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
+    players.chat.panel,
     minimap.element,
     h(
       'div',
@@ -1862,6 +1863,7 @@ export function enterStreet(
         return;
       }
       if (butterflies.field.open || photos.preview.open || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!root.classList.contains('clean-view') && players.chat.key(e)) return;
       if (e.code === 'Escape') {
         if (options.open) options.open = false;
         else if (document.pointerLockElement !== look) leave();
