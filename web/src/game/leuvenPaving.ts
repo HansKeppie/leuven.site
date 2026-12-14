@@ -1,3 +1,4 @@
+import { margarethaPoint } from '../../../shared/margarethaplein.ts';
 import * as THREE from 'three';
 
 type Floor = (x: number, z: number) => number;
@@ -7,7 +8,20 @@ type Strip = [Point, Point, number];
 // Long stone drainage edges distinguish the café precincts from the middle
 // of each square. On northern Parijsstraat the two channels lie within the
 // paving. The narrower paved shoulders disappear at the asphalt section.
+function margarethaStrip(u: number, d: number, v: number, e: number, width: number): Strip {
+  const a = margarethaPoint(u, d), b = margarethaPoint(v, e);
+  return [[a.x, a.z], [b.x, b.z], width];
+}
+
 const strips: Strip[] = [
+  // The channels meet the bend at Diestsestraat, where the street narrows.
+  margarethaStrip(-26, 15.92, -19, 13.42, .24),
+  margarethaStrip(-19, 13.42, 22, 13.53, .24),
+  margarethaStrip(22, 13.53, 45, 15.07, .24),
+  margarethaStrip(45, 15.07, 57, 19.74, .24),
+  margarethaStrip(-21, 2.92, 15, 5.08, .36),
+  margarethaStrip(15, 5.08, 32, 5.65, .29),
+  margarethaStrip(32, 5.65, 47, 8.53, .29),
   // Martelarenplein, between the rows of lights and station pavilions.
   [[1045.15, -210.58], [1065.8, -127.92], .27],
   [[1037.51, -208.67], [1058.14, -126.01], .19],

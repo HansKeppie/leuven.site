@@ -22,7 +22,27 @@ export function streetRoute(source: BusRoute): BusRoute {
     omit.add(i - 1);
     for (const call of stops) if (call[0] > a) call[0] = Math.max(a, call[0] - (b - a));
   }
-  return { ...source, points: source.points.filter((_, i) => !omit.has(i)), stops };
+  const points = source.points.filter((_, i) => !omit.has(i));
+  // The straight chord past Diestsestraat swings the rear of a 12 m bus
+  // onto the north pavement. Move the bend 1.32 m towards the wide side
+  // of Margarethaplein and preserve each call's fraction along its segment.
+  const bend = points.findIndex(([x, z]) => x === 90.16 && z === 22.14);
+  if (bend > 0 && bend < points.length - 1) {
+    const before = new Path(points).distances;
+    points[bend] = [89.39, 23.21];
+    const after = new Path(points).distances;
+    for (const call of stops) {
+      if (call[0] <= before[bend - 1]) continue;
+      if (call[0] >= before[bend + 1]) {
+        call[0] += after[bend + 1] - before[bend + 1];
+        continue;
+      }
+      const i = call[0] <= before[bend] ? bend : bend + 1;
+      const t = (call[0] - before[i - 1]) / (before[i] - before[i - 1]);
+      call[0] = after[i - 1] + t * (after[i] - after[i - 1]);
+    }
+  }
+  return { ...source, points, stops };
 }
 
 // The station canopy is solid on the walking grid. Meet each bus at the

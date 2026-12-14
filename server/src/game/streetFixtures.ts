@@ -1,3 +1,4 @@
+import { onChoirPath } from '../../../shared/margarethaplein.ts';
 import { dijleFixtures } from '../../../shared/dijle.ts';
 import { southernFixtures } from '../../../shared/southernGrounds.ts';
 import { kapelFixtures } from '../../../shared/kapel.ts';
@@ -41,7 +42,7 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
   return {
     tracks: read(join('game','station-tracks.json')),
     living: squareTraffic(read(livingFile) ?? []).filter(
-      ([kind, x, z]) => !onStationRoad(x, z, dimensions[kind][1] / 2),
+      ([kind, x, z]) => !onStationRoad(x, z, dimensions[kind][1] / 2) && !onChoirPath(kind, x, z),
     ).concat(campusBikes, sportpleinParking, schoolBikes, denayerBikes),
     terraces: read(marketTerracesPath),
     details,

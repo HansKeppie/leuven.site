@@ -1,3 +1,5 @@
+import { modelFile } from './pedestrian.ts';
+import { margaretha, freedomTree, margarethaSeats, platformSeats } from '../../../shared/margarethaplein.ts';
 import * as THREE from 'three';
 import type { CivicFurnishing, CorridorFrontage } from '../../../shared/streetDetails.ts';
 import { churchApseBay, churchBay, collegeFront, regaFront, sanctaMaria, stationFront, tafelrondFront } from './leuvenLandmarks.ts';
@@ -114,6 +116,9 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     ['Timber bench', bench()],
     ['Rust steel planter', planter()],
   ]);
+  for (const seat of [...margarethaSeats, ...platformSeats])
+    place('Margarethaplein · bench', commonFixtures.get('Timber bench')!, seat.x, seat.z, 180 - seat.yaw * 180 / Math.PI, root, 0, true);
+  place('Margarethaplein · Vrijheidsboom', grate, freedomTree.x, freedomTree.z, 215.7, root, .041);
   for (const geometry of commonFixtures.values()) geometries.add(geometry);
   const walls = new Map<number, THREE.BufferGeometry>();
   const hedgeLength = furnishings.find(([name]) => name === 'Parijsstraat school hedge')?.[4];
@@ -135,6 +140,33 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   for (const [x, z, bearing] of flowerLamps)
     place('Grote Markt · lamp and flower baskets', basketLamp, x, z, bearing, root, 0, true);
 
+  const shelter = new THREE.Group();
+  shelter.name = 'Margarethaplein';
+  shelter.position.set(margaretha.x, floor(margaretha.x, margaretha.z), margaretha.z);
+  shelter.rotation.y = margaretha.yaw;
+  root.add(shelter);
+  const canopy = new THREE.MeshStandardMaterial({
+    vertexColors: true, transparent: true, opacity: .31, roughness: .19, side: THREE.DoubleSide, depthWrite: false,
+  });
+  const steel = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .32, roughness: .39 });
+  let requested = false, disposed = false;
+  async function loadShelter() {
+    requested = true;
+    const asset = await modelFile('Margarethaplein');
+    if (disposed) return;
+    const parts = asset.scene.clone();
+    parts.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.material = o.name === 'Windscherm' ? canopy : o.name === 'Luifel' ? steel : fixtures;
+      if (o.material !== canopy) {
+        o.userData.depth = depth;
+        casters.push(o);
+      }
+    });
+    receiveStreetSun(parts);
+    shelter.add(parts);
+    shelter.updateMatrixWorld(true);
+  }
   receiveStreetSun(root);
   let previousRevision = -1;
   return {
@@ -143,9 +175,12 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     update(x: number, z: number, revision: number) {
       scenery.update(x, z, revision);
       jets.update(x, z);
+      shelter.visible = Math.hypot(x - margaretha.x, z - margaretha.z) < 165;
+      if (shelter.visible && !requested) void loadShelter().catch(e => console.warn('Margarethaplein unavailable', e));
       if (revision === previousRevision) return;
       previousRevision = revision;
       paving.regrade();
+      shelter.position.y = floor(margaretha.x, margaretha.z);
       for (const { mesh, heightAt, lift } of items) mesh.position.y = floor(...heightAt) + lift;
       lamps.length = 0;
       for (const [px, pz, bearing] of flowerLamps) {
@@ -154,6 +189,9 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
       }
     },
     dispose() {
+      disposed = true;
+      canopy.dispose();
+      steel.dispose();
       jets.dispose();
       scenery.dispose();
       paving.dispose();
