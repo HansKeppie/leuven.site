@@ -1,3 +1,4 @@
+import { bankHeight, courtGround, skateparkFixtures } from '../../../shared/sportpleinpark.ts';
 import { driveFixtures } from '../../../shared/sportpleinpad.ts';
 import { fieldFixtures, fieldSurface } from '../../../shared/arenaField.ts';
 import { athleticsGrid } from '../../../shared/athleticsGrid.ts';
@@ -70,7 +71,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
@@ -109,6 +110,7 @@ export class Traversal {
 
   footing(x: number, z: number): Footing {
     if (onSportkotTrack(x, z) || onArenaTrack(x, z)) return 'street';
+    if (courtGround(x, z)) return 'street';
     if (onCampusDrive(x, z)) return 'path';
     const field = fieldSurface(x, z);
     if (field) return field === 'sand' ? 'path' : field;
@@ -132,6 +134,7 @@ export class Traversal {
       !onSportkotTrack(x, z, true) &&
       !onArenaTrack(x, z) &&
       !fieldSurface(x, z) &&
+      !courtGround(x, z) &&
       !onCampusDrive(x, z) &&
       footingAt(this.surfaces, x, z) === 'grass' &&
       this.nav?.positionOpen({ x, z }) === true
@@ -139,7 +142,7 @@ export class Traversal {
   }
 
   height(x: number, z: number, terrain: number) {
-    return walkingElevation(x, z, terrain, this.grades, this.decks);
+    return walkingElevation(x, z, terrain, this.grades, this.decks) + bankHeight(x, z);
   }
 
   soundOccluded(x: number, z: number, sourceX: number, sourceZ: number) {

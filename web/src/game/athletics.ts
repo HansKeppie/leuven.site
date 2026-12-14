@@ -1,3 +1,4 @@
+import { parkSites, skate } from '../../../shared/sportpleinpark.ts';
 import { driveSites } from '../../../shared/sportpleinpad.ts';
 import { fieldSites } from '../../../shared/arenaField.ts';
 import * as T from 'three';
@@ -14,10 +15,20 @@ interface Placement {
   z: number;
   y?: number;
   rotation: number;
+  stretch?: number;
+  drop?: number;
 }
 
 export function athletics(scene: T.Scene, floor: (x: number, z: number) => number, changed: () => void) {
   const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, side: T.DoubleSide });
+  const glass = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.19,
+    transparent: true,
+    opacity: 0.19,
+    depthWrite: false,
+    side: T.DoubleSide,
+  });
   let disposed = false;
 
   function group(
@@ -30,6 +41,7 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
     const root = new T.Group();
     root.name = label;
     const meshes: T.InstancedMesh[] = [];
+    const casters: T.InstancedMesh[] = [];
     let loading = false,
       retry = 0;
 
@@ -47,15 +59,17 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
           parts.set(source, list);
         }
         for (const [source, items] of parts) {
-          const mesh = new T.InstancedMesh(source.geometry, material, items.length);
+          const mesh = new T.InstancedMesh(source.geometry, source.name === 'Glas' ? glass : material, items.length);
           mesh.name = source.name;
           for (const [i, g] of items.entries()) {
             const matrix = new T.Matrix4().makeRotationY(g.rotation);
-            matrix.setPosition(g.x, g.y ?? floor(g.x, g.z), g.z);
+            if (g.stretch) matrix.scale(new T.Vector3(g.stretch, 1, 1));
+            matrix.setPosition(g.x, g.y ?? floor(g.x, g.z) - (g.drop ?? 0), g.z);
             mesh.setMatrixAt(i, matrix);
           }
           root.add(mesh);
           meshes.push(mesh);
+          if (mesh.material !== glass) casters.push(mesh);
         }
         receiveStreetSun(root);
         scene.add(root);
@@ -73,7 +87,7 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
         if (root.visible && !root.parent && !loading && performance.now() > retry) void load();
       },
       get casters() {
-        return root.visible && root.parent ? meshes : [];
+        return root.visible && root.parent ? casters : [];
       },
       dispose() {
         root.removeFromParent();
@@ -88,7 +102,8 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const stand = group('Roelants', 'Atletiekarena Gaston Roelants', grandstand, 420, arenaSeats);
   const field = group('Atletiekveld', 'Kessel-Lo infield', arena, 380, () => fieldSites);
   const drive = group('Sportpleinpad', 'Diestsesteenweg arrival', driveSites[1], 270, () => driveSites);
-  const groups = [pitch, entrance, stand, field, drive];
+  const park = group('Sportpleinpark', 'Skatepark Kessel-Lo', skate, 275, () => parkSites);
+  const groups = [pitch, entrance, stand, field, drive, park];
   return {
     update(x: number, z: number) {
       for (const site of groups) site.update(x, z);
@@ -100,6 +115,7 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
       disposed = true;
       for (const site of groups) site.dispose();
       material.dispose();
+      glass.dispose();
     },
   };
 }

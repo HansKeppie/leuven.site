@@ -123,3 +123,27 @@ it('checks the signs, sports hall entrance and open gates on Sportpleinpad', asy
     checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
   }
 });
+
+it('matches the skatepark transitions, court panels and roof to their metre-scale placements', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Sportpleinpark.glb')).buffer,
+    '',
+  );
+  for (const [name, metres] of [
+    ['Quarterpipe', [2.276, 2.421, 2.96]],
+    ['Bank', [3.166, 2.376, 4.36]],
+    ['Funbox', [5.856, 0.53, 4.056]],
+    ['Grindrail', [5.523, 0.596, 0.177]],
+    ['Ledge', [3.49, 0.501, 0.656]],
+    ['Haag', [2.197, 0.917, 0.798]],
+    ['Gaas', [2.019, 3.252, 0.123]],
+    ['Winddoek', [2.019, 3.252, 0.123]],
+    ['Tennisnet', [12.616, 1.362, 0.108]],
+    ['Padelnet', [9.916, 1.215, 0.108]],
+    ['Padelwand', [2.019, 4.172, 0.123]],
+    ['Glas', [1.954, 2.89, 0.016]],
+    ['Lichtmast', [0.891, 8.311, 1.03]],
+    ['Tennishal', [36.637, 9.975, 34.153]],
+  ] as const)
+    checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
+});
