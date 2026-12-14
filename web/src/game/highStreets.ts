@@ -1,3 +1,4 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hotels } from '../../../shared/martelarenplein.ts';
 import { paintWindow, windowFinish } from './windowArt.ts';
 import { loadStock, displays, type Stock } from './windowStock.ts';
@@ -14,13 +15,23 @@ const fascias: Record<string, [string, string]> = {
   Zara: ['#f6efe3', '#211e19'],
   Veritas: ['#f4eedf', '#344829'],
   'ICI PARIS XL': ['#262029', '#fc91cd'],
-  Rituals: ['#171413', '#f9efce'],
   "Levi's": ['#c11e2a', '#fff7ef'],
   'Panos City': ['#702b17', '#ffd051'],
   Kruidvat: ['#d21220', '#fff3be'],
   Pearle: ['#07513f', '#e3efa2'],
   'Orange Shop': ['#1d1b19', '#ff7800'],
   Juttu: ['#eee6da', '#202728'],
+  'Galeria Inno': ['#272427', '#fff9ec'],
+  'Foot Locker': ['#dfd9cf', '#bb231d'],
+  'Albert Heijn': ['#2396b4', '#fffefe'],
+  'C&A': ['#ede8da', '#141c3e'],
+  Hema: ['#bc2428', '#fff5eb'],
+  HEMA: ['#bc2428', '#fff5eb'],
+  'KIKO Milano': ['#151316', '#fffbfc'],
+  Calzedonia: ['#201f21', '#fffefc'],
+  'Casa Mia': ['#2a4334', '#f8dfbf'],
+  'ICI Paris XL': ['#262029', '#fc91cd'],
+  Rituals: ['#f4f1e7', '#35271e'],
 };
 function windowDisplay([name, street, type, , , rotation, width]: Shop, atlas?: HTMLImageElement) {
   const panel = document.createElement('canvas');
@@ -64,8 +75,7 @@ function windowDisplay([name, street, type, , , rotation, width]: Shop, atlas?: 
   const map = new T.CanvasTexture(panel);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
-  const face = new T.Mesh(new T.PlaneGeometry(width, 3.54), windowFinish(map));
-  face.position.set(0, 1.76, 0.422);
+  const panels = [new T.PlaneGeometry(width, 3.54).translate(0, 1.76, 0.422)];
   const m = streetModel();
   m.box(0, 1.59, 0.188, width, 3.9, 0.45, trim);
   m.box(0, 3.57, 0.352, width + 0.05, 0.113, 0.35, '#c6b8a2');
@@ -115,6 +125,26 @@ function windowDisplay([name, street, type, , , rotation, width]: Shop, atlas?: 
     m.box(0, 2.34, 1.76, width * 0.97, 0.23, 0.036, cloth);
     for (const s of [-1, 1]) m.rod([s * 0.43 * width, 2.06, 0.412], [s * 0.43 * width, 2.46, 1.75], 0.025, '#2e3430');
   }
+  // Reuse the lettering strip of each shop's own material. Orient both
+  // sides separately so the name can be read walking either direction.
+  if (type !== 'pharmacy' && width > 3.64 && name.length < 20 && (seed % 3 === 0 || fascias[name])) {
+    const x = (seed % 2 ? 1 : -1) * 0.36 * width;
+    const signWidth = name.length > 11 ? 1.403 : 1.142;
+    const signHeight = 0.471;
+    const y = food ? 3.457 : 3.093;
+    const depth = 1.153;
+    m.box(x, y + 0.307, 0.995, 0.057, 0.063, 1.503, '#292d2d');
+    for (const s of [-1, 1]) {
+      m.box(x, y + 0.251, depth + s * 0.364, 0.038, 0.259, 0.041, '#382f26');
+      const plate = new T.PlaneGeometry(signWidth, signHeight);
+      const uv = plate.attributes.uv;
+      for (let j = 0; j < uv.count; j++) uv.setY(j, 0.826 + 0.166 * uv.getY(j));
+      panels.push(plate.rotateY((s * Math.PI) / 2).translate(x + s * 0.049, y, depth));
+    }
+    m.box(x, y, depth, 0.092, signHeight + 0.043, signWidth + 0.041, trim);
+  }
+  const face = new T.Mesh(mergeGeometries(panels)!, windowFinish(map));
+  for (const geometry of panels) geometry.dispose();
   const shop = new T.Mesh(m.finish(), new T.MeshStandardMaterial({ vertexColors: true }));
   shop.add(face);
   shop.name = street + ' · ' + name;
@@ -251,6 +281,7 @@ export function highStreets(
       shops = data.shops.filter(
         ([name, street, , x, z]) =>
           street !== 'Muntstraat' &&
+          !(street === 'Diestsestraat' && name === 'Galeria Inno') &&
           street !== 'Vismarkt' &&
           !(street === 'Rector De Somerplein' && name === 'Burger King') &&
           !(

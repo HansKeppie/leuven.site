@@ -221,6 +221,9 @@ export function population(
       .filter((r) => r.distance < 140)
       .sort((a, b) => a.distance - b.distance);
     for (const { path, mode, oneway, name, id, at, distance } of candidates) {
+      const shopping =
+        mode === 'plaza' &&
+        (name === 'Diestsestraat' || name === 'Brusselsestraat' || name === 'Leopold Vanderkelenstraat');
       const bustling = mode === 'plaza' || name === 'Bondgenotenlaan';
       for (const kind of ['walking', 'cycling', 'driving'] as const) {
         if (
@@ -230,8 +233,8 @@ export function population(
         )
           continue;
         if (distance > reach[kind]) continue;
-        const spacing =
-          id < 0 ? 13 : kind === 'driving' ? 67 : kind === 'cycling' ? (bustling ? 29 : 67) : bustling ? 7 : 19;
+        const stride = shopping ? 4.8 : bustling ? 7 : 19;
+        const spacing = id < 0 ? 13 : kind === 'driving' ? 67 : kind === 'cycling' ? (bustling ? 29 : 67) : stride;
         const offset = random(id + spacing) * spacing;
         const radius = reach[kind];
         for (let i = Math.floor((at - radius) / spacing); i * spacing < at + radius; i++) {
@@ -253,7 +256,7 @@ export function population(
               : mode === 'plaza'
                 ? name === 'Muntstraat'
                   ? 0.27 + random(seed + 3) * 0.17
-                  : 0.25 + random(seed + 3) * 1.72
+                  : (shopping && kind === 'walking' ? 0.76 : 0.25) + random(seed + 3) * 1.72
                 : 0.39;
           const pos = path.at(s, side, direction),
             d = Math.hypot(p.x - pos.x, p.z - pos.z);

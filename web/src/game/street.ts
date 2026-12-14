@@ -37,6 +37,8 @@ import { kunsten } from './kunsten.ts';
 import { postcards } from './postcards.ts';
 import { BakeryRound } from './deliveries.ts';
 import { fountainView, fonskeSite, hotelApproach, hotelSeats, tafelrondView } from '../../../shared/groteMarkt.ts';
+import { fittingRoom, innoView } from './wardrobe.ts';
+import { winkelstraten } from './winkelstraten.ts';
 import { groteMarkt } from './groteMarkt.ts';
 import { woensdag } from './woensdag.ts';
 import { vismarkt } from './vismarkt.ts';
@@ -215,6 +217,9 @@ export function enterStreet(
     en.sDirty = true;
     propTick = -Infinity;
   });
+  const shoppingStreets = winkelstraten(scene, floor, signal, () => {
+    en.sDirty = true;
+  });
   const mainSquare = groteMarkt(
     scene,
     floor,
@@ -362,6 +367,7 @@ export function enterStreet(
     forwards = new THREE.Vector3();
   const museumPitch = 0.426;
   function viewPitch(d: RoamDrop) {
+    if (Math.hypot(d.x - innoView.x, d.z - innoView.z) < 1.9) return 0.244;
     if (Math.hypot(d.x - tafelrondView.x, d.z - tafelrondView.z) < 1.9) return 0.322;
     if (Math.hypot(d.x - fountainView.x, d.z - fountainView.z) < 1.2) return -0.086;
     if (Math.hypot(d.x - hotelApproach.x, d.z - hotelApproach.z) < 0.64) return -0.183;
@@ -787,6 +793,24 @@ export function enterStreet(
     },
   );
   const flowers = square.florist;
+  const wardrobe = fittingRoom(scene, follow.model, () => {
+    root.classList.remove('fitting');
+    propTick = -Infinity;
+    stop();
+    look.focus();
+  });
+  const visitInno = h(
+    'button',
+    {
+      class: 'roam-bus',
+      onclick: () => {
+        card.close();
+        stop();
+        go(innoView);
+      },
+    },
+    'Try on jackets · INNO',
+  );
   const visitFountain = h(
     'button',
     {
@@ -879,6 +903,7 @@ export function enterStreet(
     dine,
     [
       visitFountain,
+      visitInno,
       visitFlorist,
       breadRide,
       concert,
@@ -950,6 +975,7 @@ export function enterStreet(
     butterflies.field,
     photos.preview,
     piano.panel,
+    wardrobe.panel,
     flowers.panel,
   );
   jump.className = 'roam-jump';
@@ -1057,6 +1083,14 @@ export function enterStreet(
   }
   function localActions() {
     if (flight.mode || bus.onboard || bus.platform || boat || seated || cycle || person.riding) return;
+    if (Math.hypot(person.x - innoView.x, person.z - innoView.z) < 5.4)
+      return {
+        here: 'INNO · Diestsestraat',
+        action: shoppingStreets.fittingRoom ? 'Try on jackets (E)' : 'Opening INNO…',
+        primary: 'jacket' as const,
+        zip: 'Fonske (Z)',
+        secondary: fountainView,
+      };
     if (Math.hypot(person.x - fonskeSite.x, person.z - fonskeSite.z) < 5.4)
       return {
         here: 'Fonske',
@@ -1177,7 +1211,14 @@ export function enterStreet(
     const excursion = localActions();
     if (excursion) {
       stop();
-      if (excursion.primary === 'bouquet') {
+      if (excursion.primary === 'jacket') {
+        if (!shoppingStreets.fittingRoom) return;
+        if (document.pointerLockElement === look) document.exitPointerLock();
+        options.open = false;
+        go(innoView);
+        root.classList.add('fitting');
+        wardrobe.open(shoppingStreets.fittingRoom);
+      } else if (excursion.primary === 'bouquet') {
         if (!square.ready) return;
         if (document.pointerLockElement === look) document.exitPointerLock();
         options.open = false;
@@ -1376,6 +1417,10 @@ export function enterStreet(
     'keydown',
     (e) => {
       e.stopImmediatePropagation();
+      if (wardrobe.panel.open) {
+        wardrobe.key(e);
+        return;
+      }
       if (flowers.panel.open) {
         flowers.key(e);
         return;
@@ -1635,16 +1680,18 @@ export function enterStreet(
     // In the air the subject is down on the ground, well beyond
     // the walking view's twenty-metre focal distance.
     U.uFocusDist.value = 20 + Math.min(295, Math.max(0, flightLift)) * 1.28;
-    rain.shelter(bus.position);
-    audio.rain(U.uShower.value * (room || (bus.onboard && bus.inside) ? 0.19 : 1));
+    rain.shelter(bus.position, wardrobe.panel.open);
+    audio.rain(U.uShower.value * (room || wardrobe.panel.open || (bus.onboard && bus.inside) ? 0.19 : 1));
     const distance = Math.hypot(x - ox, z - oz),
       speed = distance / Math.max(0.001, dt);
     const aspect = en.canvas.clientWidth / en.canvas.clientHeight;
-    const goalFov = winter.aboard
-      ? 79
-      : reduced
-        ? 68
-        : 68 + Math.min(11, Math.abs(person.velocity) * 0.65 + (speed > 5 ? 3 : 0));
+    const goalFov = wardrobe.panel.open
+      ? 46
+      : winter.aboard
+        ? 79
+        : reduced
+          ? 68
+          : 68 + Math.min(11, Math.abs(person.velocity) * 0.65 + (speed > 5 ? 3 : 0));
     if (cam.aspect !== aspect || Math.abs(cam.fov - goalFov) > 0.02) {
       cam.fov = THREE.MathUtils.damp(cam.fov, goalFov, 5, dt);
       cam.aspect = aspect;
@@ -1668,7 +1715,15 @@ export function enterStreet(
       lift,
       speed,
       input.forward < 0,
-      shoulder && !balloon && !room && !seated && !bus.onboard && !onDeck && !boat && !winter.aboard,
+      shoulder &&
+        !wardrobe.panel.open &&
+        !balloon &&
+        !room &&
+        !seated &&
+        !bus.onboard &&
+        !onDeck &&
+        !boat &&
+        !winter.aboard,
       person.riding,
       flight.mode,
       flight.mode ? flight.facing : yaw,
@@ -1688,6 +1743,10 @@ export function enterStreet(
       follow.model.root.visible = false;
       flowers.camera(cam, square.tableY);
     }
+    if (wardrobe.panel.open) {
+      wardrobe.camera(cam, floor(innoView.x, innoView.z), dt);
+      U.uFocusDist.value = 3;
+    }
     if (piano.panel.open) {
       const seat = stagePoint(0.027, -0.842);
       follow.model.root.visible = false;
@@ -1704,7 +1763,7 @@ export function enterStreet(
       x,
       floor(x, z) + 1.43 + lift,
       z,
-      !room && !order && !winter.aboard && !bus.onboard && torch
+      !wardrobe.panel.open && !room && !order && !winter.aboard && !bus.onboard && torch
         ? (sky.state.night * 57 + U.uLamps.value * 32) * (winter.here(person) ? 0.09 : 1)
         : 0,
     );
@@ -1733,6 +1792,7 @@ export function enterStreet(
       !boat &&
       !room &&
       !gallery?.inside &&
+      !wardrobe.panel.open &&
       !piano.panel.open;
     const bread = bakeryOffer();
     const handoff = round?.finished
@@ -2021,6 +2081,7 @@ export function enterStreet(
     flock.visible = sky.state.night < 0.5 && Math.hypot(x - 424, z - 144) < 81;
     townHall.update(x, z);
     mainSquare.update(x, z, traversal.heightRevision);
+    shoppingStreets.update(x, z, traversal.heightRevision);
     forecourt.update(x, z, traversal.heightRevision);
     hof.update(x, z);
     lane.update(x, z, traversal.heightRevision, order?.served ? order : undefined, dt, reduced);
@@ -2038,6 +2099,7 @@ export function enterStreet(
         ...areas.casters,
         ...townHall.casters,
         ...mainSquare.casters,
+        ...shoppingStreets.casters,
         ...forecourt.casters,
         ...lane.casters,
         ...park.casters,
@@ -2195,6 +2257,8 @@ export function enterStreet(
           if (distance < 35 ** 2) lamps.push({ x: px, y: py, z: pz, distance, strength: 0.7 });
         }
       }
+      const keyLight = wardrobe.light;
+      if (keyLight) lamps.push(keyLight);
       lamps.sort((a, b) => a.distance - b.distance);
       U.uStreetLampCount.value = Math.min(lamps.length, STREET_LAMP_LIGHTS);
       for (let i = 0; i < U.uStreetLampCount.value; i++) {
@@ -2292,12 +2356,14 @@ export function enterStreet(
     flock.geometry.dispose();
     townHall.dispose();
     mainSquare.dispose();
+    shoppingStreets.dispose();
     forecourt.dispose();
     lane.dispose();
     piano.dispose();
     park.dispose();
     musicPark.dispose();
     fishMarket.dispose();
+    wardrobe.dispose();
     square.dispose();
     hof.dispose();
     arts.dispose();

@@ -35,7 +35,8 @@ export function modelFile(name: string) {
 export function pedestrian(seed: number) {
   const root = new T.Group(),
     slot = seed % 4;
-  const outfit = seed % runnerWear.length;
+  let outfit = seed % runnerWear.length;
+  const coats: { mesh: T.Mesh; source: T.MeshStandardMaterial }[] = [];
   const size = runnerWear[outfit].size;
   let disposed = false,
     mixer: T.AnimationMixer | undefined,
@@ -56,7 +57,10 @@ export function pedestrian(seed: number) {
           o.skeleton = skeleton;
         }
         if (!(o instanceof T.Mesh)) return;
-        if (o.material.name === 'Cotton work coat') o.material = runnerCoat(o.material, outfit);
+        if (o.material.name === 'Cotton work coat') {
+          coats.push({ mesh: o, source: o.material });
+          o.material = runnerCoat(o.material, outfit);
+        }
         if (o.material.name === 'Working hands') o.material = runnerHands(o.material, slot);
       });
       receiveStreetSun(figure, true);
@@ -75,6 +79,15 @@ export function pedestrian(seed: number) {
   return {
     root,
     size,
+    get jacket() {
+      return outfit;
+    },
+    setJacket(index: number) {
+      if (index === outfit || !Number.isInteger(index) || !runnerWear[index]) return;
+      outfit = index;
+      for (const { mesh, source } of coats) mesh.material = runnerCoat(source, outfit);
+      receiveStreetSun(root, true);
+    },
     update(dt: number, speed: number, backwards = false, pose?: string, pedalAngle = 0) {
       if (!mixer) return;
       if (bag) bag.visible = !pose;

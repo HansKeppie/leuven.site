@@ -368,7 +368,7 @@
 .street-ui.clean-view {
   background: none;
 }
-.clean-view > :not(.street-look, .roam-guide, .postcard-preview, .field-journal) {
+.clean-view > :not(.street-look, .roam-guide, .postcard-preview, .field-journal, .fitting-room) {
   visibility: hidden;
 }
 @media (any-pointer: coarse) {
@@ -1170,4 +1170,116 @@
   .flower-bar > div { margin: 5px 0; }
   .flower-bar strong { font-size: 17px; }
   .flower-bar header span { font-size: 11px; }
+}
+
+.street-ui.fitting > :not(.fitting-room) {
+  visibility: hidden;
+}
+.street-ui .fitting-room {
+  margin: auto max(5vw, env(safe-area-inset-right)) auto auto;
+  padding: clamp(12px, 2.2vw, 24px);
+  width: min(41vw, 352px);
+  background: #fffaf0f7;
+  color: #24231f;
+  border: 1px solid #fff9;
+  border-radius: 20px;
+  pointer-events: auto;
+  text-shadow: none;
+  box-shadow: 0 16px 70px #240e1040;
+  touch-action: manipulation;
+}
+.fitting-room::backdrop {
+  background: linear-gradient(100deg, transparent 46%, #2c13084a);
+}
+.fitting-room header, .fitting-room footer, .jacket-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fitting-room header {
+  color: #864630;
+  font: 700 11px/1.3 sans-serif;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+.street-ui .fitting-room button {
+  position: static;
+  min-height: 41px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #24231f38;
+  border-radius: 12px;
+  padding: 6px;
+  font-size: 13px;
+  box-shadow: none;
+}
+.street-ui .fitting-room header button {
+  margin: -5px;
+  width: 40px;
+  font-size: 25px;
+  color: #413729;
+  border: none;
+}
+.jacket-title {
+  margin: 12px 0;
+  font: 500 26px/1.15 Newsreader, Georgia, serif;
+}
+.jacket-title strong {
+  font: 500 14px sans-serif;
+}
+.jacket-swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 12px 0 20px;
+}
+.street-ui .jacket-swatches button {
+  display: grid;
+  padding: 3px;
+  background: var(--dye);
+  background-clip: content-box;
+  min-height: 49px;
+  border: 2px solid transparent;
+  align-items: center;
+  justify-items: center;
+}
+.street-ui .jacket-swatches button[aria-pressed=true] {
+  border-color: #24231f;
+}
+.jacket-swatches span {
+  font-size: 11px;
+  color: white;
+  background: #12130d69;
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+.fitting-room footer button {
+  flex: 1;
+}
+.street-ui .fitting-room footer button:last-child {
+  background: #173934;
+  color: white;
+}
+.street-ui .fitting-room button:hover {
+  border-color: #24231faa;
+}
+.street-ui .fitting-room button:focus-visible {
+  outline: 2px solid #864630;
+  outline-offset: 1px;
+}
+@media (max-aspect-ratio: 1/1) {
+  .street-ui .fitting-room {
+    margin: auto auto calc(10px + env(safe-area-inset-bottom));
+    width: min(94vw, 420px);
+  }
+  .fitting-room::backdrop {
+    background: linear-gradient(transparent 62%, #2c13086e);
+  }
+}
+@media (max-height: 530px), (max-aspect-ratio: 1/1) {
+  .street-ui .fitting-room { padding: 10px 14px; }
+  .jacket-title { margin: 3px 0; font-size: 21px; }
+  .jacket-swatches { margin: 4px 0 8px; gap: 1px; }
+  .street-ui .jacket-swatches button { min-height: 39px; }
 }
