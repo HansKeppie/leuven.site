@@ -571,6 +571,7 @@ export function enterStreet(
       'div',
       {},
       players.setting,
+      players.chat.setting,
       lighting,
       weather,
       quality,

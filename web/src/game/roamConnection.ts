@@ -20,7 +20,7 @@ export function multiplayerEnabled() {
 
 export function roamConnection(
   status: (enabled: boolean, id: number, others: Roster) => void,
-  receive: (line?: ChatLine) => void,
+  chat: { receive: (line?: ChatLine) => void; subscribed: () => boolean; roster: (others: Roster) => void },
 ) {
   const others: Roster = new Map();
   let enabled = multiplayerEnabled(),
@@ -64,10 +64,10 @@ export function roamConnection(
             if (!Number.isSafeInteger(message) || message <= 0) return reconnect();
             me = message;
           } else if (!Array.isArray(message)) {
-            if (message?.slow === true) receive();
+            if (message?.slow === true) chat.receive();
             else if (Number.isSafeInteger(message?.sender) && message.sender > 0) {
               const text = chatText(message.text);
-              if (text) receive({ sender: message.sender, text });
+              if (text) chat.receive({ sender: message.sender, text });
             }
             return;
           } else {
@@ -77,6 +77,7 @@ export function roamConnection(
               const p = readPose(value);
               if (p && Number.isSafeInteger(id) && id > 0) others.set(id, p);
             }
+            chat.roster(others);
           }
           lastReply = performance.now();
           delay = 1000;
@@ -97,16 +98,19 @@ export function roamConnection(
       return;
     }
     if (now - lastReply > staleAfter) return reconnect();
-    if (!me || socket.readyState !== WebSocket.OPEN || socket.bufferedAmount) return;
+    if (!socket.bufferedAmount) sendPose(now);
+  }, poseInterval);
+  function sendPose(now: number) {
+    if (!me || socket?.readyState !== WebSocket.OPEN) return;
     const position = readPose(pose);
     if (!position) return;
-    const packet = JSON.stringify({ ...position, chat: true });
+    const packet = JSON.stringify({ ...position, chat: chat.subscribed() });
     if (packet && (packet !== previous || now - sent >= keepAlive)) {
       socket.send(packet);
       previous = packet;
       sent = now;
     }
-  }, poseInterval);
+  }
   function hide() {
     away = true;
     reset();
@@ -124,7 +128,11 @@ export function roamConnection(
       return me;
     },
     say(text: string) {
-      if (!me || !previous || socket?.readyState !== WebSocket.OPEN || socket.bufferedAmount > 8192) return false;
+      if (!me || !chat.subscribed() || socket?.readyState !== WebSocket.OPEN || socket.bufferedAmount > 8192)
+        return false;
+      // Register first, including if chat was just turned back on between pose updates.
+      sendPose(performance.now());
+      if (!previous) return false;
       socket.send(JSON.stringify({ say: text }));
       return true;
     },

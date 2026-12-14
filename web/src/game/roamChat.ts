@@ -1,4 +1,4 @@
-import { chatLimit, chatText, type ChatLine } from '../../../shared/presence.ts';
+import { chatLimit, chatText, type ChatLine, type Roster } from '../../../shared/presence.ts';
 import { h, svg } from '../ui/dom.ts';
 import { playerColor } from './roamConnection.ts';
 import type { speechBubbles } from './speech.ts';
@@ -11,6 +11,21 @@ export function roamChat(
   signal: AbortSignal,
   speech: ReturnType<typeof speechBubbles>,
 ) {
+  const preference = 'leuven.chat';
+  const enabled = h('input', { type: 'checkbox' });
+  try {
+    enabled.checked = localStorage.getItem(preference) !== 'off';
+  } catch {
+    enabled.checked = true;
+  }
+  const setting = h(
+    'label',
+    { class: 'chat-setting' },
+    enabled,
+    h('div', {}, 'Chat', h('small', {}, 'Window and bubbles')),
+  );
+  const muted = new Map<number, HTMLButtonElement>();
+  const unmute = h('div', { class: 'chat-muted', 'aria-label': 'Muted players' });
   const count = h('b', { hidden: true });
   const toggle = h(
     'button',
@@ -50,11 +65,44 @@ export function roamChat(
     { id: 'roam-chat', 'aria-label': 'Free roam chat', hidden: true },
     h('header', {}, h('strong', {}, 'Free roam chat'), close),
     log,
+    unmute,
     notice,
     form,
   );
+  let connected: boolean | undefined;
   let me = 0,
     unread = 0;
+  function mute(sender: number) {
+    const button = h('button', {}, 'Unmute P' + sender);
+    button.onclick = () => {
+      button.remove();
+      muted.delete(sender);
+      input.focus({ preventScroll: true });
+    };
+    unmute.append(button);
+    muted.set(sender, button);
+    for (const row of log.querySelectorAll('[data-from="' + sender + '"]')) row.remove();
+    speech.remove(sender);
+    button.focus({ preventScroll: true });
+  }
+  function display() {
+    toggle.hidden = enabled.disabled || !enabled.checked;
+    if (!toggle.hidden) return;
+    if (!panel.hidden) hide();
+    unread = 0;
+    input.value = '';
+    log.replaceChildren();
+    speech.clear();
+    refresh();
+  }
+  enabled.onchange = () => {
+    display();
+    try {
+      localStorage.setItem(preference, enabled.checked ? 'on' : 'off');
+    } catch {
+      /* Session only. */
+    }
+  };
   function refresh() {
     count.hidden = !unread;
     count.textContent = unread > 9 ? '9+' : String(unread);
@@ -112,6 +160,15 @@ export function roamChat(
   return {
     toggle,
     panel,
+    setting,
+    subscribed: () => enabled.checked,
+    roster(others: Roster) {
+      for (const [sender, button] of muted)
+        if (!others.has(sender)) {
+          button.remove();
+          muted.delete(sender);
+        }
+    },
     key(e: KeyboardEvent) {
       if (!panel.hidden) {
         if (e.key === 'Escape' && !e.isComposing) {
@@ -126,13 +183,16 @@ export function roamChat(
       open();
       return true;
     },
-    connection(enabled: boolean, id: number) {
-      toggle.hidden = !enabled;
-      if (!enabled) {
-        if (!panel.hidden) hide();
-        unread = 0;
-        input.value = '';
-        log.replaceChildren();
+    connection(online: boolean, id: number) {
+      if (connected !== online) {
+        connected = online;
+        enabled.disabled = !online;
+        setting.hidden = !online;
+        display();
+      }
+      if (!online) {
+        muted.clear();
+        unmute.replaceChildren();
       }
       if (me !== id) {
         speech.clear();
@@ -141,16 +201,29 @@ export function roamChat(
       }
     },
     receive(line?: ChatLine) {
+      if (toggle.hidden || (line && muted.has(line.sender))) return;
       if (!line) {
         notice.textContent = 'Sending too quickly. Wait a moment and try again.';
         return;
       }
       const own = line.sender === me;
       speech.receive(line, own);
-      const label = h('b', {}, own ? 'You' : 'P' + line.sender);
+      const label = own
+        ? h('b', {}, 'You')
+        : h(
+            'button',
+            {
+              class: 'chat-mute',
+              title: 'Mute P' + line.sender,
+              'aria-label': 'Mute P' + line.sender,
+              onclick: () => mute(line.sender),
+            },
+            'P' + line.sender,
+            svg('M11 4 5 9H2v6h3l6 5ZM15 9l6 6M15 15l6-6', 14),
+          );
       label.style.color = own ? 'var(--mint)' : playerColor(line.sender);
       const nearEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 24;
-      const row = h('div', {}, label, h('bdi', { dir: 'auto' }, line.text));
+      const row = h('div', { 'data-from': String(line.sender) }, label, h('bdi', { dir: 'auto' }, line.text));
       log.append(row);
       if (log.childElementCount > 50) log.firstElementChild!.remove();
       if (nearEnd || own) log.scrollTop = log.scrollHeight;

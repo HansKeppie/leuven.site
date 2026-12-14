@@ -117,7 +117,7 @@ export function multiplayer(scene: T.Scene, floor: Floor, stop: () => void, look
     if (badge.textContent === text) return;
     badge.textContent = text;
     badge.style.color = id ? '#b6f593' : '';
-  }, chat.receive);
+  }, chat);
   input.onchange = () => connection.toggle(input.checked);
   const actors = new Map<number, ReturnType<typeof avatar>>();
   return {

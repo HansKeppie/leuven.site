@@ -142,3 +142,18 @@ it('throttles chat separately from movement and warns only the sender', async ()
   expect(a.messages).toEqual([...b.messages, { slow: true }]);
   expect(b.messages).toHaveLength(4);
 });
+
+it('stops relaying chat in either direction when a player opts out and still relays movement', async () => {
+  const a = await player({ ...start, chat: true });
+  const b = await player({ ...start, chat: true });
+  await vi.waitFor(() => expect(a.peers().size).toBe(2));
+  b.ws.send(JSON.stringify({ ...start, chat: false, x: 66 }));
+  await vi.waitFor(() => expect(a.peers().get(b.id)?.x).toBe(66));
+  b.ws.send(JSON.stringify({ say: 'disabled' }));
+  a.ws.send(JSON.stringify({ say: 'alone' }));
+  await vi.waitFor(() => expect(a.messages).toEqual([{ sender: a.id, text: 'alone' }]));
+  b.ws.send(JSON.stringify({ ...start, chat: true, x: 67 }));
+  b.ws.send(JSON.stringify({ say: 'back' }));
+  await vi.waitFor(() => expect(b.messages).toEqual([{ sender: b.id, text: 'back' }]));
+  expect(a.messages.at(-1)).toEqual({ sender: b.id, text: 'back' });
+});

@@ -192,19 +192,19 @@
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-.roam-sharing {
+.roam-sharing, .chat-setting {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 4px;
   cursor: pointer;
 }
-.roam-sharing input {
+.roam-sharing input, .chat-setting input {
   width: 18px;
   height: 18px;
   accent-color: var(--mint);
 }
-.roam-sharing small {
+.roam-sharing small, .chat-setting small {
   display: block;
   color: #d3e2da;
 }
