@@ -1,0 +1,30 @@
+import { streetWalk } from './streetWalk.mjs';
+import { college } from '../../../shared/streetDetails.ts';
+
+await streetWalk('college', async ({ arrive, walk, look, overhead }) => {
+  const ready = () => window.scene.getObjectByName('Heilige Drievuldigheidscollege');
+  await arrive({ x: -54.5, z: 145.5 }, college, ready, true);
+  await look('kotmadam', college, 0.04);
+  await arrive({ x: -84, z: 213 }, college, ready);
+  await look('terraces', college, 0.161);
+  await walk({ x: -95.5, z: 242 });
+  await look('south', college, 0.244);
+  const passage = { x: -120.624, z: 251.655 };
+  await arrive({ x: -114.731, z: 238.319 }, passage, ready);
+  await look('behind-tables', passage, 0.015);
+  await walk(passage);
+  await walk({ x: -131, z: 249.4 });
+  await look('west-exit', college, 0.21);
+  await walk({ x: -122.7, z: 257.4 });
+  await look('pump', college, 0.3);
+  await walk({ x: -118, z: 262.6 });
+  await walk({ x: -108, z: 271 });
+  await look('door', college, 0.41);
+  await walk({ x: -96, z: 270 });
+  await look('east', college, 0.19);
+  await walk({ x: -97, z: 276 });
+  await walk({ x: -86, z: 280 });
+  await walk({ x: -82, z: 282 });
+  await look('east-exit', college, 0.2);
+  await overhead({ x: -108, z: 268 }, 96, 0.38);
+});

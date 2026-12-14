@@ -1,7 +1,7 @@
 import { modelFile } from './pedestrian.ts';
 import { margaretha, freedomTree, margarethaSeats, platformSeats } from '../../../shared/margarethaplein.ts';
 import * as THREE from 'three';
-import type { CivicFurnishing, CorridorFrontage } from '../../../shared/streetDetails.ts';
+import { college, type CivicFurnishing, type CorridorFrontage } from '../../../shared/streetDetails.ts';
 import { churchApseBay, churchBay, collegeFront, regaFront, sanctaMaria, stationFront, tafelrondFront } from './leuvenLandmarks.ts';
 import { bench, fonske, kotmadam, marketLamp, marketPump, planter, retainingWall, schoolHedge, treeGrate } from './leuvenMarketFurnishings.ts';
 import { leuvenCorridorFabric } from './leuvenCorridorFabric.ts';
@@ -77,7 +77,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     place('Tafelrond · Grote Markt', tafelrondFront(26.45, true), 99.04, 91.14, 290.07),
     place('Tafelrond · Rector De Somerplein', tafelrondFront(14.20), 110.92, 81.2, 21),
   ];
-  place('Heilige Drievuldigheidscollege', collegeFront(35.58), -107.46, 274.26, 21.77);
+  place('Heilige Drievuldigheidscollege', collegeFront(college.width), college.x, college.z, college.bearing, architecture, 0, true);
   place('Universiteitshal · Regavleugel', regaFront(25.64), -56.34, 190.41, 293.19);
   place('Sancta Maria', sanctaMaria(12.88), 292, 305.01, 16.74);
   // The station recipe and all its details use the same local axes.

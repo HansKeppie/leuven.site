@@ -36,7 +36,7 @@ function arch(x: number, y: number, w: number, h: number, rise: number, pointed 
   return points;
 }
 
-function sash(m: Model, x: number, y: number, w: number, h: number, d = .19, stone = ashlar, crown = 0) {
+function sash(m: Model, x: number, y: number, w: number, h: number, d = .19, stone = ashlar, crown = 0, lights = 2) {
   const shape = arch(x, y, w, h, crown);
   if (crown) {
     profile(m, shape, d, '#435256');
@@ -45,11 +45,12 @@ function sash(m: Model, x: number, y: number, w: number, h: number, d = .19, sto
     m.box(x, y + h / 2, d - .038, w + .2, h + .14, .12, stone);
     m.box(x, y + h / 2, d + .015, w, h, .03, '#455456');
   }
-  for (const side of [-1, 1]) {
-    m.box(x + side * w * .247, y + (h - crown) * .49, d + .035, w * .44, h * .88 - crown, .024,
-      side === 1 ? '#4d5b5e' : '#596365');
+  for (let i = 0; i < lights; i++) {
+    const edge = x + w * (i / lights - .5);
+    m.box(edge + w / (2 * lights), y + (h - crown) * .49, d + .035, w * .88 / lights, h * .88 - crown, .024,
+      i % 2 ? '#4d5b5e' : '#596365');
+    if (i) m.box(edge, y + (h - crown) / 2, d + .066, .10, h - crown * .25, .079, stone);
   }
-  m.box(x, y + (h - crown) / 2, d + .066, .10, h - crown * .25, .079, stone);
   m.box(x, y + h * .60, d + .068, w, .098, .08, stone);
   m.box(x, y - .06, d + .042, w + .33, .13, .22, stone);
 }
@@ -111,66 +112,117 @@ export function churchApseBay() {
 
 export function collegeFront(width: number) {
   const m = streetModel();
-  const bays = 13;
-  const spacing = width / bays;
-  const stone = '#baaa91';
-  const central = spacing * 3.1;
-  const top = 14.8;
-  m.box(0, top / 2 - .20, .10, width, top + .40, .16, brick);
-  m.box(0, .66, .22, width, 1.4, .26, darkStone);
-  for (const y of [1.35, 4.38, 7.72, 10.98, 14.28, 14.61, top])
-    m.box(0, y, .26, width, y >= 14 ? .19 : .115, y >= 14 ? .38 : .245, stone);
-  for (let i = 0; i <= bays; i++) {
-    const x = -width / 2 + i * spacing;
-    if (Math.abs(x) < central * .50) {
-      m.box(x, 10.02, .24, .39, 9.2, .31, stone);
-      continue;
+  const spacing = width / 13;
+  const stone = '#ccbda3', trim = '#dbcfb5', tile = '#535f63';
+  const central = spacing * 3.04;
+  // Floor at mid-wall is 25.42 m. Cap the mapped 44 m eaves and 50.125 m ridge.
+  const top = 19, run = 6.37, rise = 6.16;
+  m.box(0, top / 2, .08, width, top, .31, brick);
+  m.box(0, .1, .2, width, 4.12, .39, stone);
+  for (const y of [2.13, 5.57, 6.2, 9.56, 10.36, 13.72, 14.54, 17.9, 18.34, 18.65, top])
+    m.box(0, y, .29, width, y >= 18 ? .24 : .13, y >= 18 ? .46 : .28, trim);
+  for (let i = -6.5; i <= 6.5; i++) {
+    const x = i * spacing;
+    const base = Math.abs(i) < 1.5 ? 7 : 2;
+    m.box(x, (top + base) / 2, .29, .72, top - base, .33, stone);
+    for (const y of [5.9, 10, 14.1, 18.12])
+      if (y > base) m.box(x, y, .35, .78, .19, .29, trim);
+  }
+  for (let i = -6; i <= 6; i++) {
+    const x = i * spacing;
+    for (const y of [2.29, 6.41, 10.53, 14.71]) {
+      if (Math.abs(i) < 2 && y < 10) continue;
+      sash(m, x, y, 2.26, 3.01, .335, stone, 0, 3);
     }
-    m.box(x, top / 2 + .03, .24, i === 0 || i === bays ? .64 : .43, top, .31, stone);
-  }
-  for (let i = 0; i < bays; i++) {
-    const x = (i - (bays - 1) / 2) * spacing;
-    for (const [level, y] of [1.58, 4.69, 8.0, 11.31].entries()) {
-      if (Math.abs(x) < central * .48 && level < 2) continue;
-      sash(m, x, y, spacing * .66, level === 0 ? 2.39 : 2.40, .285, stone);
+    if (i > 1) {
+      m.box(x, .18, .41, 1.06, 1.38, .06, '#393532');
+      for (let j = -2; j <= 2; j++) m.box(x + j * .2, .18, .46, .04, 1.4, .04, lead);
     }
-    if (Math.abs(x) < central * .49) continue;
-    m.box(x, 15.58, .02, 1.37, 1.66, .35, slate);
-    sash(m, x, 15.02, .96, 1.35, .205, stone, .16);
-    const crown = i % 2 === 0
-      ? arch(x, 16.25, 1.49, .71, .67)
-      : [[x + .79, 16.3], [x, 17.0], [x - .79, 16.3]] as Point[];
-    profile(m, crown, .25, slate);
-    outline(m, crown, .295, .078, stone);
   }
-  const entrance = arch(0, 0, 2.79, 4.34, 1.16);
-  m.box(0, 2.56, .30, central, 5.61, .49, darkStone);
-  profile(m, entrance, .555, '#302c29');
-  outline(m, entrance, .64, .174, '#a8a397');
-  outline(m, arch(0, .01, 3.39, 4.63, 1.38), .627, .107, stone);
-  for (const x of [-central * .37, central * .37]) {
-    sash(m, x, 1.14, .74, 2.36, .558, '#a49d90', .40);
-    for (const y of [.47, .83, 3.9, 4.41, 5.12])
-      m.box(x, y, .54, 1.02, .14, .14, stone);
-  }
-  m.box(0, 5.17, .495, central + .36, .33, .27, stone);
-  for (const x of [-1.9, 1.9]) ring(m, x, 6.05, .43, .40, .11, stone, .82);
-  profile(m, [[2, 6.8], [0, 7.58], [-2, 6.8], [-1.65, 5.35], [1.65, 5.35]], .55, stone);
-  outline(m, [[2, 6.8], [0, 7.58], [-2, 6.8]], .64, .096, lightStone);
-  m.box(0, 6.03, .61, 2.41, 1.13, .18, blueStone);
 
-  const gable: Point[] = [[central * .62, top], [central * .52, 16.28], [central * .37, 17.05],
-    [central * .31, 17.89], [central * .31, 19.31],
-    ...arch(0, 19.31, central * .62, 1.28, 1.28).slice(1, -1),
-    [-central * .31, 17.89], [-central * .37, 17.05], [-central * .52, 16.28], [-central * .62, top]];
-  profile(m, gable, .26, brick);
-  outline(m, gable, .29, .125, stone);
-  for (const x of [-central * .29, central * .29])
-    m.box(x, 17.8, .29, .35, 3.78, .24, stone);
-  sash(m, 0, 16.74, 1.30, 2.64, .38, stone, .42);
-  for (const x of [-2.49, 0, 2.49]) {
-    disc(m, x, 15.76, .35, .34, .075, '#5e5147');
-    ring(m, x, 15.76, .411, .36, .073, stone, 1.32);
+  for (const side of [-1, 1]) {
+    const pitch = Math.atan2(rise, run);
+    m.paint(new THREE.BoxGeometry(width, .22, Math.hypot(run, rise) + .25)
+      .rotateX(side * pitch).translate(0, top + rise / 2, -run + side * run / 2), tile);
+    const end = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(run, rise), new THREE.Vector2(2 * run, 0)]);
+    m.paint(new THREE.ExtrudeGeometry(end, {depth: .22, bevelEnabled: false})
+      .rotateY(Math.PI / 2).translate(side * (width / 2 - .13) - .11, top - .18, 0), brick);
+    for (let j = 0; j < 11; j++) {
+      const y = top + rise * (j + .5) / 11;
+      const z = -run * (j + .5) / 11;
+      m.box(side * (width / 2 - .13), y, z, .29, 1.15, .62, brick);
+      m.box(side * (width / 2 - .13), y + .56, z, .39, .09, .69, timber);
+    }
+  }
+  m.box(0, top + rise, -run, width, .36, .51, lead);
+  m.box(0, top + .1, .37, width, .2, .36, lead);
+  for (let i = -6; i <= 6; i++) {
+    if (Math.abs(i) < 2) continue;
+    const x = i * spacing;
+    m.box(x, top + 1.16, -1.32, 1.92, 2.28, 2.64, slate);
+    sash(m, x, top + .4, 1.27, 1.6, .05, trim);
+    const crown: Point[] = (i < 0 ? i : i + 1) % 2 === 0
+      ? arch(x, top + 2.1, 2.08, .95, .9)
+      : [[x + 1.13, top + 2.1], [x, top + 3.05], [x - 1.13, top + 2.1]];
+    m.paint(new THREE.ExtrudeGeometry(new THREE.Shape(crown.map(([x, y]) => new THREE.Vector2(x, y))),
+      {depth: 3.38, bevelEnabled: false}).translate(0, 0, -3.27), tile);
+    profile(m, crown, .12, brick);
+    outline(m, crown, .16, .111, trim);
+    m.box(x, top + 2.15, .14, 2.12, .16, .23, trim);
+  }
+  // Small upper lucarnes sit farther up the slope between pairs of dormers.
+  for (const i of [-5.5, -3.5, -1.5, 1.5, 3.5, 5.5]) {
+    const x = i * spacing;
+    m.box(x, top + 4.55, -4.59, 1.02, 1.15, 1.52, slate);
+    m.box(x, top + 4.6, -3.8, .68, .69, .08, '#263338');
+    m.box(x, top + 5.13, -4.6, 1.31, .14, 2.05, lead);
+  }
+
+  const entrance = arch(0, -.45, 3.41, 5.57, 1.18);
+  m.box(0, 2.91, .39, central, 7.72, .6, stone);
+  for (let j = 1; j <= 11; j++) m.box(0, .52 * j, .7, central, .029, .04, ashlar);
+  profile(m, entrance, .746, timber);
+  for (let j = -8; j <= 8; j++) {
+    const h = 3.94 + 1.18 * Math.sqrt(1 - (j * .19 / 1.71) ** 2);
+    m.box(j * .19, h / 2 - .22, .76, j ? .02 : .062, h + .44, .042, '#392c23');
+  }
+  outline(m, entrance, .8, .2, ashlar);
+  outline(m, arch(0, -.43, 4.12, 5.99, 1.49), .775, .115, trim);
+  m.box(0, 5.85, .8, 2.69, 1.07, .19, blueStone);
+  m.box(0, 5.27, .88, .61, .65, .21, trim);
+  for (const side of [-1, 1]) {
+    const x = central * side * .36;
+    m.box(side * 3.67, 8.19, .36, 2.87, 2.76, .17, brick);
+    disc(m, side * 3.72, 8.44, .53, .36, .12, timber);
+    for (const y of [.72, 2.52, 4.02]) m.box(side * 1.23, y, .79, .76, .06, .04, '#343535');
+    disc(m, side * .25, 1.47, .805, .092, .09, '#b78c4a');
+    sash(m, x, 2.27, .98, 2.85, .75, ashlar, .28);
+    for (let j = -2; j <= 2; j++) m.box(x + j * .18, 3.6, .88, .036, 2.57, .04, lead);
+    for (const y of [1.01, 1.56, 5.46, 6.03]) m.box(x, y, .76, 1.53, .16, .24, trim);
+    m.box(side * 2.51, 3.16, .79, .63, 6.7, .27, trim);
+    ring(m, side * 3.72, 8.44, .57, .43, .115, trim);
+    outline(m, [[side * 4.95, 6.96], [side * 3.41, 7.45], [side * 2.64, 8.2], [side * 2.6, 9.41]], .61, .13, trim);
+  }
+  m.box(0, 6.64, .62, central + .32, .36, .86, ashlar);
+  profile(m, [[2.62, 9.13], [0, 10.42], [-2.62, 9.13], [-2.6, 6.69], [2.6, 6.69]], .74, stone);
+  outline(m, [[2.95, 9.02], [0, 10.48], [-2.95, 9.02]], .84, .152, trim);
+  outline(m, arch(0, 7.01, 3.91, 2.49, .86), .83, .129, trim);
+
+  const gable: Point[] = [[5.63, top], [5.63, 21.63], [4.1, 22.06], [3.16, 22.83], [2.68, 23.89],
+    ...arch(0, 23.89, 5.36, 3.67, 1.96),
+    [-3.16, 22.83], [-4.1, 22.06], [-5.63, 21.63], [-5.63, top]];
+  m.paint(new THREE.ExtrudeGeometry(new THREE.Shape(gable.map(([x, y]) => new THREE.Vector2(x, y))),
+    {depth: .72, bevelEnabled: false}).translate(0, 0, -.35), brick);
+  outline(m, gable, .41, .18, trim);
+  for (const side of [-1, 1]) {
+    m.box(side * 2.28, 22.42, .42, .49, 6.82, .26, stone);
+    ring(m, side * 4.97, 21.98, .47, .44, .122, stone);
+  }
+  for (const y of [21.54, 24.7, 25.81]) m.box(0, y, .49, y < 22 ? 11.31 : 5.76, .21, .22, stone);
+  sash(m, 0, 21.86, 1.67, 2.56, .48, stone, .66);
+  for (const x of [-3.57, 0, 3.57]) {
+    disc(m, x, 20.25, .48, .73, .075, '#4e4b46');
+    ring(m, x, 20.25, .59, .66, .147, trim, 1.32);
   }
   return m.finish();
 }

@@ -95,6 +95,9 @@ export const brusselsestraat = {
   piers: [-4.56, -1.52, 1.52, 4.56], depth: 2.98,
 };
 
+// North wing between the two side streets at the end of Oude Markt.
+export const college = { x: -108.75, z: 273.65625, bearing: 21.76, width: 48.05 };
+
 export const shelterBack = { bottom: 0.16, top: 2.48 };
 export const streetDetailsFile = 'street-details.json';
 export const binRadius = 0.31;
@@ -128,6 +131,8 @@ export function streetFixtures(details?: StreetDetails): Fixture[] {
   }
   // Raised porch and both stair flights in front of Leuven's town hall.
   rail(43.05, 88.15, 56.15, 90.49, 1.53, 0, 3.2);
+  facingRail({ ...storefrontPoint(college, 0, .26), facing: college.bearing }, college.width - .48, .26, 0, 4.9);
+  facingRail({ ...storefrontPoint(college, 0, .57), facing: college.bearing }, college.width * 3 / 13, .32, 0, 5.2);
   if (details.beausi) {
     const { x, z, facing } = details.beausi, a = facing * Math.PI / 180;
     facingRail({ x: x + .38 * Math.sin(a), z: z - .38 * Math.cos(a), facing }, 4.28, .20, 0, 3.46);

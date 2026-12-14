@@ -20,7 +20,7 @@ for (let style = 0; style < 7; style++) {
 const input = catalogue === '--civic' ? [
   {id: 'church-portal', name: 'Sint-Pieterskerk, clock and portal', width: 12},
   {id: 'church-bay', name: 'Sint-Pieterskerk, tracery bay', width: 4.8},
-  {id: 'college-front', name: 'Heilige Drievuldigheidscollege', width: 40},
+  {id: 'college-front', name: 'Heilige Drievuldigheidscollege', width: 48.05},
   {id: 'rega-front', name: 'Rega wing', width: 22},
   {id: 'tafelrond-main', name: 'Tafelrond, main bays', width: 24},
   {id: 'tafelrond-side', name: 'Tafelrond, side bays', width: 15},
