@@ -934,7 +934,7 @@
 .street-ui.playing-piano > :not(.park-piano) {
   visibility: hidden;
 }
-.street-ui .park-piano {
+.street-ui .instrument-panel {
   color: #fffcef;
   background: linear-gradient(130deg, #193935f7, #0b211ff7);
   box-shadow: 0 15px 70px #001a1cb0;
@@ -947,38 +947,38 @@
   text-shadow: none;
   touch-action: manipulation;
 }
-.park-piano::backdrop {
+.instrument-panel::backdrop {
   background: linear-gradient(#0018111a, #06151200 30%, #06151252);
 }
-.park-piano header,
-.park-piano nav {
+.instrument-panel header,
+.instrument-panel nav {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.park-piano header {
+.instrument-panel header {
   justify-content: space-between;
   margin: 0 0 14px;
 }
-.park-piano header strong {
+.instrument-panel header strong {
   font:
     500 27px/1 'Newsreader Variable',
     serif;
   display: block;
   margin-bottom: 3px;
 }
-.park-piano header span {
+.instrument-panel header span {
   font-size: 13px;
   color: #b5eee1;
 }
-.street-ui .park-piano nav button {
+.street-ui .instrument-panel nav button {
   padding: 10px 13px;
   background: #ffffff0b;
 }
-.street-ui .park-piano nav button:hover {
+.street-ui .instrument-panel nav button:hover {
   background: #ffffff24;
 }
-.street-ui .park-piano nav button:nth-last-child(2) {
+.street-ui .instrument-panel nav button:nth-last-child(2) {
   background: #ffdb91;
   color: #172e28;
 }
@@ -1037,21 +1037,21 @@
   }
 }
 @media (max-width: 620px), (max-height: 490px) {
-  .street-ui .park-piano {
+  .street-ui .instrument-panel {
     padding: 12px;
     margin-bottom: calc(9px + env(safe-area-inset-bottom));
     border-radius: 16px;
   }
-  .park-piano header {
+  .instrument-panel header {
     margin-bottom: 9px;
   }
-  .park-piano header strong {
+  .instrument-panel header strong {
     font-size: 21px;
   }
-  .park-piano nav {
+  .instrument-panel nav {
     gap: 4px;
   }
-  .street-ui .park-piano nav button {
+  .street-ui .instrument-panel nav button {
     padding: 7px 10px;
   }
   .street-ui .piano-keys button {
@@ -1063,17 +1063,17 @@
   }
 }
 @media (max-width: 537px) {
-  .park-piano header {
+  .instrument-panel header {
     flex-direction: column;
     align-items: stretch;
   }
-  .park-piano header div,
-  .park-piano nav {
+  .instrument-panel header div,
+  .instrument-panel nav {
     display: flex;
     justify-content: space-between;
     align-items: center;
   }
-  .park-piano header strong {
+  .instrument-panel header strong {
     margin: 0;
   }
 }

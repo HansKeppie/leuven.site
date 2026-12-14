@@ -165,7 +165,7 @@ export function organConsole(audio: GameAudio, lights: Float32Array, leave: () =
   });
   const panel = h(
     'dialog',
-    { class: 'park-piano organ-console', 'aria-label': 'Contius organ' },
+    { class: 'instrument-panel organ-console', 'aria-label': 'Contius organ' },
     h('header', {}, h('div', {}, h('strong', {}, 'Contiusorgel'), label), h('nav', {}, demo, record, replay, close)),
     h('div', { class: 'organ-stops' }, ...stops, register),
     h('div', { class: 'piano-keys' }, ...buttons),

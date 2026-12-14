@@ -76,7 +76,7 @@ export function parkPiano(audio: GameAudio, strike: (note: number) => void, leav
   });
   const panel = h(
     'dialog',
-    { class: 'park-piano', 'aria-label': 'Muziekkiosk piano' },
+    { class: 'instrument-panel park-piano', 'aria-label': 'Muziekkiosk piano' },
     h('header', {}, h('div', {}, title, message), h('nav', {}, replay, play, close)),
     h('div', { class: 'piano-keys' }, ...keys),
   );
