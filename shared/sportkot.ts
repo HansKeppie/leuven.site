@@ -82,8 +82,12 @@ export function goalPoint(goal: (typeof sportkotGoals)[number], depth: number, a
 }
 
 export function sportkotFixtures() {
+  return footballFixtures(sportkotGoals);
+}
+
+export function footballFixtures(goals:typeof sportkotGoals) {
   const fixtures: Fixture[] = [];
-  for (const g of sportkotGoals) {
+  for (const g of goals) {
     // The mouth is open. Only the posts, side panels and back net stop a walker.
     function panel(d: number, z: number, radius: number) {
       fixtures.push({ ...goalPoint(g, d, z), radius, parts: [{ radius, bottom: 0, top: g.height }] });

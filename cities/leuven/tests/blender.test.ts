@@ -147,3 +147,22 @@ it('matches the skatepark transitions, court panels and roof to their metre-scal
   ] as const)
     checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
 });
+
+it('matches the gates, fences, signs and fixtures along Désiré Mellaertspad', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Boudewijn.glb')).buffer,
+    '',
+  );
+  for (const [name, metres] of [
+    ['DCLA', [2.182, 2.48, 0.138]],
+    ['KVC', [2.182, 2.48, 0.138]],
+    ['Haag', [3.179, 1.891, 0.774]],
+    ['Hek', [3.04, 1.985, 0.07]],
+    ['Leuning', [3.04, 1.269, 0.07]],
+    ['Poort', [0.203, 2.01, 2.069]],
+    ['Hoekvlag', [0.407, 1.624, 0.096]],
+    ['Lichttoren', [0.902, 16.906, 3.36]],
+    ['Vangnet', [3.054, 5.902, 0.096]],
+  ] as const)
+    checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
+});

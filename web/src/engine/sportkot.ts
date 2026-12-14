@@ -54,6 +54,20 @@ float fieldBox(vec2 p, vec2 dimensions) {
   vec2 edge=abs(p)-dimensions;
   return trackLine(max(edge.x,edge.y),.056);
 }
+float footballLines(vec2 p,vec2 bounds,float px){
+  vec2 q=abs(p);
+  float chalk=0.;
+  float centre=length(p);
+  vec2 goal=vec2(bounds.x-q.x,q.y);
+  float spot=length(goal-vec2(11.,0.));
+  chalk=max(chalk,fieldBox(goal,vec2(16.5,20.16)));
+  chalk=max(chalk,fieldBox(goal,vec2(5.5,9.16)));
+  if(goal.x>16.5) chalk=max(chalk,trackLine(spot-9.15,.053));
+  chalk=max(chalk,trackLine(length(q-bounds)-1.,.05));
+  chalk=max(chalk,max(trackLine(p.x,.056),trackLine(centre-9.15,.052)));
+  chalk=max(chalk,1.-smoothstep(.10,.15+min(.18,px),min(centre,spot)));
+  return chalk;
+}
 vec3 trainingField(vec3 track, vec2 world, float px){
   vec2 local=track.xy+vec2(0.,${halfWidth});
   vec2 p=local-vec2(${field.u},${field.v}), q=abs(p);
@@ -67,15 +81,7 @@ vec3 trainingField(vec3 track, vec2 world, float px){
     float chalk=fieldBox(p,bounds);
     float gold=0.;
     if(all(lessThanEqual(q,bounds+.05))){
-      float centre=length(p);
-      vec2 goal=vec2(bounds.x-q.x,q.y);
-      float spot=length(goal-vec2(11.,0.));
-      chalk=max(chalk,fieldBox(goal,vec2(16.5,20.16)));
-      chalk=max(chalk,fieldBox(goal,vec2(5.5,9.16)));
-      if(goal.x>16.5) chalk=max(chalk,trackLine(spot-9.15,.053));
-      chalk=max(chalk,trackLine(length(q-bounds)-1.,.05));
-      chalk=max(chalk,max(trackLine(p.x,.056),trackLine(centre-9.15,.052)));
-      chalk=max(chalk,1.-smoothstep(.10,.15+min(.18,px),min(centre,spot)));
+      chalk=max(chalk,footballLines(p,bounds,px));
       // Two transverse practice areas share the main field.
       vec2 halfPitch=vec2(q.x-bounds.x*.5,p.y);
       gold=fieldBox(halfPitch,vec2(19.8,28.));

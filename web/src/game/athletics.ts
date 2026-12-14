@@ -1,3 +1,4 @@
+import { stadiumGoals, stadiumSites, pitchPoint } from '../../../shared/boudewijn.ts';
 import { parkSites, skate } from '../../../shared/sportpleinpark.ts';
 import { driveSites } from '../../../shared/sportpleinpad.ts';
 import { fieldSites } from '../../../shared/arenaField.ts';
@@ -103,7 +104,11 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const field = group('Atletiekveld', 'Kessel-Lo infield', arena, 380, () => fieldSites);
   const drive = group('Sportpleinpad', 'Diestsesteenweg arrival', driveSites[1], 270, () => driveSites);
   const park = group('Sportpleinpark', 'Skatepark Kessel-Lo', skate, 275, () => parkSites);
-  const groups = [pitch, entrance, stand, field, drive, park];
+  const stadium = group('Boudewijn', 'Désiré Mellaertspad', pitchPoint(103, 0), 370, () => stadiumSites);
+  const goals = group('Sportkot', 'Boudewijnstadion', pitchPoint(103, 32), 370, () =>
+    stadiumGoals.map((g) => ({ ...g, rotation: -g.angle })),
+  );
+  const groups = [pitch, entrance, stand, field, drive, park, stadium, goals];
   return {
     update(x: number, z: number) {
       for (const site of groups) site.update(x, z);
