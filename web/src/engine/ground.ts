@@ -27,9 +27,12 @@ const PAL: [string, string][] = [
 const col = PAL.map(([, c]) => { const k = new THREE.Color(c); return new THREE.Vector3(k.r, k.g, k.b); });
 export const MATS = Object.fromEntries(PAL.map(([n], i) => [n, i]));
 
+// Combine the camera and tile translations before projecting. At the
+// outer streets the world coordinates are several kilometres from zero.
+// Rounding them first made coplanar paving flicker at walking height.
 const VERT = COMMON_VERT + /* glsl */ `
 attribute vec4 pos4; attribute vec4 attr; attribute float wearingCourse; varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying float vCourse; varying vec2 vL;
-void main(){ vec4 A=floor(attr*255.+.5); vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; vMat=A.x; vCourse=floor(wearingCourse*255.+.5); vAcross=attr.y*2.-1.; vW8=A.z*.25; vInfo=A.w; vAlong=pos4.w*8191.75; gl_Position=projectionMatrix*viewMatrix*w; }`
+void main(){ vec4 A=floor(attr*255.+.5); vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; vMat=A.x; vCourse=floor(wearingCourse*255.+.5); vAcross=attr.y*2.-1.; vW8=A.z*.25; vInfo=A.w; vAlong=pos4.w*8191.75; gl_Position=projectionMatrix*(modelViewMatrix*vec4(pos4.xyz,1.)); }`
   ;
 
 const FRAG = COMMON_FRAG + /* glsl */ `
@@ -180,6 +183,16 @@ void main(){
     float coping=1.-smoothstep(.16,.27,top+(streak-.45)*.045);
     alb=mix(alb,alb*1.17+vec3(.022,.027,.022),coping*.80);
   }
+  // Exposed soil, moss at the lip and a dark wet line on Loosbeek.
+  if(${CITY.id === 'leuven'} && m==21 && all(lessThan(abs(vW.xz-vec2(4244.,2358.)),vec2(162.,25.)))){
+    vec2 side=vec2(dot(vW.xz,vec2(.77,.63)),vW.y);
+    float clump=noise(side*vec2(.47,.19));
+    float stone=noise(side*vec2(2.4,3.8));
+    float above=(vAlong>.001?vW.y-vAlong*.25:.63)+.25*(clump-.5);
+    float moss=smoothstep(.35,.91,above+.26*stone);
+    vec3 earth=mix(vec3(.122,.091,.065),vec3(.195,.256,.077),moss);
+    alb=earth*(.58+.6*stone+.32*clump)*(.56+.44*smoothstep(.0,.42,above));
+  }
   bool pavers=streetTexture && ((baseSurface && m!=17 && m!=28 && !veg) || m==27 || m==28 || m==29);
   bool setts=streetTexture && m==17;
   bool asphalt=streetTexture && m>=30 && m<=32;
@@ -218,13 +231,13 @@ void main(){
   }
   // The garden overlay carries a plot index. Give adjoining gardens
   // different growth and mowing patterns, leaving the open meadow rough.
-  if(${CITY.id === 'leuven'} && m==3 && vInfo>=128. && all(lessThan(abs(vW.xz-vec2(4165.,2091.)),vec2(355.,91.)))){
+  if(${CITY.id === 'leuven'} && m==3 && vInfo>=128. && all(lessThan(abs(vW.xz-vec2(4165.,2190.)),vec2(355.,190.)))){
     float plot=h11(floor(vInfo+.5));
     float patchTone=noise(vW.xz*.00083+plot);
     float tufts=noise(vW.xz*.0064);
     vec3 growth=mix(vec3(.44,.62,.56),vec3(.97,.88,.68),plot*.8+patchTone*.2);
     float stripe=smoothstep(.35,.65,fract(dot(vW.xz,vec2(.54,-.038))+plot));
-    bool meadow=vW.x>4245. && vW.x<4317. && vW.z<2145.;
+    bool meadow=(vW.x>4245. && vW.x<4317. && vW.z<2145.) || vW.z>2234.;
     if(meadow) growth=mix(vec3(.46,.61,.53),vec3(1.11,.88,.66),smoothstep(.17,.8,patchTone*.63+tufts*.37));
     else growth*=.94+.08*stripe*(1.-smoothstep(.45,1.3,px));
     alb*=growth*(.65+.37*patchTone+.29*tufts);
@@ -352,6 +365,8 @@ void main(){
   // The draped junction uses the spare information byte for road finishes.
   if(${CITY.id === 'leuven'} && vInfo>239.5 && vW8==0. && (all(lessThan(abs(vW.xz-vec2(4365.,1958.)),vec2(50.,71.))) ||
       all(lessThan(abs(vW.xz-vec2(4085.,2017.)),vec2(19.,18.))) ||
+      all(lessThan(abs(vW.xz-vec2(4143.,2153.)),vec2(214.,40.))) ||
+      all(lessThan(abs(vW.xz-vec2(4328.,2335.)),vec2(20.,46.))) ||
       all(lessThan(abs(vW.xz-vec2(4470.,2103.)),vec2(62.,78.))) ||
       all(lessThan(abs(vW.xz-vec2(3925.,2066.)),vec2(115.,64.))))){
     int id=int(vInfo+.5);

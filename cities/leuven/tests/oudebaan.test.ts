@@ -54,7 +54,7 @@ it('roots each crown once on a planted plot with a matching trunk obstacle', () 
       sites.add(x + ',' + z);
     }
   }
-  expect(sites.size).toBe(128);
+  expect(sites.size).toBe(522);
 });
 const dir = tilesDir();
 it.runIf(tilesCity() === 'leuven' && existsSync(join(dir, 'g', '4_-3.bin.gz')))(

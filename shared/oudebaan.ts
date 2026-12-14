@@ -1,3 +1,5 @@
+import { southWay, southRoad, southVerge, brookWay, brookRoad } from './loosbeek.ts';
+import south from './loosbeek.json' with { type: 'json' };
 import {
   kx,
   kz,
@@ -28,6 +30,7 @@ const trees = [
   ...vengerTrees,
   ...hofTrees,
   ...courtTrees,
+  ...south.trees,
   [3945, 2107, 5],
   [3953, 2096, 7],
   [3953, 2101, 4],
@@ -215,7 +218,13 @@ export function oudebaanSurface(x: number, z: number) {
     }
     return contains(courtRoad, u, v) ? 'street' : 'path';
   }
-  if (x < 3810 || x > 4530 || z < 2000 || z > 2182) return;
+  if (x >= 3930 && x <= 4356 && z >= 2114 && z <= 2191 && contains(southWay, x, z)) {
+    if (contains(southRoad, x, z)) return 'street';
+    return southVerge.some((r) => contains(r, x, z)) ? 'grass' : 'path';
+  }
+  if (x >= 4309 && x <= 4347 && z >= 2290 && z <= 2380 && contains(brookWay, x, z))
+    return contains(brookRoad, x, z) ? 'street' : 'path';
+  if (x < 3810 || x > 4530 || z < 2000 || z > 2380) return;
   const strip = strips.get(Math.floor(x / 10));
   if (strip) for (const { ring, surface } of strip) if (contains(ring, x, z)) return surface;
 }

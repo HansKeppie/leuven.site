@@ -1,4 +1,15 @@
 import {
+  southWay,
+  southRoad,
+  southVerge,
+  southKerbs,
+  brookWay,
+  brookRoad,
+  brookKerbs,
+  brookCovers,
+  brookBanks,
+} from '../../../shared/loosbeek.ts';
+import {
   kx,
   kz,
   courtWorld,
@@ -84,6 +95,7 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     }
   }
   if (cx === 4500) {
+    junction(0, 0, brookWay, brookRoad, brookKerbs);
     junction(rx, rz, rozenFootway, rozenRoad, rozenKerbs);
     const inner = [];
     for (let i = courtIsland.length - 2; i >= 0; i -= 2) inner.push(courtIsland[i], courtIsland[i + 1]);
@@ -92,6 +104,8 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     for (const mark of courtMarks) paint(mark, 30, 240);
     junction(kx, kz, court, courtRoad, [...courtKerbs, inner], true);
   }
+  junction(0, 0, southWay, southRoad, southKerbs);
+  for (const verge of southVerge) paint(verge, 3, 155);
   junction(rondX, rondZ, rondFootway, rondRoad, rondKerbs);
   if (cx === 3500) {
     junction(hofX, hofZ, hofFootway, hofRoad, hofKerbs);
@@ -119,6 +133,7 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     [rondX, rondZ, covers],
     [hofX, hofZ, hofCovers],
     [kx, kz, courtCovers],
+    [0, 0, brookCovers],
   ] as const)
     for (const [x, z] of spots) {
       for (const radius of [0.37, 0.29]) {
@@ -213,7 +228,7 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
     const hedge = kind === 'privet' || kind === 'yew';
     const c = Math.cos(angle),
       s = Math.sin(angle);
-    const bays = hedge ? Math.ceil(w / 2.45) : kind === 'rail' ? Math.ceil(w / 1.49) : 1;
+    const bays = hedge ? Math.ceil(w / 2.45) : kind === 'rail' || kind === 'picket' ? Math.ceil(w / 1.49) : 1;
     for (let i = 0; i < bays; i++) {
       const u = w * ((i + 0.5) / bays - 0.5);
       put(
@@ -229,6 +244,55 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
       );
     }
   }
+  // Low clumps overhang the banks without filling in the stream. Give
+  // each leaf a bend, a darker base and a pale, tapered tip.
+  if (cx === 4500)
+    for (const [line, bank] of brookBanks.entries()) {
+      const side = line === 0 || line === 3 ? 1 : -1;
+      let seed = 873 + line;
+      const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+      for (let j = 2; j < bank.length; j += 2) {
+        const x = bank[j - 2],
+          z = bank[j - 1],
+          dx = bank[j] - x,
+          dz = bank[j + 1] - z;
+        const length = Math.hypot(dx, dz),
+          nx = (-dz * side) / length,
+          nz = (dx * side) / length;
+        for (let d = 0.33; d < length; d += 0.12 + random() * 0.21) {
+          const scale = 0.27 + 0.33 * random() + 0.21 * Math.sin(d * 1.4 + j);
+          if (scale < 0.29) continue;
+          const u = x + (d * dx) / length + nx * 0.115,
+            v = z + (d * dz) / length + nz * 0.115,
+            y = height(u, v);
+          for (let leaf = 0; leaf < 9; leaf++) {
+            const a = random() * Math.PI * 2,
+              c = Math.cos(a),
+              s = Math.sin(a);
+            const h = scale * (0.48 + 0.65 * random()),
+              width = 0.035 + random() * 0.046;
+            const start = xyz.length / 4,
+              tint = 0.71 + random() * 0.4;
+            const vertex = (t: number, w: number) => {
+              const bend = 0.075 + scale * t * (0.14 + 0.6 * t);
+              xyz.push(
+                Math.round((u + c * bend - s * w - cx) * 16),
+                Math.round((y - 0.09 + h * t) * 16),
+                Math.round((v + s * bend + c * w - cz) * 16),
+                0,
+              );
+              rgba.push((61 + 115 * t) * tint, (77 + 94 * t) * tint, (27 + 60 * t) * tint, 255);
+            };
+            vertex(0, -width);
+            vertex(0, width);
+            vertex(0.64, -width * 0.59);
+            vertex(0.64, width * 0.59);
+            vertex(1, 0);
+            for (const i of [0, 1, 2, 2, 1, 3, 2, 3, 4]) ids.push(start + i);
+          }
+        }
+      }
+    }
   const p = new Int16Array(xyz);
   const i = xyz.length / 4 > 65535 ? new Uint32Array(ids) : new Uint16Array(ids);
   return { p, a: new Uint8Array(rgba), i, blocks: streetBlocks(p, i, 1000) };
