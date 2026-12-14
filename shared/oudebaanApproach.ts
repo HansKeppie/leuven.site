@@ -1,3 +1,4 @@
+import rosePlots from './rozenCourt.json' with { type: 'json' };
 import { streamWall, bankShrubs, eastLip } from './loosbeek.ts';
 import valley from './loosbeek.json' with { type: 'json' };
 import { kx, kz, courtEdges, courtLawns, courtPaths } from './korbeekhof.ts';
@@ -239,8 +240,25 @@ for (const [x, z, u, v, h] of rozenHedges)
     angle: Math.atan2(v - z, u - x),
   });
 
-approachLawns.push(...rondLawns, ...bendLawns, ...vengerLawns, ...hofLawns, ...courtLawns, ...valley.lawns, eastLip);
-approachPaving.push(...rondPaths, ...bendPaths, ...vengerPaths, ...hofPaths, ...courtPaths, ...valley.paving);
+approachLawns.push(
+  ...rondLawns,
+  ...bendLawns,
+  ...vengerLawns,
+  ...hofLawns,
+  ...courtLawns,
+  ...valley.lawns,
+  eastLip,
+  ...rosePlots.lawns,
+);
+approachPaving.push(
+  ...rondPaths,
+  ...bendPaths,
+  ...vengerPaths,
+  ...hofPaths,
+  ...courtPaths,
+  ...valley.paving,
+  ...rosePlots.paving,
+);
 for (const [ox, oz, edges] of [
   [rondX, rondZ, rondEdges],
   [bendX, bendZ, bendEdges],
@@ -260,13 +278,13 @@ for (const [ox, oz, edges] of [
     });
   }
 
-for (const [k, x, z, u, v] of valley.edges) {
+for (const [k, x, z, u, v] of [...valley.edges, ...rosePlots.edges]) {
   approachParts.push({
     kind: k === 2 ? 'picket' : k === 1 ? 'yew' : 'privet',
     x: (x + u) / 2,
     z: (z + v) / 2,
     w: Math.hypot(u - x, v - z),
-    h: k === 2 ? 1.18 : 1.55,
+    h: k === 2 ? 1.18 : k === 3 ? 0.78 : 1.55,
     d: k === 2 ? 0.117 : 0.68,
     angle: Math.atan2(v - z, u - x),
   });

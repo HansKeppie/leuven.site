@@ -1,3 +1,5 @@
+import { roseX, roseZ, roseLamps, rosePath, roseStrips, roseRoad, roseWay, roseIsland } from './rozenCourt.ts';
+import rosePlots from './rozenCourt.json' with { type: 'json' };
 import { southWay, southRoad, southVerge, brookWay, brookRoad } from './loosbeek.ts';
 import south from './loosbeek.json' with { type: 'json' };
 import {
@@ -31,6 +33,7 @@ const trees = [
   ...hofTrees,
   ...courtTrees,
   ...south.trees,
+  ...rosePlots.trees,
   [3945, 2107, 5],
   [3953, 2096, 7],
   [3953, 2101, 4],
@@ -114,10 +117,10 @@ const trees = [
   [4352, 2120, 6],
 ];
 export function gardenTrees(data: Int16Array, cx: number, cz: number, floor: (x: number, z: number) => number) {
-  if (cz !== 2500 || (cx !== 3500 && cx !== 4500)) return data;
+  if ((cz !== 2500 && cz !== 1500) || (cx !== 3500 && cx !== 4500)) return data;
   const extra: number[] = [];
   for (const [x, z, h] of trees) {
-    if (x < cx - 500 || x >= cx + 500) continue;
+    if (x < cx - 500 || x >= cx + 500 || z < cz - 500 || z >= cz + 500) continue;
     extra.push((x - cx) * 16, Math.round(floor(x, z) * 16), (z - cz) * 16, h * 10);
   }
   const all = new Int16Array(data.length + extra.length);
@@ -224,7 +227,15 @@ export function oudebaanSurface(x: number, z: number) {
   }
   if (x >= 4309 && x <= 4347 && z >= 2290 && z <= 2380 && contains(brookWay, x, z))
     return contains(brookRoad, x, z) ? 'street' : 'path';
-  if (x < 3810 || x > 4530 || z < 2000 || z > 2380) return;
+  if (x > 4013 && x < 4123 && z >= 1816 && z < 2000) {
+    const u = x - roseX,
+      v = z - roseZ;
+    if (contains(rosePath, u, v) || contains(roseIsland, u, v)) return 'path';
+    if (roseStrips.some((r) => contains(r, u, v))) return 'grass';
+    if (contains(roseRoad, u, v)) return 'street';
+    if (contains(roseWay, u, v)) return 'path';
+  }
+  if (x < 3810 || x > 4530 || z < 1780 || z > 2380) return;
   const strip = strips.get(Math.floor(x / 10));
   if (strip) for (const { ring, surface } of strip) if (contains(ring, x, z)) return surface;
 }
@@ -234,6 +245,7 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  for (const [u, v] of roseLamps) fixed(roseX + u, roseZ + v, 0.075, 4.52);
   for (const [u, v] of courtPosts) fixed(kx + u, kz + v, 0.075, 4.52);
   fixed(hofPole.x, hofPole.z, 0.085, 3.15);
   fixed(vengerPole.x, vengerPole.z, 0.085, 3.15);

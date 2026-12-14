@@ -239,7 +239,7 @@ export class City {
           t.bytes += surface.qp.byteLength + surface.qa.byteLength + surface.qi.byteLength;
         }
       }
-      if (this.meta.city === 'leuven' && t.ty === -3 && (t.tx === 3 || t.tx === 4)) {
+      if (this.meta.city === 'leuven' && (t.ty === -3 || t.ty === -2) && (t.tx === 3 || t.tx === 4)) {
         const surface = gardenGround(s, t.cx, t.cz);
         if (surface) {
           const lawns = new THREE.Mesh(draped(surface, R), this.mats.overlay);

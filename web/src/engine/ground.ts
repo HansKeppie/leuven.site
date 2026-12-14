@@ -231,7 +231,7 @@ void main(){
   }
   // The garden overlay carries a plot index. Give adjoining gardens
   // different growth and mowing patterns, leaving the open meadow rough.
-  if(${CITY.id === 'leuven'} && m==3 && vInfo>=128. && all(lessThan(abs(vW.xz-vec2(4165.,2190.)),vec2(355.,190.)))){
+  if(${CITY.id === 'leuven'} && m==3 && vInfo>=128. && all(lessThan(abs(vW.xz-vec2(4165.,2080.)),vec2(355.,300.)))){
     float plot=h11(floor(vInfo+.5));
     float patchTone=noise(vW.xz*.00083+plot);
     float tufts=noise(vW.xz*.0064);
@@ -358,12 +358,13 @@ void main(){
       }
   // Clay, charcoal and grey concrete block paving on the Oudebaan drives.
   if(${CITY.id === 'leuven'} && m==28 && vInfo>246.5 && vInfo<249.5 &&
-     all(lessThan(abs(vW.xz-vec2(4165.,2070.)),vec2(355.,94.)))){
+     all(lessThan(abs(vW.xz-vec2(4165.,1980.)),vec2(355.,206.)))){
     vec3 neutral=vec3(dot(alb,vec3(.21,.72,.07)));
     alb=neutral*(vInfo<247.5?vec3(.83,.82,.78):vInfo<248.5?vec3(.56,.58,.59):vec3(.89,.55,.39));
   }
   // The draped junction uses the spare information byte for road finishes.
   if(${CITY.id === 'leuven'} && vInfo>239.5 && vW8==0. && (all(lessThan(abs(vW.xz-vec2(4365.,1958.)),vec2(50.,71.))) ||
+      all(lessThan(abs(vW.xz-vec2(4067.,1908.)),vec2(61.,93.))) ||
       all(lessThan(abs(vW.xz-vec2(4085.,2017.)),vec2(19.,18.))) ||
       all(lessThan(abs(vW.xz-vec2(4143.,2153.)),vec2(214.,40.))) ||
       all(lessThan(abs(vW.xz-vec2(4328.,2335.)),vec2(20.,46.))) ||

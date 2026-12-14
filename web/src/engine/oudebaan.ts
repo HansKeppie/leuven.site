@@ -1,4 +1,15 @@
 import {
+  roseX,
+  roseZ,
+  roseRoad,
+  roseWay,
+  roseIsland,
+  roseStrips,
+  roseCovers,
+  rosePath,
+  roseWorld,
+} from '../../../shared/rozenCourt.ts';
+import {
   southWay,
   southRoad,
   southVerge,
@@ -38,13 +49,21 @@ import { COMMON_FRAG, U } from './env.ts';
 import { drapeOverlay } from './drapeOverlay.ts';
 import { streetBlocks } from './streetBlocks.ts';
 
-// Two 1 km tiles meet partway down the gardens. Drape both sets of plots
+// Four 1 km tiles meet partway down the gardens. Drape both sets of plots
 // over the actual terrain triangles so grass and drives join at the seam.
 export function groundPainter(base: Sections, cx: number, cz: number, ox = 0, oz = 0) {
   const op: number[] = [],
     oa: number[] = [],
     oi: number[] = [];
   function paint(ring: number[], material: number, plot = 0) {
+    // Reject plots wholly outside this tile before triangulation.
+    if (
+      ring.every((v, i) => i % 2 || v + ox <= cx - 500) ||
+      ring.every((v, i) => i % 2 || v + ox >= cx + 500) ||
+      ring.every((v, i) => !(i % 2) || v + oz <= cz - 500) ||
+      ring.every((v, i) => !(i % 2) || v + oz >= cz + 500)
+    )
+      return;
     const pts: T.Vector2[] = [];
     const start = op.length / 4;
     for (let i = 0; i < ring.length; i += 2) {
@@ -66,14 +85,27 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   approachLawns.forEach((p, i) => paint(p, 3, 212 + (i % 28)));
   for (const p of entrancePaths) paint(p, 28);
   for (const [i, p] of approachPaving.entries()) paint(p, 28, 247 + (i % 3));
-  function junction(rx: number, rz: number, footway: number[], road: number[], kerbs: number[][], blockPaving = false) {
+  function junction(
+    rx: number,
+    rz: number,
+    footway: number[],
+    road: number[],
+    kerbs: number[][],
+    site: 'street' | 'korbeekhof' | 'rozenlaan' = 'street',
+  ) {
     const corner = (ring: number[]) => ring.map((v, i) => v + (i % 2 ? rz : rx));
     paint(corner(footway), 28, 246);
+    const blockPaving = site === 'korbeekhof';
     paint(corner(road), blockPaving ? 28 : 30, blockPaving ? 245 : 0);
     if (blockPaving) {
       paint(courtWorld(courtIsland), 28, 246);
       for (const bed of courtBeds) paint(courtWorld(bed), 3, 167);
       paint(courtWorld(courtGravel), 28, 252);
+    }
+    if (site === 'rozenlaan') {
+      paint(roseWorld(roseIsland), 28, 249);
+      for (const strip of roseStrips) paint(roseWorld(strip), 3, 163);
+      paint(roseWorld(rosePath), 28, 248);
     }
     for (const kerb of kerbs) {
       for (let j = 2; j < kerb.length; j += 2) {
@@ -94,7 +126,10 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
       }
     }
   }
-  if (cx === 4500) {
+  if (cx === 4500 && cz === 1500) {
+    junction(roseX, roseZ, roseWay, roseRoad, [roseRoad, [...roseIsland, roseIsland[0], roseIsland[1]]], 'rozenlaan');
+  }
+  if (cx === 4500 && cz === 2500) {
     junction(0, 0, brookWay, brookRoad, brookKerbs);
     junction(rx, rz, rozenFootway, rozenRoad, rozenKerbs);
     const inner = [];
@@ -102,7 +137,7 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     inner.push(inner[0], inner[1]);
     paint(courtWorld(courtMouth), 30);
     for (const mark of courtMarks) paint(mark, 30, 240);
-    junction(kx, kz, court, courtRoad, [...courtKerbs, inner], true);
+    junction(kx, kz, court, courtRoad, [...courtKerbs, inner], 'korbeekhof');
   }
   junction(0, 0, southWay, southRoad, southKerbs);
   for (const verge of southVerge) paint(verge, 3, 155);
@@ -133,6 +168,7 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     [rondX, rondZ, covers],
     [hofX, hofZ, hofCovers],
     [kx, kz, courtCovers],
+    [roseX, roseZ, roseCovers],
     [0, 0, brookCovers],
   ] as const)
     for (const [x, z] of spots) {
@@ -178,7 +214,7 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
     d: number,
     level: boolean,
   ) {
-    if (x < cx - 500 || x >= cx + 500) return;
+    if (x < cx - 500 || x >= cx + 500 || z < cz - 500 || z >= cz + 500) return;
     const start = xyz.length / 4;
     const ground = height(x, z);
     const shade = level ? 1 : 0.91 + 0.09 * Math.sin(x * 3 + z);
@@ -246,7 +282,7 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
   }
   // Low clumps overhang the banks without filling in the stream. Give
   // each leaf a bend, a darker base and a pale, tapered tip.
-  if (cx === 4500)
+  if (cx === 4500 && cz === 2500)
     for (const [line, bank] of brookBanks.entries()) {
       const side = line === 0 || line === 3 ? 1 : -1;
       let seed = 873 + line;
