@@ -226,3 +226,23 @@ it('links the stands, floodlights, goals and balconies in the Blender model', as
     expect(part.geometry.getAttribute('color').count).toBe(part.geometry.getAttribute('position').count);
   }
 });
+
+it('settles a sprint dribble within reach and plants before the player follows the shot', () => {
+  const game = new Football(),
+    p = player();
+  game.start(p, true);
+  game.start(p, false);
+  const sprint = { ...idle, forward: 1, sprint: true };
+  game.step(p, sprint, 0.12);
+  const plant = localPitch(p);
+  expect(game.ball.u - plant.u).toBeGreaterThan(0.8);
+  game.kick(p);
+  game.step(p, sprint, 0.288);
+  expect(localPitch(p)).toEqual(plant);
+  expect(game.ball.u - plant.u).toBeCloseTo(0.68, 4);
+  expect(game.ball.d - plant.d).toBeCloseTo(0.143, 4);
+  expect(game.ball.y).toBeCloseTo(ballRadius, 4);
+  game.step(p, sprint, 0.25);
+  expect(game.ball.u - plant.u).toBeGreaterThan(5);
+  expect(localPitch(p).u - plant.u).toBeGreaterThan(0.9);
+});

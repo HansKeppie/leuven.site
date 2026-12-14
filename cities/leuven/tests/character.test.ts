@@ -1,3 +1,6 @@
+import { footballPose } from '../../../web/src/game/footballPose.ts';
+import { Football, ballRadius, keeperLine, kickDuration, windup } from '../../../web/src/game/football.ts';
+import { penaltySpot } from '../../../shared/denDreef.ts';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import * as T from 'three';
@@ -423,3 +426,122 @@ it.each(runnerWear)('keeps the $size jumper connected from takeoff through both 
   expect(contact).toBeLessThan(0.006);
   expect(edge).toBeLessThan(0.012);
 });
+
+function onPitch(seed: number) {
+  const root = new T.Group();
+  scene.scale.setScalar(0.54 * runnerWear[seed].size);
+  root.add(scene);
+  const mixer = new T.AnimationMixer(scene);
+  mixer.clipAction(idle).play();
+  mixer.update(0);
+  root.updateMatrixWorld(true);
+  const rig = footballPose(scene, root),
+    wrists = fitWrists(scene);
+  const sockets = ['L', 'R'].flatMap((side) =>
+    [
+      ['armlo', 'ikhand'],
+      ['leglo', 'ikfoot'],
+    ].map(([limb, end]) => {
+      const bone = joint(limb + side),
+        tip = end + side;
+      return { bone, tip, local: bone.worldToLocal(pos(tip)) };
+    }),
+  );
+  function pose(state: Parameters<typeof rig.apply>[0]) {
+    rig.restore();
+    rig.apply(state);
+    wrists();
+    root.updateMatrixWorld(true);
+    for (const { bone, tip, local } of sockets)
+      expect(bone.localToWorld(local.clone()).distanceTo(pos(tip)), tip).toBeLessThan(0.003);
+  }
+  function finish() {
+    rig.restore();
+    mixer.stopAllAction();
+    root.remove(scene);
+  }
+  return { root, pose, finish };
+}
+function vertexDistance(mesh: T.SkinnedMesh, measure: (p: T.Vector3) => number) {
+  const v = new T.Vector3();
+  let shortest = Infinity;
+  for (let i = 0; i < mesh.geometry.attributes.position.count; i++)
+    shortest = Math.min(shortest, measure(mesh.localToWorld(mesh.getVertexPosition(i, v))));
+  return shortest;
+}
+
+it('plants one boot and brings the other to the ball at release then back to the grass', () => {
+  const rig = onPitch(3);
+  const shoes = joint('CanvasCourtShoes') as T.SkinnedMesh;
+  const ball = new T.Vector3(-0.144, ballRadius, 0.677);
+  rig.pose({ kind: 'strike', time: 0 });
+  const plant = pos('ikfootL'),
+    rest = pos('ikfootR');
+  let error = 0;
+  try {
+    for (let i = 0; i <= 165; i++) {
+      const time = (i * 4) / 1000;
+      rig.pose({ kind: 'strike', time });
+      expect(plant.distanceTo(pos('ikfootL'))).toBeLessThan(0.0001);
+      const tread = vertexDistance(shoes, (p) => (p.x > 0 ? p.y : Infinity));
+      error = Math.max(error, Math.abs(tread));
+      expect(vertexDistance(shoes, (p) => p.y)).toBeGreaterThan(-0.003);
+      if (time <= windup) {
+        const gap = vertexDistance(shoes, (p) => p.distanceTo(ball)) - ballRadius;
+        if (Math.abs(time - windup) < 1e-6) expect(Math.abs(gap)).toBeLessThan(0.001);
+        else expect(gap).toBeGreaterThan(0.03);
+      }
+    }
+    expect(error).toBeLessThan(0.002);
+    expect(rest.distanceTo(pos('ikfootR'))).toBeLessThan(0.001);
+    expect(kickDuration).toBeCloseTo(0.66);
+  } finally {
+    rig.finish();
+  }
+});
+
+it.each([0, 1.84, -1.84, 3.29, -3.29])(
+  'reaches a shot aimed %s m across and recovers without sinking through the pitch',
+  (d) => {
+    const player = { ...penaltySpot, pitch: -0.075, velocity: 0, riding: false };
+    const match = new Football();
+    match.start(player, true);
+    player.yaw -= d * 0.1;
+    const high = Math.abs(d) > 3;
+    if (high) player.pitch += (1.92 - 1.04) / 6.82;
+    match.kick(player);
+    const rig = onPitch(5);
+    const stand = new T.Group();
+    stand.add(rig.root);
+    rig.root.position.y = -0.94;
+    const hands = joint('Hands') as T.SkinnedMesh;
+    const shoes = joint('CanvasCourtShoes') as T.SkinnedMesh;
+    let gap = Infinity,
+      grass = Infinity;
+    try {
+      for (let i = 0; i <= 270; i++) {
+        const k = match.keeper;
+        stand.rotation.z = -k.lean;
+        stand.position.set(k.d, 0.94 + k.lift, 0);
+        rig.pose({ kind: 'keeper', ...k });
+        if (i % 3 === 0)
+          grass = Math.min(
+            grass,
+            vertexDistance(shoes, (p) => p.y),
+          );
+        const ball = new T.Vector3(match.ball.d, match.ball.y, keeperLine + 0.46 - match.ball.u);
+        if (Math.abs(ball.z - 0.46) < 0.28)
+          gap = Math.min(gap, vertexDistance(hands, (p) => p.distanceTo(ball)) - ballRadius);
+        match.step(player, { yaw: player.yaw, pitch: player.pitch, forward: 0, strafe: 0, sprint: false }, 1 / 120);
+      }
+      expect(grass).toBeGreaterThan(-0.004);
+      expect(match.result).toBe(high ? 'Goal' : 'Saved');
+      if (high) expect(gap).toBeGreaterThan(0.18);
+      else expect(Math.abs(gap)).toBeLessThan(0.03);
+      expect(match.keeper.d).toBeCloseTo(0);
+      expect(match.keeper.lean).toBeCloseTo(0);
+    } finally {
+      rig.finish();
+    }
+  },
+);

@@ -6,7 +6,6 @@ const post = 0.06,
   half = 3.66,
   bar = 2.44,
   line = 52.5,
-  windup = 0.288,
   drag = 0.213;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const ease = (t: number) => {
@@ -17,7 +16,9 @@ export type Result = 'Goal' | 'Saved' | 'Post' | 'Crossbar' | 'Wide' | 'Over';
 export type Sound = 'kick' | 'goal' | 'save' | 'post' | 'bounce';
 const ballAt = (u: number, d: number) => ({ u, d, y: ballRadius, vu: 0, vd: 0, vy: 0, spin: 0 });
 type Ball = ReturnType<typeof ballAt>;
-const keeperLine = 51.76;
+export const keeperLine = 51.76,
+  windup = 0.288,
+  kickDuration = 0.66;
 export const scoreKey = 'leuven.denDreef';
 
 export class Football {
@@ -37,6 +38,10 @@ export class Football {
   private lateral = 0;
   private reach = 0;
   private eta = 0.45;
+  private intercept = 0;
+  private height = 1;
+  strikeYaw = 0;
+  private pickup = ballAt(0, 0);
   private launch = ballAt(0, 0);
   private checked = false;
   private diving = false;
@@ -109,11 +114,10 @@ export class Football {
     this.target.d = (penaltySpot.yaw - yaw) * 10;
     this.target.y = 1.04 + (pitch + 0.075) * 6.82;
   }
-  private carry(p: Explorer, speed: number) {
+  private carry(p: Explorer, speed: number, b = this.ball) {
     const { u, d } = localPitch(p);
     const yaw = p.yaw - ground.yaw;
     const reach = 0.68 + Math.min(0.235, speed * 0.032) * (1 + 0.57 * Math.sin(this.dribble));
-    const b = this.ball;
     b.u = u - Math.sin(yaw) * reach + Math.cos(yaw) * 0.143;
     b.d = d - Math.cos(yaw) * reach - Math.sin(yaw) * 0.143;
     // Keep a dribbled ball in front of the goal line. Only a kick can score.
@@ -138,6 +142,7 @@ export class Football {
       p.yaw = ground.yaw;
       this.carry(p, 0);
     }
+    this.strikeYaw = p.yaw;
     const yaw = p.yaw - ground.yaw;
     const t = 0.469;
     const forward = (1 - Math.exp(-drag * t)) / drag;
@@ -152,16 +157,22 @@ export class Football {
       launch.vd = (this.target.d - (spin * (t - forward)) / drag) / forward;
       launch.vy = (this.target.y - ballRadius + 4.905 * t * t) / t;
     } else {
+      // Let a rolling ball settle within striking distance during the
+      // backswing. Use this same position to predict the keeper's reach.
+      Object.assign(this.pickup, b);
+      this.carry(p, 0, launch);
       launch.vu = -speed * Math.cos(angle) * Math.sin(yaw);
       launch.vd = -speed * Math.cos(angle) * Math.cos(yaw);
       launch.vy = speed * Math.sin(angle);
     }
     this.lateral = this.keeper.d;
-    const until = launch.vu > 0 ? (keeperLine - b.u) / launch.vu : Infinity;
+    const until = launch.vu > 0 ? (keeperLine - launch.u) / launch.vu : Infinity;
     this.diving = until > 0 && until < 2.61;
     if (this.diving) {
       this.eta = -Math.log(1 - drag * until) / drag;
-      const intercept = b.d + launch.vd * until + (spin * (this.eta - until)) / drag;
+      const intercept = launch.d + launch.vd * until + (spin * (this.eta - until)) / drag;
+      this.intercept = intercept;
+      this.height = Math.max(ballRadius, launch.y + launch.vy * this.eta - 4.905 * this.eta ** 2);
       const prediction = [0, 0.47, -0.56, 0.171, -0.221, 0.758, -0.37][this.seed++ % 7];
       this.reach = clamp(intercept * 0.816 + prediction, -2.16, 2.16);
     }
@@ -174,22 +185,44 @@ export class Football {
     this.attempts++;
   }
   get keeper() {
-    const at = this.elapsed - windup;
-    const t =
-      this.moving && this.diving
-        ? ease((at - this.eta + 0.337) / 0.338) * (1 - ease((at - this.eta - 0.164) / 0.823))
-        : 0;
+    const at = this.elapsed - windup - this.eta;
+    const action = this.moving && this.diving;
+    const push = action ? ease((at + 0.337) / 0.338) : 0;
+    const dive = push * (1 - ease((at - 0.096) / 0.404));
     const start = this.challenge ? 0 : clamp(this.ball.d * 0.29, -2.44, 2.44);
-    const from = this.moving && this.diving ? this.lateral : start;
-    const lean = clamp((this.reach - from) * 0.55, -1.112, 1.112);
+    const from = action ? this.lateral : start;
+    const delta = this.reach - from;
+    const lean = clamp(delta * 0.55, -1.112, 1.112);
+    // Gather the legs before shuffling back. The two feet alternate so
+    // the planted one stays on the grass as the hips move over it.
+    // Begin and end on half steps. Otherwise a 65 cm shuffle would
+    // require spreading the legs by the entire stride on every step.
+    const steps = Math.max(1, Math.ceil(Math.abs(delta) / 0.695));
+    const phase = action ? clamp((at - 0.5) / 0.965, 0, 1) * (2 * steps + 1) : 0;
+    const stride = Math.floor(phase),
+      progress = ease(phase - stride);
+    const travel = (n: number) => clamp(Math.ceil(n / 2) - 0.5, 0, steps);
+    const near = travel(stride) + (travel(stride + 1) - travel(stride)) * progress;
+    const far = Math.floor(stride / 2) + (stride % 2 ? progress : 0);
+    const width = Math.abs(delta) / steps;
+    const spring = clamp(Math.abs(lean) * 1.45, 0, 1);
     return {
-      d: from + (this.reach - from) * t,
-      lean: lean * t,
-      lift: 0.254 * Math.sin(t * Math.PI) - 0.31 * t * Math.abs(lean),
+      d: from + delta * (push - (0.5 * (near + far)) / steps),
+      lean: lean * dive,
+      dive,
+      side: Math.sign(lean),
+      spread: 0.5 * width * (near - far),
+      step: (stride % 2 ? 1 : -1) * Math.sin(Math.PI * progress) * Math.min(1, width / 0.32),
+      ballD: this.intercept,
+      ballY: this.height,
+      prepare: action ? ease((at + 0.54) / 0.2) * (1 - push) : 0,
+      recover: action ? ease((at - 0.028) / 0.14) * (1 - ease((at - 0.37) / 0.29)) : 0,
+      tuck: dive * spring,
+      lift: 0.209 * Math.sin(dive * Math.PI) * spring * (at < 0 ? 1 : 0.42) - 0.31 * dive * Math.abs(lean),
     };
   }
   get kickPhase() {
-    return this.moving ? clamp(this.elapsed / 0.66, 0, 1) : 1;
+    return this.moving ? clamp(this.elapsed / kickDuration, 0, 1) : 1;
   }
   private finish(value: Result, side = 1) {
     if (this.result) return;
@@ -292,7 +325,9 @@ export class Football {
     } else {
       const x = p.x,
         z = p.z;
-      moveRunner({ move: pitchWalk }, p, input, dt);
+      // Plant the support foot for the swing. Free look remains available.
+      const plant = this.moving ? Math.max(0, 0.39 - this.elapsed) : 0;
+      moveRunner({ move: pitchWalk }, p, input, Math.max(0, dt - plant));
       const travel = Math.hypot(p.x - x, p.z - z);
       this.dribble += travel * 2.7;
       if (!this.possession && (!this.moving || this.elapsed > 1.015)) {
@@ -309,7 +344,14 @@ export class Football {
       const before = this.elapsed;
       this.elapsed += h;
       if (this.net) this.net.age += h;
-      if (this.elapsed <= windup) continue;
+      if (this.elapsed <= windup) {
+        if (!this.challenge) {
+          const settle = ease(this.elapsed / windup);
+          for (const axis of ['u', 'd', 'y'] as const)
+            this.ball[axis] = this.pickup[axis] + settle * (this.launch[axis] - this.pickup[axis]);
+        }
+        continue;
+      }
       if (before <= windup) {
         Object.assign(this.ball, this.launch);
         this.sound('kick');

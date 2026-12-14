@@ -5,7 +5,7 @@ import { receiveStreetSun } from './streetLighting.ts';
 import type { GameAudio } from './audio.ts';
 import { ground, localPitch, penaltySpot, stadiumPoint, riverside } from '../../../shared/denDreef.ts';
 import type { Explorer } from '../../../shared/game.ts';
-import { Football, ballRadius, scoreKey } from './football.ts';
+import { Football, ballRadius, scoreKey, keeperLine, kickDuration } from './football.ts';
 
 function grass(ball: T.Vector3, player: T.Vector3, keeper: T.Vector3) {
   const m = new T.MeshStandardMaterial({ roughness: 0.976 });
@@ -395,7 +395,7 @@ export function denDreef(scene: T.Scene, audio: GameAudio, changed: () => void, 
   const pitch = new T.Mesh(new T.BoxGeometry(115.84, 1.24, 73.364), grass(ball.position, playerPos, keeperPos));
   pitch.position.y = -0.62;
   pitch.name = 'Grasmat';
-  const keeper = pedestrian(5);
+  const keeper = pedestrian(5, 'keeper');
   keeper.root.name = 'Doelman';
   const stand = new T.Group();
   stand.add(keeper.root);
@@ -480,11 +480,12 @@ export function denDreef(scene: T.Scene, audio: GameAudio, changed: () => void, 
     const { u, d } = localPitch(p);
     playerPos.set(u, 0, d);
     const k = match.keeper;
-    stand.position.set(51.76, 0.94 + k.lift, k.d);
+    // The gloves reach the interception line in front of the body.
+    stand.position.set(keeperLine + 0.46, 0.94 + k.lift, k.d);
     stand.rotation.set(0, -Math.PI / 2, -k.lean, 'YXZ');
     keeper.root.position.set(0, -0.94, 0);
-    keeperPos.set(51.76, 0, k.d);
-    if (distance < 152) keeper.update(dt, 0, false, 'keeper');
+    keeperPos.set(stand.position.x, 0, k.d);
+    if (distance < 152) keeper.update(dt, 0, false, { kind: 'keeper', ...k });
     board.draw(match);
     const b = match.ball;
     ball.visible = match.active;
@@ -542,10 +543,12 @@ export function denDreef(scene: T.Scene, audio: GameAudio, changed: () => void, 
     model.root.visible = shoot || third;
     if (!model.root.visible) return;
     model.root.position.set(p.x, ground.y, p.z);
-    model.root.rotation.set(0, (shoot ? penaltySpot.yaw : p.yaw) + Math.PI, 0, 'YXZ');
     const kick = match.kickPhase;
-    if (kick < 1) model.update(dt, 0, false, 'kick', kick);
-    else model.update(dt, shoot ? 0 : speed, false, shoot ? 'ready' : speed > 0.19 ? 'dribble' : 'ready');
+    const planting = kick < 1 && (match.elapsed < 0.39 || speed <= 0.19);
+    const facing = shoot ? penaltySpot.yaw : planting ? match.strikeYaw : p.yaw;
+    model.root.rotation.set(0, facing + Math.PI, 0, 'YXZ');
+    if (planting || shoot || speed <= 0.19) model.update(dt, 0, false, { kind: 'strike', time: kick * kickDuration });
+    else model.update(dt, speed, false, 'dribble');
   }
   return {
     match,

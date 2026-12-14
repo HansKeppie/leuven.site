@@ -93,11 +93,11 @@ function rotateTowards(bone: T.Object3D, from: T.Vector3, to: T.Vector3) {
   bone.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
 }
 
-function worldPosition(bone: T.Object3D, target: T.Vector3) {
+export function worldPosition(bone: T.Object3D, target: T.Vector3) {
   bone.position.copy(bone.parent!.worldToLocal(target.clone()));
 }
 
-function turnJoint(bone: T.Object3D, axis: T.Vector3, angle: number) {
+export function turnJoint(bone: T.Object3D, axis: T.Vector3, angle: number) {
   const parent = bone.parent!.getWorldQuaternion(new T.Quaternion());
   const turn = new T.Quaternion().setFromAxisAngle(axis, angle);
   bone.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
@@ -166,30 +166,39 @@ function shoeSupport(shoe: T.SkinnedMesh, ankle: T.Vector3) {
   };
 }
 
-function fitLeg(
-  leg: { thigh: T.Object3D; shin: T.Object3D; control: T.Object3D; upper: number; lower: number; shinLocal: T.Vector3 },
-  ankle: T.Vector3,
-  pole: T.Vector3,
-) {
-  const pos = (joint: T.Object3D) => joint.getWorldPosition(new T.Vector3());
-  const hip = pos(leg.thigh),
-    knee = pos(leg.shin);
-  const forward = ankle.clone().sub(hip);
-  const distance = Math.min(forward.length(), leg.upper + leg.lower - 0.0001);
+// Measure the two links in the neutral pose. Preserve the joint's
+// original local axis when it points toward the hand or shoe control.
+export function limb(base: T.Object3D, hinge: T.Object3D, control: T.Object3D) {
+  const pos = (j: T.Object3D) => j.getWorldPosition(new T.Vector3());
+  const mid = pos(hinge),
+    end = pos(control);
+  return {
+    base,
+    hinge,
+    control,
+    upper: pos(base).distanceTo(mid),
+    lower: mid.distanceTo(end),
+    tip: end.sub(mid).applyQuaternion(hinge.getWorldQuaternion(new T.Quaternion()).invert()),
+  };
+}
+
+export function fitLimb(chain: ReturnType<typeof limb>, target: T.Vector3, pole: T.Vector3) {
+  const { base, hinge, control, upper, lower, tip } = chain;
+  const root = base.getWorldPosition(new T.Vector3()),
+    mid = hinge.getWorldPosition(new T.Vector3());
+  const forward = target.clone().sub(root);
+  const distance = T.MathUtils.clamp(forward.length(), Math.abs(upper - lower) + 0.0001, upper + lower - 0.0001);
   forward.normalize();
   pole.addScaledVector(forward, -pole.dot(forward)).normalize();
-  const along = (leg.upper ** 2 - leg.lower ** 2 + distance ** 2) / (2 * distance);
-  const bent = hip
-    .clone()
-    .addScaledVector(forward, along)
-    .addScaledVector(pole, Math.sqrt(Math.max(0, leg.upper ** 2 - along ** 2)));
-  rotateTowards(leg.thigh, knee.sub(hip), bent.clone().sub(hip));
+  const along = (upper ** 2 - lower ** 2 + distance ** 2) / (2 * distance);
+  const bent = forward.multiplyScalar(along).addScaledVector(pole, Math.sqrt(Math.max(0, upper ** 2 - along ** 2)));
+  rotateTowards(base, mid.sub(root), bent);
   rotateTowards(
-    leg.shin,
-    leg.shinLocal.clone().applyQuaternion(leg.shin.getWorldQuaternion(new T.Quaternion())),
-    ankle.clone().sub(pos(leg.shin)),
+    hinge,
+    tip.clone().applyQuaternion(hinge.getWorldQuaternion(new T.Quaternion())),
+    target.clone().sub(hinge.getWorldPosition(mid)),
   );
-  worldPosition(leg.control, ankle);
+  worldPosition(control, target);
 }
 
 /** Solve at game scale once, then share the sampled tracks across walkers. */
@@ -217,22 +226,9 @@ export function survivorGait(source: T.Object3D, idle: T.AnimationClip, gait: 'W
     const thigh = joint('legup' + side),
       shin = joint('leglo' + side),
       control = joint('ikfoot' + side);
-    const hip = pos(thigh),
-      knee = pos(shin),
-      ankle = pos(control);
+    const ankle = pos(control);
     const shoe = joint('CanvasCourtShoes') as T.SkinnedMesh;
-    const support = shoeSupport(shoe, ankle);
-    const shinLocal = ankle.clone().sub(knee).applyQuaternion(shin.getWorldQuaternion(new T.Quaternion()).invert());
-    return {
-      thigh,
-      shin,
-      control,
-      ankle,
-      support,
-      shinLocal,
-      upper: hip.distanceTo(knee),
-      lower: knee.distanceTo(ankle),
-    };
+    return { ...limb(thigh, shin, control), ankle, support: shoeSupport(shoe, ankle) };
   });
   const arms = sides.map((side) => {
     const shoulder = joint('armup' + side),
@@ -244,7 +240,7 @@ export function survivorGait(source: T.Object3D, idle: T.AnimationClip, gait: 'W
     waist,
     pelvis,
     joint('neck'),
-    ...legs.flatMap((leg) => [leg.thigh, leg.shin, leg.control]),
+    ...legs.flatMap((leg) => [leg.base, leg.hinge, leg.control]),
     ...arms.flatMap(({ shoulder, elbow, hand }) => [shoulder, elbow, hand]),
   ];
   const states = driven.map((bone) => ({
@@ -295,7 +291,7 @@ export function survivorGait(source: T.Object3D, idle: T.AnimationClip, gait: 'W
         curve(p, clearance) + height,
         curve(p, reach) + advance,
       );
-      fitLeg(leg, ankle, new T.Vector3(0, 0, 1));
+      fitLimb(leg, ankle, new T.Vector3(0, 0, 1));
       const parent = leg.control.parent!.getWorldQuaternion(new T.Quaternion());
       leg.control.quaternion.premultiply(
         parent.clone().invert().multiply(new T.Quaternion().setFromAxisAngle(xAxis, angle)).multiply(parent),
@@ -372,10 +368,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
     furniture = dining || reading || bench,
     seated = driver || activity === 'seated' || furniture,
     cycling = activity === 'cycle',
-    skating = Object.hasOwn(stances, activity),
-    kicking = activity === 'kick',
-    keeper = activity === 'keeper',
-    football = keeper || kicking || activity === 'ready';
+    skating = Object.hasOwn(stances, activity);
   const position = (o: T.Object3D) => o.getWorldPosition(new T.Vector3());
   // The hand and foot controllers stay in world space. Capture the segment
   // lengths before lowering the body so the IK solver preserves the limbs.
@@ -450,7 +443,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
   for (const { arm, upper, lower, control, side, a, b, tip: restTip, fit } of chains) {
     // Hands stay at the grips. Sample the knee pose around the same 153 mm
     // cranks as the bicycle. The shoe's ball sits ahead of the ankle.
-    const frames = cycling ? (arm ? 16 : 60) : furniture && arm ? 36 : kicking ? 24 : 0;
+    const frames = cycling ? (arm ? 16 : 60) : furniture && arm ? 36 : 0;
     const times = [];
     const bones = [upper, lower, control].map((bone) => ({
       bone,
@@ -472,11 +465,6 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
       const base = position(upper),
         bend = position(lower),
         end = position(control);
-      // Accelerate the kicking foot from backswing through contact at
-      // 0.288 s, then decelerate through the follow-through.
-      const sweep = kicking ? Math.sin(Math.PI * Math.min(1, t / 0.451)) : 0;
-      const swing = kicking ? Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.256) / 0.65))) : 0;
-      const followThrough = kicking ? Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.413) / 0.537))) : 0;
       // Stagger the feet over the two wider sections of grip tape. The
       // front foot toes forward and the trailing shoe sits across the deck.
       const footAngle = side > 0 ? 1.52 : 0.92;
@@ -489,36 +477,20 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
               0.086 - side * (0.382 + 0.146 * flex) + 0.049 * drive,
             )
           : new T.Vector3(-0.097 * Math.sin(footAngle), 0.038, -0.226 * side - 0.097 * Math.cos(footAngle))
-        : football
+        : cycling
           ? arm
-            ? new T.Vector3(
-                side * (keeper ? 0.582 : 0.278 + 0.336 * swing),
-                keeper ? 1.093 : 0.801 + 0.285 * swing,
-                keeper ? 0.355 : 0.156 + side * 0.363 * swing,
-              )
-            : keeper
-              ? new T.Vector3(0.364 * side, 0.107, 0.173)
-              : side < 0
-                ? new T.Vector3(
-                    -0.156,
-                    0.098 + 0.47 * sweep + 0.591 * followThrough * followThrough,
-                    0.083 - 0.772 * sweep + 0.791 * swing,
-                  )
-                : new T.Vector3(0.156, 0.097, 0.171)
-          : cycling
-            ? arm
-              ? ridingWrist(side, steer)
-              : shoe!.target
-            : seated
-              ? (sitter?.target ??
-                (arm
-                  ? driver
-                    ? new T.Vector3(0.222 * side, 0.61, 0.44)
-                    : new T.Vector3(0.13 * side, 0.851, 0.46)
-                  : new T.Vector3(0.135 * side, 0.089, 0.315)))
-              : arm
-                ? new T.Vector3(side * (zip ? 0.306 : 0.371), zip ? 1.904 : 1.59, zip ? 0.088 : 0.05)
-                : new T.Vector3(0.13 * side, zip ? 0.26 : 0.48, zip ? 0.16 : 0.41);
+            ? ridingWrist(side, steer)
+            : shoe!.target
+          : seated
+            ? (sitter?.target ??
+              (arm
+                ? driver
+                  ? new T.Vector3(0.222 * side, 0.61, 0.44)
+                  : new T.Vector3(0.13 * side, 0.851, 0.46)
+                : new T.Vector3(0.135 * side, 0.089, 0.315)))
+            : arm
+              ? new T.Vector3(side * (zip ? 0.306 : 0.371), zip ? 1.904 : 1.59, zip ? 0.088 : 0.05)
+              : new T.Vector3(0.13 * side, zip ? 0.26 : 0.48, zip ? 0.16 : 0.41);
       const forward = target.clone().sub(base);
       const distance = T.MathUtils.clamp(forward.length(), Math.abs(a - b) + 0.0001, a + b - 0.0001);
       forward.normalize();
@@ -527,7 +499,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
         ? arm
           ? new T.Vector3(-0.57, -0.65, -0.19)
           : new T.Vector3(1, 0, side > 0 ? -0.1 : 0.62)
-        : (seated || football) && arm
+        : seated && arm
           ? new T.Vector3(0.26 * side, -0.66, -0.46)
           : arm
             ? new T.Vector3(0.53 * side, -0.52, -0.65)
@@ -647,18 +619,7 @@ export function jumpPose(figure: T.Object3D, owner: T.Object3D) {
     const thigh = bone('legup' + side),
       shin = bone('leglo' + side),
       foot = bone('ikfoot' + side);
-    const hip = pos(thigh),
-      knee = pos(shin),
-      ankle = pos(foot);
-    return {
-      thigh,
-      shin,
-      control: foot,
-      upper: hip.distanceTo(knee),
-      lower: knee.distanceTo(ankle),
-      rest: foot.quaternion.clone(),
-      shinLocal: ankle.sub(knee).applyQuaternion(shin.getWorldQuaternion(new T.Quaternion()).invert()),
-    };
+    return { ...limb(thigh, shin, foot), rest: foot.quaternion.clone() };
   });
   const arms = sides.map((side) => ({ arm: bone('armup' + side), elbow: bone('armlo' + side) }));
   const saved = [...joints.map(bone), neck].map((joint) => ({ joint, p: new T.Vector3(), q: new T.Quaternion() }));
@@ -717,7 +678,7 @@ export function jumpPose(figure: T.Object3D, owner: T.Object3D) {
           ankle.y += clamp(h - origin, -0.12, 0.15) * groundWeight;
           // Lower the hips as a downhill step comes into reach. The shin
           // should never need to stretch to reach a foot on the lower side.
-          const span = pos(leg.thigh).sub(ankle);
+          const span = pos(leg.base).sub(ankle);
           const reach = Math.sqrt(Math.max(0, (leg.upper + leg.lower - 0.0002) ** 2 - span.x ** 2 - span.z ** 2));
           lower = Math.max(lower, span.y - reach);
         }
@@ -725,7 +686,7 @@ export function jumpPose(figure: T.Object3D, owner: T.Object3D) {
       });
       if (lower > 0)
         for (const joint of [waist, pelvis]) worldPosition(joint, pos(joint).add(new T.Vector3(0, -lower, 0)));
-      for (const [i, leg] of legs.entries()) fitLeg(leg, ankles[i], forward.clone());
+      for (const [i, leg] of legs.entries()) fitLimb(leg, ankles[i], forward.clone());
     },
   };
 }
