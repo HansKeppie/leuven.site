@@ -1,3 +1,4 @@
+import { house77a } from '../../../shared/vengerhof.ts';
 import { bendX, bendZ, bendHouses } from '../../../shared/oudebaanBend.ts';
 import { rondHouses } from '../../../shared/rondelaan.ts';
 import { cornerHouses } from '../../../shared/rozenlaan.ts';
@@ -53,7 +54,8 @@ it('fits the brickwork, roof windows and doors within the street wall and keeps 
 const dir = tilesDir();
 for (const tx of [3, 4])
   for (const kind of ['b', 'm']) {
-    const houses = tx === 3 ? [rondHouses[0], ...bendHouses] : [...southFronts, ...cornerHouses, rondHouses[1]];
+    const houses =
+      tx === 3 ? [rondHouses[0], ...bendHouses, house77a] : [...southFronts, ...cornerHouses, rondHouses[1]];
     const file = join(dir, kind, tx + '_-3.bin.gz');
     it.runIf(tilesCity() === 'leuven' && existsSync(file))(
       'restores only the surveyed Oudebaan roofs in ' + kind + '/' + tx,

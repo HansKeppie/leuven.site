@@ -1,3 +1,4 @@
+import { hofX, hofZ, hofTrees, hofRoad, hofFootway, hofPole } from './vengerhof.ts';
 import { vx, vz, vengerTrees, vengerRoad, vengerFootway, vengerPole } from './vengerstraat.ts';
 import { bendX, bendZ, bendFootway, bendRoad, bendTrees } from './oudebaanBend.ts';
 import { rondFootway, rondRoad, rondPole, rondX, rondZ } from './rondelaan.ts';
@@ -13,6 +14,7 @@ import type { Fixture } from './game.ts';
 const trees = [
   ...bendTrees,
   ...vengerTrees,
+  ...hofTrees,
   [3945, 2107, 5],
   [3953, 2096, 7],
   [3953, 2101, 4],
@@ -130,6 +132,11 @@ const clearWay = [
 ];
 export function publicPavement({ x, z }: { x: number; z: number }) {
   if (approachPavement(x, z)) return true;
+  // The door landings at 77A and 77 share coarse cells with the house.
+  // Leave over a metre between the recovered strips and the wall planes.
+  if (x >= hofX - 22 && x <= hofX - 20 && z >= hofZ + 1.24 && z <= hofZ + 2.36 + 0.49 * (x - hofX + 21.43)) return true;
+  if (x >= hofX + 3 && x <= hofX + 4.42 && z >= hofZ + 14.38 && z <= hofZ + 15.49 + 0.55 * (x - hofX - 3.42))
+    return true;
   // The public strip at 98–100 Vengerstraat runs parallel to the
   // building line. Recover outer grid cells only on the kerb side.
   if (x >= vx + 10 && x <= vx + 27 && z >= vz + 0.519 * (x - vx) - 2.36 && z <= vz + 0.519 * (x - vx) + 0.8)
@@ -178,7 +185,9 @@ export function oudebaanSurface(x: number, z: number) {
     return contains(bendRoad, x - bendX, z - bendZ) ? 'street' : 'path';
   if (x >= vx - 22.5 && x <= vx + 35 && z >= vz - 21 && z <= vz + 28 && contains(vengerFootway, x - vx, z - vz))
     return contains(vengerRoad, x - vx, z - vz) ? 'street' : 'path';
-  if (x < 3860 || x > 4380 || z < 2000 || z > 2182) return;
+  if (x >= hofX - 45 && x < hofX + 12.5 && z >= hofZ - 26 && z <= hofZ + 15 && contains(hofFootway, x - hofX, z - hofZ))
+    return contains(hofRoad, x - hofX, z - hofZ) ? 'street' : 'path';
+  if (x < 3810 || x > 4380 || z < 2000 || z > 2182) return;
   const strip = strips.get(Math.floor(x / 10));
   if (strip) for (const { ring, surface } of strip) if (contains(ring, x, z)) return surface;
 }
@@ -188,6 +197,7 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  fixed(hofPole.x, hofPole.z, 0.085, 3.15);
   fixed(vengerPole.x, vengerPole.z, 0.085, 3.15);
   fixed(rondPole.x, rondPole.z, 0.085, 3);
   fixed(rozenPole.x, rozenPole.z, 0.085, 2.85);

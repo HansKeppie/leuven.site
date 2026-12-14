@@ -1,3 +1,4 @@
+import { hofX, hofZ, hofEdges, hofLawns, hofPaths } from './vengerhof.ts';
 import { vx, vz, vengerEdges, vengerLawns, vengerPaths } from './vengerstraat.ts';
 import { bendX, bendZ, bendLawns, bendPaths, bendEdges } from './oudebaanBend.ts';
 import { rondX, rondZ, rondPaths, rondLawns, rondEdges } from './rondelaan.ts';
@@ -235,12 +236,13 @@ for (const [x, z, u, v, h] of rozenHedges)
     angle: Math.atan2(v - z, u - x),
   });
 
-approachLawns.push(...rondLawns, ...bendLawns, ...vengerLawns);
-approachPaving.push(...rondPaths, ...bendPaths, ...vengerPaths);
+approachLawns.push(...rondLawns, ...bendLawns, ...vengerLawns, ...hofLawns);
+approachPaving.push(...rondPaths, ...bendPaths, ...vengerPaths, ...hofPaths);
 for (const [ox, oz, edges] of [
   [rondX, rondZ, rondEdges],
   [bendX, bendZ, bendEdges],
   [vx, vz, vengerEdges],
+  [hofX, hofZ, hofEdges],
 ] as const)
   for (const [kind, x, z, u, v, h] of edges) {
     approachParts.push({

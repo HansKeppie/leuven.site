@@ -1,3 +1,4 @@
+import { house77a, hofX, hofZ } from './vengerhof.ts';
 import { bendX, bendZ, bendHouses } from './oudebaanBend.ts';
 import { rondX, rondZ, rondHouses } from './rondelaan.ts';
 import type { Sections } from './tileCodec.ts';
@@ -52,6 +53,7 @@ export const entrancePaths = [
 ];
 
 const turns = [
+  house77a,
   ...bendHouses.map((h) => ({ ...h, x: bendX + h.x, z: bendZ + h.z })),
   ...cornerHouses.map((h) => ({ ...h, x: rx + h.x, z: rz + h.z })),
   ...rondHouses.map((h) => ({ ...h, x: rondX + h.x, z: rondZ + h.z })),
@@ -96,6 +98,44 @@ export function oudebaanRoofs({ p, a, info }: Sections, cx = 4500) {
       a[j + (info ? 27 : 11) * 4 + 1] === 169
     ) {
       setback(p, j, !!info);
+      continue;
+    }
+    if (
+      cx === 3500 &&
+      a[j + 1] === 120 &&
+      p[j] === (info ? 367.125 : 365.4375) * 16 &&
+      p[j + 2] === (info ? -401.25 : -379.6875) * 16 &&
+      a[j + (info ? 27 : 11) * 4 + 1] === 120
+    ) {
+      // 77 has an L-shaped wall under the enclosing roof rectangle.
+      // The pitched roof belongs over the rear wing, clear of the drive.
+      if (info) {
+        const rear = [
+          [5.5, 40.3125],
+          [12.0625, 28.4375],
+          [-0.875, 21.3125],
+          [-7.4375, 33.1875],
+        ];
+        const hip = [
+          [3.94, 25.18],
+          [0.69, 35.88],
+        ];
+        for (const [i, [x, z]] of [...rear, ...rear, ...hip].entries()) {
+          const t = j + 4 * (18 + i);
+          p[t] = Math.round((hofX - 3500 + x) * 16);
+          p[t + 2] = Math.round((hofZ - 2500 + z) * 16);
+          const height = i < 4 ? 3.375 : i < 8 ? 3.625 : 6.5;
+          p[t + 1] = (47.0625 + height) * 16;
+          p[t + 3] = height * 8;
+        }
+        for (let i = 0; i < info.length; i += 7)
+          if (info[i] === 1410 && info[i + 3] === 1616) info[i + 5] = Math.round(53.5625 * 4);
+      } else {
+        for (let i = 4; i < 12; i++) {
+          p[j + i * 4 + 1] = 52 * 16;
+          p[j + i * 4 + 3] = 39;
+        }
+      }
       continue;
     }
     // A material seed can recur. Check the original footprint as well.

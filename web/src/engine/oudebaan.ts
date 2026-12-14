@@ -1,3 +1,4 @@
+import { hofX, hofZ, hofRoad, hofFootway, hofKerbs, hofPaint, hofCovers } from '../../../shared/vengerhof.ts';
 import { vx, vz, vengerRoad, vengerFootway, vengerKerbs, vengerPaint } from '../../../shared/vengerstraat.ts';
 import { bendX, bendZ, bendFootway, bendRoad, bendKerbs, bendBays } from '../../../shared/oudebaanBend.ts';
 import { rondFootway, rondKerbs, rondRoad, rondX, rondZ, covers, drains } from '../../../shared/rondelaan.ts';
@@ -37,7 +38,7 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   const { paint, finish } = groundPainter(base, cx, cz);
   plots.lawns.forEach((p, i) => paint(p, 3, 128 + i));
   for (const p of plots.paving) paint(p, 28);
-  approachLawns.forEach((p, i) => paint(p, 3, 212 + i));
+  approachLawns.forEach((p, i) => paint(p, 3, 212 + (i % 28)));
   for (const p of entrancePaths) paint(p, 28);
   for (const [i, p] of approachPaving.entries()) paint(p, 28, 247 + (i % 3));
   function junction(rx: number, rz: number, footway: number[], road: number[], kerbs: number[][]) {
@@ -66,6 +67,8 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   if (cx === 4500) junction(rx, rz, rozenFootway, rozenRoad, rozenKerbs);
   junction(rondX, rondZ, rondFootway, rondRoad, rondKerbs);
   if (cx === 3500) {
+    junction(hofX, hofZ, hofFootway, hofRoad, hofKerbs);
+    for (const ring of hofPaint) paint(ring, 30, 240);
     junction(vx, vz, vengerFootway, vengerRoad, vengerKerbs);
     for (const ring of vengerPaint) paint(ring, 30, 240);
     junction(bendX, bendZ, bendFootway, bendRoad, bendKerbs);
@@ -85,15 +88,19 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     }
   }
   // Flush covers and slotted channels follow the same triangles as the asphalt.
-  for (const [x, z] of covers) {
-    for (const radius of [0.37, 0.29]) {
-      const ring = Array.from({ length: 16 }, (_, i) => [
-        rondX + x + radius * Math.cos((i * Math.PI) / 8),
-        rondZ + z + radius * Math.sin((i * Math.PI) / 8),
-      ]);
-      paint(ring.flat(), 30, radius > 0.3 ? 243 : 250);
+  for (const [ox, oz, spots] of [
+    [rondX, rondZ, covers],
+    [hofX, hofZ, hofCovers],
+  ] as const)
+    for (const [x, z] of spots) {
+      for (const radius of [0.37, 0.29]) {
+        const ring = Array.from({ length: 16 }, (_, i) => [
+          ox + x + radius * Math.cos((i * Math.PI) / 8),
+          oz + z + radius * Math.sin((i * Math.PI) / 8),
+        ]);
+        paint(ring.flat(), 30, radius > 0.3 ? 243 : 250);
+      }
     }
-  }
   for (const [x, z, angle] of drains) {
     const c = Math.cos(angle),
       s = Math.sin(angle);
