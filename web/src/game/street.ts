@@ -37,6 +37,17 @@ import { kunsten } from './kunsten.ts';
 import { postcards } from './postcards.ts';
 import { BakeryRound } from './deliveries.ts';
 import { fountainView, fonskeSite, hotelApproach, hotelSeats, tafelrondView } from '../../../shared/groteMarkt.ts';
+import { pictureQuiz } from './leeszaal.ts';
+import { university, hallLayer } from './bibliotheek.ts';
+import {
+  libraryArrival,
+  hallEntrance,
+  localLibrary,
+  libraryRoof,
+  readingWalk,
+  readingHeight,
+  type LibraryVisit,
+} from '../../../shared/bibliotheek.ts';
 import { fittingRoom, innoView } from './wardrobe.ts';
 import { winkelstraten } from './winkelstraten.ts';
 import { groteMarkt } from './groteMarkt.ts';
@@ -217,6 +228,15 @@ export function enterStreet(
     en.sDirty = true;
     propTick = -Infinity;
   });
+  let reading: LibraryVisit | undefined;
+  const library = university(
+    scene,
+    () => {
+      en.sDirty = true;
+      propTick = -Infinity;
+    },
+    leuvenStreetscape.library,
+  );
   const shoppingStreets = winkelstraten(scene, floor, signal, () => {
     en.sDirty = true;
   });
@@ -298,7 +318,7 @@ export function enterStreet(
     })
     .catch(() => {});
   const rooms = shopRooms(scene, floor);
-  let lastRoom: Venue | Glasshouse | typeof museum | undefined;
+  let lastRoom: Venue | Glasshouse | typeof museum | LibraryVisit | undefined;
   let showPrint = false;
   const windows = highStreets(scene, floor, signal, storefronts);
   const areas = districts(scene, floor);
@@ -356,6 +376,7 @@ export function enterStreet(
       garden.height(x, z),
       harbour.height(x, z),
       winter.height(x, z),
+      libraryRoof(x, z),
     ),
   );
   const people = population(scene, floor, signal, audio);
@@ -367,6 +388,8 @@ export function enterStreet(
     forwards = new THREE.Vector3();
   const museumPitch = 0.426;
   function viewPitch(d: RoamDrop) {
+    if (Math.hypot(d.x - libraryArrival.x, d.z - libraryArrival.z) < 1.9) return 0.248;
+    if (Math.hypot(d.x - 401, d.z - 104) < 0.38) return 0.269;
     if (Math.hypot(d.x - innoView.x, d.z - innoView.z) < 1.9) return 0.244;
     if (Math.hypot(d.x - tafelrondView.x, d.z - tafelrondView.z) < 1.9) return 0.322;
     if (Math.hypot(d.x - fountainView.x, d.z - fountainView.z) < 1.2) return -0.086;
@@ -509,6 +532,7 @@ export function enterStreet(
   function go(drop: RoamDrop) {
     const nav = winter.grid ?? traversal.walkGrid;
     if (!nav) return;
+    reading = undefined;
     winter.leave();
     boat = undefined;
     launchPending = false;
@@ -540,6 +564,7 @@ export function enterStreet(
   }
   function fly(mode: Flight, challenge = false) {
     if (!traversal.walkGrid) return;
+    reading = undefined;
     winter.leave();
     boat = undefined;
     launchPending = false;
@@ -588,6 +613,7 @@ export function enterStreet(
   function board(tour: boolean | Boarding = false) {
     if (!traversal.walkGrid) return;
     if (tour ? !bus.ready : !bus.platform) return;
+    reading = undefined;
     winter.leave();
     boat = undefined;
     launchPending = false;
@@ -799,6 +825,47 @@ export function enterStreet(
     stop();
     look.focus();
   });
+  const book = pictureQuiz(() => {
+    root.classList.remove('reading-book');
+    stop();
+    look.focus();
+  }, go);
+  const readBook = h(
+    'button',
+    {
+      class: 'roam-action',
+      hidden: true,
+      onclick: () => {
+        if (!reading) return;
+        stop();
+        if (document.pointerLockElement === look) document.exitPointerLock();
+        options.open = false;
+        root.classList.add('reading-book');
+        book.open();
+      },
+    },
+    'Picture quiz (F)',
+  );
+  function enterReading() {
+    stop();
+    go(libraryArrival);
+    if (!library.ready) return;
+    reading = { upper: false };
+    Object.assign(person, hallEntrance, { pitch: 0.061 });
+  }
+  const visitLibrary = h(
+    'button',
+    {
+      class: 'roam-bus',
+      onclick: () => {
+        card.close();
+        stop();
+        go(libraryArrival);
+      },
+    },
+    'Reading room · KU Leuven',
+  );
+  const fromTower = h('button', { class: 'roam-action', hidden: true, onclick: enterReading }, 'Reading room (F)');
   const visitInno = h(
     'button',
     {
@@ -903,6 +970,7 @@ export function enterStreet(
     dine,
     [
       visitFountain,
+      visitLibrary,
       visitInno,
       visitFlorist,
       breadRide,
@@ -962,6 +1030,8 @@ export function enterStreet(
       serve,
       browse,
       removePrint,
+      readBook,
+      fromTower,
       flowers.give,
       butterflies.observe,
       photos.quick,
@@ -975,6 +1045,7 @@ export function enterStreet(
     butterflies.field,
     photos.preview,
     piano.panel,
+    book.panel,
     wardrobe.panel,
     flowers.panel,
   );
@@ -1082,7 +1153,24 @@ export function enterStreet(
       return fishMarket.ready ? 'Start bread run (E)' : 'Opening bakery…';
   }
   function localActions() {
+    if (reading)
+      return {
+        here: 'Grote Leeszaal',
+        action: 'Back to square (E)',
+        primary: libraryArrival,
+        zip: 'Library tower (Z)',
+        secondary: 'deck' as const,
+      };
     if (flight.mode || bus.onboard || bus.platform || boat || seated || cycle || person.riding) return;
+    const atLibrary = localLibrary(person);
+    if (Math.abs(atLibrary.u) < 6.31 && atLibrary.d > 0 && atLibrary.d < 13.36)
+      return {
+        here: 'Universiteitsbibliotheek',
+        action: library.ready ? 'Enter reading room (E)' : 'Opening library…',
+        primary: 'reading' as const,
+        zip: 'Library tower (Z)',
+        secondary: 'deck' as const,
+      };
     if (Math.hypot(person.x - innoView.x, person.z - innoView.z) < 5.4)
       return {
         here: 'INNO · Diestsestraat',
@@ -1211,7 +1299,8 @@ export function enterStreet(
     const excursion = localActions();
     if (excursion) {
       stop();
-      if (excursion.primary === 'jacket') {
+      if (excursion.primary === 'reading') enterReading();
+      else if (excursion.primary === 'jacket') {
         if (!shoppingStreets.fittingRoom) return;
         if (document.pointerLockElement === look) document.exitPointerLock();
         options.open = false;
@@ -1347,7 +1436,8 @@ export function enterStreet(
     const excursion = localActions();
     if (excursion) {
       stop();
-      go(excursion.secondary);
+      if (excursion.secondary === 'deck') fly('deck');
+      else go(excursion.secondary);
       return;
     }
     if (bus.onboard) {
@@ -1417,6 +1507,10 @@ export function enterStreet(
     'keydown',
     (e) => {
       e.stopImmediatePropagation();
+      if (book.panel.open) {
+        book.key(e);
+        return;
+      }
       if (wardrobe.panel.open) {
         wardrobe.key(e);
         return;
@@ -1452,6 +1546,8 @@ export function enterStreet(
         if (e.code === 'KeyB') ride.click();
         if (e.code === 'KeyC') cycleRide();
         if (e.code === 'KeyE' && !action.hidden) action.click();
+        if (e.code === 'KeyF' && !readBook.hidden) readBook.click();
+        if (e.code === 'KeyF' && !fromTower.hidden) fromTower.click();
         if (e.code === 'KeyF' && !flowers.give.hidden) flowers.give.click();
         if (e.code === 'KeyF' && !walk.hidden) walk.click();
         if (e.code === 'KeyF' && !butterflies.observe.hidden) butterflies.observe.click();
@@ -1557,7 +1653,9 @@ export function enterStreet(
     if (boat && down('ArrowLeft', 'ArrowRight')) boat.look = 2.1;
     input.yaw = person.yaw +=
       dt *
-      (down('ArrowLeft') - down('ArrowRight') - (flight.mode && flight.mode !== 'terrace' ? input.strafe : 0)) *
+      (down('ArrowLeft') -
+        down('ArrowRight') -
+        (flight.mode && flight.mode !== 'deck' && flight.mode !== 'terrace' ? input.strafe : 0)) *
       1.57;
     const ox = person.x,
       oz = person.z;
@@ -1577,7 +1675,10 @@ export function enterStreet(
       }
     } else if (bus.onboard) bus.follow(person, dt);
     else if (cycle) cycleStep(cycle, nav, floor, person, input, dt);
-    else if (!seated && !flight.mode && !winter.aboard)
+    else if (reading) {
+      const visit = reading;
+      moveRunner({ move: (p, dx, dz) => readingWalk(visit, p, dx, dz) }, person, input, dt);
+    } else if (!seated && !flight.mode && !winter.aboard)
       moveRunner(
         person.riding
           ? nav
@@ -1635,7 +1736,7 @@ export function enterStreet(
     const onRoof = flight.mode === 'terrace';
     const onDeck = flight.mode === 'deck' || onRoof;
     const shopRoom = shop?.inside ? shop.v : undefined;
-    const room = greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom;
+    const room = reading ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom);
     butterflies.update(
       x,
       z,
@@ -1669,18 +1770,20 @@ export function enterStreet(
         : 0;
     const lift = winter.aboard
       ? winter.elevation() - floor(x, z) - STREET_EYE_HEIGHT
-      : stageHeight +
-        passage +
-        greenhouseLift +
-        flightLift +
-        jumpLift(jumpStart, now) +
-        shopLift +
-        climbSteps -
-        (seated ? 0.49 : 0);
+      : reading
+        ? readingHeight(person, reading) - floor(x, z)
+        : stageHeight +
+          passage +
+          greenhouseLift +
+          flightLift +
+          jumpLift(jumpStart, now) +
+          shopLift +
+          climbSteps -
+          (seated ? 0.49 : 0);
     // In the air the subject is down on the ground, well beyond
     // the walking view's twenty-metre focal distance.
     U.uFocusDist.value = 20 + Math.min(295, Math.max(0, flightLift)) * 1.28;
-    rain.shelter(bus.position, wardrobe.panel.open);
+    rain.shelter(bus.position, wardrobe.panel.open || !!reading);
     audio.rain(U.uShower.value * (room || wardrobe.panel.open || (bus.onboard && bus.inside) ? 0.19 : 1));
     const distance = Math.hypot(x - ox, z - oz),
       speed = distance / Math.max(0.001, dt);
@@ -1776,6 +1879,8 @@ export function enterStreet(
     const atDock = pierAction();
     const gate = boat && gates[boat.gate];
     const seat = !boat && !flight.mode && !bus.onboard && cafes.nearby(person);
+    readBook.hidden = !reading;
+    fromTower.hidden = flight.mode !== 'deck' || !library.ready;
     browse.hidden = !gallery?.inside;
     removePrint.hidden = !gallery?.inside || gallery.index < 0 || gallery.index >= arts.art.count;
     if (gallery?.inside) setText(browse, gallery.index < 0 ? 'View prints (F)' : 'Next print (F)');
@@ -1966,7 +2071,8 @@ export function enterStreet(
     }
     setText(
       detail,
-      round?.status ??
+      (reading ? (reading.upper ? 'Upper gallery' : 'Reading room') : undefined) ??
+        round?.status ??
         (onFoot ? flowers.label : undefined) ??
         (balloon
           ? 'Balloon flight · ' + altitude
@@ -2012,37 +2118,39 @@ export function enterStreet(
     );
     setText(
       help,
-      balloon
-        ? 'Drag to look   ·   V camera   ·   Space lift   ·   Shift descend   ·   P postcard   ·   H hide'
-        : winter.aboard
-          ? 'Drag to look around   ·   V reverse view   ·   P postcard   ·   Z pause   ·   E step off'
-          : greenhouse?.inside
-            ? 'WASD move   ·   Drag to look   ·   E garden   ·   P postcard'
-            : boat
-              ? 'W / S throttle   ·   A / D steer   ·   Shift boost   ·   Space horn   ·   V camera   ·   P postcard'
-              : gallery?.inside
-                ? 'WASD move   ·   Drag to look   ·   F view prints   ·   P postcard   ·   E exit'
-                : room
-                  ? 'WASD move   ·   Drag to look   ·   M shop trail   ·   H hide'
-                  : seated
-                    ? order
-                      ? courses[order.table.room.course] + '   ·   Drag to look around   ·   E stand up   ·   H hide'
-                      : 'Drag to look around   ·   E stand up   ·   H hide'
-                    : bus.onboard
-                      ? 'Drag to look around   ·   V camera   ·   P postcard   ·   H hide'
-                      : flight.mode === 'glide'
-                        ? 'A / D steer   ·   W / S speed   ·   Hold Space for lift   ·   Shift descend   ·   H hide'
-                        : onDeck
-                          ? onRoof
-                            ? 'WASD move   ·   Drag to look   ·   E paraglide   ·   Z return   ·   P postcard'
-                            : 'Drag to look around   ·   E paraglide   ·   Z zipline'
-                          : flight.mode
-                            ? 'Drag to look around   ·   V camera   ·   H hide'
-                            : cycle
-                              ? round && !round.finished
-                                ? 'W pedal   ·   A / D steer   ·   S brake   ·   Z follow route   ·   E hand over   ·   C dismount'
-                                : 'W pedal   ·   A / D steer   ·   S brake   ·   Shift sprint   ·   Space bell   ·   C dismount'
-                              : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
+      reading
+        ? 'WASD move   ·   F picture quiz   ·   P postcard   ·   E exit'
+        : balloon
+          ? 'Drag to look   ·   V camera   ·   Space lift   ·   Shift descend   ·   P postcard   ·   H hide'
+          : winter.aboard
+            ? 'Drag to look around   ·   V reverse view   ·   P postcard   ·   Z pause   ·   E step off'
+            : greenhouse?.inside
+              ? 'WASD move   ·   Drag to look   ·   E garden   ·   P postcard'
+              : boat
+                ? 'W / S throttle   ·   A / D steer   ·   Shift boost   ·   Space horn   ·   V camera   ·   P postcard'
+                : gallery?.inside
+                  ? 'WASD move   ·   Drag to look   ·   F view prints   ·   P postcard   ·   E exit'
+                  : room
+                    ? 'WASD move   ·   Drag to look   ·   M shop trail   ·   H hide'
+                    : seated
+                      ? order
+                        ? courses[order.table.room.course] + '   ·   Drag to look around   ·   E stand up   ·   H hide'
+                        : 'Drag to look around   ·   E stand up   ·   H hide'
+                      : bus.onboard
+                        ? 'Drag to look around   ·   V camera   ·   P postcard   ·   H hide'
+                        : flight.mode === 'glide'
+                          ? 'A / D steer   ·   W / S speed   ·   Hold Space for lift   ·   Shift descend   ·   H hide'
+                          : onDeck
+                            ? onRoof
+                              ? 'WASD move   ·   Drag to look   ·   E paraglide   ·   Z return   ·   P postcard'
+                              : 'WASD walk   ·   Drag to look   ·   E paraglide   ·   Z zipline'
+                            : flight.mode
+                              ? 'Drag to look around   ·   V camera   ·   H hide'
+                              : cycle
+                                ? round && !round.finished
+                                  ? 'W pedal   ·   A / D steer   ·   S brake   ·   Z follow route   ·   E hand over   ·   C dismount'
+                                  : 'W pedal   ·   A / D steer   ·   S brake   ·   Shift sprint   ·   Space bell   ·   C dismount'
+                                : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
     );
     const pin = boat ? undefined : (round?.pin ?? places.marker);
     destination.hidden = !!flight.mode || !pin;
@@ -2082,6 +2190,8 @@ export function enterStreet(
     townHall.update(x, z);
     mainSquare.update(x, z, traversal.heightRevision);
     shoppingStreets.update(x, z, traversal.heightRevision);
+    library.update(x, z, dt, !!reading);
+    cam.layers.set(reading ? hallLayer : 0);
     forecourt.update(x, z, traversal.heightRevision);
     hof.update(x, z);
     lane.update(x, z, traversal.heightRevision, order?.served ? order : undefined, dt, reduced);
@@ -2100,6 +2210,7 @@ export function enterStreet(
         ...townHall.casters,
         ...mainSquare.casters,
         ...shoppingStreets.casters,
+        ...library.casters,
         ...forecourt.casters,
         ...lane.casters,
         ...park.casters,
@@ -2357,6 +2468,8 @@ export function enterStreet(
     townHall.dispose();
     mainSquare.dispose();
     shoppingStreets.dispose();
+    book.panel.close();
+    library.dispose();
     forecourt.dispose();
     lane.dispose();
     piano.dispose();

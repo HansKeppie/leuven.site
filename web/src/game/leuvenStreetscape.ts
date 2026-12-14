@@ -97,8 +97,11 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   place('Martelarenmonument', martelarenmonument(), 1010.74, -155.52, 180, root, 0, true);
 
   const flood = libraryLight();
-  place('Universiteitsbibliotheek · Ladeuzeplein', universityLibrary(), 472.35, 185.81, 311, architecture, 0, true).material = flood;
-  place('Universiteitsbibliotheek · beiaard', carillon(), 493.5, 189, 311, architecture, 0, true).material = flood;
+  const library = [
+    place('Universiteitsbibliotheek · Ladeuzeplein', universityLibrary(), 472.35, 185.81, 311, architecture, 0, true),
+    place('Universiteitsbibliotheek · beiaard', carillon(), 493.5, 189, 311, architecture, 0, true),
+  ];
+  for (const mesh of library) mesh.material = flood;
   place('Totem · Ladeuzeplein', totem(), 411.64, 133.68, 293, root, 0, true);
 
   const statue = place('Fonske', fonske(), fonskeSite.x, fonskeSite.z, 124, root, .08, true);
@@ -136,7 +139,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   receiveStreetSun(root);
   let previousRevision = -1;
   return {
-    group: root, lamps, casters, board, tafelrond,
+    group: root, lamps, casters, board, tafelrond, library,
     replacesLamp: (x: number, z: number) => flowerLamps.some(([px, pz]) => Math.hypot(x - px, z - pz) < .35),
     update(x: number, z: number, revision: number) {
       scenery.update(x, z, revision);

@@ -1,3 +1,4 @@
+import { launch, balconyWalk, balconyY, belfry, front } from '../../../shared/bibliotheek.ts';
 import { BalloonTour } from './balloon.ts';
 import { lawn } from '../../../shared/arenberg.ts';
 import { squareRoof } from '../../../shared/martelarenplein.ts';
@@ -13,8 +14,7 @@ import { streetModel } from './streetModel.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 
 export const entrance = { x: 462, z: 175 };
-const tower = { x: 493.5, z: 189 };
-export const launch = { x: 485.7, z: 182.3 };
+export { launch };
 const finish = { x: 407, z: 91 };
 const heading = Math.atan2(launch.x - finish.x, launch.z - finish.z);
 export type Flight = 'deck' | 'terrace' | 'glide' | 'zip' | 'balloon';
@@ -92,7 +92,7 @@ export function excursions(
       })
       .catch((e) => console.warn('Paraglider unavailable', e));
   }
-  const startY = () => floor(tower.x, tower.z) + 53.56;
+  const startY = () => balconyY;
   const endY = () => floor(finish.x, finish.z);
   function cable(t: number): [number, number, number] {
     return [
@@ -121,14 +121,20 @@ export function excursions(
       }
       wire.rod(local(-1.35, 0.13), local(1.35, 0.13), 0.107, steel);
     }
-    for (let j = 0; j < 39; j++) m.box(0, -0.09, j * 0.21 - 1.3, 3.8, 0.18, 0.203, timber);
+    // Join the stone balustrade at the edge of the gallery, keeping the walkway clear.
+    const bridge = Math.hypot(launch.x - belfry.x, launch.z - belfry.z) - 6.037;
+    for (let j = 0; j < 28; j++) m.box(0, -0.09, j * 0.21 - 1.3, 3.8, 0.18, 0.203, timber);
     for (const s of [-1, 1]) {
-      for (let j = 0; j < 7; j++) m.rod([1.85 * s, 0, j], [1.85 * s, 1.1, j], 0.045, steel);
-      for (const h of [0.46, 1.08]) m.rod([1.85 * s, h, 0], [1.85 * s, h, 6], 0.042, steel);
+      for (let j = 0; j < 7; j++)
+        m.rod([1.85 * s, 0, (j * bridge) / 6], [1.85 * s, 1.1, (j * bridge) / 6], 0.045, steel);
+      for (const h of [0.46, 1.08]) m.rod([1.85 * s, h, 0], [1.85 * s, h, bridge], 0.042, steel);
       m.rod([1.71 * s, -0.22, 0.15], [1.71 * s, -5.7, 6.6], 0.103, steel);
     }
     // Separate meshes let us stow the cable for an unobstructed view.
-    const timberwork = m.finish().rotateY(heading).translate(launch.x, a, launch.z);
+    const timberwork = m
+      .finish()
+      .rotateY(front.yaw + Math.PI)
+      .translate(launch.x, a, launch.z);
     const mesh = new T.Mesh(timberwork, new T.MeshStandardMaterial({ vertexColors: true }));
     line.geometry = wire.finish();
     structures.add(mesh, line);
@@ -196,6 +202,7 @@ export function excursions(
       facing = trip.heading;
       streamRoofs(p.x, p.z);
     } else if (mode === 'terrace') moveRunner({ move: roofWalk }, p, input, dt);
+    else if (mode === 'deck') moveRunner({ move: balconyWalk }, p, input, dt);
     else if (mode === 'zip') {
       // Gravitational acceleration, drag and a brake over the final span.
       speed = Math.min(19, speed + dt * 5.7, Math.sqrt(9 + 2 * 13 * 120 * (1 - progress)));
