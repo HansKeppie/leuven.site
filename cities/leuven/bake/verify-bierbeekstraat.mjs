@@ -37,7 +37,8 @@ await streetWalk('bierbeekstraat', async ({ page, arrive, walk, shot, look, over
   console.log('Tiensesteenweg, side roads, pedestrians', lights);
   await follow([-10.65, 10.92, -7.42, 11.46, -3, 13.43, 10.84, 18.55, 27.7, 24.33, 22.53, 37.4]);
   await look('east', { x: 4353, z: 1914 });
-  await follow([17, 35.65, 14.22, 36.64, 12.36, 38.57, 11.63, 46.6]);
+  // Follow the kerb around the pole at (19.8, 36.4) after leaving the zebra.
+  await follow([20.48, 35.72, 18.9, 35.62, 17, 35.65, 14.22, 36.64, 12.36, 38.57, 11.63, 46.6]);
   await look('southbound', { x: 4366, z: 1987 });
   await overhead({ x: 4366, z: 1924 }, 98);
 });

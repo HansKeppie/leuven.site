@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { entrancePaths } from '../../../shared/oudebaanFronts.ts';
 import plots from '../../../shared/oudebaan.json' with { type: 'json' };
 import kit from './gardenParts.json' with { type: 'json' };
 import type { Sections } from './codec.ts';
@@ -31,6 +32,7 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   const { paint, finish } = groundPainter(base, cx, cz);
   plots.lawns.forEach((p, i) => paint(p, 3, 128 + i));
   for (const p of plots.paving) paint(p, 28);
+  if (cx === 4500) for (const p of entrancePaths) paint(p, 28);
   return finish();
 }
 

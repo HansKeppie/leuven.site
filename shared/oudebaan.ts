@@ -1,4 +1,5 @@
 import { bx, bz, publicWay, carriageway, posts } from './bierbeekstraat.ts';
+import { entrancePaths } from './oudebaanFronts.ts';
 import gardens from './oudebaan.json' with { type: 'json' };
 import type { Fixture } from './game.ts';
 
@@ -128,7 +129,7 @@ export function publicPavement({ x, z }: { x: number; z: number }) {
 // polygons in that 10 m strip. Paving takes precedence over the garden.
 const strips = new Map<number, { ring: number[]; surface: 'grass' | 'path' }[]>();
 for (const surface of ['path', 'grass'] as const) {
-  for (const ring of surface === 'path' ? gardens.paving : gardens.lawns) {
+  for (const ring of surface === 'path' ? [...gardens.paving, ...entrancePaths] : gardens.lawns) {
     const xs = ring.filter((_, j) => j % 2 === 0);
     for (let k = Math.floor(Math.min(...xs) / 10); k <= Math.floor(Math.max(...xs) / 10); k++) {
       if (!strips.has(k)) strips.set(k, []);
