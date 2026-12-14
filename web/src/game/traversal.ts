@@ -1,3 +1,4 @@
+import { neighbourhoodName } from './oudebaanStreets.ts';
 import { publicPavement, oudebaanFixtures, oudebaanSurface } from '../../../shared/oudebaan.ts';
 import { portalHeight } from '../../../shared/pieterskerk.ts';
 import { dijleFixtures } from '../../../shared/dijle.ts';
@@ -207,7 +208,8 @@ export class Traversal {
     if (indoor) return indoor === 'grass' ? 'Arena · Sportkot' : 'Indoor Atletiekhal';
     const approach = schoolApproach(x, z);
     if (approach) return approach;
-    if (!this.labels) return '';
+    const local = neighbourhoodName(x, z);
+    if (local || !this.labels) return local;
     for (const [name, ring] of this.labels.squares) {
       let inside = false;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
