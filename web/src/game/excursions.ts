@@ -1,3 +1,4 @@
+import { basketBase } from './basketMotion.ts';
 import {
   zipStart,
   zipFinish as finish,
@@ -171,7 +172,7 @@ export function excursions(
       y = riversideLaunch.y;
       next = 'glide';
     } else if (next === 'balloon') {
-      trip.start(p, floor(lawn.x, lawn.z) + 0.124);
+      trip.start(p, floor(lawn.x, lawn.z) + basketBase);
       y = trip.y;
     } else if (mode === 'balloon' && next === 'glide' && !challenge && trip.canGlide) {
       y = trip.y;

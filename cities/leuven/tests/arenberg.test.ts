@@ -126,3 +126,29 @@ it('can hold a viewpoint, look around, change altitude, skip and relaunch', () =
   expect(trip.canGlide).toBe(false);
   expect(trip.y).toBe(23.61);
 });
+
+it.each([30, 60, 120])('brakes over the launch lawn and settles under the burner at %i Hz', (hz) => {
+  const { p, trip } = launch();
+  const tick = (n: number, down = false) => {
+    for (let i = 0; i < n * hz; i++) trip.update(p, 1 / hz, false, down);
+  };
+  tick(3);
+  expect(trip.rate).toBeGreaterThan(7);
+  tick(7, true);
+  expect(trip.grounded).toBe(true);
+  expect(trip.paused).toBe(true);
+  expect(trip.motion.balance.roll).toBeCloseTo(0, 6);
+  expect(trip.motion.balance.pitch).toBeCloseTo(0, 6);
+  tick(1);
+  expect(trip.y).toBeCloseTo(23.61);
+  trip.paused = false;
+  tick(19);
+  expect(Math.hypot(p.x - lawn.x, p.z - lawn.z)).toBeGreaterThan(1);
+  expect(Math.hypot(trip.motion.balance.pitch, trip.motion.balance.roll)).toBeGreaterThan(0.005);
+  expect(trip.motion.balance.compression).toBeCloseTo(0, 2);
+  for (let i = 0; i < views.length; i++) trip.skip(p);
+  expect(trip.title).toBe(views[0].name);
+  tick(23, true);
+  expect(trip.grounded).toBe(true);
+  expect(trip.y).toBeCloseTo(23.61);
+});

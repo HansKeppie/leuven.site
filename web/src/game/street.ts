@@ -1,3 +1,4 @@
+import { standInBasket } from './basketMotion.ts';
 import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
 import { valducRoof } from '../../../shared/valduc.ts';
 import {
@@ -1885,7 +1886,12 @@ export function enterStreet(
       if (!e.repeat) {
         unlock();
         if (e.code === 'KeyV') view.click();
-        if (e.code === 'KeyM') explore.click();
+        if (e.code === 'KeyM') {
+          // The dialog focuses Search immediately. Don't type the shortcut
+          // into it and hide activities such as the balloon on opening.
+          e.preventDefault();
+          explore.click();
+        }
         if (e.code === 'KeyP' && placed) photos.request();
         if (e.code === 'KeyH') root.classList.toggle('clean-view');
         if (e.code === 'KeyB') ride.click();
@@ -2124,7 +2130,8 @@ export function enterStreet(
     park.update(x, z, dt, traversal.heightRevision, balloon, balloon && flight.vertical > 0.6);
     if (balloon) {
       park.balloon.position.set(x, trip.y, z);
-      park.balloon.rotation.y = trip.heading;
+      const { pitch, roll } = trip.motion.balance;
+      park.balloon.rotation.set(reduced ? 0 : pitch, trip.heading, reduced ? 0 : roll, 'YXZ');
       park.balloon.updateMatrixWorld(true);
     }
     const stageHeight = musicPark.ready && nearStage(person) && !flight.mode ? stageLift(person, floor(x, z)) : 0;
@@ -2278,9 +2285,8 @@ export function enterStreet(
     if (balloon) {
       trip.camera(cam, person);
       follow.model.root.visible = !trip.inside;
-      follow.model.root.position.set(x, trip.y + 0.098, z);
-      follow.model.root.rotation.set(0, yaw + Math.PI, 0, 'YXZ');
-      if (!trip.inside) follow.model.update(dt, 0);
+      standInBasket(follow.model.root, park.balloon);
+      if (!trip.inside) follow.model.update(dt, 0, false, { kind: 'balloon', motion: trip.motion.balance });
     }
     fishMarket.update(x, z, traversal.heightRevision, dt, cycle, follow.bike.root);
     square.update(person, traversal.heightRevision, dt);
@@ -2529,13 +2535,15 @@ export function enterStreet(
       setText(climbRate, (rate > 0 ? '+' : '') + rate.toFixed(1) + ' m/s');
       gauge.classList.toggle('rising', rate > 0.05);
       const note = balloon
-        ? trip.atTop && climb
-          ? 'Ceiling'
-          : trip.atFloor && descend
-            ? 'Cruise floor'
-            : trip.paused
-              ? 'Hover'
-              : 'Balloon'
+        ? trip.grounded
+          ? 'On the lawn'
+          : trip.atTop && climb
+            ? 'Ceiling'
+            : trip.atFloor && descend
+              ? 'Cruise floor'
+              : trip.paused
+                ? 'Hover'
+                : 'Balloon'
         : descend
           ? 'Descending'
           : lift > ceiling - 1 && climb

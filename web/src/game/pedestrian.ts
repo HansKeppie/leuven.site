@@ -151,7 +151,8 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | Seat, p
       const playing = typeof activity === 'object' && 'kind' in activity ? activity : undefined;
       // The pack rides on the torso through both board transitions. Keep it
       // clear of seats and harnesses in the other activity poses.
-      if (bag) bag.visible = !playing && (!pose || pose === 'board' || pose === 'cycle');
+      if (bag)
+        bag.visible = (!playing || playing.kind === 'balloon') && (!pose || pose === 'board' || pose === 'cycle');
       const run = speed > 4.7;
       const next = (pose && actions.get(pose)) || actions.get(run ? 'Run' : speed > 0.18 ? 'Walk' : 'Idle')!;
       if (current !== next) {
@@ -222,7 +223,7 @@ export function pedestrian(seed: number, role?: 'bystander' | 'keeper' | Seat, p
       mixer.update(dt);
       if (playing && activityRig) {
         activityRig.apply(playing);
-        settleWrists?.();
+        if (playing.kind !== 'balloon') settleWrists?.();
       } else if (jump && spring) {
         spring.apply(jump.phase, jump.floor);
         settleWrists?.();

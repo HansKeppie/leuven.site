@@ -1,3 +1,4 @@
+import { BasketMotion } from './basketMotion.ts';
 import { MathUtils as M, type PerspectiveCamera } from 'three';
 import type { Explorer } from '../../../shared/game.ts';
 import { castle, lawn } from '../../../shared/arenberg.ts';
@@ -23,6 +24,7 @@ const cruise = 162,
   maximum = 303;
 
 export class BalloonTour {
+  readonly motion = new BasketMotion();
   private index = 0;
   private clock = 0;
   private target = cruise;
@@ -45,6 +47,9 @@ export class BalloonTour {
   get canGlide() {
     return this.y > 63;
   }
+  get grounded() {
+    return this.y <= this.base + 0.0001;
+  }
   get atTop() {
     return this.y >= maximum - 0.3;
   }
@@ -60,6 +65,7 @@ export class BalloonTour {
     this.stopAt(p, 0, base);
   }
   private stopAt(p: Explorer, i: number, y: number) {
+    this.motion.reset();
     this.index = i;
     const here = views[i];
     this.clock = this.launch ? -16 : -6;
@@ -81,17 +87,31 @@ export class BalloonTour {
   update(p: Explorer, dt: number, lift: boolean, descend: boolean) {
     // Use absolute elevation for a level ride over changing terrain.
     // Wait above the launch lawn until the basket clears the skyline.
-    const prior = this.y;
-    if (this.y >= minimum) this.rise = false;
+    const prior = this.y,
+      previousRate = this.rate,
+      x = p.x,
+      z = p.z;
+    // The full descent is available only directly over the launch lawn.
+    // Hold that position until the next takeoff clears the skyline.
+    const landing = this.index === 0 && this.clock <= 0 && descend && !lift;
+    if (landing) {
+      this.rise = this.launch = true;
+    } else if (this.y >= minimum) this.rise = false;
+    if (lift && this.grounded) this.paused = false;
     const bottom = this.rise ? this.base : minimum;
     if (this.rise && !this.paused) this.target = cruise;
     else if (this.rise) this.target = this.y;
     else if (lift || descend) this.target = M.clamp(this.y + this.rate * 0.4, bottom, maximum);
     const speed = lift ? 13 : descend ? -8 : M.clamp((this.target - this.y) * 1.5, -8, 8.6);
     this.rate = M.damp(this.rate, speed, 2.4, dt);
+    if (this.rise) this.rate = Math.max(this.rate, -Math.sqrt(0.36 + 5 * (this.y - this.base)));
     this.y = M.clamp(this.y + this.rate * dt, bottom, maximum);
     if (dt > 0) this.rate = (this.y - prior) / dt;
-    if (!this.paused) {
+    if (this.grounded && (landing || previousRate < 0)) {
+      this.paused = true;
+      this.clock = -16;
+    }
+    if (!this.paused && !landing) {
       this.clock += dt;
       if (this.launch && this.clock >= 0) {
         if (this.rise) this.clock = 0;
@@ -112,6 +132,7 @@ export class BalloonTour {
     p.pitch = M.clamp(p.pitch + pitch - this.pitch, -1.47, 1.27);
     this.pitch = pitch;
     this.heading = yaw;
+    this.motion.update(dt, p.x - x, p.z - z, yaw, p.yaw - yaw, this.y - this.base, this.rate, previousRate);
     if (t === 1) {
       this.index = (this.index + 1) % views.length;
       this.clock = -6;

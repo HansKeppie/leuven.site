@@ -1,3 +1,4 @@
+import { basketPose, type Balance } from './basketMotion.ts';
 import * as T from 'three';
 import { fitLimb, limb, turnJoint, worldPosition } from './survivorRun.ts';
 import { type MatchPose, matchTargets } from './footballPose.ts';
@@ -5,7 +6,11 @@ import { hangingPose, type ZipMotion } from './zipMotion.ts';
 import { flyingPose } from './wingMotion.ts';
 import type { Wing } from '../../../shared/presence.ts';
 
-export type Activity = MatchPose | { kind: 'zip'; motion: ZipMotion } | { kind: 'glide'; wing: Wing };
+export type Activity =
+  | MatchPose
+  | { kind: 'balloon'; motion: Balance }
+  | { kind: 'zip'; motion: ZipMotion }
+  | { kind: 'glide'; wing: Wing };
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const pos = (o: T.Object3D) => o.getWorldPosition(new T.Vector3());
 
@@ -97,7 +102,9 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
           ? hangingPose(frame.motion)
           : frame.kind === 'glide'
             ? flyingPose(frame.wing)
-            : matchTargets(frame);
+            : frame.kind === 'balloon'
+              ? basketPose(frame.motion)
+              : matchTargets(frame);
       const rotation = owner.getWorldQuaternion(new T.Quaternion());
       const axis = v(1, 0, 0).applyQuaternion(rotation),
         up = v(0, 1, 0).applyQuaternion(rotation);
@@ -108,14 +115,24 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
       turnJoint(pelvis, up, -0.5 * pose.twist);
       turnJoint(neck, axis, -pose.pitch * 0.8);
       turnJoint(neck, up, -pose.twist * 0.78);
+      if (frame.kind === 'balloon') turnJoint(neck, up, frame.motion.look * 0.62);
       for (const chain of chains) {
         const { arm, sign } = chain;
         const { hand, foot, tilt } = pose.goal(sign);
         const point = owner.localToWorld(arm ? hand : foot);
         const pole = arm ? v(0.46 * sign, -0.73, -0.51) : v(0.095 * sign, 0, 1);
         pole.applyQuaternion(rotation);
-        if (chain.grip && (frame.kind === 'glide' || frame.kind === 'zip')) chain.grip(point, pole);
+        if (chain.grip && (frame.kind === 'glide' || frame.kind === 'zip' || frame.kind === 'balloon'))
+          chain.grip(point, pole);
         else fitLimb(chain, point, pole);
+        if (arm && frame.kind === 'balloon') {
+          // Brace the palms on the padded rim. Resolve the roll in basket
+          // space so flexing the elbow won't flip the palm off the rail.
+          worldPosition(chain.control, point);
+          turnJoint(chain.control, axis, -Math.PI / 2);
+          turnJoint(chain.control, v(0, 0, 1).applyQuaternion(rotation), (sign * Math.PI) / 2);
+          turnJoint(chain.control, axis, -0.17);
+        }
         if (!arm) {
           if (frame.kind === 'keeper') {
             const roll = v(0, 0, 1).applyQuaternion(rotation);

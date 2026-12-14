@@ -122,6 +122,7 @@ try {
   await p.keyboard.press('e');
   await button(p, 'Fly balloon (E)').waitFor();
   await p.keyboard.press('m');
+  assert.equal(await p.getByLabel('Search Leuven').inputValue(), '');
   await button(p, 'Balloon flight · Arenberg').click();
   await button(p, 'Fly balloon (E)').click();
   await aboard(p, false);

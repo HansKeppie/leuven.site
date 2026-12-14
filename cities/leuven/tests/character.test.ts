@@ -1,3 +1,4 @@
+import { basketFloor, basketPose, standInBasket } from '../../../web/src/game/basketMotion.ts';
 import { cablePoint, zipDuration, zipGrip, zipMotion, zipProgress } from '../../../web/src/game/zipMotion.ts';
 import { brakeTarget, wingMotion } from '../../../web/src/game/wingMotion.ts';
 import { activityPose } from '../../../web/src/game/activityPose.ts';
@@ -452,7 +453,7 @@ function activityRig(seed: number) {
   function pose(state: Parameters<typeof rig.apply>[0]) {
     rig.restore();
     rig.apply(state);
-    wrists();
+    if (state.kind !== 'balloon') wrists();
     root.updateMatrixWorld(true);
     for (const { bone, tip, local } of sockets)
       expect(bone.localToWorld(local.clone()).distanceTo(pos(tip)), tip).toBeLessThan(0.003);
@@ -618,6 +619,68 @@ it('keeps both hands on the trolley while the seat swings and both feet land', (
     expect(late).toBeLessThan(-0.2);
     expect(zipProgress(0.01)).toBeLessThan(0.00001);
     expect(zipProgress(zipDuration - 0.01)).toBeGreaterThan(0.99999);
+  } finally {
+    rig.finish();
+  }
+});
+
+it('keeps the balloon rider braced on both feet with wrists at the padded rail and limbs clear of the ropes', () => {
+  const rig = activityRig(3);
+  const shoes = joint('CanvasCourtShoes') as T.SkinnedMesh;
+  const hands = joint('Hands') as T.SkinnedMesh;
+  const basket = new T.Group();
+  let grip = 0,
+    heel = 0,
+    gap = 0,
+    penetration = 0,
+    clearance = Infinity;
+  try {
+    for (let i = 0; i < 144; i++) {
+      const phase = (i * Math.PI) / 12;
+      const motion = {
+        pitch: 0.07 * Math.sin(phase),
+        roll: 0.07 * Math.cos(phase * 0.61),
+        compression: i < 48 ? -0.018 : i < 96 ? 0.066 : 0.018,
+        look: Math.sin(phase * 0.74),
+      };
+      basket.rotation.set(motion.pitch, 2.1 + phase, motion.roll, 'YXZ');
+      basket.position.set(439, 246, -821);
+      standInBasket(rig.root, basket);
+      rig.pose({ kind: 'balloon', motion });
+      for (const [side, sign] of [
+        ['L', 1],
+        ['R', -1],
+      ] as const) {
+        const wrist = rig.root.worldToLocal(pos('ikhand' + side));
+        grip = Math.max(grip, wrist.distanceTo(basketPose(motion).goal(sign).hand));
+        const low = vertexDistance(shoes, (p) => {
+          basket.worldToLocal(p);
+          return p.x * sign > 0 ? p.y - basketFloor : Infinity;
+        });
+        heel = Math.max(heel, Math.abs(low));
+        const rail = vertexDistance(hands, (p) => {
+          basket.worldToLocal(p);
+          return p.x * sign > 0 ? Math.hypot(p.y - 1.051, p.z + 0.994) - 0.109 : Infinity;
+        });
+        gap = Math.max(gap, rail);
+        penetration = Math.max(penetration, -rail);
+      }
+      for (const name of ['armloL', 'armloR', 'neck', 'ikhandL', 'ikhandR']) {
+        // Corner posts taper from 1.226 m to 0.864 m over 2.461 m of height.
+        const p = basket.worldToLocal(pos(name));
+        clearance = Math.min(
+          clearance,
+          Math.hypot(1.226 - 0.147 * (p.y - 0.114) - Math.abs(p.x), 0.927 - 0.076 * (p.y - 0.114) - Math.abs(p.z)) -
+            0.095,
+        );
+      }
+    }
+
+    expect(grip).toBeLessThan(0.001);
+    expect(heel).toBeLessThan(0.003);
+    expect(clearance).toBeGreaterThan(0.25);
+    expect(gap).toBeLessThan(0.002);
+    expect(penetration).toBeLessThan(0.002);
   } finally {
     rig.finish();
   }

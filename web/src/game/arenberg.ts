@@ -1,3 +1,5 @@
+import { basketBase } from './basketMotion.ts';
+import { views } from './balloon.ts';
 import * as T from 'three';
 import { castle, castlePoint, lawn, localCastle } from '../../../shared/arenberg.ts';
 import { shopUniforms, U } from '../engine/env.ts';
@@ -255,8 +257,8 @@ export function arenberg(scene: T.Scene, floor: (x: number, z: number) => number
       }
       if (!root.parent) return;
       if (!aboard) {
-        balloon.position.set(lawn.x, floor(lawn.x, lawn.z) + 0.124, lawn.z);
-        balloon.rotation.set(0, lawn.yaw, 0);
+        balloon.position.set(lawn.x, floor(lawn.x, lawn.z) + basketBase, lawn.z);
+        balloon.rotation.set(0, views[0].yaw, 0, 'YXZ');
         balloon.updateMatrixWorld(true);
       }
       pilotLight.visible = burn;
