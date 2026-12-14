@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { nav, route } from './streetRoute.ts';
 import { roseX, roseZ, roseLamps } from '../../../shared/rozenCourt.ts';
-import { gardenTrees, oudebaanSurface } from '../../../shared/oudebaan.ts';
+import { oudebaanSurface } from '../../../shared/oudebaan.ts';
 import plots from '../../../shared/rozenCourt.json' with { type: 'json' };
 
 function section(points: number[][], expected: 'street' | 'path' = 'street') {
@@ -57,19 +57,7 @@ it('keeps the turn open and continues on foot between the gardens to Tiensesteen
   expect(distance).toBeGreaterThan(42);
   for (const [a, b] of roseLamps) expect(nav.positionOpen({ x: roseX + a, z: roseZ + b })).toBe(false);
 });
-it('roots the new trees on grass, with one matching obstacle for every trunk', () => {
-  const remaining = new Set(plots.trees.map(([x, z]) => x + ',' + z));
-  for (const cx of [3500, 4500]) {
-    const t = gardenTrees(new Int16Array(0), cx, 1500, () => 52);
-    for (let i = 0; i < t.length; i += 4) {
-      const x = cx + t[i] / 16,
-        z = 1500 + t[i + 2] / 16;
-      expect(remaining.delete(x + ',' + z)).toBe(true);
-      expect(oudebaanSurface(x, z)).toBe('grass');
-      expect(nav.positionOpen({ x, z })).toBe(false);
-    }
-  }
-  expect(remaining.size).toBe(0);
+it('keeps every garden boundary solid and out of the street', () => {
   for (const [, x, z, u, v] of plots.edges) {
     const mid = { x: (x + u) / 2, z: (z + v) / 2 };
     expect(nav.positionOpen(mid)).toBe(false);

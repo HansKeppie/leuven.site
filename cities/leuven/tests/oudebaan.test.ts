@@ -1,3 +1,5 @@
+import { loopTrees } from '../../../shared/rondelaanLoop.ts';
+import rosePlots from '../../../shared/rozenCourt.json' with { type: 'json' };
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -42,19 +44,20 @@ it('keeps the roads around the gardens open and the fence, hedges and outbuildin
 
 it('roots each crown once on a planted plot with a matching trunk obstacle', () => {
   const sites = new Set<string>();
-  for (const cx of [3500, 4500]) {
-    const t = gardenTrees(new Int16Array(0), cx, 2500, () => 48);
-    for (let i = 0; i < t.length; i += 4) {
-      const x = cx + t[i] / 16,
-        z = 2500 + t[i + 2] / 16;
-      expect(oudebaanSurface(x, z)).toBe('grass');
-      expect(nav.positionOpen({ x, z })).toBe(false);
-      expect(t[i + 1]).toBe(48 * 16);
-      expect(sites.has(x + ',' + z)).toBe(false);
-      sites.add(x + ',' + z);
+  for (const cz of [1500, 2500])
+    for (const cx of [3500, 4500]) {
+      const t = gardenTrees(new Int16Array(0), cx, cz, () => 48);
+      for (let i = 0; i < t.length; i += 4) {
+        const x = cx + t[i] / 16,
+          z = cz + t[i + 2] / 16;
+        expect(oudebaanSurface(x, z)).toBe('grass');
+        expect(nav.positionOpen({ x, z })).toBe(false);
+        expect(t[i + 1]).toBe(48 * 16);
+        expect(sites.has(x + ',' + z)).toBe(false);
+        sites.add(x + ',' + z);
+      }
     }
-  }
-  expect(sites.size).toBe(522);
+  expect(sites.size).toBe(522 + rosePlots.trees.length + loopTrees.length);
 });
 const dir = tilesDir();
 it.runIf(tilesCity() === 'leuven' && existsSync(join(dir, 'g', '4_-3.bin.gz')))(

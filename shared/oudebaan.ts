@@ -1,3 +1,4 @@
+import { loopX, loopZ, loopWay, loopRoad, loopLamps, loopTrees } from './rondelaanLoop.ts';
 import { roseX, roseZ, roseLamps, rosePath, roseStrips, roseRoad, roseWay, roseIsland } from './rozenCourt.ts';
 import rosePlots from './rozenCourt.json' with { type: 'json' };
 import { southWay, southRoad, southVerge, brookWay, brookRoad } from './loosbeek.ts';
@@ -34,6 +35,7 @@ const trees = [
   ...courtTrees,
   ...south.trees,
   ...rosePlots.trees,
+  ...loopTrees,
   [3945, 2107, 5],
   [3953, 2096, 7],
   [3953, 2101, 4],
@@ -151,6 +153,11 @@ const clearWay = [
 ];
 export function publicPavement({ x, z }: { x: number; z: number }) {
   if (approachPavement(x, z)) return true;
+  // The navigation grid rounds the two corners of Rondelaan 1 out
+  // onto the drive and the front path. Leave room for both door frames.
+  if (x >= loopX + 17.25 && x <= loopX + 18.12 && z >= loopZ + 2.85 && z <= loopZ + 7) return true;
+  if (x >= loopX + 5.25 && x <= loopX + 8.04 && z >= loopZ + 11.95 && z <= loopZ + 14.31) return true;
+  if (x >= loopX + 7.5 && x <= loopX + 8.78 && z >= loopZ + 14 && z <= loopZ + 15.2) return true;
   // The shed next to Korbeekhof 7 touches the western kerb. Reopen
   // only the traffic side of that line, with 64 cm of wall clearance.
   if (x >= kx + 7 && x <= kx + 12.6 && z >= kz + 39 && z <= kz + 47.56 && x - kx >= 10.85 + 0.345 * (z - kz - 47.57))
@@ -227,6 +234,8 @@ export function oudebaanSurface(x: number, z: number) {
   }
   if (x >= 4309 && x <= 4347 && z >= 2290 && z <= 2380 && contains(brookWay, x, z))
     return contains(brookRoad, x, z) ? 'street' : 'path';
+  if (x >= 3959 && x <= 4014 && z >= 1964 && z <= 2021 && contains(loopWay, x - loopX, z - loopZ))
+    return contains(loopRoad, x - loopX, z - loopZ) ? 'street' : 'path';
   if (x > 4013 && x < 4123 && z >= 1816 && z < 2000) {
     const u = x - roseX,
       v = z - roseZ;
@@ -245,6 +254,7 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  for (const [u, v] of loopLamps) fixed(loopX + u, loopZ + v, 0.075, 4.52);
   for (const [u, v] of roseLamps) fixed(roseX + u, roseZ + v, 0.075, 4.52);
   for (const [u, v] of courtPosts) fixed(kx + u, kz + v, 0.075, 4.52);
   fixed(hofPole.x, hofPole.z, 0.085, 3.15);

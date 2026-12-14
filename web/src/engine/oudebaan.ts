@@ -1,3 +1,4 @@
+import { loopX, loopZ, loopRoad, loopWay, loopKerbs, loopCovers } from '../../../shared/rondelaanLoop.ts';
 import {
   roseX,
   roseZ,
@@ -141,6 +142,7 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   }
   junction(0, 0, southWay, southRoad, southKerbs);
   for (const verge of southVerge) paint(verge, 3, 155);
+  junction(loopX, loopZ, loopWay, loopRoad, loopKerbs);
   junction(rondX, rondZ, rondFootway, rondRoad, rondKerbs);
   if (cx === 3500) {
     junction(hofX, hofZ, hofFootway, hofRoad, hofKerbs);
@@ -166,6 +168,7 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   // Flush covers and slotted channels follow the same triangles as the asphalt.
   for (const [ox, oz, spots] of [
     [rondX, rondZ, covers],
+    [loopX, loopZ, loopCovers],
     [hofX, hofZ, hofCovers],
     [kx, kz, courtCovers],
     [roseX, roseZ, roseCovers],

@@ -1,3 +1,4 @@
+import { loopEdges, loopLawns, loopPaths } from './rondelaanLoop.ts';
 import rosePlots from './rozenCourt.json' with { type: 'json' };
 import { streamWall, bankShrubs, eastLip } from './loosbeek.ts';
 import valley from './loosbeek.json' with { type: 'json' };
@@ -249,6 +250,7 @@ approachLawns.push(
   ...valley.lawns,
   eastLip,
   ...rosePlots.lawns,
+  ...loopLawns,
 );
 approachPaving.push(
   ...rondPaths,
@@ -258,6 +260,7 @@ approachPaving.push(
   ...courtPaths,
   ...valley.paving,
   ...rosePlots.paving,
+  ...loopPaths,
 );
 for (const [ox, oz, edges] of [
   [rondX, rondZ, rondEdges],
@@ -278,7 +281,7 @@ for (const [ox, oz, edges] of [
     });
   }
 
-for (const [k, x, z, u, v] of [...valley.edges, ...rosePlots.edges]) {
+for (const [k, x, z, u, v] of [...valley.edges, ...rosePlots.edges, ...loopEdges]) {
   approachParts.push({
     kind: k === 2 ? 'picket' : k === 1 ? 'yew' : 'privet',
     x: (x + u) / 2,
