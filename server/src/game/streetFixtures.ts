@@ -1,3 +1,4 @@
+import { squareTraffic, vismarktFixtures } from '../../../shared/vismarkt.ts';
 import { parkFixtures } from '../../../shared/stadspark.ts';
 import { castleFixtures } from '../../../shared/arenberg.ts';
 import { gardenFixtures } from '../../../shared/kruidtuin.ts';
@@ -18,7 +19,7 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
   const details = read(join('game', streetDetailsFile));
   return {
     tracks: read(join('game','station-tracks.json')),
-    living: read(livingFile),
+    living: squareTraffic(read(livingFile) ?? []),
     terraces: read(marketTerracesPath),
     details,
     corridorFrontage: read(join('game', 'corridor-frontage.json')),
@@ -27,5 +28,5 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
 
 export function readStreetFixtures(cityStatic: string) {
   const { terraces, details, living } = readStreetLayouts(cityStatic);
-  return [...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
+  return [...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
 }

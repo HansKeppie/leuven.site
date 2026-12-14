@@ -148,14 +148,15 @@ try {
   const stops = await p
     .locator('.roam-places>button')
     .evaluateAll((nodes) => nodes.map((b) => b.getAttribute('aria-label')));
-  assert.equal(stops.length, 23);
+  assert.equal(stops.length, 24);
+  assert.ok(stops.includes('Vismarkt'));
   for (const name of stops) {
     await explore(p, name);
     await p.waitForFunction((label) => document.querySelector('.street-head strong').textContent === label, name);
     console.log('Visited', name);
   }
   assert.equal(await p.locator('.roam-marker').isVisible(), false);
-  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('leuven.visited')).length), 23);
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('leuven.visited')).length), stops.length);
   await p.getByRole('button', { name: 'Map', exact: true }).click();
   await p.waitForFunction(() => !window.lb.e.streetFrame && !location.search.includes('roam='));
   await p.close();

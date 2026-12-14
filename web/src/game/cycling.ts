@@ -1,5 +1,7 @@
 import type { Explorer, GameInput, Point, WalkGrid } from '../../../shared/game.ts';
 
+import type { BakeryRound } from './deliveries.ts';
+
 type Paths = Pick<WalkGrid, 'positionOpen'>;
 type Height = (x: number, z: number) => number;
 // On the town-bound side of Bondgenotenlaan between the cycle racks.
@@ -7,12 +9,20 @@ export const bikeStart = { x: 988.081, z: -145.823, yaw: 1.8197 };
 export const wheelRadius = 0.344;
 export const wheelbase = 1.08;
 
-function fits(nav: Paths, x: number, z: number, yaw: number) {
+function fits(nav: Paths, x: number, z: number, yaw: number, cargo = false) {
   const s = Math.sin(yaw),
     c = Math.cos(yaw);
   // The full length of both tyres and the centre must fit ahead of a turn.
   for (const d of [-0.79, -0.41, 0, 0.41, 0.81]) {
     if (!nav.positionOpen({ x: x - d * s, z: z - d * c })) return false;
+  }
+  if (cargo) {
+    for (const d of [0.48, 1.16]) {
+      for (const side of [-0.245, 0.245]) {
+        if (!nav.positionOpen({ x: x - d * s + side * c, z: z - d * c - side * s })) return false;
+      }
+    }
+    if (!nav.positionOpen({ x: x - 1.743 * s, z: z - 1.743 * c })) return false;
   }
   return true;
 }
@@ -24,8 +34,8 @@ export function mount(nav: Paths, position: Point, yaw: number) {
   }
 }
 
-export function cycleMotion(yaw: number) {
-  return { yaw, crank: 0, wheel: 0, turn: 0, grade: 0, bank: 0 };
+export function cycleMotion(yaw: number, round?: BakeryRound) {
+  return { round, yaw, crank: 0, wheel: 0, frontWheel: 0, turn: 0, grade: 0, bank: 0 };
 }
 
 export type Cycle = ReturnType<typeof cycleMotion>;
@@ -33,6 +43,8 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
   if (elapsed <= 0) return;
   // Mouse movement supplies a desired bearing. A/D steer the same fork
   // as the touch stick. The available steering angle decreases at speed.
+  bike.round?.guide(p, input, elapsed, bike.yaw);
+  const length = bike.round ? 2.055 : wheelbase;
   const before = bike.yaw;
   const speed = Math.abs(p.velocity);
   const target = input.yaw - input.strafe * elapsed * (1.9 - 0.068 * speed);
@@ -42,16 +54,16 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
   const steerSteps = Math.ceil(Math.abs(next - before) / 0.075);
   for (let i = 1; i <= steerSteps; i++) {
     const a = before + ((next - before) * i) / steerSteps;
-    if (!fits(nav, p.x, p.z, a)) break;
+    if (!fits(nav, p.x, p.z, a, !!bike.round)) break;
     bike.yaw = a;
   }
   const rate = (bike.yaw - before) / elapsed;
   const dx = -Math.sin(bike.yaw),
     dz = -Math.cos(bike.yaw);
-  const rise = floor(p.x + dx * 0.55, p.z + dz * 0.55) - floor(p.x - dx * 0.53, p.z - dz * 0.53);
-  const grade = Math.max(-0.35, Math.min(0.35, Math.atan2(rise, wheelbase)));
+  const rise = floor(p.x + dx * (length - 0.53), p.z + dz * (length - 0.53)) - floor(p.x - dx * 0.53, p.z - dz * 0.53);
+  const grade = Math.max(-0.35, Math.min(0.35, Math.atan2(rise, length)));
   bike.grade += (grade - bike.grade) * (1 - Math.exp(-elapsed * 15));
-  bike.turn += (Math.atan2(rate * wheelbase, Math.max(3, speed)) - bike.turn) * (1 - Math.exp(-elapsed * 12));
+  bike.turn += (Math.atan2(rate * length, Math.max(3, speed)) - bike.turn) * (1 - Math.exp(-elapsed * 12));
   bike.bank +=
     (-Math.max(-0.32, Math.min(0.32, Math.atan((rate * p.velocity) / 9.81))) - bike.bank) *
     (1 - Math.exp(-elapsed * 6));
@@ -68,7 +80,7 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
   const steps = Math.ceil((v * elapsed) / 0.081);
   for (let i = 0; i < steps; i++) {
     const d = (v * elapsed) / steps;
-    if (!fits(nav, p.x + dx * d, p.z + dz * d, bike.yaw)) {
+    if (!fits(nav, p.x + dx * d, p.z + dz * d, bike.yaw, !!bike.round)) {
       v = 0;
       break;
     }
@@ -79,6 +91,7 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
   p.yaw = bike.yaw;
   p.velocity = v;
   bike.wheel = (bike.wheel + travel / wheelRadius) % (Math.PI * 2);
+  if (bike.round) bike.frontWheel = (bike.frontWheel + travel / 0.254) % (2 * Math.PI);
   if (pedal && acceleration > 0) bike.crank = (bike.crank + travel * 1.082) % (Math.PI * 2);
 }
 

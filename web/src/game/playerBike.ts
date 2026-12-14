@@ -41,7 +41,7 @@ export function playerBike(scene: T.Scene) {
   return {
     root,
     update(state: Cycle, x: number, y: number, z: number, reduced: boolean) {
-      if (!loading) void load().catch((e) => console.warn('Bicycle model unavailable', e));
+      if (!loading && !state.round) void load().catch((e) => console.warn('Bicycle model unavailable', e));
       root.position.set(x, y + 0.008, z);
       root.rotation.set(-state.grade, state.yaw + Math.PI, reduced ? 0 : state.bank, 'YXZ');
       fork.rotation.y = state.turn * 0.47;
@@ -55,7 +55,7 @@ export function playerBike(scene: T.Scene) {
           0.153 * side * Math.sin(state.crank),
         );
       }
-      root.visible = true;
+      root.visible = !state.round;
     },
     dispose() {
       disposed = true;

@@ -5,17 +5,22 @@ const rubber = '#242628',
   rim = '#bac1c1',
   dark = '#252b30',
   trim = '#53585e',
-  mud = '#805137',
   lens = '#d4dfd9';
 const sides = [-1, 1];
-export function vehicle(kind: 'car' | 'van' | 'taxi', v: number, near: boolean) {
+type Vehicle = 'car' | 'van' | 'taxi';
+function halfLength(kind: Vehicle, v: number) {
+  return kind === 'van' ? 2.4 : [1.987, 2.184, 2.15, 2.222][v];
+}
+export const axleOffset = (kind: Vehicle, v: number) => halfLength(kind, v) - 0.72;
+export const tyreRadius = 0.326;
+export function vehicle(kind: Vehicle, v: number, near: boolean, rolling = false) {
   const m = propModel(near),
     { box, paint, rod } = m;
   const van = kind === 'van';
-  const body = van ? '#dedbc6' : kind === 'taxi' ? '#d5bb78' : ['#b2b9ae', '#804743', '#446e80', '#9c4033'][v];
-  const L = van ? 2.4 : 2.13,
-    h = van ? 2.13 : 1.41 + (v % 2) * 0.06,
-    axle = L - 0.72;
+  const body = van ? '#dedbc6' : kind === 'taxi' ? '#d5bb78' : ['#eff0eb', '#254767', '#91989c', '#c82c2e'][v];
+  const L = halfLength(kind, v),
+    h = van ? 2.13 : [1.488, 1.622, 1.351, 1.46][v],
+    axle = axleOffset(kind, v);
   const panel = (w: number, y: number, d: number, r: number) => bevel(w, y, d, r);
   // Loft the sill, shoulder and bonnet together. Lower rings rise over each tyre.
   const sections = [-L, -L + 0.09, -L + 0.24];
@@ -70,13 +75,13 @@ export function vehicle(kind: 'car' | 'van' | 'taxi', v: number, near: boolean) 
   shell.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
   shell.setIndex(indices);
   shell.computeVertexNormals();
-  paint(shell, body, F.enamel);
+  paint(shell, body, F.paintwork);
   box(0, 0.235, 0, 2 * L - 0.25, 0.156, 1.31, rubber, F.rubber);
   // Taper both windshields and curve the cabin inward at the roof.
-  const back = van ? -2.28 : -1.72,
-    front = van ? 1.87 : 1.37;
-  const rearTop = van ? -2.25 : v % 2 ? -1.42 : -1.16,
-    frontTop = van ? 1.37 : 0.625;
+  const back = van ? -2.28 : [-1.838, -2.015, -1.778, -2.128][v],
+    front = van ? 1.87 : [1.341, 1.313, 1.489, 1.335][v];
+  const rearTop = van ? -2.25 : [-1.408, -1.595, -0.908, -1.81][v],
+    frontTop = van ? 1.37 : [0.662, 0.57, 0.539, 0.632][v];
   const mid = (rearTop + frontTop) / 2;
   const cabin = new T.BoxGeometry(2, 1, 2, 4, 1, 4),
     p = cabin.getAttribute('position');
@@ -88,19 +93,23 @@ export function vehicle(kind: 'car' | 'van' | 'taxi', v: number, near: boolean) 
     p.setXYZ(
       i,
       T.MathUtils.lerp((front + back) / 2, mid, t) + q * (length * 0.5 - 0.053 * z * z),
-      0.846 + t * (h - 0.866),
+      0.846 + t * (h - 0.866) + 0.032 * t * (1 - z * z),
       z * (0.828 - t * (van ? 0.04 : 0.134) - 0.028 * q * q),
     );
   }
   cabin.computeVertexNormals();
-  paint(cabin, '#283944', F.glass);
+  paint(cabin, '#152331', F.glass);
+  if (!van && v !== 2) {
+    paint(panel(0.238, 0.062, 1.348, 0.027).translate(rearTop - 0.068, h + 0.015, 0), body, F.paintwork);
+    box(rearTop - 0.181, h + 0.009, 0, 0.022, 0.031, 0.632, '#c91218', F.tailLight);
+  }
   paint(
     panel(frontTop - rearTop + 0.09, 0.098, van ? 1.59 : 1.407, 0.045).translate(mid, h - 0.013, 0),
     body,
-    F.enamel,
+    F.paintwork,
   );
-  if (van) box(-0.87, 1.43, 0, 2.88, 1.37, 1.7, body, F.enamel);
-  if (kind === 'taxi') box(0, 1.573, 0, 0.49, 0.15, 0.19, '#ecb839', F.enamel);
+  if (van) box(-0.87, 1.43, 0, 2.88, 1.37, 1.7, body, F.paintwork);
+  if (kind === 'taxi') box(0, h + 0.107, 0, 0.49, 0.15, 0.19, '#ecb839', F.paintwork);
   for (const side of sides) {
     const z = side * 0.833,
       topZ = side * (van ? 0.789 : 0.692);
@@ -109,7 +118,13 @@ export function vehicle(kind: 'car' | 'van' | 'taxi', v: number, near: boolean) 
       [front - 0.055, frontTop - 0.045],
       [van ? 0.57 : -0.24, van ? 0.57 : -0.29],
     ]) {
-      rod([x, 0.849, z * 0.963], [u, h - 0.035, topZ * 0.975], 0.056, body, 8);
+      rod(
+        [x, 0.849, z * 0.963],
+        [u, h - 0.035, topZ * 0.975],
+        x === -0.24 ? 0.071 : 0.057,
+        x === -0.24 ? dark : body,
+        8,
+      );
     }
     rod([back, 0.87, z], [front, 0.87, z], 0.024, trim);
     rod([back + 0.079, 0.933, z * 0.977], [front - 0.101, 0.933, z * 0.977], 0.012, rim);
@@ -119,7 +134,7 @@ export function vehicle(kind: 'car' | 'van' | 'taxi', v: number, near: boolean) 
       rod([-1.26, h + 0.117, side * 0.546], [0.46, h + 0.117, side * 0.546], 0.025, rim);
     }
     box(0, 0.251, side * 0.862, 2 * axle - 0.77, 0.084, 0.063, trim, F.rubber);
-    box(0, 0.414, side * 0.884, 2 * axle - 0.78, 0.038, 0.016, dark);
+    if (v === 1 || van) box(0, 0.335, side * 0.884, 2 * axle - 0.78, 0.031, 0.016, trim);
     if (near) {
       for (const x of [-axle + 0.396, -0.229, axle - 0.398]) {
         rod([x, 0.292, 0.886 * side], [x, 0.79, 0.877 * side], 0.007, dark, 4);
@@ -130,80 +145,50 @@ export function vehicle(kind: 'car' | 'van' | 'taxi', v: number, near: boolean) 
         box(x, 0.744, side * 0.898, 0.171, 0.033, 0.036, rim, F.chrome);
       }
       rod([0.882, 0.914, z], [0.815, 0.965, 0.949 * side], 0.022, dark);
-      paint(panel(0.174, 0.114, 0.154, 0.04).translate(0.82, 0.98, side * 0.942), body, F.enamel);
+      paint(panel(0.174, 0.114, 0.154, 0.04).translate(0.82, 0.98, side * 0.942), body, F.paintwork);
       box(0.732, 0.979, side * 0.942, 0.011, 0.076, 0.114, rim, F.glass);
-      for (let i = 0; i < 6; i++)
-        rod(
-          [-0.64 + i * 0.056, 0.517 - i * 0.011, z * 1.065],
-          [-0.17 + i * 0.043, 0.461 - i * 0.01, z * 1.065],
-          0.0035,
-          i % 2 ? mud : rim,
-          4,
-        );
     }
     for (const x of [-axle, axle]) {
-      const y = 0.326;
-      const ring = (r: number, t: number, out: number, c: string, f: number) =>
-        paint(new T.TorusGeometry(r, t, near ? 8 : 5, near ? 36 : 20).translate(x, y, side * out), c, f);
-      const hub = (r: number, d: number, out: number, c: string, f: number) =>
-        paint(new T.CylinderGeometry(r, r, d, near ? 32 : 16).rotateX(Math.PI / 2).translate(x, y, side * out), c, f);
-      hub(0.318, 0.198, 0.766, rubber, F.rubber);
-      ring(0.274, 0.052, 0.819, rubber, F.rubber);
-      hub(0.214, 0.018, 0.87, trim, F.chrome);
-      ring(0.203, 0.015, 0.885, rim, F.chrome);
-      hub(0.067, 0.041, 0.901, rim, F.chrome);
-      if (!near) continue;
-      ring(0.237, 0.004, 0.858, '#454648', F.rubber);
-      ring(0.169, 0.008, 0.882, dark, F.chrome);
-      for (let i = 0; i < 10; i++) {
-        const a = (i * Math.PI) / 5;
-        paint(
-          new T.BoxGeometry(0.152, 0.033, 0.036)
-            .rotateZ(a + 0.14)
-            .translate(x + 0.132 * Math.cos(a), y + 0.132 * Math.sin(a), side * 0.895),
-          rim,
-          F.chrome,
-        );
-        if (i % 2 === 0) box(x + 0.044 * Math.cos(a), y + 0.044 * Math.sin(a), side * 0.925, 0.018, 0.018, 0.009, dark);
-      }
-      for (let i = 0; i < 36; i++) {
-        const a = (i * Math.PI) / 18;
-        paint(
-          new T.BoxGeometry(0.012, 0.026, 0.148)
-            .rotateX(0.18)
-            .rotateZ(a)
-            .translate(x + 0.319 * Math.cos(a), y + 0.319 * Math.sin(a), side * 0.759),
-          '#343537',
-          F.rubber,
-        );
-      }
-      paint(new T.TorusGeometry(0.374, 0.016, 5, 24, Math.PI).translate(x, y, 0.887 * side), trim, F.rubber);
+      const y = tyreRadius;
+      if (!rolling) wheel(m, x, y, side, near);
+      if (near) paint(new T.TorusGeometry(0.374, 0.016, 5, 24, Math.PI).translate(x, y, 0.887 * side), trim, F.rubber);
     }
   }
   for (const s of sides) {
     const x = s * L;
-    paint(
-      panel(0.2, 0.19, 1.598, 0.068)
-        .translate(x - s * 0.052, 0.315, 0),
-      trim,
-      F.rubber,
-    );
-    box(x, 0.59, 0, 0.094, 0.265, 0.88, dark);
-    for (let i = 0; i < 6; i++)
-      box(x + 0.054 * s, 0.476 + 0.041 * i, 0, 0.024, 0.014, 0.85, trim, F.chrome);
+    paint(panel(0.2, 0.19, 1.598, 0.068).translate(x - s * 0.052, 0.315, 0), trim, F.rubber);
+    const head = s > 0;
+    const lensY = head ? 0.658 : 0.72;
+    if (head) {
+      paint(panel(0.094, 0.237, 0.784, 0.04).translate(x, 0.575, 0), dark, F.rubber);
+      for (let i = 0; i < 4; i++) box(x + 0.054, 0.518 + 0.047 * i, 0, 0.024, 0.009, 0.73, trim, F.chrome);
+    } else {
+      paint(panel(0.052, 0.109, 1.28, 0.022).translate(x - 0.007, lensY, 0), dark, F.glass);
+      if (v === 1 || v === 2) box(x - 0.04, lensY, 0, 0.019, 0.02, 0.938, '#da1725', F.tailLight);
+      box(x - 0.022, 0.597, 0, 0.047, 0.061, 0.125, rim, F.chrome);
+    }
     for (const e of sides) {
-      const z = 0.596 * e;
-      const c = s === 1 ? lens : '#ac211c';
-      paint(panel(0.126, 0.171, 0.391, 0.047).translate(x - 0.03 * s, 0.644, z), c, F.glass);
-      box(x + 0.035 * s, 0.608, z, 0.021, 0.036, 0.305, '#d7842b', F.glass);
-      for (const offset of [-0.079, 0.079])
-        paint(
-          new T.CylinderGeometry(0.049, 0.049, 0.024, 12)
-            .rotateZ(Math.PI / 2)
-            .translate(x + 0.035 * s, 0.68, z + offset),
-          s > 0 ? '#edf0da' : '#e54229',
-          F.glass,
-        );
+      const z = 0.578 * e;
+      const light = head ? F.headlamp : F.tailLight;
+      const color = head ? lens : '#ed1122';
+      paint(
+        panel(0.124, 0.132, 0.408, 0.045).translate(x - 0.028 * s, lensY, z),
+        head ? '#202932' : '#70151c',
+        F.glass,
+      );
+      box(x + 0.04 * s, lensY + 0.026, z, 0.019, 0.022, 0.344, color, light);
+      box(x + 0.04 * s, lensY - 0.014, z + 0.161 * e, 0.019, 0.064, 0.021, color, light);
+      if (near) {
+        box(x + 0.041 * s, lensY - 0.025, z - 0.019 * e, 0.014, 0.026, 0.188, color, light);
+        if (head) box(x + 0.043 * s, lensY - 0.025, z - 0.144 * e, 0.016, 0.045, 0.045, lens, light);
+      }
+      paint(
+        panel(0.29, 0.048, 0.042, 0.016)
+          .rotateY(-s * e * 0.282)
+          .translate(x - 0.121 * s, lensY + 0.022, 0.792 * e),
+        color,
+        light,
+      );
     }
     {
       box(x + s * 0.059, 0.448, 0, 0.022, 0.134, 0.521, '#e3dfce');
@@ -227,4 +212,50 @@ export function vehicle(kind: 'car' | 'van' | 'taxi', v: number, near: boolean) 
     for (const s of [-1, 1]) rod(wind(0.04, 0.31 * s), wind(0.155, 0.31 * s - 0.41), 0.012, rubber);
   }
   return m.finish();
+}
+
+// Parked cars batch the tyres with the body. Moving cars share one
+// pair of wheels per axle, rotating about the local Z axis.
+export function wheels() {
+  const m = propModel();
+  for (const side of sides) wheel(m, 0, 0, side, true);
+  return m.finish();
+}
+function wheel(m: ReturnType<typeof propModel>, x: number, y: number, side: number, near: boolean) {
+  const { paint, box } = m;
+
+  const ring = (r: number, t: number, out: number, c: string, f: number) =>
+    paint(new T.TorusGeometry(r, t, near ? 8 : 5, near ? 36 : 20).translate(x, y, side * out), c, f);
+  const hub = (r: number, d: number, out: number, c: string, f: number) =>
+    paint(new T.CylinderGeometry(r, r, d, near ? 32 : 16).rotateX(Math.PI / 2).translate(x, y, side * out), c, f);
+  hub(0.318, 0.198, 0.766, rubber, F.rubber);
+  ring(0.274, 0.052, 0.819, rubber, F.rubber);
+  hub(0.214, 0.018, 0.87, trim, F.chrome);
+  ring(0.203, 0.015, 0.885, rim, F.chrome);
+  hub(0.067, 0.041, 0.901, rim, F.chrome);
+  if (!near) return;
+  ring(0.237, 0.004, 0.858, '#454648', F.rubber);
+  ring(0.169, 0.008, 0.882, dark, F.chrome);
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI) / 5;
+    paint(
+      new T.BoxGeometry(0.152, 0.033, 0.036)
+        .rotateZ(a + 0.14)
+        .translate(x + 0.132 * Math.cos(a), y + 0.132 * Math.sin(a), side * 0.895),
+      rim,
+      F.chrome,
+    );
+    if (i % 2 === 0) box(x + 0.044 * Math.cos(a), y + 0.044 * Math.sin(a), side * 0.925, 0.018, 0.018, 0.009, dark);
+  }
+  for (let i = 0; i < 36; i++) {
+    const a = (i * Math.PI) / 18;
+    paint(
+      new T.BoxGeometry(0.012, 0.026, 0.148)
+        .rotateX(0.18)
+        .rotateZ(a)
+        .translate(x + 0.319 * Math.cos(a), y + 0.319 * Math.sin(a), side * 0.759),
+      '#343537',
+      F.rubber,
+    );
+  }
 }

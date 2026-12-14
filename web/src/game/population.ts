@@ -6,7 +6,7 @@ import { gameAsset } from './assets.ts';
 import { pedestrian } from './pedestrian.ts';
 import { cyclist } from './cyclist.ts';
 import { Path, type StreetRoute } from './routes.ts';
-import { vehicle } from './livingVehicles.ts';
+import { axleOffset, tyreRadius, vehicle, wheels } from './livingVehicles.ts';
 import { propMaterial } from './livingFinish.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import type { GameAudio } from './audio.ts';
@@ -46,6 +46,7 @@ export function population(
   const service = buses(scene, floor, signal, audio);
   const routes = new Map<number, Set<Route>>();
   const actors = new Set<Traveller>();
+  let tyres: T.BufferGeometry | undefined;
   const cars = new Map<number, T.BufferGeometry>();
   const cycles = new Map<number, ReturnType<typeof cyclist>>();
   const body = propMaterial();
@@ -105,8 +106,16 @@ export function population(
         },
       };
     } else {
-      if (!cars.has(slot)) cars.set(slot, vehicle(slot === 3 ? 'van' : 'car', slot, true));
+      const model = slot === 3 ? 'van' : 'car';
+      if (!cars.has(slot)) cars.set(slot, vehicle(model, slot, true, true));
       root = new T.Mesh(cars.get(slot), body);
+      tyres ??= wheels();
+      const axle = axleOffset(model, slot);
+      for (const x of [-axle, axle]) {
+        const pair = new T.Mesh(tyres, body);
+        pair.position.set(x, tyreRadius, 0);
+        root.add(pair);
+      }
       receiveStreetSun(root);
     }
     const p = path.at(at, side, direction);
@@ -396,6 +405,7 @@ export function population(
         a.turning = false;
         a.at = next;
         root.position.set(pos.x, floor(pos.x, pos.z) + 0.015, pos.z);
+        if (car) for (const axle of root.children) axle.rotation.z -= (a.speed * dt) / tyreRadius;
         a.phase += a.speed * dt * (bike ? 1.39 : 4.7);
       }
       const delta = pos.heading - (a.walk ? 0 : Math.PI / 2) - root.rotation.y;
@@ -435,6 +445,7 @@ export function population(
     dispose() {
       service.dispose();
       for (const a of actors) retire(a);
+      tyres?.dispose();
       for (const geom of cars.values()) geom.dispose();
       for (const c of cycles.values())
         c.root.traverse((o) => {

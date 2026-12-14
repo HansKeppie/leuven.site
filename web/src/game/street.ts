@@ -35,6 +35,9 @@ import {
 } from '../../../shared/kunsten.ts';
 import { kunsten } from './kunsten.ts';
 import { postcards } from './postcards.ts';
+import { BakeryRound } from './deliveries.ts';
+import { vismarkt } from './vismarkt.ts';
+import { cafeChairs, departure, pickup, vismarktView, terraceView } from '../../../shared/vismarkt.ts';
 import { parkPiano } from './parkPiano.ts';
 import { stadspark } from './stadspark.ts';
 import {
@@ -199,6 +202,10 @@ export function enterStreet(
     en.sDirty = true;
     propTick = -Infinity;
   });
+  const fishMarket = vismarkt(scene, floor, () => {
+    en.sDirty = true;
+    propTick = -Infinity;
+  });
   const musicPark = stadspark(scene, floor, () => {
     en.sDirty = true;
     propTick = -Infinity;
@@ -211,7 +218,7 @@ export function enterStreet(
   const dinner = dinnerTrail(restaurantSeats);
   const cafes = terrace(
     scene,
-    [...terraces.seats, ...restaurantSeats, ...quaySeats(), ...gardenSeats(), ...parkSeats()],
+    [...terraces.seats, ...restaurantSeats, ...quaySeats(), ...gardenSeats(), ...parkSeats(), ...cafeChairs()],
     floor,
   );
   type Order = { table: DiningTable; side: number; served: boolean };
@@ -324,6 +331,8 @@ export function enterStreet(
     forwards = new THREE.Vector3();
   const museumPitch = 0.426;
   function viewPitch(d: RoamDrop) {
+    if (Math.hypot(d.x - vismarktView.x, d.z - vismarktView.z) < 1.9) return 0.149;
+    if (Math.hypot(d.x - terraceView.x, d.z - terraceView.z) < 1.9) return 0.173;
     if (Math.hypot(d.x - stageView.x, d.z - stageView.z) < 1.9) return 0.136;
     if (Math.hypot(d.x - parkView.x, d.z - parkView.z) < 1.9) return 0.102;
     if (Math.hypot(d.x - pondView.x, d.z - pondView.z) < 1.9) return -0.087;
@@ -730,6 +739,18 @@ export function enterStreet(
     stop();
     go(steps);
   });
+  const breadRide = h(
+    'button',
+    {
+      class: 'roam-bus',
+      onclick: () => {
+        card.close();
+        stop();
+        go(vismarktView);
+      },
+    },
+    'Bakery delivery · Vismarkt',
+  );
   const concert = h(
     'button',
     {
@@ -784,7 +805,7 @@ export function enterStreet(
     cafes.favourite ? () => sit(cafes.favourite!, true) : undefined,
     cycleRide,
     dine,
-    [concert, balloonTrip, winterWalk, endWinter, butterflies.start, photos.start, photos.anywhere],
+    [breadRide, concert, balloonTrip, winterWalk, endWinter, butterflies.start, photos.start, photos.anywhere],
     () => setSail(),
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
@@ -944,6 +965,11 @@ export function enterStreet(
     if (!winter.ready) return winter.failed ? 'Retry market (E)' : 'Opening market…';
     return nearGate(person) ? 'Ride Ferris wheel (E)' : 'To Ferris wheel (E)';
   }
+  function bakeryOffer() {
+    if (flight.mode || bus.onboard || boat || seated || cycle || person.riding || winter.aboard) return;
+    if (Math.hypot(person.x - pickup.x, person.z - pickup.z) < 11)
+      return fishMarket.ready ? 'Start bread run (E)' : 'Opening bakery…';
+  }
   function parkActions() {
     if (flight.mode || bus.onboard || bus.platform || boat || seated || cycle || person.riding) return;
     if (person.x > 62 && person.x < 191 && person.z > 439 && person.z < 544 && !cafes.nearby(person)) {
@@ -989,6 +1015,32 @@ export function enterStreet(
     return { here, action: 'Balloon (E)', primary: boardingLawn, zip: 'Watermill (Z)', secondary: millBank };
   }
   action.onclick = () => {
+    const round = cycle?.round;
+    if (round) {
+      if (round.finished) {
+        stop();
+        go(vismarktView);
+        return;
+      }
+      if (round.handOver(person)) {
+        stop();
+        person.velocity = 0;
+        audio.bell();
+        look.focus();
+      }
+      return;
+    }
+    if (bakeryOffer()) {
+      if (!fishMarket.ready) return;
+      stop();
+      go(departure);
+      unlock();
+      cycle = cycleMotion(person.yaw, new BakeryRound());
+      person.pitch = -0.112;
+      audio.bell();
+      look.focus();
+      return;
+    }
     if (flight.mode === 'balloon') {
       stop();
       if (flight.trip.canGlide) fly('glide');
@@ -1096,6 +1148,20 @@ export function enterStreet(
     );
   }
   zip.onclick = () => {
+    const round = cycle?.round;
+    if (round) {
+      stop();
+      if (round.finished) {
+        go(departure);
+        cycle = cycleMotion(person.yaw, new BakeryRound());
+        person.pitch = -0.112;
+      } else {
+        round.assist = !round.assist;
+        if (!round.assist) person.velocity = 0;
+      }
+      look.focus();
+      return;
+    }
     if (flight.mode === 'balloon') {
       flight.trip.skip(person);
       propTick = -Infinity;
@@ -1476,6 +1542,7 @@ export function enterStreet(
       follow.model.root.rotation.set(0, yaw + Math.PI, 0, 'YXZ');
       if (!trip.inside) follow.model.update(dt, 0);
     }
+    fishMarket.update(x, z, traversal.heightRevision, dt, cycle, follow.bike.root);
     if (piano.panel.open) {
       const seat = stagePoint(0.027, -0.842);
       follow.model.root.visible = false;
@@ -1510,20 +1577,31 @@ export function enterStreet(
     if (gallery?.inside) setText(browse, gallery.index < 0 ? 'View prints (F)' : 'Next print (F)');
     const excursion = parkActions();
     const winterOffer = marketAction();
-    action.hidden =
-      !excursion &&
-      !winterOffer &&
-      !boat &&
-      !visitGarden &&
-      !atDock &&
-      !gallery &&
-      !shop &&
-      !seated &&
-      !seat &&
-      !flight.mode &&
-      !near &&
-      !bus.onboard &&
-      !bus.platform;
+    const round = cycle?.round;
+    const bread = bakeryOffer();
+    const handoff = round?.finished
+      ? 'Park bike (E)'
+      : round?.near(person)
+        ? round.bags
+          ? 'Deliver bread (E)'
+          : 'Return bike (E)'
+        : undefined;
+    action.hidden = round
+      ? !handoff
+      : !bread &&
+        !excursion &&
+        !winterOffer &&
+        !boat &&
+        !visitGarden &&
+        !atDock &&
+        !gallery &&
+        !shop &&
+        !seated &&
+        !seat &&
+        !flight.mode &&
+        !near &&
+        !bus.onboard &&
+        !bus.platform;
     serve.hidden = !order || (order.served && !dinner.next());
     if (order) {
       serve.disabled = !lane.ready;
@@ -1534,37 +1612,44 @@ export function enterStreet(
     if (balloon) setText(walk, trip.paused ? 'Resume (F)' : 'Hover (F)');
     if (stroll) setText(walk, 'Walk to ' + stroll[0] + ' (F)');
     const winterInvite = canOpenWinter();
-    zip.hidden =
-      excursion || balloon
+    zip.hidden = round
+      ? round.near(person) && !round.assist
+      : excursion || balloon
         ? false
         : bus.onboard
           ? !bus.next
           : !winterInvite && !winter.aboard && !boat && !onDeck && (!gallery || gallery.inside);
     setText(
       zip,
-      balloon
-        ? 'Next view (Z)'
-        : excursion
-          ? excursion.zip
-          : bus.onboard
-            ? 'Next stop (Z)'
-            : winterInvite
-              ? 'Visit Kerstmarkt (Z)'
-              : winter.aboard
-                ? winter.stopped
-                  ? 'Resume (Z)'
-                  : 'Pause ride (Z)'
-                : boat
-                  ? gate
-                    ? 'End run (Z)'
-                    : boat.gate === gates.length
-                      ? 'Race again (Z)'
-                      : 'Buoy run (Z)'
-                  : onRoof
-                    ? 'Back to M (Z)'
-                    : gallery
-                      ? 'Rooftop (Z)'
-                      : 'Zipline',
+      round
+        ? round.finished
+          ? 'Ride again (Z)'
+          : round.assist
+            ? 'Pause ride (Z)'
+            : 'Follow route (Z)'
+        : balloon
+          ? 'Next view (Z)'
+          : excursion
+            ? excursion.zip
+            : bus.onboard
+              ? 'Next stop (Z)'
+              : winterInvite
+                ? 'Visit Kerstmarkt (Z)'
+                : winter.aboard
+                  ? winter.stopped
+                    ? 'Resume (Z)'
+                    : 'Pause ride (Z)'
+                  : boat
+                    ? gate
+                      ? 'End run (Z)'
+                      : boat.gate === gates.length
+                        ? 'Race again (Z)'
+                        : 'Buoy run (Z)'
+                    : onRoof
+                      ? 'Back to M (Z)'
+                      : gallery
+                        ? 'Rooftop (Z)'
+                        : 'Zipline',
     );
     root.classList.toggle('on-wheel', winter.aboard);
     root.classList.toggle('on-bus', bus.onboard);
@@ -1593,7 +1678,9 @@ export function enterStreet(
     ride.hidden = jump.hidden || !!boat || stageHeight > 0.01 || passage > 0.01;
     setText(
       action,
-      (balloon ? (trip.canGlide ? 'Paraglide (E)' : 'Step off (E)') : excursion?.action) ??
+      handoff ??
+        bread ??
+        (balloon ? (trip.canGlide ? 'Paraglide (E)' : 'Step off (E)') : excursion?.action) ??
         winterOffer ??
         (visitGarden
           ? visitGarden.label
@@ -1663,47 +1750,48 @@ export function enterStreet(
     }
     setText(
       detail,
-      balloon
-        ? 'Balloon flight · ' + altitude
-        : winter.aboard
-          ? 'Wensmolen · ' + Math.round(winter.elevation() - floor(x, z)) + ' m' + (winter.stopped ? ' · Paused' : '')
-          : greenhouse?.inside
-            ? 'Orangerie'
-            : inPark && seated
-              ? 'Garden bench'
-              : boat
-                ? cruiseStatus(boat, bestRun)
-                : gallery?.inside
-                  ? gallery.index < 0
-                    ? 'Omloop · ' + arts.art.count + ' / 5 postcards'
-                    : arts.art.title(gallery.index) + ' · ' + (gallery.index + 1) + ' / 5'
-                  : shopRoom
-                    ? places.stamped(shopRoom)
-                      ? '✓ ' + shopRoom.item + ' · ' + places.progress()
-                      : 'Walk to the counter · ' + places.progress()
-                    : seated
-                      ? order
-                        ? (order.served ? (!dinner.next() ? 'Tasting complete' : 'Served') : 'Muntstraat') +
-                          ' · ' +
-                          dinner.progress()
-                        : 'Café terrace'
-                      : bus.onboard
-                        ? bus.label
-                        : onDeck
-                          ? onRoof
-                            ? 'Rooftop · ' + altitude
-                            : 'Library tower · Choose a ride'
-                          : flight.mode === 'glide'
-                            ? flight.course.status || 'Paraglide · ' + altitude
-                            : flight.mode === 'zip'
-                              ? 'Zipline · ' + altitude
-                              : person.riding
-                                ? Math.round(speed * 3.6) + ' km/h'
-                                : cycle
-                                  ? 'Cycling · ' + Math.round(person.velocity * 3.6) + ' km/h'
-                                  : now < bikeHint
-                                    ? 'Move into an open space to cycle'
-                                    : 'Free roam',
+      round?.status ??
+        (balloon
+          ? 'Balloon flight · ' + altitude
+          : winter.aboard
+            ? 'Wensmolen · ' + Math.round(winter.elevation() - floor(x, z)) + ' m' + (winter.stopped ? ' · Paused' : '')
+            : greenhouse?.inside
+              ? 'Orangerie'
+              : inPark && seated
+                ? 'Garden bench'
+                : boat
+                  ? cruiseStatus(boat, bestRun)
+                  : gallery?.inside
+                    ? gallery.index < 0
+                      ? 'Omloop · ' + arts.art.count + ' / 5 postcards'
+                      : arts.art.title(gallery.index) + ' · ' + (gallery.index + 1) + ' / 5'
+                    : shopRoom
+                      ? places.stamped(shopRoom)
+                        ? '✓ ' + shopRoom.item + ' · ' + places.progress()
+                        : 'Walk to the counter · ' + places.progress()
+                      : seated
+                        ? order
+                          ? (order.served ? (!dinner.next() ? 'Tasting complete' : 'Served') : 'Muntstraat') +
+                            ' · ' +
+                            dinner.progress()
+                          : 'Café terrace'
+                        : bus.onboard
+                          ? bus.label
+                          : onDeck
+                            ? onRoof
+                              ? 'Rooftop · ' + altitude
+                              : 'Library tower · Choose a ride'
+                            : flight.mode === 'glide'
+                              ? flight.course.status || 'Paraglide · ' + altitude
+                              : flight.mode === 'zip'
+                                ? 'Zipline · ' + altitude
+                                : person.riding
+                                  ? Math.round(speed * 3.6) + ' km/h'
+                                  : cycle
+                                    ? 'Cycling · ' + Math.round(person.velocity * 3.6) + ' km/h'
+                                    : now < bikeHint
+                                      ? 'Move into an open space to cycle'
+                                      : 'Free roam'),
     );
     setText(
       help,
@@ -1734,10 +1822,12 @@ export function enterStreet(
                           : flight.mode
                             ? 'Drag to look around   ·   V camera   ·   H hide'
                             : cycle
-                              ? 'W pedal   ·   A / D steer   ·   S brake   ·   Shift sprint   ·   Space bell   ·   C dismount'
+                              ? round && !round.finished
+                                ? 'W pedal   ·   A / D steer   ·   S brake   ·   Z follow route   ·   E hand over   ·   C dismount'
+                                : 'W pedal   ·   A / D steer   ·   S brake   ·   Shift sprint   ·   Space bell   ·   C dismount'
                               : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
     );
-    const pin = boat ? undefined : places.marker;
+    const pin = boat ? undefined : (round?.pin ?? places.marker);
     destination.hidden = !!flight.mode || !pin;
     if (pin && !flight.mode) {
       const metres = Math.round(Math.hypot(pin.x - x, pin.z - z));
@@ -1793,6 +1883,7 @@ export function enterStreet(
         ...lane.casters,
         ...park.casters,
         ...musicPark.casters,
+        ...fishMarket.casters,
         ...hof.casters,
         ...arts.casters,
         ...harbour.casters,
@@ -1862,7 +1953,7 @@ export function enterStreet(
           if (distance < 52 ** 2) lamps.push({ x: px, y: floor(px, pz) + 7.72, z: pz, distance, strength: 1.55 });
         }
       if (U.uLamps.value > 0.005)
-        for (const p of [...hof.lights, ...garden.lights, ...park.lights, ...musicPark.lights]) {
+        for (const p of [...hof.lights, ...garden.lights, ...park.lights, ...musicPark.lights, ...fishMarket.lights]) {
           const distance = (x - p.x) ** 2 + (z - p.z) ** 2;
           if (distance < 24 ** 2) lamps.push({ x: p.x, y: p.y, z: p.z, distance, strength: 1.04 });
         }
@@ -1957,6 +2048,7 @@ export function enterStreet(
     contacts.start();
 
     shadowCasters.length = 0;
+    if (fishMarket.bike.visible) shadowCasters.push(fishMarket.bike);
     if (follow.bike.root.visible) shadowCasters.push(follow.bike.root);
     if (follow.model.root.visible) {
       shadowCasters.push(follow.model.root);
@@ -2014,6 +2106,7 @@ export function enterStreet(
     piano.dispose();
     park.dispose();
     musicPark.dispose();
+    fishMarket.dispose();
     hof.dispose();
     arts.dispose();
     butterflies.dispose();

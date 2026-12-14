@@ -251,6 +251,7 @@ export function highStreets(
       shops = data.shops.filter(
         ([name, street, , x, z]) =>
           street !== 'Muntstraat' &&
+          street !== 'Vismarkt' &&
           !(street === 'Martelarenplein' && hotels.some((h) => h.name === name)) &&
           !venues.some((v) => Math.hypot(x - v.x, z - v.z) < 0.5),
       );

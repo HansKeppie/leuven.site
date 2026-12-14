@@ -1,3 +1,4 @@
+import { vismarktView } from '../../../shared/vismarkt.ts';
 import { parkView } from '../../../shared/stadspark.ts';
 import { castleArrival } from '../../../shared/arenberg.ts';
 import { landing } from '../../../shared/vaartkom.ts';
@@ -16,6 +17,7 @@ export const landmarks = [
   ['Station Leuven', 1013, -142, -1.34],
   ['Martelarenplein', 979, -127, 2.04],
   ['Bondgenotenlaan', 480, -20, -1.32],
+  ['Vismarkt', vismarktView.x, vismarktView.z, vismarktView.yaw],
   ['Mechelsestraat', -43.3, -94.5, -2.29],
   ['Parijsstraat', -116.9, 185.6, -0.36],
   ['Diestsestraat', 350, -64, -1.33],

@@ -1,7 +1,19 @@
 import * as T from 'three';
 import { streetModel } from './streetModel.ts';
 
-export const finish = { wood: 1, stone: 2, cloth: 3, enamel: 4, glass: 5, rubber: 6, chrome: 7, rust: 8 } as const;
+export const finish = {
+  wood: 1,
+  stone: 2,
+  cloth: 3,
+  enamel: 4,
+  glass: 5,
+  rubber: 6,
+  chrome: 7,
+  rust: 8,
+  paintwork: 9,
+  headlamp: 10,
+  tailLight: 11,
+} as const;
 
 // Wrap the corners of a box without adding triangles to the large flat faces.
 export function bevel(w: number, h: number, d: number, r: number) {
@@ -88,7 +100,7 @@ export function propMaterial(reach = 0) {
       tile = undefined;
     }
   });
-  material.customProgramCacheKey = () => 'leuven-props-2-' + reach;
+  material.customProgramCacheKey = () => 'leuven-props-3-' + reach;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uPatina = { value: grain };
     shader.vertexShader =
@@ -117,7 +129,7 @@ export function propMaterial(reach = 0) {
    float pits=dot(grit.rgb-.5,vec3(.39,.21,.17));
    float dust=clamp(.65*stain.a+.35*grit.b-.16*localPos.y,0.,1.);
    float relief=.0008*pits;
-   diffuseColor.rgb*=max(.42,1.+pits+.27*(stain.a-.5));
+   if(kind<9.)diffuseColor.rgb*=max(.42,1.+pits+.27*(stain.a-.5));
    if(kind==1.){
      vec2 board=vec2(localPos.x+.4*localPos.z,localPos.y+localPos.z);
      vec4 fibre=texture2D(uPatina,board*vec2(.55,7.)+stain.b*.12);
@@ -135,6 +147,9 @@ export function propMaterial(reach = 0) {
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.131,.091,.062)*(.55+grit.r),roadDirt);
      roughnessFactor=.33+.43*dust+.18*chip;metalnessFactor=.19;
      relief-=.0015*chip;
+   }else if(kind>=9.){
+     roughnessFactor=.22+.055*dust;metalnessFactor=kind==9.?.24:.08;
+     relief*=.06;
    }else if(kind==5.){
      roughnessFactor=.19+.36*dust;
      relief*=.06;
@@ -152,12 +167,15 @@ export function propMaterial(reach = 0) {
         .replace(
           '#include <opaque_fragment>',
           `
-   if(kind==5. || kind==7. || kind==4.){
+   if(kind==5. || kind==7. || kind==4. || kind==9.){
      vec3 reflected=transformDirectionByInverseViewMatrix(reflect(-normalize(vViewPosition),normal),viewMatrix);
      float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
      float skyline=smoothstep(.03,.24,reflected.y+.065*sin(reflected.x*27.)+.045*sin(reflected.z*53.));
      vec3 env=mix(uGndCol*.33,uSkyCol,skyline);
-     outgoingLight+=env*(kind==5.?.24+.39*fresnel:kind==7.?.29:.042+.12*fresnel)*(1.-dust*.7);
+     if(kind==9.)outgoingLight+=env*(.122+.262*fresnel);
+     else outgoingLight+=env*(kind==5.?.24+.39*fresnel:kind==7.?.29:.042+.12*fresnel)*(1.-dust*.7);
+   }else if(kind>9.){
+     outgoingLight+=diffuseColor.rgb*(kind==10.?1.6:.83);
    }
    ${reach ? `if(length(vViewPosition)>${reach}.0-9.*fract(dot(gl_FragCoord.xy,vec2(.75487766,.56984029)))) discard;` : ''}
    #include <opaque_fragment>
