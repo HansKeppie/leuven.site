@@ -1440,27 +1440,143 @@
   .street-ui .picture-quiz > button { top: 4px; }
 }
 
-.street-ui.on-pitch .roam-interact {
+.street-ui.compact-actions .roam-interact {
   width: max-content;
 }
 @media (max-width: 720px), (any-pointer: coarse) {
-  .street-ui.on-pitch .roam-interact {
+  .street-ui.compact-actions .roam-interact {
     bottom: calc(12px + env(safe-area-inset-bottom));
     gap: 5px;
   }
-  .street-ui.on-pitch .roam-interact button {
+  .street-ui.compact-actions .roam-interact button {
     font-size: 11px;
     padding: 9px;
   }
-  .street-ui.on-pitch .street-minimap {
+  .street-ui.compact-actions .street-minimap {
     display: none;
   }
-  .street-ui.on-pitch :is(.street-pad, .roam-jump) {
+  .street-ui.compact-actions :is(.street-pad, .roam-jump) {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
 }
 @media (max-width: 368px) {
-  .street-ui.on-pitch :is(.street-pad, .roam-jump) {
+  .street-ui.compact-actions :is(.street-pad, .roam-jump) {
     bottom: calc(118px + env(safe-area-inset-bottom));
+  }
+}
+
+.street-ui.playing-organ > :not(.organ-console) {
+  visibility: hidden;
+}
+.street-ui .organ-console {
+  background: linear-gradient(128deg, #352115fa, #1e1612f5);
+  width: min(96vw, 772px);
+  border: 1px solid #e3b57f94;
+}
+.street-ui .organ-console header span {
+  color: #eccdaa;
+}
+.organ-stops {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 11px;
+}
+.street-ui .organ-stops button {
+  flex: auto;
+  padding: 8px 4px;
+  font-size: 13px;
+  color: #ffebdb;
+  background: #674731;
+  border: 1px solid #c2946382;
+}
+.street-ui .organ-stops button[aria-pressed='true'] {
+  background: #ffe3a3;
+  color: #3e281b;
+  box-shadow: inset 0 -3px #d19b54;
+}
+.street-ui .organ-console nav .recording {
+  background: #a33221;
+  color: white;
+}
+.street-ui .organ-console :disabled {
+  opacity: 0.58;
+}
+.street-ui .organ-console .piano-keys {
+  height: clamp(86px, 16vh, 148px);
+}
+@media (max-width: 680px) {
+  .street-ui .organ-console {
+    padding: 11px;
+  }
+  .street-ui .organ-console header {
+    display: block;
+    margin-bottom: 8px;
+  }
+  .street-ui .organ-console nav {
+    margin-top: 8px;
+    gap: 4px;
+  }
+  .street-ui .organ-console nav button {
+    flex: auto;
+    font-size: 12px;
+    padding: 8px 5px;
+  }
+  .street-ui .organ-stops {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .street-ui .organ-stops button {
+    font-size: 12px;
+    min-height: 33px;
+    padding: 6px 2px;
+  }
+}
+.street-ui .organ-console header div {
+  gap: 8px;
+}
+@media (max-width: 365px) {
+  .street-ui .organ-console header strong {
+    font-size: 20px;
+  }
+  .street-ui .organ-console header span {
+    font-size: 11px;
+  }
+  .street-ui .organ-console nav button {
+    font-size: 11px;
+    padding: 8px 3px;
+  }
+}
+@media (max-height: 500px) {
+  .street-ui .organ-console {
+    margin-bottom: 5px;
+    padding: 7px 10px;
+  }
+  .street-ui .organ-console header {
+    display: flex;
+    margin-bottom: 5px;
+  }
+  .street-ui .organ-console header strong {
+    font-size: 18px;
+  }
+  .street-ui .organ-console header span {
+    font-size: 11px;
+  }
+  .street-ui .organ-console .piano-keys {
+    height: 72px;
+  }
+  .street-ui .organ-console nav {
+    margin-top: 0;
+  }
+  .street-ui .organ-console nav button,
+  .street-ui .organ-stops button {
+    min-height: 31px;
+    font-size: 11px;
+    padding: 6px;
+  }
+  .street-ui .organ-stops {
+    display: flex;
+    margin-bottom: 5px;
   }
 }

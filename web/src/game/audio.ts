@@ -1,3 +1,4 @@
+import { pipeOrgan } from './organSound.ts';
 import { CITY } from '../../../shared/city.ts';
 import { playStreetSound, type StreetSound } from './livingSound.ts';
 // Original Web Audio synthesis. No samples or network requests.
@@ -188,6 +189,13 @@ export class GameAudio {
       this.chimeTimer = setTimeout(chime, 12000 + Math.random() * 20000);
     };
     this.chimeTimer = setTimeout(chime, 6000 + Math.random() * 7000);
+  }
+
+  private instrument?: ReturnType<typeof pipeOrgan>;
+  organ(note: number, stops: number) {
+    if (!this.ctx || !this.effects || this.disposed) return () => {};
+    this.instrument ??= pipeOrgan(this.ctx, this.effects);
+    return this.instrument(note, stops);
   }
 
   piano(note: number) {

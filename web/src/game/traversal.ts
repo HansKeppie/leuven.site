@@ -6,6 +6,7 @@ import { gardenFixtures } from '../../../shared/kruidtuin.ts';
 import { quayFixtures } from '../../../shared/vaartkom.ts';
 import { cycleBridgeDecks } from '../../../shared/railBridges.ts';
 import { stadiumFixtures } from '../../../shared/denDreef.ts';
+import { churchFixtures } from '../../../shared/sintMichiel.ts';
 import { platformFixtures } from '../../../shared/spoorlijn.ts';
 import { libraryFixtures } from '../../../shared/bibliotheek.ts';
 import { porticoFixtures } from '../../../shared/kunsten.ts';
@@ -62,7 +63,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),

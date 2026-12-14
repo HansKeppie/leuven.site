@@ -10,7 +10,7 @@ const walks: Record<string, (typeof landmarks)[number][0]> = {
   'J.Stasstraat': 'Bondgenotenlaan',
   'Rector De Somerplein': 'Grote Markt',
   'Dirk Boutslaan': 'Mechelsestraat',
-  'Sint-Michielskerk': 'Oude Markt',
+  'Sint-Michielskerk': 'Sint-Michielskerk',
   'Sint-Kwintenskerk': 'Groot Begijnhof',
   'Sint-Jacobsplein': 'Kruidtuin',
   'Heverlee Kasteel Arenberg': 'Arenbergkasteel',
