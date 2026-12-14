@@ -1,4 +1,4 @@
-import { loopRoofs } from '../../../shared/rondelaanRoofs.ts';
+import { neighbourhoodRoofs } from '../../../shared/neighbourhoodRoofs.ts';
 import { house77a } from '../../../shared/vengerhof.ts';
 import { bendX, bendZ, bendHouses } from '../../../shared/oudebaanBend.ts';
 import { rondHouses } from '../../../shared/rondelaan.ts';
@@ -65,7 +65,7 @@ for (const tx of [3, 4])
         const raw = decodeTile(bytes).s;
         // The two southern Rondelaan roofs share this tile and have their
         // own survey test. Compare the same baseline on both sides.
-        if (tx === 3 && kind === 'b') loopRoofs(raw, 3500, 2500);
+        if (tx === 3 && kind === 'b') neighbourhoodRoofs(raw, 3500, 2500);
         const { s } = decodeTile(bytes, kind === 'b');
         if (kind === 'm') oudebaanRoofs(s, tx * 1000 + 500);
         const changed: number[] = [];

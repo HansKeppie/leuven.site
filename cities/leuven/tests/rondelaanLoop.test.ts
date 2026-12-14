@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { decodeTile } from '../../../shared/tileCodec.ts';
-import { loopHouses, loopRoofs } from '../../../shared/rondelaanRoofs.ts';
+import { loopHouses, neighbourhoodRoofs } from '../../../shared/neighbourhoodRoofs.ts';
 import { loopX, loopZ, loopEdges, loopLamps } from '../../../shared/rondelaanLoop.ts';
 import { islandHouse } from '../../../web/src/game/rondelaan.ts';
 import { oudebaanSurface } from '../../../shared/oudebaan.ts';
@@ -92,7 +92,7 @@ for (const [tx, ty, numbers] of [
           cz = -(ty + 0.5) * 1000;
         const bytes = Uint8Array.from(gunzipSync(readFileSync(file))).buffer;
         const s = decodeTile(bytes, kind === 'b').s;
-        if (kind === 'm') loopRoofs(s, cx, cz);
+        if (kind === 'm') neighbourhoodRoofs(s, cx, cz);
         const raw = decodeTile(bytes).s;
         for (const number of numbers) {
           const h = loopHouses.find((h) => h.number === number)!;

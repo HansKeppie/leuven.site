@@ -1,3 +1,14 @@
+import {
+  accessLanding,
+  courtX,
+  courtZ,
+  accessWay,
+  accessStreet,
+  accessLamps,
+  accessTrees,
+  accessBed,
+  parkingPads,
+} from './vengerhofCourt.ts';
 import { loopX, loopZ, loopWay, loopRoad, loopLamps, loopTrees } from './rondelaanLoop.ts';
 import { roseX, roseZ, roseLamps, rosePath, roseStrips, roseRoad, roseWay, roseIsland } from './rozenCourt.ts';
 import rosePlots from './rozenCourt.json' with { type: 'json' };
@@ -36,6 +47,7 @@ const trees = [
   ...south.trees,
   ...rosePlots.trees,
   ...loopTrees,
+  ...accessTrees,
   [3945, 2107, 5],
   [3953, 2096, 7],
   [3953, 2101, 4],
@@ -152,7 +164,7 @@ const clearWay = [
   11.5, 10, 11.5, -3, 11.6, -3.4, 12, -3.6, 12.2, -11.6, 2.8, -11.6, 2.4, -4.3, -3.7, 11.8, -41.6, -2.4,
 ];
 export function publicPavement({ x, z }: { x: number; z: number }) {
-  if (approachPavement(x, z)) return true;
+  if (approachPavement(x, z) || accessLanding(x, z)) return true;
   // The navigation grid rounds the two corners of Rondelaan 1 out
   // onto the drive and the front path. Leave room for both door frames.
   if (x >= loopX + 17.25 && x <= loopX + 18.12 && z >= loopZ + 2.85 && z <= loopZ + 7) return true;
@@ -234,6 +246,13 @@ export function oudebaanSurface(x: number, z: number) {
   }
   if (x >= 4309 && x <= 4347 && z >= 2290 && z <= 2380 && contains(brookWay, x, z))
     return contains(brookRoad, x, z) ? 'street' : 'path';
+  if (x >= 3838 && x <= 3917 && z >= 1963 && z < 2060 && contains(accessWay, x - courtX, z - courtZ)) {
+    const u = x - courtX,
+      v = z - courtZ;
+    if (contains(accessBed, u, v)) return 'grass';
+    if (parkingPads.some((r) => contains(r, u, v))) return 'path';
+    return contains(accessStreet, u, v) ? 'street' : 'path';
+  }
   if (x >= 3959 && x <= 4014 && z >= 1964 && z <= 2021 && contains(loopWay, x - loopX, z - loopZ))
     return contains(loopRoad, x - loopX, z - loopZ) ? 'street' : 'path';
   if (x > 4013 && x < 4123 && z >= 1816 && z < 2000) {
@@ -254,6 +273,7 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  for (const [u, v] of accessLamps) fixed(courtX + u, courtZ + v, 0.075, 4.52);
   for (const [u, v] of loopLamps) fixed(loopX + u, loopZ + v, 0.075, 4.52);
   for (const [u, v] of roseLamps) fixed(roseX + u, roseZ + v, 0.075, 4.52);
   for (const [u, v] of courtPosts) fixed(kx + u, kz + v, 0.075, 4.52);

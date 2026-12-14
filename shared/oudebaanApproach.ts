@@ -1,3 +1,4 @@
+import { accessLawns, accessEdges, accessPaths, screenWalls } from './vengerhofCourt.ts';
 import { loopEdges, loopLawns, loopPaths } from './rondelaanLoop.ts';
 import rosePlots from './rozenCourt.json' with { type: 'json' };
 import { streamWall, bankShrubs, eastLip } from './loosbeek.ts';
@@ -251,6 +252,7 @@ approachLawns.push(
   eastLip,
   ...rosePlots.lawns,
   ...loopLawns,
+  ...accessLawns,
 );
 approachPaving.push(
   ...rondPaths,
@@ -261,6 +263,7 @@ approachPaving.push(
   ...valley.paving,
   ...rosePlots.paving,
   ...loopPaths,
+  ...accessPaths,
 );
 for (const [ox, oz, edges] of [
   [rondX, rondZ, rondEdges],
@@ -281,7 +284,7 @@ for (const [ox, oz, edges] of [
     });
   }
 
-for (const [k, x, z, u, v] of [...valley.edges, ...rosePlots.edges, ...loopEdges]) {
+for (const [k, x, z, u, v] of [...valley.edges, ...rosePlots.edges, ...loopEdges, ...accessEdges]) {
   approachParts.push({
     kind: k === 2 ? 'picket' : k === 1 ? 'yew' : 'privet',
     x: (x + u) / 2,
@@ -305,3 +308,27 @@ approachParts.push({
 
 for (const [x, z, h] of bankShrubs)
   approachParts.push({ kind: 'shrub', x, z, h, w: h * 1.52, d: h * 1.23, angle: x + z });
+
+for (const [x, z, u, v] of screenWalls) {
+  const w = Math.hypot(u - x, v - z);
+  approachParts.push({
+    kind: 'wall',
+    x: (x + u) / 2,
+    z: (z + v) / 2,
+    w,
+    h: 1.75,
+    d: 0.31,
+    angle: Math.atan2(v - z, u - x),
+  });
+  const n = Math.ceil(w / 5.3);
+  for (let i = 0; i < n; i++)
+    approachParts.push({
+      kind: 'pier',
+      x: x + ((u - x) * i) / n,
+      z: z + ((v - z) * i) / n,
+      w: 0.395,
+      h: 1.84,
+      d: 0.395,
+      angle: Math.atan2(v - z, u - x),
+    });
+}

@@ -1,5 +1,5 @@
 import { loopX, loopZ } from '../../../shared/rondelaanLoop.ts';
-import { loopHouses } from '../../../shared/rondelaanRoofs.ts';
+import { loopHouses } from '../../../shared/neighbourhoodRoofs.ts';
 import * as T from 'three';
 import { rondX, rondZ, rondHouses } from '../../../shared/rondelaan.ts';
 import { streetModel } from './streetModel.ts';

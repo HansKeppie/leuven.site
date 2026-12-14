@@ -53,7 +53,7 @@ await streetWalk('vengerhof-turn', async ({ arrive, walk, look, overhead }) => {
   ])
     await walk(p(x, z));
   await look('give-way', p(1.38, -4.76), -0.101);
-  await arrive(p(9.1, -18.41), p(8.49, -12.24), ready);
+  await arrive(p(8.61, -18.41), p(8.49, -12.24), ready);
   for (const [x, z] of [
     [8.49, -12.24],
     [10.23, -1.34],

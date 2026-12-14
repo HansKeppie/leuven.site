@@ -1,3 +1,13 @@
+import {
+  courtX,
+  courtZ,
+  accessWay,
+  accessStreet,
+  accessBed,
+  accessKerbs,
+  accessCovers,
+  parkingPads,
+} from '../../../shared/vengerhofCourt.ts';
 import { loopX, loopZ, loopRoad, loopWay, loopKerbs, loopCovers } from '../../../shared/rondelaanLoop.ts';
 import {
   roseX,
@@ -92,7 +102,7 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     footway: number[],
     road: number[],
     kerbs: number[][],
-    site: 'street' | 'korbeekhof' | 'rozenlaan' = 'street',
+    site: 'street' | 'korbeekhof' | 'rozenlaan' | 'vengerhof' = 'street',
   ) {
     const corner = (ring: number[]) => ring.map((v, i) => v + (i % 2 ? rz : rx));
     paint(corner(footway), 28, 246);
@@ -107,6 +117,10 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
       paint(roseWorld(roseIsland), 28, 249);
       for (const strip of roseStrips) paint(roseWorld(strip), 3, 163);
       paint(roseWorld(rosePath), 28, 248);
+    }
+    if (site === 'vengerhof') {
+      paint(corner(accessBed), 3, 186);
+      for (const row of parkingPads) paint(corner(row), 28, 248);
     }
     for (const kerb of kerbs) {
       for (let j = 2; j < kerb.length; j += 2) {
@@ -145,6 +159,14 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   junction(loopX, loopZ, loopWay, loopRoad, loopKerbs);
   junction(rondX, rondZ, rondFootway, rondRoad, rondKerbs);
   if (cx === 3500) {
+    junction(
+      courtX,
+      courtZ,
+      accessWay,
+      accessStreet,
+      [...accessKerbs, [...accessBed, accessBed[0], accessBed[1]]],
+      'vengerhof',
+    );
     junction(hofX, hofZ, hofFootway, hofRoad, hofKerbs);
     for (const ring of hofPaint) paint(ring, 30, 240);
     junction(vx, vz, vengerFootway, vengerRoad, vengerKerbs);
@@ -169,6 +191,7 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   for (const [ox, oz, spots] of [
     [rondX, rondZ, covers],
     [loopX, loopZ, loopCovers],
+    [courtX, courtZ, accessCovers],
     [hofX, hofZ, hofCovers],
     [kx, kz, courtCovers],
     [roseX, roseZ, roseCovers],

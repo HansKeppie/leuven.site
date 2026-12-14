@@ -61,7 +61,7 @@ it('follows paved routes to the two front doors and both sides of Vengerhof with
       [11.3, 1.98],
       [10.23, -1.34],
       [8.49, -12.24],
-      [9.1, -18.41],
+      [8.61, -18.41],
     ],
   ];
   for (const path of ways) {

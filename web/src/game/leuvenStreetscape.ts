@@ -1,3 +1,5 @@
+import { accessFront } from './vengerhofCourt.ts';
+import { accessHomes, courtX, courtZ, accessLamps } from '../../../shared/vengerhofCourt.ts';
 import { islandHouse, northBungalow } from './rondelaan.ts';
 import { loopX, loopZ, loopLamps } from '../../../shared/rondelaanLoop.ts';
 import { roseX, roseZ, roseLamps } from '../../../shared/rozenCourt.ts';
@@ -56,6 +58,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   const turns = (['Rozenlaan', 'Rondelaan', 'Vengerstraat', 'Vengerhof'] as const).map(name => oudebaanCorner(name, root, floor, casters, depth));
   const houses = [
     easternFronts(root, casters, depth),
+    streetFronts(root, casters, depth, 'Vengerhof · homes', courtX, courtZ, () => accessHomes.map(accessFront)),
     streetFronts(root, casters, depth, 'Rondelaan · island', loopX, loopZ, () => [islandHouse(), northBungalow()]),
     streetFronts(root, casters, depth, 'Korbeekhof · courtyard', kx, kz + 26, () => courtHouses.map(courtFront)),
     streetFronts(root, casters, depth, 'Oudebaan · 70–78', bendX, bendZ, () => bendHouses.map(bendFront)),
@@ -82,6 +85,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   }
 
   const lantern = courtLamp();
+  for (const [x, z] of accessLamps) place('Vengerhof · lantern', lantern, courtX + x, courtZ + z, 0, root, 0, true);
   for (const [x, z] of loopLamps) place('Rondelaan · lantern', lantern, loopX + x, loopZ + z, 0, root, 0, true);
   for (const [x, z] of roseLamps) place('Rozenlaan · lantern', lantern, roseX + x, roseZ + z, 0, root, 0, true);
   for (const [x, z] of courtPosts) place('Korbeekhof · lantern', lantern, kx + x, kz + z, 0, root, 0, true);
@@ -208,6 +212,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
       shelter.position.y = floor(margaretha.x, margaretha.z);
       for (const { mesh, heightAt, lift } of items) mesh.position.y = floor(...heightAt) + lift;
       lamps.length = 0;
+      for (const [u, v] of accessLamps) lamps.push(new THREE.Vector3(courtX + u, floor(courtX + u, courtZ + v) + 4.3, courtZ + v));
       for (const [u, v] of loopLamps) lamps.push(new THREE.Vector3(loopX + u, floor(loopX + u, loopZ + v) + 4.3, loopZ + v));
       for (const [u, v] of roseLamps) lamps.push(new THREE.Vector3(roseX + u, floor(roseX + u, roseZ + v) + 4.3, roseZ + v));
       for (const [u, v] of courtPosts) lamps.push(new THREE.Vector3(kx + u, floor(kx + u, kz + v) + 4.3, kz + v));
