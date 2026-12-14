@@ -1,0 +1,228 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { expect, it } from 'vitest';
+import { Mesh } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { tilesDir, tilesCity } from '../../../server/src/core/load.ts';
+import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
+
+import { dimensions, footprints } from '../../../shared/livingCity.ts';
+import { cityGrid, WalkGrid } from '../../../shared/game.ts';
+
+import {
+  byGate,
+  forecourt,
+  ground,
+  inGround,
+  localPitch,
+  penaltySpot,
+  pitchWalk,
+  riverside,
+  riversideLaunch,
+  stadiumFixtures,
+  stadiumParking,
+  stadiumPoint,
+  stadiumRoof,
+  stairsLift,
+  tunnel,
+} from '../../../shared/denDreef.ts';
+import { Football, ballRadius, type Sound } from '../../../web/src/game/football.ts';
+const base = 'cities/leuven/static';
+const { grid, bits } = cityGrid(Uint8Array.from(gunzipSync(readFileSync(base + '/game/leuven.bin.gz'))).buffer);
+const walls = join(tilesDir(), 'walk-clearance.bin.gz');
+const live = tilesCity() === 'leuven' && existsSync(walls);
+const nav = new WalkGrid(
+  grid,
+  bits,
+  readStreetFixtures(base),
+  live ? gunzipSync(readFileSync(walls)) : undefined,
+  live ? JSON.parse(readFileSync(join(tilesDir(), 'game-nav.json'), 'utf8')) : grid,
+);
+
+it('locates the forecourt and keeps the stands and light towers clear of street and air traffic', () => {
+  expect(stadiumRoof(riverside.x, riverside.z)).toBeCloseTo(riversideLaunch.y);
+  expect(byGate(forecourt)).toBe(true);
+  expect(stairsLift(forecourt, 24)).toBe(0);
+  expect(stairsLift(stadiumPoint(0, 75), 24) + 24).toBeCloseTo(ground.y - 0.06);
+  expect(stairsLift(stadiumPoint(0, 78), 24)).toBeGreaterThan(stairsLift(stadiumPoint(0, 79), 24));
+  expect(nav.positionOpen(forecourt)).toBe(true);
+  expect(byGate(tunnel)).toBe(false);
+  expect(inGround(penaltySpot)).toBe(true);
+  for (const p of stadiumFixtures()) expect(nav.positionOpen(p)).toBe(false);
+  const height = (u: number, d: number) => {
+    const { x, z } = stadiumPoint(u, d);
+    return stadiumRoof(x, z) - ground.y;
+  };
+  expect(height(0, 0)).toEqual(-Infinity);
+  expect(height(0, -38)).toBeGreaterThan(10);
+  expect(height(0, 42)).toBeGreaterThan(15);
+  expect(height(58, 0)).toBeGreaterThan(10);
+  for (const s of [-1, 1]) for (const t of [-1, 1]) expect(height(s * 56.163, t * 39.407)).toBeGreaterThan(32);
+});
+
+it('keeps forecourt parking separate from the stands with room to pass', () => {
+  const walls = stadiumFixtures();
+  for (const site of stadiumParking) {
+    const [kind, x, z, yaw] = site;
+    const margin = dimensions[kind][1] / 2 + 0.72;
+    expect(nav.positionOpen({ x, z })).toBe(false);
+    expect(nav.positionOpen({ x: x - margin * Math.sin(yaw), z: z - margin * Math.cos(yaw) }), site.join(' ')).toBe(
+      true,
+    );
+    const parts = footprints(site);
+    for (const a of parts)
+      expect(
+        walls.some((b) => Math.hypot(a.x - b.x, a.z - b.z) < a.radius + b.radius),
+        site.join(' '),
+      ).toBe(false);
+    walls.push(...parts);
+  }
+});
+
+it('walks out of the players’ tunnel and slides along solid boundaries even on slow frames', () => {
+  const p = { ...tunnel };
+  function toward(u: number, d: number) {
+    const q = stadiumPoint(u, d);
+    pitchWalk(p, q.x - p.x, q.z - p.z);
+    return localPitch(p);
+  }
+  expect(toward(20, 45).u).toBeLessThan(1.62);
+  expect(toward(0, 0).d).toBeCloseTo(0);
+  expect(toward(0, -100).d).toBeGreaterThan(-36);
+  toward(0, 0);
+  expect(toward(75, 0).u).toBeLessThan(52.03);
+  toward(0, 0);
+  expect(toward(-75, 0).u).toBeGreaterThan(-52.03);
+  toward(14.77, 0);
+  expect(toward(14.77, 45).d).toBeLessThanOrEqual(34);
+});
+
+const player = () => ({ ...penaltySpot, pitch: -0.075, velocity: 0, riding: false });
+const idle = { yaw: penaltySpot.yaw, pitch: -0.075, forward: 0, strafe: 0, sprint: false };
+function aim(p: ReturnType<typeof player>, d: number, y: number) {
+  p.yaw = penaltySpot.yaw - d * 0.1;
+  p.pitch = (y - 1.04) / 6.82 - 0.075;
+}
+it.each([
+  [0, 1.04, 'Saved', 'save'],
+  [3.25, 1.88, 'Goal', 'goal'],
+  [-3.29, 1.92, 'Goal', 'goal'],
+  [3.66, 1.1, 'Post', 'post'],
+  [2.94, 2.44, 'Crossbar', 'post'],
+  [4.12, 1.1, 'Wide', null],
+  [3.34, 2.82, 'Over', null],
+] as const)('aims at %s m across and %s m high for %s at different frame rates', (d, y, result, cue) => {
+  for (const hz of [15, 30, 60, 144]) {
+    const sounds: Sound[] = [];
+    const p = player(),
+      game = new Football((sound) => sounds.push(sound));
+    game.start(p, true);
+    aim(p, d, y);
+    game.kick(p);
+    game.kick(p);
+    expect(game.attempts).toBe(1);
+    expect(game.busy).toBe(true);
+    for (let i = 0; i < hz; i++) game.step(p, idle, 1 / hz);
+    expect(sounds[0]).toBe('kick');
+    if (cue) expect(sounds.filter((s) => s === cue)).toHaveLength(1);
+    expect(game.result).toBe(result);
+    expect(game.goals).toBe(Number(result === 'Goal'));
+    expect(game.ball.y).toBeGreaterThanOrEqual(ballRadius);
+    if (result === 'Goal') {
+      expect(game.net?.side).toBe(1);
+      expect(game.ball.u).toBeLessThanOrEqual(54.565);
+      expect(Math.abs(game.ball.d)).toBeLessThan(3.66);
+    } else expect(game.net).toBeUndefined();
+  }
+});
+
+it('records a best score once per completed round and allows a replay', () => {
+  const best: number[] = [],
+    p = player(),
+    game = new Football(undefined, (n) => best.push(n));
+  game.start(p, true);
+  for (const goals of [3, 0, 5]) {
+    for (let i = 0; i < 5; i++) {
+      expect(game.target.d).toBe(0);
+      expect(game.complete).toBe(false);
+      if (i < goals) aim(p, 3.25, 1.88);
+      else aim(p, 4.12, 1.1);
+      game.kick(p);
+      game.step(p, idle, 2.36);
+    }
+    expect(game.complete).toBe(true);
+    expect(game.goals).toBe(goals);
+    expect(game.label).toBe('Play again (E)');
+    game.kick(p);
+    expect(game.attempts).toBe(0);
+  }
+  expect(best).toEqual([3, 5]);
+  game.leave();
+  game.kick(p);
+  expect(game.active).toBe(false);
+  expect(game.moving).toBe(false);
+});
+
+it('supports the stick for aiming, running out of the tunnel, dribbling and recalling', () => {
+  const p = player(),
+    game = new Football();
+  game.start(p, true);
+  game.step(p, { ...idle, forward: 1, strafe: 1 }, 0.3);
+  expect(game.target.d).toBeGreaterThan(2);
+  expect(game.target.y).toBeGreaterThan(1.9);
+  game.start(p, false);
+  expect(p).toMatchObject(penaltySpot);
+  game.leave();
+  game.start(p, false);
+  expect(p).toMatchObject(tunnel);
+  const run = { ...idle, forward: 1, yaw: p.yaw, sprint: true };
+  for (let i = 0; i < 60; i++) game.step(p, run, 1 / 30);
+  expect(inGround(p)).toBe(true);
+  expect(game.ball.d).toBeLessThan(localPitch(p).d);
+  game.kick(p);
+  game.step(p, { ...run, forward: 0 }, 1);
+  expect(game.possession).toBe(false);
+  expect(game.label).toBe('Call ball (E)');
+  expect(Number.isFinite(game.keeper.d)).toBe(true);
+  game.kick(p);
+  expect(game.possession).toBe(true);
+  expect(game.ball.d).toBeCloseTo(localPitch(p).d - 0.68);
+  expect(game.attempts).toBe(1);
+  Object.assign(p, stadiumPoint(52, 0, -Math.PI / 2));
+  game.step(p, { ...idle, yaw: p.yaw }, 0.02);
+  expect(game.ball.u).toBeLessThan(52.5);
+  expect(game.goals).toBe(0);
+});
+
+it('links the stands, floodlights, goals and balconies in the Blender model', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync(base + '/game/DenDreef.glb')).buffer,
+    '',
+  );
+  for (const [id, count] of Object.entries({
+    Noordtribune: 8,
+    Koptribune: 10,
+    Hoofdtribune: 6,
+    Spelerstunnel: 1,
+    Reclame: 1,
+    Onthaal: 1,
+    Lichtmast: 4,
+    Doel: 2,
+    Hoekvlag: 1,
+    Zitje: 1,
+    Trui1: 1,
+    Bal: 1,
+    Woontoren: 1,
+    Balkons0: 10,
+    Balkons1: 10,
+  })) {
+    const part = scene.getObjectByName(id) as Mesh;
+    expect(part?.isMesh, id).toBe(true);
+    expect(
+      part.parent?.children.filter((q) => (q as Mesh).geometry === part.geometry),
+      id,
+    ).toHaveLength(count);
+    expect(part.geometry.getAttribute('color').count).toBe(part.geometry.getAttribute('position').count);
+  }
+});

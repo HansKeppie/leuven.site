@@ -1,5 +1,6 @@
 import { MathUtils } from 'three';
 import type { Point } from '../../../shared/game.ts';
+import { ground as pitch } from '../../../shared/denDreef.ts';
 import { h } from '../ui/dom.ts';
 
 export const ceiling = 320;
@@ -19,6 +20,7 @@ export const thermals = [
   { x: -1156, z: 1747, r: 82 },
   { x: 1019, z: 1676, r: 74 },
   { x: -1238, z: -515, r: 77 },
+  { x: pitch.x, z: pitch.z, r: 67 },
 ];
 
 export function nearestThermal(p: Point) {

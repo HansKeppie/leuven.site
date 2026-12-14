@@ -1,3 +1,4 @@
+import { riversideLaunch } from '../../../shared/denDreef.ts';
 import { launch, balconyWalk, balconyY, belfry, front } from '../../../shared/bibliotheek.ts';
 import { BalloonTour } from './balloon.ts';
 import { lawn } from '../../../shared/arenberg.ts';
@@ -32,6 +33,7 @@ export function excursions(
   const structures = new T.Group(),
     harness = new T.Group();
   scene.add(structures, harness);
+  let fromRiverside = false;
   let mode: Flight | undefined,
     y = 0,
     facing = 0,
@@ -155,17 +157,24 @@ export function excursions(
     p.riding = false;
     p.velocity = 0;
     mode = undefined;
+    fromRiverside = false;
     course.reset(false);
     thermal = landing = undefined;
     vertical = descent = 0;
   }
-  function start(p: Explorer, next: Flight, challenge = false) {
+  function start(p: Explorer, next: Flight | 'riverside', challenge = false) {
     prepare();
     p.riding = false;
     p.velocity = 0;
+    fromRiverside = next === 'riverside';
     const terrace = next === 'terrace';
     const fromMuseum = mode === 'terrace' && next === 'glide' && !challenge;
-    if (next === 'balloon') {
+    if (next === 'riverside') {
+      const { x, z, yaw } = riversideLaunch;
+      Object.assign(p, { x, z, yaw, pitch: -0.583 });
+      y = riversideLaunch.y;
+      next = 'glide';
+    } else if (next === 'balloon') {
       trip.start(p, floor(lawn.x, lawn.z) + 0.124);
       y = trip.y;
     } else if (mode === 'balloon' && next === 'glide' && !challenge && trip.canGlide) {
@@ -284,6 +293,9 @@ export function excursions(
   return {
     get mode() {
       return mode;
+    },
+    get fromRiverside() {
+      return fromRiverside;
     },
     get vertical() {
       return vertical;

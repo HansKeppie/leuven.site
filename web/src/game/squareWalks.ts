@@ -1,3 +1,4 @@
+import { stadiumPoint } from '../../../shared/denDreef.ts';
 import { Path } from './routes.ts';
 
 // Routes through the interiors of squares. The pedestrian areas in the
@@ -24,6 +25,15 @@ const stationWalks = [
   forecourt([85, -48], [89, -22], [96, -5], [96, 10], [89, 27], [80, 42]),
   forecourt([103, 34], [97, 17], [95, 3], [95, -4.26]),
 ];
+
+function approach(...points: [number, number][]) {
+  return new Path(
+    points.map(([u, d]) => {
+      const { x, z } = stadiumPoint(u, d);
+      return [x, z];
+    }),
+  );
+}
 
 // Shortcuts linking the library to the commercial streets, the middle of
 // the market squares and the east side of the tracks at Provincieplein.
@@ -90,4 +100,9 @@ export const squareWalks = [
     [1143, 270],
     [1127, 283],
   ]),
+  // Walk between the main entrance, bike racks, car park and turnstiles.
+  approach([-13, 81], [0, 81], [27, 81], [46, 81], [46, 65]),
+  approach([1, 80.8], [5.3, 83.5], [21, 84.6], [31.5, 84], [46, 81]),
+  approach([25, 81], [35.5, 81], [39, 76], [46, 73], [51.3, 73], [54, 78], [54, 95]),
+  approach([43, 96], [46, 91], [46, 81], [38, 81], [26, 81], [21.75, 78], [21.75, 75.4]),
 ];

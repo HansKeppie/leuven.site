@@ -224,6 +224,47 @@ export class GameAudio {
     }
   }
 
+  football(cue: 'kick' | 'goal' | 'save' | 'post' | 'bounce') {
+    const ctx = this.ctx,
+      noise = this.noise;
+    const output = cue === 'goal' ? this.ambience : this.effects;
+    if (!ctx || !noise || !output || ctx.state !== 'running') return;
+    const t = ctx.currentTime;
+    if (cue === 'goal') {
+      // Stagger the crowd on both sides of the pitch.
+      for (let i = 0; i < 5; i++) {
+        const source = ctx.createBufferSource(),
+          filter = ctx.createBiquadFilter(),
+          pan = ctx.createStereoPanner(),
+          env = ctx.createGain();
+        const start = t + 0.046 * i;
+        source.buffer = noise;
+        filter.type = 'bandpass';
+        filter.frequency.value = 507 + 234 * i;
+        filter.Q.value = 2.7;
+        pan.pan.value = i % 2 ? 0.72 : -0.72;
+        env.gain.setValueAtTime(0, start);
+        env.gain.linearRampToValueAtTime(0.153, start + 0.192);
+        env.gain.exponentialRampToValueAtTime(0.0001, start + 2.35);
+        source.connect(filter).connect(env).connect(pan).connect(output);
+        source.start(start, i * 0.104);
+        source.stop(start + 2.39);
+      }
+      return;
+    }
+    const ring = cue === 'post',
+      bounce = cue === 'bounce';
+    const osc = ctx.createOscillator(),
+      env = ctx.createGain();
+    osc.frequency.setValueAtTime(ring ? 726 : bounce ? 105 : 188, t);
+    osc.frequency.exponentialRampToValueAtTime(ring ? 661 : 52, t + 0.099);
+    env.gain.setValueAtTime(ring ? 0.075 : bounce ? 0.103 : 0.348, t);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + (ring ? 0.614 : 0.211));
+    osc.connect(env).connect(output);
+    osc.start(t);
+    osc.stop(t + 0.62);
+  }
+
   bell(distant = false) {
     const ctx = this.ctx,
       output = distant ? this.ambience : this.effects;

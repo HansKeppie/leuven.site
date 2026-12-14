@@ -1439,3 +1439,28 @@
   .quiz-spread figcaption { font-size: 14px; }
   .street-ui .picture-quiz > button { top: 4px; }
 }
+
+.street-ui.on-pitch .roam-interact {
+  width: max-content;
+}
+@media (max-width: 720px), (any-pointer: coarse) {
+  .street-ui.on-pitch .roam-interact {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    gap: 5px;
+  }
+  .street-ui.on-pitch .roam-interact button {
+    font-size: 11px;
+    padding: 9px;
+  }
+  .street-ui.on-pitch .street-minimap {
+    display: none;
+  }
+  .street-ui.on-pitch :is(.street-pad, .roam-jump) {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 368px) {
+  .street-ui.on-pitch :is(.street-pad, .roam-jump) {
+    bottom: calc(118px + env(safe-area-inset-bottom));
+  }
+}

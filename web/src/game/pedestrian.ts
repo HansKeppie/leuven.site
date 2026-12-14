@@ -22,7 +22,7 @@ export function modelFile(name: string) {
       const run = idle && survivorRunClip(gltf.scene, idle);
       if (run) gltf.animations.push(run);
       if (idle)
-        for (const activity of ['glide', 'zip', 'seated', 'driver', 'cycle'])
+        for (const activity of ['glide', 'zip', 'seated', 'driver', 'cycle', 'kick', 'keeper', 'ready'])
           gltf.animations.push(activityClip(gltf.scene, idle, activity));
     }
     return gltf;
@@ -103,9 +103,9 @@ export function pedestrian(seed: number) {
         old?.crossFadeTo(next, 0.19, false);
         current = next;
       }
-      if (pose === 'cycle') {
+      if (pose === 'cycle' || pose === 'kick') {
         next.timeScale = 0;
-        next.time = T.MathUtils.euclideanModulo(pedalAngle / (Math.PI * 2), 1);
+        next.time = pose === 'kick' ? pedalAngle : T.MathUtils.euclideanModulo(pedalAngle / (Math.PI * 2), 1);
         mixer.update(dt);
         return;
       }

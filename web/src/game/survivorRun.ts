@@ -220,7 +220,10 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
   const zip = activity === 'zip',
     driver = activity === 'driver',
     seated = driver || activity === 'seated',
-    cycling = activity === 'cycle';
+    cycling = activity === 'cycle',
+    kicking = activity === 'kick',
+    keeper = activity === 'keeper',
+    football = keeper || kicking || activity === 'ready';
   const position = (o: T.Object3D) => o.getWorldPosition(new T.Vector3());
   // The hand and foot controllers stay in world space. Capture the segment
   // lengths before lowering the body so the IK solver preserves the limbs.
@@ -259,7 +262,7 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
   for (const { arm, upper, lower, control, a, b } of chains) {
     // Hands stay at the grips. Sample the knee pose around the same 153 mm
     // cranks as the bicycle. The shoe's ball sits ahead of the ankle.
-    const frames = cycling && !arm ? 24 : 0;
+    const frames = kicking ? 24 : cycling && !arm ? 24 : 0;
     const times = [];
     const bones = [upper, lower, control].map((bone) => ({
       bone,
@@ -280,25 +283,50 @@ export function activityClip(source: T.Object3D, idle: T.AnimationClip, activity
         bend = position(lower),
         end = position(control);
       const side = Math.sign(base.x);
-      const target = cycling
+      // Accelerate the kicking foot from backswing through contact at
+      // 0.288 s, then decelerate through the follow-through.
+      const sweep = kicking ? Math.sin(Math.PI * Math.min(1, t / 0.451)) : 0;
+      const swing = kicking ? Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.256) / 0.65))) : 0;
+      const followThrough = kicking ? Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.413) / 0.537))) : 0;
+      const target = football
         ? arm
-          ? new T.Vector3(0.244 * side, 1.215, 0.315)
-          : new T.Vector3(0.144 * side, 0.369 + 0.153 * side * Math.cos(phase), -0.084 + 0.153 * side * Math.sin(phase))
-        : seated
+          ? new T.Vector3(
+              side * (keeper ? 0.582 : 0.278 + 0.336 * swing),
+              keeper ? 1.093 : 0.801 + 0.285 * swing,
+              keeper ? 0.355 : 0.156 + side * 0.363 * swing,
+            )
+          : keeper
+            ? new T.Vector3(0.364 * side, 0.107, 0.173)
+            : side < 0
+              ? new T.Vector3(
+                  -0.156,
+                  0.098 + 0.47 * sweep + 0.591 * followThrough * followThrough,
+                  0.083 - 0.772 * sweep + 0.791 * swing,
+                )
+              : new T.Vector3(0.156, 0.097, 0.171)
+        : cycling
           ? arm
-            ? driver
-              ? new T.Vector3(0.222 * side, 0.61, 0.44)
-              : new T.Vector3(0.13 * side, 0.851, 0.46)
-            : new T.Vector3(0.135 * side, 0.089, 0.315)
-          : arm
-            ? new T.Vector3(side * (zip ? 0.306 : 0.371), zip ? 1.904 : 1.59, zip ? 0.088 : 0.05)
-            : new T.Vector3(0.13 * side, zip ? 0.26 : 0.48, zip ? 0.16 : 0.41);
+            ? new T.Vector3(0.244 * side, 1.215, 0.315)
+            : new T.Vector3(
+                0.144 * side,
+                0.369 + 0.153 * side * Math.cos(phase),
+                -0.084 + 0.153 * side * Math.sin(phase),
+              )
+          : seated
+            ? arm
+              ? driver
+                ? new T.Vector3(0.222 * side, 0.61, 0.44)
+                : new T.Vector3(0.13 * side, 0.851, 0.46)
+              : new T.Vector3(0.135 * side, 0.089, 0.315)
+            : arm
+              ? new T.Vector3(side * (zip ? 0.306 : 0.371), zip ? 1.904 : 1.59, zip ? 0.088 : 0.05)
+              : new T.Vector3(0.13 * side, zip ? 0.26 : 0.48, zip ? 0.16 : 0.41);
       const forward = target.clone().sub(base);
       const distance = T.MathUtils.clamp(forward.length(), Math.abs(a - b) + 0.0001, a + b - 0.0001);
       forward.normalize();
       target.copy(base).addScaledVector(forward, distance);
       const pole =
-        seated && arm
+        (seated || football) && arm
           ? new T.Vector3(0.26 * side, -0.66, -0.46)
           : arm
             ? new T.Vector3(0.53 * side, -0.52, -0.65)

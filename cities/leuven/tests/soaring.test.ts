@@ -3,6 +3,7 @@ import { Scene } from 'three';
 import type { Engine } from '../../../web/src/engine/engine.ts';
 import { excursions, launch } from '../../../web/src/game/excursions.ts';
 import { climbRate, nearestThermal, thermals, ceiling } from '../../../web/src/game/gliderLift.ts';
+import { ground, riversideLaunch, stadiumRoof } from '../../../shared/denDreef.ts';
 import { WalkGrid } from '../../../shared/game.ts';
 import { vi } from 'vitest';
 
@@ -62,4 +63,38 @@ it('crosses tile boundaries, stays airborne beyond the old timeout and lands on 
   expect(flight.thermal).toBeUndefined();
   flight.dispose();
   expect(scene.children).toHaveLength(0);
+});
+
+it('launches from Riverside into the stadium thermal and resets the return point after landing', () => {
+  const flight = excursions(
+    new Scene(),
+    { city: { loadSurfaceTile: vi.fn(async () => undefined) } } as unknown as Engine,
+    () => ground.y,
+    stadiumRoof,
+  );
+  const nav = new WalkGrid(
+    { x0: -5000, z0: -5000, width: 100, height: 100, step: 100 },
+    new Uint8Array(1250).fill(255),
+  );
+  const p = { ...launch, yaw: 0, pitch: 0, velocity: 0, riding: false };
+  flight.start(p, 'riverside');
+  expect(p.x).toBeCloseTo(riversideLaunch.x);
+  expect(p.z).toBeCloseTo(riversideLaunch.z);
+  expect(flight.fromRiverside).toBe(true);
+  expect(flight.mode).toBe('glide');
+  const input = { yaw: p.yaw, pitch: p.pitch, forward: 0, strafe: 0, sprint: false };
+  let min = Infinity,
+    h = 0;
+  for (let i = 0; i < 30 * 10; i++) {
+    h = flight.update(p, nav, input, 1 / 30);
+    min = Math.min(min, h);
+  }
+  expect(Math.hypot(p.x - ground.x, p.z - ground.z)).toBeLessThan(9);
+  expect(flight.thermal?.rise).toBeGreaterThan(6);
+  expect(h - min).toBeGreaterThan(6);
+  flight.place(p, nav, ground);
+  expect(flight.fromRiverside).toBe(false);
+  flight.start(p, 'glide');
+  expect(p.x).toBeCloseTo(launch.x);
+  flight.dispose();
 });
