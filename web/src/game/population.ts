@@ -18,7 +18,8 @@ import { gameAsset } from './assets.ts';
 import { pedestrian } from './pedestrian.ts';
 import { cyclist, cyclistShape } from './cyclist.ts';
 import { Path, type StreetRoute } from './routes.ts';
-import { axleOffset, tyreRadius, vehicle, wheels } from './livingVehicles.ts';
+import { vehicle, rollingTyre } from './livingVehicles.ts';
+import { roadVehicle } from './roadMotion.ts';
 import { propMaterial } from './livingFinish.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import type { Footing } from '../../../shared/streetGround.ts';
@@ -44,6 +45,7 @@ type Traveller = {
   root: T.Object3D;
   walk?: ReturnType<typeof pedestrian>;
   bike?: ReturnType<typeof cyclist>;
+  vehicle?: ReturnType<typeof roadVehicle>;
   wait: number;
   turning: boolean;
   junction?: Lane;
@@ -112,7 +114,7 @@ export function population(
   }
   function create(kind: Kind, path: Path, at: number, direction: number, side: number, speed: number, seed: number) {
     const slot = serial++ % 4;
-    let walk: Traveller['walk'], bike: Traveller['bike'], root: T.Object3D;
+    let walk: Traveller['walk'], bike: Traveller['bike'], motor: Traveller['vehicle'], root: T.Object3D;
     if (kind === 'walking') {
       walk = pedestrian(serial, 'bystander');
       root = walk.root;
@@ -124,20 +126,16 @@ export function population(
     } else {
       const model = slot === 3 ? 'van' : 'car';
       if (!cars.has(slot)) cars.set(slot, vehicle(model, slot, true, true));
-      root = new T.Mesh(cars.get(slot), body);
-      tyres ??= wheels();
-      const axle = axleOffset(model, slot);
-      for (const x of [-axle, axle]) {
-        const pair = new T.Mesh(tyres, body);
-        pair.position.set(x, tyreRadius, 0);
-        root.add(pair);
-      }
+      tyres ??= rollingTyre();
+      motor = roadVehicle(slot, cars.get(slot)!, tyres, body, floor);
+      root = motor.root;
       receiveStreetSun(root);
     }
     const p = path.at(at, side, direction);
     root.name = kind;
     root.position.set(p.x, floor(p.x, p.z) + (bike ? 0.003 : 0.018), p.z);
     root.rotation.y = p.heading + (walk ? 0 : -Math.PI / 2);
+    motor?.update(p.x, p.z, 0);
     scene.add(root);
     actors.add({
       kind,
@@ -150,6 +148,7 @@ export function population(
       root,
       walk,
       bike,
+      vehicle: motor,
       pace: 1,
       lateral: 0,
       wait: 0,
@@ -419,7 +418,17 @@ export function population(
         braking = target < a.pace - 0.02;
         a.pace = T.MathUtils.damp(a.pace, target, target < a.pace ? 7 : 1.6, dt);
       }
-      let travel = dt * a.speed * (a.walk || a.bike ? a.pace : pace);
+      if (a.vehicle) {
+        // Slow for a person in the lane, and build speed progressively
+        // after a stop. The collision check below still has the final say.
+        const yaw = root.rotation.y;
+        const ahead = (p.x - x) * Math.cos(yaw) - (p.z - z) * Math.sin(yaw);
+        const across = (p.x - x) * Math.sin(yaw) + (p.z - z) * Math.cos(yaw);
+        const clear = service.onboard || ahead < 0 || Math.abs(across) >= 1.36;
+        const target = clear ? pace : Math.min(pace, Math.sqrt(Math.max(0, 7 * (ahead - 3.85))) / a.speed);
+        a.pace = Math.min(target, a.pace + (dt * 2.8) / a.speed);
+      }
+      let travel = dt * a.speed * a.pace;
       let atRed = false;
       if (inBierbeekJunction(x, z, 22)) {
         const heading = root.rotation.y + (a.walk ? 0 : Math.PI / 2);
@@ -441,6 +450,7 @@ export function population(
       if (turn) {
         if (kind === 'driving' || a.turning) {
           if (d > 20) retire(a);
+          else if (a.vehicle) a.vehicle.update(x, z, dt);
           else if (a.bike) a.bike.update(dt, 0, 0);
           else if (a.walk) {
             a.pace = a.lateral = 0;
@@ -558,8 +568,11 @@ export function population(
         }
         a.turning = false;
         a.at = next;
-        root.position.set(pos.x, floor(pos.x, pos.z) + (bike ? 0.003 : 0.015), pos.z);
-        if (car) for (const axle of root.children) axle.rotation.z -= travel / tyreRadius;
+        if (!car) root.position.set(pos.x, floor(pos.x, pos.z) + (bike ? 0.003 : 0.015), pos.z);
+      }
+      if (a.vehicle) {
+        if (!moving) a.pace = 0;
+        a.vehicle.update(moving ? pos.x : x, moving ? pos.z : z, dt);
       }
       // Off-centre walks cover different distances on the inside and outside
       // of a bend. Face the actual travel, including a sidestep off the route.
@@ -574,9 +587,9 @@ export function population(
       const change = angle * (1 - Math.exp(-dt * (a.walk ? 15 : 8)));
       const before = root.rotation.y;
       const turnLimit = dt * (bike ? 4.8 : 6.4);
-      root.rotation.y += car ? change : T.MathUtils.clamp(change, -turnLimit, turnLimit);
-      if (!a.walk) {
-        const span = car ? 1.41 : 0.55;
+      if (!car) root.rotation.y += T.MathUtils.clamp(change, -turnLimit, turnLimit);
+      if (bike) {
+        const span = 0.55;
         const slope = (floor(x + dx * span, z + dz * span) - floor(x - dx * span, z - dz * span)) / (span * 2);
         root.rotation.z = T.MathUtils.clamp(Math.atan(slope), -0.21, 0.21);
       }
@@ -605,9 +618,9 @@ export function population(
       if (d < 45)
         contacts.add(
           root.position.x,
-          root.position.y - (bike ? 0.003 : 0.015),
+          root.position.y - (car ? 0 : bike ? 0.003 : 0.015),
           root.position.z,
-          a.walk ? root.rotation.y : pos.heading,
+          a.walk ? root.rotation.y : car ? root.rotation.y + Math.PI / 2 : pos.heading,
           false,
           car ? 2 : 1,
           car ? 2.45 : 0.84,

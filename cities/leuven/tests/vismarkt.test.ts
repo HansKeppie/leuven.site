@@ -19,7 +19,7 @@ import {
 } from '../../../shared/vismarkt.ts';
 import { BakeryRound, deliveries } from '../../../web/src/game/deliveries.ts';
 import { cycleMotion, cycleStep } from '../../../web/src/game/cycling.ts';
-import { axleOffset, tyreRadius, vehicle, wheels } from '../../../web/src/game/livingVehicles.ts';
+import { axleOffset, tyreRadius, vehicle, rollingTyre } from '../../../web/src/game/livingVehicles.ts';
 
 const base = 'cities/leuven/static';
 const { grid, bits } = cityGrid(Uint8Array.from(gunzipSync(readFileSync(base + '/game/leuven.bin.gz'))).buffer);
@@ -119,19 +119,19 @@ it('exports both wheels, orders and façades at bicycle scale', async () => {
   expect(bounds('Voorwiel').min.y).toBeCloseTo(-0.254, 2);
   expect(bounds('Achterwiel').min.y).toBeCloseTo(-0.344, 2);
 });
-it('keeps animated wheel pairs on the same road plane as parked tyres', () => {
-  const axle = wheels();
-  axle.computeBoundingBox();
-  expect(axle.boundingBox!.min.y).toBeCloseTo(-tyreRadius, 2);
+it('keeps independently rotating wheels on the same road plane as parked tyres', () => {
+  const tyre = rollingTyre();
+  tyre.computeBoundingBox();
+  expect(tyre.boundingBox!.min.y).toBeCloseTo(-tyreRadius, 2);
   for (const kind of ['car', 'van'] as const) {
     const parked = vehicle(kind, 1, true),
       moving = vehicle(kind, 1, true, true);
     expect(parked.getAttribute('position').count).toBe(
-      moving.getAttribute('position').count + 2 * axle.getAttribute('position').count,
+      moving.getAttribute('position').count + 4 * tyre.getAttribute('position').count,
     );
     expect(axleOffset(kind, 1)).toBeGreaterThan(1.3);
     parked.dispose();
     moving.dispose();
   }
-  axle.dispose();
+  tyre.dispose();
 });

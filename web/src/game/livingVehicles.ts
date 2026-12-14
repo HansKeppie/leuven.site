@@ -214,12 +214,13 @@ export function vehicle(kind: Vehicle, v: number, near: boolean, rolling = false
   return m.finish();
 }
 
-// Parked cars batch the tyres with the body. Moving cars share one
-// pair of wheels per axle, rotating about the local Z axis.
-export function wheels() {
+// A single tyre centred at the origin, mirrored on the left side.
+// Parked models bake the same geometry directly into their body.
+export const halfTrack = 0.766;
+export function rollingTyre() {
   const m = propModel();
-  for (const side of sides) wheel(m, 0, 0, side, true);
-  return m.finish();
+  wheel(m, 0, 0, 1, true);
+  return m.finish().translate(0, 0, -halfTrack);
 }
 function wheel(m: ReturnType<typeof propModel>, x: number, y: number, side: number, near: boolean) {
   const { paint, box } = m;
@@ -228,7 +229,7 @@ function wheel(m: ReturnType<typeof propModel>, x: number, y: number, side: numb
     paint(new T.TorusGeometry(r, t, near ? 8 : 5, near ? 36 : 20).translate(x, y, side * out), c, f);
   const hub = (r: number, d: number, out: number, c: string, f: number) =>
     paint(new T.CylinderGeometry(r, r, d, near ? 32 : 16).rotateX(Math.PI / 2).translate(x, y, side * out), c, f);
-  hub(0.318, 0.198, 0.766, rubber, F.rubber);
+  hub(0.318, 0.198, halfTrack, rubber, F.rubber);
   ring(0.274, 0.052, 0.819, rubber, F.rubber);
   hub(0.214, 0.018, 0.87, trim, F.chrome);
   ring(0.203, 0.015, 0.885, rim, F.chrome);
