@@ -1,0 +1,127 @@
+import { keepAlive, poseInterval, readPose, staleAfter, type Pose, type Roster } from '../../../shared/presence.ts';
+
+const setting = 'leuven.multiplayer';
+export function multiplayerEnabled() {
+  try {
+    return localStorage.getItem(setting) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function roamConnection(status: (enabled: boolean, id: number, others: number) => void) {
+  const others: Roster = new Map();
+  let enabled = multiplayerEnabled(),
+    away = false;
+  let socket: WebSocket | undefined,
+    me = 0,
+    lastReply = 0,
+    retryAt = 0,
+    delay = 1000;
+  let pose: Pose | undefined,
+    previous = '',
+    sent = 0;
+  function reset() {
+    const old = socket;
+    socket = undefined;
+    old?.close();
+    me = 0;
+    previous = '';
+    others.clear();
+    status(enabled, me, 0);
+  }
+  function reconnect() {
+    reset();
+    retryAt = performance.now() + delay;
+    delay = Math.min(16000, delay * 2);
+  }
+  function connect() {
+    const url = new URL('/api/roam', location.href);
+    url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    try {
+      const current = (socket = new WebSocket(url));
+      lastReply = performance.now();
+      current.onclose = () => {
+        if (current === socket) reconnect();
+      };
+      current.onmessage = ({ data }) => {
+        if (socket !== current) return;
+        try {
+          const message = JSON.parse(data);
+          if (!me) {
+            if (!Number.isSafeInteger(message) || message <= 0) return reconnect();
+            me = message;
+          } else {
+            others.clear();
+            for (const [id, value] of message) {
+              if (id === me) continue;
+              const p = readPose(value);
+              if (p && Number.isSafeInteger(id) && id > 0) others.set(id, p);
+            }
+          }
+          lastReply = performance.now();
+          delay = 1000;
+          status(enabled, me, others.size);
+        } catch {
+          reconnect();
+        }
+      };
+    } catch {
+      reconnect();
+    }
+  }
+  const timer = window.setInterval(() => {
+    if (!enabled || away || !pose) return;
+    const now = performance.now();
+    if (!socket) {
+      if (now >= retryAt) connect();
+      return;
+    }
+    if (now - lastReply > staleAfter) return reconnect();
+    if (!me || socket.readyState !== WebSocket.OPEN || socket.bufferedAmount) return;
+    const packet = JSON.stringify(readPose(pose));
+    if (packet && (packet !== previous || now - sent >= keepAlive)) {
+      socket.send(packet);
+      previous = packet;
+      sent = now;
+    }
+  }, poseInterval);
+  function hide() {
+    away = true;
+    reset();
+  }
+  function show() {
+    away = false;
+    retryAt = 0;
+  }
+  window.addEventListener('pagehide', hide);
+  window.addEventListener('pageshow', show);
+  status(enabled, me, 0);
+  return {
+    others,
+    publish(next: Pose) {
+      pose = next;
+    },
+    toggle(value: boolean) {
+      enabled = value;
+      try {
+        localStorage.setItem(setting, value ? 'on' : 'off');
+      } catch {
+        /* Session only. */
+      }
+      reset();
+      delay = 1000;
+      retryAt = 0;
+    },
+    dispose() {
+      window.clearInterval(timer);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', show);
+      reset();
+    },
+  };
+}
+
+export function playerColor(id: number) {
+  return ['#7addff', '#ff96c9', '#b6f593', '#d2aeff', '#ffac87'][id % 5];
+}

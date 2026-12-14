@@ -1,0 +1,141 @@
+import * as T from 'three';
+import type { Pose } from '../../../shared/presence.ts';
+import { h } from '../ui/dom.ts';
+import type { contactShadows } from './contact.ts';
+import { cycleMotion, wheelRadius } from './cycling.ts';
+import { electricBoard } from './longboard.ts';
+import { pedestrian } from './pedestrian.ts';
+import { playerBike } from './playerBike.ts';
+import { playerColor, roamConnection } from './roamConnection.ts';
+
+type Floor = (x: number, z: number) => number;
+type Contacts = ReturnType<typeof contactShadows>;
+
+function nameplate(id: number) {
+  const canvas = h('canvas', { width: 192, height: 80 });
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#0b2225';
+  ctx.strokeStyle = playerColor(id);
+  ctx.lineWidth = 5;
+  ctx.roundRect(4, 4, 184, 72, 36);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.font = 'bold 48px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('P' + id, 96, 57, 156);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  return new T.Sprite(new T.SpriteMaterial({ map, depthWrite: false, toneMapped: false }));
+}
+
+function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
+  const model = pedestrian(3),
+    tag = nameplate(id);
+  const board = electricBoard(floor),
+    bike = playerBike(scene),
+    cycle = cycleMotion(start.yaw);
+  model.root.name = 'Player ' + id;
+  board.root.name = 'Board ' + id;
+  bike.root.name = 'Bike ' + id;
+  scene.add(model.root, tag, board.root);
+  let { x, y, z, yaw } = start;
+  return {
+    draw(p: Pose, dt: number, cam: T.Camera, labels: boolean, shadows: T.Object3D[], contacts: Contacts) {
+      const gap = Math.hypot(p.x - x, p.y - y, p.z - z);
+      // Snap across Explore jumps instead of cutting through buildings.
+      const k = gap > 8 ? 1 : 1 - Math.exp(-dt * 16);
+      const travel = gap > 8 ? 0 : k * ((x - p.x) * Math.sin(yaw) + (z - p.z) * Math.cos(yaw));
+      x += k * (p.x - x);
+      y += k * (p.y - y);
+      z += k * (p.z - z);
+      yaw += k * Math.atan2(Math.sin(p.yaw - yaw), Math.cos(p.yaw - yaw));
+      const distance = Math.hypot(cam.position.x - x, cam.position.y - y - 1.4, cam.position.z - z);
+      bike.root.visible = board.root.visible = false;
+      tag.visible = labels && distance < 50;
+      tag.position.set(x, y + 2.18, z);
+      const height = T.MathUtils.clamp(distance * 0.045, 0.13, 1);
+      tag.scale.set(2.4 * height, height, 1);
+      model.root.visible = distance > 0.7;
+      if (!model.root.visible) return;
+      model.setJacket(p.jacket);
+      if (p.mode === 'board') {
+        board.update(model.root, x, z, yaw + Math.PI, y - floor(x, z), 0, travel);
+        model.update(dt, 0, false, 'board');
+        shadows.push(board.root);
+      } else if (p.mode === 'cycle') {
+        cycle.yaw = yaw;
+        cycle.wheel += travel / wheelRadius;
+        cycle.crank += travel * 1.65;
+        bike.update(cycle, x, y, z, false);
+        model.root.position.copy(bike.root.position);
+        model.root.rotation.copy(bike.root.rotation);
+        model.update(dt, 0, false, 'cycle', cycle.crank);
+        shadows.push(bike.root);
+      } else {
+        model.root.position.set(x, y, z);
+        model.root.rotation.set(0, yaw + Math.PI, 0, 'YXZ');
+        model.update(dt, Math.abs(p.speed), p.speed < 0, p.mode === 'walk' ? undefined : p.mode);
+      }
+      shadows.push(model.root);
+      if (Math.abs(y - floor(x, z)) < 0.35) contacts.add(x, y, z, yaw, false);
+    },
+    dispose() {
+      model.dispose();
+      board.dispose();
+      bike.dispose();
+      tag.removeFromParent();
+      tag.material.map?.dispose();
+      tag.material.dispose();
+    },
+  };
+}
+
+export function multiplayer(scene: T.Scene, floor: Floor) {
+  const badge = h('small', { class: 'roam-presence', title: 'Multiplayer · Change in Settings' });
+  const input = h('input', { type: 'checkbox' });
+  const setting = h(
+    'label',
+    { class: 'roam-sharing' },
+    input,
+    h('div', {}, 'Multiplayer', h('small', {}, 'Share my in-game position')),
+  );
+  const connection = roamConnection((enabled, id, count) => {
+    input.checked = enabled;
+    const text = !enabled ? 'Solo' : !id ? 'Connecting…' : 'P' + id + ' · ' + (count + 1) + ' online';
+    if (badge.textContent === text) return;
+    badge.textContent = text;
+    badge.style.color = id ? playerColor(id) : '';
+    badge.dataset.player = String(id);
+  });
+  input.onchange = () => connection.toggle(input.checked);
+  const actors = new Map<number, ReturnType<typeof avatar>>();
+  return {
+    badge,
+    setting,
+    update(self: Pose, dt: number, cam: T.Camera, labels: boolean, shadows: T.Object3D[], contacts: Contacts) {
+      connection.publish(self);
+      if (!actors.size && !connection.others.size) return;
+      const distance = (p: Pose) => Math.hypot(self.x - p.x, self.y - p.y, self.z - p.z);
+      const nearby = [...connection.others]
+        .filter(([, p]) => p.mode !== 'ride' && distance(p) < 90)
+        .sort((a, b) => distance(a[1]) - distance(b[1]))
+        .slice(0, 12);
+      for (const [id, actor] of actors)
+        if (!nearby.some(([key]) => id === key)) {
+          actors.delete(id);
+          actor.dispose();
+        }
+      for (const [id, p] of nearby) {
+        const actor = actors.get(id) ?? avatar(scene, floor, id, p);
+        actors.set(id, actor);
+        actor.draw(p, dt, cam, labels, shadows, contacts);
+      }
+    },
+    dispose() {
+      connection.dispose();
+      for (const actor of actors.values()) actor.dispose();
+      actors.clear();
+    },
+  };
+}

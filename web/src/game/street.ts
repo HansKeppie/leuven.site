@@ -163,6 +163,7 @@ import { loadStreetMaterials, loadStreetStone, loadTownHallRelief } from './mate
 import { streetTurf } from './streetTurf.ts';
 import './street.css';
 import { Traversal } from './traversal.ts';
+import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { streetActorShadows } from './streetLighting.ts';
 import { streetSky } from './streetSky.ts';
@@ -496,6 +497,7 @@ export function enterStreet(
     tabIndex: 0,
     'aria-label': 'Street view. Drag to look around.',
   });
+  const players = multiplayer(scene, floor);
   const minimap = streetMinimap(traversal);
   const modeName = 'Leuven';
   const locationLabel = h('strong', {}, 'Leuven');
@@ -567,6 +569,7 @@ export function enterStreet(
     h(
       'div',
       {},
+      players.setting,
       lighting,
       weather,
       quality,
@@ -1237,7 +1240,7 @@ export function enterStreet(
   );
   root.append(
     look,
-    h('div', { class: 'street-head' }, locationLabel, detail, destination, transitNotice),
+    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, destination, transitNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     minimap.element,
     h(
@@ -2289,9 +2292,10 @@ export function enterStreet(
     cam.getWorldDirection(forwards);
     audio.updateListener(cam.position, forwards);
     audio.board(boat ? Math.abs(boat.speed) * 0.67 : person.riding ? Math.abs(person.velocity) : bus.speed * 0.57);
+    const feetY = floor(x, z) + lift;
     U.uTorch.value.set(
       x,
-      floor(x, z) + 1.43 + lift,
+      feetY + 1.43,
       z,
       !wardrobe.panel.open && !room && !order && !winter.aboard && !bus.onboard && torch
         ? (sky.state.night * 57 + U.uLamps.value * 32) * (winter.here(person) ? 0.09 : 1)
@@ -2874,6 +2878,23 @@ export function enterStreet(
     contacts.start();
 
     shadowCasters.length = 0;
+    players.update(
+      {
+        x,
+        y: feetY,
+        z,
+        yaw: cycle?.yaw ?? (flight.mode ? flight.facing : yaw),
+        speed: Math.min(70, speed) * (input.forward < 0 ? -1 : 1),
+        jacket: follow.model.jacket,
+        mode: bus.onboard || rail.active || balloon || winter.aboard || boat || nave || reading
+          ? 'ride'
+          : cycle ? 'cycle'
+          : person.riding ? 'board'
+          : flight.mode === 'glide' || flight.mode === 'zip' ? flight.mode
+          : seated ? 'seated' : 'walk',
+      },
+      dt, cam, !root.classList.contains('clean-view'), shadowCasters, contacts,
+    );
     if (fishMarket.bike.visible) shadowCasters.push(fishMarket.bike);
     if (follow.bike.root.visible) shadowCasters.push(follow.bike.root);
     if (follow.board.root.visible) shadowCasters.push(follow.board.root);
@@ -2955,6 +2976,7 @@ export function enterStreet(
   };
   en.resize();
   function dispose() {
+    players.dispose();
     rooms.dispose();
     windows.dispose();
     areas.dispose();

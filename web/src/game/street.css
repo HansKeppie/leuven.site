@@ -183,6 +183,31 @@
   font-size: 12px;
   color: #ffe5ac;
 }
+.roam-presence {
+  display: inline-block;
+  margin-left: 9px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #0e2725e8;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.roam-sharing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  cursor: pointer;
+}
+.roam-sharing input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--mint);
+}
+.roam-sharing small {
+  display: block;
+  color: #d3e2da;
+}
 .street-actions {
   right: calc(22px + env(safe-area-inset-right));
   display: flex;
