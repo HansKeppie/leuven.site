@@ -103,10 +103,10 @@ export function multiplayer(scene: T.Scene, floor: Floor) {
   );
   const connection = roamConnection((enabled, id, count) => {
     input.checked = enabled;
-    const text = !enabled ? 'Solo' : !id ? 'Connecting…' : 'P' + id + ' · ' + (count + 1) + ' online';
+    const text = !enabled ? 'Solo' : !id ? 'Connecting…' : `${count + 1} online`;
     if (badge.textContent === text) return;
     badge.textContent = text;
-    badge.style.color = id ? playerColor(id) : '';
+    badge.style.color = id ? '#b6f593' : '';
     badge.dataset.player = String(id);
   });
   input.onchange = () => connection.toggle(input.checked);

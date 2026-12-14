@@ -58,12 +58,22 @@ const see = (page, id, kind = 'Player') =>
     kind + ' ' + id,
   );
 const gone = (page, id) => page.waitForFunction((id) => !window.scene.getObjectByName('Player ' + id), id);
+async function checkCount(page, minimum) {
+  const badge = page.locator('.roam-presence');
+  await badge.waitFor({ state: 'visible' });
+  const label = await badge.textContent();
+  assert.match(label, /^[1-9]\d* online$/);
+  assert.ok(parseInt(label, 10) >= minimum, label);
+  assert.ok(await badge.evaluate((node) => node.scrollWidth <= node.clientWidth));
+  console.log('Free roam badge', label);
+}
 try {
   const [a, b] = await Promise.all([enter('40.459,83.932,1.39452'), enter('33.568,82.705,-1.7471', true)]);
   const aid = await playerId(a);
   let bid = await playerId(b);
   assert.notEqual(aid, bid);
   await Promise.all([see(a, bid), see(b, aid), gone(a, aid), gone(b, bid)]);
+  await Promise.all([checkCount(a, 2), checkCount(b, 2)]);
   await a.keyboard.press('v');
   await a.waitForTimeout(500);
   await shot(a, 'meeting');
@@ -96,6 +106,8 @@ try {
   await gone(a, bid);
   bid = await playerId(b, bid);
   await see(a, bid);
+  await see(b, aid);
+  await checkCount(b, 2);
   console.log('Rejoined after socket loss', bid);
   await b.locator('.roam-options > summary').tap();
   const enabled = b.locator('.roam-sharing input');
@@ -110,6 +122,8 @@ try {
   await b.locator('.roam-options > summary').tap();
   await b.getByRole('button', { name: 'Map', exact: true }).tap();
   await gone(a, bid);
+  await checkCount(a, 1);
+  await shot(a, 'count');
   assert.deepEqual(errors, []);
   console.log('Remote walk, board, bike, reconnection, Solo and Map passed');
 } finally {
