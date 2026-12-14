@@ -209,6 +209,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     let nearest = 11;
     if (passenger) visible.push(passenger);
     for (const bus of fleet) {
+      const previous = bus.position;
       if (bus !== passenger) {
         const { x, z, heading } = bus.position;
         const dx = p.x - x,
@@ -260,6 +261,12 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
       bus.doors![0].position.set(out, 0, -shift);
       bus.doors![1].position.set(out, 0, shift);
       if (bus === passenger) cabin.update(bus, model, dt);
+      else if (d < 50) {
+        // A bus yielding to a pedestrian keeps its cruising speed for
+        // resuming the route. Only actual displacement makes tyre noise.
+        const speed = dt ? Math.hypot(pos.x - previous.x, pos.z - previous.z) / dt : 0;
+        audio.vehicle(model.id, 'bus', model.position, speed);
+      }
       casters.push(model);
       if (d < 43) contacts.add(pos.x, y, pos.z, pos.heading, false, 2.5, 3.55, 14.4);
     }

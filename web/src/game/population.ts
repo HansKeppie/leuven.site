@@ -542,6 +542,10 @@ export function population(
         a.bike.update(dt, advance, rate);
       }
       if (!root.visible) continue;
+      if (car && d < 50) {
+        const speed = moving && dt ? Math.hypot(root.position.x - x, root.position.z - z) / dt : 0;
+        audio.vehicle(root.id, a.slot === 3 ? 'van' : 'car', root.position, speed);
+      }
       if (d < 26) casters.push(root);
       if (d < 45)
         contacts.add(

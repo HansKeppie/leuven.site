@@ -1,6 +1,7 @@
 import { pipeOrgan } from './organSound.ts';
 import { CITY } from '../../../shared/city.ts';
 import { playStreetSound, type StreetSound } from './livingSound.ts';
+import { RoadSound, type Vehicle } from './roadSound.ts';
 import { TerraceSound } from './terraceSound.ts';
 import type { Point3 } from '../../../shared/game.ts';
 import { Vector3 } from 'three';
@@ -24,6 +25,7 @@ export class GameAudio {
   private steps = new FootstepBank();
   private spatialSteps = 0;
   private passing = new PassingSteps();
+  private road = new RoadSound();
   private tables = new TerraceSound();
   private listenerPosition = new Vector3();
 
@@ -391,6 +393,14 @@ export class GameAudio {
     }
   }
 
+  vehicle(id: number, kind: Vehicle, at: Point3, speed: number) {
+    if (this.audible) this.road.add(this.listenerPosition, id, kind, at, speed);
+  }
+  playRoad(wall: (x: number, z: number, a: number, b: number) => boolean) {
+    if (this.ctx && this.ambience && this.noise)
+      this.road.mix(this.ctx, this.ambience, this.noise, this.listenerPosition, wall);
+  }
+
   terrace(diners: () => Iterable<Point3>, hour: number, wall: (x: number, z: number, a: number, b: number) => boolean) {
     if (this.ctx && this.ambience)
       this.tables.update(this.ctx, this.ambience, this.listenerPosition, diners, hour, wall, this.audible);
@@ -446,6 +456,7 @@ export class GameAudio {
 
   dispose() {
     this.disposed = true;
+    this.road.dispose();
     this.tables.dispose();
     clearTimeout(this.chimeTimer);
 

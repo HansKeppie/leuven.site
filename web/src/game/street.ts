@@ -2941,6 +2941,7 @@ export function enterStreet(
       cam.position,
       flowers.thanking,
     );
+    audio.playRoad(soundWall);
     square.shadows(person, cam.position, shadowCasters, contacts);
     flowers.update(
       dt,
