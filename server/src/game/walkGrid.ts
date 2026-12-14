@@ -1,7 +1,8 @@
+import { openCampusPassage } from '../../../shared/sportcampus.ts';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { WALK_CLEARANCE_FILE, WalkGrid, type Fixture, type GridFile } from '../../../shared/game.ts';
+import { WALK_CLEARANCE_FILE, WALK_CLEARANCE_SUBDIVISIONS, WalkGrid, type Fixture, type GridFile } from '../../../shared/game.ts';
 
 export function readWalkGrid(path: string, fixtures?: readonly Fixture[]) {
   const { bits, ...grid }: GridFile = JSON.parse(readFileSync(path, 'utf8'));
@@ -14,5 +15,7 @@ export function readWalkGrid(path: string, fixtures?: readonly Fixture[]) {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
+  openCampusPassage(grid, bytes);
+  if (clearance) openCampusPassage(grid, clearance, WALK_CLEARANCE_SUBDIVISIONS);
   return new WalkGrid(grid, bytes, fixtures, clearance);
 }

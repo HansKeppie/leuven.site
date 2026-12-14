@@ -67,3 +67,15 @@ it('checks the two coloured Sportkot goal frames and nets before placement', asy
     checkBlender(scene.getObjectByName(name)!, { metres, tolerance: 0.003, parts: { [name]: 1 } });
   }
 });
+
+it('checks the Gymnasium, campus signs, covered passage and hall before placement', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Sportcampus.glb')).buffer,
+    '',
+  );
+  checkBlender(scene, {
+    metres: [38.49, 15.465, 19.381],
+    tolerance: 0.003,
+    parts: { Gymnasium: 1, Sportcentrum: 1, Topsporthal: 1, Verbindingsgang: 1, Wegwijzer: 1 },
+  });
+});

@@ -1,3 +1,5 @@
+import { campusBridge } from './sportcampus.ts';
+
 // The generic road bake arches each individual OSM way relative to the
 // ground. These two cycle paths otherwise run through the train.
 // Use identical offsets on the packed tiles and both walking surfaces.
@@ -13,6 +15,14 @@ export function cycleBridgeRise(x: number, z: number) {
   return 0;
 }
 export function cycleBridgeDecks(points: Float32Array) {
-  for (let i = 0; i < points.length; i += 3) points[i + 2] += cycleBridgeRise(points[i], points[i + 1]);
+  for (let i = 0; i < points.length; i += 3) {
+    points[i + 2] += cycleBridgeRise(points[i], points[i + 1]);
+    const shift = campusBridge(points[i], points[i + 1]);
+    if (shift) {
+      points[i] += shift[0] / 16;
+      points[i + 1] += shift[2] / 16;
+      points[i + 2] += shift[1] / 16;
+    }
+  }
   return points;
 }

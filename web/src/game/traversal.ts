@@ -1,3 +1,4 @@
+import { campusFixtures, openCampusPassage, onCampusDrive } from '../../../shared/sportcampus.ts';
 import { groteMarktFixtures } from '../../../shared/groteMarkt.ts';
 import { vismarktFixtures } from '../../../shared/vismarkt.ts';
 import { parkFixtures } from '../../../shared/stadspark.ts';
@@ -14,7 +15,7 @@ import { porticoFixtures } from '../../../shared/kunsten.ts';
 import { begijnhofFixtures } from '../../../shared/begijnhof.ts';
 import { lightPosts,marketDayFixtures } from '../../../shared/beckerRemy.ts';
 import { footprints } from '../../../shared/livingCity.ts';
-import { WALK_CLEARANCE_FILE, WalkGrid, cityGrid, type GridFile } from '../../../shared/game.ts';
+import { WALK_CLEARANCE_FILE, WALK_CLEARANCE_SUBDIVISIONS, WalkGrid, cityGrid, type GridFile } from '../../../shared/game.ts';
 import {
   PEDESTRIAN_GRADES_FILE,
   SurfaceTriangles,
@@ -64,12 +65,15 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
         ];
-        this.nav = new WalkGrid(grid, bits, obstacles, walls && new Uint8Array(walls), centre);
+        const clearance = walls && new Uint8Array(walls);
+        openCampusPassage(grid, bits);
+        if (clearance) openCampusPassage(centre, clearance, WALK_CLEARANCE_SUBDIVISIONS);
+        this.nav = new WalkGrid(grid, bits, obstacles, clearance, centre);
       })
       .catch(() => {
         this.failed = true;
@@ -100,6 +104,7 @@ export class Traversal {
 
   footing(x: number, z: number): Footing {
     if (onSportkotTrack(x, z)) return 'street';
+    if (onCampusDrive(x, z)) return 'path';
     return footingAt(this.surfaces, x, z) ?? 'street';
   }
 
@@ -116,7 +121,12 @@ export class Traversal {
   }
 
   canPlant(x: number, z: number) {
-    return !onSportkotTrack(x, z, true) && footingAt(this.surfaces, x, z) === 'grass' && this.nav?.positionOpen({ x, z }) === true;
+    return (
+      !onSportkotTrack(x, z, true) &&
+      !onCampusDrive(x, z) &&
+      footingAt(this.surfaces, x, z) === 'grass' &&
+      this.nav?.positionOpen({ x, z }) === true
+    );
   }
 
   height(x: number, z: number, terrain: number) {

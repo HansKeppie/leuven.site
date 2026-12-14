@@ -76,6 +76,14 @@ void main(){
     else if(finish==7)m=3;   // Grass
     else m=0;
   }
+  // The mapped indoor pool overlaps the open drive under the Gymnasium link.
+  if(${CITY.id === 'leuven'} && all(lessThan(abs(vW.xz-vec2(-565.,1167.)),vec2(62.,66.)))){
+    vec2 drive=mat2(.685,-.728526,.728526,.685)*(vW.xz-vec2(-516.,1120.));
+    if(drive.y>18. && drive.y<138. && drive.x>-17. && drive.x<8.){
+      m=28;
+      baseSurface=false;
+    }
+  }
   vec3 track=vec3(0.);
   bool sportkot=false, infield=false;
   if(${CITY.id === 'leuven'} && (m==22 || m<=6 || m==13) && all(lessThan(abs(vW.xz-trackOrigin),vec2(88.)))){

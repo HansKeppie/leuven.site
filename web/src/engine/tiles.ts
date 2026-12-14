@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clearParkTrees, parkTree } from '../../../shared/stadspark.ts';
 import { squareTrees } from '../../../shared/beckerRemy.ts';
 import { parkTrees } from '../../../shared/arenberg.ts';
+import { campusShell, campusBridgeTile } from '../../../shared/sportcampus.ts';
 import { sportkotTrees } from '../../../shared/sportkot.ts';
 import { cycleBridgeRise } from '../../../shared/railBridges.ts';
 import { TrafficTile } from './trafficRoads.ts';
@@ -159,7 +160,11 @@ export class City {
     };
     const masked = (o: THREE.Mesh, which: 'gmask' | 'bmask') => { o.onBeforeRender = (_r, _s, _c, _g, mat: any) => { if (!mat.uniforms?.uMaskLo) return; mat.uniforms.uMaskLo.value = (t as any)[which] ?? 0; mat.uniformsNeedUpdate = true; }; };
     const R = t.kind === 'f' || t.kind === 'l' ? 2900 : 740;
+    if (this.meta.city === 'leuven' && t.tx === -1 && ((t.kind === 'l' && t.ty === -1) || (t.kind === 'm' && t.ty === -2))) {
+      campusShell(s, t.cx, t.cz);
+    }
     if (t.kind === 'g') {
+      if (this.meta.city === 'leuven' && t.cx === -500 && t.cz === 1500) campusBridgeTile(s);
       if (this.meta.city === 'leuven' && s.sp && t.cx === 1500 && Math.abs(t.cz) === 500) {
         for (let i = 0; i < s.sp.length; i += 4) {
           const x = t.cx + s.sp[i] / 16, z = t.cz + s.sp[i + 2] / 16;
