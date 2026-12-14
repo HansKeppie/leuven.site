@@ -35,10 +35,10 @@ void main(){
   if(uStreet>.5){
     // Break up the canopy silhouettes beyond the individual leaf sprays.
     vec2 uv=vW.xz+vW.y*vec2(.61,-.94);
-    float clump=noise(uv*1.14)*.66+noise(uv*3.35)*.34;
+    float clump=noise(uv*.081)*.39+noise(uv*.34)*.38+noise(uv*1.37)*.23;
     float rim=abs(dot(N,normalize(cameraPosition-vW)));
-    if(rim<.35 && clump+rim<.49) discard;
-    g*=mix(vec3(.30,.46,.32),vec3(.95,1.42,.82),clump);
+    if(rim<.51 && clump+rim*.78<.603) discard;
+    g*=mix(vec3(.097,.184,.078),vec3(.82,1.16,.71),smoothstep(.247,.81,clump));
     g*=.49+.77*smoothstep(.12,.95,vY);
   }
   vec3 fall=r3<.28?vec3(.62,.20,.07):r3<.55?vec3(.70,.40,.08):r3<.78?vec3(.66,.52,.12):vec3(.42,.30,.12); vec3 spr=mix(vec3(.42,.50,.20),vec3(.82,.55,.60),step(.9,r3));
@@ -75,6 +75,10 @@ export const lampMaterial = new THREE.ShaderMaterial({
  * the trunk and the leaves; the same cutout casts their shadows. */
 const STREET_TREE_LIMIT = 80;
 const STREET_TREE_RANGE = 142;
+// At district scale we still see through the canopy. Retain the same
+// trunk, pruning profile, colour and seed, with larger clusters of leaves.
+const GROVE_LIMIT = 1024;
+const GROVE_RANGE = 535;
 const leafAtlas = { value: null as THREE.Texture | null };
 const streetTreeVertex =
   COMMON_VERT +
@@ -93,7 +97,10 @@ void main(){
   p.y+=crown*(.025*sin(position.x*11.+position.z*9.+seed*19.)-.014);
   p.xz=rotate*p.xz*(.91+.23*seed)+crown*(seed-.5)*vec2(.035,.025);
   p.x+=sin(uTime*1.12+tree.x*.19+position.y*4.)*.003*position.y*position.y;
-  if(pruning>0.){
+  if(pruning>2.5){
+    p.xz*=1.13+seed*.29;
+    p.y*=.94+.08*cos(seed*21.6);
+  }else if(pruning>0.){
     float radius=length(p.xz);
     float width=pruning>1.5?.143:.244;
     float shaping=smoothstep(.22,.40,p.y)*(1.-.52*smoothstep(.81,1.,p.y));
@@ -119,7 +126,7 @@ void main(){
   if(leaf>.5){
     vec4 spray=texture2D(leafAtlas,vUV);
     if(spray.a<.36) discard;
-    if(vShade>.83 && spray.a<.84) discard;
+    if(vShade>.83 && spray.a<.61) discard;
     float depth=clamp(length(vLocal.xz)*1.6+vLocal.y*.45,0.,1.);
     albedo=spray.rgb*mix(.48,.92,depth)*mix(vec3(.82,.93,.8),vec3(1.05,.98,.79),vShade);
     albedo*=mix(vec3(.84,1.08,.87),vec3(2.12,.62,.44),uAutumn*smoothstep(.31,.91,vShade));
@@ -145,7 +152,8 @@ void main(){
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
 }`;
 
-function streetTreeGeometry() {
+function streetTreeGeometry(grove = false) {
+  const capacity = grove ? GROVE_LIMIT : STREET_TREE_LIMIT;
   const pos: number[] = [],
     uv: number[] = [],
     normals: number[] = [];
@@ -171,7 +179,8 @@ function streetTreeGeometry() {
         b = from.clone().addScaledVector(m, r1);
       const c = to.clone().addScaledVector(n, r2),
         d = to.clone().addScaledVector(m, r2);
-      const u1 = -2 + i / sides, u2 = -2 + (i + 1) / sides;
+      const u1 = -2 + i / sides,
+        u2 = -2 + (i + 1) / sides;
       vertex(a, n, u1);
       vertex(b, m, u2);
       vertex(c, n, u1);
@@ -209,31 +218,47 @@ function streetTreeGeometry() {
     flaredBase = vec(-0.002, 0.045, 0.001),
     fork = vec(0.003, 0.32, -0.004),
     leader = vec(-0.009, 0.61, 0.006);
-  limb(foot, flaredBase, 0.032, 0.023, 12);
-  limb(flaredBase, fork, 0.023, 0.016, 12);
-  limb(fork, leader, 0.016, 0.009, 7);
-  limb(leader, vec(0.013, 0.86, 0.009), 0.009, 0.002, 5);
-  for (let i = 0; i < 18; i++) {
-    const layer = i / 18,
-      y = 0.28 + layer * 0.54,
-      angle = i * 2.39996 + (rand() - 0.5) * 0.45;
-    const radial = vec(Math.cos(angle), 0, Math.sin(angle));
-    const spread = (0.12 + 0.09 * Math.sin(Math.PI * (layer + 0.15))) * (1 - layer * 0.48);
-    const base = vec(0, y, 0),
-      elbow = base.clone().addScaledVector(radial, spread * 0.51);
-    elbow.y += 0.06 + rand() * 0.04;
-    const tip = elbow.clone().addScaledVector(radial, spread * 0.45);
-    tip.y += 0.045 + rand() * 0.04;
-    limb(base, elbow, 0.01 * (1 - layer * 0.58), 0.006, 5);
-    limb(elbow, tip, 0.006, 0.003, 4);
-    for (let j = 0; j < 4; j++) {
-      const a = angle + (j - 1.5) * 0.63 + (rand() - 0.5) * 0.33,
-        h = 0.11 + rand() * 0.08;
-      const start = j % 2 ? elbow : tip;
-      const twig = start.clone().add(vec(Math.cos(a) * h * 0.39, h * 0.33, Math.sin(a) * h * 0.39));
-      limb(start, twig, 0.003, 0.0015, 3);
-      spray(twig, a, 0.13 + rand() * 0.08, h + 0.025, 0.14 + rand() * 0.65);
-      spray(twig, a + (j % 2 ? 1 : -1) * 0.86, 0.09 + rand() * 0.045, h * 0.85, 0.6 + rand() * 0.34);
+  if (grove) {
+    limb(foot, fork, 0.027, 0.016, 5);
+    limb(fork, leader, 0.016, 0.006, 4);
+    for (let i = 0; i < 21; i++) {
+      const layer = i / 21;
+      const a = i * 2.39996 + (rand() - 0.5) * 0.45;
+      const r = (0.073 + 0.102 * Math.sin(Math.PI * (layer + 0.21))) * (1 - layer * 0.41);
+      const y = 0.32 + layer * 0.52;
+      const twig = vec(Math.cos(a) * r, y + 0.075, Math.sin(a) * r);
+      if (i < 10) limb(vec(0, y - 0.054, 0), twig, 0.011, 0.003, 3);
+      spray(twig, a - 0.29, 0.302, 0.211, 0.18 + rand() * 0.41);
+      spray(twig, a + 0.67, 0.286, 0.232, 0.67 + rand() * 0.32);
+      if (i % 2 === 0) spray(vec(0, y + 0.031, 0), a - 0.84, 0.317, 0.231, 0.22 + rand() * 0.38);
+    }
+  } else {
+    limb(foot, flaredBase, 0.032, 0.023, 12);
+    limb(flaredBase, fork, 0.023, 0.016, 12);
+    limb(fork, leader, 0.016, 0.009, 7);
+    limb(leader, vec(0.013, 0.86, 0.009), 0.009, 0.002, 5);
+    for (let i = 0; i < 18; i++) {
+      const layer = i / 18,
+        y = 0.28 + layer * 0.54,
+        angle = i * 2.39996 + (rand() - 0.5) * 0.45;
+      const radial = vec(Math.cos(angle), 0, Math.sin(angle));
+      const spread = (0.12 + 0.09 * Math.sin(Math.PI * (layer + 0.15))) * (1 - layer * 0.48);
+      const base = vec(0, y, 0),
+        elbow = base.clone().addScaledVector(radial, spread * 0.51);
+      elbow.y += 0.06 + rand() * 0.04;
+      const tip = elbow.clone().addScaledVector(radial, spread * 0.45);
+      tip.y += 0.045 + rand() * 0.04;
+      limb(base, elbow, 0.01 * (1 - layer * 0.58), 0.006, 5);
+      limb(elbow, tip, 0.006, 0.003, 4);
+      for (let j = 0; j < 4; j++) {
+        const a = angle + (j - 1.5) * 0.63 + (rand() - 0.5) * 0.33,
+          h = 0.11 + rand() * 0.08;
+        const start = j % 2 ? elbow : tip;
+        const twig = start.clone().add(vec(Math.cos(a) * h * 0.39, h * 0.33, Math.sin(a) * h * 0.39));
+        limb(start, twig, 0.003, 0.0015, 3);
+        spray(twig, a, 0.13 + rand() * 0.08, h + 0.025, 0.14 + rand() * 0.65);
+        spray(twig, a + (j % 2 ? 1 : -1) * 0.86, 0.09 + rand() * 0.045, h * 0.85, 0.6 + rand() * 0.34);
+      }
     }
   }
   const g = new THREE.InstancedBufferGeometry();
@@ -242,16 +267,15 @@ function streetTreeGeometry() {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute(
     'tree',
-    new THREE.InstancedBufferAttribute(new Float32Array(STREET_TREE_LIMIT * 4), 4).setUsage(
-      THREE.DynamicDrawUsage,
-    ),
+    new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage),
   );
-  g.setAttribute('pruning', new THREE.InstancedBufferAttribute(new Float32Array(STREET_TREE_LIMIT), 1));
+  g.setAttribute('pruning', new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1));
   return g;
 }
 
 export class StreetTrees {
   readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
+  readonly grove: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   private x = Infinity;
   private z = Infinity;
   private built = -1;
@@ -278,6 +302,13 @@ export class StreetTrees {
       fragmentShader:
         'precision highp float; uniform sampler2D leafAtlas; varying vec2 vUV; void main(){if(vUV.x>-.5&&texture2D(leafAtlas,vUV).a<.36) discard;}',
     });
+    this.mesh.name = 'Street trees';
+    this.grove = new THREE.Mesh(streetTreeGeometry(true), material);
+    this.grove.name = 'District trees';
+    this.grove.frustumCulled = false;
+    this.grove.visible = false;
+    this.grove.renderOrder = 8;
+    this.grove.userData.depth = this.mesh.userData.depth;
     const loader = new THREE.TextureLoader();
     loader.load('/game/materials/leaf-spray.webp', (texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
@@ -287,64 +318,80 @@ export class StreetTrees {
     void Promise.all([
       loader.loadAsync('/game/materials/bark.webp'),
       loader.loadAsync('/game/materials/bark-normal.webp'),
-    ]).then(([scan, normals]) => {
-      scan.colorSpace = THREE.SRGBColorSpace;
-      for (const texture of [scan, normals]) {
-        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-        texture.anisotropy = 4;
-      }
-      barkScan.value = scan;
-      barkNormals.value = normals;
-      barkReady.value = 1;
-    }).catch(() => { /* Keep procedural bark if the scans are unavailable. */ });
+    ])
+      .then(([scan, normals]) => {
+        scan.colorSpace = THREE.SRGBColorSpace;
+        for (const texture of [scan, normals]) {
+          texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+          texture.anisotropy = 4;
+        }
+        barkScan.value = scan;
+        barkNormals.value = normals;
+        barkReady.value = 1;
+      })
+      .catch(() => {
+        /* Keep procedural bark if the scans are unavailable. */
+      });
   }
-  update(
-    x: number,
-    z: number,
-    built: number,
-    tiles: Iterable<{ cx: number; cz: number; trees?: Int16Array }>,
-  ) {
+  update(x: number, z: number, built: number, tiles: Iterable<{ cx: number; cz: number; trees?: Int16Array }>) {
     if (!leafAtlas.value) return;
     if (Math.hypot(x - this.x, z - this.z) > 2 || this.built !== built) {
       const candidates: { x: number; y: number; z: number; h: number; d: number }[] = [];
       for (const tile of tiles) {
-        if (!tile.trees || Math.abs(x - tile.cx) > 650 || Math.abs(z - tile.cz) > 650) continue;
+        if (!tile.trees || Math.abs(x - tile.cx) > 500 + GROVE_RANGE || Math.abs(z - tile.cz) > 500 + GROVE_RANGE)
+          continue;
         const data = tile.trees;
         for (let i = 0; i < data.length; i += 4) {
           const tx = tile.cx + data[i] / 16,
             tz = tile.cz + data[i + 2] / 16,
             d = (tx - x) ** 2 + (tz - z) ** 2;
-          if (d < STREET_TREE_RANGE ** 2) candidates.push({ x: tx, y: data[i + 1] / 16, z: tz, h: data[i + 3] / 10, d });
+          if (d < GROVE_RANGE ** 2) candidates.push({ x: tx, y: data[i + 1] / 16, z: tz, h: data[i + 3] / 10, d });
         }
       }
       candidates.sort((a, b) => a.d - b.d);
-      const count = Math.min(candidates.length, STREET_TREE_LIMIT),
-        g = this.mesh.geometry,
-        attr = g.getAttribute('tree') as THREE.InstancedBufferAttribute,
-        pruning = g.getAttribute('pruning') as THREE.InstancedBufferAttribute;
-      for (let i = 0; i < count; i++) {
-        const t = candidates[i];
-        const profile = this.treeProfile(t.x, t.z);
-        attr.setXYZW(i, t.x, t.y, t.z, profile === 1 ? THREE.MathUtils.clamp(t.h, 3.7, 5.2)
-          : profile === 2 ? THREE.MathUtils.clamp(t.h, 4.9, 6.1) : t.h);
-        pruning.setX(i, profile);
+      let near = 0;
+      while (near < STREET_TREE_LIMIT && near < candidates.length && candidates[near].d < STREET_TREE_RANGE ** 2)
+        near++;
+      const count = Math.min(near + GROVE_LIMIT, candidates.length);
+      for (const [g, start, end] of [
+        [this.mesh.geometry, 0, near],
+        [this.grove.geometry, near, count],
+      ] as const) {
+        const attr = g.getAttribute('tree') as THREE.InstancedBufferAttribute;
+        const pruning = g.getAttribute('pruning') as THREE.InstancedBufferAttribute;
+        for (let i = start; i < end; i++) {
+          const t = candidates[i];
+          const profile = this.treeProfile(t.x, t.z);
+          attr.setXYZW(
+            i - start,
+            t.x,
+            t.y,
+            t.z,
+            profile === 1
+              ? THREE.MathUtils.clamp(t.h, 3.7, 5.2)
+              : profile === 2
+                ? THREE.MathUtils.clamp(t.h, 4.9, 6.1)
+                : t.h,
+          );
+          pruning.setX(i - start, profile);
+        }
+        attr.needsUpdate = pruning.needsUpdate = true;
+        g.instanceCount = end - start;
       }
-      attr.needsUpdate = true;
-      pruning.needsUpdate = true;
-      g.instanceCount = count;
       this.x = x;
       this.z = z;
       this.built = built;
       treeUniforms.uStreetTreeRange.value.set(
         x,
         z,
-        count === STREET_TREE_LIMIT ? candidates[count - 1].d + 0.001 : STREET_TREE_RANGE ** 2,
+        count < candidates.length ? (candidates[count - 1].d + candidates[count].d) * 0.5 : GROVE_RANGE ** 2,
       );
     }
     this.mesh.visible = this.mesh.geometry.instanceCount > 0;
+    this.grove.visible = this.grove.geometry.instanceCount > 0;
   }
   hide() {
-    this.mesh.visible = false;
+    this.mesh.visible = this.grove.visible = false;
     this.built = -1;
     treeUniforms.uStreetTreeRange.value.z = -1;
   }

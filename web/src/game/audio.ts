@@ -190,6 +190,40 @@ export class GameAudio {
     this.chimeTimer = setTimeout(chime, 6000 + Math.random() * 7000);
   }
 
+  piano(note: number) {
+    const ctx = this.ctx,
+      output = this.effects;
+    if (!ctx || !output || this.disposed || this.muted) return;
+    const t = ctx.currentTime;
+    const base = 261.625565 * 2 ** (note / 12);
+    // Two slightly detuned strings and a short, brighter hammer attack.
+    // Upper partials have a little stretch and decay ahead of the fundamental.
+    for (const [ratio, peak, tail] of [
+      [1, 0.103, 2.24],
+      [1.002, 0.048, 1.67],
+      [2.001, 0.062, 1.06],
+      [3.005, 0.044, 0.74],
+      [4.009, 0.025, 0.39],
+      [6.02, 0.022, 0.132],
+      [8.045, 0.013, 0.072],
+    ]) {
+      const o = ctx.createOscillator(),
+        amp = ctx.createGain();
+      o.frequency.value = base * ratio;
+      amp.gain.setValueAtTime(0, t);
+      amp.gain.linearRampToValueAtTime(peak, t + 0.006);
+      amp.gain.exponentialRampToValueAtTime(peak * 0.36, t + 0.055);
+      amp.gain.exponentialRampToValueAtTime(0.0001, t + tail);
+      o.connect(amp).connect(output);
+      o.onended = () => {
+        o.disconnect();
+        amp.disconnect();
+      };
+      o.start(t);
+      o.stop(t + tail + 0.016);
+    }
+  }
+
   bell(distant = false) {
     const ctx = this.ctx,
       output = distant ? this.ambience : this.effects;

@@ -1,3 +1,4 @@
+import { parkView } from '../../../shared/stadspark.ts';
 import { castleArrival } from '../../../shared/arenberg.ts';
 import { landing } from '../../../shared/vaartkom.ts';
 import { museumArrival, theatreArrival } from '../../../shared/kunsten.ts';
@@ -22,7 +23,7 @@ export const landmarks = [
   ['Brusselsestraat', -119, 14, -1.91],
   ['Tiensestraat', 212, 176, -2.18],
   ['Rector De Somerplein', 169, 62, -1.32],
-  ['Sint-Donatuspark', 137, 473, -2.31],
+  ['Sint-Donatuspark', parkView.x, parkView.z, parkView.yaw],
   ['Kruidtuin', -626, 222, 1.33],
   ['Vaartkom', landing.x, landing.z, landing.yaw],
   ['OPEK', 24, -869, 1.48],

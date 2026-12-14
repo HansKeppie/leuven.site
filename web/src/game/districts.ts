@@ -100,31 +100,10 @@ function kruidtuin(m: Fabric, g: T.Group) {
   sign(g, 'HORTUS BOTANICUS', 0, 6.56, 0.36, 7.45, 0.41, '#f3e5bf');
 }
 
-function park(m: Fabric) {
-  m.disk(0, 5.13, 0, 5.97, 6.26, 10.76, '#877461', 36);
-  for (let j = 0; j < 33; j++) {
-    const r = 6.273 - j * 0.009;
-    m.disk(0, 0.17 + j * 0.321, 0, r, r, 0.037, '#b09a7d', 36);
-    for (let i = 0; i < 25; i++) {
-      const a = (i * Math.PI * 2) / 25 + (j % 2) * 0.127;
-      m.box(r * Math.sin(a), 0.17 + j * 0.321, r * Math.cos(a), 0.056, 0.29, 0.066, '#695742');
-    }
-  }
-  for (const y of [0.86, 6.57, 10.57]) m.disk(0, y, 0, 6.37, 6.46, 0.32, '#ab9b85', 36);
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6;
-    m.paint(
-      new T.BoxGeometry(0.21, 1.41, 0.4).rotateY(a).translate(6.03 * Math.sin(a), 8.08, 6.03 * Math.cos(a)),
-      iron,
-    );
-  }
-}
-
 export function districts(scene: T.Scene, floor: (x: number, z: number) => number) {
   const sites: [string, number, number, number, (m: Fabric, g: T.Group) => void][] = [
     ['OPEK', -14.68, -872.02, 1.458, opek],
     ['Poortgebouw Kruidtuin', -647.85, 217.1, 1.276, kruidtuin],
-    ['Sint-Donatustoren', 159.7, 494.7, 0, park],
   ];
   for (const [x, z] of squareLights)
     sites.push([

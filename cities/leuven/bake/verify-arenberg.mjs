@@ -138,6 +138,7 @@ try {
   await p.keyboard.press('z');
   await p.waitForFunction(() => document.querySelector('.street-head strong').textContent.includes('Groot Begijnhof'));
   await shot(p, 'begijnhof');
+  assert.equal(await p.evaluate(() => window.lb.e.city.sea.visible), false, 'Open ocean obscures the inland city');
   await p.keyboard.press('v');
   await aboard(p, false);
   for (const view of views.slice(2)) {

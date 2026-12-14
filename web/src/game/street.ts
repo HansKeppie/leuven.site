@@ -35,6 +35,22 @@ import {
 } from '../../../shared/kunsten.ts';
 import { kunsten } from './kunsten.ts';
 import { postcards } from './postcards.ts';
+import { parkPiano } from './parkPiano.ts';
+import { stadspark } from './stadspark.ts';
+import {
+  deckHeight,
+  bandstand,
+  stagePoint,
+  localStage,
+  nearStage,
+  stageLift,
+  stageWalk,
+  parkSeats,
+  parkView,
+  pondView,
+  stageView,
+  steps,
+} from '../../../shared/stadspark.ts';
 import { arenberg } from './arenberg.ts';
 import {
   castleArrival,
@@ -183,13 +199,21 @@ export function enterStreet(
     en.sDirty = true;
     propTick = -Infinity;
   });
+  const musicPark = stadspark(scene, floor, () => {
+    en.sDirty = true;
+    propTick = -Infinity;
+  });
   const park = arenberg(scene, floor, () => {
     en.sDirty = true;
     propTick = -Infinity;
   });
   const lane = restaurantStreet(scene, floor, diningTables, restaurantSeats);
   const dinner = dinnerTrail(restaurantSeats);
-  const cafes = terrace(scene, [...terraces.seats, ...restaurantSeats, ...quaySeats(), ...gardenSeats()], floor);
+  const cafes = terrace(
+    scene,
+    [...terraces.seats, ...restaurantSeats, ...quaySeats(), ...gardenSeats(), ...parkSeats()],
+    floor,
+  );
   type Order = { table: DiningTable; side: number; served: boolean };
   let order: Order | undefined;
   let seated: RoamDrop | undefined;
@@ -283,6 +307,7 @@ export function enterStreet(
   const flight = excursions(scene, en, floor, (x, z) =>
     Math.max(
       park.height(x, z),
+      musicPark.height(x, z),
       hof.height(x, z),
       arts.height(x, z),
       garden.height(x, z),
@@ -299,6 +324,9 @@ export function enterStreet(
     forwards = new THREE.Vector3();
   const museumPitch = 0.426;
   function viewPitch(d: RoamDrop) {
+    if (Math.hypot(d.x - stageView.x, d.z - stageView.z) < 1.9) return 0.136;
+    if (Math.hypot(d.x - parkView.x, d.z - parkView.z) < 1.9) return 0.102;
+    if (Math.hypot(d.x - pondView.x, d.z - pondView.z) < 1.9) return -0.087;
     if (Math.hypot(d.x - castleArrival.x, d.z - castleArrival.z) < 1.9) return 0.209;
     if (Math.hypot(d.x - boardingLawn.x, d.z - boardingLawn.z) < 1.9) return 0.405;
     if (Math.hypot(d.x - millBank.x, d.z - millBank.z) < 1.9) return 0.18;
@@ -697,6 +725,23 @@ export function enterStreet(
     winter.open();
     go(back ? boarding : marketArrival);
   }
+  const piano = parkPiano(audio, musicPark.strike, () => {
+    root.classList.remove('playing-piano');
+    stop();
+    go(steps);
+  });
+  const concert = h(
+    'button',
+    {
+      class: 'roam-bus',
+      onclick: () => {
+        card.close();
+        stop();
+        go(stageView);
+      },
+    },
+    'Play piano · Sint-Donatuspark',
+  );
   const balloonTrip = h(
     'button',
     {
@@ -739,7 +784,7 @@ export function enterStreet(
     cafes.favourite ? () => sit(cafes.favourite!, true) : undefined,
     cycleRide,
     dine,
-    [balloonTrip, winterWalk, endWinter, butterflies.start, photos.start, photos.anywhere],
+    [concert, balloonTrip, winterWalk, endWinter, butterflies.start, photos.start, photos.anywhere],
     () => setSail(),
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
@@ -799,6 +844,7 @@ export function enterStreet(
     card,
     butterflies.field,
     photos.preview,
+    piano.panel,
   );
   jump.className = 'roam-jump';
   document.body.append(root);
@@ -898,8 +944,34 @@ export function enterStreet(
     if (!winter.ready) return winter.failed ? 'Retry market (E)' : 'Opening market…';
     return nearGate(person) ? 'Ride Ferris wheel (E)' : 'To Ferris wheel (E)';
   }
-  function castleActions() {
+  function parkActions() {
     if (flight.mode || bus.onboard || bus.platform || boat || seated || cycle || person.riding) return;
+    if (person.x > 62 && person.x < 191 && person.z > 439 && person.z < 544 && !cafes.nearby(person)) {
+      const { u, d } = localStage(person);
+      if (Math.abs(u) < 16 && d > -8.13 && d < 25)
+        return {
+          here: 'Muziekkiosk',
+          action: musicPark.ready ? 'Play piano (E)' : 'Opening stage…',
+          primary: 'piano' as const,
+          zip: 'Pond (Z)',
+          secondary: pondView,
+        };
+      if (Math.hypot(person.x - 161, person.z - 520) < 26)
+        return {
+          here: 'Parkvijver',
+          action: 'Music kiosk (E)',
+          primary: stageView,
+          zip: 'Tower (Z)',
+          secondary: parkView,
+        };
+      return {
+        here: 'Sint-Donatuspark',
+        action: 'Music kiosk (E)',
+        primary: stageView,
+        zip: 'Pond (Z)',
+        secondary: pondView,
+      };
+    }
     const here = parkStop(person);
     if (!here) return;
     if (here === 'Ballonweide')
@@ -923,10 +995,18 @@ export function enterStreet(
       else go(boardingLawn);
       return;
     }
-    const castle = castleActions();
-    if (castle) {
+    const excursion = parkActions();
+    if (excursion) {
       stop();
-      if (castle.primary) go(castle.primary);
+      if (excursion.primary === 'piano') {
+        if (!musicPark.ready) return;
+        if (document.pointerLockElement === look) document.exitPointerLock();
+        options.open = false;
+        go(steps);
+        unlock();
+        root.classList.add('playing-piano');
+        piano.open();
+      } else if (excursion.primary) go(excursion.primary);
       else if (park.ready) fly('balloon');
       return;
     }
@@ -1022,10 +1102,10 @@ export function enterStreet(
       look.focus();
       return;
     }
-    const castle = castleActions();
-    if (castle) {
+    const excursion = parkActions();
+    if (excursion) {
       stop();
-      go(castle.secondary);
+      go(excursion.secondary);
       return;
     }
     if (bus.onboard) {
@@ -1095,6 +1175,10 @@ export function enterStreet(
     'keydown',
     (e) => {
       e.stopImmediatePropagation();
+      if (piano.panel.open) {
+        piano.key(e);
+        return;
+      }
       if (butterflies.field.open || photos.preview.open || card.open || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.code === 'Escape') {
         if (options.open) options.open = false;
@@ -1248,13 +1332,15 @@ export function enterStreet(
           ? nav
           : {
               move: (p, dx, dz) =>
-                park.ready && nearCastleGate(p)
-                  ? castleWalk(nav, p, dx, dz)
-                  : garden.ready && Math.abs(p.x + 721.5) < 42 && Math.abs(p.z - 169.6) < 22
-                    ? gardenWalk(nav, p, dx, dz)
-                    : arts.nearby(p.x, p.z)
-                      ? galleryWalk(nav, p, dx, dz)
-                      : shopWalk(nav, p, dx, dz),
+                musicPark.ready && nearStage(p)
+                  ? stageWalk(nav, p, dx, dz)
+                  : park.ready && nearCastleGate(p)
+                    ? castleWalk(nav, p, dx, dz)
+                    : garden.ready && Math.abs(p.x + 721.5) < 42 && Math.abs(p.z - 169.6) < 22
+                      ? gardenWalk(nav, p, dx, dz)
+                      : arts.nearby(p.x, p.z)
+                        ? galleryWalk(nav, p, dx, dz)
+                        : shopWalk(nav, p, dx, dz),
             },
         person,
         input,
@@ -1281,12 +1367,14 @@ export function enterStreet(
     const shop = shopAction();
     arts.update(x, z, dt);
     garden.update(x, z, dt, traversal.heightRevision);
+    musicPark.update(x, z, dt, traversal.heightRevision);
     park.update(x, z, dt, traversal.heightRevision, balloon, balloon && flight.vertical > 0.6);
     if (balloon) {
       park.balloon.position.set(x, trip.y, z);
       park.balloon.rotation.y = trip.heading;
       park.balloon.updateMatrixWorld(true);
     }
+    const stageHeight = musicPark.ready && nearStage(person) && !flight.mode ? stageLift(person, floor(x, z)) : 0;
     const passage = park.ready && nearCastleGate(person) && !flight.mode ? gateLift(person, floor(x, z)) : 0;
     const gardenHere = localGarden(person);
     const inPark = inGarden(gardenHere.u, gardenHere.d);
@@ -1330,7 +1418,14 @@ export function enterStreet(
         : 0;
     const lift = winter.aboard
       ? winter.elevation() - floor(x, z) - STREET_EYE_HEIGHT
-      : passage + greenhouseLift + flightLift + jumpLift(jumpStart, now) + shopLift + climbSteps - (seated ? 0.49 : 0);
+      : stageHeight +
+        passage +
+        greenhouseLift +
+        flightLift +
+        jumpLift(jumpStart, now) +
+        shopLift +
+        climbSteps -
+        (seated ? 0.49 : 0);
     // In the air the subject is down on the ground, well beyond
     // the walking view's twenty-metre focal distance.
     U.uFocusDist.value = 20 + Math.min(295, Math.max(0, flightLift)) * 1.28;
@@ -1381,6 +1476,12 @@ export function enterStreet(
       follow.model.root.rotation.set(0, yaw + Math.PI, 0, 'YXZ');
       if (!trip.inside) follow.model.update(dt, 0);
     }
+    if (piano.panel.open) {
+      const seat = stagePoint(0.027, -0.842);
+      follow.model.root.visible = false;
+      cam.position.set(seat.x, deckHeight + 1.236, seat.z);
+      cam.rotation.set(-0.549, bandstand.yaw, 0, 'YXZ');
+    }
     if (boat) harbour.helm(cam, follow.model, shoulder, dt, boat);
     bus.camera(cam, nav, dt);
     cam.updateMatrixWorld(true);
@@ -1407,10 +1508,10 @@ export function enterStreet(
     browse.hidden = !gallery?.inside;
     removePrint.hidden = !gallery?.inside || gallery.index < 0 || gallery.index >= arts.art.count;
     if (gallery?.inside) setText(browse, gallery.index < 0 ? 'View prints (F)' : 'Next print (F)');
-    const castle = castleActions();
+    const excursion = parkActions();
     const winterOffer = marketAction();
     action.hidden =
-      !castle &&
+      !excursion &&
       !winterOffer &&
       !boat &&
       !visitGarden &&
@@ -1434,7 +1535,7 @@ export function enterStreet(
     if (stroll) setText(walk, 'Walk to ' + stroll[0] + ' (F)');
     const winterInvite = canOpenWinter();
     zip.hidden =
-      castle || balloon
+      excursion || balloon
         ? false
         : bus.onboard
           ? !bus.next
@@ -1443,8 +1544,8 @@ export function enterStreet(
       zip,
       balloon
         ? 'Next view (Z)'
-        : castle
-          ? castle.zip
+        : excursion
+          ? excursion.zip
           : bus.onboard
             ? 'Next stop (Z)'
             : winterInvite
@@ -1489,10 +1590,10 @@ export function enterStreet(
     );
     view.hidden = !!room || onDeck || !!seated;
     jump.hidden = winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
-    ride.hidden = jump.hidden || !!boat;
+    ride.hidden = jump.hidden || !!boat || stageHeight > 0.01 || passage > 0.01;
     setText(
       action,
-      (balloon ? (trip.canGlide ? 'Paraglide (E)' : 'Step off (E)') : castle?.action) ??
+      (balloon ? (trip.canGlide ? 'Paraglide (E)' : 'Step off (E)') : excursion?.action) ??
         winterOffer ??
         (visitGarden
           ? visitGarden.label
@@ -1691,6 +1792,7 @@ export function enterStreet(
         ...forecourt.casters,
         ...lane.casters,
         ...park.casters,
+        ...musicPark.casters,
         ...hof.casters,
         ...arts.casters,
         ...harbour.casters,
@@ -1708,9 +1810,11 @@ export function enterStreet(
         ? harbour.reflections
         : garden.reflections.length
           ? garden.reflections
-          : park.reflections.length
-            ? park.reflections
-            : hof.reflections,
+          : musicPark.reflections.length
+            ? musicPark.reflections
+            : park.reflections.length
+              ? park.reflections
+              : hof.reflections,
     );
     turf.update(x, z, traversal.groundReady && U.uTurfReady.value > 0.5);
     U.uPx.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, en.post.h);
@@ -1730,7 +1834,7 @@ export function enterStreet(
       if (!flight.mode && !bus.onboard) visit(x, z);
       locationLabel.textContent =
         (balloon && trip.title) ||
-        castle?.here ||
+        excursion?.here ||
         (winter.here(person) && !flight.mode && !bus.onboard && 'Leuvense Kerstmarkt') ||
         (greenhouse?.inside && 'Kruidtuin · ' + greenhouse.house.name) ||
         (inPark && 'Kruidtuin') ||
@@ -1758,7 +1862,7 @@ export function enterStreet(
           if (distance < 52 ** 2) lamps.push({ x: px, y: floor(px, pz) + 7.72, z: pz, distance, strength: 1.55 });
         }
       if (U.uLamps.value > 0.005)
-        for (const p of [...hof.lights, ...garden.lights, ...park.lights]) {
+        for (const p of [...hof.lights, ...garden.lights, ...park.lights, ...musicPark.lights]) {
           const distance = (x - p.x) ** 2 + (z - p.z) ** 2;
           if (distance < 24 ** 2) lamps.push({ x: p.x, y: p.y, z: p.z, distance, strength: 1.04 });
         }
@@ -1907,7 +2011,9 @@ export function enterStreet(
     townHall.dispose();
     forecourt.dispose();
     lane.dispose();
+    piano.dispose();
     park.dispose();
+    musicPark.dispose();
     hof.dispose();
     arts.dispose();
     butterflies.dispose();

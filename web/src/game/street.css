@@ -930,3 +930,155 @@
     display: none;
   }
 }
+
+.street-ui.playing-piano > :not(.park-piano) {
+  visibility: hidden;
+}
+.street-ui .park-piano {
+  color: #fffcef;
+  background: linear-gradient(130deg, #193935f7, #0b211ff7);
+  box-shadow: 0 15px 70px #001a1cb0;
+  border: 1px solid #fff3;
+  border-radius: 23px;
+  pointer-events: auto;
+  padding: 18px;
+  margin: auto auto calc(22px + env(safe-area-inset-bottom));
+  width: min(94vw, 680px);
+  text-shadow: none;
+  touch-action: manipulation;
+}
+.park-piano::backdrop {
+  background: linear-gradient(#0018111a, #06151200 30%, #06151252);
+}
+.park-piano header,
+.park-piano nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.park-piano header {
+  justify-content: space-between;
+  margin: 0 0 14px;
+}
+.park-piano header strong {
+  font:
+    500 27px/1 'Newsreader Variable',
+    serif;
+  display: block;
+  margin-bottom: 3px;
+}
+.park-piano header span {
+  font-size: 13px;
+  color: #b5eee1;
+}
+.street-ui .park-piano nav button {
+  padding: 10px 13px;
+  background: #ffffff0b;
+}
+.street-ui .park-piano nav button:hover {
+  background: #ffffff24;
+}
+.street-ui .park-piano nav button:nth-last-child(2) {
+  background: #ffdb91;
+  color: #172e28;
+}
+.piano-keys {
+  height: clamp(115px, 21dvh, 181px);
+  position: relative;
+  border-top: 5px solid #914039;
+  background: #080f0e;
+  border-radius: 6px;
+}
+.street-ui .piano-keys button {
+  position: absolute;
+  touch-action: none;
+  top: 0;
+  height: 100%;
+  border-radius: 1px 1px 8px 8px;
+  padding: 0 0 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  align-items: center;
+  width: calc(12.5% - 2px);
+  left: calc(var(--key) * 12.5% + 1px);
+  color: #182f2c;
+  background: linear-gradient(#c4c0af, #fffdf0 47%, #fdfcee 93%, #d1caba);
+  box-shadow: inset 0 -5px 1px #918973;
+  font-size: 15px;
+}
+.street-ui .piano-keys .accidental {
+  height: 62%;
+  width: 8.2%;
+  left: calc(var(--key) * 12.5% - 4.1%);
+  background: linear-gradient(#071310, #24322f 86%, #526360 92%, #131917);
+  box-shadow:
+    0 4px 6px #0005,
+    inset 0 -4px 2px #07110e;
+  color: #fff9e6;
+  z-index: 1;
+  font-size: 13px;
+}
+.street-ui .piano-keys button.lit {
+  background: linear-gradient(#f7ad43, #ffe9a8);
+  color: #382611;
+  transform: translateY(3px);
+}
+.piano-keys kbd {
+  font:
+    600 11px/1 'Instrument Sans Variable',
+    sans-serif;
+  opacity: 0.63;
+}
+@media (any-pointer: coarse) {
+  .piano-keys kbd {
+    display: none;
+  }
+}
+@media (max-width: 620px), (max-height: 490px) {
+  .street-ui .park-piano {
+    padding: 12px;
+    margin-bottom: calc(9px + env(safe-area-inset-bottom));
+    border-radius: 16px;
+  }
+  .park-piano header {
+    margin-bottom: 9px;
+  }
+  .park-piano header strong {
+    font-size: 21px;
+  }
+  .park-piano nav {
+    gap: 4px;
+  }
+  .street-ui .park-piano nav button {
+    padding: 7px 10px;
+  }
+  .street-ui .piano-keys button {
+    min-height: 0;
+    font-size: 12px;
+  }
+  .street-ui .piano-keys .accidental {
+    font-size: 11px;
+  }
+}
+@media (max-width: 537px) {
+  .park-piano header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .park-piano header div,
+  .park-piano nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .park-piano header strong {
+    margin: 0;
+  }
+}
+@media (max-height: 490px) {
+  .piano-keys {
+    height: 27dvh;
+  }
+}

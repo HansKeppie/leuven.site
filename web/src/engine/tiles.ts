@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clearParkTrees, parkTree } from '../../../shared/stadspark.ts';
 import { parkTrees } from '../../../shared/arenberg.ts';
 import { TrafficTile } from './trafficRoads.ts';
 import { U } from './env.ts';
@@ -38,7 +39,7 @@ function geom(p: Int16Array, a: Uint8Array, i: Uint16Array | Uint32Array, r: num
 function leuvenStreetTreeProfile(x: number, z: number) {
   if (z > 130 && z < 250 && x + .47 * z > 1 && x + .47 * z < 31) return 1;
   if (x > 253 && x < 992 && Math.abs(z - (112 - .264 * x)) < 14) return 2;
-  return 0;
+  return parkTree(x, z);
 }
 
 /** Streams and level-of-details the baked city. */
@@ -207,7 +208,7 @@ export class City {
     } else if (t.kind === 'l') { const o = new THREE.Mesh(geom(s.p, s.a, s.i, R), this.mats.bldFar); masked(o, 'bmask'); add(o, 7, true); o.userData.depth = farDepthMaterial; split(o, s.Blocks); }
     else if (t.kind === 't') {
       if (s.t) {
-        if (this.meta.city === 'leuven') t.trees = s.t = parkTrees(s.t, t.cx, t.cz);
+        if (this.meta.city === 'leuven') t.trees = s.t = clearParkTrees(parkTrees(s.t, t.cx, t.cz), t.cx, t.cz, (x, z) => this.height(x, z));
         const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', this.treeGeo[0].getAttribute('position')); g.setAttribute('inst', once(new THREE.InstancedBufferAttribute(s.t, 4, true))); g.instanceCount = s.t.length / 4; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 20, 0), R);
         const o = new THREE.Mesh(g, treeMaterial); o.position.set(t.cx, 0, t.cz); o.renderOrder = 8; o.visible = false; o.matrixAutoUpdate = false; o.updateMatrix(); o.userData.cast = true; o.userData.depth = treeDepth; o.userData.n = s.t.length / 4; this.group.add(o); t.objs.push(o); o.updateMatrixWorld(true);
       }
@@ -283,14 +284,22 @@ export class City {
     }
     // Distant terrain and skyline are small. Once the first view is in, fetch all of it so no flight ever outruns the ground.
     if (!U.uStreet.value && this.loadedOnce && q >= 0.7 && this.queue.length === 0 && this.inflight < 3) for (const kind of ['f', 'l'] as const) { let n = 0; for (const k of this.have[kind]) { const [tx, ty] = k.split('_').map(Number), t = this.get(kind, tx, ty)!; if (t.state === 0 && n++ < 2) this.want(t, 9e5); else if (t.state !== 0) t.used = this.frame; } }
-    this.waterInView = water || this.seaInView(cam);
+    // The global ocean plane loses depth precision with the close street
+    // camera and can cover whole districts from the air. Leuven's rivers,
+    // ponds and canal all come from the separate inland water meshes.
+    this.sea.visible = this.meta.city !== 'leuven' || !U.uStreet.value;
+    this.waterInView = water || (this.sea.visible && this.seaInView(cam));
     this.pending = miss + this.ready.length; if (!this.loadedOnce && miss === 0 && this.frame > 5) this.loadedOnce = true;
     this.pump(); if (this.frame % 120 === 0) this.evict();
     this.sea.position.set(0, U.uTide.value, 0);
     if (U.uStreet.value && this.showTrees) {
-      if (!this.streetTrees) {this.streetTrees = new StreetTrees(this.meta.city === 'leuven' ? leuvenStreetTreeProfile : undefined); this.group.add(this.streetTrees.mesh);}
+      if (!this.streetTrees) {
+        this.streetTrees = new StreetTrees(this.meta.city === 'leuven' ? leuvenStreetTreeProfile : undefined);
+        this.group.add(this.streetTrees.mesh, this.streetTrees.grove);
+      }
       this.streetTrees.update(cp.x,cp.z,this.built,this.tiles.values());
       if (this.streetTrees.mesh.visible) this.casters.push(this.streetTrees.mesh);
+      if (this.streetTrees.grove.visible) this.casters.push(this.streetTrees.grove);
     } else this.streetTrees?.hide();
     treeUniforms.uKeep.value = 1;
   }
