@@ -2970,7 +2970,7 @@ export function enterStreet(
       if (stride > 0.65 + speed * 0.08) {
         stride = 0;
         rain.footprint(x, z, yaw, left ? -0.14 : 0.14, speed);
-        audio.footstep('runner', left ? 'left' : 'right', speed, traversal.footing(x, z));
+        audio.footstep(left ? 'left' : 'right', speed, traversal.footing(x, z));
         left = !left;
       }
     }

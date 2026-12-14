@@ -27,7 +27,7 @@ export function audioControls(audio: GameAudio) {
       void audio
         .unlock()
         .then(() => {
-          if (channel === 'effects') audio.footstep('runner', 'left', 2, 'street');
+          if (channel === 'effects') audio.footstep('left', 2, 'street');
         })
         .catch(() => {});
     };

@@ -528,8 +528,8 @@ export function population(
         const previous = a.walk.footfall;
         a.walk.update(dt, stride);
         const foot = a.walk.footfall;
-        if (d < 13 && foot && previous && foot !== previous)
-          audio.footstep('walker', foot, stride, 'path', root.position);
+        if (d < 14 && root.visible && foot)
+          audio.walker(root.position, stride, previous && foot !== previous ? foot : undefined);
       }
       if (a.bike) {
         const advance = Math.hypot(root.position.x - x, root.position.z - z);
@@ -550,6 +550,7 @@ export function population(
           car ? 5.5 : bike ? 2.35 : 0.94,
         );
     }
+    audio.playWalkers();
   }
   return {
     update,

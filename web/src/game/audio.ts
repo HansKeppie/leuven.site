@@ -3,8 +3,7 @@ import { CITY } from '../../../shared/city.ts';
 import { playStreetSound, type StreetSound } from './livingSound.ts';
 // Original Web Audio synthesis. No samples or network requests.
 import { Vector3 } from 'three';
-import { FootstepBank, type StepActor } from './footsteps.ts';
-import type { StepFoot } from './footsteps.ts';
+import { FootstepBank, PassingSteps, type StepFoot } from './footsteps.ts';
 import type { Footing } from '../../../shared/streetGround.ts';
 type Channel = 'effects' | 'ambience';
 const settingsKey = 'leuven.street.audio.v1';
@@ -23,7 +22,7 @@ export class GameAudio {
   private noise?: AudioBuffer;
   private steps = new FootstepBank();
   private spatialSteps = 0;
-  private stepMix?: GainNode;
+  private passing = new PassingSteps();
   private listenerPosition = new Vector3();
 
   readonly levels = { effects: 0.8, ambience: 0.45 };
@@ -93,8 +92,6 @@ export class GameAudio {
       this.master.connect(ctx.destination);
       this.effects = ctx.createGain();
       this.effects.connect(this.master);
-      this.stepMix = ctx.createGain();
-      this.stepMix.connect(this.effects);
       this.ambience = ctx.createGain();
       this.ambience.connect(this.master);
       this.effects.gain.value = this.muted ? 0 : this.levels.effects ** 2;
@@ -392,19 +389,27 @@ export class GameAudio {
     }
   }
 
-  footstep(actor: StepActor, foot: StepFoot, speed: number, footing: Footing, position?: Vector3) {
-    const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running' || !this.stepMix || this.muted || this.levels.effects === 0) return;
-    const distance = position ? this.listenerPosition.distanceTo(position) : 0;
-    // Leave room for near contacts when several distant actors plant together.
-    if (position && (distance >= 24 || this.spatialSteps >= (distance > 12 ? 3 : distance > 6 ? 5 : 8))) return;
+  walker(position: Vector3, speed: number, foot?: StepFoot) {
+    if (this.audible) this.passing.consider(position, this.listenerPosition.distanceTo(position), speed, foot);
+  }
 
+  playWalkers() {
+    const step = this.passing.take(this.ctx?.currentTime ?? 0);
+    if (step && this.spatialSteps < 2) this.footstep(step.foot, step.speed, 'path', step);
+  }
+
+  footstep(foot: StepFoot, speed: number, footing: Footing, walker?: { position: Vector3; level: number }) {
+    const ctx = this.ctx;
+    const output = walker ? this.ambience : this.effects;
+    if (!ctx || ctx.state !== 'running' || !output || this.muted || !this.levels[walker ? 'ambience' : 'effects'])
+      return;
+    const position = walker?.position;
     const source = ctx.createBufferSource(),
       gain = ctx.createGain();
     const effort = clamp(speed / 5);
-    source.buffer = this.steps.contact(ctx, actor, footing, foot);
+    source.buffer = this.steps.contact(ctx, walker ? 'walker' : 'runner', footing, foot);
     source.playbackRate.value = 0.91 + effort * 0.15 + Math.random() * 0.08;
-    gain.gain.value = (0.68 + effort * 0.31) * clamp((24 - distance) / 7);
+    gain.gain.value = walker?.level ?? 0.68 + effort * 0.31;
     let pan: PannerNode | StereoPannerNode;
     if (position) {
       const spatial = ctx.createPanner();
@@ -419,7 +424,7 @@ export class GameAudio {
       local.pan.value = foot === 'left' ? -0.1 : 0.1;
       pan = local;
     }
-    source.connect(gain).connect(pan).connect(this.stepMix);
+    source.connect(gain).connect(pan).connect(output);
     source.onended = () => {
       source.disconnect();
       gain.disconnect();
@@ -443,7 +448,6 @@ export class GameAudio {
     this.master = undefined;
     this.rainfall = undefined;
     this.noise = undefined;
-    this.stepMix = undefined;
     this.reflections = undefined;
   }
 }

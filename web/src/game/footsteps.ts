@@ -1,10 +1,49 @@
-// Original sole-contact foley. Bake a few short mono buffers on demand so a
-// crowd needs only one source and one spatializer per audible contact.
-export type StepFoot = 'left' | 'right';
+import { MathUtils, type Vector3 } from 'three';
 import type { Footing } from '../../../shared/streetGround.ts';
 
+export type StepFoot = 'left' | 'right';
 export type StepActor = 'runner' | 'walker';
 
+interface Passer {
+  position: Vector3;
+  distance: number;
+  speed: number;
+  foot?: StepFoot;
+}
+
+// Rank the moving walkers, not just this frame's impacts. A distant crowd
+// should not fill every gap in the nearest person's walking rhythm.
+export class PassingSteps {
+  private first?: Passer;
+  private second?: Passer;
+  private last = -Infinity;
+
+  consider(position: Vector3, distance: number, speed: number, foot?: StepFoot) {
+    if (speed < 0.22 || distance >= 8 || distance >= (this.second?.distance ?? Infinity)) return;
+    const person = { position, distance, speed, foot };
+    if (!this.first || distance < this.first.distance) {
+      this.second = this.first;
+      this.first = person;
+    } else this.second = person;
+  }
+
+  take(now: number) {
+    const { first, second } = this;
+    this.first = this.second = undefined;
+    const step = first?.foot ? first : second;
+    if (!step?.foot) return;
+    const near = 1 - MathUtils.smoothstep(step.distance, 1.8, 8);
+    // Stagger the attacks, allowing the closest walker to lead. Discard
+    // extra contacts immediately instead of playing them out of sync.
+    const spacing = (step === first ? 0.215 : 0.32) + 0.11 * (1 - near);
+    if (now - this.last < spacing) return;
+    this.last = now;
+    const level = near * (step === first ? 0.46 : 0.23) * MathUtils.smoothstep(step.speed, 0.2, 1.14);
+    return { position: step.position, speed: step.speed, foot: step.foot, level };
+  }
+}
+
+// Original sole-contact foley. Bake a few short mono buffers on demand.
 const surfaces = {
   street: { bodyHz: 102, slapHz: 1360, slap: 0.32, gritHz: 1850, grit: 0.32, grains: 115, tail: 0.095 },
   square: { bodyHz: 139, slapHz: 2130, slap: 0.64, gritHz: 2600, grit: 0.16, grains: 75, tail: 0.07 },
