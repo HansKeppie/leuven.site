@@ -14,6 +14,7 @@ export function joinCityGame(
   live: Live,
   mast: Element,
   streets: () => readonly [string, number, number][],
+  landing?: RoamDrop,
 ) {
   const button = h('button', { class: 'drop-in', title: 'Double-click anywhere to start walking there' }, 'Free roam');
   const memory = returnPoints();
@@ -96,8 +97,6 @@ export function joinCityGame(
     const { x, z, az } = en.rig.goal;
     dropIn(Math.hypot(x - 38, z - 72) < 12 ? { x: 95, z: 73, yaw: 2.22 } : { x, z, yaw: (-az * Math.PI) / 180 });
   };
-  const parts = new URLSearchParams(location.search).get('roam')?.split(',');
-  if (parts && [2, 3].includes(parts.length) && parts.every((s) => s.trim() && Number.isFinite(Number(s))))
-    dropIn({ x: +parts[0], z: +parts[1], yaw: Number(parts[2] ?? 0) }, false, true);
+  if (landing) dropIn(landing, false, true);
   return { dropIn, mark };
 }

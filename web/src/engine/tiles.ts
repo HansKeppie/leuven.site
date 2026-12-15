@@ -130,6 +130,11 @@ export class City {
   groundLoaded(x: number, z: number) {
     return this.tiles.get(`g${Math.floor(x / 1000)}_${Math.floor(-z / 1000)}`)?.state === 2;
   }
+  /** Decode the landing tile while the street and navigation grid load. */
+  prepareGround(x: number, z: number) {
+    this.want(this.get('g', Math.floor(x / 1000), Math.floor(-z / 1000)), 0);
+    this.pump();
+  }
   /** Read the rendered surface triangles on demand after the render buffers have uploaded. */
   async loadSurfaceTile(kind: 'b' | 'm' | 'g', tx: number, ty: number): Promise<Sections | undefined> {
     const key = `${tx}_${ty}`;

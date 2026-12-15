@@ -20,6 +20,7 @@ import { toX, toZ } from '../../shared/geo.ts';
 import { h, hourIn } from './ui/dom.ts';
 import { CITY } from '../../shared/city.ts';
 import type { RoamDrop } from '../../shared/game.ts';
+import { directWalk, preloadWalkingGrid } from './game/directWalk.ts';
 declare const __DEPLOYMENT_REVISION__: string | null;
 const SQUARES = CITY.labels?.squares ? new RegExp(CITY.labels.squares) : null;
 
@@ -51,6 +52,11 @@ const OPENING = isPhone() ? CITY.view.openPhone ?? CITY.view.open : CITY.view.op
 // shareable camera in the URL hash
 const hash = /^#([-\d.]+),([-\d.]+),([\d.]+),([-\d.]+),([\d.]+)/.exec(location.hash); en.rig.snap(hash ? { x: +hash[1], z: +hash[2], dist: +hash[3], az: +hash[4], tilt: +hash[5] } : { ...OPENING, ...OPEN_FROM });
 try { await en.city.init((s) => prog(s === 'terrain' ? 'Raising the land' : s, 0.3)); } catch (e) { prog('The city files could not be loaded. Retrying shortly.', 0.06); setTimeout(() => location.reload(), 12000); throw e; }
+const landing = CITY.streetGame ? directWalk(location.search) : undefined;
+if (landing) {
+  en.city.prepareGround(landing.x, landing.z);
+  preloadWalkingGrid(en.city.version);
+}
 prog('Finding everyone', 0.5);
 if (CITY.id === 'leuven') summerTerraces(en);
 const traffic = new AmbientTraffic(en);
@@ -119,11 +125,15 @@ bindMapGestures(canvas, () => en.rig.wasDrag, (e) => { const [x, y] = at(e), m =
   }
   const p = en.city.ground(en.rig.ray(e.clientX, e.clientY)); const [x, y] = at(e), t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); app.follow(); } else if (p) en.rig.flyTo({ x: p.x, z: p.z, dist: Math.max(400, en.rig.goal.dist * 0.5) }); });
 if (CITY.streetGame) {
-  void import('./game/roam.ts').then(({ joinCityGame }) => {
-    const game = joinCityGame(en, live, app.root.querySelector('.mast')!, () => app.streets);
+  const joining = import('./game/roam.ts').then(({ joinCityGame }) => {
+    const game = joinCityGame(en, live, app.root.querySelector('.mast')!, () => app.streets, landing);
     dropIn = game.dropIn;
     app.walkingMarker = game.mark;
   });
+  // A direct walk does not need the opening aerial view. Let it claim
+  // the first tile slots instead of queuing behind ten aerial requests.
+  // Keep the map available if the street module is slow or unavailable.
+  if (landing) await Promise.race([joining.catch(console.error), new Promise((ok) => setTimeout(ok, 1500))]);
 }
 en.start(); (window as any).lb = { revision: __DEPLOYMENT_REVISION__, e: en, U, live, fleet, traffic, world, app, clock, labels, weather };
 }
