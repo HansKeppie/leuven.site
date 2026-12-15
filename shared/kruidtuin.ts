@@ -1,8 +1,10 @@
 import layout from './kruidtuin.json' with { type: 'json' };
 import type { Fixture, Point, WalkGrid } from './game.ts';
 
-export const { origin, houses, lamps, radius, spring, island } = layout;
+export const { origin, houses, lamps, radius, spring, island, hall } = layout;
 export type Glasshouse = (typeof houses)[number];
+const centre: Glasshouse = { name: 'Orangerie', u: 0, y: origin.y + hall.floor };
+const pots = [...hall.palms, ...hall.citrus];
 export const gardenAngle = -Math.atan(origin.slope);
 const c = Math.cos(gardenAngle),
   s = Math.sin(gardenAngle);
@@ -27,15 +29,25 @@ export function atGate(u: number, d: number) {
   return u > 82 && u < 109 && Math.abs(d - 24.8) < 6.6;
 }
 export function glasshouse(u: number, d: number) {
+  const door = u < 0 ? -hall.door : hall.door;
+  const inHall = Math.abs(u) < hall.halfWidth && d > -8.7 && d <= 0.7;
+  if (inHall || (Math.abs(u - door) < 1.55 && d > 0.7 && d < 4.65))
+    return { house: centre, inside: inHall, door };
   const house = houses[u < 0 ? 0 : 1],
     x = u - house.u;
   if (d < 0.3 || d > 14.1 || Math.abs(x) > radius + 0.18) return;
   const inside = Math.hypot(x, Math.max(0, d - spring)) < radius + 0.12;
   if (inside || (Math.abs(x) < 2.9 && d > 8.1)) return { house, inside };
 }
-// The two circular greenhouse footprints are solid on the street grid.
+// The Orangerie and both circular greenhouse footprints are solid on the street grid.
 // Only a pedestrian at the open door can switch to the tiled interior.
 export function gardenAccess(u: number, d: number) {
+  if (Math.abs(u) < hall.halfWidth + 0.38 && d >= -9.24 && d < 1.42) {
+    if (d >= -0.46) return Math.abs(Math.abs(u) - hall.door) < 0.8;
+    if (Math.abs(u) > hall.halfWidth - 0.87 || d < -8.17) return false;
+    if (pots.some(([x, z]) => Math.abs(x - u) < 0.94 && Math.abs(z - d) < 0.94)) return false;
+    return !hall.flowers.some(([x, z]) => Math.abs(x - u) < 1.5 && Math.abs(z - d) < 1.06);
+  }
   const x = u - houses[u < 0 ? 0 : 1].u;
   if (d < -0.08 || d > 10.9 || Math.abs(x) > radius + 0.6) return;
   if (Math.abs(x) < 0.87 && d > 7.23) return true;

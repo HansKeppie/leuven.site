@@ -2191,12 +2191,18 @@ export function enterStreet(
     if (visit) {
       stop();
       if (visit.target) go(visit.target);
-      else if (visit.inside) go(gardenPoint(visit.house.u, 11.38, Math.PI));
       else {
-        cycle = undefined;
-        currentJump = undefined;
-        Object.assign(person, gardenPoint(visit.house.u, 7.44), { pitch: -0.161, velocity: 0, riding: false });
-        link(gardenPoint(visit.house.u, 11.38));
+        const path = gardenPoint(visit.door ?? visit.house.u, visit.door ? 4 : 11.38, visit.inside ? Math.PI : 0);
+        if (visit.inside) go(path);
+        else {
+          cycle = undefined;
+          currentJump = undefined;
+          const entry = visit.door
+            ? gardenPoint(visit.door, -4, Math.sign(visit.door) * Math.PI / 2)
+            : gardenPoint(visit.house.u, 7.44);
+          Object.assign(person, entry, { pitch: -0.161, velocity: 0, riding: false });
+          link(path);
+        }
       }
       look.focus();
       return;
@@ -2873,8 +2879,9 @@ export function enterStreet(
       gallery && (gallery.inside || Math.abs(gallery.u) < 1.132)
         ? (museum.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(gallery.d, 0.32, 2.638))
         : 0;
-    const greenhouseLift =
-      greenhouse && (greenhouse.inside || Math.abs(gardenHere.u - greenhouse.house.u) < 1.55)
+    const greenhouseLift = greenhouse?.door
+      ? (greenhouse.house.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(gardenHere.d, 0.72, 2.45))
+      : greenhouse && (greenhouse.inside || Math.abs(gardenHere.u - greenhouse.house.u) < 1.55)
         ? (greenhouse.house.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(gardenHere.d, 9.3, 10.36))
         : 0;
     const airborne = currentJump?.sample(now, floor(x, z));

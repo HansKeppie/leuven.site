@@ -5,10 +5,12 @@ import {
   stops,
   gardenAngle,
   gardenPoint,
+  hall,
   houses,
   island,
   lamps,
   origin,
+  radius,
   shrubs,
   seats,
   willows,
@@ -337,6 +339,15 @@ export function botanicalGarden(
       root.add(plaque);
       signs.push(plaque);
     }
+    for (const u of [-hall.door, hall.door]) {
+      const plaque = sign('Orangerie');
+      plaque.position.set(u, 3.64, 0.82);
+      const exit = sign('Kruidtuin');
+      exit.rotation.y = Math.PI;
+      exit.position.set(u, 3.64, 0.45);
+      root.add(plaque, exit);
+      signs.push(plaque, exit);
+    }
     plant();
     root.updateMatrixWorld(true);
     receiveStreetSun(root);
@@ -392,6 +403,11 @@ export function botanicalGarden(
         uRooms.value[i].set(at.x, at.z, Math.sin(gardenAngle), Math.cos(gardenAngle));
         uRoomSize.value[i].set(6.96, h.y - 0.52, h.y + 8.07, 8.61);
       }
+      const at = gardenPoint(0, 0.59);
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(at.x, at.z, Math.sin(gardenAngle), Math.cos(gardenAngle));
+      // Join both glasshouse cutouts so no strip of the old façade shows through.
+      uRoomSize.value[i].set(houses[1].u - radius, origin.y - 0.52, origin.y + 8.76, 9.56);
     },
     dispose() {
       dead = true;

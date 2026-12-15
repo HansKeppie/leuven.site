@@ -48,10 +48,11 @@ def rotate_y(start, x, z, angle):
         vertices[k] = (x + cos(angle) * u + sin(angle) * v, -z + cos(angle) * v - sin(angle) * u, h)
 
 
-def arch(x, z, width, ledge, h):
+def arch(x, z, width, ledge, h, kind="sealed"):
     # Each fanlight sits in its own stone arch and recessed joinery.
     a = width / 2
-    box(x, (h + ledge) / 2, z, width + 0.02, h - ledge, 0.19, dark)
+    if kind == "sealed":
+        box(x, (h + ledge) / 2, z, width + 0.02, h - ledge, 0.19, dark)
     for side in (-1, 1):
         xp = x + side * (a + 0.108)
         box(xp, h / 2, z, 0.225, h, 0.33, stone)
@@ -72,17 +73,34 @@ def arch(x, z, width, ledge, h):
     for i in range(1, 10):
         t = i * pi / 10
         rod(pt(t, 0.056), pt(t, a - 0.08), 0.018, bronze, 5)
-    for j in range(5):
-        for i in range(4):
-            box(
-                x + (i - 1.5) * (a - 0.04) * 0.5,
-                ledge + (h - ledge) * (j + 0.5) / 5,
-                z + 0.105,
-                (a - 0.04) * 0.5 - 0.036,
-                (h - ledge) / 5 - 0.047,
-                0.012,
-                glass if (j + i) % 2 else "4a5e60",
-            )
+    for y in (h, h + 0.08):
+        box(x, y, z + 0.125, width + 0.32, 0.076, 0.181, bronze)
+    box(x, h + a + 0.08, z + 0.171, 0.263, 0.364, 0.13, pale)
+    if kind == "door":
+        box(x, 3.64, z + 0.128, width + 0.08, 0.481, 0.31, dark)
+        for i in range(-2, 3):
+            box(x + i * 0.583, 4.41, z + 0.1, 0.061, 1.14, 0.074, dark)
+        for side in (-1, 1):
+            # Two open leaves, folded back inside the jambs.
+            xp = x + side * 1.142
+            for zp in (-0.62, -0.07, 0.48):
+                box(xp, 1.88, zp, 0.084, 3.12, 0.065, dark)
+            for i in range(5):
+                box(xp, 0.369 + i * 0.76, -0.07, 0.095, 0.068, 1.17, dark)
+            rod((xp - side * 0.078, 1.46, -0.52), (xp - side * 0.078, 1.83, -0.52), 0.024, gold)
+        return
+    if kind == "sealed":
+        for j in range(5):
+            for i in range(4):
+                box(
+                    x + (i - 1.5) * (a - 0.04) * 0.5,
+                    ledge + (h - ledge) * (j + 0.5) / 5,
+                    z + 0.105,
+                    (a - 0.04) * 0.5 - 0.036,
+                    (h - ledge) / 5 - 0.047,
+                    0.012,
+                    glass if (j + i) % 2 else "4a5e60",
+                )
     for i in range(5):
         box(
             x + (i - 2) * (a - 0.04) * 0.5,
@@ -95,14 +113,11 @@ def arch(x, z, width, ledge, h):
         )
     for j in range(6):
         box(x, ledge + (h - ledge) * j / 5, z + 0.136, width, 0.079, 0.102, dark)
-    for y in (h, h + 0.08):
-        box(x, y, z + 0.125, width + 0.32, 0.076, 0.181, bronze)
-    box(x, h + a + 0.08, z + 0.171, 0.263, 0.364, 0.13, pale)
     for s in [-1, 1]:
         rod((x + s * 0.104, 1.56, z + 0.22), (x + s * 0.104, 1.93, z + 0.22), 0.021, gold)
 
 
-def side_door(x, z):
+def side_door(x, z, interior=False):
     start = len(vertices)
     arch(0, 0.1, 3.04, 0.205, 4.78)
     for s in [-1, 1]:
@@ -114,13 +129,35 @@ def side_door(x, z):
         box(2.25 * s, 4.48, 0.13, 1.75, 0.28, 0.59, pale)
         for i in range(4):
             box(2.89 * s, i * 0.176 + 0.13, 0.116, 0.536, 0.174, 0.67, buff)
-    rotate_y(start, x, z, -pi / 2 if x > 0 else pi / 2)
+    rotate_y(start, x, z, -pi / 2 if (x > 0) != interior else pi / 2)
 
 
-box(0, 4.88, -4.38, 61.09, 10.05, 9.52, brick)
+hall = layout["hall"]
+bay = hall["door"] / 4
+edge_x = hall["halfWidth"]
+floor = hall["floor"]
+
+
+def shell(y, h, w, d, col, plinth=False):
+    # The wings stay solid. Keep the two end arches clear down to the paving.
+    flank = w / 2 - edge_x
+    for s in (-1, 1):
+        box((edge_x + flank / 2) * s, y, -4.38, flank, h, d, col)
+    box(0, y, -4.38 - d / 2 + 0.23, edge_x * 2, h, 0.46, col)
+    left = -edge_x
+    for i in ([-4, 4] if plinth else range(-4, 5)):
+        right = i * bay - 1.194
+        box((left + right) / 2, y, -4.38 + d / 2 - 0.24, right - left, h, 0.48, col)
+        left = i * bay + 1.194
+    box((left + edge_x) / 2, y, -4.38 + d / 2 - 0.24, edge_x - left, h, 0.48, col)
+
+
+shell(3.75, 7.79, 61.09, 9.52, brick)
+shell(0.172, 0.934, 61.48, 9.94, base, True)
+shell(0.681, 0.15, 61.59, 10.04, stone, True)
+box(0, 6.29, 0.13, edge_x * 2, 2.64, 0.48, brick)
+box(0, 8.731, -4.38, 61.09, 2.348, 9.52, brick)
 for y, h, w, d, col in (
-    (0.172, 0.934, 61.48, 9.94, base),
-    (0.681, 0.15, 61.59, 10.04, stone),
     (7.7, 0.26, 61.23, 9.65, buff),
     (7.96, 0.29, 61.55, 9.93, stone),
     (8.19, 0.194, 61.78, 10.12, pale),
@@ -131,7 +168,7 @@ for y, h, w, d, col in (
 ):
     box(0, y, -4.38, w, h, d, col)
 for x in range(-4, 5):
-    arch(x * 3.247, 0.508, 2.388, 0.412, 4.97)
+    arch(x * bay, 0.508, 2.388, 0.412, 4.97, "door" if abs(x) == 4 else "glazed")
 for i in range(141):
     box(-30.45 + i * 0.435, 7.707, 0.548, 0.181, 0.326, 0.219, pale)
 for s in [-1, 1]:
@@ -157,6 +194,35 @@ for s in [-1, 1]:
             )
     side_door(s * 30.61, -4.39)
 part("Oranjerie")
+
+# Painted Palladian surrounds on the short walls and long runs of pale stone.
+for s in (-1, 1):
+    side_door(s * (edge_x - 0.035), -4.38, True)
+    x = s * hall["door"]
+    box(x, floor - 0.254, 0.61, 2.39, 0.5, 1.43, "c1b399")
+    box(x, floor - 0.38, 1.58, 2.85, 0.462, 0.55, buff)
+    box(x, floor - 0.52, 2.15, 3.09, 0.44, 0.61, "bcae93")
+box(0, floor - 0.37, -4.25, edge_x * 2, 0.715, 9.12, "ae9f8c")
+box(0, 7.518, -4.34, edge_x * 2, 0.106, 8.86, "ded9cb")
+paving = ["d3c8b3", "d8cdba", "d5cbb7", "dbd1bf"]
+for i in range(-14, 15):
+    for j in range(11):
+        x, z = i * 1.018, 0.134 - j * 0.849
+        sheet([(x + a * 0.503, floor, z + b * 0.419) for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))],
+              paving[(i + 3 * j * j) % 4])
+for y, h, d, col in ((0.67, 0.77, 0.23, base), (1.08, 0.108, 0.27, stone), (6.84, 0.23, 0.26, pale)):
+    box(0, y, -8.67, edge_x * 2, h, d, col)
+for i in range(-4, 4):
+    x = bay * (i + 0.5)
+    box(x, 7.26, -4.33, 0.24, 0.56, 8.74, "72563b")
+    for z in (-0.24, -8.57):
+        box(x, 6.79, z, 0.47, 0.54, 0.49, pale)
+        box(x, 6.5, z, 0.53, 0.135, 0.54, buff)
+for x in (-8, 0, 8):
+    rod((x, 7.41, -4.38), (x, 5.2, -4.38), 0.026, dark)
+    turned(x, 5, -4.38, [(-0.174, 0.33), (-0.11, 0.34), (0.18, 0.11), (0.27, 0.08)], bronze)
+    oval(x, 4.823, -4.38, 0.2, 0.115, 0.2, light)
+part("Binnenzaal")
 # Long greenhouse on the eastern return.
 box(45, 1.93, -16.29, 28, 5.08, 15.58, "416464")
 for j in range(4):
@@ -185,6 +251,16 @@ def arc(phi, h, rad=r):
 
 
 for glazing in [True, False]:
+    if glazing:
+        for i in range(-3, 4):
+            x = i * bay
+            sheet([(x + a * 1.194, b, 0.604) for a, b in ((-1, 0.69), (1, 0.69), (1, 4.97), (-1, 4.97))], "bfd1cd")
+        for s in (-1, 1):
+            x = s * hall["door"]
+            sheet([(x + a * 1.194, b, 0.604) for a, b in ((-1, 3.84), (1, 3.84), (1, 4.97), (-1, 4.97))], "bfd1cd")
+            for side in (-1, 1):
+                x = s * hall["door"] + side * 1.142
+                sheet([(x, y, d) for y, d in ((0.37, -0.62), (0.37, 0.48), (3.41, 0.48), (3.41, -0.62))], "bfd1cd")
     for house in layout["houses"]:
         start = len(vertices)
         for i in range(-14, 14):
@@ -746,6 +822,64 @@ for i in range(36):
     if i % 4 == 0:
         bloom(sin(a) * 0.473, h + 0.12, cos(a) * (0.45 - 0.16 * h), 0.107, "b74963")
 part("Klimrek")
+
+# Square timber tubs on feet. Keep the wood still when the foliage moves.
+for x, z in hall["palms"] + hall["citrus"]:
+    box(x, floor + 0.41, z, 0.96, 0.6, 0.96, "4c3b2d")
+    for s in (-1, 1):
+        for i in range(5):
+            y = floor + 0.174 + i * 0.132
+            col = ["968974", "a29680", "9d9079"][i % 3]
+            box(x, y, z + s * 0.494, 1.046, 0.125, 0.062, col)
+            box(x + s * 0.494, y, z, 0.062, 0.125, 0.983, col)
+        for k in (-1, 1):
+            box(x + s * 0.491, floor + 0.411, z + k * 0.491, 0.093, 0.822, 0.093, "776c56")
+            for h in (0.214, 0.684):
+                box(x + s * 0.491, floor + h, z + k * 0.542, 0.034, 0.034, 0.014, bronze)
+for x, z in hall["flowers"]:
+    box(x, floor + 0.16, z, 2.19, 0.32, 1.28, "694832")
+    for s in (-1, 1):
+        box(x, floor + 0.216, z + s * 0.63, 2.28, 0.412, 0.109, stone)
+        box(x + s * 1.084, floor + 0.211, z, 0.105, 0.412, 1.164, buff)
+part("Kuipen")
+
+for i in range(24):
+    a = 2.396 * i
+    leaf(0, 0, 0, a, 0.54 + 0.033 * (i % 3), 0.08 + 0.086 * (i % 7), 0.086, 0.211, "578432" if i % 2 else "3e773c")
+palm(0, 0, 0, 2.74, 1.78, 0.172)
+part("Zaalpalmen", [(x, floor + 0.71, z, i * 1.3, 0.95 + 0.06 * (i % 3)) for i, (x, z) in enumerate(hall["palms"])])
+
+# Glossy leaves in sprays, with ripe citrus below the outer branches.
+rod((0, -0.07, 0), (0.097, 1.34, 0), 0.094, "67513a")
+for i in range(13):
+    a = 2.396 * i
+    r = 0.73 - i * 0.027
+    x, y, z = r * cos(a), 1.247 + 0.086 * i, r * sin(a)
+    rod((0.08, 0.712 + 0.048 * i, 0), (x, y, z), 0.036, "795e40", 6)
+    for j in range(12):
+        t = 2.396 * j + a
+        leaf(x, y, z, t, 0.44 + 0.037 * (j % 4), 0.413 - 0.064 * j, 0.136, 0.114,
+             ["285432", "588a37", "719446", "436928"][j % 4], 3)
+    for k in (-1, 1):
+        rod((x, y, z), (x + k * 0.157, y - 0.13, z + k * 0.131), 0.012, "657528", 4)
+        oval(x + k * 0.157, y - 0.175, z + k * 0.131, 0.091, 0.098, 0.092, "fa971f" if k == 1 else "ffa82d", 7)
+part("Sinaasappel", [(x, floor + 0.71, z, i * 1.73, 1.03 - 0.085 * (i % 2)) for i, (x, z) in enumerate(hall["citrus"])])
+
+for i in range(12):
+    a = i * 2.396
+    length = 0.71 + i * 0.058
+    rise = 3.2 - 0.185 * i
+    leaf(0, 0, 0, a, length, rise, 0.272, 0.372, "397735" if i % 2 else "749c35", 7)
+    rod((0, 0, 0), (length * 0.5 * cos(a), rise * 0.5 + 0.372, length * 0.5 * sin(a)), 0.023, "91a243", 5)
+for i in range(31):
+    x = 0.943 * sin(i * 2.69)
+    z = 0.45 * cos(i * 3.26)
+    h = 0.29 + 0.17 * sin(i * 1.734)
+    for j in range(5):
+        leaf(x, 0, z, j * 2.396, 0.219, h * 0.68, 0.095, 0.096, "759530" if j % 2 else "3e732e", 3)
+    rod((x, 0, z), (x, h, z), 0.009, "689232", 4)
+    bloom(x, h, z, 0.12, ["ffd5d1", "ef6e75", "fff2cf", "d13954"][i % 4], 6)
+part("Bananen", [(x, floor + 0.301, z, i * pi, 1) for i, (x, z) in enumerate(hall["flowers"])])
 
 
 for mesh in bpy.data.meshes:
