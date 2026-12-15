@@ -196,11 +196,11 @@ def historic_walls():
         artois(17.61, 3, True)
     with side(0, 35.7, pi - atan(0.29 / 31.27)):
         artois(31.27, 5, False)
-    # Blind party wall and the return to the park wing.
+    # Party wall adjoining the offices.
     with finish("Artois"):
         box(-31.228, 12.087, -23.344, 0.169, 25.048, 25.287, BRICK)
-        box(-32.485, 13.835, -10.943, 2.527, 28.36, 0.171, BRICK)
-        box(-33.624, 13.835, -5.514, 0.171, 28.36, 11.03, BRICK)
+        box(-32.485, 12.103, -10.943, 2.527, 24.896, 0.171, BRICK)
+        box(-33.624, 12.103, -5.514, 0.171, 24.896, 11.03, BRICK)
 
 
 def curtain():
@@ -208,7 +208,7 @@ def curtain():
     # tall stair bay on its left and recessed doors below the canopy.
     with finish("Ramen"):
         glass(-12.505, 14.016, -0.263, 25.01, 21.346, "667988")
-        glass(-29.368, 15.704, -0.244, 8.686, 24.872, "475a61")
+        glass(-29.368, 14.016, -0.244, 8.686, 21.346, "475a61")
         glass(-16.855, 1.54, -0.113, 33.71, 3.969, "34434a")
     with finish("Metaal"):
         for j in range(18):
@@ -221,7 +221,7 @@ def curtain():
         box(-16.855, 3.534, 0.222, 33.71, 0.161, 0.977, "adb2af")
         box(-16.855, -0.233, -0.041, 33.71, 0.642, 0.141, "554e43")
         for k in range(2):
-            right, width, count, roof = (0, 25.01, 15, 24.8) if not k else (-25.01, 8.7, 6, 28.179)
+            right, width, count, roof = (0, 25.01, 15, 24.8) if not k else (-25.01, 8.7, 6, 24.8)
             for i in range(count + 1):
                 x = right - i * width / count
                 box(x, (roof + 3.595) / 2, 0.029, 0.134, roof - 3.595, 0.549, SILVER)
@@ -236,7 +236,7 @@ def curtain():
             box(-j * 1.663, 7.996, 0.514, 0.161, 8.91, 0.384, "afb3ad")
         box(-9.978, 12.402, 0.511, 20.108, 0.154, 0.401, SILVER)
         for x in [-25.01, -33.71]:
-            box(x, 15.778, -5.583, 0.158, 24.872, 10.862, "979b99")
+            box(x, 14.016, -5.583, 0.158, 21.346, 10.862, "979b99")
     with side(0, 0, pi / 2):
         with finish("Ramen"):
             glass(0.527, 14.085, -0.113, 1.062, 21.026, "738390")
@@ -255,7 +255,7 @@ def skyline():
                                 (-19.167, 5.621, 12.245, 11.412), (-28.618, 14.561, 6.049, 7.121)]:
             box(x, 24.707, -d, w, 0.225, depth, "a9a599")
         box(-19.57, 11.931, -14.452, 13.064, 0.222, 6.149, "6c7575")
-        box(-29.407, 28.215, -5.487, 8.948, 0.225, 11.368, "9e9c92")
+        box(-29.407, 24.705, -5.487, 8.948, 0.225, 11.368, "9e9c92")
         box(-13.912, 29.305, -26.486, 20.766, 0.258, 7.119, "a29e94")
         for d in [22.982, 30.012]:
             box(-13.912, 27.036, -d, 20.449, 4.327, 0.169, "637070")
@@ -286,9 +286,175 @@ def skyline():
                 box(x, 26.507, -0.64, 0.943, 0.056, 0.043, "f3efdf")
 
 
+# 360 architecten, phase II. Separate office block on the north, skyboxes
+# at the seam and the residential floors set across the old stair block.
+RED = "a76950"
+BRONZE = "554a42"
+
+
+def light_frame(x, y, w, h, count=2):
+    pane = w / count
+    with finish("Torenramen"):
+        for i in range(count):
+            glass(x + (i + 0.5) * pane - w / 2, y, -0.164, pane, h,
+                  rng.choice(["37424c", "4b5c68", "536579", "354251"]))
+    with finish("Metaal"):
+        for j in range(count + 1):
+            box(x + (j - count / 2) * pane, y, -0.116, 0.082, h, 0.111, BRONZE)
+        for side_y in [-1, 1]:
+            box(x, y + side_y * h / 2, -0.109, w, 0.072, 0.111, BRONZE)
+        box(x, y - h / 2 - 0.021, -0.068, w + 0.061, 0.039, 0.254, "807a76")
+        if rng.random() < 0.275:
+            drop = h * rng.uniform(0.13, 0.91)
+            glass(x, y + (h - drop) / 2, -0.124, w - 0.082, drop, rng.choice(["929490", "b3aca2", "d3cdc2"]))
+
+
+def screen(length, height, rows, ground=-0.52):
+    # Split the outer skin around the windows, leaving open brick reveals.
+    with finish("Torensteen"):
+        bottom = ground
+        for low, high, lights in rows:
+            if low > bottom:
+                box(length / 2, (low + bottom) / 2, -0.159, length, low - bottom, 0.318, RED)
+            left = 0
+            for x, w, panes in lights:
+                edge = x - w / 2
+                if edge < left - 0.001:
+                    raise ValueError(f"Overlapping window at {x}")
+                if edge > left:
+                    box((edge + left) / 2, (low + high) / 2, -0.159, edge - left, high - low, 0.318, RED)
+                light_frame(x, (low + high) / 2, w, high - low, panes)
+                left = x + w / 2
+            if left < length:
+                box((left + length) / 2, (low + high) / 2, -0.159, length - left, high - low, 0.318, RED)
+            bottom = high
+        if bottom < height:
+            box(length / 2, (height + bottom) / 2, -0.159, length, height - bottom, 0.318, RED)
+
+
+def balcony(x, y, w, depth):
+    with finish("Metaal"):
+        box(x, y, depth / 2, w + 0.117, 0.169, depth, "a9a49a")
+        for i in range(round(7 * w) + 1):
+            box(x - w / 2 + w * i / round(7 * w), y + 0.598, depth - 0.055, 0.024, 1.153, 0.024, STEEL)
+        box(x, y + 1.15, depth - 0.055, w, 0.045, 0.045, STEEL)
+        for side_x in [-1, 1]:
+            box(x + side_x * w / 2, y + 1.15, depth / 2, 0.045, 0.045, depth, STEEL)
+            for i in range(1, 8):
+                box(x + side_x * w / 2, y + 0.598, depth * i / 8, 0.024, 1.153, 0.024, STEEL)
+
+
+def residences(length, bays, terrace):
+    pitch = length / bays
+    levels = [(24.88, 28.327, [(3, 5.056, 2), (10.13, 6.812, 3), (19.488, 8.937, 3)])] if length > 21 else [
+        (24.88, 28.327, [(length / 2, length - 0.37, 5)])]
+    for j in range(3):
+        sill = 29.4 + j * 3.987
+        levels.append((sill, sill + 2.765, [((i + 0.5) * pitch, pitch - 1.015, 2) for i in range(bays)]))
+        if j in [0, 2]:
+            balcony((terrace + 0.5) * pitch, sill - 0.04, pitch - 0.756, 1.617)
+    screen(length, 41.92, levels, 24.638)
+
+
+def extension():
+    # The GRB survey follows the skewed west wall to the kerb.
+    with side(-49.12, -0.36, atan(0.36 / 15.41)):
+        slim = [(7.81, 1.893, 1), (10.802, 1.886, 1)]
+        wide = [(3.456, 4.672, 2)]
+        screen(15.41, 24.759, [
+            (0.057, 3.298, [(3.093, 3.863, 2), (13.414, 1.473, 1)]),
+            (4.146, 7.371, [(4.562, 1.711, 1), (9.582, 4.433, 2), (13.414, 1.473, 1)]),
+            (8.447, 11.524, slim + [(13.414, 1.473, 1)]),
+            (12.499, 15.59, wide + [(13.414, 1.473, 1)]),
+            (16.435, 19.906, wide + slim),
+            (20.809, 23.737, slim),
+        ])
+    # South-west gallery, brick vents below the overhang.
+    with side(-49.024, 16.176, -pi / 2 - 0.006):
+        bays = [(1.736 + 3.253 * j, 1.91, 1) for j in range(5)]
+        screen(16.517, 24.745, [(4.248 + j * 3.494, 6.826 + j * 3.494, bays) for j in range(6)], 3.8)
+        balcony(8.265, 3.808, 16.497, 1.035)
+        with finish("Torensteen"):
+            box(8.227, 1.602, -0.891, 16.54, 4.49, 0.348, RED)
+            for u in [0.23, 16.307]:
+                box(u, 1.602, -0.362, 0.462, 4.492, 0.892, RED)
+        with finish("Metaal"):
+            box(2.226, 1.381, -0.648, 1.978, 3.052, 0.179, BRONZE)
+            for j in range(4):
+                vent(5.176 + j * 2.662, -0.709)
+    with side(-50.23, 34.259, -pi / 2 - 0.005):
+        lights = [(1.858 + 3.612 * j, 2.599, 1) for j in range(5)]
+        screen(18.105, 24.776, [(0.117, 3.252, [(3.762, 5.417, 3), (13.079, 7.271, 4)])] +
+               [(4.275 + j * 3.475, 6.831 + j * 3.475, lights) for j in range(6)])
+    with side(-49.02, 16.173, pi):
+        screen(1.32, 24.752, [])
+    # North end. Three staggered windows above the tall painted wordmark.
+    with side(-37.63, 34.038, pi - 0.0175):
+        screen(12.63, 24.809, [
+            (13.628, 16.517, [(8.932, 4.35, 1)]),
+            (17.175, 20.513, [(6.756, 4.35, 1)]),
+            (21.349, 23.956, [(8.932, 4.35, 1)]),
+        ])
+        with finish("Metaal"):
+            sign("DE HOORN", 6.296, 10.593, 0.031, 9.765, 1.969, "eee4d0")
+            vent(10.321, 0.018)
+    with finish("Torensteen"):
+        box(-37.782, 12.194, -32.589, 0.391, 25.151, 3.132, RED)
+        box(-34.397, 12.194, -31.092, 6.699, 25.151, 0.329, RED)
+        box(-34.649, 2.896, -34.924, 6.718, 6.745, 1.974, RED)
+        box(-37.651, 15.37, -32.551, 0.208, 18.463, 2.973, RED)
+    # Outdoor steel fire escape in the recess by the older building.
+    with finish("Metaal"):
+        for i in range(9):
+            y = 6.268 + i * 1.997
+            x = -36.793 if i % 2 else -34.108
+            box(x, y, -32.854, 1.392, 0.104, 2.82, "929590")
+            for dx in [-0.551, 0.551]:
+                box(x + dx, y + 0.521, -34.21, 0.055, 1.067, 0.055, STEEL)
+            if i == 8:
+                break
+            direction = 1 if i % 2 else -1
+            for j in range(10):
+                box(x + (j + 0.5) * 0.2685 * direction, y + 0.195 * j, -33.529,
+                    0.285, 0.094, 1.081, "858884")
+            for h in [0, 1.07]:
+                rod((x, y + h, -34.161), (x + 2.685 * direction, y + h + 1.997, -34.161), 0.037, STEEL, 6)
+    # Seventh-floor sky rooms, three floors of flats and offset balconies.
+    with side(-49.12, 0, 0):
+        residences(24.642, 4, 1)
+    with side(-24.478, 0, pi / 2):
+        residences(16.173, 3, 1)
+    with side(-24.478, 16.173, pi):
+        residences(24.642, 4, 2)
+    with side(-49.12, 16.173, -pi / 2):
+        residences(16.173, 3, 0)
+    with finish("Dak"):
+        box(-36.798, 41.91, -8.077, 24.736, 0.18, 16.274, "ada89e")
+        box(-44.027, 24.72, -25.12, 12.657, 0.17, 18.166, "ada89e")
+        box(-34.465, 24.722, -23.649, 6.598, 0.17, 15.022, "a6a397")
+        box(-41.395, 24.736, -8.04, 15.565, 0.202, 16.775, "bfb9ad")
+        box(-32.71, 24.705, -13.617, 3.877, 0.154, 5.501, "acaca3")
+        box(-22.66, 28.52, -7.993, 3.668, 0.157, 16.032, "b5b4ac")
+    with finish("Metaal"):
+        for i in range(15):
+            box(-24.38 + i * 0.25, 28.386, -8.026, 0.06, 0.16, 15.83, STEEL)
+        for x in [-47.82, -25.534]:
+            box(x, 42.464, -8.02, 0.046, 0.048, 13.844, STEEL)
+            for j in range(9):
+                box(x, 42.237, -1.237 - j * 1.708, 0.033, 0.471, 0.036, STEEL)
+
+
+def vent(x, z):
+    for j in range(10):
+        for k in range(4):
+            box(x + (k - 1.5) * 0.242 + (j % 2) * 0.116, 0.743 + j * 0.229,
+                z, 0.139, 0.17, 0.026, "403731")
+
+
 historic_walls()
 curtain()
 skyline()
+extension()
 
 for name, (vs, fs, cs, ss) in parts.items():
     vertices.extend(vs)

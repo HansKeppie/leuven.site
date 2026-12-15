@@ -42,6 +42,28 @@ it('looks through the three Sluisstraat arches and five Burchtstraat arches to t
   }
 });
 
+it('keeps the staggered north glazing and the park-side tower distinct', () => {
+  for (const [x, y] of [
+    [-46.6, 15],
+    [-44.4, 18],
+    [-46.6, 22],
+  ]) {
+    const ray = new Raycaster(new Vector3(x, y, -38), new Vector3(0, 0, 1));
+    expect(ray.intersectObjects(file.scene.children)[0].object.name).toBe('Torenramen');
+  }
+  for (const x of [-47, -41, -35, -28]) {
+    const ray = new Raycaster(new Vector3(x, 33.55, 4), new Vector3(0, 0, -1));
+    const hit = ray.intersectObjects(file.scene.children)[0];
+    expect(hit.object.name).toBe('Torenramen');
+    expect(hit.point.z).toBeCloseTo(-0.164, 2);
+  }
+  const blind = new Raycaster(new Vector3(-28, 34.74, 4), new Vector3(0, 0, -1)).intersectObjects(file.scene.children);
+  expect(blind.slice(0, 2).map((h) => h.object.name)).toEqual(['Metaal', 'Torenramen']);
+  expect(blind[1].distance - blind[0].distance).toBeCloseTo(0.04, 3);
+  const nav = playableGrid();
+  for (let d = 0; d < 38; d += 0.1) expect(nav.positionOpen(breweryPoint(-53.11, d))).toBe(true);
+});
+
 it('replaces the coarse building only after loading and respects the measured roof steps', async () => {
   const request = vi.spyOn(loader, 'modelFile').mockResolvedValue(file);
   const scene = new Scene(),
@@ -65,7 +87,10 @@ it('replaces the coarse building only after loading and respects the measured ro
       [-5, 6, 44],
       [-14, 26, 49],
       [-20, 14, 31],
-      [-30, 8, 48],
+      [-22, 8, 48], // sky terrace canopy
+      [-30, 8, 61.25], // three residential floors replace the older stair roof
+      [-47, 2, 61.25],
+      [-43, 26, 44], // the low office wing remains distinct
     ]) {
       const p = breweryPoint(u, d);
       expect(Math.abs(building.height(p.x, p.z) - y)).toBeLessThan(0.57);

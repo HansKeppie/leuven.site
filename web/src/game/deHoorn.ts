@@ -7,6 +7,38 @@ import { marketWindows } from './marketWindows.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { roofClearance } from './roofClearance.ts';
 
+// Cool sky and broken roof silhouettes move with the viewer. Drawn blinds
+// are opaque and the upper workspaces light up selectively at dusk.
+function extensionWindows() {
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.16 });
+  mat.customProgramCacheKey = () => 'De Hoorn tower';
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uLitWindows = U.uLamps;
+    shader.fragmentShader =
+      'uniform float uLitWindows;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      vec3 sight = normalize(vViewPosition);
+      vec3 reflected = transformDirectionByInverseViewMatrix(reflect(-sight,normal),viewMatrix);
+      float azimuth = atan(reflected.x,reflected.z);
+      float roof = floor(azimuth*7.);
+      float ridge = .08+.15*fract(sin(53.*roof)*88.) + .085*abs(fract(azimuth*7.)-.5);
+      float sky = smoothstep(ridge-.011,ridge+.011,reflected.y);
+      float fresnel = pow(1.-clamp(dot(normal,sight),0.,1.),3.);
+      vec3 panes = mix(vec3(.139,.121,.108),uSkyCol,sky);
+      float shade = smoothstep(.18,.31,diffuseColor.r);
+      vec2 cell = floor(vec2((vStreetWorld.x+vStreetWorld.z)/4.,(vStreetWorld.y-19.25)/3.96));
+      float occupied = step(.56,fract(57.15*sin(dot(cell,vec2(7.43,19.87)))));
+      outgoingLight = mix(outgoingLight*.61+panes*(.31+.46*fresnel)*(1.-.85*uLitWindows),outgoingLight,shade);
+      outgoingLight += uLitWindows*occupied*vec3(.44,.286,.139)*(.8-.5*shade);
+      #include <opaque_fragment>
+    `,
+      );
+  };
+  return mat;
+}
+
 export function brewery(scene: T.Scene, changed: () => void) {
   const root = new T.Group();
   root.name = 'De Hoorn';
@@ -36,6 +68,8 @@ export function brewery(scene: T.Scene, changed: () => void) {
   };
   const materials = {
     Artois: historicSurface('clay'),
+    Torensteen: historicSurface('clay'),
+    Torenramen: extensionWindows(),
     Hardsteen: plinth,
     Metaal: fixtures,
     Ramen: marketWindows(),
@@ -89,7 +123,8 @@ export function brewery(scene: T.Scene, changed: () => void) {
       // street skin of the rectangular tile only after the new mesh loads.
       for (const [u, w, d] of [
         [-15.63, 15.77, 36.26],
-        [-32.53, 1.31, 11.2],
+        [-40.76, 9.69, 34.38],
+        [-34.89, 3.91, 36.3],
       ]) {
         if (uRoomCount.value >= uRooms.value.length) break;
         const p = breweryPoint(u, 0);
