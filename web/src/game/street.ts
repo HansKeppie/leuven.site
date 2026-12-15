@@ -204,6 +204,7 @@ import { jumpFrom, jumpShadow } from './jump.ts';
 import { guide, guideDirections, mapMarker, type Marker } from './guide.ts';
 import { pavementTrail } from './pavement.ts';
 import { actionPress } from './actionPress.ts';
+import { thermalCue } from './thermalCue.ts';
 import { flightTips } from './flightTips.ts';
 import { walkTips } from './walkTips.ts';
 import { keyboardLayout } from './keyboardLayout.ts';
@@ -480,6 +481,7 @@ export function enterStreet(
     en.sDirty = true;
     propTick = -Infinity;
   });
+  const risingAir = thermalCue(scene, floor);
   const flight = excursions(scene, en, floor, (x, z) =>
     Math.max(
       park.height(x, z),
@@ -671,6 +673,7 @@ export function enterStreet(
       sound,
       sensitivity.element,
       motion.selector,
+      risingAir.setting,
       keyboard.selector,
       bindings.element,
       localProgress(options),
@@ -2986,6 +2989,7 @@ export function enterStreet(
     }
     const altitude = Math.round(lift) + ' m above ground';
     const thermal = flight.thermal;
+    risingAir.update(dt, reduced, thermal);
     gauge.hidden = flight.mode !== 'glide' && !balloon;
     if (!gauge.hidden) {
       const rate = Math.round(flight.vertical * 10) / 10;
@@ -3550,6 +3554,7 @@ export function enterStreet(
     garden.dispose();
     winter.dispose();
     harbour.dispose();
+    risingAir.dispose();
     flight.dispose();
     people.dispose();
     cancel.abort();

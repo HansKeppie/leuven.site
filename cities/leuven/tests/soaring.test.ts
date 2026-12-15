@@ -3,6 +3,7 @@ import { Scene } from 'three';
 import type { Engine } from '../../../web/src/engine/engine.ts';
 import { excursions, launch } from '../../../web/src/game/excursions.ts';
 import { climbResponse, nearestThermal, thermals, ceiling } from '../../../web/src/game/gliderLift.ts';
+import { wisps } from '../../../web/src/game/thermalCue.ts';
 import { ground, riversideLaunch, stadiumRoof } from '../../../shared/denDreef.ts';
 import { WalkGrid } from '../../../shared/game.ts';
 import { buildingTileMargin } from '../../../shared/packedMesh.ts';
@@ -30,6 +31,17 @@ it('tapers thermal lift and lets a pilot descend even in the middle of rising ai
   expect(climbResponse(0, 40, 0.34, 0, false, false, 6, 0.1).rate).toBeGreaterThan(0);
   expect(climbResponse(0, 40, 0.34, 0, false, true, 6, 0.1).rate).toBeLessThan(0);
   expect(climbResponse(0, 40, 0, 0, false, false, 0, 0.1).rate).toBeLessThan(0);
+});
+
+it('carries each visible wisp at the physical updraft on its orbit over Ladeuzeplein', () => {
+  const centre = thermals[0];
+  for (const { radius, speed, angle } of wisps) {
+    const sample = nearestThermal({ x: centre.x + Math.cos(angle) * radius, z: centre.z + Math.sin(angle) * radius });
+    expect(sample.centre).toBe(centre);
+    expect(sample.rise).toBeCloseTo(speed, 6);
+    expect(speed).toBeGreaterThan(0);
+  }
+  expect(wisps[0].speed).toBeGreaterThan(wisps[2].speed);
 });
 
 it('signals only an actual reduction in lift at the upper limit', () => {

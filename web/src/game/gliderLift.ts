@@ -23,6 +23,10 @@ export const thermals = [
   { x: pitch.x, z: pitch.z, r: 67 },
 ];
 
+export function thermalRise(distance: number, radius: number) {
+  return 6.4 * (1 - MathUtils.smoothstep(distance / radius, 0.25, 1));
+}
+
 export function nearestThermal(p: Point) {
   let centre = thermals[0],
     distance = Infinity;
@@ -33,7 +37,7 @@ export function nearestThermal(p: Point) {
       distance = d;
     }
   }
-  return { centre, distance, rise: 6.4 * (1 - MathUtils.smoothstep(distance / centre.r, 0.25, 1)) };
+  return { centre, distance, rise: thermalRise(distance, centre.r) };
 }
 
 // Arcade lift is available everywhere. A canopy takes time to settle on
