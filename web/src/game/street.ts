@@ -115,6 +115,8 @@ import { fittingRoom, innoView } from './wardrobe.ts';
 import { winkelstraten } from './winkelstraten.ts';
 import { groteMarkt } from './groteMarkt.ts';
 import { streetGuitar } from './streetGuitar.ts';
+import { coinInHand, COIN_GESTURE, COIN_RELEASE } from './coinPose.ts';
+import { coinAim } from './coinAim.ts';
 import { gameAsset } from './assets.ts';
 import { woensdag } from './woensdag.ts';
 import { vismarkt } from './vismarkt.ts';
@@ -600,6 +602,9 @@ export function enterStreet(
   const initialView = linkedView(new URLSearchParams(location.search));
   const person: Explorer = { ...start, pitch: initialView.pitch ?? viewPitch(start), velocity: 0, riding: false };
   let strideYaw = person.yaw;
+  let toss: { time: number; yaw: number; pitch: number; x: number; z: number; ground: number } | undefined;
+  let coinOffer = false;
+  const throwing = () => (toss && toss.time < COIN_GESTURE ? toss : undefined);
   let framingMuseum = person.pitch === museumPitch;
   let framingChurch = person.pitch === facadePitch;
   let shoulder = initialView.shoulder,
@@ -765,6 +770,8 @@ export function enterStreet(
     if (drop === marketEntrance || drop === openSquare) traversal.remyMarket = drop === marketEntrance;
     const nav = winter.grid ?? traversal.walkGrid;
     if (!nav) return;
+    toss = undefined;
+    coinOffer = false;
     pendingMatch = undefined;
     football.leave();
     rail.leave();
@@ -977,7 +984,7 @@ export function enterStreet(
     if (fromStation) go(circuit?.start ?? bikeStart);
     if (
       !fromStation &&
-      (car.active || football.active || rail.active || lastRoom || flight.mode || seated || bus.onboard || boat || winter.aboard)
+      (throwing() || car.active || football.active || rail.active || lastRoom || flight.mode || seated || bus.onboard || boat || winter.aboard)
     )
       return;
     if (cycle?.taken) cycle.taken.dismount();
@@ -1857,7 +1864,7 @@ export function enterStreet(
     look.focus();
   };
   ride.onclick = () => {
-    if (ride.hidden) return;
+    if (ride.hidden || throwing()) return;
     launchPending = false;
     if (cycle) return cycleRide();
     person.riding = !person.riding;
@@ -1865,6 +1872,7 @@ export function enterStreet(
     look.focus();
   };
   jump.onclick = () => {
+    if (throwing()) return;
     if (car.active) {
       car.brake();
       look.focus();
@@ -2154,6 +2162,20 @@ export function enterStreet(
     return { here, action: 'Balloon (E)', primary: boardingLawn, zip: 'Watermill (Z)', secondary: millBank };
   }
   action.onclick = () => {
+    if (throwing()) return;
+    if (coinOffer) {
+      const aim = coinAim(person, musician.casePosition);
+      if (!aim || currentJump || person.riding || cycle) return;
+      stop();
+      unlock();
+      const { x, z } = person;
+      toss = { x, z, time: 0, ground: floor(x, z), ...aim };
+      person.velocity = 0;
+      action.hidden = true;
+      coinOffer = false;
+      look.focus();
+      return;
+    }
     if (inBrewery(person) && factory.exhibit?.action) {
       factory.exhibit.press();
       look.focus();
@@ -2784,6 +2806,26 @@ export function enterStreet(
         down('ArrowRight') -
         (flight.mode && flight.mode !== 'deck' && flight.mode !== 'terrace' ? input.strafe : 0)) *
       (reduced && (!flight.mode || flight.mode === 'zip') && !car.active ? 1.05 : 1.57);
+    // Keep the hand anchored while throwing. Travelling elsewhere through
+    // Explore cancels the gesture without carrying the coin across town.
+    if (toss) {
+      toss.time += dt;
+      const moved = Math.hypot(toss.x - person.x, toss.z - person.z);
+      // The arm relaxes before the last hop. Keep the trajectory running
+      // while walking resumes and hold the next toss until the coin rests.
+      if (toss.time >= 2 || moved > 6 || (toss.time < COIN_GESTURE && moved > 0.01)) toss = undefined;
+    }
+    const gesture = throwing();
+    if (gesture && gesture.time <= COIN_RELEASE && !reduced) {
+      // The coin leaves the right hand, just outside a narrow phone's frame.
+      const offset = shoulder ? 0 : THREE.MathUtils.clamp((0.82 - cam.aspect) * 0.37, 0, 0.16);
+      const delta = gesture.yaw - offset - person.yaw;
+      input.yaw = person.yaw += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 9));
+      input.pitch = person.pitch = THREE.MathUtils.damp(person.pitch, Math.max(-0.6, gesture.pitch), 9, dt);
+    } else if (gesture && gesture.time > 0.84 && gesture.pitch < -0.6 && !shoulder && !reduced) {
+      // At the lip of the case, wait until the coin descends to look down.
+      input.pitch = person.pitch = THREE.MathUtils.damp(person.pitch, gesture.pitch, 9, dt);
+    }
     const ox = person.x,
       oz = person.z;
     // A competing local reach can only be cancelled before it has
@@ -2851,7 +2893,7 @@ export function enterStreet(
     else if (reading) {
       const visit = reading;
       moveRunner({ move: (p, dx, dz) => readingWalk(visit, p, dx, dz) }, person, input, dt);
-    } else if (!seated && !flight.mode && !winter.aboard)
+    } else if (!gesture && !seated && !flight.mode && !winter.aboard)
       moveRunner(
         person.riding
           ? nav
@@ -3067,7 +3109,7 @@ export function enterStreet(
     const direction = moving ? Math.atan2(ox - x, oz - z) + (reverse ? Math.PI : 0) : yaw;
     const angle = direction - strideYaw;
     strideYaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-dt * 17));
-    const facing = flight.mode ? flight.facing : cycle?.yaw ?? (person.riding ? yaw : strideYaw);
+    const facing = gesture?.yaw ?? (flight.mode ? flight.facing : cycle?.yaw ?? (person.riding ? yaw : strideYaw));
     const aspect = en.canvas.clientWidth / en.canvas.clientHeight;
     if (framingChurch) {
       if (!atChurch(person) || Math.cos(yaw - church.yaw) < 0.86 || bus.onboard || flight.mode) framingChurch = false;
@@ -3143,6 +3185,7 @@ export function enterStreet(
       stairs,
       breweryPosition ? visitorCamera(person) : park.ready ? gateCamera(person) : undefined,
       reduced,
+      gesture?.time,
     );
     if (car.posed) car.camera(cam, follow.model, shoulder, dt, nav, people);
     if (balloon) {
@@ -3273,13 +3316,15 @@ export function enterStreet(
           ? 'Deliver bread (E)'
           : 'Return bike (E)'
         : undefined;
-    const standing = onFoot && !football.active && !currentJump && lift < 0.04;
+    const standing = onFoot && !football.active && !currentJump && !gesture && lift < 0.04;
+    coinOffer = standing && !toss && musician.caseReady && !!coinAim(person, musician.casePosition);
     pottery.update(x, z, standing);
     remount.hidden = !standing || !nearbyBike();
     const prior = take?.target;
-    take = standing && prior ? people.offer(person, nav, prior) : undefined;
-    carOffer = (standing && !take) || car.active ? car.prompt(person, nav, people) : undefined;
-    if (!take && standing && !carOffer) take = people.offer(person, nav);
+    const canTake = standing && !coinOffer;
+    take = canTake && prior ? people.offer(person, nav, prior) : undefined;
+    carOffer = (canTake && !take) || car.active ? car.prompt(person, nav, people) : undefined;
+    if (!take && canTake && !carOffer) take = people.offer(person, nav);
     // At crossings several riders can be in reach. Mark only the one
     // the button will actually select, and only while in camera view.
     riderPin.hidden = riderHint.hidden = true;
@@ -3302,7 +3347,8 @@ export function enterStreet(
       ? !rail.arrived
       : round
         ? !handoff
-        : !take &&
+        : !coinOffer &&
+          !take &&
           !bread &&
           !excursion &&
           !winterOffer &&
@@ -3419,6 +3465,7 @@ export function enterStreet(
     setText(
       action,
       carOffer?.label ??
+        (coinOffer ? 'Toss a coin (E)' : undefined) ??
         (take ? 'Take vehicle (E)' : undefined) ??
         handoff ??
         bread ??
@@ -3497,8 +3544,9 @@ export function enterStreet(
       action.hidden = action.disabled = false;
       setText(action, factory.exhibit.action);
     }
+    if (gesture) action.hidden = jump.hidden = ride.hidden = true;
     const subject = (visiting ? factory.exhibit : undefined) ?? boat ?? ship ?? carOffer?.target ?? take?.target ?? cycle?.taken?.bike ?? shop?.v ?? bus.actionBus ?? seated ?? seat;
-    primaryPress(subject, bus.here);
+    primaryPress(coinOffer ? musician : subject, bus.here);
     secondaryPress(subject, bus.next);
     transferPress(boat ?? bus.actionBus, bus.here);
     orderPress(order);
@@ -3734,6 +3782,11 @@ export function enterStreet(
     southPortal.update(x, z);
     mainSquare.update(x, z, traversal.heightRevision);
     musician.update(cam.position, traversal.heightRevision, nave || reading ? undefined : audio.ambienceOutput);
+    const impact = musician.updateCoin(
+      toss?.time,
+      toss && coinInHand(toss.time, toss.x, toss.ground, toss.z, toss.yaw),
+    );
+    if (impact > 0.2) audio.coinClink(impact);
     shoppingStreets.update(x, z, traversal.heightRevision);
     library.update(viewpoint.x, viewpoint.z, dt, !!reading);
     sanctuary.update(x, z, !!nave);

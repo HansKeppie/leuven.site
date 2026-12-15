@@ -344,6 +344,32 @@ export class GameAudio {
     osc.stop(t + 0.62);
   }
 
+  coinClink(strength: number) {
+    const ctx = this.ctx, output = this.effects;
+    if (!ctx || !output || ctx.state !== 'running' || this.disposed || this.muted || !this.levels.effects) return;
+    // A soft case damps the edge of the coin quickly. The higher, inharmonic
+    // partials die away first, leaving room for the guitar between impacts.
+    const t = ctx.currentTime;
+    for (const [hz, decay, level] of [
+      [2153, 0.146, 0.067],
+      [3566, 0.093, 0.033],
+      [5817, 0.049, 0.015],
+    ]) {
+      const tone = ctx.createOscillator(), env = ctx.createGain();
+      tone.frequency.value = hz;
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(level * clamp(strength), t + 0.0015);
+      env.gain.exponentialRampToValueAtTime(0.00001, t + decay);
+      tone.connect(env).connect(output);
+      tone.onended = () => {
+        tone.disconnect();
+        env.disconnect();
+      };
+      tone.start(t);
+      tone.stop(t + decay + 0.01);
+    }
+  }
+
   bell(distant = false) {
     const ctx = this.ctx,
       output = distant ? this.ambience : this.effects;
