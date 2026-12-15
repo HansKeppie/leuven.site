@@ -5,6 +5,7 @@ import { Vector3 } from 'three';
 export function walkCamera() {
   const sample = new Vector3();
   let body = true;
+  let clearTime = 0;
   return {
     clearance(origin: Vector3, arm: Vector3, radius: number, blocked: (p: Vector3) => boolean) {
       const length = arm.length();
@@ -35,10 +36,17 @@ export function walkCamera() {
       }
       return 1;
     },
-    showBody(distance: number) {
-      // Separate hide and restore distances prevent flicker when turning
-      // slowly or breathing against the edge of a doorway.
-      body = distance >= (body ? 1.55 : 1.8);
+    showBody(distance: number, dt: number) {
+      // Pull the body out immediately if the lens would clip the head.
+      // A sliver of open space between two corners can exceed both
+      // distance thresholds for several frames during an ordinary turn.
+      // Show the whole figure only once the view has stayed clear.
+      if (distance < 1.55) body = false;
+      if (body || distance < 1.8) clearTime = 0;
+      else {
+        clearTime += Math.min(dt, 0.05);
+        body = clearTime >= 0.2;
+      }
       return body;
     },
   };

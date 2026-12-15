@@ -83,9 +83,9 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
           flight ? distance : 3.94 + extension,
         )
         .applyQuaternion(cam.quaternion);
-      const onFoot = !flight && !riding && !cycle && !carPose;
+      const streetView = !flight && !carPose;
       let clear = 1;
-      if (onFoot) {
+      if (streetView) {
         const radius = Math.max(0.1, cam.near * Math.tan((cam.fov * Math.PI) / 360) * Math.hypot(1, cam.aspect));
         clear = walking.clearance(
           origin,
@@ -98,7 +98,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
         for (let i = 1; i <= 19; i++) {
           target.copy(origin).addScaledVector(boom, i / 19);
           if (
-            (!flight && (!nav.positionOpen(target) || obstructed?.(target))) ||
+            (carPose && (!nav.positionOpen(target) || obstructed?.(target))) ||
             floor(target.x, target.z) + 0.32 > target.y
           ) {
             clear = Math.max(0, (i - 2) / 19);
@@ -110,9 +110,9 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
         clear = Math.min(clear, (3.8 + travelled * (wing ? 0.98 : 0.76)) / distance);
       }
       length = Math.min(clear, length + dt * 2.7);
-      if (!onFoot && length < 0.31) return;
+      if (!streetView && length < 0.31) return;
       cam.position.addScaledVector(boom, length);
-      if (onFoot && !walking.showBody(length * boom.length())) return;
+      if (streetView && !walking.showBody(length * boom.length(), dt)) return;
       if (carPose) return;
       model.root.visible = true;
       if (ride) {
