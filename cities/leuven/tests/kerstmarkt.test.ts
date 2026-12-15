@@ -11,7 +11,7 @@ import {
   angularSpeed,
   arrival,
   boarding,
-  cabinPose,
+  WheelMotion,
   centre,
   firs,
   gate,
@@ -22,7 +22,6 @@ import {
   nearGate,
   pyramid,
   stalls,
-  step,
   tunnel,
   wheel,
   winterFixtures,
@@ -106,10 +105,12 @@ it('keeps a hanging cabin upright and clear of neighbouring gondolas, decking an
   expect(rim.userData.bulbs.length / 5).toBeGreaterThan(2000);
   expect(rim.geometry.boundingBox!.max.y).toBeCloseTo(wheel.radius, 0);
   for (const k of ['Lichttunnel', 'Perron', 'Kraam', 'Feesttent', 'Spar', 'Kersttoren', 'Wieken']) mesh(k);
+  const ride = new WheelMotion();
+  expect(ride.cabins[8].y - ride.cabins[0].y).toBeCloseTo(20.2);
+  ride.update(12, true);
   for (let i = 0; i <= 720; i++) {
-    const a = (i * Math.PI) / 360;
-    const p = cabinPose(a, angularSpeed),
-      q = cabinPose(a + step, angularSpeed);
+    ride.update(40 / 720, true);
+    const [p, q] = ride.cabins;
     expect(Math.abs(p.roll)).toBeLessThan(0.028);
     const shift = Math.abs(p.roll * cabin.min.y);
     expect(p.y + cabin.min.y - shift).toBeGreaterThan(0.56);
@@ -118,5 +119,81 @@ it('keeps a hanging cabin upright and clear of neighbouring gondolas, decking an
     );
     expect(marketTop(marketPoint(p.u, wheel.d))).toBeGreaterThan(p.y + cabin.max.y);
   }
-  expect(cabinPose(Math.PI, 0).y - cabinPose(0, 0).y).toBeCloseTo(20.2);
+});
+
+it.each([15, 30, 60, 144])('swings on startup and braking, then settles at %i fps', (hz) => {
+  const ride = new WheelMotion();
+  let peak = 0,
+    bottom = Infinity;
+  function run(seconds: number, running: boolean) {
+    for (let i = 0; i < seconds * hz; i++) {
+      ride.update(1 / hz, running);
+      for (const { roll, y } of ride.cabins) {
+        peak = Math.max(peak, Math.abs(roll));
+        bottom = Math.min(bottom, y - 2.41 - 0.8 * Math.abs(roll));
+      }
+    }
+  }
+  run(1, true);
+  expect(ride.cabins[0].roll).toBeLessThan(-0.06);
+  expect(ride.cabins[8].roll).toBeGreaterThan(0.06);
+  run(2, true);
+  expect(ride.speed).toBeCloseTo(angularSpeed, 7);
+  const a = ride.angle;
+  run(40, true);
+  expect(ride.angle).toBeCloseTo(a, 7);
+  run(1, false);
+  expect(ride.cabins[0].roll).toBeGreaterThan(0.06);
+  expect(ride.speed).toBeGreaterThan(0);
+  run(2, false);
+  expect(ride.speed).toBe(0);
+  expect(ride.angle).toBeCloseTo(3 * angularSpeed, 7);
+  expect(ride.cabins[0].roll).toBeGreaterThan(0.01);
+  run(8, false);
+  expect(peak).toBeLessThan(0.09);
+  expect(bottom).toBeGreaterThan(0.82);
+  for (const tub of ride.cabins) expect(Math.abs(tub.roll)).toBeLessThan(0.00005);
+});
+
+it('loads only the nearest gondola without jumping the camera or disturbing the others', () => {
+  const a = new WheelMotion(),
+    b = new WheelMotion();
+  a.update(10, true);
+  b.update(10, true);
+  for (let i = 0; i < 63; i++) {
+    a.update(0.75, true);
+    b.update(0.75, true);
+    const seat = a.board();
+    expect(a.cabins[seat].y).toBe(Math.min(...a.cabins.map((c) => c.y)));
+    expect(a.cabins[seat].roll).toBe(b.cabins[seat].roll);
+    a.update(0.49, true);
+    b.update(0.49, true);
+    for (const [j, tub] of b.cabins.entries()) {
+      if (j === seat) expect(a.cabins[j].roll - tub.roll).toBeGreaterThan(0.02);
+      else expect(a.cabins[j]).toEqual(tub);
+    }
+    b.cabins[seat] = { ...a.cabins[seat] };
+  }
+});
+
+it('keeps the reduced-motion overlook still, including reboarding partway through a turn', () => {
+  const ride = new WheelMotion(true);
+  for (const seconds of [0, 2.25, 8.9, 27.7, 34, 13.4]) {
+    ride.update(seconds, true);
+    const cabin = ride.cabins[ride.board()];
+    expect(cabin.y).toBeCloseTo(wheel.height + wheel.radius, 8);
+    const pose = { ...cabin };
+    ride.update(3, false);
+    expect(cabin).toEqual(pose);
+    for (const tub of ride.cabins) expect(tub.roll).toBe(0);
+  }
+});
+
+it('bounds boarding impulses when repeatedly stepping on and off as the wheel starts', () => {
+  const ride = new WheelMotion();
+  for (let i = 0; i < 240; i++) {
+    const seat = ride.board();
+    expect(ride.cabins[seat].rate).toBeLessThanOrEqual(0.14);
+    ride.update(1 / 60, true);
+  }
 });

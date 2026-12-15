@@ -23,12 +23,12 @@ export class RideMotion {
   }
 }
 
-export type Seated = { kind: 'passenger'; seat: 'bus' | 'rail' | 'cab'; size: number; lean: number };
+export type Seated = { kind: 'passenger'; seat: 'bus' | 'rail' | 'cab' | 'wheel'; size: number; lean: number };
 export function seatedPose({ size, lean, seat }: Seated) {
   const rail = seat === 'rail',
     cab = seat === 'cab';
-  // Cushion tops above the local floor in perrons.py and stadsbus.py.
-  const height = rail ? 0.5075 : 0.4515;
+  // Cushion tops above the local floor in perrons.py, kerstmarkt.py and stadsbus.py.
+  const height = rail ? 0.5075 : seat === 'wheel' ? 0.467 : 0.4515;
   const depth = rail ? 0.016 : 0.082;
   // Shorter riders reach with the ball of the foot. The two sole
   // supports exchange contact as the heel rises.

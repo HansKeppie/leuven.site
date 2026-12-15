@@ -2569,7 +2569,10 @@ export function enterStreet(
         (balloon
           ? 'Balloon flight · ' + altitude
           : winter.aboard
-            ? 'Wensmolen · ' + Math.round(winter.elevation() - floor(x, z)) + ' m' + (winter.stopped ? ' · Paused' : '')
+            ? 'Wensmolen · ' +
+              Math.round(winter.elevation() - floor(x, z)) +
+              ' m' +
+              (winter.braking ? ' · Braking' : winter.stopped ? ' · Paused' : '')
             : greenhouse?.inside
               ? 'Orangerie'
               : inPark && seated

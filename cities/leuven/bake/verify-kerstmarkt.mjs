@@ -136,6 +136,7 @@ try {
   await p.waitForFunction((y) => window.lb.U.uTorch.value.y > y + 19.89, low.y);
   await press('z');
   await button(/Resume/).waitFor();
+  await p.getByText(/Wensmolen .*Paused/).waitFor();
   const high = await coord();
   await snap('view');
   await press('h');

@@ -777,7 +777,7 @@ it.each([30, 60, 120])(
 );
 
 it.each(runnerWear)(
-  'holds both feet and palms in place as the $size passenger leans on a bus and a train',
+  'holds both feet and palms in place as the $size passenger leans on a bus, train and Ferris wheel',
   ({ size }) => {
     const index = runnerWear.findIndex((w) => w.size === size);
     const rig = activityRig(index),
@@ -785,9 +785,9 @@ it.each(runnerWear)(
       pants = joint('manpants') as T.SkinnedMesh,
       hands = joint('Hands') as T.SkinnedMesh;
     try {
-      for (const seat of ['bus', 'rail', 'cab'] as const) {
+      for (const seat of ['bus', 'rail', 'cab', 'wheel'] as const) {
         if (seat === 'cab' && size !== 1) continue;
-        const station = seat === 'rail' ? 0.5075 : 0.4515;
+        const station = seat === 'rail' ? 0.5075 : seat === 'wheel' ? 0.467 : 0.4515;
         let points: T.Vector3[] | undefined;
         const reach = [];
         for (const lean of [-0.09, 0, 0.09]) {

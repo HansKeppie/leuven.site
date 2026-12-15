@@ -109,13 +109,60 @@ export function marketTop(p: Point) {
 
 export const step = (Math.PI * 2) / wheel.seats;
 export const angularSpeed = (2 * Math.PI) / 40;
-export function cabinPose(angle: number, speed: number) {
-  const u = wheel.u + wheel.radius * Math.sin(angle);
-  const y = wheel.height - wheel.radius * Math.cos(angle);
-  // A hanging gondola leans a little outwards under centripetal acceleration.
-  const a = wheel.radius * speed ** 2;
-  const roll = Math.atan2(a * Math.sin(angle), 9.81 + a * Math.cos(angle));
-  return { u, y, roll };
+// A start or stop takes one interval between successive cabins at full speed.
+// Each pivot accelerates along the rim as well as towards the hub.
+const driveRate = angularSpeed ** 2 / step;
+const turn = Math.PI * 2;
+export class WheelMotion {
+  angle = 0;
+  speed = 0;
+  readonly cabins = Array.from({ length: wheel.seats }, (_, i) => ({
+    u: wheel.u + wheel.radius * Math.sin(i * step),
+    y: wheel.height - wheel.radius * Math.cos(i * step),
+    roll: 0,
+    rate: 0,
+  }));
+  constructor(private readonly still = false) {}
+  board() {
+    // With reduced motion, line up the overlook even after a partial turn.
+    if (this.still) {
+      this.angle = (Math.round(this.angle / step) * step) % turn;
+      this.speed = 0;
+      this.update(0, false);
+    }
+    const i = (wheel.seats - Math.round(this.angle / step) + (this.still ? wheel.seats / 2 : 0)) % wheel.seats;
+    // The rider steps in on one side. Only this suspension feels the load.
+    if (!this.still) this.cabins[i].rate = Math.min(0.14, this.cabins[i].rate + 0.095);
+    return i;
+  }
+  update(dt: number, running: boolean) {
+    const target = running ? angularSpeed : 0;
+    if (this.still) this.speed = target;
+    const steps = Math.max(1, Math.ceil(dt * 120));
+    const h = dt / steps;
+    for (let k = 0; k < steps; k++) {
+      const delta = Math.min(driveRate * h, Math.max(-driveRate * h, target - this.speed));
+      const accel = h > 0 ? delta / h : 0;
+      this.angle = (this.angle + (this.speed + delta * 0.5) * h) % turn;
+      this.speed += delta;
+      for (let i = 0; i < this.cabins.length; i++) {
+        const tub = this.cabins[i];
+        const a = this.angle + i * step;
+        const x = wheel.radius * Math.sin(a);
+        const down = wheel.radius * Math.cos(a);
+        tub.u = wheel.u + x;
+        tub.y = wheel.height - down;
+        if (this.still) continue;
+        // Project apparent gravity onto the pendulum tangent. A damper
+        // at the hinge lets it swing back through vertical before settling.
+        const lateral = x * this.speed ** 2 - down * accel;
+        const vertical = 9.81 + down * this.speed ** 2 + x * accel;
+        const torque = lateral * Math.cos(tub.roll) - vertical * Math.sin(tub.roll);
+        tub.rate += (torque / 1.7 - 1.68 * tub.rate) * h;
+        tub.roll += tub.rate * h;
+      }
+    }
+  }
 }
 
 // Short paths between the backs of stalls are kept clear for visitors.

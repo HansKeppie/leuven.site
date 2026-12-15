@@ -5,8 +5,7 @@ import { modelFile, pedestrian } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import type { Point, WalkGrid } from '../../../shared/game.ts';
 import {
-  angularSpeed,
-  cabinPose,
+  WheelMotion,
   centre,
   firs,
   onSquare,
@@ -14,7 +13,6 @@ import {
   marketTop,
   pyramid,
   stalls,
-  step,
   tunnel,
   wheel,
   winterWalks,
@@ -263,6 +261,17 @@ function buildMarket(source: T.Group, ground: (u: number, d: number) => number) 
   part('Perron', wheel.u, deck, wheel.d);
   const drive = part('Reuzenrad', wheel.u, deck + wheel.height, wheel.d, true);
   const cabins = Array.from({ length: wheel.seats }, () => part('Gondel', 0, 0, 0, true));
+  // The tub mesh is pivoted at its hanger. Both the bench and its rider
+  // follow the hinge, including the small residual swing after braking.
+  const passengers = [5, 6, 12, 3].map((seed, j) => {
+    const i = 4 * j;
+    const rider = pedestrian(seed, 'passenger');
+    rider.root.name = 'Wensmolenreiziger';
+    rider.root.position.set(0.561, -2.31, 0);
+    rider.root.rotation.y = -Math.PI / 2;
+    cabins[i].add(rider.root);
+    return { rider, i };
+  });
   sign('Wensmolen', wheel.u, deck + 3.335, wheel.d + 4.075, 4.03, 0.638);
   for (const side of [-1, 1]) beam(wheel.u + side * 2.9, wheel.d + 4.46, 3.54);
   const gallery = ground(pyramid.u, pyramid.d);
@@ -336,17 +345,27 @@ function buildMarket(source: T.Group, ground: (u: number, d: number) => number) 
     root,
     deck,
     lights,
-    tick(angle: number, omega: number, wind: number, riding: boolean) {
+    tick(motion: WheelMotion, wind: number, riding: boolean, dt: number) {
       cutaway.value = riding ? 4.26 : 0;
-      drive.rotation.z = angle;
+      drive.rotation.z = motion.angle;
       sails.rotation.y = wind;
       for (const [i, tub] of cabins.entries()) {
-        const { u, y, roll } = cabinPose(angle + i * step, omega);
+        const { u, y, roll } = motion.cabins[i];
         tub.position.set(u, deck + y, wheel.d);
         tub.rotation.z = roll;
       }
+      for (const { rider, i } of passengers) {
+        const { roll, rate } = motion.cabins[i];
+        rider.update(dt, 0, false, {
+          kind: 'passenger',
+          seat: 'wheel',
+          size: rider.size,
+          lean: 0.32 * roll + 0.15 * rate,
+        });
+      }
     },
     dispose() {
+      for (const { rider } of passengers) rider.dispose();
       root.removeFromParent();
       for (const mesh of batches) mesh.dispose();
       for (const mesh of letteringMeshes) {
@@ -465,8 +484,8 @@ export function christmasMarket(
     active = false,
     failed = false;
   const people = visitors(scene, floor);
-  let angle = 0,
-    wind = 0,
+  const motion = new WheelMotion(still);
+  let wind = 0,
     seat: number | undefined,
     paused = false,
     lookBack = false;
@@ -507,11 +526,11 @@ export function christmasMarket(
       });
   }
   function current() {
-    return cabinPose(angle + (seat ?? 0) * step, paused ? 0 : angularSpeed);
+    return motion.cabins[seat ?? 0];
   }
   function enter() {
     if (!world) return;
-    seat = Math.round(-angle / step) + (still ? wheel.seats / 2 : 0);
+    seat = motion.board();
     paused = still;
     lookBack = false;
   }
@@ -534,10 +553,9 @@ export function christmasMarket(
     }
     world.root.visible = true;
     const moving = !paused && (!still || seat !== undefined);
-    const omega = moving ? angularSpeed : 0;
-    angle = (angle + omega * dt) % (Math.PI * 2);
+    motion.update(dt, moving);
     if (!still) wind += dt * 0.285;
-    world.tick(angle, omega, wind, seat !== undefined);
+    world.tick(motion, wind, seat !== undefined, dt);
     if (seat !== undefined) {
       const { u, roll } = current();
       const q = marketPoint(u + Math.sin(roll) * 1.13, wheel.d + (lookBack ? 0.794 : -0.46));
@@ -587,6 +605,9 @@ export function christmasMarket(
     },
     get back() {
       return lookBack;
+    },
+    get braking() {
+      return paused && motion.speed > 0;
     },
     get stopped() {
       return paused;
