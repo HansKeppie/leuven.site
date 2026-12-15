@@ -1,5 +1,5 @@
 import junction from '../../../shared/diestJunction.json';
-import { terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
+import { sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
 import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
 import { valduc } from '../../../shared/valduc.ts';
@@ -59,7 +59,10 @@ const arcadeWall: StreetWall = [
 const terraceWall: StreetWall = [
   terraceCentre.x, terraceCentre.z, 0, 58.2, 41.5625, 'DiestTerrace', 0,
 ];
-const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall]);
+const sportsWall: StreetWall = [
+  sportsCentre.x, sportsCentre.z, 0, 107, 45.3125, 'DiestSports', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall]);
 
 // The block tile comes to a sharp point. Clip only the projecting wedge
 // behind the chamfered shop door, and only while its replacement is drawn.

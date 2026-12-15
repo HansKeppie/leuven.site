@@ -171,9 +171,40 @@ const terraceWalls = new Map([
 export function terraceUpper(x: number, z: number) {
   return terraceWalls.get(x) === z;
 }
+// PME Legend and LolaLiza each span two houses. The pin for number 84 falls on its neighbour.
+const sportsPins = new Map([
+  [374.79, -74.45],
+  [396.99, -78.96],
+  [407.64, -81.18],
+  [412.52, -71.9],
+  [431.88, -77.72],
+  [442.06, -80.91],
+  [450.07, -83.39],
+  [460.22, -86.95],
+]);
+export function sportsWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && sportsPins.get(x) === z;
+}
+const sportsWalls = new Map([
+  [376.15625, -74.71875],
+  [397, -78.96875],
+  [400.25, -79.625],
+  [402.65625, -80.125],
+  [403.375, -69.53125],
+  [407.6875, -81.1875],
+  [432.40625, -77.875],
+  [442.34375, -81],
+  [450.03125, -83.40625],
+  [455.1875, -85.15625],
+  [460.21875, -86.9375],
+  [466.28125, -89.03125],
+]);
+export function sportsUpper(x: number, z: number) {
+  return sportsWalls.get(x) === z;
+}
 export function diestReplaced(shop: Shop) {
-  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop);
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop);
 }
 export function upperReplaced(x: number, z: number) {
-  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z);
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z);
 }

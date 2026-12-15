@@ -147,7 +147,7 @@ def crest(x, y, w, col):
     plane(x, y + 0.24 * w, 0.219, 0.04, w * 0.15, limestone)
 
 
-def bow(w, base, step, white):
+def bow(w, base, step, white, *, rail=True):
     # Three faces of the oriel return into the stone jambs.
     half = w * 0.257
     for (a, b), (u, d) in pairwise([(-half - 0.434, 0.12), (-half, 0.598), (half, 0.598), (half + 0.434, 0.12)]):
@@ -167,7 +167,8 @@ def bow(w, base, step, white):
         )
         for y in (base, base + step):
             box(0, y, 0, span + 0.066, 0.173, 0.345, sand)
-        railing(0, base + step + 0.098, span, 0.17)
+        if rail:
+            railing(0, base + step + 0.098, span, 0.17)
         move(start, (a + u) / 2, 0, (b + d) / 2, atan2(b - d, u - a))
 
 
