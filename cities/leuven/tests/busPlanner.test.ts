@@ -25,8 +25,8 @@ it('finds both directions of line 2 and never suggests boarding after the church
     ]);
   }
 });
-it('finds every reachable call on all nine routes, including the final platform on the ring bus', () => {
-  expect(routes).toHaveLength(9);
+it('finds every reachable call on all ten routes, including the final platform on the ring bus', () => {
+  expect(routes).toHaveLength(10);
   for (const route of routes) {
     for (const [index, [, name]] of route.stops.entries()) {
       const found = arrivingBuses(routes, name).find((r) => r.route === route && r.arrival === index);

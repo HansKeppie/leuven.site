@@ -24,7 +24,7 @@ async function vehicle(floor: (x: number, z: number) => number) {
   return { scene, update, tyres, doors };
 }
 it.runIf(tilesCity() === 'leuven' && existsSync(join(dir, 'height.bin.gz')))(
-  'clears the pavement through both door sweeps at all 224 bus calls',
+  'clears the pavement through both door sweeps at all 237 bus calls',
   async () => {
     const floor = readStreetGround(dir);
     const { update, tyres, doors } = await vehicle(floor);
@@ -61,7 +61,7 @@ it.runIf(tilesCity() === 'leuven' && existsSync(join(dir, 'height.bin.gz')))(
         calls++;
       }
     }
-    expect(calls).toBe(224);
+    expect(calls).toBe(237);
     expect(clearance).toBeGreaterThan(0.12);
     expect(clearance).toBeLessThan(0.4);
     expect(gap).toBeLessThan(0.002);

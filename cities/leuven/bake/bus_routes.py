@@ -31,7 +31,7 @@ lines = {
     r["route_id"]: r["route_short_name"]
     for r in rows("routes")
     if "Leuven" in r["route_long_name"]
-    and r["route_short_name"] in ("1", "2", "3", "4a", "5", "6", "7", "8", "9", "10")
+    and r["route_short_name"] in ("1", "2", "3", "4a", "5", "6", "7", "8", "9", "10", "11")
 }
 shapes = defaultdict(Counter)
 examples = {}

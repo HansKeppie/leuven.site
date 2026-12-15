@@ -47,7 +47,7 @@ it('removes short platform spurs while retaining calls and arc lengths on the th
     [60, 'D'],
   ]);
   expect(shape.stops[2][0]).toBe(51);
-  expect(routes).toHaveLength(9);
+  expect(routes).toHaveLength(10);
   let pruned = 0;
   for (const [i, r] of routes.entries()) {
     pruned += (sources[i].points.length - r.points.length) / 2;
@@ -83,7 +83,7 @@ it('offers a clear landing to the right of the bus at every stop in both directi
       count++;
     }
   }
-  expect(count).toBe(224);
+  expect(count).toBe(237);
   expect(markers.has('De Bruul')).toBe(true);
   expect(markers.size).toBe(10);
 });
@@ -97,7 +97,10 @@ it('departs, calls, dwells and holds at the terminus while the passenger stays a
       for (let j = 0; j < 68; j++) trip.step(0.1, true);
       expect(trip.s).toBe(s);
       let arrived = false;
-      for (let j = 0; j < 2200 && !arrived; j++) arrived = trip.step(0.1, true);
+      // The final stretch of line 11 is 2.4 km. Allow for the leg
+      // length at cruising speed plus acceleration and braking.
+      const limit = Math.ceil(10 * (trip.remaining / 9.4 + 20));
+      for (let j = 0; j < limit && !arrived; j++) arrived = trip.step(0.1, true);
       expect(arrived).toBe(true);
       expect(trip.here).toBe(route.stops[i][1]);
       expect(trip.speed).toBe(0);

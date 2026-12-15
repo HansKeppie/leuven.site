@@ -70,6 +70,15 @@ export function streetRoute(source: BusRoute): BusRoute {
       move(i, next.x, next.z);
     }
   }
+  // Line 11 ends under the solid station canopy. End service at the
+  // open end of perron 1, including the empty bus after alighting.
+  if (source.line === '11' && stops.at(-1)?.[1] === 'Station perron 1') {
+    const path = new Path(points);
+    const end = path.length - 35.5;
+    const { x, z } = path.at(end);
+    points.splice(path.distances.findIndex((s) => s >= end), points.length, [x, z]);
+    stops[stops.length - 1][0] = end;
+  }
   return { ...source, points, stops };
 }
 
@@ -98,6 +107,7 @@ function platformDistance(route: BusRoute, index: number) {
   if (route.destination === 'Kessel-Lo Sparrenboslaan' && name === 'Kessel-Lo L.Ruelensstraat') return s - 3.5;
   if (route.destination === 'Wijgmaal Wijveld' && name === 'Wilsele Sint-Martinuskerk') return s - 3;
   if (!name.startsWith('Station perron') || index === route.stops.length - 1) return s;
+  if (route.line === '11' && name === 'Station perron 13') return s + 1;
   if (route.line === '10') return s + 13;
   return s + (/perron (4|6|8)$/.test(name) ? 24 : 14);
 }

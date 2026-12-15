@@ -83,7 +83,7 @@ async function services(p, touch) {
   if (!(await p.locator('.bus-planner[open]').count())) await activate(panel.locator('summary'));
   const line = panel.getByLabel('Line and direction');
   const stop = panel.getByLabel('Boarding stop');
-  assert.equal(await line.locator('option').count(), 9);
+  assert.equal(await line.locator('option').count(), 10);
   await line.selectOption({ index: 3 });
   await stop.selectOption({ label: 'Station perron 9' });
   assert.match(await panel.locator('p').textContent(), /OPEK.*Engels Plein/);

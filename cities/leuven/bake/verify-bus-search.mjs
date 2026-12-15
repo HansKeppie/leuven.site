@@ -30,7 +30,7 @@ try {
     const stop = panel.getByLabel('Boarding stop');
     const ride = panel.getByRole('button', { name: 'Board at this stop' });
     const choices = panel.getByRole('radio');
-    assert.equal(await line.locator('option').count(), 9);
+    assert.equal(await line.locator('option').count(), 10);
     await search.fill('nowherehere');
     assert.match(await panel.innerText(), /No buses/);
     assert.ok((await ride.isHidden()) && (await stop.isHidden()));
@@ -38,7 +38,7 @@ try {
     assert.equal(await choices.count(), 2);
     await search.press('Escape');
     assert.equal(await search.inputValue(), '');
-    assert.equal(await line.locator('option').count(), 9);
+    assert.equal(await line.locator('option').count(), 10);
     await search.fill('Sint-Michielskerk');
     for (const name of ['Heverlee Campus Arenberg III', 'Leuven Engels Plein'])
       assert.equal(await panel.getByRole('radio', { name: new RegExp('Sint-Michielskerk.*2.*' + name) }).count(), 1);
