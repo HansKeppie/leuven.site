@@ -353,9 +353,21 @@ export const vanDeMoer = {
   join: -3.64,
   door: 3.35,
 };
+// The entrance is on Justus Lipsiusstraat. The three showroom
+// bays face Ravenstraat around the right corner.
+export const designDistrict = {
+  file: 'DesignDistrict',
+  x: 760.92,
+  z: 20.47,
+  yaw: 2.4525,
+  left: -8.55,
+  right: 5.64,
+  depth: 13.75,
+  door: 0.88,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -378,6 +390,17 @@ export function fittedFrontFixtures() {
   }
   // The instrument display projects from the station retaining wall.
   for (let i = 0; i <= 26; i++) post(vanDeMoer, -3.53 + i * 0.295, 0.392, 0.314, 5.81);
+  // A coarse cell can straddle the showroom glass at Ravenstraat.
+  // Reserve its three panels and the narrow light next to the stairs.
+  for (let i = 0; i <= 25; i++) post(designDistrict, designDistrict.right + 0.075, -0.084 - i * 0.544, 0.223, 5.12);
+  for (let i = 0; i <= 15; i++) post(designDistrict, -8.638 + i * 0.539, 0.078, 0.22, 3.34);
+  // Two steps, the low chair between planters and the raised bed.
+  // Leave the path past number 18 open on both sides of the planting.
+  for (let i = -3; i <= 3; i++) post(designDistrict, designDistrict.door + i * 0.456, 0.479, 0.442, 0.313);
+  for (let i = 0; i < 6; i++)
+    for (const d of [0.423, 1.113]) post(designDistrict, 2.95 + i * 0.474, d, 0.41, 0.87);
+  post(designDistrict, 5.32, 1.612, 0.27, 0.48);
+  for (let i = 0; i <= 24; i++) post(designDistrict, -7.94 + i * 0.497, 3.995, 0.526, 0.7);
   // The folding sign stands to the left of the studio entrance.
   for (const u of [-0.16, 0.16]) post(craquele.end, craquele.board + u, 0.856, 0.238, 0.97);
   for (let i = 0; i <= 16; i++) post(craquele.end, -3.27 + i * 0.409, 0.025, 0.238, 4.16);

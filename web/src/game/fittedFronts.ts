@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { alma, antonius, biotoop, craquele, deVaart, fietslab, frituur, frontPoint, goedhuys, lagratcia, lucien, rawette, rawetteSide, ruimtevaart, seinhuis, tajPassage, washoek, wiering } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, craquele, designDistrict, deVaart, fietslab, frituur, frontPoint, goedhuys, lagratcia, lucien, rawette, rawetteSide, ruimtevaart, seinhuis, tajPassage, washoek, wiering } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -125,6 +125,15 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       return;
     }
     const i = uRoomCount.value++;
+    if (file === designDistrict.file) {
+      // The entrance and three Ravenstraat bays share a double-height room.
+      // Keep the outside return and apartment walls behind the new cladding.
+      const { left, right, yaw, depth } = designDistrict;
+      const { x, z } = frontPoint(designDistrict, (left + right) / 2, 0);
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set((right - left) / 2 + 0.035, shop.position.y - 0.24, shop.position.y + 5.19, depth - 0.06);
+      return;
+    }
     if (file === lucien.file) {
       // Reveal the bicycles through both glass walls without touching
       // the flats above the canopy or the rest of the 106 m block.
@@ -220,7 +229,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file].includes(file))
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, designDistrict.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {
