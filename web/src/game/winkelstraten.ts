@@ -1,4 +1,5 @@
 import { valduc } from '../../../shared/valduc.ts';
+import { alaboneur } from '../../../shared/alaboneur.ts';
 import * as T from 'three';
 import { U } from '../engine/env.ts';
 import { modelFile } from './pedestrian.ts';
@@ -30,6 +31,9 @@ export const valducWall: StreetWall = [
 // full eave and span between the alley and the narrower house next door.
 export const soigneurWall: StreetWall = [
   -205.125, 425.625, Math.atan2(4.25, -11.875), Math.hypot(11.875, 4.25), 32.125, 'Soigneur', 0,
+];
+export const alaboneurWall: StreetWall = [
+  alaboneur.x, alaboneur.z, alaboneur.yaw, alaboneur.width, alaboneur.eave, 'Alaboneur', 0,
 ];
 type Piece = (
   name: string,
@@ -261,6 +265,7 @@ export function shopElevation([x, z]: StreetWall) {
   if (x === 215.96875 && z === 167.09375) return { file: 'Pureto', width: 5.89, eave: 16.9 };
   if (x === 342.96875 && z === 122.28125) return { file: 'ThinkChocolate', width: 7.45, eave: 8.92 };
   if (x === soigneurWall[0] && z === soigneurWall[1]) return { file: 'Soigneur', width: soigneurWall[3], eave: 8.23 };
+  if (x === alaboneur.x && z === alaboneur.z) return { file: 'Alaboneur', width: alaboneur.width, eave: 12.54 };
 }
 
 export function winkelstraten(
@@ -319,7 +324,7 @@ export function winkelstraten(
           });
       }
       walls = Object.values(groups).flat();
-      walls.push(valducWall, soigneurWall);
+      walls.push(valducWall, soigneurWall, alaboneurWall);
       scene.add(root);
     } catch (error) {
       if (!signal.aborted) console.warn('Shopping streets unavailable', error);
@@ -371,6 +376,9 @@ export function winkelstraten(
         return;
       }
     }
+    // Keep the two tile rooflines visible until this model loads. A single
+    // temporary wall would extend eight metres above the low wing.
+    if (wall === alaboneurWall) return;
     elevation(wall, y, put);
   }
   function submit() {

@@ -313,6 +313,7 @@ export function highStreets(
           !(street === 'Tiensestraat' && name === 'Pureto') &&
           !(street === 'Leopold Vanderkelenstraat' && name === 'Think Chocolate') &&
           !(street === 'Pater Damiaanplein' && name === 'Soigneur') &&
+          !(street === 'Herbert Hooverplein' && name === 'Alaboneur') &&
           !(street === 'Diestsestraat' && name === 'Galeria Inno') &&
           street !== 'Vismarkt' &&
           !(street === 'Sluisstraat' && ['Grand Café De Hoorn', 'De Smidse'].includes(name)) &&
