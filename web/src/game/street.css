@@ -332,13 +332,23 @@
   cursor: pointer;
   accent-color: var(--mint);
 }
+.local-progress > div,
+.local-progress > div > div:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  line-height: 1.4;
+  margin-top: 6px;
+}
+.local-progress [role='status'] {
+  color: var(--mint);
+}
 .action-keys label {
   display: grid;
   gap: 5px;
   margin: 10px 0;
   color: #e2eee8;
 }
-.street-ui .action-keys select {
+.street-ui :is(.action-keys, .local-progress) select {
   background: #24564e;
 }
 .action-keys small:not(:empty) {

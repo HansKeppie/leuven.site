@@ -208,6 +208,7 @@ import { walkTips } from './walkTips.ts';
 import { keyboardLayout } from './keyboardLayout.ts';
 import { actionKeys } from './actionKeys.ts';
 import { gamepad, navigateGuide } from './gamepad.ts';
+import { localProgress } from './localProgress.ts';
 import { lookSettings } from './cameraLook.ts';
 import { travelMotion } from './travelMotion.ts';
 import { copyLocation, linkedView } from './locationLink.ts';
@@ -668,6 +669,7 @@ export function enterStreet(
       motion.selector,
       keyboard.selector,
       bindings.element,
+      localProgress(options),
       layoutOption('leuven.largeText', 'large-text', 'Larger text'),
       matchMedia('(any-pointer:coarse)').matches && layoutOption('leuven.leftHanded', 'left-handed', 'Left-handed controls'),
       tips.replay,
