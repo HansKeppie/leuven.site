@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { brusselsestraat } from '../../../shared/streetDetails.ts';
 import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
 import { tilesDir } from '../../../server/src/core/load.ts';
 import { decodeHeight, decodeTile } from '../../../shared/tileCodec.ts';
@@ -36,6 +37,8 @@ function include(a, b, radius) {
     for (let i = Math.floor(east) - 2; i <= Math.floor(east) + 2; i++)
       if (Math.hypot(i + 0.5 - east, j + 0.5 - north) * cell < radius) sites.add(j * stride + i);
 }
+// The two paving triangles under the Brusselsestraat gallery and its corner door.
+include(brusselsestraat.x, brusselsestraat.z, 15);
 // The entrance paths at De Bruul and the walk from the bus platforms.
 include(-361, -347, 39);
 // The former college walls, visible as timber seats on Hogeschoolplein.

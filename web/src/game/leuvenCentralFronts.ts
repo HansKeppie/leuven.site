@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { brusselsestraat, storefrontPoint, type CentralStorefront } from '../../../shared/streetDetails.ts';
 import { buildLeuvenMarketCorner, buildLeuvenMarketFront } from './leuvenMarketFronts.ts';
 import { buildLeuvenShopfront, type LeuvenShopfrontId } from './leuvenShopfronts.ts';
-import { coveredGallery } from './marketArcade.ts';
+import { arcadeDatum, coveredGallery } from './marketArcade.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 
 function disposeFront(front: THREE.Group) {
@@ -69,7 +69,7 @@ export function addCentralStorefronts(
         model.name = `${shop.street} ${shop.address} · ${shop.name}`;
         model.add(build(shop, shop.width));
         if (shop.corner) model.add(buildLeuvenMarketCorner(shop.id, shop.corner.width) ?? build(shop, shop.corner.width));
-        if (shop.id === 'lottery-shop') model.add(coveredGallery());
+        if (shop.id === 'lottery-shop') model.add(coveredGallery(floor));
         receiveStreetSun(model);
         group.add(model);
         fronts.set(shop, model);
@@ -77,10 +77,11 @@ export function addCentralStorefronts(
       // The named parent stays at the primary entrance. A corner shop may have
       // a second elevation with its own heading and pavement height.
       place(model, shop);
+      if (shop.id === 'lottery-shop') model.position.y = arcadeDatum;
       if (shop.corner) {
         const corner = model.children[1] as THREE.Group;
         place(corner, shop.corner);
-        // The plinths of these two corners already follow the slope.
+        // These returns share the roofline of the main frontage.
         if (shop.id === 'rubens' || shop.id === 'lottery-shop') corner.position.y = model.position.y;
         model.updateMatrixWorld(true);
         model.worldToLocal(corner.position);

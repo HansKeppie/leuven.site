@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { brusselsestraat as gallery } from '../../../shared/streetDetails.ts';
+import { brusselsestraat as gallery, storefrontPoint } from '../../../shared/streetDetails.ts';
 import { Shopfront, sans } from './leuvenShopfrontJoinery.ts';
 
 const stone = '#cbbfa9',
@@ -16,6 +16,10 @@ export const arcadeLevels = {
     [13.93, 2.77],
   ],
 };
+
+// The shop window, chamfer and gallery share a level roof. The paving
+// beneath the four piers drops westward by about 26 cm.
+export const arcadeDatum = 44.75 - arcadeLevels.top;
 
 // Pale limestone, a pair of tall lights and a wreath on the spandrel.
 // The single bay repeats on the 3.34 m bevel and on the 4.46 m market bay.
@@ -131,15 +135,25 @@ export function lotteryBay(s: Shopfront, bevel: boolean) {
   return s.finish();
 }
 
-export function coveredGallery() {
+export function coveredGallery(floor: (x: number, z: number) => number) {
   const s = new Shopfront(gallery.width);
   const { box, disk } = s.model,
     depth = gallery.depth;
   s.root.name = 'Brusselsestraat · gallery';
   s.block(-4.875, 4.875, -0.69, 6.35, stone, 0.2);
   for (const [i, x] of gallery.piers.entries()) {
-    box(x, 1.78, depth, 0.52, 4.72, 0.54, stone);
-    box(x, 0.049, depth, 0.65, 1.34, 0.66, blue);
+    // Keep the cap level. Cut the bottom of the stone to the paving
+    // under each corner, with the column shaft seated inside the cap.
+    box(x, 2.405, depth, 0.52, 3.47, 0.54, stone);
+    const base = new T.BoxGeometry(0.65, 1, 0.66).translate(x, 0.22, depth);
+    const vertices = base.getAttribute('position');
+    for (let j = 0; j < vertices.count; j++) {
+      if (vertices.getY(j) >= 0) continue;
+      const foot = storefrontPoint(gallery, vertices.getX(j), vertices.getZ(j));
+      vertices.setY(j, floor(foot.x, foot.z) - arcadeDatum);
+    }
+    base.computeVertexNormals();
+    s.model.paint(base, blue);
     for (const [y, w, h] of [
       [0.72, 0.59, 0.109],
       [3.85, 0.61, 0.151],

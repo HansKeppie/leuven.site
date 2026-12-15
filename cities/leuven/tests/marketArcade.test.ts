@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Box3, Mesh } from 'three';
 import { expect, it } from 'vitest';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { readStreetGround } from '../../../server/src/game/streetGround.ts';
@@ -8,7 +10,9 @@ import {
   storefrontPoint as point,
   type StreetDetails,
 } from '../../../shared/streetDetails.ts';
-import { arcadeLevels as levels } from '../../../web/src/game/marketArcade.ts';
+import { drapeOverlay } from '../../../web/src/engine/drapeOverlay.ts';
+import { roadMesh } from '../bake/roadMesh.ts';
+import { arcadeDatum, arcadeLevels as levels, coveredGallery } from '../../../web/src/game/marketArcade.ts';
 import { playableGrid } from './playableGrid.ts';
 
 const fixtures: StreetDetails = JSON.parse(readFileSync('cities/leuven/static/game/street-details.json', 'utf8'));
@@ -42,14 +46,44 @@ it('keeps the covered footway and all three exits clear between solid piers', ()
   for (const x of [-3.04, 0, 3.04]) expect(clearPath(nav, point(gallery, x, 1.62), point(gallery, x, 4.7))).toBe(true);
   for (const wall of [side, front]) expect(nav.positionOpen(point(wall, 0, 0.52))).toBe(false);
 });
-it.runIf(tilesCity() === 'leuven')('fits the roof at 44.75 metres and plants every stone base in the paving', () => {
-  const height = readStreetGround(tilesDir());
-  const base = point(front, 0, 0.5),
-    y = height(base.x, base.z);
-  expect(y + levels.top).toBeCloseTo(44.75, 2);
-  for (const x of gallery.piers) {
-    const p = point(gallery, x, gallery.depth);
-    expect(y - 0.62).toBeLessThan(height(p.x, p.z));
-    expect(y + 0.72).toBeGreaterThan(height(p.x, p.z));
-  }
-});
+it.runIf(tilesCity() === 'leuven' && existsSync(join(tilesDir(), 'g/-1_-1.bin.gz')))(
+  'seats all 16 base corners on the rendered triangles and keeps the roof at 44.75 m',
+  () => {
+    const height = readStreetGround(tilesDir());
+    const paving = roadMesh([-500], [500], false, drapeOverlay);
+    const model = coveredGallery(height);
+    model.position.y = arcadeDatum;
+    expect(new Box3().setFromObject(model).max.y).toBeCloseTo(44.75, 5);
+    const feet = new Set<string>();
+    for (const mesh of model.children) {
+      if (!(mesh instanceof Mesh)) continue;
+      const v = mesh.geometry.getAttribute('position');
+      for (let i = 0; i < v.count; i++) {
+        if (v.getY(i) >= 0 || v.getZ(i) < 2) continue;
+        const p = point(gallery, v.getX(i), v.getZ(i));
+        expect(arcadeDatum + v.getY(i)).toBeCloseTo(paving.elevation(p.x, p.z)!, 4);
+        feet.add(v.getX(i).toFixed(3) + ',' + v.getZ(i).toFixed(3));
+      }
+    }
+    for (const x of gallery.piers) {
+      for (const a of [-0.325, 0.325]) for (const d of [-0.33, 0.33])
+        expect(feet.has((x + a).toFixed(3) + ',' + (gallery.depth + d).toFixed(3))).toBe(true);
+    }
+
+    // Include both arch thresholds and cross the terrain diagonal near the middle.
+    for (const direction of [-1, 1]) {
+      let last = 0;
+      for (let i = -107; i <= 107; i++) {
+        const p = point(gallery, direction * i * 0.05, 1.62);
+        const y = height(p.x, p.z);
+        expect(nav.positionOpen(p)).toBe(true);
+        expect(y).toBeCloseTo(paving.elevation(p.x, p.z)!, 4);
+        if (last) {
+          expect((last - y) * direction).toBeGreaterThan(0);
+          expect(Math.abs(last - y)).toBeLessThan(0.002);
+        }
+        last = y;
+      }
+    }
+  },
+);
