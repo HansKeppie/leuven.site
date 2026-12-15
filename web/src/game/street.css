@@ -332,6 +332,20 @@
   cursor: pointer;
   accent-color: var(--mint);
 }
+.action-keys label {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0;
+  color: #e2eee8;
+}
+.street-ui .action-keys select {
+  background: #24564e;
+}
+.action-keys small:not(:empty) {
+  display: block;
+  color: var(--mint);
+  margin-block: 8px;
+}
 .street-audio-panel {
   position: static;
   background: none;

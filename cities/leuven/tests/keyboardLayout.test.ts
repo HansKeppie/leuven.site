@@ -9,6 +9,6 @@ it('keeps the physical playing row and movement cluster in the same position', (
   const help = 'WASD walk   ·   A / D steer   ·   W pedal   ·   Z leave';
   expect(standard.help(help)).toBe(help);
   expect(belgian.help(help)).toBe('ZQSD walk   ·   Q / D steer   ·   Z pedal   ·   W leave');
-  expect(belgian.secondary('ZOUT Bakery (Z)')).toBe('ZOUT Bakery (W)');
-  expect(belgian.secondary('Enter A (E)')).toBe('Enter A (E)');
+  expect(belgian.prompt('ZOUT Bakery (Z)')).toBe('ZOUT Bakery (W)');
+  expect(belgian.prompt('Enter A (E)')).toBe('Enter A (E)');
 });

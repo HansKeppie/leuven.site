@@ -87,6 +87,10 @@ export function liftControls() {
   return {
     element,
     reset,
+    liftKey(label: string) {
+      up.querySelector('kbd')!.textContent = label;
+      up.title = 'Hold ' + label + ' to lift';
+    },
     read(enabled: boolean, space: boolean, shift: boolean) {
       element.hidden = !enabled;
       if (!enabled) reset();

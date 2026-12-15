@@ -5,16 +5,16 @@ export const notes = 'awsedftgyhujk';
 
 // Walking and the secondary action already use KeyboardEvent.code. Keep
 // their physical positions together, including the row of piano keys.
-export function layoutLabels(azerty: boolean) {
+export function layoutLabels(azerty: boolean, override: Record<string, string> = {}) {
   const movement = azerty ? 'ZQSD' : 'WASD';
   const action = azerty ? 'W' : 'Z';
-  const labels: Record<string, string> = { WASD: movement, A: movement[1], W: movement[0], Z: action };
+  const labels: Record<string, string> = { WASD: movement, A: movement[1], W: movement[0], Z: action, ...override };
   return {
     movement,
     action,
     instrument: azerty ? 'qz' + notes.slice(2) : notes,
-    help: (text: string) => (azerty ? text.replace(/\b(WASD|[AWZ])\b/g, (k) => labels[k]) : text),
-    secondary: (text: string) => (azerty ? text.replace(/\(Z\)$/, '(W)') : text),
+    help: (text: string) => text.replace(/\b(WASD|[AWZEV]|Space)\b/g, (k) => labels[k] ?? k),
+    prompt: (text: string) => text.replace(/\(([EZ])\)$/, (_, k) => '(' + (labels[k] ?? k) + ')'),
   };
 }
 

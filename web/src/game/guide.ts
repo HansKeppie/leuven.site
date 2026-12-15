@@ -414,7 +414,9 @@ export function guide(
     h(
       'p',
       { class: 'guide-tip' },
-      'Follow the gold line on foot. The dot points to your marker even when only a straight-line distance is available. In flight, hold Lift or Space to climb.',
+      'Follow the gold line on foot. The dot points to your marker even when only a straight-line distance is available. In flight, hold Lift or ',
+      h('kbd', {}, 'Space'),
+      ' to climb.',
     ),
   );
   const toolbar = h(

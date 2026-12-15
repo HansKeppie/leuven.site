@@ -206,6 +206,7 @@ import { pavementTrail } from './pavement.ts';
 import { actionPress } from './actionPress.ts';
 import { walkTips } from './walkTips.ts';
 import { keyboardLayout } from './keyboardLayout.ts';
+import { actionKeys } from './actionKeys.ts';
 import { lookSettings } from './cameraLook.ts';
 import { travelMotion } from './travelMotion.ts';
 import { copyLocation, linkedView } from './locationLink.ts';
@@ -646,6 +647,7 @@ export function enterStreet(
     return h('label', { class: 'layout-option' }, box, label);
   }
   const keyboard = keyboardLayout(stop);
+  const bindings = actionKeys(stop, keyboard.selector);
   const tips = walkTips(look, options, action, () => keyboard.labels.movement);
   options.append(
     h('summary', {}, 'Settings'),
@@ -662,6 +664,7 @@ export function enterStreet(
       sensitivity.element,
       motion.selector,
       keyboard.selector,
+      bindings.element,
       layoutOption('leuven.largeText', 'large-text', 'Larger text'),
       matchMedia('(any-pointer:coarse)').matches && layoutOption('leuven.leftHanded', 'left-handed', 'Left-handed controls'),
       tips.replay,
@@ -1326,6 +1329,16 @@ export function enterStreet(
     () => setSail(),
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
+  function showBindings() {
+    view.title = 'Change camera (' + bindings.label('camera') + ')';
+    const key = bindings.label('jump');
+    air.liftKey(key);
+    card.querySelector('.guide-tip kbd')!.textContent = key;
+  }
+  showBindings();
+  keyboard.selector.addEventListener('change', showBindings);
+  bindings.element.addEventListener('change', showBindings);
+  bindings.element.querySelector('button')!.addEventListener('click', showBindings);
   let fromMap: Marker | undefined;
   const occupied = (p: { x: number; z: number }) => bus.covers(p) || car.blocks(p, 'walking');
   const pavement = pavementTrail((p) =>
@@ -2142,7 +2155,7 @@ export function enterStreet(
         return;
       if (!e.repeat) {
         unlock();
-        if (e.code === 'KeyV') view.click();
+        if (bindings.matches('camera', e.code)) view.click();
         if (keyboard.explore(e.code)) {
           // The dialog focuses Search immediately. Don't type the shortcut
           // into it and hide activities such as the balloon on opening.
@@ -2154,7 +2167,7 @@ export function enterStreet(
         if (e.code === 'KeyH') root.classList.toggle('clean-view');
         if (e.code === 'KeyB') ride.click();
         if (e.code === 'KeyC') cycleRide();
-        if (e.code === 'KeyE' && !action.hidden) action.click();
+        if (bindings.matches('interact', e.code) && !action.hidden) action.click();
         if (e.code === 'KeyF' && !switchPlay.hidden) switchPlay.click();
         if (e.code === 'KeyF' && !stand.hidden) stand.click();
         if (e.code === 'KeyF' && !readBook.hidden) readBook.click();
@@ -2165,13 +2178,14 @@ export function enterStreet(
         if (e.code === 'KeyF' && !butterflies.observe.hidden) butterflies.observe.click();
         if (e.code === 'KeyF' && !serve.hidden) serve.click();
         if (e.code === 'KeyF' && galleryAction()?.inside) browse.click();
-        if (e.code === 'KeyZ' && !zip.hidden) zip.click();
+        if (bindings.matches('secondary', e.code) && !zip.hidden) zip.click();
         if (e.code === 'KeyT') torch = !torch;
         if (e.code === 'KeyR') weather.selectedIndex = (weather.selectedIndex + 1) % weather.length;
         if (e.code === 'KeyL') lighting.selectedIndex = (lighting.selectedIndex + 1) % lighting.length;
-        if (e.code === 'Space') jump.click();
+        if (bindings.matches('jump', e.code)) jump.click();
       }
-      if (/^(Key[WASDQ]|Arrow|Shift|Space)/.test(e.code)) {
+      if (e.code === 'Space') e.preventDefault();
+      if (/^(Key[WASD]|Arrow|Shift)/.test(e.code) || bindings.matches('jump', e.code)) {
         e.preventDefault();
         if (!e.repeat) keys.add(e.code);
       }
@@ -2197,8 +2211,8 @@ export function enterStreet(
   );
   const down = (a: string, b?: string) => Number(keys.has(a) || (!!b && keys.has(b)));
   const setText = (node: HTMLElement, value: string) => {
-    if (node === help) value = keyboard.labels.help(value);
-    if (node === zip) value = keyboard.labels.secondary(value);
+    if (node === help) value = bindings.labels.help(value);
+    if (node === zip || node === action) value = bindings.labels.prompt(value);
     if (node.textContent !== value) node.textContent = value;
   };
   en.streetFrame = (dt, now) => {
@@ -2244,7 +2258,7 @@ export function enterStreet(
     const { trip } = flight;
     const { climb, descend } = air.read(
       flight.mode === 'glide' || balloon,
-      keys.has('Space'),
+      bindings.jumpHeld(keys),
       !!down('ShiftLeft', 'ShiftRight'),
     );
     const input = {
@@ -2305,7 +2319,7 @@ export function enterStreet(
       oz = person.z;
     if (car.active) {
       input.strafe = THREE.MathUtils.clamp(input.strafe + down('ArrowRight') - down('ArrowLeft'), -1, 1);
-      if (keys.has('Space')) car.brake();
+      if (bindings.jumpHeld(keys)) car.brake();
       car.step(person, input, nav, people, dt);
     } else if (boat) {
       const prior = boat.gate;
