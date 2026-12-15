@@ -207,6 +207,7 @@ import { actionPress } from './actionPress.ts';
 import { walkTips } from './walkTips.ts';
 import { keyboardLayout } from './keyboardLayout.ts';
 import { actionKeys } from './actionKeys.ts';
+import { gamepad, navigateGuide } from './gamepad.ts';
 import { lookSettings } from './cameraLook.ts';
 import { travelMotion } from './travelMotion.ts';
 import { copyLocation, linkedView } from './locationLink.ts';
@@ -556,6 +557,8 @@ export function enterStreet(
     stride = 0,
     left = true;
   const keys = new Set<string>();
+  const controller = gamepad();
+  let usingPad = false;
   const heldBeforeDialog = new Set<string>();
   const root = h('div', { class: 'street-ui' });
   const look = h('div', {
@@ -688,6 +691,7 @@ export function enterStreet(
   const stick = moveStick(unlock);
   function stop() {
     keys.clear();
+    controller.reset();
     stick.reset();
     air.reset();
     drag = undefined;
@@ -2077,6 +2081,7 @@ export function enterStreet(
   }
   look.oncontextmenu = (e) => e.preventDefault();
   look.onpointerdown = (e) => {
+    usingPad = false;
     if (drag) return;
     options.open = false;
     unlock();
@@ -2106,6 +2111,7 @@ export function enterStreet(
     'keydown',
     (e) => {
       e.stopImmediatePropagation();
+      usingPad = false;
       // Holding a movement key through Explore must not type in the
       // search box, or start walking again after the dialog closes.
       if (!e.repeat) heldBeforeDialog.delete(e.code);
@@ -2211,8 +2217,12 @@ export function enterStreet(
   );
   const down = (a: string, b?: string) => Number(keys.has(a) || (!!b && keys.has(b)));
   const setText = (node: HTMLElement, value: string) => {
-    if (node === help) value = bindings.labels.help(value);
-    if (node === zip || node === action) value = bindings.labels.prompt(value);
+    if (node === help) value = usingPad
+      ? 'Left stick move   ·   Right stick look   ·   A interact   ·   B secondary   ·   X jump   ·   Y camera   ·   Menu explore   ·   View map'
+      : bindings.labels.help(value);
+    if (node === zip || node === action) value = usingPad
+      ? value.replace(/\([EZ]\)$/, node === action ? '(A)' : '(B)')
+      : bindings.labels.prompt(value);
     if (node.textContent !== value) node.textContent = value;
   };
   en.streetFrame = (dt, now) => {
@@ -2222,6 +2232,49 @@ export function enterStreet(
     if (!grid) {
       if (traversal.failed) setText(detail, 'Could not load the streets. Return to the map to retry.');
       return;
+    }
+    let pad = controller.poll();
+    if (!controller.connected) usingPad = false;
+    if (pad && (!placed || document.hidden || !document.hasFocus())) {
+      controller.reset();
+      pad = undefined;
+    }
+    if (pad && (pad.forward || pad.strafe || pad.x || pad.y || pad.interact || pad.secondary || pad.jump || pad.camera || pad.menu))
+      usingPad = true;
+    if (pad && card.open) {
+      if (pad.secondary || pad.menu) {
+        card.close('dismiss');
+        controller.reset();
+      }
+      else if (pad.next || pad.previous) navigateGuide(card, pad.next ? 1 : -1);
+      else if (pad.interact && card.contains(document.activeElement) && document.activeElement instanceof HTMLElement)
+        document.activeElement.click();
+      pad = undefined;
+    } else if (pad && (options.open || !players.chat.panel.hidden || root.querySelector('dialog[open]'))) {
+      pad = undefined;
+    }
+    if (pad) {
+      if (pad.map) {
+        leave();
+        return;
+      }
+      if (pad.menu) {
+        explore.click();
+        pad = undefined;
+      } else if (pad.interact && !action.hidden) {
+        action.click();
+        pad = undefined;
+      } else if (pad.secondary && !zip.hidden) {
+        zip.click();
+        pad = undefined;
+      } else {
+        if (pad.jump) jump.click();
+        if (pad.camera) view.click();
+        if (pad.x || pad.y) {
+          const speed = (reduced ? 255 : 420) * dt;
+          turn(pad.x * speed, pad.y * speed);
+        }
+      }
     }
     if (butterflies.field.open || card.open || photos.preview.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
@@ -2258,13 +2311,13 @@ export function enterStreet(
     const { trip } = flight;
     const { climb, descend } = air.read(
       flight.mode === 'glide' || balloon,
-      bindings.jumpHeld(keys),
-      !!down('ShiftLeft', 'ShiftRight'),
+      bindings.jumpHeld(keys) || !!pad?.lift,
+      !!down('ShiftLeft', 'ShiftRight') || !!pad?.sprint,
     );
     const input = {
-      forward: THREE.MathUtils.clamp(stick.state.forward + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'), -1, 1),
-      strafe: THREE.MathUtils.clamp(stick.state.strafe + down('KeyD') - down('KeyA'), -1, 1),
-      sprint: flight.mode === 'glide' || balloon ? descend : stick.state.sprint || !!down('ShiftLeft', 'ShiftRight'),
+      forward: THREE.MathUtils.clamp(stick.state.forward + (pad?.forward ?? 0) + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'), -1, 1),
+      strafe: THREE.MathUtils.clamp(stick.state.strafe + (pad?.strafe ?? 0) + down('KeyD') - down('KeyA'), -1, 1),
+      sprint: flight.mode === 'glide' || balloon ? descend : stick.state.sprint || !!pad?.sprint || !!down('ShiftLeft', 'ShiftRight'),
       yaw: person.yaw,
       pitch: person.pitch,
     };
@@ -2319,7 +2372,7 @@ export function enterStreet(
       oz = person.z;
     if (car.active) {
       input.strafe = THREE.MathUtils.clamp(input.strafe + down('ArrowRight') - down('ArrowLeft'), -1, 1);
-      if (bindings.jumpHeld(keys)) car.brake();
+      if (bindings.jumpHeld(keys) || pad?.lift) car.brake();
       car.step(person, input, nav, people, dt);
     } else if (boat) {
       const prior = boat.gate;
