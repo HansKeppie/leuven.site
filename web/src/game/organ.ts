@@ -65,6 +65,15 @@ export function organConsole(audio: GameAudio, lights: Float32Array, leave: () =
   const label = h('span', {}, 'Hold keys to sustain · Play chords');
   const close = h('button', { onclick: () => panel.close() }, 'Leave organ');
   const record = h('button', { onclick: () => (take ? finish() : begin()) }, 'Record');
+  const discard = h('button', {
+    hidden: true,
+    onclick: () => {
+      take = undefined;
+      stop();
+      label.textContent = 'Take discarded';
+      record.focus();
+    },
+  }, 'Discard take');
   const replay = h('button', { onclick: () => play(score), disabled: !score.length }, 'Play mine');
   const demo = h('button', { onclick: () => (playing ? stop() : play(prelude)) }, 'Prelude');
   const register = h(
@@ -125,7 +134,7 @@ export function organConsole(audio: GameAudio, lights: Float32Array, leave: () =
     const key = note < 0 ? note + 12 : note > 12 ? note - 12 : note;
     const at = Math.round(performance.now() - started);
     let writing: ChordNote | undefined;
-    if (take && at < maxSeconds * 1000 && take.length < 512) {
+    if (take && progress !== undefined && at < maxSeconds * 1000 && take.length < 512) {
       writing = { at, duration: 0, note, stops };
       take.push(writing);
     }
@@ -168,7 +177,7 @@ export function organConsole(audio: GameAudio, lights: Float32Array, leave: () =
   const panel = h(
     'dialog',
     { class: 'instrument-panel organ-console', 'aria-label': 'Contius organ' },
-    h('header', {}, h('div', {}, h('strong', {}, 'Contiusorgel'), label), h('nav', {}, demo, record, replay, close)),
+    h('header', {}, h('div', {}, h('strong', {}, 'Contiusorgel'), label), h('nav', {}, demo, record, discard, replay, close)),
     h('div', { class: 'organ-stops' }, ...stops, register),
     h('div', { class: 'piano-keys' }, ...buttons),
   );
@@ -181,11 +190,12 @@ export function organConsole(audio: GameAudio, lights: Float32Array, leave: () =
   }
   function controls() {
     demo.textContent = playing ? 'Stop' : 'Prelude';
-    demo.disabled = !!take;
-    replay.disabled = !!take || playing || !score.length;
+    demo.hidden = replay.hidden = !!take;
+    discard.hidden = !take;
+    replay.disabled = playing || !score.length;
     record.disabled = playing;
     record.textContent = take ? 'Save' : 'Record';
-    record.classList.toggle('recording', !!take);
+    record.classList.toggle('recording', progress !== undefined);
     for (const b of [...stops, register]) b.disabled = playing;
   }
   function stop() {
@@ -193,8 +203,9 @@ export function organConsole(audio: GameAudio, lights: Float32Array, leave: () =
     timers.clear();
     quiet();
     window.clearInterval(progress);
+    progress = undefined;
     playing = false;
-    label.textContent = 'Hold keys to sustain · Play chords';
+    label.textContent = take ? 'Unsaved take · Save or discard' : 'Hold keys to sustain · Play chords';
     controls();
   }
   function play(notes: ChordNote[]) {
@@ -219,7 +230,7 @@ export function organConsole(audio: GameAudio, lights: Float32Array, leave: () =
     started = performance.now();
     const update = () => {
       const seconds = Math.floor((performance.now() - started) / 1000);
-      if (seconds >= maxSeconds) finish();
+      if (seconds >= maxSeconds) interrupt();
       else label.textContent = 'Recording · ' + seconds + ' / ' + maxSeconds + ' s';
     };
     update();
@@ -241,19 +252,21 @@ export function organConsole(audio: GameAudio, lights: Float32Array, leave: () =
     take = undefined;
     controls();
   }
-  function cancel() {
-    if (take) finish();
-    else if (held.size || playing || timers.size) stop();
+  // Only Save may replace a recording. Closing the console, switching
+  // tabs or reaching the time limit keeps a stopped take for this visit.
+  function interrupt() {
+    if (!take?.length) take = undefined;
+    if (progress !== undefined || held.size || playing || timers.size) stop();
   }
   panel.onclose = () => {
-    cancel();
+    interrupt();
     leave();
   };
-  window.addEventListener('blur', cancel, { signal });
+  window.addEventListener('blur', interrupt, { signal });
   document.addEventListener(
     'visibilitychange',
     () => {
-      if (document.hidden) cancel();
+      if (document.hidden) interrupt();
     },
     { signal },
   );
@@ -279,7 +292,7 @@ export function organConsole(audio: GameAudio, lights: Float32Array, leave: () =
     },
     dispose() {
       panel.onclose = null;
-      cancel();
+      interrupt();
       panel.close();
     },
   };
