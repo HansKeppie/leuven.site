@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, biotoop, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -66,6 +66,20 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === boule.x && shop[4] === boule.z) {
+      // The pub occupies both street elevations. Leave the taller
+      // neighbour and its own door beyond the small projecting sign.
+      for (const [site, u, width] of [
+        [boule, (boule.right + boule.left) / 2, boule.right - boule.left],
+        [bouleSide, boule.depth / 2, boule.depth],
+        [bouleBevel, -1.145, 2.29],
+        [bouleWall, -3.192, 6.384],
+      ] as const) {
+        const { x, z } = frontPoint(site, u, 0);
+        index.add(x, z, [shop[0], site === bouleSide ? 'Vaartstraat' : shop[1], shop[2], x, z, site.yaw, width]);
+      }
+      continue;
     }
     if (shop[3] === abdijmolen.x && shop[4] === abdijmolen.z) {
       // Split the mill and both sides of the gatehouse to stay within

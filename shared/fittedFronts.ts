@@ -190,6 +190,31 @@ export const lamaParijs = {
   left: -lama.depth,
   right: 0,
 };
+// Number 2 faces the narrow street. The tank and enamel sign face
+// Vaartstraat on the slightly splayed eastern return.
+export const boule = {
+  file: 'InDenBoule',
+  x: 70.98,
+  z: -166.22,
+  yaw: 0.3508,
+  left: -3.85,
+  right: 5.46,
+  door: -0.194,
+  depth: 6.468,
+};
+export const bouleSide = {
+  ...frontPoint(boule, boule.right, 0),
+  yaw: boule.yaw + Math.atan2(6.45, 0.43),
+};
+// The painted bevel at the west end meets a lower garden wall.
+export const bouleBevel = {
+  ...frontPoint(boule, boule.left, 0.052),
+  yaw: boule.yaw - Math.atan2(1.402, 1.81),
+};
+export const bouleWall = {
+  ...frontPoint(boule, -5.66, -1.35),
+  yaw: boule.yaw - Math.atan2(5.386, 3.43),
+};
 // Sint-Janspoort spans the public path beside the three restaurant arches.
 // U increases towards the millstone. The address marker is inside the mill.
 export const abdijmolen = {
@@ -450,7 +475,7 @@ export const coureur = {
 };
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -489,6 +514,14 @@ export function fittedFrontFixtures() {
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // Follow the shallow splay on Vaartstraat, the bevel with the painted
+  // barrel and the much lower wall around the bend in Augustijnenstraat.
+  for (let i = 0; i <= 21; i++) post(boule, boule.left + i * 0.443, 0.074, 0.224, 3.29);
+  for (let i = 0; i <= 14; i++) {
+    post(bouleSide, i * boule.depth / 14, 0.067, 0.221, 3.29);
+    post(bouleWall, -i * 0.456, 0, 0.191, 2.92);
+  }
+  for (let i = 0; i <= 5; i++) post(bouleBevel, -i * 0.457, 0, 0.194, 3.29);
   // Protect both walls through Sint-Janspoort and the low stone wheel
   // guards at its mouths. The pedestrian route goes under the arch.
   for (const sign of [-1, 1]) {
