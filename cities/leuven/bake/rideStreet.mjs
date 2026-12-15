@@ -106,3 +106,18 @@ export async function rideStreet(
   assert.ok(heights.every((h) => h > 0.31 && h < 0.38));
   return rows.flat();
 }
+
+export function checkTyres(mesh, samples) {
+  let gap = 0,
+    location;
+  for (const [, , , , x, z, y] of samples) {
+    const road = mesh.elevation(x, z);
+    assert.ok(Number.isFinite(road), [x, z]);
+    if (Math.abs(y - road) > gap) {
+      gap = Math.abs(y - road);
+      location = [x, z];
+    }
+  }
+  console.log(samples.length, 'tyre samples, largest gap in mm', gap * 1000);
+  assert.ok(gap < 0.007, String(location));
+}

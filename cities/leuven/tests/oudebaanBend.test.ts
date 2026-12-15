@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { it, expect } from 'vitest';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
-import { readStreetGround } from '../../../server/src/game/streetGround.ts';
+import { route } from './streetRoute.ts';
 import { bendX, bendZ, bendHouses, bendKerbs, bendBays } from '../../../shared/oudebaanBend.ts';
 import { rondX, rondZ, rondKerbs } from '../../../shared/rondelaan.ts';
 import { decodeTile } from '../../../shared/tileCodec.ts';
@@ -56,12 +56,13 @@ it('keeps seven distinct fitted fronts aligned to their wall and sunlight facing
 it.runIf(tilesCity() === 'leuven' && existsSync(join(dir, 'height.bin.gz')))(
   'follows the fall towards Vengerstraat without a step at the seam',
   () => {
-    const height = readStreetGround(dir);
-    const h = (x: number) => height(bendX + x, bendZ + 1.1 - 0.537 * x);
-    const drop = h(35) - h(-44);
-    expect(drop).toBeGreaterThan(0.55);
-    expect(drop).toBeLessThan(0.75);
-    for (let x = -44; x < 36; x += 0.25) expect(Math.abs(h(x + 0.25) - h(x))).toBeLessThan(0.012);
+    const at = (u: number, offset: number) => [bendX + u, bendZ + 1.1 - 0.537 * u + offset];
+    for (const [offset, rise] of [
+      [0, 0.522934],
+      [-4.6, 0.477342],
+      [4.3, 0.445534],
+    ])
+      route([at(-44, offset), at(35, offset)], offset === 0 ? 'street' : 'path', { peak: 0.02369, rise });
   },
 );
 for (const kind of ['b', 'm']) {

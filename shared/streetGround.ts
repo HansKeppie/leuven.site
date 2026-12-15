@@ -36,8 +36,9 @@ export interface HeightGrid {
   gh: number;
 }
 
-// Diagonals from cities/leuven/bake/terrain-grid.mjs. A cell
-// qualifies only when both visible land triangles use the height grid.
+// Ground from cities/leuven/bake/terrain-grid.mjs. Codes 1 and 2
+// choose the diagonal of a full cell. Code 3 retains the land faces
+// cut by the stream. Areas over open water keep the original fallback.
 const firstCell = grid.codes[0][0];
 const diagonals = new Uint8Array(grid.codes[grid.codes.length - 1][1] + 1 - firstCell);
 for (const [first, last, code] of grid.codes) diagonals.fill(code, first - firstCell, last + 1 - firstCell);
@@ -49,6 +50,10 @@ export function sampleStreetTerrain(m: HeightGrid, data: Float32Array, x: number
   const diagonal = diagonals[j * (m.gw - 1) + i - firstCell];
   if (diagonal && m.city === 'leuven' && m.gw === grid.gw && m.gh === grid.gh &&
       m.gx0 === grid.gx0 && m.gn0 === grid.gn0 && m.cell === grid.cell) {
+    if (diagonal === 3) {
+      const bank = banks.elevation(x, z);
+      if (bank !== undefined) return bank;
+    }
     const sw = data[o], se = data[o + 1], nw = data[o + m.gw], ne = data[o + m.gw + 1];
     if (diagonal === 1) return a + b <= 1
       ? sw * (1 - a - b) + se * a + nw * b
@@ -100,6 +105,8 @@ export class SurfaceTriangles {
     return highest === -Infinity ? undefined : highest;
   }
 }
+
+const banks = new SurfaceTriangles(Float32Array.from(grid.banks.flat()));
 
 /** Below-grade approaches replace the local terrain. Bridge decks sit above it. */
 export function walkingElevation(x: number, z: number, terrain: number, grade?: SurfaceTriangles, bridge?: SurfaceTriangles) {

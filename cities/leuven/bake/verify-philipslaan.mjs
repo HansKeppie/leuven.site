@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { philipsAsphalt, checkTyres } from './philipsAsphalt.mjs';
+import { philipsAsphalt } from './roadMesh.ts';
 import { streetWalk } from './streetWalk.mjs';
-import { rideStreet } from './rideStreet.mjs';
+import { rideStreet, checkTyres } from './rideStreet.mjs';
 import { oudebaanSurface } from '../../../shared/oudebaan.ts';
 import { philipsX, philipsZ } from '../../../shared/philipslaan.ts';
 

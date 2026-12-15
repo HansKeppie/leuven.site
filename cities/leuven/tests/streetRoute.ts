@@ -4,13 +4,20 @@ import { expect } from 'vitest';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { readStreetGround } from '../../../server/src/game/streetGround.ts';
 import { oudebaanSurface } from '../../../shared/oudebaan.ts';
+import { korbeekRoads } from '../bake/roadMesh.ts';
 import { playableGrid } from './playableGrid.ts';
 
 export const nav = playableGrid();
 const dir = tilesDir();
 const floor = tilesCity() === 'leuven' && existsSync(join(dir, 'height.bin.gz')) ? readStreetGround(dir) : undefined;
-export function route(points: number[][], expected: 'path' | 'street', maxSlope: number) {
-  let length = 0;
+// The measured routes include short, steeper triangles at the stream.
+type Profile = { rise: number; peak: number };
+let surface: ReturnType<typeof korbeekRoads> | undefined;
+export function route(points: number[][], expected: 'path' | 'street', grade: number | Profile) {
+  let length = 0,
+    peak = 0,
+    rise = 0;
+  const mesh = floor && typeof grade !== 'number' ? (surface ??= korbeekRoads()) : undefined;
   for (let j = 1; j < points.length; j++) {
     const [a, b] = points[j - 1],
       [x, z] = points[j],
@@ -24,11 +31,22 @@ export function route(points: number[][], expected: 'path' | 'street', maxSlope:
       expect(oudebaanSurface(u, v), u + ',' + v).toBe(expected);
       if (floor && y !== undefined) {
         const next = floor(u, v);
-        expect(Math.abs(next - y)).toBeLessThan((maxSlope * d) / n);
+        if (typeof grade === 'number') expect(Math.abs(next - y)).toBeLessThan((grade * d) / n);
+        if (mesh) {
+          const drawn = mesh.elevation(u, v);
+          expect(drawn, u + ',' + v).toBeDefined();
+          expect(Math.abs(drawn! - next)).toBeLessThan(0.0001);
+          peak = Math.max(peak, (Math.abs(next - y) * n) / d);
+          rise += next - y;
+        }
         y = next;
       }
     }
     length += d;
+  }
+  if (floor && typeof grade !== 'number') {
+    expect(peak).toBeCloseTo(grade.peak, 4);
+    expect(rise).toBeCloseTo(grade.rise, 4);
   }
   return length;
 }

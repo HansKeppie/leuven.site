@@ -18,6 +18,7 @@ import {
   roadTraffic,
 } from '../../../web/src/game/oudebaanTraffic.ts';
 import { Path, type StreetRoute } from '../../../web/src/game/routes.ts';
+import { korbeekRoads } from '../bake/roadMesh.ts';
 import { nav } from './streetRoute.ts';
 
 const roads: StreetRoute[] = JSON.parse(
@@ -88,7 +89,8 @@ const dir = tilesDir();
 it.runIf(tilesCity() === 'leuven' && existsSync(join(dir, 'height.bin.gz')))(
   'grounds the tyres within a centimetre on the sloping bays',
   () => {
-    const floor = readStreetGround(dir);
+    const floor = readStreetGround(dir),
+      mesh = korbeekRoads();
     for (const [kind, x, z, yaw, seed] of oudebaanParking) {
       if (kind !== 'car' && kind !== 'van') throw new Error(kind);
       const v = seed % (kind === 'van' ? 2 : 4),
@@ -98,7 +100,10 @@ it.runIf(tilesCity() === 'leuven' && existsSync(join(dir, 'height.bin.gz')))(
       for (const a of [-axle, axle])
         for (const b of [-0.819, 0.819]) {
           const p = new Vector3(a, 0, b).applyMatrix4(m);
-          expect(Math.abs(p.y - floor(p.x, p.z))).toBeLessThan(0.01);
+          const road = mesh.elevation(p.x, p.z);
+          expect(road).toBeDefined();
+          expect(Math.abs(road! - floor(p.x, p.z))).toBeLessThan(0.0001);
+          expect(Math.abs(p.y - road!)).toBeLessThan(0.01);
         }
     }
   },

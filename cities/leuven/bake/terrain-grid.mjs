@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
 import { tilesDir } from '../../../server/src/core/load.ts';
 import { decodeHeight, decodeTile } from '../../../shared/tileCodec.ts';
 
@@ -12,6 +13,48 @@ const { gx0, gn0, gw, gh, cell, tile } = meta;
 const heights = decodeHeight(read('height'), gw, gh);
 const stride = gw - 1;
 const count = stride * (gh - 1);
+const streets = JSON.parse(gunzipSync(readFileSync(new URL('../static/game/streets.json.gz', import.meta.url))));
+const sites = new Set();
+const routes = streets.filter(([, , street]) =>
+  ['Oudebaan', 'Philipslaan', 'Vengerstraat', 'Bierbeekstraat'].includes(street),
+);
+// Include only the portion of Tiensesteenweg rebuilt at Philipslaan,
+// from the western end of the crossing to the eastern tile vertices.
+routes.push([
+  'road',
+  0,
+  'Tiensesteenweg',
+  [
+    [2243.47, 1146.34],
+    [2348.63, 1185],
+  ],
+]);
+function include(a, b, radius) {
+  const east = (a - gx0) / cell,
+    north = (-b - gn0) / cell;
+  for (let j = Math.floor(north) - 2; j <= Math.floor(north) + 2; j++)
+    for (let i = Math.floor(east) - 2; i <= Math.floor(east) + 2; i++)
+      if (Math.hypot(i + 0.5 - east, j + 0.5 - north) * cell < radius) sites.add(j * stride + i);
+}
+for (const [, x, z] of oudebaanParking) include(x, z, 28);
+for (const [, , street, points] of routes) {
+  for (let k = 1; k < points.length; k++) {
+    const [x, z] = points[k - 1],
+      [u, v] = points[k];
+    const steps = Math.ceil(Math.hypot(u - x, v - z));
+    for (let n = 0; n <= steps; n++) {
+      const a = x + ((u - x) * n) / steps,
+        b = z + ((v - z) * n) / steps;
+      if (street === 'Oudebaan' && a < 3830) continue;
+      if (street === 'Bierbeekstraat' && (a < 3800 || b > 2415)) continue;
+      include(a, b, street === 'Philipslaan' ? 65 : street === 'Tiensesteenweg' ? 58 : 38);
+    }
+  }
+}
+// Each pair of complementary faces identifies its diagonal by the
+// corners it omits. Keep the actual land triangles where water cuts
+// the grid, including the strip of land over the Loosbeek culvert.
+const land = new Map();
 const faces = new Uint8Array(count);
 for (const [tx, ty] of meta.tiles.g) {
   const {
@@ -21,6 +64,20 @@ for (const [tx, ty] of meta.tiles.g) {
     on = ((ty + 0.5) * tile - gn0) / cell;
   for (let j = 0; j < i?.length; j += 3) {
     if (a[i[j] * 4] !== 0) continue;
+    const u = i[j] * 4,
+      v = i[j + 1] * 4,
+      w = i[j + 2] * 4;
+    const ex = Math.floor(ox + (p[u] + p[v] + p[w]) / (48 * cell));
+    const ny = Math.floor(on - (p[u + 2] + p[v + 2] + p[w + 2]) / (48 * cell));
+    const key = ex + ny * stride;
+    if (!sites.has(key)) continue;
+    const area = (p[v] - p[u]) * (p[w + 2] - p[u + 2]) - (p[w] - p[u]) * (p[v + 2] - p[u + 2]);
+    if (!area) continue;
+    if (!land.has(key)) land.set(key, []);
+    const tri = [];
+    for (const n of [u, v, w])
+      tri.push((tx + 0.5) * tile + p[n] / 16, -(ty + 0.5) * tile + p[n + 2] / 16, p[n + 1] / 16);
+    land.get(key).push(tri);
     const corners = [];
     for (let k = j; k < j + 3; k++) {
       const off = i[k] * 4;
@@ -38,60 +95,37 @@ for (const [tx, ty] of meta.tiles.g) {
     faces[x0 + stride * n0] |= missing;
   }
 }
-// Each pair of complementary faces identifies its diagonal by the
-// corners it omits. Keep water, piers and irregular banks unclassified.
-// Cut at whole grid cells so that the corrected planes still join
-// the four original edge heights. The bend at Vengerstraat has its
-// own graded route. Keep its western section for a separate review.
-const streets = JSON.parse(gunzipSync(readFileSync(new URL('../static/game/streets.json.gz', import.meta.url))));
-const sites = new Set();
-const routes = streets.filter(([, , street]) => street === 'Oudebaan' || street === 'Philipslaan');
-// Include only the portion of Tiensesteenweg rebuilt at Philipslaan,
-// from the western end of the crossing to the eastern tile vertices.
-routes.push([
-  'road',
-  0,
-  'Tiensesteenweg',
-  [
-    [2243.47, 1146.34],
-    [2348.63, 1185],
-  ],
-]);
-for (const [, , street, points] of routes) {
-  for (let k = 1; k < points.length; k++) {
-    const [x, z] = points[k - 1],
-      [u, v] = points[k];
-    const steps = Math.ceil(Math.hypot(u - x, v - z));
-    for (let n = 0; n <= steps; n++) {
-      const a = x + ((u - x) * n) / steps,
-        b = z + ((v - z) * n) / steps;
-      if (street === 'Oudebaan' && a < 4060) continue;
-      const east = (a - gx0) / cell,
-        north = (-b - gn0) / cell;
-      const radius = street === 'Philipslaan' ? 65 : street === 'Tiensesteenweg' ? 58 : 38;
-      for (let j = Math.floor(north) - 2; j <= Math.floor(north) + 2; j++)
-        for (let i = Math.floor(east) - 2; i <= Math.floor(east) + 2; i++)
-          if (Math.hypot(i + 0.5 - east, j + 0.5 - north) * cell < radius) sites.add(j * stride + i);
-    }
-  }
-}
 // Runs of cells with the same diagonal. Endpoints are inclusive.
 const codes = [];
 let start = -1,
   previous = 0;
-const totals = [0, 0, 0];
+const totals = [0, 0, 0, 0];
+const banks = [];
 for (let i = 0; i <= count; i++) {
-  const code = !sites.has(i) ? 0 : faces[i] === 9 ? 1 : faces[i] === 6 ? 2 : 0;
+  const list = land.get(i);
+  const code = !list ? 0 : list.length === 2 && faces[i] === 9 ? 1 : list.length === 2 && faces[i] === 6 ? 2 : 3;
+  if (code === 3) banks.push(...list);
   if (sites.has(i)) totals[code]++;
   if (code === previous) continue;
   if (previous) codes.push([start, i - 1, previous]);
   start = i;
   previous = code;
 }
-console.log({ totals });
+console.log({ totals, bankTriangles: banks.length });
 const fields = [`  "gx0": ${gx0}`, `  "gn0": ${gn0}`, `  "gw": ${gw}`, `  "gh": ${gh}`, `  "cell": ${cell}`];
 const rows = codes.map((row) => '    [' + row.join(', ') + ']');
-const text = ['{', ...fields.map((line) => line + ','), '  "codes": [', rows.join(',\n'), '  ]', '}', ''].join('\n');
+const text = [
+  '{',
+  ...fields.map((line) => line + ','),
+  '  "codes": [',
+  rows.join(',\n'),
+  '  ],',
+  '  "banks": [',
+  banks.map((t) => '    [' + t.join(', ') + ']').join(',\n'),
+  '  ]',
+  '}',
+  '',
+].join('\n');
 const out = new URL('../../../shared/leuvenTerrain.json', import.meta.url);
 if (process.argv.includes('--check')) {
   if (readFileSync(out, 'utf8') !== text) throw Error('Rebuild the terrain diagonals for this set of tiles');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
 import { route } from './philipsRoute.mjs';
-import { philipsAsphalt } from './philipsAsphalt.mjs';
+import { philipsAsphalt } from './roadMesh.ts';
 import { oudebaanSurface } from '../../../shared/oudebaan.ts';
 import { wheelRadius } from '../../../web/src/game/longboard.ts';
 

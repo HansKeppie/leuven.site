@@ -1,7 +1,7 @@
 import { streetWalk } from './streetWalk.mjs';
 import { route, northReady } from './philipsRoute.mjs';
-import { rideStreet } from './rideStreet.mjs';
-import { philipsAsphalt, checkTyres } from './philipsAsphalt.mjs';
+import { rideStreet, checkTyres } from './rideStreet.mjs';
+import { philipsAsphalt } from './roadMesh.ts';
 import { oudebaanSurface } from '../../../shared/oudebaan.ts';
 
 await streetWalk('philips-ride', async ({ page, arrive, shot }) => {

@@ -8,20 +8,20 @@ import { sampleStreetTerrain } from '../../../shared/streetGround.ts';
 import grid from '../../../shared/leuvenTerrain.json' with { type: 'json' };
 
 it.runIf(tilesCity() === 'leuven')(
-  'matches both faces in every surveyed cell of Philipslaan and eastern Oudebaan',
+  'matches every surveyed land triangle on Philipslaan, Oudebaan, Vengerstraat and the Loosbeek banks',
   () => {
     const dir = tilesDir();
     const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
     const read = (name: string) => Uint8Array.from(gunzipSync(readFileSync(join(dir, name + '.bin.gz')))).buffer;
     const data = Float32Array.from(decodeHeight(read('height'), meta.gw, meta.gh), (h) => h / 16);
-    const cells = new Set<number>(),
+    const cells = new Map<number, number>(),
       tiles = new Set<string>();
-    for (const [start, end] of grid.codes)
+    for (const [start, end, code] of grid.codes)
       for (let k = start; k <= end; k++) {
         const x = grid.gx0 + ((k % (grid.gw - 1)) + 0.5) * grid.cell;
         const n = grid.gn0 + (Math.floor(k / (grid.gw - 1)) + 0.5) * grid.cell;
         tiles.add(Math.floor(x / meta.tile) + '_' + Math.floor(n / meta.tile));
-        cells.add(k);
+        cells.set(k, code);
       }
     const samples = new Map<number, number>();
     const original = { ...meta, city: undefined };
@@ -37,6 +37,7 @@ it.runIf(tilesCity() === 'leuven')(
           v = i[j + 1] * 4,
           w = i[j + 2] * 4;
         if (a[u] !== 0) continue;
+        if ((p[v] - p[u]) * (p[w + 2] - p[u + 2]) === (p[w] - p[u]) * (p[v + 2] - p[u + 2])) continue;
         const x = (tx + 0.5) * meta.tile + (p[u] + p[v] + p[w]) / 48;
         const n = (ty + 0.5) * meta.tile - (p[u + 2] + p[v + 2] + p[w + 2]) / 48;
         const k = Math.floor((n - meta.gn0) / meta.cell) * (meta.gw - 1) + Math.floor((x - meta.gx0) / meta.cell);
@@ -48,8 +49,33 @@ it.runIf(tilesCity() === 'leuven')(
       }
     }
     expect(samples.size).toEqual(cells.size);
-    expect([...samples.values()].every((n) => n === 2)).toBe(true);
+    let bankFaces = 0;
+    for (const [k, n] of samples) {
+      if (cells.get(k) === 3) bankFaces += n;
+      else expect(n).toBe(2);
+    }
+    expect(bankFaces).toBe(grid.banks.length);
+    expect(bankFaces).toBeGreaterThan(0);
     expect(previous).toBeGreaterThan(0.1);
     expect(worst).toBeLessThan(0.0001);
   },
 );
+
+it('does not extend the land over open water on either side of the Loosbeek culvert', () => {
+  const values = new Float32Array(grid.gw * grid.gh).fill(-1);
+  const height = (x: number, z: number, city = 'leuven') => sampleStreetTerrain({ ...grid, city }, values, x, z);
+  for (const [x, z] of [
+    [4310, 2352],
+    [4316, 2350.4],
+    [4336, 2348],
+  ])
+    expect(height(x, z)).toBeCloseTo(-1, 6);
+  for (const [x, z] of [
+    [4316, 2346],
+    [4322.94, 2351],
+    [4336, 2354],
+  ]) {
+    expect(height(x, z)).toBeGreaterThan(37);
+    expect(height(x, z, 'other')).toBeCloseTo(-1, 6);
+  }
+});

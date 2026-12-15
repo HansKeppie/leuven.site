@@ -1,7 +1,7 @@
-import { philipsAsphalt, checkTyres } from './philipsAsphalt.mjs';
+import { philipsAsphalt } from './roadMesh.ts';
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
-import { rideStreet } from './rideStreet.mjs';
+import { rideStreet, checkTyres } from './rideStreet.mjs';
 import { oudebaanSurface } from '../../../shared/oudebaan.ts';
 import { boardStreet } from './boardStreet.mjs';
 import { wheelRadius } from '../../../web/src/game/longboard.ts';

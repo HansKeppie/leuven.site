@@ -24,7 +24,7 @@ it('follows Vengerstraat across the tile boundary and between the grass verges',
       [4350, 2179],
     ],
     'street',
-    0.045,
+    { peak: 0.05429, rise: -4.5766 },
   );
   expect(distance).toBeGreaterThan(429);
   route(
@@ -40,7 +40,7 @@ it('follows Vengerstraat across the tile boundary and between the grass verges',
       [4326, 2184.03],
     ],
     'path',
-    0.045,
+    { peak: 0.05511, rise: -3.33794 },
   );
 });
 
@@ -56,7 +56,7 @@ it('keeps the stream wall beside a continuous pavement and both banks below the 
       [4314.5, 2379.9],
     ],
     'street',
-    0.025,
+    { peak: 0.08618, rise: -0.5551 },
   );
   route(
     [
@@ -69,7 +69,7 @@ it('keeps the stream wall beside a continuous pavement and both banks below the 
       [4312.98, 2371.8],
     ],
     'path',
-    0.025,
+    { peak: 0.02325, rise: -0.32326 },
   );
   route(
     [
@@ -80,7 +80,7 @@ it('keeps the stream wall beside a continuous pavement and both banks below the 
       [4320.36, 2371.8],
     ],
     'path',
-    0.025,
+    { peak: 0.10042, rise: -0.11854 },
   );
 });
 

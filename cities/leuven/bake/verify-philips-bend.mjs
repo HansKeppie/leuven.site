@@ -1,6 +1,6 @@
 import { streetWalk } from './streetWalk.mjs';
-import { rideStreet } from './rideStreet.mjs';
-import { philipsAsphalt, checkTyres } from './philipsAsphalt.mjs';
+import { rideStreet, checkTyres } from './rideStreet.mjs';
+import { philipsAsphalt } from './roadMesh.ts';
 import { oudebaanSurface } from '../../../shared/oudebaan.ts';
 import { alongPhilips as p } from '../../../shared/philipsSouth.ts';
 import { allCrown, crownDoors } from '../../../shared/philipsBend.ts';
