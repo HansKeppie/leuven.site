@@ -1,3 +1,5 @@
+import { fittedFronts } from '../../../shared/fittedFronts.ts';
+import { fittedDisplay } from './fittedFronts.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hotels } from '../../../shared/martelarenplein.ts';
 import { paintWindow, windowFinish } from './windowArt.ts';
@@ -42,7 +44,9 @@ const diestDisplays = new Map([
   ['Foot Locker', 1.56],
 ]);
 
-function windowDisplay([name, street, type, , , rotation, width]: Shop, atlas?: HTMLImageElement) {
+function windowDisplay([name, street, type, x, z, rotation, width]: Shop, atlas?: HTMLImageElement) {
+  const fitted = fittedFronts.find((site) => x === site.x && z === site.z);
+  if (fitted) return fittedDisplay(fitted.file);
   const power = street === 'Diestsestraat' ? diestDisplays.get(name) : undefined;
   const panel = document.createElement('canvas');
   panel.width = 768;
@@ -209,7 +213,7 @@ function shopGoods(scene: T.Scene) {
     );
   };
   const poses = new Map<Stock, T.Matrix4[]>();
-  function add(kind: Stock, shop: T.Mesh, width: number) {
+  function add(kind: Stock, shop: T.Object3D, width: number) {
     if (!poses.has(kind)) poses.set(kind, []);
     const frames = poses.get(kind)!;
     shop.updateMatrix();
