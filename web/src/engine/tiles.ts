@@ -10,6 +10,7 @@ import { alaboneurRoof } from '../../../shared/alaboneur.ts';
 import { hooverTrees } from '../../../shared/hooverplein.ts';
 import { hooverGround } from './hooverplein.ts';
 import { schoolTrees, clearKiosk } from '../../../shared/hogeschoolplein.ts';
+import { hogeschoolRoofs } from '../../../shared/hogeschoolRoofs.ts';
 import { schoolGround } from './hogeschoolplein.ts';
 import { jacobGround } from './jacobsplein.ts';
 import { jacobShell } from '../../../shared/jacobsplein.ts';
@@ -244,6 +245,7 @@ export class City {
       clearKiosk(s);
       ladeuzeRoof(s);
       alaboneurRoof(s);
+      hogeschoolRoofs(s);
       if (s.Blocks) s.Blocks = streetBlocks(s.p, s.i, 1000);
     }
     if (this.meta.city === 'leuven' && t.ty === 0 && (t.kind === 'm' || t.kind === 'l')) {

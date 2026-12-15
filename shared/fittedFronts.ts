@@ -72,7 +72,16 @@ export const goedhuys = {
   left: -3.01,
   right: 3.03,
 };
-export const fittedFronts = [brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys];
+export const salons = {
+  file: 'SalonsGeorges', x: 101.24, z: 221.23, yaw: -0.6587, left: -4.57, right: 23.9,
+};
+export const paus = {
+  file: 'Pauscollege', x: 95.39, z: 295.81, yaw: -2.2414, left: -21.52, right: 31.69,
+};
+export const werf = {
+  file: 'DeWerf', x: 73.14, z: 297.17, yaw: 2.481, left: -9.4, right: 7.44,
+};
+export const fittedFronts = [brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf];
 type Front = (typeof fittedFronts)[number];
 
 export function frontPoint(site: Front, u: number, d: number) {

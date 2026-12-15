@@ -2,6 +2,7 @@ import { centreRoofs } from './korbeekHomes.ts';
 import { ladeuzeRoof } from './ladeuzeRoof.ts';
 import { alaboneurRoof } from './alaboneur.ts';
 import { clearKiosk } from './hogeschoolplein.ts';
+import { hogeschoolRoofs } from './hogeschoolRoofs.ts';
 import { jacobShell } from './jacobsplein.ts';
 import { diestRoofs } from './diestRow.ts';
 import { crownRoofs } from './philipsBend.ts';
@@ -49,7 +50,7 @@ export function decodeTile(buf: ArrayBuffer, surveyedRoofs = false): { head: any
     shopRoofs(s,3500,2500);
   }
   if (surveyedRoofs && head.names?.includes('Containerpark Bierbeek')) oudebaanRoofs(s);
-  if (surveyedRoofs && head.names?.includes('Sint-Pieterskerk')) { clearKiosk(s); ladeuzeRoof(s); alaboneurRoof(s); }
+  if (surveyedRoofs && head.names?.includes('Sint-Pieterskerk')) { clearKiosk(s); ladeuzeRoof(s); alaboneurRoof(s); hogeschoolRoofs(s); }
   if (surveyedRoofs && head.names?.includes('M-Museum')) museumRoof(s);
   if (surveyedRoofs && head.names?.includes('Daring Club Leuven Atletiek')) {
     standShell(s, 2500, -500);
