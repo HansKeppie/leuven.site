@@ -9,7 +9,7 @@ const material = new T.MeshStandardMaterial({ vertexColors: true });
 
 /** Accessories are authored in metres on the standing pose, then attached
  * to the animated bones. Only the transform varies per pedestrian. */
-export function outfit(figure: T.Object3D, seed: number, size: number) {
+export function outfit(figure: T.Object3D, seed: number, size: number, broad = false) {
   function fit(kind: 'bag' | 'cap' | 'hair', colour: string) {
     const key = kind + colour;
     if (!designs.has(key)) {
@@ -55,6 +55,7 @@ export function outfit(figure: T.Object3D, seed: number, size: number) {
     const model = designs.get(key)!.clone();
     model.name = kind;
     model.scale.setScalar(size);
+    if (broad && kind === 'bag') model.scale.set(1.18 * size, size, 1.28 * size);
     const bone = figure.getObjectByName(kind === 'bag' ? 'torso' : 'head');
     bone?.attach(model);
     return model;

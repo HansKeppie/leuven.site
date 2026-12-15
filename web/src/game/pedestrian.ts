@@ -6,6 +6,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { outfit as accessorise } from './outfits.ts';
 import { steeringTime } from './cycleFit.ts';
+import { broadFit } from './pedestrianFit.ts';
 import { standingMotion } from './standing.ts';
 import { gameAsset } from './assets.ts';
 import { runnerCoat, runnerHands, runnerWear } from './runnerWear.ts';
@@ -61,6 +62,7 @@ export function pedestrian(
   role?: 'bystander' | 'keeper' | 'driver' | 'passenger' | 'boarding' | 'motorist' | Seat,
   player = false,
 ) {
+  const broad = role === 'bystander' && seed % 3 === 1;
   const seated = role === 'driver' || role === 'passenger' || role === 'boarding';
   const root = new T.Group(),
     slot = seed % 4;
@@ -93,6 +95,8 @@ export function pedestrian(
           o.skeleton = skeleton;
         }
         if (!(o instanceof T.Mesh)) return;
+        if (broad && (o.material.name === 'Cotton work coat' || o.name === 'manpants'))
+          o.geometry = broadFit(o.geometry);
         if (o.material.name === 'Cotton work coat') {
           coats.push({ mesh: o, source: o.material });
           o.material = runnerCoat(o.material, outfit);
@@ -127,7 +131,7 @@ export function pedestrian(
       if (player || role === 'keeper' || seated || motorist) activityRig = activityPose(figure, root);
       if (player) spring = jumpPose(figure, root);
       if (role === 'bystander') standing = standingMotion(figure, seed);
-      bag = accessorise(figure, seed, size);
+      bag = accessorise(figure, seed, size, broad);
       idle?.stop();
       root.add(figure);
     })
