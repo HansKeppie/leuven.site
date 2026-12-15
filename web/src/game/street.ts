@@ -57,6 +57,7 @@ import {
 } from '../../../shared/kunsten.ts';
 import { kunsten } from './kunsten.ts';
 import { postcards } from './postcards.ts';
+import { sunsetOuting } from './sunset.ts';
 import { BakeryRound } from './deliveries.ts';
 import { fountainView, fonskeSite, hotelApproach, hotelSeats, tafelrondView } from '../../../shared/groteMarkt.ts';
 import { atStation, stationDoor, stops as stations } from '../../../shared/spoorlijn.ts';
@@ -1070,6 +1071,10 @@ export function enterStreet(
     },
     t,
   );
+  const sunset = sunsetOuting(t, lighting, () => {
+    card.close();
+    stop();
+  }, photos.request, () => look.focus(), sensitivity);
   const butterflies = butterflyTrail(
     scene,
     garden.flower,
@@ -1440,6 +1445,7 @@ export function enterStreet(
       ['waterlelies', butterflies.start],
       ['begijnhof', photos.start],
       ['begijnhof', photos.dijle, 'dijle river rivier wandeling fotos foto postcard banmolen brusselsestraat'],
+      ['beiaard', sunset.start, 'sunset zonsondergang uitzicht foto photo postcard dusk'],
       ['salon', photos.anywhere],
     ],
     () => setSail(),
@@ -1592,6 +1598,7 @@ export function enterStreet(
           winter.aboard
         );
         planner.walk.hidden = places.localBike.hidden || !!cycle?.round;
+        sunset.start.hidden = places.localBike.hidden || !!cycle || person.riding || !!currentJump;
         places.localBike.textContent = cycle ? 'Dismount bike' : remount.hidden ? 'Ride a bike here' : 'Remount bike';
         winterWalk.textContent = winter.active ? 'Back to Ferris wheel' : 'Leuvense Kerstmarkt · Ferris wheel';
         endWinter.hidden = !winter.active;
@@ -1662,6 +1669,7 @@ export function enterStreet(
     flyingTips.element,
     card,
     butterflies.field,
+    sunset.panel,
     photos.preview,
     piano.panel,
     tower.panel,
@@ -2315,6 +2323,10 @@ export function enterStreet(
         return;
       }
       if (butterflies.field.open || photos.preview.open || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (sunset.panel.open) {
+        sunset.key(e);
+        return;
+      }
       if (!root.classList.contains('clean-view') && players.chat.key(e)) return;
       if (e.code === 'Escape') {
         if (options.open) options.open = false;
@@ -2447,7 +2459,7 @@ export function enterStreet(
         }
       }
     }
-    if (butterflies.field.open || card.open || photos.preview.open) dt = 0;
+    if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -2468,7 +2480,7 @@ export function enterStreet(
       startBus = false;
       board(true);
     }
-    const mode = lighting.value as StreetLightMode;
+    const mode = sunset.light ?? lighting.value as StreetLightMode;
     const localWeather = weather.value === 'live' ? en.streetWeather?.() : undefined;
     const { conditions, missing } = streetConditions(weather.value, localWeather);
     setText(weatherNotice, missing ? 'Local weather unavailable · Clear skies' : '');
@@ -2656,7 +2668,8 @@ export function enterStreet(
     }
     const completed = flight.course.finished;
     const aiming = flight.precision.target;
-    const flightLift = flight.update(person, nav, input, dt, climb, reduced);
+    const viewpoint = sunset.view ?? person;
+    const flightLift = flight.update(viewpoint, nav, input, dt, climb, reduced);
     if (aiming && wasAirborne === 'glide' && !flight.mode) {
       stop();
       landingScore.show(person);
@@ -2664,14 +2677,14 @@ export function enterStreet(
     const target = flight.precision.target;
     if (!completed && flight.course.finished) speech.announce('Glider rings · ' + flight.course.status);
     const { x, z, yaw } = person;
-    harbour.update(x, z, boat, dt, reduced);
+    harbour.update(viewpoint.x, viewpoint.z, boat, dt, reduced);
     car.refresh(traversal.heightRevision, dt);
     rooms.update(x, z, dt, traversal.heightRevision);
     stadium.update(person, dt);
     tracks.update(x, z);
     playFountain.update(x, z, dt, traversal.heightRevision, winter.active);
     const shop = shopAction();
-    arts.update(x, z, dt);
+    arts.update(viewpoint.x, viewpoint.z, dt);
     garden.update(x, z, dt, traversal.heightRevision);
     musicPark.update(x, z, dt, traversal.heightRevision);
     park.update(x, z, dt, traversal.heightRevision, balloon, balloon && flight.vertical > 0.6);
@@ -2888,6 +2901,13 @@ export function enterStreet(
     rail.update(person, dt);
     rail.camera(cam, person);
     stadium.camera(cam, person, follow.model, shoulder, dt, speed);
+    if (sunset.view) {
+      const { x, y, z, pitch, yaw } = sunset.view;
+      cam.position.set(x, y, z);
+      cam.rotation.set(pitch, yaw, 0, 'YXZ');
+      follow.model.root.visible = false;
+      U.uFocusDist.value = 80;
+    }
     cam.updateMatrixWorld(true);
     // The projected dot remains visible above the action buttons if the
     // ground ring drops below the bottom of the view during a steep flare.
@@ -3352,7 +3372,7 @@ export function enterStreet(
     southPortal.update(x, z);
     mainSquare.update(x, z, traversal.heightRevision);
     shoppingStreets.update(x, z, traversal.heightRevision);
-    library.update(x, z, dt, !!reading);
+    library.update(viewpoint.x, viewpoint.z, dt, !!reading);
     sanctuary.update(x, z, !!nave);
     cam.layers.set(nave ? naveLayer : reading ? hallLayer : 0);
     forecourt.update(x, z, traversal.heightRevision);
@@ -3428,7 +3448,7 @@ export function enterStreet(
           nearestDistance = d;
         }
       }
-      if (!flight.mode && !bus.onboard) visit(x, z, nav);
+      if (!flight.mode && !bus.onboard && !sunset.view) visit(x, z, nav);
       locationLabel.textContent =
         (balloon && t(trip.title)) ||
         excursion?.here ||
@@ -3700,6 +3720,7 @@ export function enterStreet(
         !person.riding,
       hof.ready,
       winter.aboard,
+      sunset.view?.name,
     );
   };
   en.resize();

@@ -241,19 +241,21 @@ export function postcards(
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-zA-Z0-9]+/g, '-')
       .toLowerCase();
-  function afterFrame(person: Point, label: string, walking: boolean, ready: boolean, scenicRide = false) {
+  function afterFrame(person: Point, label: string, walking: boolean, ready: boolean, scenicRide = false, sunset?: string) {
+    if (sunset) walking = false;
     const site = walking ? viewpoint(person) : undefined;
     const bank = walking ? riverWalk.find(p => Math.hypot(p.x - person.x, p.z - person.z) < 3.5) : undefined;
     quick.hidden = !scenicRide && !bank && (!site || !ready);
     if (!pending) return;
     pending = false;
-    const name = bank?.name || site?.name || label || 'Leuven';
+    const name = sunset || bank?.name || site?.name || label || 'Leuven';
     stops.hidden = true;
     image.hidden = footer.hidden = false;
     preview.setAttribute('aria-label', t('Postcard preview'));
     choose.hidden = !bank;
     choose.textContent = t('Choose view');
-    close.textContent = t('Back to game');
+    close.textContent = t(sunset ? 'Back to outing' : 'Back to game');
+    hang.hidden = !!sunset;
     save.textContent = t('Save postcard');
     stroll.textContent = t('Walk to next');
     travel.textContent = t('Next view');

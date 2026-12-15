@@ -847,7 +847,7 @@
 .street-ui.clean-view {
   background: none;
 }
-.clean-view > :not(.street-speech, .street-look, .roam-guide, .postcard-preview, .field-journal, .fitting-room, .picture-quiz) {
+.clean-view > :not(.street-speech, .street-look, .roam-guide, .postcard-preview, .sunset-view, .field-journal, .fitting-room, .picture-quiz) {
   visibility: hidden;
 }
 @media (any-pointer: coarse) {
@@ -1198,6 +1198,51 @@
   }
 }
 
+.street-ui:has(.sunset-view[open]) {
+  background: none;
+}
+.street-ui:has(.sunset-view[open]) > :not(.sunset-view, .postcard-preview, .street-speech) {
+  visibility: hidden;
+}
+.sunset-view[open] {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: clamp(12px, 3vw, 32px);
+  border: 0;
+  color: #fff7e6;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.sunset-view::backdrop {
+  background: transparent;
+}
+.sunset-view header,
+.sunset-view footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sunset-view header {
+  justify-content: space-between;
+}
+.sunset-view header div {
+  display: grid;
+  gap: 2px;
+  border-radius: 16px;
+  padding: 10px 16px;
+  background: var(--glass);
+}
+.sunset-view small {
+  color: #cee4d9;
+}
 .postcard-preview {
   width: min(940px, 94vw);
   max-height: 94dvh;
