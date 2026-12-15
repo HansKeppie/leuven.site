@@ -75,4 +75,18 @@ with args.output.open('wb') as out, gzip.GzipFile(filename='',fileobj=out,mode='
             h.mode=0o644
             h.size=len(data)
             archive.addfile(h,io.BytesIO(data))
+# Keep previous hashes so a partial upgrade can identify the stale release
+# even when the previous and current navigation assets have the same size.
+history_path = args.output.parent / 'navigation-releases.json'
+history = json.loads(history_path.read_text()) if history_path.exists() else {}
+navigation = {}
+for name in ['game-nav.json', 'walk-clearance.bin.gz', 'height.bin.gz', 'bridge-decks.bin.gz', 'footing.bin.gz', grades]:
+    if name not in replacements:
+        continue
+    data = replacements[name]
+    if name.endswith('.gz'):
+        data = gzip.decompress(data)
+    navigation[name.removesuffix('.gz')] = hashlib.sha256(data).hexdigest()
+history[meta['v']] = navigation
+history_path.write_text(json.dumps(history, indent=2) + '\n')
 print(f"{meta['v']} {hashlib.sha256(args.output.read_bytes()).hexdigest()} {args.output}")

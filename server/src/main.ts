@@ -9,6 +9,7 @@ import { Busy, BodyCache, clientKey, Gate, RateLimiter } from './core/guard.ts';
 import { installLog } from './core/log.ts';
 import { startWatchdog } from './core/watchdog.ts';
 import { attachRoam } from './game/presence.ts';
+import { checkNavigationRelease } from './game/navigationRelease.ts';
 import { Streams } from './core/stream.ts';
 import { Db } from './core/db.ts';
 import { loadEnv } from './core/env.ts';
@@ -21,6 +22,7 @@ import { userAgent } from './core/http.ts';
 import { Intelligence } from './intel/engine.ts';
 
 loadEnv(); installLog(); startWatchdog();
+await checkNavigationRelease(tilesDir());
 const gz = promisify(gzip);
 const brotli = promisify(brotliCompress);
 const PORT = +(process.env.PORT ?? 8787), HOST = process.env.HOST ?? '0.0.0.0';
