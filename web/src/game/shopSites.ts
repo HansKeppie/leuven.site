@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { alma, antonius, biotoop, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, biotoop, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { diestDisplays, junctionDisplays } from '../../../shared/diestWest.ts';
@@ -66,6 +66,20 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === abdijmolen.x && shop[4] === abdijmolen.z) {
+      // Split the mill and both sides of the gatehouse to stay within
+      // the 7 m display search around each procedural door or window.
+      const { left, right, yaw } = abdijmolen;
+      for (const t of [0.25, 0.75]) {
+        const p = frontPoint(abdijmolen, left + t * (right - left), 0.19);
+        index.add(p.x, p.z, [shop[0], shop[1], shop[2], p.x, p.z, yaw, (right - left) / 2]);
+        for (const u of [-17.62, left]) {
+          const q = frontPoint(abdijmolen, u, (t - 0.5) * 26.4);
+          index.add(q.x, q.z, [shop[0], shop[1], shop[2], q.x, q.z, yaw + Math.PI / 2, 13.2]);
+        }
+      }
+      continue;
     }
     if (shop[3] === craquele.x && shop[4] === craquele.z) {
       shop[0] = 'Craquelé';

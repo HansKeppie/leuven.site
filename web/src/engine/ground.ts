@@ -126,6 +126,15 @@ void main(){
     else if(finish==7)m=3;   // Grass
     else m=0;
   }
+  // The path through Sint-Janspoort is cobbled across the court. Keep
+  // the marked roadway out of the three arches and off the gate floor.
+  if(${CITY.id === 'leuven'} && all(lessThan(abs(vW.xz-vec2(1004.,1727.)),vec2(34.,8.))) &&
+      (baseSurface || m==17 || (m>=27 && m<=32))){
+    vec2 mill=mat2(-.998382,-.056862,.056862,-.998382)*(vW.xz-vec2(1004.2,1730.95));
+    if(mill.y>=0. && mill.y<7.84 && mill.x> -32. && mill.x<29.){
+      m=17; feature=m; baseSurface=false; finish=3;
+    }
+  }
   // The Brusselsestraat carriageway turns into Lei at the edge of the
   // pedestrian zone. Carry the same curve across both banks and the deck.
   if(${CITY.id === 'leuven'} && vW.x>=-149.25 && vW.x< -126. && vW.z> -13. && vW.z<4. &&

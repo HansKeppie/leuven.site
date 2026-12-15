@@ -9,6 +9,11 @@ type Traveller = 'walking' | 'cycling' | 'driving';
 export function marketAccess({ name, mode, path }: Route) {
   const [x, z] = path.points[0];
   if (mode === 'road') {
+    // The two generated lanes end at opposite piers of Sint-Janspoort.
+    // Visitors park by the mill. Keep through cars off the narrow walk.
+    if (name === 'Abdij van Park' &&
+        ((x === 1012.79 && z === 1726.18) || (path.points.at(-1)?.[0] === 1021.54 && path.points.at(-1)?.[1] === 1725.77)))
+      return 'abbey';
     if (name === 'Margarethaplein' && x === 115.18 && z === 58.55) return 'bus';
     if (name === 'Diestsevest' &&
         ((x === 595.66 && z === -736.29) || (x === 953.68 && z === -290.11))) return 'sidepath';
@@ -32,7 +37,7 @@ export function throughTraffic(route: Pick<Route, 'mode' | 'oneway'> & { access?
   kind: Traveller, direction: number, hour: number) {
   const { mode, access } = route;
   if (kind === 'driving')
-    return mode === 'road' && access !== 'bus' && (!route.oneway || direction > 0);
+    return mode === 'road' && access !== 'bus' && access !== 'abbey' && (!route.oneway || direction > 0);
   if (access === 'sidepath') return false;
   if (kind === 'walking') return mode !== 'cycle';
   if (mode === 'path' || access === 'opposed') return false;

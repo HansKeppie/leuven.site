@@ -1,7 +1,7 @@
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { lagratcia, salonLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, millLocal, lagratcia, salonLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -62,6 +62,12 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(stationPoint(-9, -10), stationLocal, 114, passageOpen);
   patch(kiosk, kioskLocal, 11, (u, v) => {
     if (Math.abs(u) < 6.7 && Math.abs(v) < 6.6) return true;
+  });
+  // The surveyed outline of Sint-Janspoort includes the upper room
+  // over the path. Clear only the passage and the approach to the arches.
+  patch(abdijmolen, millLocal, 22, (u, d) => {
+    if (u > -20.5 && u < -6.33 && Math.abs(d - abdijmolen.gate) < 1.815) return true;
+    if (u > -8.53 && u < abdijmolen.right && d > 0 && d < 2.7) return true;
   });
   // Only the tiled vestibule at Weldadigheidsstraat 60 is open.
   // Keep the inner doors and the stepped residential entrance solid.

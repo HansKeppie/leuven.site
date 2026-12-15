@@ -190,6 +190,19 @@ export const lamaParijs = {
   left: -lama.depth,
   right: 0,
 };
+// Sint-Janspoort spans the public path beside the three restaurant arches.
+// U increases towards the millstone. The address marker is inside the mill.
+export const abdijmolen = {
+  file: 'Abdijmolen',
+  x: 1004.2,
+  z: 1730.95,
+  yaw: -3.0847,
+  left: -8.89,
+  right: 12.98,
+  door: -7.43,
+  gate: 4.17,
+  base: 27.48,
+};
 // The restaurant occupies all four bays of Onder den Toren. Its
 // entrance is in the third, on a timber deck shared with the gable end.
 export const mamaye = {
@@ -410,7 +423,7 @@ export const weldadigheid = {
 };
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -418,6 +431,12 @@ export function frontPoint(site: Front, u: number, d: number) {
   const c = Math.cos(site.yaw),
     s = Math.sin(site.yaw);
   return { x: site.x + c * u + s * d, z: site.z - s * u + c * d };
+}
+
+export function millLocal(x: number, z: number) {
+  const c = Math.cos(abdijmolen.yaw), s = Math.sin(abdijmolen.yaw);
+  const a = x - abdijmolen.x, b = z - abdijmolen.z;
+  return { u: a * c - b * s, v: a * s + b * c };
 }
 
 export function salonLocal(x: number, z: number) {
@@ -437,6 +456,27 @@ export function fittedFrontFixtures() {
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // Protect both walls through Sint-Janspoort and the low stone wheel
+  // guards at its mouths. The pedestrian route goes under the arch.
+  for (const sign of [-1, 1]) {
+    const edge = abdijmolen.gate + sign * 1.81;
+    // Centre the collision volumes inside the masonry, including the
+    // slivers of the wall opened by rounding to 1.5 m ground cells.
+    for (let i = 0; i <= 17; i++) post(abdijmolen, -17.526 + i * 0.502, edge + sign * 0.337, 0.48, 3.84);
+    for (const u of [-18.04, -8.48]) post(abdijmolen, u, edge - sign * 0.11, 0.195, 0.68);
+  }
+  // The western bay steps out slightly. Leave a path to the entrance
+  // under the first arch, clear of the menu boards and occupied tables.
+  for (let i = 0; i <= 41; i++) {
+    const u = abdijmolen.left + 0.146 + i * 0.523;
+    post(abdijmolen, u, u > 7 ? 0.112 : -0.212, 0.467, 3.21);
+  }
+  for (const d of [1.223, 1.573, 1.923]) post(abdijmolen, -8.59, d, 0.17, 1.54);
+  for (const u of [-5.735, -4.923, -4.111, -3.231, -2.419, -1.607]) {
+    for (const d of [0.568, 1.331]) post(abdijmolen, u, d, 0.43, 1.02);
+  }
+  post(abdijmolen, -3.656, 1.847, 0.162, 2.37);
+  for (const u of [-0.74, -0.317, 0.106, 0.529]) post(abdijmolen, u, 0.272, 0.233, 1.53);
   // The supermarket's outer opening leads to the sliding doors.
   // Keep the trolley rack to the left and the poster stand to the right.
   for (let i = 0; i <= 14; i++)
