@@ -1,5 +1,6 @@
 /** A real walk from the square through the tunnel, then one complete revolution. */
 import assert from 'node:assert/strict';
+import { zipFinish } from '../../../web/src/game/zipMotion.ts';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -163,7 +164,7 @@ try {
   await explore('Zipline');
   await button(/Back to square/).waitFor();
   await p.locator('.street-head span:text("Free roam")').waitFor();
-  await target({ x: 407, z: 91 });
+  await target(zipFinish);
   await snap('landing');
   await explore('Back to Ferris wheel');
   await target(boarding);

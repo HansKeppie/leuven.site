@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { zipFinish, zipStart } from '../../../web/src/game/zipMotion.ts';
 import { playerViews } from './playerViews.mjs';
 import { film } from './motionFilm.mjs';
 
@@ -110,6 +111,9 @@ await playerViews('zipline', async ({ enter, out }) => {
     assert.ok(top('grip') < 0.001 && top('error') < 0.002);
     assert.ok(bottom('swing') < -0.18 && top('swing') > 0.16);
     assert.ok(top('foot') > 0.43 && rows.at(-1).foot < 0.145);
-    assert.ok(top('roll') > 1400 && rows.at(-1).x < 407.3);
+    const last = rows.at(-1);
+    const span = Math.hypot(zipStart.x - zipFinish.x, zipStart.z - zipFinish.z);
+    assert.ok(top('roll') * 0.081 > span);
+    assert.ok(Math.hypot(last.x - zipFinish.x, last.z - zipFinish.z) < 0.32);
   }
 });

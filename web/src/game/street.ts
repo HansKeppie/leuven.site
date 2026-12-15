@@ -457,6 +457,7 @@ export function enterStreet(
       churchRoof(x, z),
       jacobRoof(x, z),
       hallRoof(x, z),
+      tracks.eastRoof(x, z),
       valducRoof(x, z),
       pharmacyRoof(x, z),
     ),

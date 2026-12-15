@@ -1,3 +1,4 @@
+import { ladeuzeRoof } from '../../../shared/ladeuzeRoof.ts';
 import { hooverTrees } from '../../../shared/hooverplein.ts';
 import { hooverGround } from './hooverplein.ts';
 import { schoolTrees, clearKiosk } from '../../../shared/hogeschoolplein.ts';
@@ -220,6 +221,7 @@ export class City {
     }
     if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 0 && t.ty === -1) {
       clearKiosk(s);
+      ladeuzeRoof(s);
       if (s.Blocks) s.Blocks = streetBlocks(s.p, s.i, 1000);
     }
     if (this.meta.city === 'leuven' && t.ty === 0 && (t.kind === 'm' || t.kind === 'l')) {

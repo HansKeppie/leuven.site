@@ -1,3 +1,5 @@
+import { eastRow } from '../../../shared/ladeuzeRoof.ts';
+import { roofClearance } from './roofClearance.ts';
 import { hooverSites, fountainCentre } from '../../../shared/hooverplein.ts';
 import { schoolSites } from '../../../shared/hogeschoolplein.ts';
 import { lakenhal } from '../../../shared/lakenhal.ts';
@@ -46,6 +48,7 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
     side: T.DoubleSide,
   });
   let disposed = false;
+  let eastDetails: ((x: number, z: number) => number) | undefined;
 
   function group(
     file: string,
@@ -86,6 +89,11 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
             if (g.rise) matrix.elements[1] = g.rise / 2;
             matrix.setPosition(g.x, g.y ?? floor(g.x, g.z) - (g.drop ?? 0), g.z);
             mesh.setMatrixAt(i, matrix);
+            if (source.name === 'LadeuzeDaken') {
+              const roof = roofClearance();
+              roof.add(source.geometry, matrix);
+              eastDetails = roof.finish();
+            }
           }
           root.add(mesh);
           meshes.push(mesh);
@@ -148,8 +156,14 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   ]);
   const schoolSquare = group('Hogeschoolplein', 'Hogeschoolplein', { x: 87, z: 257 }, 145, () => schoolSites(floor));
   const hoover = group('Hooverplein', 'Herbert Hooverplein', fountainCentre, 192, () => hooverSites(floor));
-  const groups = [hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const ladeuze = group('Ladeuze', 'Ladeuzeplein · east roof', eastRow, 335, () => [
+    { ...eastRow, name: 'LadeuzeDaken', rotation: eastRow.yaw },
+  ]);
+  const groups = [ladeuze, hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
+    eastRoof(x: number, z: number) {
+      return eastDetails && Math.abs(x - 472) < 40 && Math.abs(z - 114) < 37 ? eastDetails(x, z) : -Infinity;
+    },
     update(x: number, z: number) {
       for (const site of groups) site.update(x, z);
     },

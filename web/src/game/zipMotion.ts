@@ -2,7 +2,8 @@ import { MathUtils, Vector3 } from 'three';
 import { launch, balconyY } from '../../../shared/bibliotheek.ts';
 const { smoothstep, clamp, lerp } = MathUtils;
 
-export const zipFinish = { x: 407, z: 91 };
+// Stop in the open part of the square, before the kiosk on the north edge.
+export const zipFinish = { x: 416.8375, z: 102.4125 };
 export const zipHeading = Math.atan2(launch.x - zipFinish.x, launch.z - zipFinish.z);
 const forward = { x: -Math.sin(zipHeading), z: -Math.cos(zipHeading) };
 // Hook on at the lip of the wooden deck so the shoes clear the last plank.

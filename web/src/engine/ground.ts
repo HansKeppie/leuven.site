@@ -403,6 +403,29 @@ void main(){
       if(n>1.5){ for(float k=1.;k<n;k++){ float c=-lw*n*.5+lw*k; bool ctr=one<.5&&abs(k-floor(n*.5))<.1; if(ctr) alb=mix(alb,yl,(band(d,c-.16,.05,aa)+band(d,c+.16,.05,aa))*.8*vis*step(30.5,float(feature)+.6)); else alb=mix(alb,wl,band(d,c,.07,aa)*dash*.75*vis); } }
       if(feature>=31) alb=mix(alb,wl,band(abs(d),hw-.55,.07,aa)*.5*vis);
       }
+  // The eight blue stone courses share the square's own setts and grade.
+  // Stop the outer bands before the kerbs and café tables on the three sides.
+  if(${CITY.id === 'leuven'} && (m==17 || m==28 || baseSurface) &&
+      all(lessThan(abs(vW.xz-vec2(411.64,133.68)),vec2(41.)))){
+    vec2 delta=vW.xz-vec2(411.64,133.68);
+    vec2 square=mat2(-.6551,-.75555,.75555,-.6551)*delta;
+    float r=length(delta);
+    if(square.x> -35.6 && square.x<36. && square.y<28.9 && r<40.73){
+      float inner=min(min(abs(r-5.3),abs(r-12.1)),min(abs(r-20.2),abs(r-27.9)));
+      float outer=min(min(abs(r-34.8),abs(r-36.7)),min(abs(r-38.4),abs(r-40.2)));
+      float edge=min(inner-.18,outer-.241);
+      float aa=clamp(.65*px,.01,.46);
+      float stripe=1.-smoothstep(-aa,aa,edge);
+      float arc=atan(delta.y,delta.x+.0001)/6.2831853;
+      float stones=r<8.7?46.:r<16.?106.:r<24.?176.:r<31.?243.:
+                   r<35.7?304.:r<37.5?320.:r<39.3?335.:351.;
+      float along=arc*stones;
+      float gap=1.-smoothstep(.006,.021+aa,abs(fract(along)-.5));
+      vec3 blue=vec3(.038,.063,.098)*(.86+.21*noise(vW.xz*1.1));
+      alb=mix(alb,blue*(1.-gap*.36*(1.-smoothstep(.03,.16,px))),stripe);
+      pavement.slope*=1.-stripe*.85;
+    }
+  }
   // Hooverplein clay pavers. Opposing runs of four brick widths meet
   // at right angles. The map and its river are flush with the square.
   if(hooverClay){

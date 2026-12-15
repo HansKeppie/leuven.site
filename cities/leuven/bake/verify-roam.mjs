@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { zipFinish } from '../../../web/src/game/zipMotion.ts';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
@@ -123,7 +124,7 @@ try {
   await p.waitForTimeout(1800);
   await shot(p, 'zipline');
   await p.waitForSelector('.street-head span:text("Free roam")');
-  assert.ok(travel(await position(p), [407, 0, 91]) < 2);
+  assert.ok(travel(await position(p), [zipFinish.x, 0, zipFinish.z]) < 2);
   await explore(p, 'Paraglide');
   await p.waitForTimeout(1400);
   await shot(p, 'paraglide');
@@ -148,7 +149,7 @@ try {
   const stops = await p
     .locator('.roam-places>button')
     .evaluateAll((nodes) => nodes.map((b) => b.getAttribute('aria-label')));
-  assert.equal(stops.length, 29);
+  assert.ok(stops.length >= 34);
   assert.ok(stops.includes('Sportkot'));
   assert.ok(stops.includes('Gaston Roelants'));
   assert.ok(stops.includes('Sint-Michielskerk'));

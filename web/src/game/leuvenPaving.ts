@@ -114,16 +114,6 @@ export function leuvenPaving(parent: THREE.Group, floor: Floor, material: THREE.
         rectangle(a + d * dx, b + d * dz, dx, dz, .033, .52, rib);
     }
   }
-  // The concentric stone courses around Totem follow the slope of the square.
-  for (const radius of [10, 12, 14, 16]) {
-    const count = Math.ceil(2 * Math.PI * radius / .72);
-    const step = 2 * Math.PI / count;
-    for (let i = 0; i < count; i++) {
-      const dx = Math.cos(i * step), dz = Math.sin(i * step);
-      rectangle(411.64 + dx * radius, 133.68 + dz * radius, -dz, dx,
-        radius * step - .016, .24, colours[i % colours.length]);
-    }
-  }
   // Dark marble squares with pale inlaid borders in the ticket hall.
   const marble = [new THREE.Color('#383737'), new THREE.Color('#afa28b')];
   const a = 14.29 * Math.PI / 180, dx = Math.sin(a), dz = Math.cos(a);

@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { cityGrid, clearPath, WalkGrid, moveRunner } from '../../../shared/game.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { landmarks } from '../../../web/src/game/guide.ts';
-import { cableHeight } from '../../../web/src/game/zipMotion.ts';
+import { cableHeight, zipFinish } from '../../../web/src/game/zipMotion.ts';
 import { entrance } from '../../../web/src/game/excursions.ts';
 import { approach, Path, type BusRoute, type StreetRoute } from '../../../web/src/game/routes.ts';
 
@@ -24,7 +24,7 @@ it('uses a continuous surface beyond the ring for walking, boarding and landing'
   expect(grid.width * grid.step).toBeGreaterThan(9900);
   expect(grid.height * grid.step).toBeGreaterThan(9900);
   for (const [name, x, z] of landmarks) expect(nav.positionOpen({ x, z }), name).toBe(true);
-  for (const p of [entrance, { x: 407, z: 91 }]) expect(nav.positionOpen(p)).toBe(true);
+  for (const p of [entrance, zipFinish]) expect(nav.positionOpen(p)).toBe(true);
   expect(nav.positionOpen({ x: 48, z: 98 })).toBe(false);
   expect(nav.positionOpen({ x: 50, z: 89.5 })).toBe(false);
   expect(nav.positionOpen(nav.nearest({ x: 48, z: 98 }))).toBe(true);
