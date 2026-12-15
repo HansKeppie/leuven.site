@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, openBakker, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, sunWash, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, openBakker, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, sunWash, superClean, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -66,6 +66,17 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === superClean.x && shop[4] === superClean.z) {
+      // Reserve each house separately so both joins are within the 7 m
+      // search. Only the right-hand entrance at 16 belongs to the laundry.
+      const { south, left, right, north, signLeft, yaw } = superClean;
+      shop[6] = right - signLeft;
+      for (const [a, b] of [[south, left], [left, right], [right, north]]) {
+        const { x, z } = frontPoint(superClean, (a + b) / 2, 0);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, b - a]);
+      }
+      continue;
     }
     if (shop[3] === nectar.x && shop[4] === nectar.z) {
       // The plain garage at number 8 shares the shop's middle pier.

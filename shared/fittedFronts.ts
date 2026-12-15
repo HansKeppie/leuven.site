@@ -215,6 +215,21 @@ export const bouleWall = {
   ...frontPoint(boule, -5.66, -1.35),
   yaw: boule.yaw - Math.atan2(5.386, 3.43),
 };
+// Andreas Vesaliusstraat 16. A separate door on the left serves
+// the upper floors. Only the right-hand entrance carries a laundry sign.
+export const superClean = {
+  file: 'SuperClean',
+  x: 329.89,
+  z: 720.61,
+  yaw: 0.8774,
+  south: -8.15,
+  left: -2.834,
+  right: 2.793,
+  north: 8.38,
+  signLeft: -1.438,
+  door: 0.711,
+  lobby: -2.042,
+};
 // Janseniusstraat 10. Only the sectional door carries the name.
 // Number 10 and the pedestrian entrance belong to the recess on its left.
 export const nectar = {
@@ -721,7 +736,7 @@ export const fietsenBram = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -975,6 +990,11 @@ export function fittedFrontFixtures() {
   }
   for (let i = 0; i <= 13; i++) post(giraffe, -13.1 + 0.33 * i, -1.437, 0.188, 0.831);
   for (const d of [-7.67, -2.181]) post(giraffe, -8.61, d, 0.209, 2.687);
+  // Super Clean. The two stone treads end between the tiled panels.
+  // Stop at the fitted entrance and leave the footway clear of the post boxes.
+  for (let i = 0; i <= 13; i++) post(superClean, -2.662 + 0.411 * i, -0.02, 0.209, 3.49);
+  for (let i = 0; i <= 4; i++) post(superClean, -0.048 + 0.377 * i, 0.113, 0.203, 0.264);
+  for (let i = 0; i <= 2; i++) post(superClean, -1.019 + 0.349 * i, 0.154, 0.181, 1.633);
   // The missing house on the left of Nectar is 5.51 m wide and
   // widens to 5.69 m at the skewed back wall. Interpolate three
   // columns along the party walls so the old gap cannot admit a spawn.
