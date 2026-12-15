@@ -26,7 +26,7 @@ it('replaces only the eight survey pins and five generated upper façades betwee
   try {
     const { shops, hasDisplay } = await shopSites(new AbortController().signal);
     expect(shops.some(diestWindow)).toBe(false);
-    for (const n of ["Sip 'n Glaze", 'Pearle', 'Brasserie Deauville'])
+    for (const n of ['Promod', 'Etam', 'KIKO Milano'])
       expect(shops.some(([name, street]) => street === 'Diestsestraat' && name === n)).toBe(true);
     expect(diestDisplays).toHaveLength(11);
     for (const [i, { width }] of diestDisplays.entries()) {

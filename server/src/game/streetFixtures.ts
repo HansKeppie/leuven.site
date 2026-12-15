@@ -32,7 +32,7 @@ import { sportkotFixtures } from '../../../shared/sportkot.ts';
 import { marketDayFixtures, remyParking } from '../../../shared/beckerRemy.ts';
 import { groteMarktFixtures } from '../../../shared/groteMarkt.ts';
 import { squareTraffic, vismarktFixtures } from '../../../shared/vismarkt.ts';
-import { diestWestFixtures } from '../../../shared/diestWest.ts';
+import { diestFurniture, diestWestFixtures } from '../../../shared/diestWest.ts';
 import { onStationRoad } from '../../../shared/martelarenplein.ts';
 import { parkFixtures } from '../../../shared/stadspark.ts';
 import { castleFixtures } from '../../../shared/arenberg.ts';
@@ -59,7 +59,7 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
   const details = read(join('game', streetDetailsFile));
   return {
     tracks: read(join('game','station-tracks.json')),
-    living: squareTraffic(read(livingFile) ?? []).map(rectorFurniture).filter(
+    living: squareTraffic(read(livingFile) ?? []).map(rectorFurniture).map(diestFurniture).filter(
       ([kind, x, z]) => !onStationRoad(x, z, dimensions[kind][1] / 2) && !onChoirPath(kind, x, z) && !engelsObstruction(kind, x, z),
     ).concat(campusBikes, sportpleinParking, schoolBikes, denayerBikes),
     terraces: read(marketTerracesPath),

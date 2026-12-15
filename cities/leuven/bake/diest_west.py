@@ -30,7 +30,6 @@ from blender_mesh import (
     vertices,
 )
 
-survey = json.loads((here.parents[2] / "shared/diestWest.json").read_text())
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 rng = Random(23)
@@ -573,35 +572,48 @@ def storefront(i, w):
             box(-0.769, 0.443, 0.598 + j * 0.125, 2.43, 0.078, 0.115, "b57e52")
 
 
-for i, ((a, b), (u, d)) in enumerate(pairwise(survey["joints"])):
-    _, _, grade, eave = survey["fronts"][i]
-    w = hypot(u - a, d - b)
+@contextmanager
+def elevation(plan, start, end, grade):
+    """Anchor a façade between two wall ends, including its glass and letters."""
+    a, b = start
+    u, d = end
     offsets = {k: len(v[0]) for k, v in batches.items()}
     with finish("Frame"):
-        upper(i, w, eave - grade)
-        storefront(i, w)
+        yield hypot(u - a, d - b)
     for key, (vs, _, _, _) in batches.items():
         first = offsets.get(key, 0)
         vertices.extend(vs[first:])
-        move(0, (a + u) / 2 - survey["centre"], grade - survey["grade"], (b + d) / 2, atan2(b - d, u - a))
+        move(0, (a + u) / 2 - plan["centre"], grade - plan["grade"], (b + d) / 2, atan2(b - d, u - a))
         vs[first:] = vertices
         vertices.clear()
 
-for key, (vs, fs, cs, ss) in batches.items():
-    vertices.extend(vs)
-    faces.extend(fs)
-    colours.extend(cs)
-    smooth.extend(ss)
-    save("DiestWest_" + key)
 
-for mesh in bpy.data.meshes:
-    if mesh.users and mesh.validate():
-        raise ValueError(f"Invalid mesh {mesh.name}")
+def export(file):
+    for key, (vs, fs, cs, ss) in batches.items():
+        vertices.extend(vs)
+        faces.extend(fs)
+        colours.extend(cs)
+        smooth.extend(ss)
+        save(file + "_" + key)
 
-bpy.ops.export_scene.gltf(
-    filepath=str(here.parent / "static/game/DiestWest.glb"),
-    export_format="GLB",
-    export_yup=True,
-    export_vertex_color="ACTIVE",
-    export_materials="NONE",
-)
+    for mesh in bpy.data.meshes:
+        if mesh.users and mesh.validate():
+            raise ValueError(f"Invalid mesh {mesh.name}")
+
+    bpy.ops.export_scene.gltf(
+        filepath=str(here.parent / f"static/game/{file}.glb"),
+        export_format="GLB",
+        export_yup=True,
+        export_vertex_color="ACTIVE",
+        export_materials="NONE",
+    )
+
+
+if __name__ == "__main__":
+    survey = json.loads((here.parents[2] / "shared/diestWest.json").read_text())
+    for i, (start, end) in enumerate(pairwise(survey["joints"])):
+        _, _, grade, eave = survey["fronts"][i]
+        with elevation(survey, start, end, grade) as w:
+            upper(i, w, eave - grade)
+            storefront(i, w)
+    export("DiestWest")
