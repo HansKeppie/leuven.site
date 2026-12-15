@@ -183,6 +183,30 @@
   font-size: 12px;
   color: #ffe5ac;
 }
+.bus-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.street-head .bus-stop {
+  display: inline-block;
+  max-width: min(45vw, 35em);
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: #fff;
+  background: #0a151d;
+  letter-spacing: 0.02em;
+  font-size: 14px;
+  text-transform: none;
+  text-shadow: none;
+}
+@media (max-width: 720px) {
+  .street-head .bus-stop {
+    max-width: calc(100vw - 56px);
+  }
+}
 .roam-presence {
   display: inline-block;
   margin-left: 9px;

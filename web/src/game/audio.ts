@@ -31,6 +31,7 @@ export class GameAudio {
 
   readonly levels = { effects: 0.8, ambience: 0.45 };
   muted = false;
+  busChimes = true;
   private effects?: GainNode;
   private ambience?: GainNode;
   private drive?: { motor: OscillatorNode; level: GainNode };
@@ -49,6 +50,7 @@ export class GameAudio {
       for (const key of ['effects', 'ambience'] as const)
         if (Number.isFinite(data[key])) this.levels[key] = clamp(data[key]);
       this.muted = data.muted === true;
+      this.busChimes = data.busChimes !== false;
     } catch {
       /* Browser storage is optional. */
     }
@@ -61,7 +63,7 @@ export class GameAudio {
       this.ambience.gain.setTargetAtTime(this.muted ? 0 : this.levels.ambience ** 2, ctx.currentTime, 0.012);
     }
     try {
-      localStorage.setItem(settingsKey, JSON.stringify({ ...this.levels, muted: this.muted }));
+      localStorage.setItem(settingsKey, JSON.stringify({ ...this.levels, muted: this.muted, busChimes: this.busChimes }));
     } catch {
       /* private mode */
     }
@@ -76,6 +78,34 @@ export class GameAudio {
   setMuted(muted: boolean) {
     this.muted = muted;
     this.applyLevels();
+  }
+
+  setBusChimes(enabled: boolean) {
+    this.busChimes = enabled;
+    this.applyLevels();
+  }
+
+  busChime() {
+    const ctx = this.ctx,
+      output = this.effects;
+    if (!this.busChimes || this.muted || !this.levels.effects) return;
+    if (!ctx || !output || ctx.state !== 'running' || this.disposed) return;
+    for (const [hz, delay] of [[698.46, 0], [932.33, 0.18]]) {
+      const note = ctx.createOscillator(),
+        envelope = ctx.createGain();
+      const t = ctx.currentTime + delay;
+      note.frequency.value = hz;
+      envelope.gain.setValueAtTime(0, t);
+      envelope.gain.linearRampToValueAtTime(0.055, t + 0.008);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, t + 0.54);
+      note.connect(envelope).connect(output);
+      note.onended = () => {
+        note.disconnect();
+        envelope.disconnect();
+      };
+      note.start(t);
+      note.stop(t + 0.56);
+    }
   }
 
   get audible() {

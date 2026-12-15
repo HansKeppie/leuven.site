@@ -33,6 +33,12 @@ export function audioControls(audio: GameAudio) {
     };
     panel.append(h('label', {}, h('span', {}, label), output, slider));
   }
+  const bus = h('input', { type: 'checkbox', checked: audio.busChimes });
+  bus.onchange = () => {
+    audio.setBusChimes(bus.checked);
+    if (bus.checked) void audio.unlock().catch(() => {});
+  };
+  panel.append(h('label', { class: 'street-audio-mute' }, bus, 'Bus stop chime'));
   const muted = h('input', { type: 'checkbox', checked: audio.muted });
   muted.onchange = () => {
     audio.setMuted(muted.checked);

@@ -544,6 +544,7 @@ export function enterStreet(
   const modeName = 'Leuven';
   const locationLabel = h('strong', {}, 'Leuven');
   const detail = h('span', {}, 'Loading streets…');
+  const announcement = h('div', { class: 'bus-announcement', role: 'status', 'aria-atomic': 'true' });
   const transitNotice = h('div', { class: 'street-transit', hidden: true });
   const transit = streetTransit(
     layouts.tracks ?? {},
@@ -1308,7 +1309,7 @@ export function enterStreet(
   root.append(
     look,
     players.speech.layer,
-    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, destination, cancelWalk, transitNotice),
+    h('div', { class: 'street-head' }, locationLabel, detail, announcement, players.badge, players.chat.toggle, destination, cancelWalk, transitNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     players.chat.panel,
     minimap.element,
@@ -2513,6 +2514,9 @@ export function enterStreet(
                         : 'Zipline',
     );
     root.classList.toggle('on-wheel', winter.aboard);
+    // Announce the name once, without the changing distance counter.
+    setText(announcement, bus.announcement);
+    detail.classList.toggle('bus-stop', bus.onboard);
     root.classList.toggle('on-bus', bus.onboard || (rail.onboard && !rail.walking));
     root.classList.toggle('on-balloon', balloon);
     stick.element.hidden = (rail.onboard && !rail.walking) || balloon || !!seated || winter.aboard || bus.onboard;

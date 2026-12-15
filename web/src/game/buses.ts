@@ -9,6 +9,7 @@ import { Path, type BusRoute } from './routes.ts';
 import type { Explorer, Point, WalkGrid } from '../../../shared/game.ts';
 import type { contactShadows } from './contact.ts';
 import { BusTrip, streetRoute, type Boarding } from './busTrip.ts';
+import { callText } from './busAnnouncement.ts';
 import { busCabin } from './busCabin.ts';
 import type { GameAudio } from './audio.ts';
 
@@ -83,13 +84,17 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     passenger.arrive(passenger.stop);
     passenger.motion.reset();
     face(p);
-    chime(passenger);
+    audio.busChime();
   }
   function follow(p: Explorer, dt: number) {
     if (!passenger) return;
     // Advance only here when aboard. The camera, compass, wheels and
     // cabin must all sample exactly the same instant, even at low FPS.
-    if (passenger.step(dt, true)) chime(passenger);
+    const atStop = !!passenger.here;
+    const arrived = passenger.step(dt, true);
+    // Ring when the display changes to the next stop, and once on
+    // reaching the terminus. Skipping has its own immediate cue.
+    if ((atStop && !passenger.here) || (arrived && !passenger.next)) audio.busChime();
     const pos = passenger.position;
     const delta = pos.heading + Math.PI - look;
     const turn = Math.atan2(Math.sin(delta), Math.cos(delta)) * (inside ? 1 : 1 - Math.exp(-dt * 5));
@@ -328,15 +333,11 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     get platform() {
       return platform?.route.line;
     },
+    get announcement() {
+      return passenger ? 'Bus ' + passenger.route.line + ' · ' + callText(passenger).spoken : '';
+    },
     get label() {
-      if (!passenger) return '';
-      const { route, next, here, remaining } = passenger;
-      const status = !next
-        ? 'Terminus ' + here
-        : here
-          ? 'At ' + here
-          : 'Next stop ' + next + ' · ' + Math.ceil(remaining) + ' m';
-      return 'Bus ' + route.line + ' · ' + status;
+      return this.announcement + (passenger?.next && !passenger.here ? ' · ' + Math.ceil(passenger.remaining) + ' m' : '');
     },
     dispose() {
       cabin.dispose();

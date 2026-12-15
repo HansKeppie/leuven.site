@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { callText, stopRows } from './busAnnouncement.ts';
 import { pedestrian } from './pedestrian.ts';
 import type { BusTrip } from './busTrip.ts';
 
@@ -46,30 +47,30 @@ export function busCabin() {
         lean: lean * (0.75 + 0.04 * (rider.jacket % 7)),
       });
     const { line, destination } = bus.route;
-    const stop = bus.here ?? bus.next;
-    const label = [line, destination, bus.here, stop].join('/');
+    const stop = callText(bus);
+    const label = [line, destination, stop.spoken].join('/');
     if (title === label) return;
     title = label;
-    c.fillStyle = '#182328';
+    c.fillStyle = '#0a151d';
     c.fillRect(0, 0, 720, 230);
     c.fillStyle = '#ffd02e';
-    c.fillRect(0, 0, 106, 82);
-    c.fillStyle = '#151c20';
-    c.font = 'bold 56px Arial';
+    c.fillRect(0, 0, 94, 60);
+    c.fillStyle = '#0a151d';
+    c.font = 'bold 46px Arial';
     c.textAlign = 'center';
-    c.fillText(line, 53, 62, 99);
+    c.fillText(line, 47, 47, 88);
     c.textAlign = 'left';
     c.fillStyle = '#ffffff';
-    c.font = 'bold 40px Arial';
-    c.fillText(destination, 130, 55, 575);
-    c.fillStyle = '#f9fbfd';
-    c.fillRect(0, 82, 720, 148);
-    c.fillStyle = '#415462';
-    c.font = 'bold 28px Arial';
-    c.fillText(!bus.next ? 'EINDHALTE' : bus.here ? 'HALTE' : 'VOLGENDE HALTE', 24, 129);
-    c.fillStyle = '#141d28';
-    c.font = 'bold 52px Arial';
-    c.fillText(stop, 24, 195, 676);
+    c.font = 'bold 36px Arial';
+    c.fillText(destination, 114, 44, 584);
+    c.fillStyle = '#ffd02e';
+    c.font = 'bold 32px Arial';
+    c.fillText(stop.label, 22, 99);
+    c.fillStyle = '#ffffff';
+    c.font = 'bold 64px Arial';
+    const { rows, size } = stopRows(stop.name, (s) => c.measureText(s).width);
+    c.font = 'bold ' + size + 'px Arial';
+    rows.forEach((text, i) => c.fillText(text, 22, rows.length === 1 ? 185 : 154 + i * 57));
     map.needsUpdate = true;
   }
   function clear() {
