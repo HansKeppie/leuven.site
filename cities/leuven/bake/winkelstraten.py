@@ -12,6 +12,7 @@ from math import sin, cos, pi, hypot, atan2
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from valduc import valduc
+from diestsestraat import diest_row
 from blender_mesh import add, box, loft, rod, turned, oval, sign, move, vertices, save
 
 bpy.ops.object.select_all(action="SELECT")
@@ -464,6 +465,7 @@ for x, z in [(-1.53, -0.278), (1.142, -0.48)]:
 save("Paskamer")
 
 valduc()
+diest_row()
 
 for mesh in bpy.data.meshes:
     if mesh.users and mesh.validate():

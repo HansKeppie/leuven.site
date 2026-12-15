@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { diestWalls } from '../../../shared/diestRow.ts';
 import { decodeTile, decodeHeight } from '../../../shared/tileCodec.ts';
 
 const [city = 'web/public/city', game = 'cities/leuven/static/game'] = process.argv.slice(2);
@@ -175,6 +176,7 @@ for (const edge of edges) {
   if (w < 1.4 || w > 45) continue;
   const X = (x + a) * 0.5,
     Z = (z + b) * 0.5;
+  if (diestWalls.some((wall) => Math.hypot(wall.x - X, wall.z - Z) < 0.02)) continue;
   // Rounded corner south of Diestsestraat and the splayed ends of
   // Jan Stasstraat across the cycle link. Their normals turn away from
   // both street axes. Keep all four small facets of the radius together.
@@ -213,6 +215,12 @@ for (const edge of edges) {
     fitted.set(id, row);
     (gameMap[street] ??= []).push(row);
   }
+}
+// The return on the alley has no street centreline. Keep both ends
+// of the continuous 56–62 row even when a shop has no window record.
+for (const { x, z, yaw, width, eave, name } of diestWalls) {
+  const street = name === 'Vital24' ? 'Vital Decosterstraat' : 'Diestsestraat';
+  gameMap[street].push([x, z, +yaw.toFixed(5), +width.toFixed(3), eave, name, 0]);
 }
 for (const [street, list] of Object.entries(gameMap)) {
   list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
