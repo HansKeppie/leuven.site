@@ -202,9 +202,34 @@ const sportsWalls = new Map([
 export function sportsUpper(x: number, z: number) {
   return sportsWalls.get(x) === z;
 }
+// The old Fintro marker sits behind the shop at 113 on a perpendicular wall.
+const gablePins = new Map([
+  [437.9, -90.38],
+  [446.48, -97.84],
+  [473.14, -91.31],
+  [479.28, -95.85],
+  [489.1, -99.46],
+  [480.36, -107.08],
+  [488.95, -112],
+  [496.22, -116.15],
+]);
+export function gableWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && gablePins.get(x) === z;
+}
+const gableWalls = new Map([
+  [445.09375, -92.75],
+  [459.59375, -98.375],
+  [473.15625, -91.3125],
+  [479.28125, -95.875],
+  [488.375, -99.0625],
+  [496.1875, -116.15625],
+]);
+export function gableUpper(x: number, z: number) {
+  return gableWalls.get(x) === z;
+}
 export function diestReplaced(shop: Shop) {
-  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop);
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop);
 }
 export function upperReplaced(x: number, z: number) {
-  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z);
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z);
 }

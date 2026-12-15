@@ -277,7 +277,7 @@ def kiko(i, w, H, grade):
     text("KIKO MILANO", x, 0.899, 0.409, 0.988, 0.132)
 
 
-def arch_head(x, w, spring, rise, head, col):
+def arch_head(x, w, spring, rise, head, col, *, depth=0.531):
     # The opaque spandrels follow the curve, hiding the square upper
     # corners of the glass behind the carved stone surround.
     r = w / 2
@@ -285,7 +285,7 @@ def arch_head(x, w, spring, rise, head, col):
     for i in range(17):
         t = i * pi / 16
         for y in (head, spring + rise * sin(t)):
-            pts.append((x + r * cos(t), y, 0.531))
+            pts.append((x + r * cos(t), y, depth))
     add(pts, [(k, k + 2, k + 3, k + 1) for k in range(0, 32, 2)], col)
     stone_arch(x, w, spring, rise, col, 0.568)
 

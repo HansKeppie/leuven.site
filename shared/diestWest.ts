@@ -1,3 +1,4 @@
+import gables from './diestGables.json' with { type: 'json' };
 import sports from './diestSports.json' with { type: 'json' };
 import terrace from './diestTerrace.json' with { type: 'json' };
 import arcade from './diestArcade.json' with { type: 'json' };
@@ -58,11 +59,14 @@ const arcadeStreet = street(arcade);
 export const arcadeCentre = arcadeStreet.point(arcade.centre);
 export const arcadeDisplays = spans(arcade.fronts, arcadeStreet);
 export const kamina = arcadeDisplays[4];
-export function kaminaLocal(x: number, z: number) {
-  const dx = x - kamina.x, dz = z - kamina.z;
-  const c = Math.cos(kamina.yaw), s = Math.sin(kamina.yaw);
-  return { u: dx * c - dz * s, v: dx * s + dz * c };
+function shopFrame(site: typeof kamina) {
+  const c = Math.cos(site.yaw), s = Math.sin(site.yaw);
+  return (x: number, z: number) => {
+    const dx = x - site.x, dz = z - site.z;
+    return { u: dx * c - dz * s, v: dx * s + dz * c };
+  };
 }
+export const kaminaLocal = shopFrame(kamina);
 // The Panos room supplies the bakery frontage and passable threshold.
 // Only its pavement flags and chairs use the same frame as the surrounding shops.
 const terraceStreet = street(terrace);
@@ -72,7 +76,12 @@ const terraceSites = [...terraceDisplays, ...spans([terrace.bakery], terraceStre
 const sportsStreet = street(sports);
 export const sportsCentre = sportsStreet.point(sports.centre);
 export const sportsDisplays = spans(sports.fronts, sportsStreet);
-export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays];
+const gableStreet = street(gables);
+export const gableCentre = gableStreet.point(gables.centre);
+export const gableDisplays = spans(gables.fronts, gableStreet);
+export const vanschoenwinkel = gableDisplays[8];
+export const vanschoenwinkelLocal = shopFrame(vanschoenwinkel);
+export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays];
 
 // The tile placed the tree in the centre of MANO’s doorway. In the
 // station-side view it stands out by the first flag and the passage.
@@ -147,6 +156,7 @@ export function diestWestFixtures() {
   addStands(arcade.stands, arcadeDisplays);
   addStands(terrace.stands, terraceSites);
   addStands(sports.stands, sportsDisplays);
+  addStands(gables.stands, gableDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;
   for (const [i, u, d] of sports.stands) {
