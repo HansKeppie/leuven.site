@@ -37,7 +37,8 @@ jobs:
 
   touch:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    # SwiftShader can take over 12 minutes to finish both orientations.
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
