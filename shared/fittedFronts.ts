@@ -434,9 +434,23 @@ export const parkpoort = {
   steps: 4.13,
   door: 6.99,
 };
+// The right half of the painted gate leads to bicycle parking.
+// Keep the front door and window of the house separate from the passage.
+export const coureur = {
+  file: 'Coureur',
+  x: 2102.02,
+  z: -1108.11,
+  yaw: 2.2012,
+  left: -4.31,
+  right: 4.27,
+  door: -1.762,
+  depth: 6.32,
+  house: -0.051,
+  window: 2.161,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -461,6 +475,12 @@ export function salonLocal(x: number, z: number) {
 export function weldadigheidLocal(x: number, z: number) {
   const c = Math.cos(weldadigheid.yaw), s = Math.sin(weldadigheid.yaw);
   const a = x - weldadigheid.x, b = z - weldadigheid.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
+export function coureurLocal(x: number, z: number) {
+  const c = Math.cos(coureur.yaw), s = Math.sin(coureur.yaw);
+  const a = x - coureur.x, b = z - coureur.z;
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
@@ -496,6 +516,15 @@ export function fittedFrontFixtures() {
     const u = parkpoort.left + 0.118 + i * 0.285;
     post(parkpoort, u, Math.abs(u - parkpoort.steps) < 0.815 ? 0.17 : 0.063, 0.163, 3.27);
   }
+  // Borstelsstraat 20. The left panel stays closed. The right panel
+  // folds against the wall, leaving a lane past the parked bicycles.
+  for (let i = 0; i <= 4; i++) post(coureur, -4.17 + i * 0.39, 0.05, 0.124, 3.27);
+  for (let i = 0; i <= 12; i++) post(coureur, -0.925 + i * 0.425, 0.116, 0.139, 3.3);
+  for (let i = 0; i <= 15; i++) {
+    for (const u of [-4.077, -0.947]) post(coureur, u, -i * 0.414, 0.152, 3.26);
+  }
+  for (let i = 0; i <= 7; i++) post(coureur, -3.917 + i * 0.4, -coureur.depth, 0.15, 3.26);
+  for (let i = 0; i <= 10; i++) post(coureur, -3.533, -0.77 - i * 0.409, 0.309, 1.15);
   // The supermarket's outer opening leads to the sliding doors.
   // Keep the trolley rack to the left and the poster stand to the right.
   for (let i = 0; i <= 14; i++)

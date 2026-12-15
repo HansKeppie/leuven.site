@@ -1,7 +1,7 @@
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, millLocal, lagratcia, salonLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, millLocal, coureur, coureurLocal, lagratcia, salonLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -68,6 +68,12 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(abdijmolen, millLocal, 22, (u, d) => {
     if (u > -20.5 && u < -6.33 && Math.abs(d - abdijmolen.gate) < 1.815) return true;
     if (u > -8.53 && u < abdijmolen.right && d > 0 && d < 2.7) return true;
+  });
+  // Under the house on Borstelsstraat the 1.5 m grid can include
+  // both the gatepost and the lane. Fixtures bound the bicycle passage.
+  patch(coureur, coureurLocal, 9, (u, d) => {
+    if (u > -4.03 && u < -0.47 && d > -coureur.depth && d < 1.77) return true;
+    if (u > coureur.left && u < coureur.right && d > 0.04 && d < 1.77) return true;
   });
   // Only the tiled vestibule at Weldadigheidsstraat 60 is open.
   // Keep the inner doors and the stepped residential entrance solid.
