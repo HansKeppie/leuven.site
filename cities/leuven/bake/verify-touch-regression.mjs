@@ -68,7 +68,7 @@ async function chord() {
     const start = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (...args) {
       if (this.type === 'custom') {
-        const voice = { hz: this.frequency.value, ended: false };
+        const voice = { hz: this.frequency.value, ended: false, node: this };
         window.tones.push(voice);
         this.addEventListener('ended', () => { voice.ended = true; });
       }
@@ -81,8 +81,10 @@ async function chord() {
   assert.deepEqual(notes, [262, 392], 'C and G must sound together');
   await shot('chord');
   await touch('touchEnd');
+  // Neither pointer release nor Web Audio's ended event requires another
+  // WebGL frame. On software renderers even a single frame may be very slow.
   await page.waitForFunction(() => !document.querySelector('.organ-console button.lit') &&
-    window.tones.every((t) => t.ended), undefined, { timeout: 30000 });
+    window.tones.every((t) => t.ended), undefined, { polling: 100 });
   console.log('Two fingers, both voices released', notes, 'Hz');
   await button('Leave organ').tap();
   await button('Exit church (Z)').tap();
@@ -148,8 +150,13 @@ try {
   await lift();
   assert.deepEqual(errors, []);
 } catch (error) {
+  const voices = await page.evaluate(() => ({
+    lit: document.querySelectorAll('.organ-console button.lit').length,
+    voices: window.tones?.map(({ hz, ended, node }) => ({ hz, ended, state: node.context.state, time: node.context.currentTime })),
+  })).catch(() => undefined);
+  console.error('Organ state', voices);
   await shot('failed').catch(console.error);
-  await writeFile(join(out, 'failure.txt'), [page.url(), error.stack, ...errors].join('\n'));
+  await writeFile(join(out, 'failure.txt'), [page.url(), error.stack, JSON.stringify(voices), ...errors].join('\n'));
   throw error;
 } finally {
   await browser.close();
