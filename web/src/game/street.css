@@ -1556,6 +1556,11 @@
   }
 }
 
+.street-ui .balloon-stops {
+  display: block;
+  margin-top: 8px;
+  width: fit-content;
+}
 .street-ui.on-rings .roam-interact,
 .street-ui.on-balloon .roam-interact {
   width: max-content;

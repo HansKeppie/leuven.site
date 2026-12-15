@@ -15,6 +15,7 @@ import { southParking } from '../../../shared/philipsGardens.ts';
 import { underpassCeiling } from '../../../shared/hoegaard.ts';
 import { northParking } from '../../../shared/philipsNorth.ts';
 import { standInBasket } from './basketMotion.ts';
+import { views as balloonViews } from './balloon.ts';
 import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
 import { valducRoof } from '../../../shared/valduc.ts';
 import { pharmacyRoof } from '../../../shared/spaanseKroon.ts';
@@ -1484,6 +1485,21 @@ export function enterStreet(
   }, 'Cancel walk');
   tour.after(planner.element);
   const destination = h('div', { class: 'roam-marker', hidden: true });
+  const balloonStops = h(
+    'select',
+    { class: 'balloon-stops', hidden: true, 'aria-label': 'Balloon stops', onfocus: stop },
+    h('option', { value: '', disabled: true, selected: true }, 'Choose a view'),
+    balloonViews.map((v, index) => h('option', { value: String(index) }, v.name)),
+  );
+  balloonStops.onchange = () => {
+    if (flight.mode !== 'balloon' || balloonStops.value === '') return;
+    stop();
+    flight.trip.visit(person, Number(balloonStops.value));
+    propTick = -Infinity;
+    speech.announce('Hovering over ' + flight.trip.title);
+    balloonStops.selectedIndex = 0;
+    look.focus();
+  };
   const explore = h(
     'button',
     {
@@ -1545,7 +1561,7 @@ export function enterStreet(
     look,
     players.speech.layer,
     speech.element,
-    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, destination, cancelWalk, transitNotice, weatherNotice),
+    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, balloonStops, destination, cancelWalk, transitNotice, weatherNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     players.chat.panel,
     minimap.element,
@@ -2179,6 +2195,7 @@ export function enterStreet(
     (e) => {
       e.stopImmediatePropagation();
       usingPad = false;
+      if (e.target === balloonStops) return;
       // Holding a movement key through Explore must not type in the
       // search box, or start walking again after the dialog closes.
       if (!e.repeat) heldBeforeDialog.delete(e.code);
@@ -2927,6 +2944,7 @@ export function enterStreet(
     detail.classList.toggle('bus-stop', bus.onboard);
     root.classList.toggle('on-bus', bus.onboard || (rail.onboard && !rail.walking));
     root.classList.toggle('on-balloon', balloon);
+    balloonStops.hidden = !balloon;
     root.classList.toggle('on-rings', flight.course.active);
     stick.element.hidden = (rail.onboard && !rail.walking) || balloon || !!seated || winter.aboard || bus.onboard;
     setText(

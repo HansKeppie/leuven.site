@@ -138,6 +138,22 @@ it('visits every district continuously, stays above the skyline and loops to Hev
   expect(p.x).toBeCloseTo(lawn.x);
   expect(trip.canGlide).toBe(true);
 });
+it('holds any selected view and resumes toward its own next stop', () => {
+  const { p, trip } = launch();
+  trip.inside = true;
+  for (const index of [6, 3, 5, 0, 7, 2, 1, 4]) {
+    trip.visit(p, index);
+    const here = views[index];
+    expect(trip.title).toBe(here.name);
+    expect(trip.inside && trip.paused && trip.canGlide).toBe(true);
+    for (let i = 0; i < 30 * 8; i++) trip.update(p, 1 / 30, false, false);
+    expect(p).toMatchObject({ x: here.x, z: here.z, yaw: here.yaw });
+    trip.paused = false;
+    for (let i = 0; i < 30 * 8; i++) trip.update(p, 1 / 30, false, false);
+    expect(trip.title).toBe('To ' + views[(index + 1) % views.length].name);
+    expect(Math.hypot(p.x - here.x, p.z - here.z)).toBeGreaterThan(0.5);
+  }
+});
 it('can hold a viewpoint, look around, change altitude, skip and relaunch', () => {
   const { p, trip } = launch();
   trip.skip(p);

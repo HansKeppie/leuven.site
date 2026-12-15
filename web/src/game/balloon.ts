@@ -77,9 +77,14 @@ export class BalloonTour {
     p.pitch = this.pitch = this.angle(here.range);
   }
   skip(p: Explorer) {
+    this.visit(p, (this.index + 1) % views.length, this.paused);
+  }
+  visit(p: Explorer, index: number, pause = true) {
+    if (!views[index]) return;
+    this.paused = pause;
     this.launch = this.rise = false;
     this.target = Math.max(this.y, cruise);
-    this.stopAt(p, (this.index + 1) % views.length, Math.max(this.y, cruise));
+    this.stopAt(p, index, this.target);
   }
   private angle(range: number) {
     return -Math.atan2(this.y - 31, range);
