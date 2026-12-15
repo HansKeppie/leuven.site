@@ -39,6 +39,7 @@ import type { BusTrip } from './busTrip.ts';
 import { buses } from './buses.ts';
 import { margaretha, waitingAtShelter, platformSeats, treeSeats } from '../../../shared/margarethaplein.ts';
 import { stationJunction } from '../../../shared/martelarenplein.ts';
+import { StationPriority } from './stationPriority.ts';
 import { stationTurns, cycleOffset, laneOffset, plazaInterior, type Lane } from './stationTraffic.ts';
 
 type Kind = 'walking' | 'cycling' | 'driving';
@@ -95,6 +96,7 @@ export function population(
   }
   const routes = new Map<number, Set<Route>>();
   let turns = stationTurns([]), cycleTurns = stationTurns([], 'cycling');
+  let priority = new StationPriority(turns, cycleTurns);
   const actors = new Set<Traveller>();
   const taken = new Map<ReturnType<typeof cyclist>, Cycle>();
   // Spawn positions move over time. Reserve the actual route slot, even
@@ -331,6 +333,7 @@ export function population(
       const station = routes.get(cell(stationJunction.x, stationJunction.z)) ?? [];
       turns = stationTurns(station);
       cycleTurns = stationTurns(station, 'cycling');
+      priority = new StationPriority(turns, cycleTurns);
       // Negative IDs keep the seed for every surveyed route stable.
       index({ path: rectorWalk, mode: 'path', oneway: false, name: '', id: -2200 });
       squareWalks.forEach((path, i) => index({ mode: 'path', oneway: false, name: '', path, id: -1 - i }));
@@ -662,6 +665,7 @@ export function population(
       refresh(p, nav, night, visible);
       interval = 1.5;
     }
+    priority.update(actors, dt);
     for (const a of actors) {
       a.walk?.setRain?.(rain);
       const crossing = !a.walk && (a.bike ? cycleTurns : turns).get(a.path);
@@ -746,7 +750,7 @@ export function population(
         atRed = zebra.waitAtKerb(root.position, root.rotation.y);
       } else {
         const direction = root.rotation.y + Math.PI / 2;
-        let room = zebra.room(root.position, direction, kind);
+        let room = Math.min(priority.room(a), zebra.room(root.position, direction, kind));
         if (a.vehicle && alongAvenue(root.position, direction)) {
           for (const bus of visible)
             room = Math.min(room, queueRoom(root.position, direction, bus.position, bus.position.heading, true));

@@ -5,6 +5,7 @@ import { cityGrid, WalkGrid, type Point } from '../../../shared/game.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { Path, type StreetRoute } from '../../../web/src/game/routes.ts';
 import { bikeGap } from '../bake/stationBikes.ts';
+import { StationPriority } from '../../../web/src/game/stationPriority.ts';
 import { stationTurns, plazaInterior } from '../../../web/src/game/stationTraffic.ts';
 
 const dir = 'cities/leuven/static';
@@ -108,4 +109,65 @@ it('separates opposing front and rear wheels from the station racks and each oth
   for (const a of tracks[0]) for (const b of tracks[1])
     nearest = Math.min(nearest, Math.hypot(a.x - b.x, a.z - b.z));
   expect(nearest).toBeGreaterThan(4.5);
+});
+
+const turns = stationTurns(roads), bikes = stationTurns(roads, 'cycling');
+const avenue = roads.find((r) => turns.has(r.path) && r.name === 'Bondgenotenlaan')!.path;
+const ring = roads.find((r) => turns.has(r.path) && r.name === 'Tiensevest' && !r.oneway)!.path;
+function entering(approach: Path, kind = 'driving', at = 4) {
+  const turn = (kind === 'cycling' ? bikes : turns).get(approach)!;
+  return { path: turn.path, at, direction: 1, kind };
+}
+
+it.each([0.1, 1 / 30])('clears two turning cars and a bicycle at Martelarenplein at dt=%f', (dt) => {
+  const gate = new StationPriority(turns, bikes);
+  const cycle = entering(avenue, 'cycling'), south = entering(ring);
+  const west = { ...turns.get(avenue)!.entry, kind: 'driving' };
+  west.at -= west.direction * 0.6;
+  const actors = [west, south, cycle], started = new Set();
+  for (let t = 0; t < 16; t += dt) {
+    gate.update(actors, dt);
+    for (const a of actors) {
+      const travel = Math.min(gate.room(a), dt * (a === cycle ? 3.5 : 4));
+      a.at += travel * a.direction;
+      if (a.path === avenue && (a.at - turns.get(avenue)!.entry.at) * a.direction >= 0) {
+        a.at = (a.at - turns.get(avenue)!.entry.at) * a.direction;
+        a.path = turns.get(avenue)!.path;
+        a.direction = 1;
+      }
+      if (a.path !== avenue && a.at > 4) started.add(a);
+    }
+    const inside = actors.filter((a) => a.path !== avenue && a.at > 4 && a.at < a.path.length - 4);
+    expect(inside.length).toBeLessThanOrEqual(1);
+  }
+  expect([...started]).toEqual([cycle, south, west]);
+  for (const a of actors) expect(a.at).toBeGreaterThan(a.path.length);
+});
+
+it('offers a clear turn within 1.2 s if the cyclist is unable to enter, without displacing either', () => {
+  const gate = new StationPriority(turns, bikes);
+  const cyclist = entering(avenue, 'cycling'), car = entering(ring);
+  gate.update([car, cyclist], 0.1);
+  expect(gate.room(car)).toBe(0);
+  for (let i = 0; i < 12; i++) gate.update([car, cyclist], 0.1);
+  expect(gate.room(car)).toBe(Infinity);
+  expect(cyclist.at).toBe(4);
+  expect(car.at).toBe(4);
+  car.at += 0.08;
+  for (let i = 0; i < 60; i++) gate.update([car, cyclist], 0.1);
+  expect(gate.room(cyclist)).toBe(0);
+  // A cleared path or a driver taken over by the player releases its slot.
+  gate.update([cyclist], 0.1);
+  expect(gate.room(cyclist)).toBe(Infinity);
+});
+
+it('allows an older driver to enter before a fresh stream of bicycles', () => {
+  const gate = new StationPriority(turns, bikes);
+  const car = entering(avenue), waiting = entering(ring, 'cycling');
+  const crossing = entering(avenue, 'cycling', 12);
+  for (let i = 0; i < 40; i++) gate.update([crossing, car], 0.1);
+  expect(gate.room(car)).toBe(0);
+  gate.update([waiting, car], 0.1);
+  expect(gate.room(car)).toBe(Infinity);
+  expect(gate.room(waiting)).toBe(0);
 });
