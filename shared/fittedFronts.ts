@@ -63,7 +63,16 @@ export const deVaart = {
   right: 4.43,
   door: 2.28,
 };
-export const fittedFronts = [brasserie, minnepoort, smidse, frituur, trente, deVaart];
+// Jan-Pieter Minckelersstraat 73 has a recessed gate and splayed reveals.
+export const goedhuys = {
+  file: 'Goedhuys',
+  x: 222.48,
+  z: -604.53,
+  yaw: 2.2442,
+  left: -3.01,
+  right: 3.03,
+};
+export const fittedFronts = [brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys];
 type Front = (typeof fittedFronts)[number];
 
 export function frontPoint(site: Front, u: number, d: number) {
@@ -105,6 +114,9 @@ export function fittedFrontFixtures() {
     post(deVaart, u, 0.572, 0.333, 3.66);
   }
   post(deVaart, 4.16, 0.81, 0.394, 4.1);
+  // The door is behind the mapped wall. Only the two piers stand proud.
+  post(goedhuys, -2.849, 0.326, 0.186, 3.46);
+  post(goedhuys, 2.803, 0.281, 0.232, 3.46);
   return obstacles;
 }
 

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { deVaart, frituur, frontPoint } from '../../../shared/fittedFronts.ts';
+import { deVaart, frituur, frontPoint, goedhuys } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -56,11 +56,17 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   const materials = new Map<string, T.Material>();
   let disposed = false;
   // Wait for the replacement geometry before clipping a city tile.
-  // The kiosk takes the entire shell, the pharmacy just the old roof.
+  // The kiosk takes the entire shell, the pharmacy just the old roof
+  // and Goedhuys only the recess below its lintel.
   function opening() {
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
     const i = uRoomCount.value++;
+    if (file === goedhuys.file) {
+      uRooms.value[i].set(goedhuys.x, goedhuys.z, Math.sin(goedhuys.yaw), Math.cos(goedhuys.yaw));
+      uRoomSize.value[i].set(2.708, shop.position.y - 0.13, shop.position.y + 3.65, 1.071);
+      return;
+    }
     if (file === deVaart.file) {
       const centre = frontPoint(deVaart, (deVaart.left + deVaart.right) / 2, 0);
       uRooms.value[i].set(centre.x, centre.z, Math.sin(deVaart.yaw), Math.cos(deVaart.yaw));
@@ -86,7 +92,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if (file === frituur.file || file === deVaart.file) openings.add(opening);
+      if (file === frituur.file || file === deVaart.file || file === goedhuys.file) openings.add(opening);
     })
     .catch((e) => {
       if (!disposed) console.warn(file + ' unavailable', e);

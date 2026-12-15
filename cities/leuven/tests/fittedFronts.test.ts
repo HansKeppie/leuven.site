@@ -10,6 +10,7 @@ import {
   fittedFronts,
   frontPoint,
   frituur,
+  goedhuys,
   minnepoort,
   minnepoortSteps,
 } from '../../../shared/fittedFronts.ts';
@@ -238,4 +239,51 @@ it('keeps both Havenkant approaches and the gate threshold clear of the plinth',
   for (let u = 1.61; u < 2.95; u += 0.05) expect(clearPath(nav, at(u, 5), at(u, 1.22)), String(u)).toBe(true);
   for (let u = -20.42; u < 0.52; u += 0.13) expect(nav.positionOpen(at(u, 1.09))).toBe(false);
   for (const x of [0.71, 3.85]) expect(nav.positionOpen(at(x, 1.17))).toBe(false);
+});
+
+it('recesses the six-panel Goedhuys gate between its letterboxes, below the ladder and four upper windows', async () => {
+  const { bounds, ray, scene } = await study(
+    goedhuys.file,
+    'Goedhuys',
+    [6.08, 12.16, 2.55],
+    ['Brick', 'Glass', 'Joinery', 'Reveal', 'Gate', 'Boxes', 'Hood', 'Letters'],
+  );
+  const wall = bounds('Brick');
+  expect(wall.min.x).toBeCloseTo(goedhuys.left, 2);
+  expect(wall.max.x).toBeCloseTo(goedhuys.right, 2);
+  expect(bounds('Joinery').max.y + 18.75).toBeGreaterThan(30.5);
+  for (const x of [-1.52, 1.54]) {
+    for (const y of [5.33, 9.79]) expect(ray(x, y).object.name).toBe('Goedhuys_Glass');
+    expect(ray(x, 7.88).object.name).toBe('Goedhuys_Brick');
+  }
+  expect(ray(0.066, 3.603).object.name).toBe('Goedhuys_Letters');
+  expect(bounds('Hood').min.y).toBeGreaterThan(3.3);
+  const pier = ray(2.8, 1.93);
+  expect(pier.object.name).toBe('Goedhuys_Reveal');
+  for (let i = 0; i < 6; i++) {
+    const x = -0.058 + (i - 2.5) * 0.811;
+    for (const y of [0.48, 1.53]) {
+      const door = ray(x, y);
+      expect(door.object.name).toBe('Goedhuys_Gate');
+      expect(pier.point.z - door.point.z).toBeCloseTo(1.38, 1);
+    }
+    expect(ray(x, 2.77).object.name).toBe('Goedhuys_Glass');
+  }
+  for (const side of [-1, 1]) {
+    const depths = side === 1 ? [-0.567, -0.214, 0.139] : [-0.214];
+    for (const d of depths)
+      for (const y of [1.094, 1.382]) {
+        const hit = new Raycaster(new Vector3(0, y, d), new Vector3(side, 0, 0)).intersectObject(scene)[0];
+        expect(hit.object.name).toBe('Goedhuys_Boxes');
+      }
+  }
+});
+
+it('passes number 73 both ways and brings the player up to the closed gate between the two piers', () => {
+  const nav = playableGrid();
+  const at = (u: number, d: number) => frontPoint(goedhuys, u, d);
+  for (let d = 1.5; d <= 3.11; d += 0.05) expect(clearPath(nav, at(-6, d), at(7, d)), String(d)).toBe(true);
+  for (let u = -2.24; u < 2.22; u += 0.05) expect(clearPath(nav, at(u, 5), at(u, 1.04)), String(u)).toBe(true);
+  for (const u of [-2.849, 2.803]) expect(nav.positionOpen(at(u, 0.49))).toBe(false);
+  expect(nav.positionOpen(at(0, -0.8))).toBe(false);
 });
