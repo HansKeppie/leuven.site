@@ -854,6 +854,20 @@ export const louis = {
   flag: { u: 4.539, d: 9.672 },
 };
 
+// Paardenstraat 13. The four green bays project to either side of
+// the recessed entrance. The two-sided sign faces along the street.
+export const moeys = {
+  file: 'Moeys',
+  x: -4806.26,
+  z: 1956.55,
+  yaw: -1.2613,
+  left: -10.026,
+  right: 10.511,
+  door: 0.242,
+  sign: 7.974,
+  gate: -7.313,
+};
+
 // Neringenweg 3106. The original storefront record points at the
 // angled Volvo Selekt showroom across the driveway at number 3102.
 export const motoutlet = {
@@ -902,7 +916,7 @@ export const halveShelter = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -978,6 +992,12 @@ export function multipharmaLocal(x: number, z: number) {
   const { wall } = multipharma;
   const c = Math.cos(wall.yaw), s = Math.sin(wall.yaw);
   const a = x - wall.x, b = z - wall.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
+export function moeysLocal(x: number, z: number) {
+  const c = Math.cos(moeys.yaw), s = Math.sin(moeys.yaw);
+  const a = x - moeys.x, b = z - moeys.z;
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
@@ -1090,6 +1110,31 @@ export function fittedFrontFixtures() {
   for (const u of louis.posts) post(louis, u, 4.29, 0.071, 0.812);
   post(louis, -3.72, 0.827, 0.177, 2.48);
   post(louis, louis.flag.u, louis.flag.d, 0.157, 3.522);
+  // Paardenstraat. Walk between the planted beds to the paired doors.
+  // The directory faces along the street, leaving the full pavement clear.
+  {
+    const { left, right, door, gate, sign } = moeys;
+    for (const [a, b, x, z, radius, height] of [
+      [left, 0.1, door - 1.65, 0.1, 0.164, 7.5],
+      [door - 1.65, 0, door - 1, -0.622, 0.118, 2.71],
+      [door - 1, -0.622, door + 1, -0.622, 0.118, 2.28],
+      [door + 1, -0.622, door + 1.65, 0, 0.118, 2.71],
+      [door + 1.65, 0.1, right, 0.1, 0.164, 7.5],
+      [door, sign - 0.62, door, sign + 0.62, 0.15, 4.25],
+      [door - 1.35, 0.29, door - 1.35, 4.03, 0.223, 0.24],
+      [door + 1.35, 0.29, door + 1.35, 4.03, 0.223, 0.24],
+      [-9.84, 3.36, door - 1.48, 3.36, 0.232, 0.452],
+      [door + 1.48, 3.36, 10.77, 3.36, 0.232, 0.452],
+      [-9.82, 0.33, -9.82, 4.24, 0.411, 1.23],
+      [10.951, gate, 10.951, 5.595, 0.478, 1.47],
+      [10.73, gate, 16.78, gate, 0.127, 2.23],
+      [16.78, gate, 16.78, 6.125, 0.122, 1.73],
+    ]) {
+      const n = Math.ceil(Math.hypot(x - a, z - b) / 0.373);
+      for (let i = 0; i <= n; i++) post(moeys, a + (x - a) * i / n, b + (z - b) * i / n, radius, height);
+    }
+    for (const u of [-7.14, -3.48, 3.97, 7.63]) post(moeys, u, 3.89, 0.339, 0.91);
+  }
   // Neringenweg. Keep the two striped rails separate at the entrance.
   // The cut in the tile follows only the shop and the narrow side path.
   {

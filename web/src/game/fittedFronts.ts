@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, delendeker, delvaux, designDistrict, deVaart, fietsenBram, fietslab, flyBikes, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, lagratcia, lembrechts, louis, lucien, mamaye, motoutlet, multipharma, nectar, nieuwRoute, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, delendeker, delvaux, designDistrict, deVaart, fietsenBram, fietslab, flyBikes, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, lagratcia, lembrechts, louis, lucien, mamaye, moeys, motoutlet, multipharma, nectar, nieuwRoute, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
@@ -61,6 +61,23 @@ function finish(kind: string) {
         };
       }
       return paving;
+    }
+    case 'Pebble': {
+      // Fine exposed aggregate on the striped sides of the showroom.
+      const wall = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, side: T.DoubleSide });
+      wall.customProgramCacheKey = () => 'Pebble';
+      wall.onBeforeCompile = (shader) => {
+        shader.uniforms.aggregate = U.uNoise;
+        shader.fragmentShader = 'uniform sampler2D aggregate;\n' + shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+           vec2 wallUV = vStreetWorld.xy + vec2(vStreetWorld.z, 0.);
+           float grains = texture2D(aggregate, wallUV * 4.71).r;
+           float tones = texture2D(aggregate, wallUV * 1.83).r;
+           diffuseColor.rgb *= .12 + 1.39 * grains + .37 * tones;`,
+        );
+      };
+      return wall;
     }
     case 'Privet': {
       // Reuse the city's leaf grain on the clipped sides of low hedges.
@@ -173,6 +190,16 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         uRooms.value[j].set(front.x, front.z, Math.sin(selekt.yaw), Math.cos(selekt.yaw));
         uRoomSize.value[j].set(13.875, shop.position.y + 3.32, shop.position.y + 5.46, 9.979);
       }
+      return;
+    }
+    if (file === moeys.file) {
+      // The four bays, flat roof and striped side elevations replace
+      // the complete gabled tile only once the showroom arrives.
+      const { door, yaw } = moeys;
+      const centre = frontPoint(moeys, door, 0);
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(centre.x, centre.z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set(10.382, shop.position.y - 1.42, shop.position.y + 7.97, 12.117);
       return;
     }
     if (file === pharmacare.file) {
@@ -647,7 +674,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       if (file === delvaux.file) tradingHours = delvauxHours(model);
       receiveStreetSun(model);
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {
