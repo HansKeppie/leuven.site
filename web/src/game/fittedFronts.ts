@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, deVaart, delendeker, designDistrict, fietsenBram, fietslab, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, lagratcia, lembrechts, lucien, mamaye, multipharma, nectar, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, deVaart, delendeker, delvaux, designDistrict, fietsenBram, fietslab, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, lagratcia, lembrechts, lucien, mamaye, multipharma, nectar, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { CITY } from '../../../shared/city.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -93,6 +94,25 @@ function finish(kind: string) {
   }
 }
 
+// At 01:30 on Friday through Sunday the shop is still open from
+// the previous evening. Only live time enters this half-hour.
+const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: CITY.tz });
+function delvauxHours(model: T.Object3D) {
+  const shutters = model.getObjectByName('Delvaux_Shutters')!;
+  const lamps = model.getObjectByName('Delvaux_Led')!;
+  let lastHour = -1, lastMinute = -1;
+  return () => {
+    const hour = U.uHour.value;
+    const minute = Math.floor(Date.now() / 60000);
+    if (lastHour === hour && lastMinute === minute) return;
+    lastHour = hour;
+    lastMinute = minute;
+    const late = hour >= 1.5 && hour < 2 && ['Fri', 'Sat', 'Sun'].includes(weekday.format(minute * 60000));
+    lamps.visible = hour >= 18 || hour < 1.5 || late;
+    shutters.visible = !lamps.visible;
+  };
+}
+
 // Follow the same approach, terrain resampling and eviction as a
 // normal display. modelFile retains the geometry for the return walk.
 export function fittedDisplay(file: string, openings: Set<() => void>) {
@@ -100,10 +120,12 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   shop.name = file;
   const materials = new Map<string, T.Material>();
   let disposed = false;
+  let tradingHours: (() => void) | undefined;
   // Wait for the replacement geometry before clipping a city tile.
   // The kiosk takes the entire shell. The two entrances only open
   // below their lintels. The brick rows only replace the old roof.
   function opening() {
+    tradingHours?.();
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
     if (file === pharmacare.file) {
@@ -114,6 +136,15 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       const i = uRoomCount.value++;
       uRooms.value[i].set(centre.x, centre.z, Math.sin(yaw), Math.cos(yaw));
       uRoomSize.value[i].set(6.854, shop.position.y - 1.33, shop.position.y + 7.36, 14.314);
+      return;
+    }
+    if (file === delvaux.file) {
+      // Keep the building and both upper walls. The four shuttered
+      // openings all look into the same ground-floor room.
+      const { x, z } = frontPoint(delvaux, -1.49, 0);
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(x, z, Math.sin(delvaux.yaw), Math.cos(delvaux.yaw));
+      uRoomSize.value[i].set(4.427, shop.position.y - 0.586, shop.position.y + 3.327, 6.288);
       return;
     }
     if (file === multipharma.file) {
@@ -545,9 +576,10 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       model.traverse((o) => {
         if (o instanceof T.Mesh) o.material = material(o.name.split('_').at(-1)!);
       });
+      if (file === delvaux.file) tradingHours = delvauxHours(model);
       receiveStreetSun(model);
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

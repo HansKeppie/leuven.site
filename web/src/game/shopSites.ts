@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -199,6 +199,21 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(pharmacare, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, width]);
+      }
+      continue;
+    }
+    if (shop[3] === delvaux.x && shop[4] === delvaux.z) {
+      // One commercial window and a separate entrance on Paul Delvauxwijk.
+      // Keep generic doors away from the diagonal and the two side shutters too.
+      // The generated awning next door runs up to the number 1 plate.
+      const { x, z } = frontPoint(delvaux, (delvaux.right + delvaux.join) / 2, 0);
+      index.add(x, z, [shop[0], shop[1], shop[2], x, z, delvaux.yaw, delvaux.join - delvaux.right]);
+      shop[6] = 2.93;
+      for (const [site, width] of [
+        [delvaux, delvaux.right - delvaux.left], [delvauxCut, delvauxCut.width], [delvauxSide, delvauxSide.width],
+      ] as const) {
+        const { x, z, yaw } = site;
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, width]);
       }
       continue;
     }

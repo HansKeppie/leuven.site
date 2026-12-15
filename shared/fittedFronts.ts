@@ -763,9 +763,48 @@ export const pharmacare = {
   rack: [-4.431, -3.739, -3.047, -2.355, -1.663],
   pole: 11.314,
 };
+// Paul Delvauxwijk 1. The shop door faces across the cut corner.
+// The dark door further up the lane belongs to the upper floors.
+export const delvaux = {
+  file: 'Delvaux',
+  x: -608.72,
+  z: -485.9,
+  yaw: 2.8934,
+  left: -3.13,
+  right: 3.19,
+  join: 6.34,
+  window: -1.636,
+  lobby: 1.371,
+};
+export const delvauxCut = {
+  ...frontPoint(delvaux, -3.7, -0.735),
+  yaw: delvaux.yaw - Math.atan2(1.45, 1.14),
+  width: Math.hypot(1.45, 1.14),
+};
+export const delvauxSide = {
+  ...frontPoint(delvaux, -5.11, -3.89),
+  yaw: delvaux.yaw - Math.atan2(4.86, 1.68),
+  width: Math.hypot(4.86, 1.68),
+};
+
+// Move only the tree rooted in front of the diagonal entrance to the
+// small bed on Donkerstraat. Tree tile coordinates are sixteenths of a metre.
+export const delvauxTree = { x: -602.0625, z: -483.3125 };
+export function shiftDelvauxTree(data: Int16Array, cx: number, cz: number, ground: (x: number, z: number) => number) {
+  if (cx !== -500 || cz !== -500) return;
+  for (let j = 0; j < data.length; j += 4) {
+    if (data[j] !== -1668 || data[j + 2] !== 254) continue;
+    const { x, z } = delvauxTree;
+    data[j] = (x - cx) * 16;
+    data[j + 1] = Math.round(ground(x, z) * 16);
+    data[j + 2] = (z - cz) * 16;
+    data[j + 3] = 49;
+    break;
+  }
+}
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -895,6 +934,30 @@ export function fittedFrontFixtures() {
   for (const d of [0.779, 1.091, 1.403]) post(smederij, -4.388, d, 0.225, 1.09);
   for (let i = 0; i < 16; i++)
     for (const d of [0.264, 0.62]) post(smederij, -0.59 + i * 0.353, d, 0.183, 0.372);
+  // Follow the three sides of the night shop and the two separate steps.
+  for (const [site, u, width] of [
+    [delvaux, delvaux.left, delvaux.right - delvaux.left],
+    [delvauxCut, -delvauxCut.width / 2, delvauxCut.width],
+    [delvauxSide, -delvauxSide.width / 2, delvauxSide.width],
+  ] as const) {
+    const n = Math.ceil(width / 0.35);
+    for (let j = 0; j < n; j++) post(site, u + ((j + 0.5) * width) / n, 0.012, 0.18, 3.9);
+  }
+  for (let i = 0; i < 4; i++) {
+    post(delvauxCut, -0.472 + 0.314 * i, 0.144, 0.155, 0.171);
+    post(delvaux, delvaux.lobby - 0.417 + 0.278 * i, 0.129, 0.154, 0.193);
+  }
+  for (let i = 0; i < 9; i++) post(delvaux, 3.369 + 0.348 * i, 0.055, 0.158, 3.23);
+  post(delvaux, 2.273, 0.208, 0.179, 1.375);
+  post(delvaux, -2.874, 0.713, 0.059, 3.639);
+  post(delvaux, -2.81, 1.381, 0.087, 0.82);
+  post(delvauxSide, 1.973, 0.215, 0.094, 6.294);
+  for (const [u, d] of [[-3.15, 1.15], [-2.066, 2.606], [0.542, 2.68]]) post(delvauxSide, u, d, 0.074, 0.778);
+  obstacles.push({
+    ...delvauxTree,
+    radius: 0.475,
+    parts: [{ radius: 0.475, top: 0.131, bottom: 0 }, { radius: 0.118, top: 3.28, bottom: 0.131 }],
+  });
   // The wall mask ends at the stepped corners. Follow the actual
   // glass behind the two fins all the way to the recessed door.
   const bram = fietsenBram;
