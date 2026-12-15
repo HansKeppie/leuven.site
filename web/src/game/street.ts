@@ -114,6 +114,7 @@ import { winkelstraten } from './winkelstraten.ts';
 import { groteMarkt } from './groteMarkt.ts';
 import { woensdag } from './woensdag.ts';
 import { vismarkt } from './vismarkt.ts';
+import { brewery } from './deHoorn.ts';
 import { cafeChairs, departure, pickup, vismarktView, terraceView } from '../../../shared/vismarkt.ts';
 import { parkPiano } from './parkPiano.ts';
 import { stadspark } from './stadspark.ts';
@@ -385,6 +386,10 @@ export function enterStreet(
     en.sDirty = true;
     propTick = -Infinity;
   });
+  const hoorn = brewery(scene, () => {
+    en.sDirty = true;
+    propTick = -Infinity;
+  });
   const musicPark = stadspark(scene, floor, () => {
     en.sDirty = true;
     propTick = -Infinity;
@@ -514,6 +519,7 @@ export function enterStreet(
     Math.max(
       park.height(x, z),
       musicPark.height(x, z),
+      hoorn.height(x, z),
       hof.height(x, z),
       arts.height(x, z),
       garden.height(x, z),
@@ -2891,6 +2897,7 @@ export function enterStreet(
     const shop = shopAction();
     arts.update(viewpoint.x, viewpoint.z, dt);
     garden.update(x, z, dt, traversal.heightRevision);
+    hoorn.update(x, z);
     musicPark.update(x, z, dt, traversal.heightRevision);
     park.update(x, z, dt, traversal.heightRevision, balloon, balloon && flight.vertical > 0.6);
     if (balloon) {
@@ -3687,6 +3694,7 @@ export function enterStreet(
         ...lane.casters,
         ...park.casters,
         ...musicPark.casters,
+        ...hoorn.casters,
         ...fishMarket.casters,
         ...square.casters,
         ...hof.casters,
@@ -4037,6 +4045,7 @@ export function enterStreet(
     organ.dispose();
     park.dispose();
     musicPark.dispose();
+    hoorn.dispose();
     fishMarket.dispose();
     wardrobe.dispose();
     square.dispose();
