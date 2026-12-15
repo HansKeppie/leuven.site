@@ -44,6 +44,8 @@ include(90, 261, 44);
 for (const [x, z] of [[376, 312], [398, 270], [427, 230]]) include(x, z, 48);
 // The stone bands around Totem and the foot of the zipline.
 include(411.64, 133.68, 62);
+// Match all three joins of the Provincieplein landing to the old square.
+include(1145, 264, 52);
 // Both lips of the station ramps and the bicycle racks on Benedenplein.
 for (const [x, z] of [[1032, -227], [1196, -278], [1226, -298]]) include(x, z, 32);
 for (const [, x, z] of oudebaanParking) include(x, z, 28);

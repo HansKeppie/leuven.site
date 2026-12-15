@@ -1,3 +1,4 @@
+import { provinceSites, tower } from '../../../shared/provincieplein.ts';
 import { entrance as eastStation } from '../../../shared/benedenplein.ts';
 import { eastRow } from '../../../shared/ladeuzeRoof.ts';
 import { roofClearance } from './roofClearance.ts';
@@ -40,6 +41,7 @@ interface Placement {
 export function athletics(scene: T.Scene, floor: (x: number, z: number) => number, changed: () => void) {
   const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, side: T.DoubleSide });
   const limestone = limestoneMaterial();
+  const cladding = limestoneMaterial(true);
   const glass = new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.19,
@@ -80,7 +82,7 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
         }
         for (const [source, items] of parts) {
           const stone = source.name === 'SintJacob' || source.name === 'Lakenhal';
-          const finish = source.name === 'Glas' ? glass : stone ? limestone : material;
+          const finish = source.name === 'Glas' ? glass : source.name === 'Provinciehuis' ? cladding : stone ? limestone : material;
           const mesh = new T.InstancedMesh(source.geometry, finish, items.length);
           mesh.name = source.name;
           for (const [i, g] of items.entries()) {
@@ -163,7 +165,8 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const tunnel = group('Benedenplein', 'Station Leuven · Benedenplein', eastStation, 430, () => [
     { ...eastStation, name: 'Onderdoorgang', rotation: eastStation.yaw, y: 24.8 },
   ]);
-  const groups = [tunnel, ladeuze, hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const province = group('Provinciehuis', 'Provincieplein · Vlaams-Brabant', tower, 735, () => provinceSites(floor));
+  const groups = [province, tunnel, ladeuze, hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
     eastRoof(x: number, z: number) {
       return eastDetails && Math.abs(x - 472) < 40 && Math.abs(z - 114) < 37 ? eastDetails(x, z) : -Infinity;
@@ -180,6 +183,7 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
       material.dispose();
       glass.dispose();
       limestone.dispose();
+      cladding.dispose();
     },
   };
 }

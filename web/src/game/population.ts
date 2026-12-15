@@ -103,6 +103,7 @@ export function population(
     .then((streets: StreetRoute[]) => {
       if (signal.aborted) return;
       for (const [id, [mode, oneway, name, points]] of streets.entries()) {
+        if (mode === 'plaza' && name === 'Provincieplein') continue; // replaced in squareWalks
         const market = mode === 'plaza' && name === 'Oude Markt' && oudeMarktWay(points);
         if (market) {
           index({ ...market, oneway: !!oneway, name, id, market: true });

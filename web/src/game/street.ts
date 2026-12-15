@@ -1,3 +1,5 @@
+import { provinceRoof } from '../../../shared/provincieplein.ts';
+import { provinceSquare } from './provincieplein.ts';
 import { lowerSquare } from './benedenplein.ts';
 import { stationRacks, stationCeiling } from '../../../shared/benedenplein.ts';
 import { hooverSeats } from '../../../shared/hooverplein.ts';
@@ -271,6 +273,7 @@ export function enterStreet(
   });
   const football = stadium.match;
   let pendingMatch: 'free' | 'penalties' | undefined;
+  const clearProvince = provinceSquare(scene, traversal.terrace);
   const clearLowerSquare = lowerSquare(scene, (x, z) => en.city.height(x, z));
   const rail = railway(
     scene,
@@ -460,6 +463,7 @@ export function enterStreet(
       churchRoof(x, z),
       jacobRoof(x, z),
       hallRoof(x, z),
+      provinceRoof(x, z),
       tracks.eastRoof(x, z),
       valducRoof(x, z),
       pharmacyRoof(x, z),
@@ -3052,6 +3056,7 @@ export function enterStreet(
     shoppingStreets.dispose();
     book.panel.close();
     stadium.dispose();
+    clearProvince();
     clearLowerSquare();
     tracks.dispose();
     playFountain.dispose();

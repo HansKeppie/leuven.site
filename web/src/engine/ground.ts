@@ -1,3 +1,4 @@
+import { tower } from '../../../shared/provincieplein.ts';
 import { stationCut } from './benedenplein.ts';
 import { rectorPaint } from './rectorPaint.ts';
 import { dreefTrack } from './denDreef.ts';
@@ -76,7 +77,7 @@ Pavement pavementData(vec4 packedMap,mat2 axes){
 void main(){
   #ifdef RAIL_CUT
   if(belowBridge(vW.xz)) discard;
-  ${CITY.id === 'leuven' ? 'if(uStreet>.5 && lowerSquare(vW.xz)) discard;' : ''}
+  ${CITY.id === 'leuven' ? 'if(uStreet>.5 && (lowerSquare(vW.xz) || provinceSquare(vW.xz))) discard;' : ''}
   #endif
   int m=int(vMat+.5);
   ${'' /* far tiles give way, cell by cell, to loaded near tiles */}
@@ -647,7 +648,13 @@ export const trainCut = {
   uRailEdges: { value: Array.from({length: 46}, () => new THREE.Vector2()) },
 };
 const valley = /* glsl */ `
-${CITY.id === 'leuven' ? stationCut : ''}
+${CITY.id === 'leuven' ? stationCut + `
+bool provinceSquare(vec2 xz){
+ if(xz.x<1119.||xz.x>1168.||xz.y<239.||xz.y>290.)return false;
+ vec2 p=mat2(${Math.cos(tower.yaw)},${Math.sin(tower.yaw)},${-Math.sin(tower.yaw)},${Math.cos(tower.yaw)})*(xz-vec2(${tower.x},${tower.z}));
+ return p.x>=0. && p.x<=40. && p.y>=0. && p.y<=42.;
+}
+` : ''}
 uniform bool uByTrain;
 uniform vec2 uRailEdges[46];
 bool belowBridge(vec2 point) {

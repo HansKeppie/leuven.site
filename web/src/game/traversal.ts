@@ -1,3 +1,4 @@
+import { provinceFixtures, provinceTerrace } from '../../../shared/provincieplein.ts';
 import { stationHeight, stationObstacles } from '../../../shared/benedenplein.ts';
 import { hooverFixtures, onHooverplein } from '../../../shared/hooverplein.ts';
 import { schoolFixtures, atCollege } from '../../../shared/hogeschoolplein.ts';
@@ -55,6 +56,7 @@ import { setStreetSurface } from './materials.ts';
 
 import { gameAsset } from './assets.ts';
 export class Traversal {
+  readonly terrace: ReturnType<typeof provinceTerrace>;
   private nav?: WalkGrid;
   private labels?: { points: [number, number, string][]; squares: [string, [number, number][]][] };
   private surfaces: ReturnType<typeof decodeFooting>;
@@ -63,6 +65,7 @@ export class Traversal {
   private grades?: SurfaceTriangles;
   failed = false;
   constructor(version: string, signal: AbortSignal, layouts: StreetLayouts, ground: (x: number, z: number) => number, hasGrades = false) {
+    this.terrace = provinceTerrace(ground);
     const get = (name: string) =>
       fetch('/city/' + name + '?v=' + encodeURIComponent(version), { signal }).then((r) => {
         if (!r.ok) throw Error('Missing ' + name);
@@ -89,7 +92,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stationObstacles, ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
@@ -144,7 +147,7 @@ export class Traversal {
     const southern = southernGround(x, z);
     if (southern) return southern;
     if (courtGround(x, z)) return 'street';
-    if (stationHeight(x, z, 0) !== undefined) return 'square';
+    if (this.terrace.height(x, z) !== undefined || stationHeight(x, z, 0) !== undefined) return 'square';
     if (onHooverplein(x, z)) return 'street';
     if (atCollege(x, z)) return 'grass';
     if (onCampusDrive(x, z) || bruulPath(x, z)) return 'path';
@@ -187,7 +190,7 @@ export class Traversal {
   }
 
   height(x: number, z: number, terrain: number) {
-    return stationHeight(x, z, terrain) ?? this.streetLevel(x, z, terrain);
+    return this.terrace.height(x, z) ?? stationHeight(x, z, terrain) ?? this.streetLevel(x, z, terrain);
   }
 
   streetLevel(x: number, z: number, terrain: number) {

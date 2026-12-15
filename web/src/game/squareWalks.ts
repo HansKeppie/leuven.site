@@ -1,3 +1,4 @@
+import { provincePoint, approachCentre } from '../../../shared/provincieplein.ts';
 import { stadiumPoint } from '../../../shared/denDreef.ts';
 import { Path } from './routes.ts';
 
@@ -56,6 +57,30 @@ function approach(...points: [number, number][]) {
   );
 }
 
+// The survey outline runs inside the wall of the Provinciehuis. Give
+// the esplanade its two diagonals, a path behind the flags and a turn
+// in front of the projecting vestibule.
+function province(...points: [number, number][]) {
+  return new Path(
+    points.map(([u, v]) => {
+      const { x, z } = provincePoint(u, v);
+      return [x, z];
+    }),
+  );
+}
+export const provinceWalks = [
+  province(
+    [34.4, 71],
+    ...Array.from({ length: 11 }, (_, i): [number, number] => {
+      const v = 42 - i * 3;
+      return [approachCentre(v), v];
+    }),
+    [19.85, 8.6],
+  ),
+  province([5, 41], [5, 31], [8, 24], [21, 16], [29, 12], [41, 7]),
+  province([36, 39], [36, 23], [34, 15], [29, 9.5], [21, 9.5], [10, 7.3], [4, 6]),
+];
+
 // Shortcuts linking the library to the commercial streets, the middle of
 // the market squares and the east side of the tracks at Provincieplein.
 export const squareWalks = [
@@ -111,16 +136,7 @@ export const squareWalks = [
     [74, 69],
     [108, 78],
   ]),
-  new Path([
-    [1126, 250],
-    [1143, 270],
-    [1161, 282],
-  ]),
-  new Path([
-    [1158, 246],
-    [1143, 270],
-    [1127, 283],
-  ]),
+  ...provinceWalks,
   // Walk between the main entrance, bike racks, car park and turnstiles.
   approach([-13, 81], [0, 81], [27, 81], [46, 81], [46, 65]),
   approach([1, 80.8], [5.3, 83.5], [21, 84.6], [31.5, 84], [46, 81]),
