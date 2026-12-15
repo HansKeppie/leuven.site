@@ -21,6 +21,7 @@ import { oudeMarktWay, squareWalks } from './squareWalks.ts';
 import * as T from 'three';
 import { clearPath, type Explorer, type Point, type WalkGrid } from '../../../shared/game.ts';
 import { gameAsset } from './assets.ts';
+import { chooseWalker, type Walker } from './crowd.ts';
 import { pedestrian } from './pedestrian.ts';
 import { bikeApproach, bikeSpace, takeBike } from './takeBike.ts';
 import { cyclistWalk } from './cyclistWalk.ts';
@@ -56,7 +57,7 @@ type Traveller = {
   lateral: number;
   root: T.Object3D;
   walk?: Pick<ReturnType<typeof pedestrian>, 'root' | 'update'> &
-    Partial<Pick<ReturnType<typeof pedestrian>, 'dispose' | 'footfall' | 'setRain'>>;
+    Partial<Pick<ReturnType<typeof pedestrian>, 'dispose' | 'footfall' | 'setRain' | 'walker'>>;
   departure?: { age: number; cycle?: ReturnType<typeof cyclist> };
   bike?: ReturnType<typeof cyclist>;
   vehicle?: Occupied['car'];
@@ -363,10 +364,21 @@ export function population(
     source: string,
   ) {
     const slot = serial++ % 4;
+    const p = path.at(at, side, direction);
     let occupied: Occupied | undefined;
     let walk: Traveller['walk'], bike: Traveller['bike'], motor: Traveller['vehicle'], root: T.Object3D;
     if (kind === 'walking') {
-      walk = pedestrian(serial, 'bystander');
+      const near: (Walker & { distance: number })[] = [];
+      for (const other of actors) {
+        if (!other.walk) continue;
+        const { x, z } = other.root.position;
+        const distance = Math.hypot(p.x - x, p.z - z);
+        const walker = other.walk.walker;
+        if (walker) near.push({ ...walker, distance });
+      }
+      near.sort((a, b) => a.distance - b.distance);
+      const { seed, phase } = chooseWalker(serial, near);
+      walk = pedestrian(seed, 'bystander', false, phase);
       root = walk.root;
     } else if (kind === 'cycling') {
       if (!cycles.has(slot)) cycles.set(slot, cyclistShape(slot));
@@ -385,7 +397,6 @@ export function population(
       motor = occupied.car;
       root = motor.root;
     }
-    const p = path.at(at, side, direction);
     root.name = kind;
     if (source) root.userData.trafficId = source;
     root.position.set(p.x, elevation(path)(p.x, p.z) + (bike ? 0.003 : 0.018), p.z);

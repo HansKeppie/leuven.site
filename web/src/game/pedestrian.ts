@@ -6,6 +6,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { outfit as accessorise } from './outfits.ts';
 import { steeringTime } from './cycleFit.ts';
+import { raincoatFor } from './crowd.ts';
 import { rainHood } from './rainwear.ts';
 import { broadFit } from './pedestrianFit.ts';
 import { standingMotion } from './standing.ts';
@@ -62,6 +63,7 @@ export function pedestrian(
   seed: number,
   role?: 'bystander' | 'keeper' | 'driver' | 'passenger' | 'boarding' | 'motorist' | Seat,
   player = false,
+  firstStep = (seed * 0.217) % 1,
 ) {
   const broad = role === 'bystander' && seed % 3 === 1;
   const seated = role === 'driver' || role === 'passenger' || role === 'boarding';
@@ -77,7 +79,7 @@ export function pedestrian(
     skeleton: T.Skeleton | undefined;
   let bag: T.Mesh | undefined;
   let hood: T.Mesh | undefined, headwear: T.Object3D | undefined;
-  const rainColour = (outfit + 5) % runnerWear.length;
+  const rainColour = raincoatFor(seed);
   const rainThreshold = 0.17 + (seed % 7) * 0.045;
   let standing: ReturnType<typeof standingMotion> | undefined;
   let spring: ReturnType<typeof jumpPose> | undefined;
@@ -136,7 +138,7 @@ export function pedestrian(
       if (player) spring = jumpPose(figure, root);
       if (role === 'bystander') standing = standingMotion(figure, seed);
       bag = accessorise(figure, seed, size, broad);
-      if (role === 'bystander' && (seed % 5 === 1 || seed % 5 === 3)) {
+      if (role === 'bystander' && rainColour !== undefined) {
         hood = rainHood(figure, size, rainColour);
         headwear = figure.getObjectByName('cap') ?? figure.getObjectByName('hair');
       }
@@ -147,6 +149,10 @@ export function pedestrian(
   return {
     root,
     size,
+    get walker() {
+      const phase = current && current === actions.get('Walk') ? current.time / current.getClip().duration : firstStep;
+      return { seed, phase };
+    },
     get footfall() {
       if (current && current === actions.get('Walk'))
         return current.time < current.getClip().duration * 0.5 ? 'left' : 'right';
@@ -155,7 +161,7 @@ export function pedestrian(
       return outfit;
     },
     setRain(strength: number) {
-      if (!hood) return;
+      if (!hood || rainColour === undefined) return;
       const wet = strength > rainThreshold * (hood.visible ? 0.6 : 1);
       if (hood.visible === wet) return;
       hood.visible = wet;
@@ -204,7 +210,7 @@ export function pedestrian(
         next.time =
           old && (old.getClip().name === 'Walk' || old.getClip().name === 'Run') && speed > 0.18
             ? (old.time / old.getClip().duration) * next.getClip().duration
-            : (seed * 0.217) % next.getClip().duration;
+            : next === actions.get('Walk') ? firstStep * next.getClip().duration : (seed * 0.217) % next.getClip().duration;
         fade = old ? 0.16 : 0;
         old?.crossFadeTo(next, fade, false);
         if (pose === 'cycle') {
@@ -273,9 +279,10 @@ export function pedestrian(
       } else if (typeof activity === 'object' && 'stairs' in activity && spring) {
         spring.stairs(activity.stairs);
         settleWrists?.();
-      } else if (standing && rest?.isRunning()) {
-        standing.apply(dt, rest.getEffectiveWeight());
-        settleWrists?.();
+      } else if (standing && rest) {
+        const idle = rest.isRunning() ? rest.getEffectiveWeight() : 0;
+        standing.apply(dt, idle, next === actions.get('Walk') ? next.getEffectiveWeight() : 0);
+        if (idle || fade > 0) settleWrists?.();
       } else if (pose === 'board' || (fade > 0 && !pose)) settleWrists?.();
       if (fade > 0) fade -= dt;
     },

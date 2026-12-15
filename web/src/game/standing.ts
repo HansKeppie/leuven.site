@@ -1,3 +1,4 @@
+import { gazeFor } from './crowd.ts';
 import { MathUtils, Object3D, Quaternion, Vector3 } from 'three';
 
 // Initialise while the figure is upright in metres, before attaching it to
@@ -52,6 +53,7 @@ export function standingMotion(figure: Object3D, seed: number) {
     tilt = cue(3, 2.4, 0.74);
   let time = random(0.7) * 24,
     applied = false;
+  const glance = gazeFor(seed);
   const rate = 0.88 + 0.24 * random(0.3);
   return {
     rate,
@@ -63,14 +65,20 @@ export function standingMotion(figure: Object3D, seed: number) {
       }
       applied = false;
     },
-    apply(dt: number, weight: number) {
-      if (!weight) return;
+    apply(dt: number, weight: number, walk = 0) {
+      if (!weight && !walk) return;
       for (const { bone, position, rotation } of saved) {
         position.copy(bone.position);
         rotation.copy(bone.quaternion);
       }
       applied = true;
       time += dt * rate;
+      if (walk) {
+        const look = walk * (0.78 + 0.22 * Math.sin(time * 1.6));
+        neck.quaternion.premultiply(turn.setFromAxisAngle(yaw, glance.turn * look));
+        neck.quaternion.premultiply(turn.setFromAxisAngle(pitch, glance.tilt * look));
+      }
+      if (!weight) return;
       const breath = Math.sin(time * 1.52 + 0.19 * Math.sin(0.63 * time));
       const lean = balance(dt) * weight,
         gaze = look(dt) * weight;
