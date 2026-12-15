@@ -1,7 +1,7 @@
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, millLocal, celis, celisLocal, coureur, coureurLocal, giraffe, giraffeLocal, lagratcia, salonLocal, lembrechts, lembrechtsLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, celis, celisLocal, coureur, coureurLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, salonLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -68,6 +68,11 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(abdijmolen, millLocal, 22, (u, d) => {
     if (u > -20.5 && u < -6.33 && Math.abs(d - abdijmolen.gate) < 1.815) return true;
     if (u > -8.53 && u < abdijmolen.right && d > 0 && d < 2.7) return true;
+  });
+  // The coarse wall on Middelweg extends onto the paved forecourt.
+  // The shutter and hoops have their own precise collision fixtures.
+  patch(herbrand, herbrandLocal, 11, (u, d) => {
+    if (u > -3.76 && u < herbrand.right && d > 0 && d < 2.18) return true;
   });
   // The mapped L around the chip shop is an overhang. Walk to
   // the bus shelter from the street or the glazed door from the court.

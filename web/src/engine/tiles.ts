@@ -358,6 +358,13 @@ export class City {
           const ground = (x: number, z: number) => this.height(x, z);
           if (t.tx === 1 && t.ty === -2) s.t = dykeTrees(s.t, ground);
           if (t.tx === -1 && t.ty === 0) sluisTrees(s.t, ground);
+          // The sapling in the planting bed at Middelweg 52 reaches
+          // the upper sill. The generated crown covered the whole roof.
+          if (t.tx === -1 && t.ty === -3) {
+            for (let j = 0; j < s.t.length; j += 4) {
+              if (s.t[j] === -1518 && s.t[j + 2] === -2414) s.t[j + 3] = 33;
+            }
+          }
           // Victor Broosplein is clear in front of the three office windows.
           // Keep the existing tree at the south edge of the lawn.
           if (t.tx === -1 && t.ty === 0) {

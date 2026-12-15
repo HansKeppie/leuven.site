@@ -574,9 +574,22 @@ export const celis = {
   wing: 5.55,
   end: 10.91,
 };
+// Middelweg 52. The survey is centred on the rendered house. Include
+// the single-storey wing to its south and the sign by the driveway.
+export const herbrand = {
+  file: 'Herbrand',
+  x: -595.44,
+  z: 2354.81,
+  yaw: 1.4753,
+  left: -9.93,
+  right: 4.45,
+  door: 2.98,
+  pole: 9.17,
+  edge: 5.42,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -628,6 +641,12 @@ export function celisLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function herbrandLocal(x: number, z: number) {
+  const c = Math.cos(herbrand.yaw), s = Math.sin(herbrand.yaw);
+  const a = x - herbrand.x, b = z - herbrand.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
@@ -648,6 +667,19 @@ export function fittedFrontFixtures() {
   }
   for (let i = 0; i <= 5; i++) {
     for (const d of [5.826, 6.412]) post(celis, 3.56 + i * 0.562, d, 0.3, 1.36);
+  }
+  // Middelweg. Keep the recessed shutter closed, with space to walk
+  // up the pale strip between the notice stand and the cycle hoops.
+  for (let i = 0; i <= 42; i++) post(herbrand, herbrand.left + 0.12 + i * 0.337, 0, 0.172, 2.71);
+  for (const u of [-2.46, -0.3])
+    for (let i = -3; i <= 3; i++) post(herbrand, u + i * 0.184, 0.67, 0.099, 0.75);
+  post(herbrand, 3.65, 1.26, 0.183, 1.05);
+  post(herbrand, 5.71, 0.02, 0.119, 2.65);
+  post(herbrand, herbrand.pole, herbrand.edge, 0.083, 3.18);
+  post(herbrand, 9.56, 5.57, 0.197, 1.28);
+  for (const u of [-10.49, 10.1]) {
+    for (let i = 0; i <= 10; i++) post(herbrand, u, 0.29 + i * 0.494, 0.41, 1.69);
+    for (let i = 1; i <= 7; i++) post(herbrand, u + Math.sign(u) * i * 0.531, 5.23, 0.41, 1.69);
   }
   // Under the pavilion, stop at the two real walls and leave both
   // covered strips open. The shelter glass wraps around the corner.

@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { abdijmolen, alma, antonius, biotoop, boule, celis, coureur, craquele, deVaart, delendeker, designDistrict, fietslab, frituur, frontPoint, giraffe, goedhuys, groenveld, lagratcia, lembrechts, lucien, mamaye, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, seinhuis, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
-import { shopUniforms } from '../engine/env.ts';
+import { abdijmolen, alma, antonius, biotoop, boule, celis, coureur, craquele, deVaart, delendeker, designDistrict, fietslab, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, lagratcia, lembrechts, lucien, mamaye, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, seinhuis, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
 import { modelFile } from './pedestrian.ts';
@@ -38,6 +38,23 @@ function finish(kind: string) {
       return new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
     case 'Tile':
       return historicSurface('tile');
+    case 'Privet': {
+      // Reuse the city's leaf grain on the clipped sides of low hedges.
+      const hedge = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: T.DoubleSide });
+      hedge.customProgramCacheKey = () => 'Privet';
+      hedge.onBeforeCompile = (shader) => {
+        shader.uniforms.leafNoise = U.uNoise;
+        shader.fragmentShader = 'uniform sampler2D leafNoise;\n' + shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+           vec2 leaves=vStreetWorld.xz+vStreetWorld.y*vec2(.6,-.83);
+           float uneven=texture2D(leafNoise,leaves*.013).r;
+           float grain=texture2D(leafNoise,leaves*.087).r;
+           diffuseColor.rgb*=.41+.51*uneven+.72*grain;`,
+        );
+      };
+      return hedge;
+    }
     case 'Stone':
       return historicSurface('stone');
     case 'Screen':
@@ -66,6 +83,15 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   function opening() {
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
+    if (file === herbrand.file) {
+      // One flat block in the map spans both the hip and the low
+      // south roof, with two steps back along the driveway.
+      const i = uRoomCount.value++;
+      const { x, z } = frontPoint(herbrand, 0.27, 0);
+      uRooms.value[i].set(x, z, Math.sin(herbrand.yaw), Math.cos(herbrand.yaw));
+      uRoomSize.value[i].set(10.27, shop.position.y - 0.4, shop.position.y + 5.73, 13);
+      return;
+    }
     if (file === groenveld.file) {
       // The meeting hall extends deeper than the café. Follow the
       // skew of each party wall, then trim the overhanging generated
@@ -378,7 +404,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

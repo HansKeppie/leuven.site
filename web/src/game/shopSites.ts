@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, craquele, delendeker, designDistrict, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, craquele, delendeker, designDistrict, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -74,6 +74,24 @@ export async function shopSites(signal: AbortSignal) {
       // The short brick return had a second, generated green door.
       const { x, z } = frontPoint(rebost, rebost.right, -rebost.returnDepth / 2);
       index.add(x, z, [shop[0], shop[1], shop[2], x, z, rebost.yaw + Math.PI / 2, rebost.returnDepth]);
+    }
+    if (shop[3] === herbrand.x && shop[4] === herbrand.z) {
+      // Include the low south wing and the two returns beside the
+      // drive. Keep each span inside the seven-metre display search.
+      const { left, right, yaw } = herbrand;
+      for (const [u, d, angle, width] of [
+        [(left - 4.42) / 2, 0, yaw, -4.42 - left],
+        [(right - 4.42) / 2, 0, yaw, right + 4.42],
+        [left, -5.08, yaw - Math.PI / 2, 10.16],
+        [right, -1.72, yaw + Math.PI / 2, 3.44],
+        [6.01, -3.46, yaw, 3.12],
+        [7.56, -5.24, yaw + Math.PI / 2, 3.54],
+        [9.02, -7.02, yaw, 2.94],
+      ]) {
+        const { x, z } = frontPoint(herbrand, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, angle, width]);
+      }
+      continue;
     }
     if (shop[3] === groenveld.x && shop[4] === groenveld.z) {
       // Split the 16.62 m front at the hall to stay within the 7 m
