@@ -3470,7 +3470,7 @@ export function enterStreet(
       flowers.thanking,
     );
     if (car.driving) audio.vehicle(car.root.id, car.kind, parked, Math.abs(person.velocity));
-    audio.playRoad(soundWall);
+    audio.playRoad(soundWall, !!nave);
     square.shadows(person, cam.position, shadowCasters, contacts);
     flowers.update(
       dt,
@@ -3488,22 +3488,21 @@ export function enterStreet(
     contacts.finish();
     actorShadows.draw(cam.position, shadowCasters, en.quality, now);
     if (
-      !room &&
+      ((!room && lift < 0.04) || (!!nave && !organ.panel.open)) &&
       !flight.mode &&
       !boat &&
       !car.active &&
       !bus.onboard &&
       !cycle &&
       !person.riding &&
-      lift < 0.04 &&
       speed > 0.45 &&
       distance < 1.2
     ) {
       stride += distance;
       if (stride > 0.65 + speed * 0.08) {
         stride = 0;
-        rain.footprint(x, z, yaw, left ? -0.14 : 0.14, speed);
-        audio.footstep(left ? 'left' : 'right', speed, traversal.footing(x, z));
+        if (!nave) rain.footprint(x, z, yaw, left ? -0.14 : 0.14, speed);
+        audio.footstep(left ? 'left' : 'right', speed, nave ? 'square' : traversal.footing(x, z));
         left = !left;
       }
     }

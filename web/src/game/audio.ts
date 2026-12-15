@@ -34,6 +34,8 @@ export class GameAudio {
   busChimes = true;
   private effects?: GainNode;
   private ambience?: GainNode;
+  private traffic?: GainNode;
+  private inNave = false;
   private drive?: { motor: OscillatorNode; level: GainNode };
   private wash?: BiquadFilterNode;
   private air?: GainNode;
@@ -128,6 +130,8 @@ export class GameAudio {
       this.effects.connect(this.master);
       this.ambience = ctx.createGain();
       this.ambience.connect(this.master);
+      this.traffic = ctx.createGain();
+      this.traffic.connect(this.ambience);
       this.effects.gain.value = this.muted ? 0 : this.levels.effects ** 2;
       this.ambience.gain.value = this.muted ? 0 : this.levels.ambience ** 2;
       this.noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
@@ -426,9 +430,15 @@ export class GameAudio {
   vehicle(id: number, kind: Vehicle, at: Point3, speed: number, coast = false) {
     if (this.audible) this.road.add(this.listenerPosition, id, kind, at, speed, coast);
   }
-  playRoad(wall: (x: number, z: number, a: number, b: number) => boolean) {
-    if (this.ctx && this.ambience && this.noise)
-      this.road.mix(this.ctx, this.ambience, this.noise, this.listenerPosition, wall);
+  playRoad(wall: (x: number, z: number, a: number, b: number) => boolean, inNave: boolean) {
+    if (!this.ctx || !this.traffic || !this.noise) return;
+    // Keep existing vehicles moving and sounding as the doors close. Only
+    // their shared output fades, leaving the player's effects level untouched.
+    if (inNave !== this.inNave) {
+      this.inNave = inNave;
+      this.traffic.gain.setTargetAtTime(inNave ? 0.08 : 1, this.ctx.currentTime, 0.12);
+    }
+    this.road.mix(this.ctx, this.traffic, this.noise, this.listenerPosition, wall);
   }
 
   terrace(diners: () => Iterable<Point3>, hour: number, wall: (x: number, z: number, a: number, b: number) => boolean) {
@@ -498,6 +508,7 @@ export class GameAudio {
     if (this.ctx && this.ctx.state !== 'closed') void this.ctx.close();
     this.ctx = undefined;
     this.master = undefined;
+    this.traffic = undefined;
     this.rainfall = undefined;
     this.noise = undefined;
     this.reflections = undefined;
