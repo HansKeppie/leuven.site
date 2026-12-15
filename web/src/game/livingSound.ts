@@ -1,5 +1,6 @@
 import { Neighbourhood, type Detail, type Site } from '../../../shared/livingCity.ts';
 import type { GameAudio } from './audio.ts';
+import { current, reach } from './dijleSound.ts';
 
 export type StreetSound = 'bells' | 'carillon' | 'water' | 'wind' | 'rain' | 'bird' | 'rail' | 'platform';
 const tones: Partial<Record<StreetSound, number[]>> = {
@@ -156,6 +157,8 @@ export function soundscape(floor: (x: number, z: number) => number) {
     const nearest = new Map<StreetSound, [number, number, number]>();
     for (const [a, b, k] of anchors.near(x, z, 38)) {
       if ((next.get(k) ?? 0) > now) continue;
+      // The current at the crossing covers the points under the deck.
+      if (k === 'water' && Math.hypot(x - current.x, z - current.z) < reach) continue;
       if ((k === 'rain' && !rain) || (k === 'bird' && (hour < 5 || hour > 21))) continue;
       const d = Math.hypot(x - a, z - b);
       if (d < (nearest.get(k)?.[2] ?? (k === 'water' ? 38 : 24))) nearest.set(k, [a, b, d]);

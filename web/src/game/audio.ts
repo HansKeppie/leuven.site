@@ -3,6 +3,7 @@ import { CITY } from '../../../shared/city.ts';
 import { playStreetSound, type StreetSound } from './livingSound.ts';
 import { RoadSound, type Vehicle } from './roadSound.ts';
 import { TerraceSound } from './terraceSound.ts';
+import { DijleSound } from './dijleSound.ts';
 import type { Point3 } from '../../../shared/game.ts';
 import { Vector3 } from 'three';
 import { FootstepBank, PassingSteps, type StepFoot } from './footsteps.ts';
@@ -27,6 +28,7 @@ export class GameAudio {
   private passing = new PassingSteps();
   private road = new RoadSound();
   private tables = new TerraceSound();
+  private river = new DijleSound();
   private listenerPosition = new Vector3();
 
   readonly levels = { effects: 0.8, ambience: 0.45 };
@@ -409,6 +411,8 @@ export class GameAudio {
 
   updateListener(position: Vector3, forward: Vector3, up = vertical) {
     this.listenerPosition.copy(position);
+    if (CITY.id === 'leuven' && this.ctx && this.ambience)
+      this.river.update(this.ctx, this.ambience, position, this.audible);
     const listener = this.ctx?.listener;
     if (!listener) return;
     if (listener.positionX) {
@@ -498,6 +502,7 @@ export class GameAudio {
     this.disposed = true;
     this.road.dispose();
     this.tables.dispose();
+    this.river.dispose();
     clearTimeout(this.chimeTimer);
 
     this.ambienceSources.forEach((source) => {

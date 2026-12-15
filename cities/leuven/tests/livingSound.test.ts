@@ -1,6 +1,7 @@
 import { tableMix, tableware } from '../../../web/src/game/terraceSound.ts';
 import { expect, it, vi } from 'vitest';
 import { soundscape } from '../../../web/src/game/livingSound.ts';
+import { currentBuffer, currentLevel } from '../../../web/src/game/dijleSound.ts';
 import type { GameAudio } from '../../../web/src/game/audio.ts';
 
 it('gates ambience, chooses the closest activity and rings once at the half hour', () => {
@@ -24,6 +25,44 @@ it('gates ambience, chooses the closest activity and rings once at the half hour
   streetSound.mockClear();
   sound.update(audio as unknown as GameAudio, 400, 155, 100, 4, 0, () => true);
   expect(streetSound).not.toHaveBeenCalled();
+});
+
+it('localises the Brusselsestraat current and avoids doubling river sounds under the deck', () => {
+  const bank = { x: -151.1, y: 23, z: 3.8 };
+  const bridge = { x: -156.5, y: 23, z: 0.7 };
+  const block = { x: -181, y: 23, z: -13.5 };
+  expect(currentLevel(bank)).toBeGreaterThan(0.55);
+  expect(currentLevel(bridge)).toBeGreaterThan(0.2);
+  expect(currentLevel(bridge)).toBeLessThan(currentLevel(bank) * 0.7);
+  expect(currentLevel(block)).toBe(0);
+  expect(currentLevel({ ...bank, y: 65 })).toBe(0);
+  const sound = soundscape(() => 21);
+  const streetSound = vi.fn();
+  const audio = { streetSound, audible: true } as unknown as GameAudio;
+  sound.add(['river', -151.95, 6.46, 0, 1]);
+  sound.add(['river', -178.19, 18.67, 0, 2]);
+  for (const [i, p] of [bank, bridge].entries()) {
+    sound.update(audio, p.x, p.z, i * 3, 12.25, 0, () => false);
+    expect(streetSound).not.toHaveBeenCalled();
+  }
+  sound.update(audio, -178, 18, 30, 12.25, 0, () => false);
+  expect(streetSound).toHaveBeenCalledWith('water', -178.19, 22.3, 18.67, false);
+});
+
+it('synthesises flowing water without silence, clipping or a DC offset', () => {
+  const ctx = {
+    createBuffer(_channels: number, length: number) {
+      const data = new Float32Array(length);
+      return { getChannelData: () => data };
+    },
+  } as unknown as BaseAudioContext;
+  const samples = currentBuffer(ctx).getChannelData(0);
+  expect(Math.abs(samples.reduce((a, x) => a + x, 0) / samples.length)).toBeLessThan(0.001);
+  for (let i = 0; i < samples.length; i += 4000) {
+    const slice = samples.subarray(i, i + 4000);
+    expect(Math.max(...slice.map(Math.abs))).toBeLessThan(0.75);
+    expect(Math.sqrt(slice.reduce((a, x) => a + x * x, 0) / slice.length)).toBeGreaterThan(0.04);
+  }
 });
 
 it('follows occupied tables, with a quiet morning and a busier evening', () => {
