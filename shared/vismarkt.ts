@@ -62,10 +62,14 @@ export function squareTraffic(sites: Site[]) {
   return parked;
 }
 export function cafeChairs() {
+  // Four regulars approach their own chairs from the pavement. Keep the
+  // player's reserved place and the bakery's handover point free.
+  const regulars = new Map([2, 4, 7, 10].map((chair, guest) => [chair, guest]));
   return Array.from({ length: 6 }, (_, i) =>
-    [-1, 1].map((side) => ({
+    [-1, 1].map((side, j) => ({
       ...marketSpot(-41.72 + i * 1.817 + side * 0.637, 3.269, (-side * Math.PI) / 2),
-      occupied: false,
+      occupied: regulars.has(i * 2 + j),
+      optimistGuest: regulars.get(i * 2 + j),
       reserved: i === 1 && side === 1,
     })),
   ).flat();
