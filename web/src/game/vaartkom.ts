@@ -7,7 +7,9 @@ import { crossLaunch, crossYacht } from './deck.ts';
 import { gates, halfGate, type Cruise } from './boating.ts';
 import { Wake, foamCount, foamDuration, LaunchMotion } from './boatMotion.ts';
 import { helmAxis, launchSeat } from './driverPose.ts';
-import { modelFile, type pedestrian } from './pedestrian.ts';
+import { school } from './lesson.ts';
+import { animateLesson, wheelCentre } from './skipper.ts';
+import { modelFile, pedestrian } from './pedestrian.ts';
 import { streetModel } from './streetModel.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { roofClearance } from './roofClearance.ts';
@@ -206,7 +208,12 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
   const second = new T.Group();
   second.name = dijle.name;
   let wheel: T.Mesh, otherWheel: T.Mesh;
-  shore.add(slipway, second, wake.mesh, flags);
+  const tutor = new T.Group();
+  tutor.name = 'Vaarschool';
+  let tiller: T.Mesh;
+  let skipper: ReturnType<typeof pedestrian> | undefined;
+  let landed = false;
+  shore.add(slipway, second, tutor, wake.mesh, flags);
   const casters: T.Mesh[] = [],
     mirrors: T.Mesh[] = [],
     moving: T.InstancedMesh[] = [];
@@ -279,10 +286,19 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
         moving[key] = batch;
         mesh = batch;
         shore.add(mesh);
+      } else if (name === 'Vaarles') {
+        mesh = new T.Mesh(geo, shade);
+        tutor.add(mesh);
       } else if (name === 'Sloep' || name === 'Roer') {
         mesh = new T.Mesh(geo, shade);
         if (name === 'Roer') {
           wheel = mesh;
+          tiller = mesh.clone();
+          tiller.name = 'Lesroer';
+          tiller.position.copy(wheelCentre);
+          tutor.add(tiller);
+          mirrors.push(tiller);
+          casters.push(tiller);
           mesh.position.copy(obj.position);
         }
         slipway.add(mesh);
@@ -341,6 +357,20 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     label('S I L O S    V A N    O R S H O V E N', 213.42, 40.86, 52.23, 30.2, 1.32, true);
     // Cleats, floating wood staging and regularly spaced shore connections.
     const dock = streetModel();
+    const edge = localQuay(school.step.x, school.step.z);
+    const length = school.berth.d - edge.d - 1.52;
+    for (let i = 0; i < 17; i++) {
+      const t = (i + 0.5) / 17;
+      dock.box(
+        edge.u,
+        T.MathUtils.lerp(1.38, 0.853, t) - 0.04,
+        edge.d + length * t,
+        1.31,
+        0.08,
+        length / 17 - 0.007,
+        i % 2 ? '#ab7653' : '#b6815a',
+      );
+    }
     helms = new T.InstancedMesh(wheel.geometry, shade, marina.fleet.length);
     helms.name = 'Stuurwielen';
     shore.add(helms);
@@ -390,6 +420,7 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
   }
   function update(x: number, z: number, trip: Cruise | undefined, dt: number, still = initialStill) {
     shore.visible = !!trip || (x > -416 && x < 844 && z > -1380 && z < -325);
+    if (skipper) skipper.root.visible = shore.visible;
     if (!shore.visible) return;
     if (!ready && !loading && performance.now() > after) {
       loading = true;
@@ -408,6 +439,7 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     for (const [hull, rudder, home, active] of [
       [slipway, wheel, slip, !trip?.vessel],
       [second, otherWheel, dijle.berth, trip?.vessel === dijle],
+      [tutor, tiller, school.berth, trip?.vessel === school],
     ] as const) {
       const { u, d, heading } = active && trip ? trip : home;
       const { pitch, roll, lift } = active ? motionFrame : { pitch: 0, roll: 0, lift: 0 };
@@ -419,6 +451,14 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
         'YXZ',
       );
       rudder.quaternion.setFromAxisAngle(helmAxis, active ? -0.61 * (trip?.turn ?? 0) : 0);
+    }
+    if (trip?.lesson && trip.transfer && !still) {
+      // A slight heel and rebound as the launch leaves or meets the quay.
+      const leg = trip.transfer;
+      const t = (leg.boarding ? leg.time : leg.duration - leg.time) - leg.aboard;
+      const phase = T.MathUtils.clamp(t / leg.slide, 0, 1) * Math.PI * 2;
+      tutor.rotation.z += 0.048 * Math.sin(phase);
+      tutor.rotation.x += 0.018 * Math.sin(phase * 2);
     }
     wake.update(trip, dt);
     const gate = trip && gates[trip.gate];
@@ -463,6 +503,12 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     helms.instanceMatrix.needsUpdate = true;
     helms.computeBoundingSphere();
     shore.updateMatrixWorld(true);
+    if (!skipper && (trip?.lesson || Math.hypot(x - school.step.x, z - school.step.z) < 88)) {
+      skipper = pedestrian(2, 'motorist');
+      skipper.root.name = 'Vaartkom skipper';
+      scene.add(skipper.root);
+    }
+    if (skipper) animateLesson(skipper, tutor, trip?.lesson ? trip : undefined, dt, true, landed);
   }
   const reverse = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI);
   const seat = new T.Vector3(),
@@ -477,19 +523,23 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     const base = quay(trip.u, trip.d);
     const style = trip.vessel?.style;
     const chair = style?.seat ?? launchSeat;
-    const hull = style ? yacht : trip.vessel === dijle ? second : slipway;
+    const hull = trip.lesson ? tutor : style ? yacht : trip.vessel === dijle ? second : slipway;
     const crossing = trip.transfer && boardingTime(trip.transfer) < trip.transfer.aboard;
-    if (crossing) (style ? crossYacht : crossLaunch)(model, hull, trip.vessel!, trip.transfer!, dt);
+    let aboard = 0;
+    if (trip.lesson) aboard = animateLesson(model, tutor, trip, dt, false, false);
+    else if (crossing) (style ? crossYacht : crossLaunch)(model, hull, trip.vessel!, trip.transfer!, dt);
     else if (third) {
       model.root.position.copy(chair).applyMatrix4(hull.matrixWorld);
       hull.getWorldQuaternion(model.root.quaternion).multiply(reverse);
       model.update(dt, 0, false, { kind: 'driver', helm: true, steer: -0.61 * trip.turn, lean: -hull.rotation.x });
     }
-    const progress = crossing
-      ? T.MathUtils.smoothstep(boardingTime(trip.transfer!), trip.transfer!.aboard - 0.78, trip.transfer!.aboard)
-      : 1;
+    const progress = trip.lesson
+      ? aboard
+      : crossing
+        ? T.MathUtils.smoothstep(boardingTime(trip.transfer!), trip.transfer!.aboard - 0.78, trip.transfer!.aboard)
+        : 1;
     model.root.visible = third;
-    if (crossing) seat.copy(model.root.position);
+    if (crossing || trip.lesson) seat.copy(model.root.position);
     else seat.copy(chair).applyMatrix4(hull.matrixWorld);
     cam.position.copy(seat);
     cam.position.y += T.MathUtils.lerp(1.72, 1.17, progress);
@@ -530,6 +580,12 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     },
     update,
     marina,
+    get landed() {
+      return landed;
+    },
+    disembark() {
+      landed = true;
+    },
     helm,
     get casters() {
       return shore.visible ? casters : [];
@@ -542,6 +598,7 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     },
     dispose() {
       dead = true;
+      skipper?.dispose();
       shore.removeFromParent();
       shade.dispose();
       flags.material.dispose();

@@ -1,6 +1,7 @@
 import { MathUtils } from 'three';
 import type { Explorer, Point, RoamDrop } from '../../../shared/game.ts';
 import { canalAngle, localQuay, quay, waterline } from '../../../shared/vaartkom.ts';
+import { school, boarding, ashore, atLesson } from './lesson.ts';
 import type { Marina, Yacht } from './marina.ts';
 import type { Cruise } from './boating.ts';
 
@@ -37,6 +38,7 @@ export interface Transfer {
 }
 
 export function launchAt(p: Point) {
+  if (atLesson(p)) return school;
   const { u, d } = localQuay(p.x, p.z);
   if (u > 12.48 && u < 14.98 && d > 1.45 && d < 2.7) return dijle;
 }
@@ -65,8 +67,14 @@ export function crossDeck(boat: Cruise, p?: Explorer) {
   const berth = p ? boat.vessel! : destination(boat);
   const { step } = berth;
   const style = boat.vessel!.style;
-  const aboard = style ? 4.6 + 0.27 * style.steps : 2.3;
-  const slide = style ? 4.75 : 3.15;
+  const aboard = boat.lesson
+    ? p
+      ? boarding + (boat.lesson.solo ? 1.66 : 0)
+      : ashore
+    : style
+      ? 4.6 + 0.27 * style.steps
+      : 2.3;
+  const slide = boat.lesson ? 4.37 : style ? 4.75 : 3.15;
   const shore = p ? { ...step, x: p.x, z: p.z, yaw: p.yaw } : step;
   boat.transfer = {
     destination: berth,

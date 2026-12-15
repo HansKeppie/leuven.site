@@ -1,4 +1,5 @@
 import type { Marina } from './marina.ts';
+import { school, lesson, handover } from './lesson.ts';
 import { dijle, type Transfer, type Vessel } from './mooring.ts';
 import { MathUtils } from 'three';
 import type { Explorer, GameInput } from '../../../shared/game.ts';
@@ -19,6 +20,7 @@ export function castOff(racing = false, vessel?: Vessel, marina: Marina | undefi
   return {
     ...(vessel?.berth ?? slip),
     vessel,
+    lesson: vessel === school ? lesson() : undefined,
     marina,
     transfer: undefined as Transfer | undefined,
     speed: 0,
@@ -35,10 +37,10 @@ export type Cruise = ReturnType<typeof castOff>;
 
 // Keep the same stretch of the basin, with room to turn in either
 // direction. A fresh trip also clears the wake, bank and race clock.
-export function recoverBoat({ u, vessel, marina }: Cruise, p: Explorer) {
+export function recoverBoat({ u, vessel, marina, lesson }: Cruise, p: Explorer) {
   const centre = MathUtils.clamp(u, 20, 275);
   const d = (north(centre) + south(centre)) / 2;
-  const fresh = { ...castOff(false, vessel, marina), u: centre, d, heading: 0 };
+  const fresh = { ...castOff(false, vessel, marina), lesson, u: centre, d, heading: 0 };
   Object.assign(p, quay(centre, d), { yaw: boatYaw(0), velocity: 0 });
   return fresh;
 }
@@ -46,6 +48,13 @@ export function recoverBoat({ u, vessel, marina }: Cruise, p: Explorer) {
 export function cruiseStatus(boat: Cruise, bestRun: number) {
   const best = bestRun ? ' · Best ' + bestRun.toFixed(1) + ' s' : '';
   if (boat.gate === gates.length) return 'Finished · ' + boat.time.toFixed(1) + ' s' + best;
+  if (boat.lesson && boat.lesson.elapsed < handover && (!boat.transfer || boat.transfer.time > 3.35)) {
+    return boat.lesson.direction < 0
+      ? 'Skipper returning'
+      : boat.lesson.direction
+        ? 'Changing hands'
+        : 'With the skipper';
+  }
   if (boat.transfer) return boat.transfer.boarding ? 'Casting off' : 'Mooring';
   if (boat.blocked > 0) return 'Reverse or turn to clear the side';
   const gate = gates[boat.gate];
@@ -59,7 +68,7 @@ export function cruiseStatus(boat: Cruise, bestRun: number) {
 // strip outside the timber deck, concrete banks and hulls of moored cruisers.
 const launchKeel = [-1.52, 0, 1.52];
 const yachtKeel = [-3.4, -1.73, 0, 1.92, 3.87];
-const launches = [slip, dijle.berth];
+const launches = [slip, dijle.berth, school.berth];
 export function afloat(
   u: number,
   d: number,
@@ -68,7 +77,7 @@ export function afloat(
   marina: Marina | undefined = vessel?.marina,
 ) {
   const large = !!vessel?.style;
-  const margin = large ? 0.87 : 0;
+  const margin = large ? 0.87 : vessel === school ? 0.43 : 0;
   const c = Math.cos(phi),
     s = Math.sin(phi);
   for (const a of large ? yachtKeel : launchKeel) {
@@ -80,7 +89,8 @@ export function afloat(
     // Sweep against the other launch, leaving the active berth empty.
     for (const neighbour of launches) {
       if ((!vessel && neighbour === slip) || vessel?.berth === neighbour) continue;
-      if (Math.abs(x - neighbour.u) > 3.85 + margin || Math.abs(z - neighbour.d) > 3.85 + margin) continue;
+      const gap = margin + (neighbour === school.berth ? 0.43 : 0);
+      if (Math.abs(x - neighbour.u) > 3.85 + gap || Math.abs(z - neighbour.d) > 3.85 + gap) continue;
       const along = MathUtils.clamp(
         (x - neighbour.u) * Math.cos(neighbour.heading) + (z - neighbour.d) * Math.sin(neighbour.heading),
         -1.52,
@@ -88,7 +98,7 @@ export function afloat(
       );
       const dx = x - neighbour.u - along * Math.cos(neighbour.heading),
         dz = z - neighbour.d - along * Math.sin(neighbour.heading);
-      if (dx * dx + dz * dz < (2.26 + margin) ** 2) return false;
+      if (dx * dx + dz * dz < (2.26 + gap) ** 2) return false;
     }
     for (const other of marina?.fleet ?? moorings) {
       if (other === vessel) continue;

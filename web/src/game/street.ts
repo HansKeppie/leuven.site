@@ -46,6 +46,7 @@ import {
 import { botanicalGarden } from './kruidtuin.ts';
 import { atPier, landing, lookoutSeats, quaySeats } from '../../../shared/vaartkom.ts';
 import { vaartkom } from './vaartkom.ts';
+import { lessonAction, changeHands, advanceLesson, handover, lesson } from './lesson.ts';
 import { destination as boatBerth, launchAt, crossDeck, transferBoat, dockLabel, inReach } from './mooring.ts';
 import { castOff, boatYaw, cruiseStatus, steer, gates, recoverBoat, type Cruise } from './boating.ts';
 import {
@@ -2173,7 +2174,8 @@ export function enterStreet(
     }
     if (boat) {
       stop();
-      if (!boat.vessel) go(landing);
+      if (lessonAction(boat)) changeHands(boat);
+      else if (!boat.vessel) go(landing);
       else if (!boat.transfer && inReach(boat)) crossDeck(boat);
       return;
     }
@@ -2181,6 +2183,7 @@ export function enterStreet(
     if (ship) {
       stop();
       boat = castOff(false, ship, harbour.marina);
+      if (boat.lesson && harbour.landed) boat.lesson = lesson(true);
       crossDeck(boat, person);
       person.pitch = shoulder ? -0.215 : -0.064;
       places.setMarker();
@@ -2645,9 +2648,10 @@ export function enterStreet(
       input.strafe = THREE.MathUtils.clamp(input.strafe + down('ArrowRight') - down('ArrowLeft'), -1, 1);
       if (bindings.jumpHeld(keys) || pad?.lift) car.brake();
       car.step(person, input, nav, people, dt);
-    } else if (boat?.transfer) {
-      const quay = transferBoat(boat, person, dt);
+    } else if (boat && (advanceLesson(boat, person, dt) || boat.transfer)) {
+      const quay = boat.transfer && transferBoat(boat, person, dt);
       if (quay) {
+        if (boat.lesson) harbour.disembark();
         stop();
         boat = undefined;
         strideYaw = quay.yaw;
@@ -3270,6 +3274,13 @@ export function enterStreet(
       action.hidden = !!boat.transfer;
       action.disabled = !inReach(boat);
       if (boat.transfer) walk.hidden = true;
+      if (boat.lesson && boat.lesson.elapsed < handover) {
+        walk.hidden = true;
+        const offer = lessonAction(boat);
+        action.hidden = !offer;
+        action.disabled = !offer;
+        if (offer) setText(action, offer);
+      }
     }
     if (lap) {
       action.hidden = false;

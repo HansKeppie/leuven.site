@@ -672,6 +672,44 @@ wheel(0, 0, 0, 0.172, fixed=False)
 part("Roer")
 bpy.data.objects["Roer"].location = (0, -0.375, 0.975)
 
+# Open teaching launch. Keep a clear crossing between the two seats
+# and the console, with a lowered rail at the north gangway.
+hull(
+    [(-3.01, 0.13, 1.17), (-2.47, 0.86, 1.06), (-1.71, 1.28, 0.91),
+     (-0.74, 1.421, 0.844), (1.25, 1.42, 0.844), (2.24, 1.25, 0.914), (2.73, 1.02, 0.945)],
+    "205e86", pale, wood,
+)
+box(0, 0.73, 0.25, 2.63, 0.17, 3.93, pale)
+for n in range(19):
+    box(0.137 * (n - 9), 0.824, 0.21, 0.133, 0.052, 3.81, decks if n % 2 else "b78655")
+for s in [-1, 1]:
+    for j in [-1.34, 1.42]:
+        oval(s * 1.367, 0.612, j, 0.113, 0.31, 0.116, pale, 8)
+        rod((s * 1.31, 0.89, j), (s * 1.366, 0.71, j), 0.015, ivory)
+    for z in [-1.59, -0.75, 0.82, 1.79]:
+        rod((s * 1.256, 0.84, z), (s * 1.256, 1.51, z), 0.029, steel)
+    for a, b in [(-1.59, -0.75), (0.82 if s < 0 else -0.75, 1.79)]:
+        rod((s * 1.256, 1.51, a), (s * 1.256, 1.51, b), 0.04, steel)
+    box(s * 0.77, 1.04, -1.99, 0.14, 0.114, 0.131, light if s > 0 else "ae251d")
+for j in range(8):
+    box(0, 0.952 + j * 0.021, -1.74 - j * 0.156, 2.27 - j * 0.24, 0.098, 0.149, pale)
+box(0, 0.91, 2.34, 2.03, 0.118, 0.762, pale)
+for x in [0, 0.926]:
+    rod((x, 0.85, 0.395), (x, 1.28, 0.395), 0.104, metal)
+    box(x, 1.301, 0.414, 0.55, 0.10, 0.375, "ce6231" if x == 0 else "36577a")
+    box(x, 1.485, 0.693, 0.529, 0.36, 0.067, blue)
+box(0, 1.225, -0.505, 0.574, 0.755, 0.294, pale)
+box(0, 1.585, -0.507, 0.645, 0.061, 0.352, "26465b")
+for x in [-0.121, 0.121]:
+    turned(x, 1.616, -0.51, [(0, 0.075), (0.037, 0.07)], metal)
+    turned(x, 1.65, -0.51, [(0, 0.053), (0.012, 0.049)], ivory)
+rod((0, 1.589, -0.422), (0, 1.711, -0.212), 0.038, steel)
+for x in [-0.934, 0.934]:
+    for offset in [-0.194, 0.194]:
+        rod((x + offset, 0.849, -0.39), (x + offset, 1.816, -0.39), 0.031, steel)
+    rod((x - 0.213, 1.816, -0.39), (x + 0.213, 1.816, -0.39), 0.038, "cf632c")
+part("Vaarles")
+
 # Two cabin cruisers and an open sailing yacht. Each is instanced along the quays.
 for i, colour in enumerate(["223950", "eeeade", "732e22"]):
     sections = [
