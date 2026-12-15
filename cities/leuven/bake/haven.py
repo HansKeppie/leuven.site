@@ -407,12 +407,13 @@ for a in [0, q, -q]:
     rod((185.1, 48.1, 55.3), (185.1 + 2.52 * cos(a), 49.51, 55.3 + 2.52 * sin(a)), 0.046, steel)
 part("H_Molens")
 # Slender white-framed sash windows and tiled roofs in front of the mill.
-for u, w in [(206.21, 22.19), (229.46, 17.41)]:
+# Leave the west return and pharmacy arch of Havenkant 30 clear.
+for u, w, bays in [(206.21, 22.19, 7), (226.685, 11.86, 5)]:
     z = 49.75
     box(u, 5.63, z + 4, w, 12.2, 8.52, brick)
-    for i in range(7):
+    for i in range(bays):
         for j in range(3):
-            x = u + (i - 3) * w / 7
+            x = u + (i - (bays - 1) / 2) * w / bays
             y = 1.96 + j * 3.43
             box(x, y, z - 0.32, 1.4, 2.04, 0.26, ivory)
             box(x, y, z - 0.5, 1.21, 1.92, 0.11, glass)

@@ -53,7 +53,17 @@ export const trente = {
   door: 4.1,
   sideYaw: -0.12016,
 };
-export const fittedFronts = [brasserie, minnepoort, smidse, frituur, trente];
+// The pharmacy occupies the west end of the brick row alongside the silos.
+export const deVaart = {
+  file: 'ApotheekDeVaart',
+  x: 311.71,
+  z: -794.7,
+  yaw: 3.0191,
+  left: -20.76,
+  right: 4.43,
+  door: 2.28,
+};
+export const fittedFronts = [brasserie, minnepoort, smidse, frituur, trente, deVaart];
 type Front = (typeof fittedFronts)[number];
 
 export function frontPoint(site: Front, u: number, d: number) {
@@ -88,6 +98,13 @@ export function fittedFrontFixtures() {
     }
   // Two low bollards flank number 12 on the north side of De Smidse.
   for (const d of [-10.36, -14.56]) post(smidse, smidse.left + d * 0.0092 - 0.5, d, 0.202, 0.68);
+  // The limestone plinth stops at the recessed pharmacy entrance.
+  for (let i = 0; i <= 42; i++) post(deVaart, -20.48 + i * 0.5, 0.824, 0.42, 4.1);
+  for (const u of [0.71, 3.85]) {
+    post(deVaart, u, 1.16, 0.265, 3.66);
+    post(deVaart, u, 0.572, 0.333, 3.66);
+  }
+  post(deVaart, 4.16, 0.81, 0.394, 4.1);
   return obstacles;
 }
 

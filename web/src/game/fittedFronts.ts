@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { frituur } from '../../../shared/fittedFronts.ts';
+import { deVaart, frituur, frontPoint } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -29,6 +29,8 @@ function finish(kind: string) {
       };
       return wall;
     }
+    case 'Led':
+      return new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
     case 'Tile':
       return historicSurface('tile');
     case 'Stone':
@@ -53,12 +55,18 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   shop.name = file;
   const materials = new Map<string, T.Material>();
   let disposed = false;
-  // The kiosk replaces the entire 8.55 × 3.86 m shell. Clear the
-  // original walls and roof at 45 m above datum only once all its panels are present.
-  function kioskOpening() {
+  // Wait for the replacement geometry before clipping a city tile.
+  // The kiosk takes the entire shell, the pharmacy just the old roof.
+  function opening() {
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
     const i = uRoomCount.value++;
+    if (file === deVaart.file) {
+      const centre = frontPoint(deVaart, (deVaart.left + deVaart.right) / 2, 0);
+      uRooms.value[i].set(centre.x, centre.z, Math.sin(deVaart.yaw), Math.cos(deVaart.yaw));
+      uRoomSize.value[i].set((deVaart.right - deVaart.left) / 2 + 0.03, shop.position.y + 11.84, 36.3, 5.12);
+      return;
+    }
     uRooms.value[i].set(frituur.x, frituur.z, Math.sin(frituur.yaw), Math.cos(frituur.yaw));
     uRoomSize.value[i].set(frituur.right + 0.06, shop.position.y - 0.68, 45.1, frituur.depth + 0.09);
   }
@@ -78,7 +86,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if (file === frituur.file) openings.add(kioskOpening);
+      if (file === frituur.file || file === deVaart.file) openings.add(opening);
     })
     .catch((e) => {
       if (!disposed) console.warn(file + ' unavailable', e);
@@ -89,7 +97,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
     power: undefined,
     dispose() {
       disposed = true;
-      openings.delete(kioskOpening);
+      openings.delete(opening);
       shop.removeFromParent();
       for (const finish of materials.values()) finish.dispose();
     },

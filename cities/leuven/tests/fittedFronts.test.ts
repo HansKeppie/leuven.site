@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { localQuay } from '../../../shared/vaartkom.ts';
 import { clearPath } from '../../../shared/game.ts';
 import {
   brasserie,
+  deVaart,
   fittedFronts,
   frontPoint,
   frituur,
@@ -188,4 +190,52 @@ it('hides the old kiosk only after loading a replacement and releases its openin
     load.mockRestore();
     uRoomCount.value = old;
   }
+});
+
+it('sets the pharmacy doors back inside the last arch of the Havenkant row', async () => {
+  const { bounds, ray, scene } = await study(
+    deVaart.file,
+    'Vaart',
+    [25.56, 17.82, 9.61],
+    ['Brick', 'Roof', 'Tile', 'Glass', 'Limestone', 'Joinery', 'Arch', 'Gate', 'Screen', 'Cross', 'Led', 'Decals'],
+  );
+  expect(bounds('Brick').min.x).toBeCloseTo(deVaart.left, 2);
+  expect(bounds('Brick').max.x).toBeCloseTo(deVaart.right, 2);
+  expect(bounds('Tile').max.y + 18.65).toBeCloseTo(36.19, 2);
+  const bays = [...Array.from({ length: 10 }, (_, i) => -19.45 + i * 2.1), deVaart.door];
+  for (const [i, x] of bays.entries()) {
+    const ground = i === 10 ? 'Screen' : [2, 6].includes(i) ? 'Gate' : 'Glass';
+    expect(ray(x + 0.24, 1.71).object.name).toBe('Vaart_' + ground);
+    expect(ray(x + 0.24, 4.43).object.name).toBe('Vaart_Brick');
+    for (const y of [5.66, 9.24]) expect(ray(x + 0.24, y).object.name).toBe('Vaart_Glass');
+  }
+  for (const i of [1, 2, 4, 6, 8, 9]) expect(ray(bays[i] + 0.37, 13.43).object.name).toBe('Vaart_Glass');
+  for (const i of [5, 7, 8, 9]) expect(ray(bays[i] + 0.28, 3.04).object.name).toBe('Vaart_Decals');
+  expect(ray(deVaart.door, 3.79).object.name).toBe('Vaart_Arch');
+  expect(ray(deVaart.door + 0.38, 1.67).point.z).toBeLessThan(0.21);
+  expect(ray(deVaart.door + 1.53, 1.67).point.z).toBeGreaterThan(1.23);
+  expect(bounds('Cross').min.y).toBeGreaterThan(3.8);
+  for (const side of [-1, 1]) {
+    const face = new Raycaster(new Vector3(3.94 + side * 2, 4.813, 2.113), new Vector3(-side, 0, 0));
+    expect(face.intersectObject(scene)[0].object.name).toBe('Vaart_Led');
+  }
+  // The earlier mill ran through the arch. Leave room to see the west return.
+  const haven = await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(dir + 'Haven.glb')).buffer, '');
+  const west = frontPoint(deVaart, deVaart.right, 0);
+  const mill = new Box3().setFromObject(haven.scene.getObjectByName('H_Mill')!);
+  expect(localQuay(west.x, west.z).u - mill.max.x).toBeGreaterThan(2.5);
+});
+
+it('keeps both Havenkant approaches and the gate threshold clear of the plinth', () => {
+  const nav = playableGrid();
+  const at = (u: number, d: number) => frontPoint(deVaart, u, d);
+  // The existing bench begins on the kerb side of this 1.50 m clear route.
+  for (let i = 0; i <= 30; i++) {
+    const d = 1.7 + 0.05 * i;
+    expect(clearPath(nav, at(-21, d), at(7, d)), String(d)).toBe(true);
+  }
+  expect(nav.positionOpen(at(-6.87, 3.91))).toBe(false);
+  for (let u = 1.61; u < 2.95; u += 0.05) expect(clearPath(nav, at(u, 5), at(u, 1.22)), String(u)).toBe(true);
+  for (let u = -20.42; u < 0.52; u += 0.13) expect(nav.positionOpen(at(u, 1.09))).toBe(false);
+  for (const x of [0.71, 3.85]) expect(nav.positionOpen(at(x, 1.17))).toBe(false);
 });
