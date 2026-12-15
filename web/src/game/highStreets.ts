@@ -298,6 +298,7 @@ export function highStreets(
           !(street === 'Naamsesteenweg' && name === 'Nat King Cole') &&
           !(street === 'Vaartkom' && name === 'Entrepot') &&
           !(street === 'Naamsestraat' && name === 'Bar Bao') &&
+          !(street === 'Tiensestraat' && name === 'Pureto') &&
           !(street === 'Diestsestraat' && name === 'Galeria Inno') &&
           street !== 'Vismarkt' &&
           !(street === 'Sluisstraat' && name === 'Grand Café De Hoorn') &&

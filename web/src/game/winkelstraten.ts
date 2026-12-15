@@ -249,6 +249,13 @@ type Batch = {
   colours: number[];
   size: number;
 };
+
+// The generator uses the full fitted span of the wall, including the piers
+// at both ends. Fit the top to the baked roof as the paving grade resolves.
+export function shopElevation([x, z]: StreetWall) {
+  if (x === 215.96875 && z === 167.09375) return { file: 'Pureto', width: 5.89, eave: 16.9 };
+}
+
 export function winkelstraten(
   scene: T.Scene,
   floor: (x: number, z: number) => number,
@@ -262,6 +269,8 @@ export function winkelstraten(
     trim = joinery(),
     glass = displayGlass();
   const batches = new Map<string, Batch>();
+  const fitted = new Map<string, string[]>();
+  const inside = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
   const stamp = new T.Object3D();
   const tint = new T.Color();
   const casters: T.InstancedMesh[] = [];
@@ -312,13 +321,32 @@ export function winkelstraten(
       loading = false;
     }
   }
+  async function loadFront(file: string) {
+    const names: string[] = [];
+    fitted.set(file, names);
+    try {
+      const model = await modelFile(file);
+      if (signal.aborted) return;
+      for (const part of model.scene.children) {
+        if (!(part instanceof T.Mesh)) continue;
+        const material = part.name.endsWith('_Brick') ? brick
+          : part.name.endsWith('_Glas') ? glass
+          : /_(Counter|Letters)$/.test(part.name) ? inside : trim;
+        names.push(part.name);
+        batches.set(part.name, { geometry: part.geometry, material, matrices: [], colours: [], size: 0 });
+      }
+      lastX = Infinity;
+    } catch (error) {
+      if (!signal.aborted) console.warn('Could not load ' + file, error);
+    }
+  }
   function fit(wall: StreetWall) {
     const [x, z, a] = wall;
     const c = Math.cos(a),
       s = Math.sin(a);
     const y = floor(x + s, z + c);
     stamp.rotation.y = a;
-    elevation(wall, y, (name, u, h, w = 1, v = 1, colour = 0xffffff, d = 0) => {
+    const put: Piece = (name, u, h, w = 1, v = 1, colour = 0xffffff, d = 0) => {
       const batch = batches.get(name)!;
       const i = batch.size++;
       stamp.position.set(x + u * c + s * d, y + h, z - u * s + c * d);
@@ -326,7 +354,17 @@ export function winkelstraten(
       stamp.updateMatrix();
       (batch.matrices[i] ??= new T.Matrix4()).copy(stamp.matrix);
       batch.colours[i] = colour;
-    });
+    };
+    const front = shopElevation(wall);
+    if (front) {
+      const names = fitted.get(front.file);
+      if (!names) void loadFront(front.file);
+      if (names?.length) {
+        for (const name of names) put(name, 0, 0, wall[3] / front.width, (wall[4] - y) / front.eave);
+        return;
+      }
+    }
+    elevation(wall, y, put);
   }
   function submit() {
     casters.length = 0;
@@ -353,7 +391,7 @@ export function winkelstraten(
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
-      if (b.material !== glass) casters.push(mesh);
+      if (b.material !== glass && b.material !== inside) casters.push(mesh);
     }
     changed();
   }
@@ -390,6 +428,7 @@ export function winkelstraten(
       stucco.dispose();
       trim.dispose();
       glass.dispose();
+      inside.dispose();
     },
   };
 }
