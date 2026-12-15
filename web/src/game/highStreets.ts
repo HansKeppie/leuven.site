@@ -307,7 +307,7 @@ export function highStreets(
           !(street === 'Pater Damiaanplein' && name === 'Soigneur') &&
           !(street === 'Diestsestraat' && name === 'Galeria Inno') &&
           street !== 'Vismarkt' &&
-          !(street === 'Sluisstraat' && name === 'Grand Café De Hoorn') &&
+          !(street === 'Sluisstraat' && ['Grand Café De Hoorn', 'De Smidse'].includes(name)) &&
           !(street === 'Rector De Somerplein' && name === 'Burger King') &&
           !(
             street === 'Baron August de Becker Remyplein' &&

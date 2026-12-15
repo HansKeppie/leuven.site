@@ -22,7 +22,17 @@ export const minnepoort = {
   base: 20.282,
   door: 6.32,
 };
-export const fittedFronts = [brasserie, minnepoort];
+// The former workshop takes over both Sluisstraat survey windows.
+// Its numbered doors are on the return behind the left corner.
+export const smidse = {
+  file: 'DeSmidse',
+  x: -34.35,
+  z: -667.02,
+  yaw: -1.6468,
+  left: -9.82,
+  right: 21.65,
+};
+export const fittedFronts = [brasserie, minnepoort, smidse];
 type Front = (typeof fittedFronts)[number];
 
 export function frontPoint(site: Front, u: number, d: number) {
@@ -55,6 +65,8 @@ export function fittedFrontFixtures() {
         3.13 - Math.max(0, t - 1.84) * 0.533,
       );
     }
+  // Two low bollards flank number 12 on the north side of De Smidse.
+  for (const d of [-10.36, -14.56]) post(smidse, smidse.left + d * 0.0092 - 0.5, d, 0.202, 0.68);
   return obstacles;
 }
 
