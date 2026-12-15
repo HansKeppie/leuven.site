@@ -1,9 +1,16 @@
 import { readFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clearPath } from '../../../shared/game.ts';
-import { brasserie, fittedFronts, frontPoint, minnepoort, minnepoortSteps } from '../../../shared/fittedFronts.ts';
+import {
+  brasserie,
+  fittedFronts,
+  frontPoint,
+  frituur,
+  minnepoort,
+  minnepoortSteps,
+} from '../../../shared/fittedFronts.ts';
 import { playableGrid } from './playableGrid.ts';
 import { checkBlender } from './checkBlender.ts';
 
@@ -120,4 +127,65 @@ it('keeps the mural pavement, stair centre and approach from Dirk Boutslaan clea
   for (let u = 5; u < 9.9; u += 0.1) for (const d of [-3.554, -9.086]) expect(nav.positionOpen(at(u, d))).toBe(false);
   const outside = at(10.24, -minnepoort.door);
   expect(minnepoortSteps(outside.x, outside.z)).toBeUndefined();
+});
+
+it('leaves a white left panel, off-centre step, glazed return and one roof at Tervuursepoort', async () => {
+  const { bounds, ray, scene } = await study(
+    frituur.file,
+    'Tervuursepoort',
+    [8.81, 3.4, 4.46],
+    ['Panels', 'Step', 'Trim', 'Screen', 'Counter', 'Sign'],
+  );
+  expect(ray(-2.8, 1.43).object.name).toBe('Tervuursepoort_Panels');
+  for (const u of [-0.94, 0.59, 3.18]) expect(ray(u, 1.43).object.name).toBe('Tervuursepoort_Screen');
+  expect(ray(2.28, 1.43).object.name).toBe('Tervuursepoort_Panels');
+  const end = new Raycaster(new Vector3(6, 1.37, -1.34), new Vector3(-1, 0, 0)).intersectObject(scene)[0];
+  expect(end.object.name).toBe('Tervuursepoort_Screen');
+  const step = bounds('Step');
+  expect(step.getCenter(new Vector3()).x).toBeCloseTo(0.59, 2);
+  expect(step.max.z).toBeLessThan(0.45);
+  const roof = bounds('Panels');
+  expect(roof.max.y).toBeCloseTo(3.05, 2);
+  expect(roof.min.x).toBeLessThan(frituur.left);
+  expect(roof.max.x).toBeGreaterThan(frituur.right);
+  expect(bounds('Sign').max.y).toBeLessThan(roof.max.y);
+  const at = (u: number, d: number) => frontPoint(frituur, u, d);
+  const nav = playableGrid();
+  for (let d = 1.44; d <= 3.81; d += 0.05) expect(clearPath(nav, at(-6.3, d), at(6.6, d))).toBe(true);
+  for (let u = 0.25; u <= 1.02; u += 0.05) expect(clearPath(nav, at(u, 2.1), at(u, 0.77))).toBe(true);
+});
+it('hides the old kiosk only after loading a replacement and releases its opening on departure', async () => {
+  const { fittedDisplay } = await import('../../../web/src/game/fittedFronts.ts');
+  const { shopUniforms } = await import('../../../web/src/engine/env.ts');
+  const assets = await import('../../../web/src/game/pedestrian.ts');
+  const model = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync(dir + frituur.file + '.glb')).buffer,
+    '',
+  );
+  const load = vi.spyOn(assets, 'modelFile').mockResolvedValue(model);
+  const openings = new Set<() => void>();
+  const { uRoomCount, uRoomSize, uRooms } = shopUniforms;
+  const old = uRoomCount.value;
+  try {
+    const first = fittedDisplay(frituur.file, openings);
+    first.dispose();
+    await Promise.resolve();
+    expect(openings.size).toBe(0);
+    const visit = fittedDisplay(frituur.file, openings);
+    expect(openings.size).toBe(0);
+    await Promise.resolve();
+    expect(openings.size).toBe(1);
+    visit.shop.position.y = 41.163;
+    for (const reveal of openings) reveal();
+    expect(uRoomCount.value).toBe(old + 1);
+    expect(uRooms.value[old].x).toBe(frituur.x);
+    expect(uRoomSize.value[old].x).toBeGreaterThan(frituur.right);
+    expect(uRoomSize.value[old].z).toBeGreaterThan(45);
+    expect(uRoomSize.value[old].w).toBeGreaterThan(frituur.depth);
+    visit.dispose();
+    expect(openings.size).toBe(0);
+  } finally {
+    load.mockRestore();
+    uRoomCount.value = old;
+  }
 });

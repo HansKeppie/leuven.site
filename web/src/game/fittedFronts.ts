@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { frituur } from '../../../shared/fittedFronts.ts';
+import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
 import { modelFile } from './pedestrian.ts';
@@ -46,11 +48,20 @@ function finish(kind: string) {
 
 // Follow the same approach, terrain resampling and eviction as a
 // normal display. modelFile retains the geometry for the return walk.
-export function fittedDisplay(file: string) {
+export function fittedDisplay(file: string, openings: Set<() => void>) {
   const shop = new T.Group();
   shop.name = file;
   const materials = new Map<string, T.Material>();
   let disposed = false;
+  // The kiosk replaces the entire 8.55 × 3.86 m shell. Clear the
+  // original walls and roof at 45 m above datum only once all its panels are present.
+  function kioskOpening() {
+    const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
+    if (uRoomCount.value >= uRooms.value.length) return;
+    const i = uRoomCount.value++;
+    uRooms.value[i].set(frituur.x, frituur.z, Math.sin(frituur.yaw), Math.cos(frituur.yaw));
+    uRoomSize.value[i].set(frituur.right + 0.06, shop.position.y - 0.68, 45.1, frituur.depth + 0.09);
+  }
   function material(kind: string) {
     const cached = materials.get(kind);
     if (cached) return cached;
@@ -67,6 +78,7 @@ export function fittedDisplay(file: string) {
       });
       receiveStreetSun(model);
       shop.add(model);
+      if (file === frituur.file) openings.add(kioskOpening);
     })
     .catch((e) => {
       if (!disposed) console.warn(file + ' unavailable', e);
@@ -77,6 +89,7 @@ export function fittedDisplay(file: string) {
     power: undefined,
     dispose() {
       disposed = true;
+      openings.delete(kioskOpening);
       shop.removeFromParent();
       for (const finish of materials.values()) finish.dispose();
     },

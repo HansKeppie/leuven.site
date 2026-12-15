@@ -44,9 +44,13 @@ const diestDisplays = new Map([
   ['Foot Locker', 1.56],
 ]);
 
-function windowDisplay([name, street, type, x, z, rotation, width]: Shop, atlas?: HTMLImageElement) {
+function windowDisplay(
+  [name, street, type, x, z, rotation, width]: Shop,
+  openings: Set<() => void>,
+  atlas?: HTMLImageElement,
+) {
   const fitted = fittedFronts.find((site) => x === site.x && z === site.z);
-  if (fitted) return fittedDisplay(fitted.file);
+  if (fitted) return fittedDisplay(fitted.file, openings);
   const power = street === 'Diestsestraat' ? diestDisplays.get(name) : undefined;
   const panel = document.createElement('canvas');
   panel.width = 768;
@@ -282,6 +286,10 @@ export function highStreets(
   const visible = new Map<Shop, ReturnType<typeof windowDisplay>>();
   const lights: { x: number; y: number; z: number; strength: number }[] = [];
   const goods = shopGoods(scene);
+  const openings = new Set<() => void>();
+  function revealInteriors() {
+    for (const reveal of openings) reveal();
+  }
   let atlas: HTMLImageElement | undefined;
   const image = new Image();
   image.src = '/game/materials/market-interiors.webp';
@@ -329,7 +337,7 @@ export function highStreets(
     lights,
     update(x: number, z: number, heightRevision: number) {
       const moved = heightRevision !== revision || Math.hypot(x - lastX, z - lastZ) >= 4;
-      if (!moved && !queue.length) return;
+      if (!moved && !queue.length) return revealInteriors();
       if (moved) {
         lastX = x;
         lastZ = z;
@@ -349,7 +357,7 @@ export function highStreets(
       while (queue.length) {
         const shop = queue.pop()!;
         const [, , , a, b, yaw] = shop;
-        const display = windowDisplay(shop, atlas);
+        const display = windowDisplay(shop, openings, atlas);
         display.shop.rotation.y = yaw;
         display.shop.position.set(a, floor(a + Math.sin(yaw), b + Math.cos(yaw)), b);
         scene.add(display.shop);
@@ -377,6 +385,7 @@ export function highStreets(
         }
       }
       goods.submit();
+      revealInteriors();
       revision = heightRevision;
     },
     dispose() {

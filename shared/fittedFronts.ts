@@ -32,7 +32,16 @@ export const smidse = {
   left: -9.82,
   right: 21.65,
 };
-export const fittedFronts = [brasserie, minnepoort, smidse];
+export const frituur = {
+  file: 'Tervuursepoort',
+  x: -1167.72,
+  z: 361.75,
+  yaw: 2.1656,
+  left: -4.25,
+  right: 4.3,
+  depth: 3.86,
+};
+export const fittedFronts = [brasserie, minnepoort, smidse, frituur];
 type Front = (typeof fittedFronts)[number];
 
 export function frontPoint(site: Front, u: number, d: number) {
