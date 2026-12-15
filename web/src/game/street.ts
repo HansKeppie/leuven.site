@@ -205,6 +205,7 @@ import { guide, guideDirections, mapMarker, type Marker } from './guide.ts';
 import { pavementTrail } from './pavement.ts';
 import { actionPress } from './actionPress.ts';
 import { walkTips } from './walkTips.ts';
+import { lookSettings } from './cameraLook.ts';
 import { stairMotion, stepPace } from './churchStairs.ts';
 import { canResume, resumeGround, type returnPoints } from './returnPoint.ts';
 import {
@@ -585,6 +586,7 @@ export function enterStreet(
   const action = h('button', { class: 'roam-action', hidden: true });
   const zip = h('button', { class: 'roam-action', hidden: true }, 'Zipline');
   const sound = audioControls(audio);
+  const sensitivity = lookSettings();
   const lighting = h(
     'select',
     { 'aria-label': 'Street lighting' },
@@ -633,6 +635,7 @@ export function enterStreet(
       weather,
       quality,
       sound,
+      sensitivity.element,
       tips.replay,
       h(
         'button',
@@ -2028,8 +2031,8 @@ export function enterStreet(
     if (boat) boat.look = 2.1;
     framingMuseum = false;
     framingChurch = false;
-    person.yaw -= dx * 0.004;
-    person.pitch = THREE.MathUtils.clamp(person.pitch - dy * 0.0036, -1.29, 1.34);
+    person.yaw -= dx * sensitivity.horizontal;
+    person.pitch = THREE.MathUtils.clamp(person.pitch - dy * sensitivity.vertical, -1.29, 1.34);
   }
   look.oncontextmenu = (e) => e.preventDefault();
   look.onpointerdown = (e) => {

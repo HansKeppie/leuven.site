@@ -292,6 +292,30 @@
   max-height: 70dvh;
   overflow: auto;
 }
+.look-settings label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 10px 4px;
+}
+.look-settings output {
+  margin-left: auto;
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+.look-settings input {
+  accent-color: var(--mint);
+  margin: 0;
+  cursor: pointer;
+}
+.look-settings input[type='range'] {
+  min-height: 28px;
+}
+.look-settings input:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
 .street-audio-panel {
   position: static;
   background: none;
