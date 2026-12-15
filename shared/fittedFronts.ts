@@ -190,6 +190,22 @@ export const lamaParijs = {
   left: -lama.depth,
   right: 0,
 };
+// Den Tempst 13 shares its building with Sint-Barbarastraat 10. The
+// window survey is centred on the three panes to the right of the door.
+export const rawette = {
+  file: 'Rawette',
+  x: -180.48,
+  z: 181.56,
+  yaw: -2.0223,
+  left: -12.35,
+  right: 4.44,
+  door: -3.955,
+  depth: 20.385,
+};
+export const rawetteSide = {
+  ...frontPoint(rawette, rawette.right, 0),
+  yaw: rawette.yaw + Math.PI / 2,
+};
 // The survey point sits on the low workshop. The shop is next door
 // under the projecting bay, with a bicycle parked to each side.
 export const fietslab = {
@@ -327,7 +343,7 @@ export const lucien = {
 };
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -375,6 +391,16 @@ export function fittedFrontFixtures() {
   for (let i = 0; i <= 6; i++) post(alma, -6.68 + i * 0.49, 3.53, 0.28, 1.04);
   for (let i = 0; i <= 16; i++) post(alma, -3.64, 6.94 + i * 0.147, 0.115, 0.93);
   for (let i = 0; i <= 20; i++) post(alma, -15.79 + i * 0.45, -2.24, 0.173, 0.83);
+  // The plants flank the recessed shop door. Keep access clear
+  // between them while protecting both banks of low display glass.
+  for (const sign of [-1, 1]) post(rawette, rawette.door + sign * 1.139, 0.304, 0.291, 0.92);
+  for (const [site, u0, span] of [
+    [rawette, rawette.left, rawette.right - rawette.left],
+    [rawetteSide, 0, rawette.depth],
+  ] as const) {
+    const n = Math.ceil(span / 0.374);
+    for (let i = 0; i < n; i++) post(site, u0 + (i + 0.5) * span / n, 0.019, 0.192, 3.4);
+  }
   // Two closed shutters meet at the brick pier. Leave both approaches
   // open up to the shallow ledges, including the path around the corner.
   for (const wall of [lama, lamaParijs]) {
