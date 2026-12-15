@@ -632,9 +632,22 @@ export const sunWash = {
   north: 6.09,
   south: -44.41,
 };
+// Gemeenteplein 10. Separate entrances flank the display. The grocery
+// is the one on the left, below the projecting red sign.
+export const sar = {
+  file: 'Sar',
+  x: 2057.05,
+  z: -1229.82,
+  yaw: 1.2137,
+  left: -2.417,
+  right: 2.47,
+  door: -1.713,
+  house: 1.644,
+  board: 0.923,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -698,6 +711,12 @@ export function colpaertLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function sarLocal(x: number, z: number) {
+  const c = Math.cos(sar.yaw), s = Math.sin(sar.yaw);
+  const a = x - sar.x, b = z - sar.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function sunWashLocal(x: number, z: number) {
   const c = Math.cos(sunWash.yaw), s = Math.sin(sunWash.yaw);
   const a = x - sunWash.x, b = z - sunWash.z;
@@ -709,6 +728,10 @@ export function fittedFrontFixtures() {
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // The door mat is clear. A small advertising board leans against
+  // the right-hand window beside the shutter on Gemeenteplein.
+  for (let i = 0; i <= 10; i++) post(sar, sar.left + 0.42 + 0.405 * i, -0.417, 0.514, 6.84);
+  for (const offset of [-0.143, 0.143]) post(sar, sar.board + offset, 0.31, 0.135, 1.07);
   // Follow the three shop walls and the short posts at the edge of
   // the square. Keep the corner and the Van Bladelstraat footway open.
   for (let i = 0; i <= 30; i++) post(colpaert, colpaert.left + i * 0.368, -0.041, 0.155, 6.87);
