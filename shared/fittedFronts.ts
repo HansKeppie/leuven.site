@@ -91,7 +91,17 @@ export const ruimtevaart = {
   right: 4.65,
   gate: 3.12,
 };
-export const fittedFronts = [brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf, ruimtevaart];
+// The shop windows face the street. The entrance faces the stairs under the mill.
+export const biotoop = {
+  file: 'Biotoop',
+  x: -275.42,
+  z: 764.12,
+  yaw: -0.0378,
+  left: -16.28,
+  right: 5.49,
+  passage: -9.815,
+};
+export const fittedFronts = [brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf, ruimtevaart, biotoop];
 type Front = (typeof fittedFronts)[number];
 
 export function frontPoint(site: Front, u: number, d: number) {

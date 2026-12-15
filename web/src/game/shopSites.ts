@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { frontPoint, ruimtevaart, trente } from '../../../shared/fittedFronts.ts';
+import { biotoop, frontPoint, ruimtevaart, trente } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
@@ -43,6 +43,12 @@ export async function shopSites(signal: AbortSignal) {
   }
   const index = new Neighbourhood<Shop>();
   for (const shop of shops) {
+    // Include the covered passage in the door check, keeping the display
+    // at its original survey point on the grocery windows.
+    if (shop[3] === biotoop.x && shop[4] === biotoop.z) {
+      const { x, z } = frontPoint(biotoop, biotoop.passage, 0);
+      index.add(x, z, [shop[0], shop[1], shop[2], x, z, biotoop.yaw, 12.93]);
+    }
     // The survey point misses both the courtyard gate and the left
     // window. Suppress the generic doors across the full brick wall.
     if (shop[3] === ruimtevaart.x && shop[4] === ruimtevaart.z) {

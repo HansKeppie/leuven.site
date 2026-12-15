@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { deVaart, frituur, frontPoint, goedhuys, ruimtevaart } from '../../../shared/fittedFronts.ts';
+import { biotoop, deVaart, frituur, frontPoint, goedhuys, ruimtevaart } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -56,12 +56,18 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   const materials = new Map<string, T.Material>();
   let disposed = false;
   // Wait for the replacement geometry before clipping a city tile.
-  // The kiosk takes the entire shell, Goedhuys only the recess
-  // below its lintel. Both brick rows only replace the old roof.
+  // The kiosk takes the entire shell. The two entrances only open
+  // below their lintels. Both brick rows only replace the old roof.
   function opening() {
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
     const i = uRoomCount.value++;
+    if (file === biotoop.file) {
+      const { x, z } = frontPoint(biotoop, biotoop.passage, 0);
+      uRooms.value[i].set(x, z, Math.sin(biotoop.yaw), Math.cos(biotoop.yaw));
+      uRoomSize.value[i].set(3.98, shop.position.y - 0.13, shop.position.y + 3.68, 0.55);
+      return;
+    }
     if (file === goedhuys.file) {
       uRooms.value[i].set(goedhuys.x, goedhuys.z, Math.sin(goedhuys.yaw), Math.cos(goedhuys.yaw));
       uRoomSize.value[i].set(2.708, shop.position.y - 0.13, shop.position.y + 3.65, 1.071);
@@ -95,7 +101,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file].includes(file)) openings.add(opening);
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file].includes(file)) openings.add(opening);
     })
     .catch((e) => {
       if (!disposed) console.warn(file + ' unavailable', e);
