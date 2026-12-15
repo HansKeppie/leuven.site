@@ -18,6 +18,7 @@ import {
   minnepoortSteps,
   seinhuis,
   seinhuisSteps,
+  voltaire,
   wiering,
   wok,
 } from '../../../shared/fittedFronts.ts';
@@ -570,4 +571,60 @@ it('keeps a walking strip on Sint-Lambertusstraat and a turn around the planting
   expect(nav.positionOpen(p(-2.71, -0.935))).toBe(false);
   for (let i = 0; i <= 20; i++) expect(nav.positionOpen(p(-10.82 + i * 0.1, -1.032))).toBe(false);
   expect(nav.positionOpen(p(-7.1, -10.03))).toBe(false);
+});
+
+it('sets the Voltaire arch left of two frosted windows and keeps the Boardhouse portal separate', async () => {
+  const { ray, scene, bounds } = await study(
+    voltaire.file,
+    'Voltaire',
+    [26.62, 12.341, 20.107],
+    ['Arch', 'Details', 'Frames', 'Glass', 'Letters', 'Post', 'Pots', 'Render', 'Zinc'],
+  );
+  expect(bounds('Render').max.x).toBeCloseTo(voltaire.right);
+  expect(bounds('Render').min.y).toBeLessThan(-0.63);
+  const end = (d: number, y: number) =>
+    new Raycaster(new Vector3(-13, y, d), new Vector3(1, 0, 0)).intersectObject(scene)[0];
+  expect(end(-8.432, 8.018).point.x).toBeCloseTo(voltaire.left);
+  for (const z of [-8.432, -15.86]) {
+    expect(end(z, 2.02).object.name).toBe('Voltaire_Glass');
+    expect(end(z, 5.018).object.name).toBe('Voltaire_Glass');
+  }
+  expect(ray(voltaire.door, 0.061).object.name).toBe('Voltaire_Zinc');
+  for (const y of [1.42, 2.77, 3.151]) expect(ray(voltaire.door, y).object.name).toBe('Voltaire_Arch');
+  expect(ray(voltaire.door, 4.677).object.name).toBe('Voltaire_Glass');
+  const letters = bounds('Letters');
+  expect(letters.min.x).toBeCloseTo(voltaire.door, 0);
+  expect(letters.min.y).toBeGreaterThan(bounds('Arch').max.y);
+  expect(letters.max.y).toBeLessThan(4.44);
+  for (const x of [-2.031, 1.176]) {
+    expect(ray(x, 1.011).object.name).toBe('Voltaire_Details');
+    expect(ray(x, 1.83).object.name).toBe('Voltaire_Glass');
+    expect(ray(x, 4.677).object.name).toBe('Voltaire_Glass');
+  }
+  expect(ray(voltaire.portal, 3.775).object.name).toBe('Voltaire_Glass');
+  expect(ray(voltaire.portal, 1.482).object.name).toBe('Voltaire_Frames');
+});
+
+it('leaves room to pass both avenue trees and turn into the Voltaire entrance between the tubs', () => {
+  const nav = playableGrid();
+  const p = (u: number, d: number) => frontPoint(voltaire, u, d);
+  const fixtures = new WalkGrid(nav.grid, new Uint8Array(nav.bits.length).fill(255), fittedFrontFixtures());
+  for (const u of [-6.25, -4.044, 3.452, 5.617, 10.434, 12.52]) {
+    expect(fixtures.positionOpen(p(u, 0.5))).toBe(false);
+    expect(nav.positionOpen(p(u, 0.5))).toBe(false);
+  }
+  expect(fixtures.positionOpen(p(-3.684, 0.741))).toBe(false);
+  expect(fixtures.positionOpen(p(voltaire.door, 0.569))).toBe(false);
+  // Stay inside the trunks at 3.03 m and 3.13 m. The window run
+  // between them also has room to step back from the kerb.
+  for (const d of [2.35, 2.4, 2.45]) expect(clearPath(nav, p(-11, d), p(19.5, d))).toBe(true);
+  for (let i = 0; i <= 16; i++) {
+    const d = 2.35 + i * 0.05;
+    expect(clearPath(nav, p(-4.8, d), p(8.2, d)), String(d)).toBe(true);
+  }
+  for (let i = -10; i <= 10; i++) {
+    const u = voltaire.door + i * 0.05;
+    expect(clearPath(nav, p(u, 2.45), p(u, 1.91)), String(u)).toBe(true);
+  }
+  expect(clearPath(nav, p(-9.79, 2.394), p(-9.81, -3.96))).toBe(true);
 });

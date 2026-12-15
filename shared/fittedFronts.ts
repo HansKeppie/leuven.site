@@ -300,9 +300,21 @@ export const craquele = {
   end: { x: 8.3125, z: -205.09375, yaw: -1.8267394627995788 },
   board: -1.16,
 };
+// Number 6A at Jules Vandenbemptlaan has the green door on the
+// left. Its two dining windows stop at the taller Boardhouse portal.
+export const voltaire = {
+  file: 'Voltaire',
+  x: -642.98,
+  z: 1831.83,
+  yaw: 0.6747,
+  left: -7.36,
+  right: 18.94,
+  door: -5.13,
+  portal: 4.52,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -327,6 +339,12 @@ export function fittedFrontFixtures() {
   for (const u of [-0.16, 0.16]) post(craquele.end, craquele.board + u, 0.856, 0.238, 0.97);
   for (let i = 0; i <= 16; i++) post(craquele.end, -3.27 + i * 0.409, 0.025, 0.238, 4.16);
   for (let i = 0; i <= 25; i++) post(craquele, -5.97 + i * 0.408, 0.018, 0.225, 5.32);
+  // Shallow stone ramp, two clipped trees and the signpost outside
+  // Voltaire. The two entrances to the right each have silver pots.
+  for (const u of [-0.38, 0, 0.38]) post(voltaire, voltaire.door + u, 0.569, 0.409, 0.19);
+  for (const u of [-6.25, -4.044]) post(voltaire, u, 0.512, 0.245, 1.33);
+  post(voltaire, -3.684, 0.741, 0.072, 2.71);
+  for (const u of [3.452, 5.617, 10.434, 12.52]) post(voltaire, u, 0.453, 0.256, 1.047);
   // Two short flights and the edge of the planting bed outside
   // Het Seinhuis. The diagonal flight is wider than the service steps.
   for (const u of [-0.85, -0.43, 0, 0.43, 0.85]) {
