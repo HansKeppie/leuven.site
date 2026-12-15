@@ -1,3 +1,4 @@
+import { breweryPoint, breweryPaving, deHoorn } from './deHoorn.ts';
 import { contains } from './polygon.ts';
 import type { Sections } from './tileCodec.ts';
 import type { Point } from './game.ts';
@@ -74,34 +75,35 @@ export function sluisTile({ sp }: Sections) {
 
 // The long pale concrete seats are set into the edge of the paved path.
 // They face the lawn, with a lower yellow footrest at one end.
-const benches = [
-  [-89.33, -746.57],
-  [-83.18, -743.95],
-  [-76.82, -741.7],
-];
 const yaw = Math.PI - Math.atan2(0.375, 1);
+const benches = [
+  { x: -89.33, z: -746.57, yaw },
+  { x: -83.18, z: -743.95, yaw },
+  { x: -76.82, z: -741.7, yaw },
+  ...[-5.34, -10.65].map((u) => ({ ...breweryPoint(u, -17.84), yaw: Math.PI + deHoorn.yaw })),
+];
 const lampPosts = [
   [-106.97, -733.99],
   [-97.14, -750.72],
 ];
-function seatPoint(x: number, z: number, u: number, v: number) {
+function seatPoint({ x, z, yaw }: (typeof benches)[number], u: number, v: number) {
   return { x: x + u * Math.cos(yaw) + v * Math.sin(yaw), z: z - u * Math.sin(yaw) + v * Math.cos(yaw), yaw };
 }
-export const sluiceSeats = benches.flatMap(([x, z]) =>
-  [-0.65, 0, 0.65].map((k) => ({ ...seatPoint(x, z, k, 0.052), bench: true, occupied: false, reserved: k === 0 })),
+export const sluiceSeats = benches.flatMap((site) =>
+  [-0.65, 0, 0.65].map((k) => ({ ...seatPoint(site, k, 0.052), bench: true, occupied: false, reserved: k === 0 })),
 );
 export function sluiceSites(floor: (x: number, z: number) => number) {
-  const seats = benches.map(([x, z]) => {
-    const a = seatPoint(x, z, -1, 0),
-      b = seatPoint(x, z, 1, 0);
-    return { x, z, rotation: yaw, rise: floor(b.x, b.z) - floor(a.x, a.z), name: 'Sluisbank' };
+  const seats = benches.map((site) => {
+    const a = seatPoint(site, -1, 0),
+      b = seatPoint(site, 1, 0);
+    return { x: site.x, z: site.z, rotation: site.yaw, rise: floor(b.x, b.z) - floor(a.x, a.z), name: 'Sluisbank' };
   });
   return [...seats, ...lampPosts.map(([x, z]) => ({ x, z, rotation: yaw, name: 'Sluislicht' }))];
 }
 export function sluiceFurniture() {
-  const bench = benches.flatMap(([x, z]) =>
+  const bench = benches.flatMap((site) =>
     [-1.45, -1, -0.5, 0, 0.5, 1, 1.45].map((k) => ({
-      ...seatPoint(x, z, k, 0),
+      ...seatPoint(site, k, 0),
       radius: 0.339,
       parts: [{ radius: 0.339, bottom: 0, top: 0.84 }],
     })),
@@ -131,6 +133,7 @@ export const sluisPaths = [
   [-94.14, -709.73, -90.21, -709.47, -90.3, -704.9, -94.62, -704.73],
 ];
 export function sluisPaving(x: number, z: number) {
+  if (x > -84 && x < -27 && z >= -814 && z < -777) return breweryPaving.some(({ path }) => contains(path, x, z));
   if (x < -114 || x > -61 || z < -769 || z > -704) return false;
   return sluisPavement({ x, z }) || sluisPaths.some((ring) => contains(ring, x, z));
 }
@@ -151,6 +154,13 @@ export function sluisTrees(t: Int16Array, floor: (x: number, z: number) => numbe
     } else if (t[i] === 6589 && t[i + 2] === -4182) {
       x = -83.625;
       z = -754.5625;
+    } else if (t[i] === 7113 && t[i + 2] === -4635) {
+      // Clear the two trees on the diagonal path by the brewery.
+      x = -52.5625;
+      z = -788.25;
+    } else if (t[i] === 7017 && t[i + 2] === -4565) {
+      x = -59;
+      z = -783.625;
     } else continue;
     t[i] = (x + 500) * 16;
     t[i + 2] = (z + 500) * 16;

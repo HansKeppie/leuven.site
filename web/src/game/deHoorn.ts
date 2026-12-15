@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { deHoorn, breweryPoint } from '../../../shared/deHoorn.ts';
+import { deHoorn, breweryPoint, breweryTerrace } from '../../../shared/deHoorn.ts';
 import { shopUniforms, U } from '../engine/env.ts';
 import { modelFile } from './pedestrian.ts';
 import { historicSurface } from './begijnhof.ts';
@@ -39,7 +39,11 @@ function extensionWindows() {
   return mat;
 }
 
-export function brewery(scene: T.Scene, changed: () => void) {
+export function brewery(
+  scene: T.Scene,
+  changed: () => void,
+  floor: (x: number, z: number) => number = () => deHoorn.y,
+) {
   const root = new T.Group();
   root.name = 'De Hoorn';
   root.position.set(deHoorn.x, deHoorn.y, deHoorn.z);
@@ -77,6 +81,30 @@ export function brewery(scene: T.Scene, changed: () => void) {
     Licht: light,
   };
   const casters: T.Mesh[] = [];
+  const terrace = new Map<T.InstancedMesh, typeof breweryTerrace>();
+  let terrainRevision = -1;
+  function placeTerrace() {
+    function grade(u: number, d: number) {
+      const p = breweryPoint(u, d);
+      return floor(p.x, p.z) - deHoorn.y;
+    }
+    const matrix = new T.Matrix4();
+    for (const [mesh, sites] of terrace) {
+      for (const [i, { u, d, yaw, name }] of sites.entries()) {
+        matrix.makeRotationY(yaw);
+        if (name === 'Kade') {
+          // Meet the adjacent two-metre rail exactly without leaning posts.
+          const left = grade(u - 1, d),
+            right = grade(u + 1, d);
+          matrix.elements[1] = (right - left) * 0.5;
+          matrix.setPosition(u, (left + right) * 0.5, -d);
+        } else matrix.setPosition(u, grade(u, d), -d);
+        mesh.setMatrixAt(i, matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    }
+  }
   let loading = false,
     disposed = false,
     retry = 0;
@@ -92,6 +120,16 @@ export function brewery(scene: T.Scene, changed: () => void) {
       if (name === 'Dak') roof.add(geometry, root.matrixWorld);
       casters.push(mesh);
     }
+    for (const name of new Set(breweryTerrace.map((p) => p.name))) {
+      const sites = breweryTerrace.filter((p) => p.name === name);
+      const source = file.scene.getObjectByName(name) as T.Mesh;
+      const mesh = new T.InstancedMesh(source.geometry, fixtures, sites.length);
+      mesh.name = name;
+      terrace.set(mesh, sites);
+      root.add(mesh);
+      casters.push(mesh);
+    }
+    placeTerrace();
     height = roof.finish();
     receiveStreetSun(root, true);
     scene.add(root);
@@ -104,7 +142,7 @@ export function brewery(scene: T.Scene, changed: () => void) {
     get casters() {
       return root.visible ? casters : [];
     },
-    update(x: number, z: number) {
+    update(x: number, z: number, revision = 0) {
       root.visible = Math.hypot(x - centre.x, z - centre.z) < 280;
       if (!root.visible) return;
       if (!loading && performance.now() > retry) {
@@ -118,6 +156,10 @@ export function brewery(scene: T.Scene, changed: () => void) {
           });
       }
       if (!root.parent) return;
+      if (terrainRevision !== revision) {
+        terrainRevision = revision;
+        placeTerrace();
+      }
       const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
       // The deep masonry reveals and the glazed corner replace the entire
       // street skin of the rectangular tile only after the new mesh loads.
@@ -137,6 +179,7 @@ export function brewery(scene: T.Scene, changed: () => void) {
     dispose() {
       disposed = true;
       root.removeFromParent();
+      for (const mesh of terrace.keys()) mesh.dispose();
       for (const material of new Set(Object.values(materials))) material.dispose();
     },
   };

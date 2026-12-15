@@ -1,8 +1,10 @@
+import { sluisPaving } from '../../../shared/sluispark.ts';
+import { clearPath } from '../../../shared/game.ts';
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { Raycaster, Scene, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { breweryLocal, breweryPoint } from '../../../shared/deHoorn.ts';
+import { breweryLocal, breweryPoint, breweryTerrace, brewerySeats, cafeDoor } from '../../../shared/deHoorn.ts';
 import { brewery } from '../../../web/src/game/deHoorn.ts';
 import { shopUniforms } from '../../../web/src/engine/env.ts';
 import * as loader from '../../../web/src/game/pedestrian.ts';
@@ -105,4 +107,33 @@ it('replaces the coarse building only after loading and respects the measured ro
     request.mockRestore();
   }
   expect(scene.children).toEqual([]);
+});
+
+it('keeps the Sluispark lane and doorway open beside the chairs, planters and pond railing', () => {
+  const nav = playableGrid();
+  const route = [
+    { x: -27.86, z: -785.48 },
+    breweryPoint(2.12, -17.84),
+    breweryPoint(1.84, -5.24),
+    breweryPoint(cafeDoor, -5.24),
+    breweryPoint(cafeDoor, -1.54),
+  ];
+  for (const [i, p] of route.entries()) {
+    if (i > 0) expect(clearPath(nav, route[i - 1], p, 0.055)).toBe(true);
+    if (i > 1) expect(sluisPaving(p.x, p.z)).toBe(true);
+  }
+  for (const d of [-4.56, -5.92]) expect(clearPath(nav, breweryPoint(-49, d), breweryPoint(1, d), 0.055)).toBe(true);
+  for (const u of [cafeDoor - 0.56, cafeDoor + 0.56])
+    expect(clearPath(nav, breweryPoint(u, -5.24), breweryPoint(u, -1.54), 0.055)).toBe(true);
+  for (const { name, u, d } of breweryTerrace) {
+    if (name !== 'Riet') expect(nav.positionOpen(breweryPoint(u, d)), name).toBe(false);
+  }
+  for (let u = -50.21; u < -16.42; u += 0.05) expect(nav.positionOpen(breweryPoint(u, -7.42))).toBe(false);
+  expect(brewerySeats()).toHaveLength(16);
+  for (const { x, z, yaw } of brewerySeats()) {
+    const table = breweryTerrace.filter((p) => p.name === 'Tafel').map(({ u, d }) => breweryPoint(u, d));
+    expect(table.some((t) => Math.hypot(x + 0.695 * Math.sin(yaw) - t.x, z + 0.695 * Math.cos(yaw) - t.z) < 0.08)).toBe(
+      true,
+    );
+  }
 });

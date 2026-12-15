@@ -8,7 +8,7 @@ const floor = readStreetGround(tilesDir());
 await streetWalk('sluispark', async ({ page, arrive, walk, aim, look, position, shot, overhead }) => {
   await page.addInitScript(() => localStorage.setItem('leuven.multiplayer', 'off'));
   const ready = () =>
-    window.scene.getObjectByName('Sluisbank')?.count === 3 &&
+    window.scene.getObjectByName('Sluisbank')?.count === 5 &&
     window.scene.getObjectByName('Sluispark · paden')?.visible &&
     window.scene.getObjectByName('Sluispark · Dijle')?.getObjectByName('Leuning')?.count > 16;
   const centre = (span, z) => {

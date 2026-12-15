@@ -14,7 +14,7 @@ import bpy
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from blender_mesh import add, box, rod, sign, save, vertices, faces, colours, smooth
+from blender_mesh import add, box, rod, turned, sign, save, vertices, faces, colours, smooth
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -451,10 +451,100 @@ def vent(x, z):
                 z, 0.139, 0.17, 0.026, "403731")
 
 
+def terrace():
+    # The protected side beside the historic glazing has retractable canvas.
+    # Keep one awning extended and the two red parasols furled.
+    with finish("Metaal"):
+        a, b = -30.58, -20.43
+        x, w = (a + b) / 2, b - a
+        shade = "d1c5af"
+        box(x, 3.319, 0.297, w, 0.167, 0.31, STEEL)
+        box(x, 2.869, 3.461, w, 0.097, 0.131, SILVER)
+        add([(a,3.376,0.381),(a,2.911,3.497),(b,2.911,3.497),(b,3.376,0.381)],[(0,1,2,3)],shade)
+        box(x, 2.772, 3.526, w, 0.277, 0.021, shade)
+        sign("GRAND CAFÉ   DE HOORN", x, 2.769, 3.541, 3.914, 0.169, "866e49")
+        for u in [a + 0.17, x, b - 0.17]:
+            rod((u,3.22,0.415),(u,2.848,3.46),0.032,SILVER)
+            rod((u,2.98,0.146),(u,2.957,2.19),0.027,STEEL)
+    # Repeated objects ride the terrain separately, including the waterfront rail.
+    with finish("Kade"):
+        box(0,0.021,0,2,0.218,0.241,"afa797")
+        box(0,1.046,0,2,0.052,0.109,"9d9990")
+        box(0,0.217,0,2,0.031,0.036,STEEL)
+        for i in range(16):
+            thick = 0.047 if i == 0 else 0.017
+            box(i/8-0.98,0.559,0,thick,0.929,thick,"575854")
+    with finish("Tafel"):
+        for j in range(6):
+            box(j*0.118-0.295,0.736,0,0.115,0.046,0.719,["ac7960","bb8663","b37d55"][j%3])
+        turned(0,0,0,[(-0.02,0.274),(0.019,0.274),(0.076,0.048),(0.68,0.044),(0.72,0.251)],"34302e")
+        box(0.211,0.8,0.157,0.123,0.086,0.109,"8a553b")
+        for j in range(4):
+            box(0.211+j*0.004,0.851,0.168+j*0.007,0.103,0.068+j*0.003,0.005,"ebdace")
+    for name, colour in [("Stoel","e4e0ce"),("RodeStoel","b52c1a")]:
+        with finish(name):
+            box(0,0.447,0,0.445,0.043,0.432,colour)
+            for x in [-0.189,0.189]:
+                for z in [-0.19,0.19]:
+                    rod((x*1.14,-0.018,z*1.12),(x,0.429,z),0.016,colour,6)
+                rod((x,0.437,-0.19),(x,0.815,-0.266),0.016,colour)
+            for j in range(7):
+                box(0,0.641+0.032*j,-0.234-j*0.006,0.423,0.028,0.027,colour)
+            box(0,0.852,-0.275,0.416,0.022,0.038,colour)
+    with finish("Parasol"):
+        turned(0,0,0,[(-0.04,0.29),(0.061,0.29),(0.177,0.055),(3.10,0.029)],"e3dfd1")
+        for j in range(24):
+            rings = [(0.873+0.124*(j%3),0.202),(1.57,0.072),(2.483,0.186),(3.08,0.033)]
+            pts = []
+            for h,radius in rings:
+                for k in [j,j+1]:
+                    a = k*pi/12 + 0.29*h
+                    r = radius*(1-0.41*(k%2))
+                    pts.append((r*cos(a),h,r*sin(a)))
+            add(pts, [(0,1,3,2),(2,3,5,4),(4,5,7,6)],["a6151b","dc2832"][j%2])
+        for h in [1.53,1.571]:
+            turned(0,h,0,[(0,0.085),(0.039,0.085)],"f4ded1")
+    with finish("Olijf"):
+        for x in [-0.424,0.424]:
+            for z in [-0.424,0.424]:
+                box(x,0.363,z,0.086,0.797,0.086,"514337")
+        for j in range(5):
+            for side in [-1,1]:
+                timber = rng.choice(["93775d","a78e71","92816b"])
+                box(0,0.155+j*0.143,side*0.469,0.972,0.137,0.046,timber)
+                box(side*0.468,0.155+j*0.143,0,0.046,0.137,0.89,timber)
+        box(0,0.698,0,0.929,0.127,0.929,"443826")
+        for j in range(9):
+            a = j*2.39
+            r = rng.uniform(0.23,0.67)
+            x,z = r*cos(a),r*sin(a)
+            y = rng.uniform(1.81,2.54)
+            rod((x*0.12,0.72,z*0.12),(x*0.68,y-0.379,z*0.68),0.037,"86715c",7)
+            for k in range(4):
+                u,v = x+rng.uniform(-0.23,0.23),z+rng.uniform(-0.23,0.23)
+                rod((x*0.68,y-0.379,z*0.68),(u,y,v),0.013,"73644d",5)
+                for leaf in range(16):
+                    angle = rng.random()*2*pi
+                    b,c = cos(angle),sin(angle)
+                    p,q = u+b*rng.random()*0.19, v+c*rng.random()*0.19
+                    h = y+rng.uniform(-0.215,0.199)
+                    add([(p,h,q),(p+0.117*b-0.043*c,h+0.07,q+0.117*c+0.043*b),
+                         (p+0.192*b,h+0.18,q+0.192*c),(p+0.117*b+0.043*c,h+0.09,q+0.117*c-0.043*b)],
+                        [(0,1,2),(0,2,3)],rng.choice(["6c763d","879654","969e65","484f31","78894e"]))
+    with finish("Riet"):
+        for j in range(63):
+            x,z = rng.uniform(-0.38,0.38),rng.uniform(-0.38,0.38)
+            h = rng.uniform(0.24,0.62)
+            add([(x-0.015,-0.061,z),(x+0.015,-0.061,z),(x*1.28+0.011,h*0.81,z*1.34),
+                 (x*1.69,h,z*1.79),(x*1.28-0.011,h*0.81,z*1.34)],
+                [(0,1,2,4),(2,3,4)],rng.choice(["6e743d","8e813d","b8ae68","73824a"]))
+
+
 historic_walls()
 curtain()
 skyline()
 extension()
+terrace()
 
 for name, (vs, fs, cs, ss) in parts.items():
     vertices.extend(vs)

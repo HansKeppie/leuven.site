@@ -1,3 +1,4 @@
+import { brewerySeats } from '../../../shared/deHoorn.ts';
 import { abbeySeats } from '../../../shared/parkabdij.ts';
 import { sluiceSeats } from '../../../shared/sluispark.ts';
 import { engelsCeiling, engelsRoof } from '../../../shared/engelsPlein.ts';
@@ -391,7 +392,7 @@ export function enterStreet(
   const hoorn = brewery(scene, () => {
     en.sDirty = true;
     propTick = -Infinity;
-  });
+  }, floor);
   const musicPark = stadspark(scene, floor, () => {
     en.sDirty = true;
     propTick = -Infinity;
@@ -419,6 +420,7 @@ export function enterStreet(
       ...sluiceSeats,
       ...abbeySeats,
       ...lookoutSeats().map((seat) => ({ ...seat, bench: true })),
+      ...brewerySeats(),
     ],
     floor,
   );
@@ -2911,7 +2913,7 @@ export function enterStreet(
     const shop = shopAction();
     arts.update(viewpoint.x, viewpoint.z, dt);
     garden.update(x, z, dt, traversal.heightRevision);
-    hoorn.update(x, z);
+    hoorn.update(x, z, traversal.heightRevision);
     musicPark.update(x, z, dt, traversal.heightRevision);
     park.update(x, z, dt, traversal.heightRevision, balloon, balloon && flight.vertical > 0.6);
     if (balloon) {
