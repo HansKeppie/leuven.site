@@ -21,6 +21,8 @@ import { deck, terraceView, terraceLaunch, roofWalk } from '../../../shared/kuns
 import { moveRunner, type Explorer, type GameInput, type Point, type WalkGrid } from '../../../shared/game.ts';
 import { buildingTileMargin, packedMesh, tracePackedMesh, type PackedMesh } from '../../../shared/packedMesh.ts';
 import type { Engine } from '../engine/engine.ts';
+import { canResume } from './returnPoint.ts';
+import { touchdown, landingRing } from './gliderLanding.ts';
 import { gliderCourse } from './gliderCourse.ts';
 import { modelFile } from './pedestrian.ts';
 import { streetModel } from './streetModel.ts';
@@ -39,6 +41,8 @@ export function excursions(
   const course = gliderCourse(scene, launch, heading);
   const structures = new T.Group();
   const wing = wingMotion();
+  const indicator = landingRing(scene, floor);
+  let preview: Point | undefined;
   scene.add(structures);
   let fromRiverside = false;
   let mode: Flight | undefined,
@@ -218,6 +222,7 @@ export function excursions(
   }
   function update(p: Explorer, nav: WalkGrid, input: GameInput, dt: number, climb = false, reduced = false) {
     limited = false;
+    preview = undefined;
     const nearby = Math.hypot(p.x - launch.x, p.z - launch.z) < 245;
     if (nearby && !built) structure();
     if (nearby) prepare();
@@ -264,6 +269,7 @@ export function excursions(
       streamRoofs(nextX, nextZ);
       waitingForRoofs = roofsPending(nextX, nextZ);
       if (waitingForRoofs) {
+        indicator.show();
         // Hold the last safe position and absolute height. Steering still
         // works, so the pilot can turn back before a slow request completes.
         thermal = undefined;
@@ -299,18 +305,17 @@ export function excursions(
       }
       // Land only close to open ground. Holding lift can break a flare,
       // and there is no timer forcing an elevated pilot out of the air.
-      if (!climb && y <= ground + 0.12 && nav.positionOpen(p)) place(p, nav, p);
-      else if (descent > 0.52 && y - ground < 4.2 && nav.positionOpen(p) && height(p.x, p.z) < ground + 2) {
-        landing = { x: p.x, z: p.z };
-        for (let i = 1; i <= Math.min(7, (y - ground) * 1.25); i++) {
-          const x = p.x + dx * i,
-            z = p.z + dz * i;
-          if (!nav.positionOpen({ x, z }) || height(x, z) > floor(x, z) + 2) break;
-          landing = { x, z };
+      if (!climb && y <= ground + 0.12 && canResume(nav, p) && height(p.x, p.z) < ground + 2) place(p, nav, p);
+      else {
+        if (descent > 0.52 && y < before) {
+          preview = touchdown(nav, p, dx, dz, y - ground, speed, vertical, floor, height);
+          if (y - ground < 4.2) landing = preview;
         }
-      } else if (y < ground + 0.16) y = ground + 0.16;
+        if (!landing && y < ground + 0.16) y = ground + 0.16;
+      }
       if (dt > 0 && mode) vertical = T.MathUtils.clamp((y - before) / dt, -16, 13);
     }
+    indicator.show(landing ?? preview);
     course.update(p, y);
     if (mode === 'glide') wing.step(dt, bank, vertical, speed, y - floor(p.x, p.z), !!landing);
     return mode ? y - floor(p.x, p.z) : 0;
@@ -324,6 +329,12 @@ export function excursions(
     },
     get vertical() {
       return vertical;
+    },
+    get landingPoint() {
+      return indicator.position;
+    },
+    get landingLabel() {
+      return landing ? 'Landing' : preview ? 'Landing zone' : undefined;
     },
     get limited() {
       return mode === 'glide' && limited;
@@ -350,6 +361,7 @@ export function excursions(
     trip,
     dispose() {
       disposed = true;
+      indicator.dispose();
       course.dispose();
       roofs.clear();
       structures.traverse((o) => {

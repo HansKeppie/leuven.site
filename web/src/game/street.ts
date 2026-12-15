@@ -593,6 +593,8 @@ export function enterStreet(
   const view = h('button', { title: 'Change camera (V)' }, 'First person');
   const ride = h('button', { title: 'Electric skateboard (B)' }, 'Ride board');
   const air = liftControls();
+  const landingPin = h('div', { class: 'landing-pin', hidden: true, 'aria-hidden': 'true' });
+  const landingScreen = new THREE.Vector3();
   const climbInfo = h('span');
   const climbRate = h('strong');
   const limitLabel = h('small', { class: 'glide-limit', hidden: true }, ceiling + ' m limit');
@@ -1549,6 +1551,7 @@ export function enterStreet(
     stick.element,
     air.element,
     gauge,
+    landingPin,
     jump,
     help,
     tips.element,
@@ -2735,6 +2738,16 @@ export function enterStreet(
     rail.camera(cam, person);
     stadium.camera(cam, person, follow.model, shoulder, dt, speed);
     cam.updateMatrixWorld(true);
+    // The projected dot remains visible above the action buttons if the
+    // ground ring drops below the bottom of the view during a steep flare.
+    const spot = flight.landingPoint;
+    landingPin.hidden = !spot;
+    if (spot) {
+      landingScreen.copy(spot).project(cam);
+      const x = THREE.MathUtils.clamp((1 + landingScreen.x) * innerWidth / 2, 20, innerWidth - 20);
+      const y = THREE.MathUtils.clamp((1 - landingScreen.y) * innerHeight / 2, 70, Math.min(innerHeight * 0.76, innerHeight - 118));
+      landingPin.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    }
     cam.getWorldDirection(forwards);
     audio.updateListener(cam.position, forwards);
     audio.board(boat ? Math.abs(boat.speed) * 0.67 : person.riding ? Math.abs(person.velocity) : bus.speed * 0.57);
@@ -2997,7 +3010,7 @@ export function enterStreet(
       gauge.classList.toggle('rising', rate > 0.05);
       gauge.classList.toggle('limited', flight.limited);
       if (limitLabel.hidden === flight.limited) limitLabel.hidden = !flight.limited;
-      const note = balloon
+      const note = flight.landingLabel ?? (balloon
         ? trip.grounded
           ? 'On the lawn'
           : trip.atTop && climb
@@ -3017,7 +3030,7 @@ export function enterStreet(
                 ? 'Thermal'
                 : thermal && thermal.distance < 180
                   ? 'Thermal · ' + Math.round(thermal.distance) + ' m'
-                  : 'Glide';
+                  : 'Glide');
       setText(climbInfo, Math.round(lift) + ' m  ·  ' + (flight.waitingForRoofs ? 'Loading rooftops…' : note));
     }
     setText(
