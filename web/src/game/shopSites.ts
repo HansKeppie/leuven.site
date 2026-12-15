@@ -1,4 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
+import { frontPoint, trente } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
@@ -15,6 +16,13 @@ export async function shopSites(signal: AbortSignal) {
   }
   const index = new Neighbourhood<Shop>();
   for (const shop of shops) {
+    // Keep a single display on the corner. Index its second elevation
+    // so the generic mailbox and number plate stay off the glass bricks.
+    if (shop[3] === trente.x && shop[4] === trente.z) {
+      shop[0] = trente.file;
+      const { x, z } = frontPoint(trente, trente.left + 0.078, -4.6);
+      index.add(x, z, [trente.file, 'Grasmushof', shop[2], x, z, trente.sideYaw, 9.2]);
+    }
     // The survey point for Florida projects onto the next block. Match
     // the two modelled windows so street posters stay off the glass.
     if (shop[1] === 'Vaartkom' && (shop[0] === 'Florida Food Bar' || shop[0] === 'Madmum')) {

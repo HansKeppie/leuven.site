@@ -41,7 +41,19 @@ export const frituur = {
   right: 4.3,
   depth: 3.86,
 };
-export const fittedFronts = [brasserie, minnepoort, smidse, frituur];
+// Number 48 fronts Kapucijnenvoer. The restaurant door is on the
+// Grasmushof return, 4.1 m past the left corner.
+export const trente = {
+  file: 'Trente',
+  x: -695.36,
+  z: 342.26,
+  yaw: 1.4676,
+  left: -4.071,
+  right: 4.032,
+  door: 4.1,
+  sideYaw: -0.12016,
+};
+export const fittedFronts = [brasserie, minnepoort, smidse, frituur, trente];
 type Front = (typeof fittedFronts)[number];
 
 export function frontPoint(site: Front, u: number, d: number) {
