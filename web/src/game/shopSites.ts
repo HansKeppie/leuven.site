@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { antonius, biotoop, frontPoint, ruimtevaart, trente } from '../../../shared/fittedFronts.ts';
+import { antonius, biotoop, frontPoint, ruimtevaart, sizoo, trente } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
@@ -67,6 +67,11 @@ export async function shopSites(signal: AbortSignal) {
       index.add(x, z, [trente.file, 'Grasmushof', shop[2], x, z, trente.sideYaw, 9.2]);
     }
     if (shop[1] === 'Vaartkom') fitQuayWindow(shop);
+    // Sizoo has a second pair of arches facing Louis Melsensstraat.
+    if (shop[3] === sizoo.x && shop[4] === sizoo.z) {
+      const { x, z } = frontPoint(sizoo, 5.03, -3.65);
+      index.add(x, z, [shop[0], 'Louis Melsensstraat', shop[2], x, z, sizoo.sideYaw, 5.77]);
+    }
     index.add(shop[3], shop[4], shop);
   }
   return {

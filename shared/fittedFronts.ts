@@ -119,9 +119,20 @@ export const buurthuis = {
   left: -9.19,
   right: 4.47,
 };
+// The salon entrance cuts across the corner. Keep its original survey
+// point for loading the fitted model and index the second window separately.
+export const sizoo = {
+  file: 'Sizoo',
+  x: 584.47,
+  z: -114.07,
+  yaw: 0.6392,
+  left: -8.06,
+  right: 4.25,
+  sideYaw: 2.264,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo,
 ];
 type Front = (typeof fittedFronts)[number];
 
@@ -169,6 +180,11 @@ export function fittedFrontFixtures() {
     post(deVaart, u, 0.572, 0.333, 3.66);
   }
   post(deVaart, 4.16, 0.81, 0.394, 4.1);
+  // Extend the short corner cut in the tile to the surveyed door width.
+  // Keep the bevel and the two shallow window sills out of the walking lane.
+  for (let i = 0; i <= 43; i++) post(sizoo, -7.98 + i * 0.284, 0.384, 0.167, 3.75);
+  for (let i = 0; i <= 8; i++) post(sizoo, 4.2 + i * 0.184, 0.38 - i * 0.204, 0.165, 3.65);
+  for (let i = 0; i <= 18; i++) post(sizoo, 5.654 - i * 0.019, -1.32 - i * 0.282, 0.166, 3.75);
   // The door is behind the mapped wall. Only the two piers stand proud.
   post(goedhuys, -2.849, 0.326, 0.186, 3.46);
   post(goedhuys, 2.803, 0.281, 0.232, 3.46);

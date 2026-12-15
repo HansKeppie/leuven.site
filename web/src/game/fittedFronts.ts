@@ -10,6 +10,8 @@ function finish(kind: string) {
   switch (kind) {
     case 'Brick':
       return historicSurface('clay');
+    case 'Diagonal':
+      return historicSurface('clay', true);
     case 'WestGlass':
     case 'Glass':
       return marketWindows();

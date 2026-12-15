@@ -50,6 +50,9 @@ const modern = [0x9b8270, 0x764d3f, 0xbdb7a9, 0x8e5a44, 0xc0ad95];
 
 export function elevation(row: StreetWall, grade: number, put: Piece) {
   const [x, z, , w, eave, style, ground] = row;
+  // The fitted salon includes the full upper elevation on Lepelstraat.
+  // Its bevel cuts through the old loft's corner lintel and window sill.
+  if (x === 583.03125 && z === -113) return;
   const height = eave - grade;
   if (height < 5.68) return;
   if (style.startsWith('Diest') || style === 'Vital24' || style === 'Steeg62') {
