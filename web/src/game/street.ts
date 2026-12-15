@@ -709,6 +709,8 @@ export function enterStreet(
     winter.leave();
     car.park();
     carOffer = undefined;
+    cycle?.taken?.interrupt();
+    take = undefined;
     boat = undefined;
     launchPending = false;
     cycle = undefined;
@@ -749,6 +751,8 @@ export function enterStreet(
     winter.leave();
     car.park();
     carOffer = undefined;
+    cycle?.taken?.interrupt();
+    take = undefined;
     boat = undefined;
     launchPending = false;
     cycle = undefined;
@@ -811,6 +815,8 @@ export function enterStreet(
     winter.leave();
     car.park();
     carOffer = undefined;
+    cycle?.taken?.interrupt();
+    take = undefined;
     boat = undefined;
     launchPending = false;
     cycle = undefined;
@@ -1831,6 +1837,11 @@ export function enterStreet(
     return { here, action: 'Balloon (E)', primary: boardingLawn, zip: 'Watermill (Z)', secondary: millBank };
   }
   action.onclick = () => {
+    if (cycle?.taken?.busy) {
+      cycle.taken.cancel();
+      look.focus();
+      return;
+    }
     if (carOffer || car.active) {
       if (carOffer && !action.disabled && !cycle && !person.riding) car.action(person);
       carOffer = undefined;
@@ -2756,8 +2767,10 @@ export function enterStreet(
         : undefined;
     const standing = onFoot && !football.active && !currentJump && lift < 0.04;
     remount.hidden = !standing || !nearbyBike();
-    carOffer = standing || car.active ? car.prompt(person, nav, people) : undefined;
-    take = standing && !carOffer ? people.offer(person, nav) : undefined;
+    const prior = take?.target;
+    take = standing && prior ? people.offer(person, nav, prior) : undefined;
+    carOffer = (standing && !take) || car.active ? car.prompt(person, nav, people) : undefined;
+    if (!take && standing && !carOffer) take = people.offer(person, nav);
     action.hidden = rail.onboard
       ? !rail.arrived
       : round
@@ -2918,8 +2931,12 @@ export function enterStreet(
         zip.hidden = ride.hidden = true;
       }
     }
-    if (cycle?.taken?.busy) action.hidden = zip.hidden = jump.hidden = ride.hidden = true;
-    const subject = carOffer?.target ?? take?.target ?? shop?.v ?? bus.actionBus ?? seated ?? seat;
+    if (cycle?.taken?.busy) {
+      zip.hidden = jump.hidden = ride.hidden = true;
+      action.hidden = !cycle.taken.canCancel;
+      if (!action.hidden) setText(action, 'Cancel (E)');
+    }
+    const subject = carOffer?.target ?? take?.target ?? cycle?.taken?.bike ?? shop?.v ?? bus.actionBus ?? seated ?? seat;
     primaryPress(subject, bus.here);
     secondaryPress(subject, bus.next);
     transferPress(bus.actionBus, bus.here);

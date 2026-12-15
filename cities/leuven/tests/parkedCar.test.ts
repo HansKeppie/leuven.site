@@ -36,6 +36,9 @@ it.each([15, 120])('gets in, takes a turn, reverses and parks on clear ground at
   expect(car.prompt(p, nav, road)?.label).toBe('Drive car (E)');
   expect(car.prompt({ ...p, z: p.z + 3 }, nav, road)).toBeUndefined();
   car.action(p);
+  expect(car.active).toBe(false);
+  expect(car.prompt(p, nav, road)?.target).toBe(root);
+  car.action(p);
   move(2.1, 1, -1);
   expect(door.rotation.y).toBeLessThan(-1);
   expect(root.position.distanceTo(start)).toBeLessThan(1e-9);
@@ -82,6 +85,7 @@ it('stops a front corner at a fixture even when the centre line is open', () => 
     { ...fixture, radius: 0.1, parts: [] },
   ]);
   const start = car.root.position.clone();
+  expect(car.prompt(p, nav, road)?.target).toBe(car.root);
   car.action(p);
   for (let i = 0; i < 135; i++) car.step(p, { ...p, forward: 1, strafe: 0, sprint: false }, nav, road, 1 / 15);
   expect(car.root.position.distanceTo(start)).toBeGreaterThan(2.25);

@@ -21,7 +21,7 @@ import * as T from 'three';
 import { clearPath, type Explorer, type Point, type WalkGrid } from '../../../shared/game.ts';
 import { gameAsset } from './assets.ts';
 import { pedestrian } from './pedestrian.ts';
-import { bikeApproach, takeBike } from './takeBike.ts';
+import { bikeApproach, bikeSpace, takeBike } from './takeBike.ts';
 import { cyclist, cyclistShape } from './cyclist.ts';
 import { Path, type StreetRoute } from './routes.ts';
 import { trafficCar, type Occupied } from './trafficCar.ts';
@@ -55,6 +55,7 @@ type Traveller = {
   wait: number;
   turning: boolean;
   junction?: Lane;
+  passing?: boolean;
 };
 const random = (i: number) => T.MathUtils.euclideanModulo(Math.sin(i * 42.92 + 91.721) * 38974.31, 1);
 const capacity = { walking: 30, cycling: 10, driving: 12 };
@@ -87,23 +88,69 @@ export function population(
   let turns = stationTurns([]);
   const actors = new Set<Traveller>();
   const taken = new Set<ReturnType<typeof cyclist>>();
-  function offer(p: Explorer, nav: WalkGrid) {
-    let choice: Traveller | undefined, distance = Infinity;
+  let boarding: ReturnType<typeof bikeApproach>;
+  function blockedSpace(p: Point, kind: string, facing?: number, slot?: number) {
+    return !!(parked?.blocks(p, kind, facing) || (boarding && bikeSpace(boarding, p, kind, facing, slot)));
+  }
+
+  function resume(actor: Traveller) {
+    // Project the braking distance onto the original route. Continue
+    // from that point, with no jump back to the old lane sample.
+    const { path, root, direction } = actor;
+    const at = path.nearest(root.position).at;
+    const point = path.at(at, 0, direction);
+    actor.at = at;
+    actor.side =
+      (root.position.z - point.z) * Math.sin(point.heading) - (root.position.x - point.x) * Math.cos(point.heading);
+    actor.pace = 0;
+    actor.wait = 0.13;
+    actor.passing = true;
+    actors.add(actor);
+  }
+  function offer(p: Explorer, nav: WalkGrid, preferred?: ReturnType<typeof cyclist>) {
+    let choice: Traveller | undefined,
+      distance = Infinity;
+    function openSpace(bike: ReturnType<typeof cyclist>, path: NonNullable<typeof boarding>) {
+      for (const actor of actors) {
+        if (actor.bike === bike || Math.abs(actor.root.position.y - bike.root.position.y) > 0.95) continue;
+        if (bikeSpace(path, actor.root.position, actor.kind, actor.root.rotation.y, actor.slot)) return false;
+      }
+      for (const other of taken) {
+        if (other !== bike && bikeSpace(path, other.root.position, 'cycling', other.root.rotation.y)) return false;
+      }
+      const c = Math.cos(path.yaw),
+        s = Math.sin(path.yaw);
+      for (const x of [-0.78, 0, 0.72])
+        for (const w of [0, 0.63, 1.29]) {
+          const point = { x: path.stop.x + c * x + s * path.side * w, z: path.stop.z - s * x + c * path.side * w };
+          if (!nav.positionOpen(point) || service.covers(point) || parked?.blocks(point, 'walking')) return false;
+        }
+      return true;
+    }
     for (const actor of actors) {
-      if (!actor.bike) continue;
+      if (!actor.bike || actor.passing) continue;
       const path = bikeApproach(actor.bike, p, nav, floor);
-      if (!path || path.distance >= distance) continue;
+      if (!path || (actor.bike !== preferred && path.distance >= distance) || !openSpace(actor.bike, path)) continue;
       choice = actor;
       distance = path.distance;
+      if (actor.bike === preferred) break;
     }
     const selected = choice;
     if (!selected?.bike) return;
     const bike = selected.bike;
     const accept = (facing: number) => {
       const path = bikeApproach(bike, p, nav, floor);
-      if (!path || !actors.delete(selected)) return;
+      if (!path || !openSpace(bike, path) || !actors.delete(selected)) return;
       taken.add(bike);
-      return takeBike(bike, path, p, facing, floor);
+      boarding = path;
+      return takeBike(bike, path, p, facing, floor, {
+        clear: () => openSpace(bike, path),
+        resume() {
+          boarding = undefined;
+          taken.delete(bike);
+          resume(selected);
+        },
+      });
     };
     return Object.assign(accept, { target: bike });
   }
@@ -174,7 +221,7 @@ export function population(
     } else {
       // Sample all four wheels on the same level at a viaduct.
       const level = onBridge.has(path) ? streetLevel : lowerRoad;
-      occupied = trafficCar(slot, level, () => actors.delete(actor));
+      occupied = trafficCar(slot, level, () => actors.delete(actor), () => resume(actor));
       motor = occupied.car;
       root = motor.root;
     }
@@ -373,7 +420,7 @@ export function population(
               break;
             }
           }
-          if (tooClose || parked?.blocks(pos, kind, pos.heading - Math.PI / 2)) continue;
+          if (tooClose || blockedSpace(pos, kind, pos.heading - Math.PI / 2)) continue;
           create(kind, path, s, direction, side, speed, random(seed));
           count[kind]++;
         }
@@ -423,7 +470,8 @@ export function population(
     atStop(waitingA, passengersA, 0, 248, rectorSeats[2], 'A');
     // A following bus still needs room for the rear bumper after the
     // player steps out and the parked vehicle stops accepting input.
-    const visible = service.update(p, dt, contacts, casters, parked?.blocks);
+    if (!rider?.taken?.busy) boarding = undefined;
+    const visible = service.update(p, dt, contacts, casters, blockedSpace);
     if ((interval -= dt) <= 0 || Math.hypot(lastX - p.x, lastZ - p.z) > 26) {
       refresh(p, nav, night);
       interval = 1.5;
@@ -456,6 +504,7 @@ export function population(
       // walker has time to move aside. Keep the cabin clear.
       root.visible = !close && !visible.some((bus) => bus.covers(root.position, kind === 'driving' ? 0.61 : 0.17));
       // Slow down on the approach and accelerate out of the curve.
+      if (a.passing && d > 3) a.passing = false;
       const pace =
         kind === 'driving' && a.junction
           ? 1 - 0.44 * T.MathUtils.smoothstep(Math.min(a.at, path.length - a.at), 0, 5)
@@ -492,7 +541,7 @@ export function population(
         const clear = above || service.onboard || ahead < 0 || Math.abs(across) >= 1.36;
         // A driver passing close on the left eases to a stop beside
         // the player. Keep yielding until the player steps away.
-        const alongside = a.occupied && !above && !service.onboard && across < -1.35 && across > -2.05 && ahead > -1.42;
+        const alongside = a.occupied && !a.passing && !above && !service.onboard && across < -1.35 && across > -2.05 && ahead > -1.42;
         const stopping = alongside ? -0.34 : 3.85;
         const target = clear && !alongside ? pace : Math.min(pace, Math.sqrt(Math.max(0, 7 * (ahead - stopping))) / a.speed);
         a.pace = Math.min(target, a.pace + (dt * 2.8) / a.speed);
@@ -624,8 +673,8 @@ export function population(
       }
       a.wait = Math.max(0, a.wait - dt);
       const paused = a.walk && thanking?.(root);
-      if (parked?.blocks(pos, kind, pos.heading - Math.PI / 2)) a.wait = 0.19;
-      const moving = !atRed && !a.wait && !turn && !paused;
+      if (blockedSpace(pos, kind, pos.heading - Math.PI / 2)) a.wait = 0.19;
+      let moving = !atRed && !a.wait && !turn && !paused;
       if (a.walk) {
         if (!moving) {
           if (!turn) a.side = side;
@@ -638,7 +687,13 @@ export function population(
           a.side = side + a.lateral * dt;
           if (fittedWalk(path)) a.side = T.MathUtils.clamp(a.side, -0.2, 0.2);
           const adjusted = path.at(next, a.side, a.direction);
-          if (nav.positionOpen(adjusted)) Object.assign(pos, adjusted);
+          // Momentum may carry a sidestepping pedestrian farther than
+          // their requested offset. Check the actual footfall as well.
+          if (blockedSpace(adjusted, kind, adjusted.heading - Math.PI / 2)) {
+            a.side = side;
+            a.lateral = a.pace = 0;
+            moving = false;
+          } else if (nav.positionOpen(adjusted)) Object.assign(pos, adjusted);
           else {
             a.side = side;
             a.lateral = 0;

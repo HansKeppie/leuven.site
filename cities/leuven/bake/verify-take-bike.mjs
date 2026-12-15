@@ -50,7 +50,8 @@ async function run(label, drop, style, side, touch) {
       distance: style === 1 ? 2.46 : 4.12,
       fov: style === 1 ? 68 : 40,
     });
-    await page.evaluate((style) => {
+    const request = { style, side };
+    await page.evaluate(({ style, side }) => {
       const t = (window.take = { rows: [] });
       const part = (name) => t.bike.getObjectByName(name);
       const project = (node) => node.getWorldPosition(node.position.clone());
@@ -86,6 +87,13 @@ async function run(label, drop, style, side, touch) {
         const point = project(part('Torso'));
         const p = project(player.getObjectByName('head'));
         const helmet = project(part('Head'));
+        // The player waits in the lane until there is room on the
+        // chosen side. Let the station crowd cross the landing first.
+        t.clear = !scene.children.some((o) => {
+          if (o.name !== 'walking' || b.position.distanceTo(o.position) > 3) return false;
+          const local = b.worldToLocal(o.position.clone());
+          return local.x > -1.32 && local.x < 1.6 && local.z * side > 0 && local.z * side < 1.79;
+        });
         t.rows.push({
           t: elapsed(),
           x: b.position.x,
@@ -106,8 +114,10 @@ async function run(label, drop, style, side, touch) {
         });
         return t.origin;
       };
-    }, style);
-    await page.waitForFunction(() => window.take.rows.at(-1)?.stop < -0.91 || window.lb.e.time > 23);
+    }, request);
+    await page.waitForFunction(
+      () => (window.take.rows.at(-1)?.stop < -0.91 && window.take.clear) || window.lb.e.time > 30,
+    );
     const stop = await page.evaluate(() => window.take.rows.at(-1));
     assert.ok(stop?.stop < -0.91, label + ' did not meet the expected rider ' + JSON.stringify(stop));
     const pad = await page.locator('.street-pad').boundingBox();

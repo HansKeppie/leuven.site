@@ -5,7 +5,12 @@ import { pedestrian } from './pedestrian.ts';
 
 // Only the local road population owns these cars. A claim removes the
 // traveller from the route without retiring either of its visible models.
-export function trafficCar(slot: number, floor: (x: number, z: number) => number, claim: () => boolean) {
+export function trafficCar(
+  slot: number,
+  floor: (x: number, z: number) => number,
+  claim: () => boolean,
+  resume?: () => void,
+) {
   const car = estate(floor, slot);
   const driver = pedestrian([6, 9, 13, 4][slot], 'motorist');
   driver.root.name = 'Motorist';
@@ -29,6 +34,15 @@ export function trafficCar(slot: number, floor: (x: number, z: number) => number
     driver,
     claim,
     seat,
+    resume() {
+      // Reuse the actor and wheel phase. Invalidate the cached steering
+      // value so the seated pose is restored even on a straight road.
+      car.body.add(driver.root);
+      car.root.name = 'driving';
+      previous = Infinity;
+      seat(0);
+      resume?.();
+    },
     dispose() {
       driver.dispose();
       car.dispose();

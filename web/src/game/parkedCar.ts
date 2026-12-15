@@ -15,7 +15,7 @@ const square = { x: 967.821, z: -151.85, yaw: 0.42 };
 const south = { x: 1044, z: -66, yaw: 0.249 };
 type Floor = (x: number, z: number) => number;
 type Car = ReturnType<typeof estate>;
-type Traffic = { kind: string; root: T.Object3D; occupied?: Occupied };
+type Traffic = { kind: string; root: T.Object3D; occupied?: Occupied; passing?: boolean };
 type Road = { traffic: () => Iterable<Traffic>; service: { covers(p: Point): boolean } };
 
 function world(p: Point, yaw: number, x: number, z: number) {
@@ -79,7 +79,10 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   const drivers = new Set<Occupied['driver']>();
   let motorist: Occupied['driver'] | undefined,
     elapsed = 0;
-  let selected: { target: Car; occupied?: Occupied } | undefined;
+  type Selection = { target: Car; occupied?: Occupied; valid: () => boolean };
+  let selected: Selection | undefined;
+  let borrowed: Occupied | undefined;
+  let unwinding = false;
   scene.add(root);
   let boom = 1;
   let speed = 0,
@@ -174,53 +177,83 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     return true;
   }
   function prompt(person: Explorer, nav: WalkGrid, road: Road) {
+    const previous = selected;
     selected = undefined;
     if (active) {
+      if (canCancel()) return { target: root, label: 'Cancel (E)' };
       if (time < seated || speed !== 0) return;
       return clear(nav, road)
         ? { target: root, label: 'Park and exit (E)' }
         : { target: root, label: 'Move for door clearance', blocked: true };
     }
     function beside(target: Car, occupied?: Occupied) {
-      const {
-        position: p,
-        rotation: { y: yaw },
-      } = target.root;
-      if (
-        Math.hypot(person.x - p.x, person.z - p.z) > 2.6 ||
-        !target.root.visible ||
-        Math.abs(floor(p.x, p.z) - p.y) > 0.45
-      )
-        return;
-      const { x, z } = local(p, yaw, person);
+      const p = target.root.position;
       const high = target.slot === 3,
         spot = high ? van.stance : carStance;
-      if (x < -1.32 || x > 0.53 || z > (high ? -1.36 : -1.16) || z < -2.04) return;
-      if (occupied && (!occupied.driver.root.children.length || target.motion().speed > 2.32)) return;
-      if (!clearPath(nav, person, world(p, yaw, spot.x, spot.z)) || !clear(nav, road, target, !!occupied)) return;
-      selected = { target, occupied };
+      function valid() {
+        if (Math.hypot(person.x - p.x, person.z - p.z) > 2.6 || Math.abs(floor(p.x, p.z) - p.y) > 0.45) return false;
+        const { x, z } = local(p, target.root.rotation.y, person);
+        const speed = target.motion().speed;
+        if (!target.root.visible || x < -1.32 || x > 0.53 || z > (high ? -1.36 : -1.16) || z < -2.04) return false;
+        if (occupied && (!occupied.driver.root.children.length || speed > 2.32)) return false;
+        // A rolling vehicle can pass the shoulder before the player
+        // reaches it. Check the end of the braking arc as well as now.
+        const coast = occupied ? (speed * speed) / 12 : 0;
+        if (x - coast < -1.32) return false;
+        if (!clearPath(nav, person, world(p, target.root.rotation.y, spot.x + coast, spot.z))) return false;
+        return clear(nav, road, target, !!occupied);
+      }
+      if (!valid()) return;
+      selected = { target, occupied, valid };
       return { target: target.root, label: occupied ? 'Take vehicle (E)' : high ? 'Drive van (E)' : 'Drive car (E)' };
+    }
+    // Keep an offered neighbour until it goes out of reach, even
+    // when another lane gets closer during the same touch.
+    if (previous) {
+      const onRoad = previous.occupied
+        ? Array.from(road.traffic()).some((a) => a.occupied === previous.occupied)
+        : parked.has(previous.target);
+      if (onRoad) {
+        const offer = beside(previous.target, previous.occupied);
+        if (offer) return offer;
+      }
     }
     for (const c of parked) {
       const offer = beside(c);
       if (offer) return offer;
     }
-    for (const { occupied } of road.traffic())
-      if (occupied) {
+    for (const { occupied, passing } of road.traffic())
+      if (occupied && !passing) {
         const offer = beside(occupied.car, occupied);
         if (offer) return offer;
       }
   }
+  function canCancel() {
+    return !!borrowed && !unwinding && elapsed + duration > 0.18 && elapsed < 0.84;
+  }
+  function use(target: Car) {
+    car = target;
+    ({ root, body } = car);
+    tall = car.slot === 3;
+    stance = tall ? van.stance : carStance;
+    axle = axleOffset(tall ? 'van' : 'car', car.slot);
+    state.x = root.position.x;
+    state.z = root.position.z;
+    state.yaw = root.rotation.y;
+  }
   function action(person: Explorer) {
     if (active) {
-      if (time === seated && !speed) leaving = true;
+      if (canCancel()) unwinding = true;
+      else if (time === seated && !speed) leaving = true;
       return;
     }
     if (selected) {
-      const { target, occupied } = selected;
+      const { target, occupied, valid } = selected;
       selected = undefined;
+      if (!valid()) return;
       if (occupied) {
         if (!target.root.visible || target.motion().speed > 2.32 || !occupied.claim()) return;
+        borrowed = occupied;
         motorist = occupied.driver;
         scene.attach(motorist.root);
         drivers.add(motorist);
@@ -228,15 +261,8 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         target.root.name = target.slot === 3 ? 'Taken van' : 'Taken car';
         ({ speed, steer } = target.motion());
       }
-      car = target;
-      ({ root, body } = car);
-      tall = car.slot === 3;
-      stance = tall ? van.stance : carStance;
-      axle = axleOffset(tall ? 'van' : 'car', car.slot);
-      state.x = root.position.x;
-      state.z = root.position.z;
-      state.yaw = root.rotation.y;
-    }
+      use(target);
+    } else return;
     from = { ...person };
     const reach = at(stance.x, stance.z);
     duration = Math.max(speed ? 0.46 : 0.26, Math.hypot(person.x - reach.x, person.z - reach.z) / 1.62);
@@ -261,14 +287,27 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     return tall ? takeVanPose(t, wheel, ground) : takeCarPose(t, wheel, ground, car.drop);
   }
   function park() {
+    const resume = borrowed;
+    if (resume) {
+      parked.delete(resume.car);
+      drivers.delete(resume.driver);
+      borrowed = undefined;
+      motorist = undefined;
+    }
+    unwinding = false;
     if (motorist) placeDriver(takeover(seated + transfer, 0), 0);
     selected = undefined;
     boom = 1;
     active = leaving = braking = false;
     time = speed = steer = 0;
     frame = undefined;
-    car.controls(0, 0);
-    update(0);
+    if (resume) {
+      resume.resume();
+      use(parked.values().next().value!);
+    } else {
+      car.controls(0, 0);
+      update(0);
+    }
   }
   // Sweep the body in small increments. The rear axle follows an arc,
   // so a reversing car backs out on the same line it drove in on.
@@ -317,7 +356,18 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         speed -= tick * 3;
         speed = roll(nav, road, tick) ? Math.max(0, speed - tick * 3) : 0;
       }
-      elapsed += actionTime;
+      // Until contact, reverse the reach on cancel or if the door
+      // sweep becomes occupied. Let the vehicle finish braking.
+      if (elapsed < 0.84 && !unwinding && !clear(nav, road, car, true)) unwinding = true;
+      if (unwinding && elapsed <= 0) {
+        update(dt);
+        if (!speed) {
+          person.velocity = 0;
+          park();
+        }
+        return;
+      }
+      elapsed += unwinding ? -actionTime : actionTime;
       steer = damp(steer, 0, 7, dt);
     } else {
       time = Math.min(seated, time + (leaving ? -actionTime : actionTime));
@@ -325,6 +375,11 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     }
     update(dt);
     if (motorist) {
+      if (unwinding && elapsed <= 0) {
+        person.velocity = 0;
+        park();
+        return;
+      }
       const pair = takeover(elapsed, steer * 1.41);
       placeDriver(pair, dt);
       time = pair.time;
@@ -332,6 +387,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       if (time <= 0) car.controls(0, steer * 1.41);
     } else if (time > 0)
       frame = tall ? vanPose(time, steer * 1.41, ground) : carPose(time, steer * 1.41, ground, car.drop);
+    if (time >= seated) borrowed = undefined;
     const approach = smoothstep(time, -duration, 0),
       yaw = state.yaw - half;
     person.yaw =
@@ -468,13 +524,15 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     get status() {
       return !active
         ? undefined
-        : time < seated
-          ? leaving
-            ? 'Stepping out'
-            : motorist
-              ? 'Taking vehicle'
-              : 'Getting in'
-          : (speed < 0 ? 'Reverse' : 'Driving') + ' · ' + Math.round(Math.abs(speed) * 3.6) + ' km/h';
+        : unwinding
+          ? 'Stepping back'
+          : time < seated
+            ? leaving
+              ? 'Stepping out'
+              : motorist
+                ? 'Taking vehicle'
+                : 'Getting in'
+            : (speed < 0 ? 'Reverse' : 'Driving') + ' · ' + Math.round(Math.abs(speed) * 3.6) + ' km/h';
     },
     brake() {
       braking = true;

@@ -1,5 +1,5 @@
 import { MathUtils as M, Quaternion, Vector3 } from 'three';
-import { clearPath, type Explorer, type GameInput, type WalkGrid } from '../../../shared/game.ts';
+import { clearPath, type Explorer, type Point, type GameInput, type WalkGrid } from '../../../shared/game.ts';
 import { steerAngle } from './cycleFit.ts';
 import { cycleMotion, cycleStep, mount } from './cycling.ts';
 import { pullCyclist, type Plant, type StreetBike } from './pullCyclist.ts';
@@ -44,10 +44,33 @@ export function bikeApproach(bike: StreetBike, p: Explorer, nav: WalkGrid, floor
     !clearPath(nav, at(-0.26, 0.68), at(-0.48, 1.31))
   )
     return;
-  return { distance, yaw, side, reach, roll };
+  return { distance, yaw, side, reach, roll, stop };
 }
 
 type Approach = NonNullable<ReturnType<typeof bikeApproach>>;
+
+// Reserve the tyre path and the two staggered steps on the side of
+// the pull. A walker on the opposite side can still pass the bicycle.
+export function bikeSpace(path: Approach, p: Point, kind: string, facing = path.yaw, slot?: number) {
+  const u = p.x - path.stop.x,
+    w = p.z - path.stop.z;
+  if (Math.abs(u) > 5 || Math.abs(w) > 5) return false;
+  const x = u * Math.cos(path.yaw) - w * Math.sin(path.yaw);
+  const z = path.side * (u * Math.sin(path.yaw) + w * Math.cos(path.yaw));
+  const angle = kind === 'walking' ? 0 : facing - path.yaw;
+  const c = Math.abs(Math.cos(angle)),
+    s = Math.abs(Math.sin(angle));
+  const length = kind === 'driving' ? (slot === 3 ? 2.5 : 2.24) : kind === 'cycling' ? 0.89 : 0.24;
+  const width = kind === 'driving' ? (slot === 3 ? 1.14 : 0.96) : kind === 'cycling' ? 0.29 : 0.24;
+  const a = length * c + width * s,
+    b = length * s + width * c;
+  return (
+    (x > -0.92 - a && x < 0.94 + a && Math.abs(z) < 0.27 + b) ||
+    (x > -0.99 - a && x < 0.76 + a && z > 0 && z < 1.53 + b)
+  );
+}
+
+type Reservation = { clear: () => boolean; resume: () => void };
 export type TakePose = {
   kind: 'takeBike';
   weight: number;
@@ -186,10 +209,20 @@ export type TakenBike = {
   readonly busy: boolean;
   readonly parked: boolean;
   readonly label?: string;
+  readonly canCancel: boolean;
+  cancel(): void;
+  interrupt(): void;
   dismount(): void;
   step(nav: WalkGrid, person: Explorer, input: GameInput, dt: number, reduced?: boolean): void;
 };
-export function takeBike(bike: StreetBike, path: Approach, p: Explorer, facing: number, floor: Floor) {
+export function takeBike(
+  bike: StreetBike,
+  path: Approach,
+  p: Explorer,
+  facing: number,
+  floor: Floor,
+  reservation?: Reservation,
+) {
   const { root, rider } = bike;
   const start = root.position.clone(),
     from = v(p.x, 0, p.z);
@@ -215,6 +248,19 @@ export function takeBike(bike: StreetBike, path: Approach, p: Explorer, facing: 
   const position = new Vector3(),
     rotation = new Quaternion();
   let pose: TakePose | undefined;
+  let unwinding = false,
+    retreat = 0;
+  // Travel can leave the district in one frame. Return the original
+  // rider and frame to the route together if the exchange is unfinished.
+  function interrupt() {
+    if (parked || leftBehind) return;
+    parked = true;
+    pull?.(0);
+    rider.rotation.set(0, 0, 0);
+    bike.update(0, 0, 0, true);
+    root.name = 'cycling';
+    reservation?.resume();
+  }
   root.name = 'Taken bicycle';
   const taken: TakenBike = {
     bike,
@@ -229,16 +275,40 @@ export function takeBike(bike: StreetBike, path: Approach, p: Explorer, facing: 
     get parked() {
       return parked;
     },
+    get canCancel() {
+      return !unwinding && !leftBehind && time + duration > 0.18 && time < 0.218;
+    },
+    cancel() {
+      if (taken.canCancel) unwinding = true;
+    },
+    interrupt,
     get label() {
-      return braking || leaving ? 'Dismounting' : time < finish ? 'Taking bicycle' : undefined;
+      return unwinding
+        ? 'Stepping back'
+        : braking || leaving
+          ? 'Dismounting'
+          : time < finish
+            ? 'Taking bicycle'
+            : undefined;
     },
     dismount() {
       if (!taken.busy) braking = true;
     },
     step(nav: WalkGrid, person: Explorer, input: GameInput, dt: number, reduced = false) {
+      if (parked) return;
+      if (time < 0.218 && !unwinding && reservation && !reservation.clear()) unwinding = true;
       const previous = time;
-      time = leaving ? Math.max(1.14, time - dt) : Math.min(finish, time + dt);
-      if (previous < 0) {
+      if (unwinding) {
+        // Lift the reaching hand back off the shoulder, then pivot
+        // into the same heading the walking controller will use.
+        retreat += dt;
+        if (time > -0.23) time = Math.max(-0.23, time - dt);
+        if (retreat >= 0.49) {
+          interrupt();
+          return;
+        }
+      } else time = leaving ? Math.max(1.14, time - dt) : Math.min(finish, time + dt);
+      if (previous < 0 && !unwinding) {
         const travel = path.roll * (1 - (1 - M.clamp((time + duration) / 0.38, 0, 1)) ** 2);
         const x = start.x + travel * Math.cos(path.yaw),
           z = start.z - travel * Math.sin(path.yaw);
@@ -286,6 +356,7 @@ export function takeBike(bike: StreetBike, path: Approach, p: Explorer, facing: 
         bike.drive(-state.wheel, state.crank, steerAngle(state.turn));
       }
       let shoulder: Vector3 | undefined;
+      if (unwinding && time < 0) pull?.(0);
       if (!leftBehind && time >= 0) {
         pull ??= pullCyclist(bike, side, level);
         shoulder = pull(time);
@@ -312,6 +383,10 @@ export function takeBike(bike: StreetBike, path: Approach, p: Explorer, facing: 
         const yaw = facing + wrap(headingToBike + (backwards ? Math.PI : 0) - facing) * M.smoothstep(progress, 0, 0.35);
         rotation.slerp(new Quaternion().setFromAxisAngle(up, yaw + Math.PI), 1 - M.smoothstep(progress, 0.4, 1));
         body.pose.backwards = backwards;
+      }
+      if (unwinding) {
+        rotation.slerp(new Quaternion().setFromAxisAngle(up, person.yaw + Math.PI), M.smoothstep(retreat, 0.09, 0.43));
+        body.pose.backwards = !backwards;
       }
       if (previous < finish || leaving) {
         const ride = M.smoothstep(time, 1.78, finish);
