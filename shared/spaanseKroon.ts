@@ -1,25 +1,11 @@
+import { streetFace } from './streetFace.ts';
+
 // The short face between the two streets is the glazed entrance. Endpoints
 // are the 1/16 m building tile coordinates, in left-to-right street order.
-function face(a: number, b: number, e: number, f: number) {
-  const x = (a + e) / 2,
-    z = (b + f) / 2,
-    angle = Math.atan2(b - f, e - a);
-  const c = Math.cos(angle),
-    s = Math.sin(angle);
-  const point = (u: number, out: number) => ({ x: x + c * u + s * out, z: z - s * u + c * out });
-  const width = Math.hypot(e - a, f - b);
-  function pavement(px: number, pz: number) {
-    const dx = px - x,
-      dz = pz - z;
-    const offset = dx * s + dz * c;
-    return offset >= 0.81 && offset <= 3.35 && Math.abs(dx * c - dz * s) < width / 2 + 0.63;
-  }
-  return { x, z, angle, point, pavement, width, base: 42.875 };
-}
 export const apotheek = {
-  avenue: face(1818.875, 1248.5, 1804, 1243.8125),
-  entrance: face(1819.75, 1250.1875, 1818.875, 1248.5),
-  side: face(1814.1875, 1267.5, 1819.75, 1250.1875),
+  avenue: streetFace(1818.875, 1248.5, 1804, 1243.8125, 42.875),
+  entrance: streetFace(1819.75, 1250.1875, 1818.875, 1248.5, 42.875),
+  side: streetFace(1814.1875, 1267.5, 1819.75, 1250.1875, 42.875),
 };
 const wall = apotheek.avenue;
 // On this bevel the coarse grid blocks the pavement up to 2.1 m from

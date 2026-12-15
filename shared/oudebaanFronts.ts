@@ -1,3 +1,4 @@
+import { fitStreetRoof } from './streetRoof.ts';
 import { korbeekRoofs } from './korbeekRoofs.ts';
 import { house77a, hofX, hofZ } from './vengerhof.ts';
 import { bendX, bendZ, bendHouses } from './oudebaanBend.ts';
@@ -163,51 +164,11 @@ export function oudebaanRoofs({ p, a, info }: Sections, cx = 4500) {
         p[j + 36 + k] -= dx;
       }
     }
-    // Both terraced houses share a ridge along the street. Rotate the
-    // vertex order of their four-sided rings to meet the existing roof faces.
-    if (info && (terrace || ('gable' in house && house.gable))) {
-      for (const start of [j, j + 16]) {
-        for (const k of [0, 2]) {
-          const last = p[start + 12 + k];
-          for (let t = 12; t >= 4; t -= 4) p[start + t + k] = p[start + t - 4 + k];
-          p[start + k] = last;
-        }
-      }
-      for (const k of [0, 2]) {
-        p[j + 32 + k] = Math.round((p[j + 4 + k] + p[j + 8 + k]) / 2);
-        p[j + 36 + k] = Math.round((p[j + k] + p[j + 12 + k]) / 2);
-      }
-    }
-    for (let k = j + 16; k < end; k += 4) {
-      const height = info ? (k >= j + 32 ? eaves + rise : eaves) : eaves + rise * 0.42;
-      p[k + 1] = Math.round((base + height) * 16);
-      p[k + 3] = Math.round(height * 8);
-    }
+    fitStreetRoof({ p, a, info }, j, base, eaves, rise, terrace || ('gable' in house && !!house.gable));
     for (let k = j; k < end; k += 4) {
       // Stable palette entries for the slate hipped pair and clay gables.
       a[k] = terrace || house.number === 72 || house.number === 78 ? 2 : 1;
       if (!terrace) a[k + 1] = [9, 44, 71, 74, 78].includes(Number(house.number)) ? 125 : 142;
-      // The window shader uses the wall height. Using ridge height here
-      // cuts a third storey of windows through the triangular gable ends.
-      a[k + 2] = Math.round(eaves);
-    }
-    if (info) {
-      // The picker records bounding boxes in quarter metres with north up.
-      // Some rendered rectangles extend beyond their source polygon.
-      // Compare all four sides and update only the closest footprint.
-      const xs = [0, 4, 8, 12].map((i) => p[j + i] / 4);
-      const ys = [0, 4, 8, 12].map((i) => -p[j + i + 2] / 4);
-      const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-      let match = -1,
-        best = 8 * 8;
-      for (let k = 0; k < info.length; k += 7) {
-        const error = box.reduce((sum, v, i) => sum + (info[k + i] - v) ** 2, 0);
-        if (error < best) {
-          match = k;
-          best = error;
-        }
-      }
-      if (match >= 0) info[match + 5] = Math.round((base + eaves + rise) * 4);
     }
     j = end - 4;
   }

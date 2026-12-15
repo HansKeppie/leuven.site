@@ -1,3 +1,4 @@
+import { shopRoofs } from '../../../shared/oudebaanShops.ts';
 import { approachTile } from '../../../shared/bridgeApproaches.ts';
 import { neighbourhoodRoofs } from '../../../shared/neighbourhoodRoofs.ts';
 import { oudebaanRoofs } from '../../../shared/oudebaanFronts.ts';
@@ -192,6 +193,7 @@ export class City {
       indoorShell(s, t.cx, t.cz);
       campusShell(s, t.cx, t.cz);
     }
+    if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 2 && t.ty === -2) shopRoofs(s, t.cx, t.cz);
     if (this.meta.city === 'leuven' && t.kind === 'm' && (t.tx === 3 || t.tx === 4)) {
       if (t.ty === -3) oudebaanRoofs(s, t.cx);
       if (t.ty === -2 || t.ty === -3) neighbourhoodRoofs(s, t.cx, t.cz);
