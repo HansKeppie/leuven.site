@@ -1,6 +1,8 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { AnimationMixer } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { audience, besideGuitar } from '../../../shared/groteMarkt.ts';
 import { streetWalk } from './streetWalk.mjs';
@@ -9,6 +11,35 @@ const [origin = 'http://localhost:8787', out = '/tmp/leuven-guitar'] = process.a
 await mkdir(out, { recursive: true });
 const at = besideGuitar;
 const errors = [];
+
+// Compare the live hand bones to the exported pose on the audio clock.
+// The browser will have spent a few ms updating the street since the pose.
+const file = await readFile(new URL('../static/game/Straatmuzikant.glb', import.meta.url));
+const { scene, animations } = await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '');
+const mixer = new AnimationMixer(scene);
+mixer.clipAction(animations[0]).play();
+async function checkPose(page, silent = false) {
+  const samples = await page.evaluate(() => window.playing.splice(0));
+  const span = (values) => Math.max(...values) - Math.min(...values);
+  assert.ok(samples.length > 4);
+  const stroke = span(samples.map((s) => s.pick[2]));
+  assert.ok(stroke > 0.018, 'Picking wrist should rise and fall');
+  if (silent) return;
+  const errors = samples
+    .map(({ time, pick, fret }) => {
+      mixer.setTime(time);
+      return Math.max(
+        ...['Pick', 'Fret'].map((name, i) => {
+          const expected = scene.getObjectByName(name).position;
+          return expected.distanceTo(expected.clone().fromArray(i ? fret : pick));
+        }),
+      );
+    })
+    .sort((a, b) => a - b);
+  const median = errors[Math.floor(errors.length / 2)];
+  console.log('Samples, picking range and median hand error in metres', samples.length, stroke, median);
+  assert.ok(median < 0.006, 'playing should follow the music');
+}
 
 async function visit(browser, mobile) {
   const viewport = mobile ? { width: 390, height: 844 } : { width: 1536, height: 960 };
@@ -50,7 +81,7 @@ async function visit(browser, mobile) {
           pan,
           bus,
           probe,
-          start: this.context.currentTime,
+          start: (args[0] || this.context.currentTime) - (args[1] || 0),
           duration: this.buffer.duration,
           ended: false,
         };
@@ -77,13 +108,23 @@ async function visit(browser, mobile) {
     await page.evaluate(() => {
       const post = window.lb.e.post,
         draw = post.render;
+      window.playing = [];
       post.render = function (scene, cam, ...args) {
+        const rig = scene.getObjectByName('Musician');
+        const track = window.songs.at(-1);
+        if (rig?.visible && track && window.playing.length < 5000) {
+          window.playing.push({
+            time: track.probe.context.currentTime - track.start,
+            pick: rig.getObjectByName('Pick').position.toArray(),
+            fret: rig.getObjectByName('Fret').position.toArray(),
+          });
+        }
         window.scene = scene;
         window.cam = cam;
         return draw.call(this, scene, cam, ...args);
       };
     });
-    await page.waitForFunction(() => window.scene?.getObjectByName('Portret')?.visible);
+    await page.waitForFunction(() => window.scene?.getObjectByName('Musician')?.visible);
     assert.ok(!responses.some(([, url]) => url.includes('.mp3')), 'song should not load outside earshot');
     await find(mobile ? 'gitaar' : 'Ridouani', guitarist);
     await page.waitForFunction(() => window.songs.length && window.lb.e.city.pending === 0);
@@ -144,6 +185,8 @@ async function visit(browser, mobile) {
       assert.equal(await page.evaluate(() => window.songs.length), 1);
       console.log('Same source audible after the full repeat');
     }
+    await page.waitForTimeout(1200);
+    await checkPose(page);
     if (!mobile) {
       const options = page.locator('.roam-options > summary');
       await options.click();
@@ -151,9 +194,19 @@ async function visit(browser, mobile) {
       const mute = page.getByLabel('Mute all');
       await mute.check();
       await page.waitForFunction(() => window.songs.at(-1).ended);
+      await page.evaluate(() => {
+        window.playing.length = 0;
+      });
+      await page.waitForTimeout(1100);
+      await checkPose(page, true);
       await mute.uncheck();
       await page.waitForFunction(() => window.songs.length === 2);
       await options.click();
+      await page.evaluate(() => {
+        window.playing.length = 0;
+      });
+      await page.waitForTimeout(1200);
+      await checkPose(page);
       await find('Grote Markt', 'Grote Markt');
       await page.waitForFunction(() => window.songs.at(-1).ended);
       await find('burgemeester', guitarist);
@@ -187,7 +240,7 @@ if (!process.env.GUIDE_ONLY)
   await streetWalk('guitar', async ({ page, arrive, walk, look, overhead }) => {
     await page.addInitScript(() => localStorage.setItem('leuven.multiplayer', 'off'));
     const view = audience(1.6);
-    await arrive(view, at(-0.425, 0), () => window.scene.getObjectByName('Portret')?.visible);
+    await arrive(view, at(-0.425, 0), () => window.scene.getObjectByName('Musician')?.visible);
     await walk(at(0, 1.08));
     await look('portrait', at(0, 0.14), -0.41);
     await look('hands', at(0, 0.36), -0.81);

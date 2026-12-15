@@ -1,4 +1,16 @@
-import { MathUtils, Mesh, MeshDepthMaterial, MeshStandardMaterial, DoubleSide, type Scene } from 'three';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import {
+  AnimationMixer,
+  SkinnedMesh,
+  type Object3D,
+  type Skeleton,
+  MathUtils,
+  Mesh,
+  MeshDepthMaterial,
+  MeshStandardMaterial,
+  DoubleSide,
+  type Scene,
+} from 'three';
 import type { contactShadows } from './contact.ts';
 import type { Point3 } from '../../../shared/game.ts';
 import { besideGuitar, easel, guitarist } from '../../../shared/groteMarkt.ts';
@@ -17,7 +29,7 @@ export function guitarLevel(distance: number, behindWall: boolean) {
   return ((behindWall ? 0.09 : 1) * (1 - MathUtils.smoothstep(distance, 5, 23))) / Math.max(1, distance / 4);
 }
 
-function play(buffer: AudioBuffer, output: GainNode, y: number) {
+function play(buffer: AudioBuffer, output: GainNode, y: number, offset: number) {
   const ctx = output.context;
   const source = ctx.createBufferSource(),
     gain = ctx.createGain(),
@@ -35,9 +47,11 @@ function play(buffer: AudioBuffer, output: GainNode, y: number) {
     gain.disconnect();
     pan.disconnect();
   };
-  source.start();
+  const start = ctx.currentTime;
+  source.start(start, offset);
   let last = 0;
   return {
+    time: () => (offset + ctx.currentTime - start) % buffer.duration,
     level(value: number) {
       if (Math.abs(value - last) < 0.002 && value !== 0) return;
       last = value;
@@ -55,7 +69,13 @@ export function streetGuitar(
   floor: (x: number, z: number) => number,
   wall: (x: number, z: number, a: number, b: number) => boolean,
 ) {
-  const meshes: Mesh[] = [];
+  const fixtures: Mesh[] = [];
+  const skeletons = new Set<Skeleton>();
+  let player: Object3D | undefined;
+  let mixer: AnimationMixer | undefined;
+  let duration = 0,
+    phase = 0,
+    last = 0;
   const coat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: DoubleSide });
   const depth = new MeshDepthMaterial({ colorWrite: false, side: DoubleSide });
   const controller = new AbortController();
@@ -71,18 +91,32 @@ export function streetGuitar(
     try {
       const file = await modelFile('Straatmuzikant');
       if (signal.aborted) return;
-      for (const part of file.scene.children) {
-        if (!(part instanceof Mesh)) continue;
-        const mesh = new Mesh(part.geometry, coat);
-        mesh.userData.depth = depth;
+      // Each walk owns a rig. Only geometry is shared with the model cache.
+      const copy = clone(file.scene);
+      const musician = copy.getObjectByName('Musician');
+      const clip = file.animations[0];
+      if (!musician || !clip) throw new Error('Missing guitar performance');
+      player = musician;
+      mixer = new AnimationMixer(player);
+      mixer.clipAction(clip).play();
+      duration = clip.duration;
+      last = performance.now();
+      copy.traverse((part) => {
+        if (!(part instanceof Mesh)) return;
+        part.material = coat;
+        if (part instanceof SkinnedMesh) skeletons.add(part.skeleton);
+        else {
+          part.userData.depth = depth;
+          fixtures.push(part);
+        }
+      });
+      receiveStreetSun(copy, true);
+      for (const part of [player, ...fixtures]) {
         const site = part.name === 'Schildersezel' ? easel : guitarist;
-        mesh.name = part.name;
-        mesh.position.set(site.x, 0, site.z);
-        mesh.rotation.y = site.yaw;
-        mesh.visible = false;
-        receiveStreetSun(mesh, true);
-        meshes.push(mesh);
-        scene.add(mesh);
+        part.position.set(site.x, 0, site.z);
+        part.rotation.y = site.yaw;
+        part.visible = false;
+        scene.add(part);
       }
     } catch (error) {
       if (!signal.aborted) console.warn('Guitarist unavailable', error);
@@ -103,28 +137,43 @@ export function streetGuitar(
   }
   return {
     get casters() {
-      return meshes[0]?.visible ? meshes : [];
+      return player?.visible ? fixtures : [];
+    },
+    get performer() {
+      return player?.visible ? player : undefined;
     },
     shade(shadows: ReturnType<typeof contactShadows>) {
-      if (!meshes[0]?.visible) return;
+      if (!player?.visible) return;
       for (const { x, z, yaw, w, d, angle } of contacts)
         shadows.add(x, floor(x, z), z, yaw + angle, false, 1.55, w, d, 0.012);
     },
     update(ear: Point3, grade: number, output?: GainNode) {
       const near = Math.hypot(ear.x - guitarist.x, ear.z - guitarist.z) < 53;
-      if (near && !meshes.length && performance.now() >= nextModel) void loadModel();
-      if (near && meshes.length && grade !== revision) {
+      if (near && !player && performance.now() >= nextModel) void loadModel();
+      if (!player || !mixer) return;
+      if (near && grade !== revision) {
         revision = grade;
         height = floor(guitarist.x, guitarist.z);
-        for (const mesh of meshes) {
+        player.position.y = height;
+        for (const mesh of fixtures) {
           mesh.position.y = mesh.name === 'Schildersezel' ? floor(easel.x, easel.z) : height;
           mesh.updateMatrixWorld();
         }
       }
-      for (const mesh of meshes) mesh.visible = near;
+      player.visible = near;
+      for (const mesh of fixtures) mesh.visible = near;
+      // Follow the audio device directly, including after a dropped frame.
+      // Continue the performance silently until the browser allows audio.
+      const now = performance.now();
+      phase = song ? song.time() : (phase + (now - last) / 1000) % duration;
+      last = now;
+      if (near) {
+        mixer.setTime(phase);
+        player.updateMatrixWorld(true);
+      }
       const y = height + 0.774;
       const distance = Math.hypot(ear.x - soundhole.x, ear.y - y, ear.z - soundhole.z);
-      if (!output || distance >= 23 || !near || !meshes.length) {
+      if (!output || distance >= 23 || !near) {
         song?.stop();
         song = undefined;
         // A decoded full-length song takes several megabytes. Keep it only
@@ -139,14 +188,17 @@ export function streetGuitar(
         if (performance.now() >= nextAudio) void loadAudio(output.context);
         return;
       }
-      song ??= play(buffer, output, y);
+      song ??= play(buffer, output, y, phase);
       song.level(guitarLevel(distance, wall(ear.x, ear.z, soundhole.x, soundhole.z)));
     },
     dispose() {
       controller.abort();
       song?.stop();
       buffer = undefined;
-      for (const mesh of meshes) mesh.removeFromParent();
+      mixer?.stopAllAction();
+      player?.removeFromParent();
+      for (const skeleton of skeletons) skeleton.dispose();
+      for (const mesh of fixtures) mesh.removeFromParent();
       coat.dispose();
       depth.dispose();
     },

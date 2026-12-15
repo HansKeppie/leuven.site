@@ -3960,6 +3960,7 @@ export function enterStreet(
     musician.shade(contacts);
 
     shadowCasters.length = 0;
+    if (musician.performer) shadowCasters.push(musician.performer);
     if (car.active) lastRide = undefined;
     const riding = cycle?.taken ?? (!cycle ? lastRide : undefined);
     const vehicle = players.id

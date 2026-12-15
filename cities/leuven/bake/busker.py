@@ -14,6 +14,23 @@ here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from blender_mesh import add, vertices, box, loft, turned, rod, sign, oval, save
 
+from guitar_performance import FINGER_TIPS, FRET, PICK, rig
+
+bindings = {}
+weights = []
+
+
+def bind(bone, target=None, mix=0.0, end=None):
+    """Continue from the last section of the current mesh."""
+    start = weights[-1][1] if weights else 0
+    weights.append((start, end or len(vertices), bone, target, mix))
+
+
+def blend(source, target, count, factors):
+    for factor in factors:
+        bind(source, target, factor, (weights[-1][1] if weights else 0) + count)
+
+
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 rng = Random(1398)
@@ -28,6 +45,10 @@ def reshape(first, fn):
 
 def finish(name):
     reshape(0, lambda x, y, z: (x * 0.001, y * 0.001, z * 0.001))
+    if weights:
+        assert weights[-1][1] == len(vertices)
+        bindings[name] = weights.copy()
+        weights.clear()
     save(name)
 
 
@@ -318,6 +339,7 @@ def portrait():
         return (x - 0.028 * y, 1239 + 0.992 * y + 0.028 * x + 0.129 * z, 85 + 0.992 * z - 0.129 * y)
 
     reshape(0, look)
+    bind("Gaze")
     finish("Portret")
     mesh = bpy.data.meshes["Portret"]
     colors = mesh.color_attributes.active_color.data
@@ -447,6 +469,7 @@ def sitter():
         )
         reshape(start, lambda x, y, z: (-x, z, y))
     loft([(0, 450, 0, 130, 101), (0, 487, 0, 173, 124), (0, 560, 0, 181, 137), (0, 685, 0, 156, 111)], trousers)
+    bind("Seat")
     # Tailored coat around a white collar, with notched lapels and a blue tie.
     loft(
         [
@@ -483,6 +506,7 @@ def sitter():
     box(145, 916, 134, 74, 8, 7, "52627d", 0.077)
     for x in (136, 156):
         panel([(x - 17, 918, 133), (x + 2, 939, 128), (x + 24, 920, 124)], ivory)
+    bind("Phrase")
     # Jacket sleeves meet at the elbows, with shirt cuffs at the wrists.
     sweep(
         [
@@ -504,7 +528,9 @@ def sitter():
         navy,
         16,
     )
+    blend("Phrase", "Pick", 16, [0, 0, 0, 0.01, 0.03, 0.05, 0.08, 0.12, 0.21, 0.39, 0.67, 0.84, 0.96])
     sweep([(-243, 845, 362), (-224, 832, 369)], [44, 40], ivory, 14)
+    bind("Pick")
     sweep(
         [
             (134, 957, 31),
@@ -525,10 +551,14 @@ def sitter():
         navy,
         16,
     )
+    blend("Phrase", "Fret", 16, [0, 0, 0.01, 0.08, 0.17, 0.28, 0.32, 0.36, 0.41, 0.49, 0.65, 0.81, 0.98])
     sweep([(282, 761, 234), (282, 778, 255)], [42, 40], ivory, 14)
+    bind("Fret")
     for i in range(3):
         oval(-273 - i * 13, 852 + 8 * i, 402 - 5 * i, 5.4, 6, 3, ink, 7)
+        bind("Phrase", "Pick", 0.79 - 0.06 * i)
         oval(330 + i * 3, 744 - 9 * i, 215 - 13 * i, 5.6, 6, 3, ink, 7)
+        bind("Phrase", "Fret", 0.9 - 0.058 * i)
     finish("BlauwPak")
 
 
@@ -657,12 +687,15 @@ def guitar():
         return (-125 + x * cos(0.235) - y * sin(0.235), 774 + y * cos(0.235) + x * sin(0.235), 324 + z)
 
     reshape(0, place)
+    bind("Phrase")
     finish("Gitaar")
     # Right thumb over the low D, three fingertips over the treble strings.
     sweep(
         [(-83, 79, 45), (-73, 69, 46), (-53, 46, 46), (-47, 30, 44), (-41, 15, 43)], [32, 34, 36, 33, 26], skin, 12
     )
+    bind("Pick")
     sweep([(-57, 57, 38), (-34, 44, 32), (-5, 32, 25), (8, 25, 20), (11, 24, 18)], [17, 14, 12, 9, 6.8], skin, 10)
+    blend("Pick", "Thumb", 10, [0, 0.2, 0.58, 0.92, 1])
     for i in range(4):
         u = -20 - i * 15
         h = -4 - i * 8
@@ -679,6 +712,11 @@ def guitar():
             8,
         )
         oval(u + 10, h - 6, 33, 4.7, 6, 3, "f3bd9e", 7)
+        if i < 3:
+            blend("Pick", PICK[i + 1], 8, [0, 0.18, 0.41, 0.83, 1])
+            bind("Pick", PICK[i + 1], 0.75)
+        else:
+            bind("Pick")
     # The left hand wraps under the neck. Open D major, 0 0 0 2 3 2.
     sweep(
         [(392, -91, -67), (398, -77, -57), (415, -66, -42), (428, -52, -31), (430, -53, -22)],
@@ -692,7 +730,8 @@ def guitar():
         skin,
         9,
     )
-    for i, (x, y) in enumerate([(460, -4), (445, -20), (422, -12), (398, -33)]):
+    bind("Fret")
+    for i, (x, y) in enumerate(FINGER_TIPS):
         sweep(
             [(x - 6, -54, -21), (x - 7, -50, 9), (x - 3, -38, 28), (x, y - 9, 33), (x, y, 17)],
             [12.1, 10.2, 9.3, 8.5, 7.7],
@@ -701,8 +740,11 @@ def guitar():
         )
         oval(x, y, 18, 7.2, 7.3, 7, skin, 8)
         oval(x, y - 6, 36, 5, 6.9, 3, "f7c5ad", 7)
+        blend("Fret", FRET[i], 9, [0, 0.24, 0.61, 0.97, 1])
+        bind(FRET[i])
     rod((417, -44, 16), (418, -40, 21), 10.75, "cc9e52", 10)
     reshape(0, place)
+    bind("Fret", "Third", 0.39)
     finish("OpenD")
 
 
@@ -752,6 +794,7 @@ def easel():
 
 
 easel()
+rig(bindings)
 
 for mesh in bpy.data.meshes:
     if mesh.users and mesh.validate():
@@ -759,6 +802,9 @@ for mesh in bpy.data.meshes:
 bpy.ops.export_scene.gltf(
     filepath=str(here.parent / "static/game/Straatmuzikant.glb"),
     export_format="GLB",
+    export_animation_mode="ACTIVE_ACTIONS",
+    export_force_sampling=False,
+    export_current_frame=False,
     export_yup=True,
     export_vertex_color="ACTIVE",
     export_materials="NONE",
