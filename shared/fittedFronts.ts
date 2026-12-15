@@ -514,9 +514,23 @@ export const giraffe = {
   depth: 7.78,
   door: -5.51,
 };
+// Number 24 has a glazed bakery entrance at the left of the curved
+// counter and a separate covered approach to the right-hand door.
+export const lembrechts = {
+  file: 'Lembrechts',
+  x: 1310.97,
+  z: -760.5,
+  yaw: -1.2885,
+  left: -3.04,
+  right: 2.98,
+  door: -1.243,
+  house: 1.932,
+  depth: 2.47,
+  base: 23.269,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -553,6 +567,12 @@ export function coureurLocal(x: number, z: number) {
 export function giraffeLocal(x: number, z: number) {
   const c = Math.cos(giraffe.yaw), s = Math.sin(giraffe.yaw);
   const a = x - giraffe.x, b = z - giraffe.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
+export function lembrechtsLocal(x: number, z: number) {
+  const c = Math.cos(lembrechts.yaw), s = Math.sin(lembrechts.yaw);
+  const a = x - lembrechts.x, b = z - lembrechts.z;
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
@@ -616,6 +636,34 @@ export function fittedFrontFixtures() {
   }
   post(abdijmolen, -3.656, 1.847, 0.162, 2.37);
   for (const u of [-0.74, -0.317, 0.106, 0.529]) post(abdijmolen, u, 0.272, 0.233, 1.53);
+  // Lembrechts. The left glazing folds back towards the bakery door,
+  // then the display bows out again. The right-hand passage stays open.
+  for (let i = 0; i <= 6; i++) post(lembrechts, -1.941 + i * 0.274, -0.643, 0.144, 2.86);
+  for (let i = 0; i <= 3; i++) post(lembrechts, -2.42 + i * 0.132, -i * 0.19, 0.12, 2.86);
+  for (let i = 0; i <= 8; i++) {
+    const a = i * Math.PI / 8;
+    post(lembrechts, 0.535 - 0.827 * Math.cos(a), -0.613 + 0.688 * Math.sin(a), 0.143, 2.86);
+  }
+  // Keep the cell centres behind the bow window out of spawn searches.
+  for (const u of [0.127, 0.907]) {
+    post(lembrechts, u, -0.622, 0.396, 2.86);
+    post(lembrechts, u, -1.237, 0.396, 2.86);
+  }
+  for (let i = 0; i <= 5; i++) post(lembrechts, -1.99 + i * 0.323, -1.257, 0.254, 2.86);
+  for (let i = 0; i < 10; i++) {
+    const d = 0.126 - i * 0.284;
+    for (const u of [1.315, 2.574]) post(lembrechts, u, d, 0.153, 2.86);
+  }
+  for (let i = 0; i < 4; i++) post(lembrechts, 1.497 + i * 0.284, -lembrechts.depth, 0.148, 2.86);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) post(lembrechts, -0.03 + side * (2.59 + i * 0.236), 0.026, 0.154, 3.32);
+    for (let i = 1; i < 5; i++) post(lembrechts, -0.03 + side * 2.585, -i * 0.317, 0.174, 3.32);
+  }
+  // The existing tree is at (1308.25, -759.75) in the street tile.
+  post(lembrechts, -0.04, 2.82, 0.222, 6);
+  for (const u of [-0.416, -0.04, 0.336])
+    for (const d of [2.523, 3.117]) post(lembrechts, u, d, 0.316, 0.31);
+  for (let i = 0; i < 6; i++) post(lembrechts, -2.396 + i * 0.291, 2.541 + i * 0.105, 0.172, 1.05);
   // The door is closed just behind a short metal ramp. Keep a clear
   // approach between the two rails and keep all the glazed bays solid.
   for (let i = 0; i <= 36; i++)
@@ -828,6 +876,12 @@ export function fittedFrontFixtures() {
 }
 
 export function fittedFrontSteps(x: number, z: number, terrain?: number) {
+  // Blend the two black stone treads into the raised tile floor.
+  if (Math.abs(x - lembrechts.x) < 4 && Math.abs(z - lembrechts.z) < 4) {
+    const { u, v } = lembrechtsLocal(x, z);
+    if (u > -2.445 && u < 2.42 && v < 0.638 && v > -lembrechts.depth)
+      return Math.max(terrain ?? -Infinity, lembrechts.base + 0.334 - Math.max(0, v - 0.058) * 0.552);
+  }
   // The passage through the terrace runs from the timber steps
   // to the door between the two rows of tables. The geometry samples
   // street level at (0, 1), to the left of the raised passage.
