@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { philipsCorner } from './philipsCorner.ts';
 import { streetModel } from './streetModel.ts';
 import { streetPlate } from './bierbeekstraat.ts';
 import { bankEnd, cornerPair, cyclePortal, portalLength, shop84 } from '../../../shared/hoegaard.ts';
@@ -9,20 +10,19 @@ const cream = '#ece3d1',
   slate = '#3d4143',
   zinc = '#848888';
 export function westEndWall(h: typeof shop84 | (typeof cornerPair)[number]) {
+  if (!('door' in h)) return philipsCorner();
   const { number: n, width: w, eaves } = h;
   const m = streetModel(),
     glass = streetModel();
   const { box, rod } = m;
-  const shop = !('door' in h);
-  const brick = shop ? '#995039' : n === 123 ? '#834633' : '#a55b40';
+  const brick = n === 123 ? '#834633' : '#a55b40';
   const frame = n === 121 ? cream : slate;
   const half = w / 2;
-  // Keep the existing grocery window and lettering in front of this wall.
   box(0, eaves * 0.5 - 0.26, 0.034, w, eaves + 0.52, 0.098, brick, 1);
   box(0, -0.116, 0.097, w, 1.05, 0.081, steel);
   box(0, eaves - 0.108, 0.161, w + 0.04, 0.207, 0.392, cream);
   box(0, eaves + 0.011, 0.372, w + 0.04, 0.107, 0.166, zinc);
-  const end = shop || n === 123 ? -1 : 1;
+  const end = n === 123 ? -1 : 1;
   const pipe = end * (half - 0.173);
   rod([pipe, -0.28, 0.157], [pipe, eaves - 0.43, 0.157], 0.058, zinc);
   rod([pipe, eaves - 0.43, 0.157], [pipe, eaves - 0.04, 0.367], 0.058, zinc);
@@ -30,16 +30,11 @@ export function westEndWall(h: typeof shop84 | (typeof cornerPair)[number]) {
   function windowAt(x: number, y: number, width: number, height: number, lights = 2) {
     box(x, y, 0.111, width + 0.183, height + 0.221, 0.069, frame);
     box(x, y - height / 2 - 0.092, 0.236, width + 0.34, 0.134, 0.329, stone);
-    box(x, y + height / 2 + 0.116, 0.153, width + 0.26, 0.135, 0.141, shop ? stone : cream);
+    box(x, y + height / 2 + 0.116, 0.153, width + 0.26, 0.135, 0.141, cream);
     glass.box(x, y, 0.159, width, height, 0.041, '#395365');
     for (let i = 0; i <= lights; i++)
       box(x + (i / lights - 0.5) * width, y, 0.203, 0.071, height + 0.062, 0.088, frame);
     box(x, y + 0.21 * height, 0.203, width, 0.073, 0.093, frame);
-  }
-  if (shop) {
-    for (const x of [-3.45, -1.15, 1.15, 3.45]) windowAt(x, 4.963, 1.557, 1.681);
-    for (const sign of [-1, 1]) box(sign * (half - 0.42), 1.81, 0.165, 0.29, 3.65, 0.18, cream);
-    return { ...h, body: m.finish(), glass: glass.finish(), bell: -4.41 };
   }
   const door = h.door;
   const city = n === 121;

@@ -282,6 +282,8 @@ export function oudebaanCorner(
       [through, main, 2.36],
       [name, side, 2.82],
     ] as const) {
+      // The Philipslaan plate here sits above the corner shop door.
+      if (name === 'Hoegaardsestraat' && text === through) continue;
       const w = text === 'Oudebaan' ? 1.06 : 1.415;
       // The pole fits inside both double-sided signs, behind the lettering.
       model.paint(new T.BoxGeometry(w, 0.251, 0.122).rotateY(angle).translate(0, y, 0), iron);
