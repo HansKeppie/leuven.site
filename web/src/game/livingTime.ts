@@ -42,6 +42,19 @@ export function rainLevel(w: WeatherLike) {
     (w.precipMmH ?? 0) > 0 ? 0.5 + (w.precipMmH ?? 0) * 0.13 : w.wx === 'rain' || w.wx === 'thunder' ? 0.5 : 0,
   );
 }
+const preset = { visibilityM: 31000, windMps: 2 };
+const clear = { ...preset, cloud: 0.12 };
+const showers = { ...preset, cloud: 0.5 };
+const rain = { ...preset, cloud: 0.86 };
+
+export function streetConditions(mode: string, local?: WeatherLike) {
+  // Both the local weather adapter and the map previews provide cloud cover.
+  // A zero reading is valid. An empty snapshot must not look like live data.
+  if (mode === 'live' && local && Number.isFinite(local.cloud)) return { conditions: local, missing: false };
+  const conditions = mode === 'rain' ? rain : mode === 'auto' ? showers : clear;
+  return { conditions, missing: mode === 'live' };
+}
+
 export function streetWeather() {
   let wet = U.uWet.value,
     last = -1,

@@ -167,7 +167,7 @@ import { type Tier } from '../engine/device.ts';
 import { parkedCar } from './parkedCar.ts';
 import { population } from './population.ts';
 import { followCamera } from './follow.ts';
-import { streetWeather, rainLevel } from './livingTime.ts';
+import { streetConditions, streetWeather, rainLevel } from './livingTime.ts';
 import { streetTransit } from './livingTransit.ts';
 import { livingCity } from './livingCity.ts';
 import * as THREE from 'three';
@@ -557,7 +557,8 @@ export function enterStreet(
   const locationLabel = h('strong', {}, 'Leuven');
   const detail = h('span', {}, 'Loading streets…');
   const announcement = h('div', { class: 'bus-announcement', role: 'status', 'aria-atomic': 'true' });
-  const transitNotice = h('div', { class: 'street-transit', hidden: true });
+  const transitNotice = h('div', { class: 'street-transit', role: 'status', hidden: true });
+  const weatherNotice = h('div', { class: 'street-weather', role: 'status' });
   const transit = streetTransit(
     layouts.tracks ?? {},
     scene,
@@ -1394,7 +1395,7 @@ export function enterStreet(
   root.append(
     look,
     players.speech.layer,
-    h('div', { class: 'street-head' }, locationLabel, detail, announcement, players.badge, players.chat.toggle, destination, cancelWalk, transitNotice),
+    h('div', { class: 'street-head' }, locationLabel, detail, announcement, players.badge, players.chat.toggle, destination, cancelWalk, transitNotice, weatherNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     players.chat.panel,
     minimap.element,
@@ -2133,15 +2134,10 @@ export function enterStreet(
       board(true);
     }
     const mode = lighting.value as StreetLightMode;
-    const conditions =
-      weather.value === 'live'
-        ? en.streetWeather?.()
-        : {
-            cloud: weather.value === 'clear' ? 0.12 : weather.value === 'rain' ? 0.86 : 0.5,
-            visibilityM: 31000,
-            windMps: 2,
-          };
-    rain.update(dt, weather.value, rainLevel(conditions ?? {}));
+    const localWeather = weather.value === 'live' ? en.streetWeather?.() : undefined;
+    const { conditions, missing } = streetConditions(weather.value, localWeather);
+    setText(weatherNotice, missing ? 'Local weather unavailable · Clear skies' : '');
+    rain.update(dt, weather.value, rainLevel(conditions));
 
     if (sky.update(mode, Date.now(), conditions)) {
       en.sDirty = true;
@@ -2928,7 +2924,7 @@ export function enterStreet(
     en.city.update(cam, en.frustum, cam.position, 2);
     if (traversal.groundReady && rhythm) living?.activity.update(x, z, Date.now() / 1000, rhythm, nav);
     if (traversal.groundReady) living?.update(x, z, traversal.heightRevision, rhythm?.day);
-    if (traversal.groundReady) transit?.update(x, z, Date.now(), rail.active);
+    if (traversal.groundReady) transit?.update(x, z, Date.now(), rail.active, bus.onboard);
     streetDetails.update(x, z, traversal.heightRevision);
     centralStorefronts.update(x, z, traversal.heightRevision);
     leuvenStreetscape.update(x, z, traversal.heightRevision);

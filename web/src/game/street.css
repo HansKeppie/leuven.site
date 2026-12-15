@@ -202,6 +202,17 @@
   text-transform: none;
   text-shadow: none;
 }
+.street-transit,
+.street-weather:not(:empty) {
+  width: fit-content;
+  max-width: calc(100vw - 56px);
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-size: 13px;
+  background: var(--glass);
+  text-shadow: none;
+}
 @media (max-width: 720px) {
   .street-head .bus-stop {
     max-width: calc(100vw - 56px);

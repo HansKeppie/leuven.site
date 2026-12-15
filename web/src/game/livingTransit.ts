@@ -101,7 +101,7 @@ export function streetTransit(
   audio: GameAudio,
   signal: AbortSignal,
   notice: HTMLElement,
-  stationBoard?: { refresh(feed: Movements | undefined, now: number, missed: boolean): void },
+  stationBoard?: { refresh(feed: Movements | undefined, now: number, missed: boolean): boolean },
 ) {
   const rails = livingRails(tracks, scene, floor);
   const body = coach();
@@ -126,7 +126,7 @@ export function streetTransit(
     };
   }
   const visible = new Map<string, ReturnType<typeof build>>();
-  let nextBoard = 0;
+  let nextBoard = 0, hasEstimates: boolean | undefined;
   let boardFeed: Movements | undefined, missed = false;
   let feed: Movements | undefined,
     next = 0,
@@ -156,13 +156,15 @@ export function streetTransit(
       clearTimeout(timeout);
       signal.removeEventListener('abort', cancel);
       busy = false;
+      nextBoard = 0;
     }
   }
-  function update(x: number, z: number, now: number, reserved=false) {
+  function update(x: number, z: number, now: number, reserved = false, onBus = false) {
     // The local train has its own rail bed through the two cuttings.
     rails.update(x, z, !reserved || z < 441);
-    if (now > nextBoard && Math.hypot(x - 1058, z + 170) < 80) {
-      stationBoard?.refresh(boardFeed, now, missed);
+    const nearStation = Math.hypot(x - 1058, z + 170) < 80;
+    if (now > nextBoard && nearStation) {
+      hasEstimates = stationBoard?.refresh(boardFeed, now, missed);
       nextBoard = now + 1000;
     }
     if (now > next && !busy && !signal.aborted) {
@@ -212,11 +214,14 @@ export function streetTransit(
         v.dispose();
         visible.delete(id);
       }
-    if (reserved) label='';
+    if (onBus) label = 'Simulated bus';
+    else if (reserved) label = '';
+    else if (nearStation && (missed || (feed && hasEstimates === false)))
+      label = label ? label + ' · No live times' : 'Live train times unavailable';
     if (notice.textContent !== label) {
       notice.textContent = label;
       notice.hidden = !label;
-      notice.title = feed?.sources.join(' • ') ?? '';
+      notice.title = onBus ? '' : feed?.sources.join(' • ') ?? '';
     }
   }
   return {

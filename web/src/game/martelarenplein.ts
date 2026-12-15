@@ -183,7 +183,8 @@ export function departureBoard() {
     short.rotation.z = (-((hours % 12) + minutes / 60) * Math.PI) / 6;
     long.rotation.z = (-minutes * Math.PI) / 30;
     const key = clock + status + JSON.stringify(rows);
-    if (previous === key) return;
+    const hasEstimates = rows.some((row) => row.estimated);
+    if (previous === key) return hasEstimates;
     previous = key;
     panel.userData.departures = rows;
     panel.userData.status = status;
@@ -227,10 +228,11 @@ export function departureBoard() {
       c.font = '34px Arial';
       c.fillText('Uitgang  ·  Martelarenplein                                    Bussen  ·  De Lijn', 40, 301, 1110);
     }
-    c.fillStyle = rows.some((row) => row.estimated) ? '#92f3ca' : '#ffdd88';
+    c.fillStyle = hasEstimates ? '#92f3ca' : '#ffdd88';
     c.font = 'bold 33px Arial';
     c.fillText(status, 25, 404, 1150);
     texture.needsUpdate = true;
+    return hasEstimates;
   }
   refresh();
   return Object.assign(panel, {
