@@ -1,3 +1,5 @@
+import { sluisGround } from './sluispark.ts';
+import { sluisTile, sluisTrees } from '../../../shared/sluispark.ts';
 import { engelsTile } from '../../../shared/engelsPlein.ts';
 import { removeGardenSpans } from '../../../shared/vaartkomSpans.ts';
 import { ladeuzeRoof } from '../../../shared/ladeuzeRoof.ts';
@@ -92,7 +94,10 @@ function paintedTiles(tx: number, ty: number) {
     { name: 'Hogeschoolplein · lawn', build: schoolGround },
     { name: 'Herbert Hooverplein · klinkers', build: hooverGround },
   ];
-  if (tx === -1 && ty === 0) return [{ name: 'De Bruul · gravel', build: bruulGround }];
+  if (tx === -1 && ty === 0) return [
+    { name: 'De Bruul · gravel', build: bruulGround },
+    { name: 'Sluispark · paden', build: sluisGround },
+  ];
   if (tx === -1 && ty === -1) return [{ name: 'Sint-Jacobsplein · parking', build: jacobGround }];
   if (tx === 4 && (ty === -2 || ty === -3)) return [{ name: 'Bierbeekstraat', build: junctionGround }];
   return [];
@@ -256,6 +261,7 @@ export class City {
       if (this.meta.city === 'leuven' && s.sp) {
         const original = t.tx === 0 && t.ty === 0 ? engelsTile(s) : undefined;
         approachTile(s, t.cx, t.cz, (x, z) => this.height(x, z), original);
+        if (t.tx === -1 && t.ty === 0) sluisTile(s);
       }
       if (s.op || s.sp) t.traffic = new TrafficTile(t.cx, t.cz, s);
       if (s.bp) {
@@ -330,6 +336,7 @@ export class City {
       if (s.t) {
         if (this.meta.city === 'leuven') {
           const ground = (x: number, z: number) => this.height(x, z);
+          if (t.tx === -1 && t.ty === 0) sluisTrees(s.t, ground);
           // Victor Broosplein is clear in front of the three office windows.
           // Keep the existing tree at the south edge of the lawn.
           if (t.tx === -1 && t.ty === 0) {

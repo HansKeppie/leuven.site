@@ -1,3 +1,4 @@
+import { sluiceSites } from '../../../shared/sluispark.ts';
 import { engelsPoint, engelsAngle } from '../../../shared/engelsPlein.ts';
 import { provinceSites, tower } from '../../../shared/provincieplein.ts';
 import { entrance as eastStation } from '../../../shared/benedenplein.ts';
@@ -9,7 +10,7 @@ import { lakenhal } from '../../../shared/lakenhal.ts';
 import { limestoneMaterial } from './limestone.ts';
 import { jacob } from '../../../shared/jacobsplein.ts';
 import { bruul, bruulSites } from '../../../shared/bruul.ts';
-import { brusselsestraatRails, dijleRails } from '../../../shared/dijle.ts';
+import { brusselsestraatRails, dijleRails, sluiceRails } from '../../../shared/dijle.ts';
 import { rugby, rugbyGoals, tennis, southernClay } from '../../../shared/southernGrounds.ts';
 import { kapel, riversidePadel, chapelDetails } from '../../../shared/kapel.ts';
 import { denayer, denayerDetails } from '../../../shared/denayer.ts';
@@ -170,7 +171,10 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const viaduct = group('EngelsPlein', 'Engels Plein', engelsPoint(0, 0), 405, () => [
     { ...engelsPoint(0, 0), name: 'Viaduct', rotation: -engelsAngle, y: 0 },
   ]);
-  const groups = [viaduct, province, tunnel, ladeuze, hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const sluice = group('Dijle', 'Sluispark · Dijle', { x: -97, z: -716 }, 236, () => [
+    ...sluiceRails, ...sluiceSites(floor),
+  ]);
+  const groups = [sluice, viaduct, province, tunnel, ladeuze, hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
     eastRoof(x: number, z: number) {
       return eastDetails && Math.abs(x - 472) < 40 && Math.abs(z - 114) < 37 ? eastDetails(x, z) : -Infinity;

@@ -1,3 +1,4 @@
+import { sluiceSeats } from '../../../shared/sluispark.ts';
 import { engelsCeiling, engelsRoof } from '../../../shared/engelsPlein.ts';
 import { provinceRoof } from '../../../shared/provincieplein.ts';
 import { provinceSquare } from './provincieplein.ts';
@@ -356,6 +357,7 @@ export function enterStreet(
       ...hotelSeats.map((seat) => ({ ...seat })),
       ...schoolSeats(),
       ...hooverSeats,
+      ...sluiceSeats,
       ...lookoutSeats().map((seat) => ({ ...seat, bench: true })),
     ],
     floor,

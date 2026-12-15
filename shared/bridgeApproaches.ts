@@ -1,3 +1,4 @@
+import { sluisDecks, sluisPavement } from './sluispark.ts';
 import { engelsDecks } from './engelsPlein.ts';
 import { removeGardenDecks } from './vaartkomSpans.ts';
 import { brusselsestraatDeck, dijlePavement } from './brusselsestraat.ts';
@@ -73,7 +74,7 @@ function landings(
 // looking up the remaining generic approaches by their source vertices.
 export function leuvenDecks(points: Float32Array, ground: Height, upper?: number[]) {
   const base = brusselsestraatDeck(vaartstraatDeck(cycleBridgeDecks(removeGardenDecks(points))));
-  return engelsDecks(approachDecks(base, ground), ground, upper);
+  return engelsDecks(sluisDecks(approachDecks(base, ground)), ground, upper);
 }
 
 // In bridge-decks.bin each pair of triangles is ordered B,D,A, A,D,C.
@@ -257,7 +258,7 @@ for (const path of bankPaths) {
     }
 }
 export function bridgePath(p: { x: number; z: number }) {
-  if (dijlePavement(p.x, p.z)) return true;
+  if (dijlePavement(p.x, p.z) || sluisPavement(p)) return true;
   const bin = cells.get(Math.floor(p.x / 16) * 1024 + Math.floor(p.z / 16));
   if (!bin) return false;
   return bin.some(([x, z, c, s, end]) => {

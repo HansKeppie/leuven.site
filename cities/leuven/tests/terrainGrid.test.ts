@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
+import { Ray, Vector3 } from 'three';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { decodeTile, decodeHeight } from '../../../shared/tileCodec.ts';
 import { sampleStreetTerrain } from '../../../shared/streetGround.ts';
@@ -25,6 +26,7 @@ it.runIf(tilesCity() === 'leuven')(
       }
     const samples = new Map<number, number>();
     const original = { ...meta, city: undefined };
+    const banks: number[][] = [];
     let worst = 0,
       previous = 0;
     for (const tile of tiles) {
@@ -44,10 +46,40 @@ it.runIf(tilesCity() === 'leuven')(
         if (!cells.has(k)) continue;
         const h = (p[u + 1] + p[v + 1] + p[w + 1]) / 48;
         samples.set(k, (samples.get(k) ?? 0) + 1);
-        worst = Math.max(worst, Math.abs(sampleStreetTerrain(meta, data, x, -n) - h));
+        if (cells.get(k) === 3) {
+          const face: number[] = [];
+          for (const q of [u, v, w])
+            face.push((tx + 0.5) * meta.tile + p[q] / 16, p[q + 1] / 16, -(ty + 0.5) * meta.tile + p[q + 2] / 16);
+          banks.push(face);
+        } else worst = Math.max(worst, Math.abs(sampleStreetTerrain(meta, data, x, -n) - h));
         previous = Math.max(previous, Math.abs(sampleStreetTerrain(original, data, x, -n) - h));
       }
     }
+    // Packing the river edge in sixteenths folds a few long triangles
+    // over a neighbour. The visible land is the first face hit from above.
+    // Cast against the actual tile, independently of the baked lookup.
+    const ray = new Ray(new Vector3(), new Vector3(0, -1, 0));
+    const triangles = banks.map((face) => [0, 3, 6].map((i) => new Vector3().fromArray(face, i)));
+    let covered = 0;
+    for (const [a, b, c] of triangles) {
+      const x = (a.x + b.x + c.x) / 3,
+        z = (a.z + b.z + c.z) / 3;
+      ray.origin.set(x, 500, z);
+      let surface = -Infinity;
+      for (const [s, t, u] of triangles) {
+        const point = ray.intersectTriangle(s, t, u, false, new Vector3());
+        if (point) surface = Math.max(surface, point.y);
+      }
+      if (surface > (a.y + b.y + c.y) / 3 + 0.0001) {
+        expect(x).toBeGreaterThan(-115);
+        expect(x).toBeLessThan(-80);
+        expect(z).toBeGreaterThan(-770);
+        expect(z).toBeLessThan(-710);
+        covered++;
+      }
+      worst = Math.max(worst, Math.abs(sampleStreetTerrain(meta, data, x, z) - surface));
+    }
+    expect(covered).toBe(2);
     expect(samples.size).toEqual(cells.size);
     let bankFaces = 0;
     for (const [k, n] of samples) {

@@ -1,3 +1,4 @@
+import { sluisPaving } from '../../../shared/sluispark.ts';
 import { engelsFixtures } from '../../../shared/engelsPlein.ts';
 import { provinceFixtures, provinceTerrace } from '../../../shared/provincieplein.ts';
 import { stationHeight, stationObstacles } from '../../../shared/benedenplein.ts';
@@ -152,7 +153,7 @@ export class Traversal {
     if (southern) return southern;
     if (courtGround(x, z)) return 'street';
     if (this.terrace.height(x, z) !== undefined || stationHeight(x, z, 0) !== undefined) return 'square';
-    if (quayHeight(x, z) !== undefined) return 'square';
+    if (sluisPaving(x, z) || quayHeight(x, z) !== undefined) return 'square';
     if (onHooverplein(x, z)) return 'street';
     if (atCollege(x, z)) return 'grass';
     if (onCampusDrive(x, z) || bruulPath(x, z)) return 'path';
@@ -188,6 +189,7 @@ export class Traversal {
       !onFinsePiste(x, z, 0.65) &&
       !onCampusDrive(x, z) &&
       !bruulPath(x, z) &&
+      !sluisPaving(x, z) &&
       !onHooverplein(x, z) &&
       quayHeight(x, z) === undefined &&
       (oudebaanSurface(x, z) ?? footingAt(this.surfaces, x, z)) === 'grass' &&

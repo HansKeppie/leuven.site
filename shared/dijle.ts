@@ -1,3 +1,4 @@
+import { sluisSpans, sluisSection, sluiceFurniture } from './sluispark.ts';
 import { parapets } from './brusselsestraat.ts';
 import { courtKit } from './courtKit.ts';
 import { stadiumPoint } from './denDreef.ts';
@@ -88,4 +89,18 @@ for (const [i, row] of parapets.entries()) {
     i ? 0.07 : 0.2,
   );
 }
-export const dijleFixtures = () => edge.barriers;
+export const sluiceRails: typeof dijleRails = [];
+for (const span of sluisSpans) {
+  for (const side of [0, 1]) {
+    const points = [span[1][2] - 1.08, span[1][2], span[2][2], span[3][2], span[3][2] + 1.08];
+    rail(
+      points.map((z) => {
+        const row = sluisSection(span, z);
+        return { x: row[side], z, y: row[3] };
+      }),
+      'Leuning',
+      sluiceRails,
+    );
+  }
+}
+export const dijleFixtures = () => [...edge.barriers, ...sluiceFurniture()];
