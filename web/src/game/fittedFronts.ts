@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { alma, antonius, biotoop, deVaart, fietslab, frituur, frontPoint, goedhuys, ruimtevaart } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, deVaart, fietslab, frituur, frontPoint, goedhuys, ruimtevaart, washoek } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -78,6 +78,21 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       uRoomSize.value[j].set(4.504, shop.position.y + 5.19, 33, 12.89);
       return;
     }
+    if (file === washoek.file) {
+      if (uRoomCount.value + 2 > uRooms.value.length) return;
+      // Reveal the stacked machines behind the corner glass.
+      const i = uRoomCount.value++;
+      const { x, z } = frontPoint(washoek, washoek.doorU, washoek.doorD);
+      uRooms.value[i].set(x, z, Math.sin(washoek.doorYaw), Math.cos(washoek.doorYaw));
+      uRoomSize.value[i].set(1.184, shop.position.y - 0.079, shop.position.y + 2.934, 1.214);
+      // The generated gable projects 3.16 m into the pavement. Trim
+      // just its overhang, ending at the footprint of the garages.
+      const j = uRoomCount.value++;
+      const pavement = frontPoint(washoek, 2.58, 2.82);
+      uRooms.value[j].set(pavement.x, pavement.z, Math.sin(washoek.yaw), Math.cos(washoek.yaw));
+      uRoomSize.value[j].set(6.76, 26.19, 33.88, 2.779);
+      return;
+    }
     const i = uRoomCount.value++;
     if (file === alma.file) {
       // Only the single-storey lobby projects from the faculty building.
@@ -133,7 +148,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file].includes(file))
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

@@ -175,9 +175,22 @@ export const alma = {
   left: -4.81,
   right: 4.83,
 };
+// De Washoek faces the chamfer between Schapenstraat and Tervuursevest.
+export const washoek = {
+  file: 'Washoek',
+  x: -201.71,
+  z: 1174.91,
+  yaw: 1.511,
+  left: -6.99,
+  right: 10.37,
+  sideYaw: -0.363,
+  doorU: -7.775,
+  doorD: -1.3,
+  doorYaw: 0.55575,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, fietslab, wok, alma,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, fietslab, wok, alma, washoek,
 ];
 type Front = (typeof fittedFronts)[number];
 
