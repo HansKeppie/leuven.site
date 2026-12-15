@@ -1,0 +1,30 @@
+import { castle } from '../../../shared/arenberg.ts';
+import { stops } from '../../../shared/spoorlijn.ts';
+import { brusselsestraat } from '../../../shared/streetDetails.ts';
+
+// Use the same frames as railPoint, castlePoint and storefrontPoint.
+function local({ x, z, yaw }: { x: number; z: number; yaw: number }) {
+  const c = Math.cos(yaw).toFixed(8), s = Math.sin(yaw).toFixed(8);
+  return `mat2(${c},${s},${(-Math.sin(yaw)).toFixed(8)},${c}) * (p.xz - vec2(${x},${z}))`;
+}
+
+const station = stops[0];
+const arcade = { ...brusselsestraat, yaw: -brusselsestraat.bearing * Math.PI / 180 };
+export const rainCover = /* glsl */ `
+  bool underCover(vec3 p) {
+    // The 25 vaults and glazing between their trusses in perrons.py.
+    // Wrap into the nearest bay so rain can still fall onto the curved roof.
+    vec2 track = ${local(station)};
+    if (abs(track.x) < 100. && track.y > -66.55 && track.y < 5.05) {
+      vec2 bay = mod(track + vec2(20.,9.27), vec2(40.,14.32)) / vec2(20.,7.16) - 1.;
+      return p.y < ${station.y} + 7.59 + dot(vec2(6.406,1.285), 1. - bay * bay);
+    }
+    // Include the stone balconies above both ends of the carriageway.
+    vec2 gate = ${local(castle)};
+    if (abs(gate.x - 7.2) < 3.54 && gate.y > -14.088 && gate.y < 3.371)
+      return p.y < ${castle.y} + 5.66;
+    // The balcony across the three arches on Brusselsestraat.
+    vec2 gallery = ${local(arcade)};
+    return abs(gallery.x) < ${arcade.width / 2} && gallery.y > -3.2 && gallery.y < 0. && p.y < 31.74;
+  }
+`;

@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+import { stationDoor, railPoint } from '../../../shared/spoorlijn.ts';
+import { gateway, castlePoint } from '../../../shared/arenberg.ts';
+import { brusselsestraat, storefrontPoint } from '../../../shared/streetDetails.ts';
+
+const [origin = 'http://127.0.0.1:8797', output = 'shots/rain-cover'] = process.argv.slice(2);
+assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname));
+await mkdir(output, { recursive: true });
+const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL ?? 'chrome' });
+const page = await browser.newPage({ viewport: { width: 820, height: 525 } });
+page.setDefaultTimeout(45000);
+const issues = [];
+page.on('pageerror', (err) => issues.push(err.message));
+page.on('console', (m) => { if (/shader error|invalid operation|webgl.*error/i.test(m.text())) issues.push(m.text()); });
+const button = (name) => page.getByRole('button', { name, exact: true });
+async function arrive({ x, z, yaw }) {
+  await page.goto(origin + '/?roam=' + [x, z, yaw].join(',') + '&camera=first', { waitUntil: 'domcontentloaded' });
+  await page.locator('.explore:enabled').waitFor();
+  await page.evaluate(() => {
+    const post = window.lb.e.post;
+    const render = post.render;
+    post.render = function (scene, cam, ...args) {
+      window.scene = scene;
+      window.drops = scene.getObjectByName('Street rain');
+      return render.call(this, scene, cam, ...args);
+    };
+  });
+  const settings = page.locator('.roam-options > summary');
+  await settings.click();
+  await page.getByLabel('Weather', { exact: true }).selectOption('rain');
+  await settings.click();
+  await page.waitForFunction(() => window.drops?.visible && window.lb.U.uShower.value > 0.9);
+  // Run the built vertex shader on a small test canvas with one fixed drop.
+  // Read its clip position via transform feedback, keeping the game untouched.
+  await page.evaluate(() => {
+    const gl = new OffscreenCanvas(1, 1).getContext('webgl2');
+    const program = gl.createProgram();
+    function attach(type, text) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, '#version 300 es\nprecision highp float;\n' + text);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+      gl.attachShader(program, shader);
+    }
+    attach(gl.VERTEX_SHADER, '#define attribute in\n#define varying out\n' +
+      'in vec3 position; uniform vec3 cameraPosition; uniform mat4 viewMatrix, projectionMatrix;\n' +
+      window.drops.material.vertexShader);
+    attach(gl.FRAGMENT_SHADER, 'out vec4 outColor; void main(){outColor=vec4(1.);}');
+    gl.transformFeedbackVaryings(program, ['gl_Position'], gl.INTERLEAVED_ATTRIBS);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, buffer);
+    gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, 16, gl.STREAM_READ);
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, buffer);
+    for (const id of ['viewMatrix', 'projectionMatrix'])
+      gl.uniformMatrix4fv(gl.getUniformLocation(program, id), false, [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+    gl.enable(gl.RASTERIZER_DISCARD);
+    const point = new Float32Array(4);
+    window.covered = ({ x, y, z }) => {
+      // The drop volume wraps every 26 metres around the camera.
+      const seed = v => (v / 26 + 0.5) - Math.floor(v / 26 + 0.5);
+      gl.uniform3f(gl.getUniformLocation(program, 'cameraPosition'), x, y, z);
+      gl.vertexAttrib4f(gl.getAttribLocation(program, 'seed'), seed(x), seed(y), seed(z), 0.5);
+      gl.beginTransformFeedback(gl.POINTS);
+      gl.drawArrays(gl.POINTS, 0, 1);
+      gl.endTransformFeedback();
+      gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, point);
+      if (point[0] === 2 && point[1] === 2 && point[2] === 2) return true;
+      if (Math.hypot(point[0] - x, point[1] - y, point[2] - z) > 0.002) throw Error('Wrong sample ' + point);
+      return false;
+    };
+  });
+}
+async function checks(name, covered, points = []) {
+  const values = await page.evaluate((points) => {
+    const { x, y, z } = window.lb.U.uTorch.value;
+    if (!window.drops.visible || window.drops.geometry.instanceCount < 12000) throw Error('Rain disabled');
+    return [{ x, y, z }, ...points].map((p) => ({ ...p, covered: window.covered(p) }));
+  }, points);
+  for (const point of values) assert.equal(point.covered, covered, name + ' ' + JSON.stringify(point));
+  console.log(name, values[0], values.length, 'samples');
+  await page.screenshot({ path: join(output, name + '.jpg'), quality: 90 });
+}
+async function walk(x) {
+  await page.keyboard.down('w');
+  try { await page.waitForFunction((x) => window.lb.U.uTorch.value.x < x, x, { timeout: 16000 }); }
+  finally { await page.keyboard.up('w'); }
+}
+
+try {
+  await page.addInitScript(() => localStorage.setItem('leuven.multiplayer', 'off'));
+  await arrive(stationDoor);
+  await button('Platform 1 (E)').click();
+  await button('Ride to Heverlee (E)').waitFor();
+  const roof = [];
+  for (const bay of [-80, -40, 0, 40, 80]) {
+    for (let k = 0; k < 5; k++) for (const edge of [-6.9, 0, 6.9])
+      roof.push({ ...railPoint(0, bay, -2.11 - k * 14.32 + edge), y: 33 });
+  }
+  await checks('canopy', true, roof);
+  await button('Martelarenplein (Z)').click();
+  await walk(1055);
+  await checks('square', false, [
+    { ...railPoint(0, 0, 5.4), y: 33 },
+    { ...railPoint(0, 0, -2.11), y: 46 },
+    { ...railPoint(0, 20, -2.11), y: 40 },
+  ]);
+  await arrive(gateway);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Arenberg · Waterrad'));
+  await checks('bridge', false);
+  await walk(-1198);
+  await checks('gate', true, [-14, -12, -6, 0, 3.2].flatMap(d =>
+    [-1.25, 0, 1.25].map(u => ({ ...castlePoint(7.2 + u, d), y: 26 }))));
+  await walk(-1210);
+  await checks('court', false);
+  await arrive({ x: -16.135, z: 53.757, yaw: 1.2308 });
+  await page.waitForFunction(() => window.scene?.getObjectByName('Brusselsestraat · gallery'));
+  await checks('east', false);
+  await walk(-21);
+  await checks('arcade', true, [-4.7, 0, 4.7].flatMap(u =>
+    [0.35, 1.6, 3.1].map(d => ({ ...storefrontPoint(brusselsestraat, u, d), y: 27 }))));
+  await walk(-26.25);
+  await checks('west', false, [{ ...storefrontPoint(brusselsestraat, 0, 3.55), y: 27 }]);
+  assert.deepEqual(issues, []);
+} finally {
+  await browser.close();
+}

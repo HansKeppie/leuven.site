@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { U, shopUniforms, ROOM_MASK } from '../engine/env.ts';
+import { rainCover } from '../engine/rainCover.ts';
 
 // Drop centres repeat in a camera-relative volume. Both ends of a streak
 // share the same wrap offset so crossing a boundary never draws a long line.
@@ -34,6 +35,7 @@ export function streetRain(scene: T.Scene) {
       forceSinglePass: true,
       vertexShader: `
     ${ROOM_MASK}
+    ${rainCover}
     uniform float clock,rain,night;
     uniform vec4 torch,bus;
     uniform vec3 aim;
@@ -49,7 +51,7 @@ export function streetRain(scene: T.Scene) {
       vec2 hall=vec2(dot(station,vec2(.24683,.96908)),dot(station,vec2(.96908,-.24683)));
       vec2 fromBus=world.xz-bus.xy;
       bool aboard=dot(bus.zw,bus.zw)>.5 && abs(dot(bus.zw,fromBus))<6.12 && abs(dot(vec2(bus.w,-bus.z),fromBus))<1.34;
-      if(aboard || shopOpening(world) || (abs(hall.x)<11.16 && hall.y>0. && hall.y<19.5 && world.y<45.1)){
+      if(aboard || underCover(world) || shopOpening(world) || (abs(hall.x)<11.16 && hall.y>0. && hall.y<19.5 && world.y<45.1)){
         gl_Position=vec4(2.,2.,2.,1.);
         return;
       }
@@ -69,6 +71,7 @@ export function streetRain(scene: T.Scene) {
     void main(){gl_FragColor=vec4(light,(1.-abs(v.x))*(1.-v.y*v.y));}`,
     }),
   );
+  drops.name = 'Street rain';
   drops.frustumCulled = false;
   scene.add(drops);
   let elapsed = 0,
