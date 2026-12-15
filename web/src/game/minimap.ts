@@ -143,7 +143,14 @@ export function streetMinimap(traversal: Traversal) {
     fill: 'none', stroke: '#382d1f', 'stroke-width': '5',
     'stroke-linecap': 'round', 'stroke-linejoin': 'round',
   });
-  const point = shape('circle', { r: '4.5', fill: '#ffcf73', stroke: '#32281b', 'stroke-width': '1.8' });
+  const pinStyle = { fill: '#ffcf73', stroke: '#32281b', 'stroke-width': '2.4' };
+  const point = shape('circle', { class: 'minimap-target', r: '6.5', ...pinStyle });
+  const parcel = shape('path', {
+    class: 'minimap-parcel',
+    d: 'M-8 -7H8V7H-8Z M0 -7V0 M-8 0H8',
+    'stroke-linejoin': 'round',
+    ...pinStyle,
+  });
   const thermal = shape('circle', {
     fill: '#75f3d731',
     stroke: '#76f5d4',
@@ -151,14 +158,16 @@ export function streetMinimap(traversal: Traversal) {
     'stroke-dasharray': '4 2',
   });
   const updraft = shape('path', {
-    d: 'M-5 0L0 -5 5 0 M-5 5L0 0 5 5',
-    fill: 'none',
-    stroke: '#92ffe5',
-    'stroke-width': '2.2',
+    class: 'minimap-updraft',
+    d: 'M-8 -3L0 -9 8 -3V2L0 -4 -8 2Z M-8 5L0 -1 8 5V10L0 4 -8 10Z',
+    fill: '#92ffe5',
+    stroke: '#102d29',
+    'stroke-width': '1.8',
+    'stroke-linejoin': 'round',
   });
   const peers = shape('g', { stroke: '#0c2526', 'stroke-width': '2', 'stroke-linejoin': 'round' });
   const pins = new Map<number, SVGPathElement>();
-  overlay.append(thermal, updraft, border, trail, point, peers, player);
+  overlay.append(thermal, border, trail, updraft, point, parcel, peers, player);
   const edge = h('span', { class: 'minimap-edge', hidden: true });
   const element = h(
     'div',
@@ -170,7 +179,10 @@ export function streetMinimap(traversal: Traversal) {
   let lastX = Infinity,
     lastZ = Infinity,
     lastYaw = NaN;
-  function draw(center: Point, yaw: number, target?: Point, rising?: Point & { r: number }, others?: Roster, route?: Directions) {
+  function draw(
+    center: Point, yaw: number, target?: Point, rising?: Point & { r: number },
+    others?: Roster, route?: Directions, delivery = false,
+  ) {
     if (Math.hypot(center.x - lastX, center.z - lastZ) > 0.25) {
       const metres = raster(terrain, center);
       const text = metres === undefined ? '' : metres === 0 ? 'At map edge' : 'Map edge · ' + metres + ' m';
@@ -200,10 +212,11 @@ export function streetMinimap(traversal: Traversal) {
       trail.setAttribute('points', line);
       border.setAttribute('points', line);
     }
-    point.style.display = target ? '' : 'none';
+    point.style.display = target && !delivery ? '' : 'none';
+    parcel.style.display = target && delivery ? '' : 'none';
     if (target) {
       const { x, z } = marker(center, target);
-      point.setAttribute('transform', 'translate(' + x + ' ' + z + ')');
+      (delivery ? parcel : point).setAttribute('transform', 'translate(' + x + ' ' + z + ')');
     }
     for (const [id, pin] of pins) {
       if (!others?.has(id)) {

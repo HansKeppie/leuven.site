@@ -3009,6 +3009,7 @@ export function enterStreet(
       thermal?.centre,
       players.others,
       route,
+      !!round?.pin,
     );
     const rhythm = climate?.update(sky.state.time, U.uHour.value, dt, U.uShower.value);
     living?.sound.update(audio, x, z, now / 1000, U.uHour.value, rhythm?.rain ?? 0, (a, b) =>
