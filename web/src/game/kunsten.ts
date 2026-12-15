@@ -364,6 +364,9 @@ export function kunsten(scene: T.Scene, central: T.Group, changed: () => void, r
       room.visible = Math.abs(x - museum.x) < 55 && Math.abs(z - museum.z) < 55;
       if (!m.visible || disposed) return;
       if (!room.parent && !loading && performance.now() > after) {
+        // The visibility box reaches the church steps. Wait until one
+        // frontage is in range before uploading six posters and three flags.
+        if (Math.hypot(x - museum.x, z - museum.z) > 350 && Math.hypot(x - theatre.x, z - theatre.z) > 350) return;
         loading = true;
         void modelFile('Kunsten')
           .then(assemble)

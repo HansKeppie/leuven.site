@@ -3151,7 +3151,9 @@ export function enterStreet(
       shadowCentre.addScaledVector(forwards, (above * 0.76) / Math.max(0.56, -forwards.y));
       shadowCentre.y = cam.position.y - above;
     }
-    en.streetShadow(
+    // The nave has its own lighting and camera layer. Defer exterior
+    // shadow uploads until the street is visible again.
+    if (!nave) en.streetShadow(
       shadowCentre,
       [
         ...areas.casters,
