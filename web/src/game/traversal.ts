@@ -63,6 +63,8 @@ export class Traversal {
   readonly heverlee: ReturnType<typeof heverleeGrade>;
   readonly terrace: ReturnType<typeof provinceTerrace>;
   private nav?: WalkGrid;
+  private marketGrid?: WalkGrid;
+  remyMarket = false;
   private labels?: { points: [number, number, string][]; squares: [string, [number, number][]][] };
   private surfaces: ReturnType<typeof decodeFooting>;
   private decks?: SurfaceTriangles;
@@ -98,7 +100,7 @@ export class Traversal {
       .then(([centre, walls, { grid, bits }]) => {
         if (signal.aborted) return;
         const obstacles = [
-          ...lightPosts, ...marketDayFixtures(),
+          ...lightPosts, ...marketDayFixtures('permanent'),
           ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...pondFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...engelsFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...approachFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
@@ -169,6 +171,7 @@ export class Traversal {
   }
 
   get walkGrid() {
+    if (this.nav && this.remyMarket) return this.marketGrid ??= this.nav.withFixtures(marketDayFixtures('stalls'));
     return this.nav;
   }
 

@@ -29,6 +29,7 @@ async function setup(touch = false) {
     localStorage.setItem('lb.quality', '"medium"');
   });
   const { x, z, yaw } = touch ? marketEntrance : tempoView;
+  await page.clock.setFixedTime(new Date('2026-07-08T14:00:00Z')); // Wednesday at 16:00 in Leuven
   await page.goto(origin + '/?roam=' + [x, z, yaw].join(','), { waitUntil: 'domcontentloaded' });
   await page.locator('.street-head span').waitFor();
   await page.evaluate(() => {

@@ -40,11 +40,12 @@ export function woensdag(
      `,
       );
   };
-  const batches: { mesh: T.Mesh; point: Drop; wall: boolean }[] = [];
+  const batches: { mesh: T.Mesh; point: Drop; wall: boolean; stall: boolean }[] = [];
   const lamps: T.Vector3[] = [];
   const patrons: { actor: ReturnType<typeof pedestrian>; point: Drop; walking: boolean; delay: number }[] = [];
   const origin = remy(0, 0);
   let busy = false,
+    market = false,
     disposed = false,
     retry = 0,
     revision = -1,
@@ -57,7 +58,9 @@ export function woensdag(
       mesh.name = name;
       mesh.rotation.y = point.yaw;
       mesh.position.set(point.x, 0, point.z);
-      batches.push({ mesh, point, wall });
+      const stall = finish === cloth;
+      if (stall) mesh.visible = market;
+      batches.push({ mesh, point, wall, stall });
       root.add(mesh);
       return mesh;
     };
@@ -98,15 +101,21 @@ export function woensdag(
       return !!root.parent;
     },
     get casters() {
-      return root.visible ? batches.map((b) => b.mesh) : [];
+      return root.visible ? batches.filter(b => b.mesh.visible).map((b) => b.mesh) : [];
     },
     get lights() {
-      return root.visible ? lamps : [];
+      return root.visible && market ? lamps : [];
     },
     get tableY() {
       return floor(flowerTable.x, flowerTable.z) + 1.053;
     },
-    update(p: Point, grade: number, dt: number) {
+    update(p: Point, grade: number, dt: number, trading: boolean) {
+      if (trading !== market) {
+        market = trading;
+        for (const { mesh, stall } of batches) if (stall) mesh.visible = trading;
+        if (!trading) for (const { actor } of patrons) actor.root.visible = false;
+        changed();
+      }
       const distance = Math.hypot(p.x - origin.x, p.z - origin.z);
       root.visible = distance < 245;
       if (!root.visible) return;
@@ -133,6 +142,7 @@ export function woensdag(
         for (const light of lamps) light.y = floor(light.x, light.z) + 2.32;
         revision = grade;
       }
+      if (!market) return;
       if (distance < 107 && !patrons.length) crowd();
       clock += dt;
       for (const [i, guest] of patrons.entries()) {
@@ -171,7 +181,7 @@ export function woensdag(
         point: { x, z, yaw },
         wall,
       } of batches) {
-        if (Math.hypot(x - p.x, z - p.z) > 33 || wall) continue;
+        if (!mesh.visible || Math.hypot(x - p.x, z - p.z) > 33 || wall) continue;
         const stall = mesh.name !== 'Parasol' && mesh.name !== 'Wilg';
         contacts.add(x, mesh.position.y, z, yaw, false, 1.52, stall ? 11.2 : 3.64, stall ? 6.7 : 3.7);
       }

@@ -163,6 +163,8 @@ import {
   tempoSeats,
   remy,
   remyParking,
+  marketHours,
+  openSquare,
   marketEntrance,
   tempoView,
   iceView,
@@ -281,6 +283,9 @@ export function enterStreet(
   const source = __STREET_LAYOUTS__;
   const layouts = { ...source, living: source.living?.concat(squarePlantings, remyParking, stadiumParking, oudebaanParking, northParking, southParking, jacobParking, stationRacks) };
   const traversal = new Traversal(en.city.version, signal, layouts, (x, z) => en.city.height(x, z), en.city.meta.pedestrianGrades);
+  // Hold the layout for the visit. A stall must never appear around a
+  // walker at opening time. Keep the existing flower-market link playable.
+  traversal.remyMarket = marketHours(new Date()) || Math.hypot(start.x - marketEntrance.x, start.z - marketEntrance.z) < .02;
   // The modelled turf is level, about half a metre above the terrain
   // scan at midfield. Keep shoes on it after the final glider flare.
   const floor = (x: number, z: number) =>
@@ -729,6 +734,7 @@ export function enterStreet(
     drag = undefined;
   }
   function go(drop: RoamDrop) {
+    if (drop === marketEntrance || drop === openSquare) traversal.remyMarket = drop === marketEntrance;
     const nav = winter.grid ?? traversal.walkGrid;
     if (!nav) return;
     pendingMatch = undefined;
@@ -1394,6 +1400,14 @@ export function enterStreet(
     },
     'Flower market · Kessel-Lo',
   );
+  const visitRemy = h('button', {
+    class: 'roam-bus',
+    onclick() {
+      card.close();
+      stop();
+      go(openSquare);
+    },
+  }, 'Ordinary square · Kessel-Lo');
   const breadRide = h(
     'button',
     {
@@ -1468,6 +1482,7 @@ export function enterStreet(
       ['dreef', practice],
       ['diest', visitInno],
       ['woensdag', visitFlorist],
+      ['woensdag', visitRemy, 'de becker remyplein kessel lo plein zonder markt ordinary square'],
       ['bakfiets', breadRide],
       ['martelarenplein', loop.visit, 'cycling circuit bicycle loop bike station fietsronde fietsen rondje martelarenplein'],
       ['muziekkiosk', concert],
@@ -1967,6 +1982,15 @@ export function enterStreet(
         secondary: fountainView,
       };
     if (person.x > 1190 && person.z < -500 && !cafes.nearby(person)) {
+      if (!traversal.remyMarket && (Math.hypot(person.x - openSquare.x, person.z - openSquare.z) < 12 ||
+          Math.hypot(person.x - flowerTable.x, person.z - flowerTable.z) < 10.3))
+        return {
+          here: 'De Becker Remyplein',
+          action: 'Flower market (E)',
+          primary: marketEntrance,
+          zip: 'Memorijs (Z)',
+          secondary: iceView,
+        };
       if (Math.hypot(person.x - flowerTable.x, person.z - flowerTable.z) < 10.3)
         return {
           here: 'Kessel-Lo',
@@ -2975,7 +2999,7 @@ export function enterStreet(
       const { bike, x: bx, z: bz } = parkedBike;
       follow.bike.update(bike, bx, floor(bx, bz), bz, reduced);
     }
-    square.update(person, traversal.heightRevision, dt);
+    square.update(person, traversal.heightRevision, dt, traversal.remyMarket);
     if (flowers.panel.open) {
       follow.model.root.visible = false;
       flowers.camera(cam, square.tableY);

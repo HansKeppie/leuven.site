@@ -9,6 +9,8 @@ import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { cityGrid, WalkGrid } from '../../../shared/game.ts';
 
 import { Arrangement, bouquetRecipient, capacity, blooms } from '../../../web/src/game/florist.ts';
+import { boardingPoint, streetRoute } from '../../../web/src/game/busTrip.ts';
+import type { BusRoute } from '../../../web/src/game/routes.ts';
 import {
   remy,
   localRemy,
@@ -20,6 +22,8 @@ import {
   lightPosts,
   squarePlantings,
   marketDayFixtures,
+  marketHours,
+  openSquare,
   remyParking,
   squareTrees,
 } from '../../../shared/beckerRemy.ts';
@@ -36,6 +40,47 @@ const nav = new WalkGrid(
   live ? gunzipSync(readFileSync(walls)) : undefined,
   live ? JSON.parse(readFileSync(join(tilesDir(), 'game-nav.json'), 'utf8')) : grid,
 );
+
+it('uses Leuven time for Wednesday trading in winter and summer', () => {
+  for (const [day, offset] of [['2026-07-08', '+02:00'], ['2026-12-16', '+01:00']]) {
+    const at = (time: string) => marketHours(new Date(day + 'T' + time + ':00' + offset));
+    expect(at('13:59')).toBe(false);
+    expect(at('14:00')).toBe(true);
+    expect(at('18:59')).toBe(true);
+    expect(at('19:00')).toBe(false);
+  }
+  expect(marketHours(new Date('2026-07-07T14:00:00Z'))).toBe(false);
+});
+
+it('clears only the stall footprints when the square empties', () => {
+  const permanent = marketDayFixtures('permanent');
+  const stalls = marketDayFixtures('stalls');
+  expect([...stalls, ...permanent]).toEqual(marketDayFixtures());
+  const ordinary = new WalkGrid(grid, bits, [...permanent, ...lightPosts,
+    ...squarePlantings.flatMap(footprints), ...remyParking.flatMap(footprints)]);
+  const market = ordinary.withFixtures(stalls);
+  for (const [, u, d] of marketStands) {
+    expect(ordinary.positionOpen(remy(u, d))).toBe(true);
+    expect(market.positionOpen(remy(u, d))).toBe(false);
+  }
+  for (const p of permanent) expect(ordinary.positionOpen(p)).toBe(false);
+});
+
+it('leaves a four-metre passage from the outbound line 1 door across both rows, to Memorijs and the flower aisle', () => {
+  const routes: BusRoute[] = JSON.parse(readFileSync(base + '/game/buses.json', 'utf8'));
+  const route = streetRoute(routes.find(r => r.line === '1' && r.destination === 'Kessel-Lo Sparrenboslaan')!);
+  const index = route.stops.findIndex(([, name]) => name === 'Kessel-Lo De Becker Remypl.');
+  const stop = boardingPoint({ route, index }, p => nav.positionOpen(p))!;
+  expect(localRemy(stop).u).toBeCloseTo(-23.37, 2);
+  const junction = remy(-23.37, 0), turn = remy(-23.37, 19.5);
+  for (const [a, b] of [[stop, openSquare], [openSquare, turn], [turn, iceView], [junction, marketEntrance]]) {
+    const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
+    for (let d = -2; d <= 2; d += .1) {
+      const offset = (p: { x: number; z: number }) => ({ x: p.x + dz * d / len, z: p.z - dx * d / len });
+      expect(clearPath(nav, offset(a), offset(b), .05)).toBe(true);
+    }
+  }
+});
 
 it('keeps De Becker Remyplein open between occupied stalls on the full Leuven grid', () => {
   for (const site of [marketEntrance, tempoView, iceView, remy(-7.65, -2.667)])
