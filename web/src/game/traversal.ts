@@ -31,7 +31,7 @@ import { castleFixtures } from '../../../shared/arenberg.ts';
 import { onSportkotTrack, sportkotFixtures } from '../../../shared/sportkot.ts';
 import { gardenFixtures } from '../../../shared/kruidtuin.ts';
 import { vaartstraatFixtures } from '../../../shared/vaartstraatBridge.ts';
-import { quayFixtures } from '../../../shared/vaartkom.ts';
+import { pierPath, quayFixtures, quayHeight } from '../../../shared/vaartkom.ts';
 import { stadiumFixtures } from '../../../shared/denDreef.ts';
 import { churchFixtures } from '../../../shared/sintMichiel.ts';
 import { platformFixtures } from '../../../shared/spoorlijn.ts';
@@ -100,7 +100,7 @@ export class Traversal {
         const clearance = walls && new Uint8Array(walls);
         athleticsGrid(grid, bits);
         if (clearance) athleticsGrid(centre, clearance, WALK_CLEARANCE_SUBDIVISIONS);
-        this.nav = new WalkGrid(grid, bits, obstacles, clearance, centre, (p) => publicPavement(p) || bridgePath(p));
+        this.nav = new WalkGrid(grid, bits, obstacles, clearance, centre, (p) => publicPavement(p) || bridgePath(p) || pierPath(p));
       })
       .catch(() => {
         this.failed = true;
@@ -148,6 +148,7 @@ export class Traversal {
     if (southern) return southern;
     if (courtGround(x, z)) return 'street';
     if (this.terrace.height(x, z) !== undefined || stationHeight(x, z, 0) !== undefined) return 'square';
+    if (quayHeight(x, z) !== undefined) return 'square';
     if (onHooverplein(x, z)) return 'street';
     if (atCollege(x, z)) return 'grass';
     if (onCampusDrive(x, z) || bruulPath(x, z)) return 'path';
@@ -184,13 +185,14 @@ export class Traversal {
       !onCampusDrive(x, z) &&
       !bruulPath(x, z) &&
       !onHooverplein(x, z) &&
+      quayHeight(x, z) === undefined &&
       (oudebaanSurface(x, z) ?? footingAt(this.surfaces, x, z)) === 'grass' &&
       this.nav?.positionOpen({ x, z }) === true
     );
   }
 
   height(x: number, z: number, terrain: number) {
-    return this.terrace.height(x, z) ?? stationHeight(x, z, terrain) ?? this.streetLevel(x, z, terrain);
+    return quayHeight(x, z, terrain) ?? this.terrace.height(x, z) ?? stationHeight(x, z, terrain) ?? this.streetLevel(x, z, terrain);
   }
 
   streetLevel(x: number, z: number, terrain: number) {

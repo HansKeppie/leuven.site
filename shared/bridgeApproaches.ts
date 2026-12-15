@@ -1,3 +1,4 @@
+import { removeGardenDecks } from './vaartkomSpans.ts';
 import { brusselsestraatDeck, dijlePavement } from './brusselsestraat.ts';
 import { cycleBridgeDecks } from './railBridges.ts';
 import { vaartstraatDeck } from './vaartstraatBridge.ts';
@@ -70,7 +71,7 @@ function landings(
 // Apply the same local replacements on the client and the server before
 // looking up the remaining generic approaches by their source vertices.
 export function leuvenDecks(points: Float32Array, ground: Height) {
-  return approachDecks(brusselsestraatDeck(vaartstraatDeck(cycleBridgeDecks(points))), ground);
+  return approachDecks(brusselsestraatDeck(vaartstraatDeck(cycleBridgeDecks(removeGardenDecks(points)))), ground);
 }
 
 // In bridge-decks.bin each pair of triangles is ordered B,D,A, A,D,C.

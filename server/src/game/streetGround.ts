@@ -1,3 +1,4 @@
+import { quayHeight } from '../../../shared/vaartkom.ts';
 import { provinceTerrace } from '../../../shared/provincieplein.ts';
 import { stationHeight } from '../../../shared/benedenplein.ts';
 import { leuvenDecks } from '../../../shared/bridgeApproaches.ts';
@@ -57,6 +58,8 @@ export function readStreetGround(root: string) {
     const soil = terrain(x, z);
     const floor = walkingElevation(x, z, soil, grades, decks);
     if (meta.city !== 'leuven') return floor;
+    const pier = quayHeight(x, z, soil);
+    if (pier !== undefined) return pier;
     return terrace?.height(x, z) ?? stationHeight(x, z, soil) ?? portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? floor + bankHeight(x, z);
   };
 }

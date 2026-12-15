@@ -46,7 +46,7 @@ export function afloat(u: number, d: number, phi: number) {
   for (const a of [-1.52, 0, 1.52]) {
     const x = u + c * a,
       z = d + s * a;
-    if (x < 2.1 || x > 293 || z < north(x) + 2.26 || z > south(x) - 1.44) return false;
+    if (x < 7.72 || x > 293 || z < north(x) + 2.26 || z > south(x) - 1.44) return false;
     if (x > 10.9 && x < 29.1 && z < 4.46) return false;
     for (const boat of moorings) {
       const cross = Math.abs(z - boat.d);

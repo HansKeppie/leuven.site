@@ -1,3 +1,4 @@
+import { pierPath } from '../../../shared/vaartkom.ts';
 import { bridgePath } from '../../../shared/bridgeApproaches.ts';
 import { publicPavement } from '../../../shared/oudebaan.ts';
 import { existsSync, readFileSync } from 'node:fs';
@@ -20,5 +21,5 @@ export function playableGrid() {
   const centre = live ? JSON.parse(readFileSync(join(tiles, 'game-nav.json'), 'utf8')) : grid;
   athleticsGrid(grid, bits);
   if (mask) athleticsGrid(centre, mask, WALK_CLEARANCE_SUBDIVISIONS);
-  return new WalkGrid(grid, bits, readStreetFixtures(dir), mask, centre, (p) => publicPavement(p) || bridgePath(p));
+  return new WalkGrid(grid, bits, readStreetFixtures(dir), mask, centre, (p) => publicPavement(p) || bridgePath(p) || pierPath(p));
 }

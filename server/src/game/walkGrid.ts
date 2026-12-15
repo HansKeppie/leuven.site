@@ -1,3 +1,4 @@
+import { pierPath } from '../../../shared/vaartkom.ts';
 import { bridgePath } from '../../../shared/bridgeApproaches.ts';
 import { publicPavement } from '../../../shared/oudebaan.ts';
 import { athleticsGrid } from '../../../shared/athleticsGrid.ts';
@@ -19,5 +20,5 @@ export function readWalkGrid(path: string, fixtures?: readonly Fixture[]) {
   }
   athleticsGrid(grid, bytes);
   if (clearance) athleticsGrid(grid, clearance, WALK_CLEARANCE_SUBDIVISIONS);
-  return new WalkGrid(grid, bytes, fixtures, clearance, grid, (p) => publicPavement(p) || bridgePath(p));
+  return new WalkGrid(grid, bytes, fixtures, clearance, grid, (p) => publicPavement(p) || bridgePath(p) || pierPath(p));
 }

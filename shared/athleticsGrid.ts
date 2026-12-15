@@ -1,3 +1,4 @@
+import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
@@ -34,6 +35,27 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
         else data[n >> 3] &= ~(1 << (n & 7));
       }
     }
+  }
+  if (subdivisions > 1) {
+    patch(
+      quay(13, 13),
+      (x, z) => {
+        const { u, d } = localQuay(x, z);
+        return { u, v: d };
+      },
+      18,
+      (u, d) => {
+        if (u > -1 && u < 8 && d > -1.4 && d < 29.4) {
+          if (d < -0.44 || d > 28.19 || u < 0.33) return true;
+          return onLookout(u, d);
+        }
+        if (u < 11 || u > 29 || d < -1.5 || d > 4) return;
+        // The quay wall stays solid alongside the stairs, even if a
+        // coarse cell covers both sides. Leave room for the mooring cleats.
+        if (d < -0.48) return true;
+        return onPier(u, d);
+      },
+    );
   }
   patch(provincePoint(20, 13), provinceLocal, 34, provinceOpen);
   patch(stationPoint(-9, -10), stationLocal, 114, passageOpen);

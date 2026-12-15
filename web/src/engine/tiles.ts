@@ -1,3 +1,4 @@
+import { removeGardenSpans } from '../../../shared/vaartkomSpans.ts';
 import { ladeuzeRoof } from '../../../shared/ladeuzeRoof.ts';
 import { hooverTrees } from '../../../shared/hooverplein.ts';
 import { hooverGround } from './hooverplein.ts';
@@ -240,7 +241,10 @@ export class City {
     }
     if (t.kind === 'g') {
       if (this.meta.city === 'leuven' && t.cx === -500 && t.cz === 1500) campusBridgeTile(s);
-      if (this.meta.city === 'leuven' && t.tx === 0 && t.ty === 0) vaartstraatTile(s);
+      if (this.meta.city === 'leuven' && t.tx === 0 && t.ty === 0) {
+        vaartstraatTile(s);
+        removeGardenSpans(s);
+      }
       if (this.meta.city === 'leuven' && t.tx === -1 && t.ty === -1) brusselsestraatTile(s);
       if (this.meta.city === 'leuven' && s.sp && t.cx === 1500 && Math.abs(t.cz) === 500) {
         for (let i = 0; i < s.sp.length; i += 4) {
@@ -322,6 +326,16 @@ export class City {
       if (s.t) {
         if (this.meta.city === 'leuven') {
           const ground = (x: number, z: number) => this.height(x, z);
+          // Victor Broosplein is clear in front of the three office windows.
+          // Keep the existing tree at the south edge of the lawn.
+          if (t.tx === -1 && t.ty === 0) {
+            for (let j = 0; j < s.t.length; j += 4) {
+              if (s.t[j] !== 7841 || s.t[j + 2] !== -5762) continue;
+              s.t[j] = (-6.25 - t.cx) * 16;
+              s.t[j + 1] = Math.round(ground(-6.25, -851.25) * 16);
+              s.t[j + 2] = (-851.25 - t.cz) * 16;
+            }
+          }
           const groveTrees = t.tx === 0 && t.ty === -1 ? hooverTrees(schoolTrees(s.t, ground), ground) : s.t;
           const campus = indoorTrees(sportkotTrees(groveTrees, t.cx, t.cz), t.cx, t.cz, ground);
           const grove = trailTrees(campus, t.cx, t.cz, ground);

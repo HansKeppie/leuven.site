@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { U } from '../engine/env.ts';
-import { canalAngle, moorings, waterline, slip, quay, north, tubs } from '../../../shared/vaartkom.ts';
+import { canalAngle, moorings, waterline, slip, quay, north, tubs, localQuay } from '../../../shared/vaartkom.ts';
 import { gates, halfGate, type Cruise } from './boating.ts';
 import { Wake, foamCount, foamDuration, LaunchMotion } from './boatMotion.ts';
 import { helmAxis, launchSeat } from './driverPose.ts';
@@ -31,7 +31,9 @@ function waterfront() {
           `
       #include <color_fragment>
       vec3 pos=vStreetWorld;
-      vec2 uv=vec2(dot(pos.xz,vec2(.99252,.12208)),pos.y);
+      // The warehouse faces along the canal instead of across it.
+      vec2 along=pos.x < -6. ? vec2(.11305,-.9936) : vec2(.99252,.12208);
+      vec2 uv=vec2(dot(pos.xz,along),pos.y);
       float fine=1.-smoothstep(.028,.092,length(fwidth(uv)));
       float fleck=havenHash(floor(uv*62.));
       diffuseColor.rgb*=1.+.14*(fleck-.5)*fine;
@@ -51,7 +53,7 @@ function waterfront() {
           `
       if(vColor.b>vColor.r+.048 && vColor.g>vColor.r+.027 && pos.y>20.){
         vec3 ray=normalize(vStreetWorld-cameraPosition);
-        vec2 ref=uv+vec2(dot(ray.xz,vec2(.99252,.12208)),ray.y)*18.;
+        vec2 ref=uv+vec2(dot(ray.xz,along),ray.y)*18.;
         vec2 cells=abs(fract(ref/vec2(2.84,3.54))-.5);
         float shadow=step(.24,cells.x)+step(.36,cells.y);
         float high=30.+21.*havenHash(floor(ref.xx/21.));
@@ -70,12 +72,12 @@ function waterfront() {
   return mat;
 }
 
-function lettering(text: string, w: number, h: number, tone: string) {
+function lettering(text: string, w: number, h: number, tone: string, font = 'bold 110px Arial') {
   const c = document.createElement('canvas'),
     g = c.getContext('2d')!;
   c.width = 1024;
   c.height = 144;
-  g.font = 'bold 110px Arial';
+  g.font = font;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.translate(512, 77);
@@ -229,6 +231,27 @@ export function vaartkom(scene: T.Scene, changed: () => void, still: boolean) {
     owned.add(sign.geometry);
     mirrors.push(sign);
   }
+  // Use the two ends of the packed wall to keep both lines of lettering
+  // parallel to the brickwork, even at grazing angles from the landing.
+  const west = localQuay(-14.71875, -872);
+  const facing = Math.atan2(39, 4.4375) + canalAngle;
+
+  function warehouse(mesh: T.Mesh) {
+    mesh.position.set(west.u, 1.23, west.d);
+    mesh.rotation.y = facing;
+    for (const [text, x, y, width, height, font] of [
+      ['OPENBAAR ENTREPOT', -0.75, 10.97, 13.84, 1.14, '110px Georgia'],
+      ['OPEK', 15.09, 7.84, 5.39, 2.52, '108px Arial'],
+    ] as const) {
+      const sign = lettering(text, width, height, '#fcf2dc', font);
+      sign.name = text;
+      sign.position.set(x, y, 0.39).applyQuaternion(mesh.quaternion).add(mesh.position);
+      sign.quaternion.copy(mesh.quaternion);
+      shore.add(sign);
+      mirrors.push(sign);
+      owned.add(sign.geometry);
+    }
+  }
   function assemble(file: Awaited<ReturnType<typeof modelFile>>) {
     if (dead) return;
     const roofs = roofClearance();
@@ -268,7 +291,10 @@ export function vaartkom(scene: T.Scene, changed: () => void, still: boolean) {
         } else mesh = new T.Mesh(geo, shade);
         mesh.position.y = name.startsWith('H_') ? 1.23 : 0;
         shore.add(mesh);
-        if (['H_Artois', 'H_Noord', 'H_Hungaria', 'H_View', 'H_Vaes', 'H_Molens', 'H_Mill'].includes(name)) {
+        if (name === 'H_Entrepot') warehouse(mesh);
+        if (
+          ['H_Entrepot', 'H_Artois', 'H_Noord', 'H_Hungaria', 'H_View', 'H_Vaes', 'H_Molens', 'H_Mill'].includes(name)
+        ) {
           mesh.updateWorldMatrix(true, false);
           roofs.add(geo, mesh.matrixWorld);
         }

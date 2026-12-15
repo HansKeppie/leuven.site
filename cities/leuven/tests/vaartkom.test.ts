@@ -138,6 +138,11 @@ it('loads the Blender marina once, floats all 21 boats and the launch, and relea
     expect(pos.y).toBeCloseTo(waterline);
     expect(pos.x).toBeCloseTo(captain().x);
     expect(pos.z).toBeCloseTo(captain().z);
+    for (const name of ['H_Entrepot', 'OPENBAAR ENTREPOT', 'OPEK', 'P_Steiger']) {
+      expect(harbour.reflections).toContain(scene.getObjectByName(name));
+    }
+    expect(harbour.height(-19, -874)).toBeCloseTo(31.46, 2);
+    expect(harbour.height(-26.64, -873.36)).toBeCloseTo(32.975, 2);
     const tower = quay(132, 61);
     expect(harbour.height(tower.x, tower.z)).toBeGreaterThan(75);
     harbour.update(97, 100, undefined, 1);

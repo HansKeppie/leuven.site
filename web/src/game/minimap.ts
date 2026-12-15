@@ -1,4 +1,4 @@
-import { inBasin } from '../../../shared/vaartkom.ts';
+import { inBasin, quayHeight } from '../../../shared/vaartkom.ts';
 import type { Point } from '../../../shared/game.ts';
 import { h } from '../ui/dom.ts';
 import type { Roster } from '../../../shared/presence.ts';
@@ -54,9 +54,12 @@ function streetRaster(traversal: Traversal) {
         for (let i = 0; i < size; i++) {
           const x = left + i + 0.5,
             z = top + j + 0.5;
-          const color = inBasin(x, z)
-            ? colors.canal
-            : colors[nav.groundOpen(nav.index({ x, z })) ? traversal.footing(x, z) : 'block'];
+          const color =
+            quayHeight(x, z) !== undefined
+              ? colors.square
+              : inBasin(x, z)
+                ? colors.canal
+                : colors[nav.groundOpen(nav.index({ x, z })) ? traversal.footing(x, z) : 'block'];
           const offset = (j * size + i) * 4;
           pixels.data.set(color, offset);
           pixels.data[offset + 3] = 255;

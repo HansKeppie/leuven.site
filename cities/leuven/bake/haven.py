@@ -15,6 +15,8 @@ here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from blender_mesh import add, box, oval, rod, save, turned, vertices
 
+from entrepot import entrepot
+
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 rng = Random(2998)
@@ -200,6 +202,7 @@ for left, right, d, height, bays, colour in [
 part("H_Noord")
 rail(0, 0, 0, 1)
 part("H_Balustrade", balconies)
+
 
 # Havenkant. Look south over the marina towards the former Artois works.
 # The waterfront elevation runs in the opposite direction to Hungaria.
@@ -420,10 +423,71 @@ for u, w in [(206.21, 22.19), (229.46, 17.41)]:
         box(u, 11.66 + j * 0.255, z - 0.51 + j * 0.235, w + 0.15, 0.049, 0.107, metal)
 part("H_Mill")
 
-# At the west end a broad platform, two benches and narrow garden paths.
-box(-4, 0.028, 13.43, 8.8, 0.24, 16.55, "76513b")
+entrepot()
+part("H_Entrepot")
+
+# A broad platform with a lower step on the three sides facing the gardens.
+box(-4.21, -0.102, 13.43, 9.22, 0.28, 17.39, "94684d")
+box(6.34, -0.47, 13.43, 0.25, 1.12, 16.56, "544c43")
+for side in [-1, 1]:
+    box(-4, 0.069, 13.43 + side * 8.29, 8.87, 0.148, 0.064, steel)
+# A low seat along the lip of the platform, open for the view down the basin.
+for d in [5.66, 8.23, 10.83, 13.43, 16.03, 18.63, 21.2]:
+    box(6.137, 0.409, d, 0.42, 0.422, 0.131, "b6b0a7")
+box(6.137, 0.642, 13.43, 0.53, 0.115, 15.92, pale)
+# Timber bench facing the water.
+box(-3.76, 0.407, 17.31, 0.88, 0.438, 5.45, "79533a")
+for i in range(6):
+    box(-4.151 + i * 0.157, 0.65, 17.31, 0.149, 0.097, 5.55, "b98862")
+for d in [14.85, 17.31, 19.77]:
+    box(-4.15, 0.843, d, 0.065, 0.77, 0.108, iron)
+for i in range(3):
+    box(-4.074, 0.89 + i * 0.139, 17.31, 0.087, 0.133, 5.38, wood)
+box(-0.975, 0.028, 13.43, 14.85, 0.24, 16.55, "76513b")
 for i in range(63):
     box(-8.26 + i * 0.137, 0.172, 13.43, 0.128, 0.078, 16.55, rng.choice(["ae7957", "b58464", "aa7350", "b07957"]))
+for i in range(63, 108):
+    box(-8.26 + i * 0.137, 0.172, 13.43, 0.128, 0.078, 16.55, ["ae7957", "aa7350", "b07957", "b58464"][i % 4])
+# The two formerly disconnected footways are one timber deck. Planks and
+# rails share the same line as the walking grade, with buried toes on land.
+for start, end, outer, inner, slope in [(-1.25, 5.155, -0.18, 5.155, 0.045), (21.705, 29.1, 21.705, 27.94, -0.062)]:
+
+    def height(d):
+        return 0.211 + (d - (5.155 if slope > 0 else 21.705)) * slope
+
+    def timber(a, b, offset, depth, width, colour):
+        points = [
+            (x, height(d) - offset - h, d)
+            for h in [0, depth]
+            for d in (a, b)
+            for x in (5 - width / 2, 5 + width / 2)
+        ]
+        add(points, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)], colour)
+
+    timber(start, end, 0.066, 0.22, 2.88, "615143")
+    count = round((end - start) / 0.18)
+    for i in range(count):
+        a = start + i * (end - start) / count
+        timber(a, a + (end - start) / count, 0, 0.071, 2.88, ["a77b54", wood, "af7a51", "b58960"][i % 4])
+    for u in [3.68, 6.32]:
+        for i in range(6):
+            d = outer + (inner - outer) * i / 5
+            rod((u, height(d) - 0.02, d), (u, height(d) + 1.04, d), 0.039, iron)
+            if i % 2 == 1:
+                rod((u, -1.69, d), (u, height(d) - 0.2, d), 0.112, metal)
+        for h in [0.24, 0.5, 0.76, 1.04]:
+            rod(
+                (u, height(outer) + h, outer),
+                (u, height(inner) + h, inner),
+                0.049 if h > 1 else 0.018,
+                wood if h > 1 else iron,
+            )
+# Narrow returns protect the edges between the land and the two approaches.
+for d in [5.26, 21.6]:
+    for u in [0.32, 1.45, 2.58, 3.68]:
+        rod((u, 0.2, d), (u, 1.24, d), 0.039, iron)
+    for y in [0.45, 0.71, 0.97, 1.24]:
+        rod((0.32, y, d), (3.68, y, d), 0.049 if y > 1 else 0.018, wood if y > 1 else iron)
 for u in [-38, -30, -22]:
     box(u, 0.132, 13.46, 4.14, 0.42, 1.91, "ae9e84")
     for j in range(14):
@@ -470,11 +534,20 @@ for u in [12.41, 27.47]:
         turned(u, 0.93, d, [(0, 0.152), (0.114, 0.152)], pale)
 for i in range(6):
     box(15.27, 1.16 - i * 0.123, -0.13 + i * 0.275, 2.14, 0.21, 0.33, ivory)
+    box(15.27, 1.262 - i * 0.123, i * 0.275 - 0.014, 1.94, 0.008, 0.046, "595b56")
 for side in [-1, 1]:
     u = 15.27 + side * 1.05
     for d, y in [(-0.16, 1.2), (1.38, 0.49)]:
         rod((u, y, d), (u, y + 1, d), 0.043, steel)
     rod((u, 2.21, -0.16), (u, 1.48, 1.38), 0.056, steel)
+    rod((u, 1.76, -0.16), (u, 1.03, 1.38), 0.029, steel)
+    for d, y in [(-0.16, 1.266), (1.38, 0.53)]:
+        turned(u, y, d, [(0, 0.105), (0.034, 0.105), (0.062, 0.054)], steel, 10)
+# Rubbing strip and low-level pier lights at the mooring posts.
+box(20, 0.348, 3.151, 15.83, 0.122, 0.081, iron)
+for u in [12.41, 27.47]:
+    turned(u, 1.042, 2.91, [(0, 0.134), (0.073, 0.134)], light)
+    turned(u, 1.115, 2.91, [(0, 0.152), (0.056, 0.137)], metal)
 for i in range(9):
     u = 12.52 + i * 1.86
     box(u, 0.551, 3.04, 0.24, 0.048, 0.12, metal)

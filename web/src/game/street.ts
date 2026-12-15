@@ -38,7 +38,7 @@ import {
   type Glasshouse,
 } from '../../../shared/kruidtuin.ts';
 import { botanicalGarden } from './kruidtuin.ts';
-import { atPier, landing, quaySeats } from '../../../shared/vaartkom.ts';
+import { atPier, landing, lookoutSeats, quaySeats } from '../../../shared/vaartkom.ts';
 import { vaartkom } from './vaartkom.ts';
 import { castOff, boatYaw, cruiseStatus, steer, gates, type Cruise } from './boating.ts';
 import {
@@ -355,6 +355,7 @@ export function enterStreet(
       ...hotelSeats.map((seat) => ({ ...seat })),
       ...schoolSeats(),
       ...hooverSeats,
+      ...lookoutSeats().map((seat) => ({ ...seat, bench: true })),
     ],
     floor,
   );

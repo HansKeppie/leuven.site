@@ -7,7 +7,6 @@ type Fabric = ReturnType<typeof streetModel>;
 const buff = '#dbc6a2',
   cream = '#eee3ce',
   iron = '#273036',
-  glass = '#263a42',
   brick = '#995342';
 function sign(parent: T.Group, text: string, x: number, y: number, z: number, w: number, h: number, c = cream) {
   const panel = document.createElement('canvas');
@@ -17,7 +16,7 @@ function sign(parent: T.Group, text: string, x: number, y: number, z: number, w:
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = c;
-  g.font = text === 'OPEK' ? '102px Arial' : '100px Georgia';
+  g.font = '100px Georgia';
   g.fillText(text, 512, 66, 1004);
   const texture = new T.CanvasTexture(panel);
   texture.colorSpace = T.SRGBColorSpace;
@@ -27,39 +26,6 @@ function sign(parent: T.Group, text: string, x: number, y: number, z: number, w:
   );
   plane.position.set(x, y, z);
   parent.add(plane);
-}
-
-function opek(m: Fabric, g: T.Group) {
-  const facing = '#795445';
-  m.box(0, 6.51, -0.14, 39.12, 5.75, 1.14, facing);
-  for (let i = 0; i < 38; i++) m.box(0, 3.8 + i * 0.147, 0.44, 39.1, 0.011, 0.01, '#94796a');
-  m.box(0, 9.43, 0.2, 39.4, 0.15, 1.12, iron);
-  m.box(0, 3.66, 0.08, 39.4, 0.34, 1.72, iron);
-  m.box(0, 1.63, 0.18, 38.84, 3.71, 0.41, glass);
-  for (let i = -16; i <= 16; i++) {
-    const x = i * 1.14;
-    m.box(x, 1.7, 0.421, 0.085, 3.61, 0.14, iron);
-    m.box(x + 0.55, 2.77, 0.432, 1, 0.97, 0.08, ['#58666a', '#4d5b67', '#484c54', '#56605b'][i & 3]);
-    if (i % 3 === 0)
-      m.box(x + 0.55, 1.32, 0.42, 0.76, 1.11, 0.07, ['#f0a441', '#be452f', '#fff2c4'][(Math.abs(i) % 5) % 3]);
-  }
-  for (const x of [-18.94, -10, -1, 8, 18.96]) m.disk(x, 1.81, 0.68, 0.16, 0.18, 4.14, '#aca89a', 12);
-  for (let i = 0; i < 4; i++) m.box(0, 4.08 + i * 1.24, 0.473, 39, 0.019, 0.018, '#69473b');
-  sign(g, 'OPEK', 13.37, 5.97, 0.519, 13.3, 2.26);
-  sign(g, 'OPENBAAR ENTREPOT', -7.5, 8.07, 0.518, 20, 1.16);
-  // Strands of festival bunting over the stage-side apron.
-  for (const z of [1.32, 3.52]) {
-    for (const side of [-1, 1]) m.disk(18.9 * side, 2.66, z, 0.024, 0.049, 5.36, iron, 8);
-    const curve = (x: number) => 5.31 - 0.97 * (1 - (x / 18.9) ** 2);
-    for (let i = 0; i < 54; i++) {
-      const x = -18.9 + i * 0.7;
-      m.rod([x, curve(x), z], [x + 0.7, curve(x + 0.7), z], 0.015, iron);
-      m.paint(
-        new T.ConeGeometry(0.221, 0.408, 3).rotateZ(Math.PI).translate(x + 0.31, curve(x + 0.31) - 0.2, z),
-        [cream, '#e68833', '#127e86', cream][i % 4],
-      );
-    }
-  }
 }
 
 function kruidtuin(m: Fabric, g: T.Group) {
@@ -102,7 +68,6 @@ function kruidtuin(m: Fabric, g: T.Group) {
 
 export function districts(scene: T.Scene, floor: (x: number, z: number) => number) {
   const sites: [string, number, number, number, (m: Fabric, g: T.Group) => void][] = [
-    ['OPEK', -14.68, -872.02, 1.458, opek],
     ['Poortgebouw Kruidtuin', -647.85, 217.1, 1.276, kruidtuin],
   ];
   for (const [x, z] of squareLights)
