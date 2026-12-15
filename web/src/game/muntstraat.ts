@@ -2,7 +2,7 @@ import * as T from 'three';
 import { courses, outside, pendants, restaurants, type DiningTable } from '../../../shared/muntstraat.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
-import { cornerBar, restaurantFront, restaurantPrint } from './restaurantFronts.ts';
+import { cornerBar, mykeneFront, restaurantFront, restaurantPrint } from './restaurantFronts.ts';
 import { wallFinish, carvedFinish } from './masonry.ts';
 import { streetModel } from './streetModel.ts';
 import { chairs, type DiningSeat } from './dining.ts';
@@ -93,16 +93,19 @@ export function restaurantStreet(scene: T.Scene, floor: Floor, tables: DiningTab
     loaded = file;
     labels = restaurantPrint();
     restaurants.forEach((room, i) => {
-      const front = restaurantFront(
-        room,
-        i,
-        wall,
-        labels!.ink,
-        (u, y, width) => {
-          stamp('Verdieping', { ...outside(room, u, 0.196), yaw: room.yaw }, y, width);
-        },
-        atlas,
-      );
+      const front =
+        room.name === 'Mykene'
+          ? mykeneFront(room, i, wall, labels!.ink, new T.Mesh(geometry('Herckenrode'), trim), atlas)
+          : restaurantFront(
+              room,
+              i,
+              wall,
+              labels!.ink,
+              (u, y, width) => {
+                stamp('Verdieping', { ...outside(room, u, 0.196), yaw: room.yaw }, y, width);
+              },
+              atlas,
+            );
       front.group.position.set(room.x, 0, room.z);
       front.group.rotation.y = room.yaw;
       root.add(front.group);

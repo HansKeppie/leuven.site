@@ -10,6 +10,7 @@ import sys
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mykene
 from blender_mesh import add, box, rod, loft, turned, oval, save
 
 bpy.ops.object.select_all(action="SELECT")
@@ -332,6 +333,8 @@ for i in range(7):
 oval(0, 0.081, 0, 0.045, 0.033, 0.044, "fff1ca", 18)
 garnish(0.017, 0.113, 0, 3)
 save("Wafel")
+
+mykene.build()
 
 bpy.ops.export_scene.gltf(
     filepath=str(Path(__file__).resolve().parents[1] / "static/game/Muntstraat.glb"),

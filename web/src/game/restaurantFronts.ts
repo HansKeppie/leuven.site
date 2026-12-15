@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { courses, restaurants, type Restaurant } from '../../../shared/muntstraat.ts';
+import { courses, mykeneWindows, restaurants, type Restaurant } from '../../../shared/muntstraat.ts';
 import { paintWindow, windowFinish } from './windowArt.ts';
 import { streetModel } from './streetModel.ts';
 
@@ -85,7 +85,7 @@ function label(
   batch.push(g);
 }
 
-// Keyed to the reference photos of the lintels of Quo Vadis, Mykene and Troubadour.
+// Keyed to the reference photos of the lintels of Quo Vadis and Troubadour.
 function portal(m: Wall, x: number, w: number) {
   const r = w * 0.5,
     level = 2.14;
@@ -218,6 +218,47 @@ function glass(room: Restaurant, width: number, atlas?: HTMLImageElement) {
   return new T.Mesh(new T.PlaneGeometry(width, 3.54), windowFinish(texture));
 }
 
+// The four glass panels look into one room. Crop the same canvas to each
+// opening, leaving the sandstone piers and the doorway to the Blender mesh.
+export function mykeneFront(
+  room: Restaurant,
+  index: number,
+  wall: T.Material,
+  ink: T.Material,
+  trim: T.Mesh,
+  atlas?: HTMLImageElement,
+) {
+  const group = new T.Group();
+  const model = streetModel();
+  const width = room.width - 0.045;
+  model.box(0, 3.69, 0.022, width, 8.19, 0.154, '#b7775b', 1);
+  // Flashing reaches the roof behind the centre of the cornice.
+  model.box(0, 7.79, -0.934, width, 0.158, 2.19, '#6d5952');
+  const shell = new T.Mesh(model.finish(), wall);
+  shell.name = 'Muntstraat · Mykene';
+  const window = glass(room, width, atlas);
+  const panes = mykeneWindows.map((x) => {
+    const pane = new T.PlaneGeometry(1.24, 2.5).translate(x, 2.09, 0.175);
+    const uv = pane.attributes.uv;
+    for (let k = 0; k < uv.count; k++) {
+      uv.setXY(k, 0.5 + pane.attributes.position.getX(k) / width, 0.08 + 0.692 * uv.getY(k));
+    }
+    return pane;
+  });
+  const joined = mergeGeometries(panes)!;
+  window.geometry.copy(joined);
+  joined.dispose();
+  for (const g of panes) g.dispose();
+  const sheets: T.BufferGeometry[] = [];
+  for (const x of [-3.982, 1.031]) {
+    label(sheets, x, 1.618, 0.298, 0, 0.557, 0.876, (index % 13) * 152, 1016 + Math.floor(index / 13) * 248, 152, 248);
+  }
+  const print = new T.Mesh(mergeGeometries(sheets)!, ink);
+  sheets.forEach((g) => g.dispose());
+  group.add(shell, trim, window, print);
+  return { shell, group, window, print };
+}
+
 export function restaurantFront(
   room: Restaurant,
   index: number,
@@ -233,7 +274,7 @@ export function restaurantFront(
     tall = 3.54 + room.floorCount * 2.85,
     left = -w / 2;
   const sheets: T.BufferGeometry[] = [];
-  const gate = ['Quo Vadis', 'Mykene', 'Troubadour'].includes(name);
+  const gate = ['Quo Vadis', 'Troubadour'].includes(name);
   const brick = gate || room.side === 1 || index % 3 === 0;
   const brickTone = ['#9d573c', '#945041', '#af6240', '#8c4940'][index % 4];
   m.box(
@@ -276,7 +317,7 @@ export function restaurantFront(
     m.box(x, 1.39, 0.319, 0.048, 2.77, 0.04, gate ? paint : joinery);
     if (j === 1) m.box(x - 0.126, 1.119, 0.32, 0.025, 0.365, 0.039, brass);
   }
-  const sill = name === 'Mykene' || name === 'Kreta' ? 0.89 : 0.52;
+  const sill = name === 'Kreta' ? 0.89 : 0.52;
   m.box(mid + step * 0.5, sill * 0.5 - 0.132, 0.237, width - step, sill + 0.277, 0.125, gate ? stone : paint);
   m.box(mid + step * 0.5, sill, 0.298, width - step + 0.13, 0.071, 0.232, cream);
   m.box(mid, 2.34, 0.271, width, 0.092, 0.127, joinery);
@@ -342,7 +383,7 @@ export function restaurantFront(
     for (const s of [-1, 1])
       label(sheets, x + s * 0.058, h, 0.745, (s * Math.PI) / 2, 0.464, dy - 0.064, index * 78, 1536, 78, 512);
   }
-  if (['Dulci', 'Quo Vadis', 'De Libertad', 'Mykene', 'De Kansel', 'La Favola', 'Kreta', 'Sips'].includes(name)) {
+  if (['Dulci', 'Quo Vadis', 'De Libertad', 'De Kansel', 'La Favola', 'Kreta', 'Sips'].includes(name)) {
     banner(m, w * 0.5 - 0.42, 5.81 + (index % 3) * 0.267);
   }
   if (name === 'Wabi Sabi') {

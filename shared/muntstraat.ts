@@ -55,7 +55,7 @@ front(-1, [114.81, 177.81], [122.69, 180.94], 'Barcode', 'Burger', coal, coal, 1
 front(-1, [145.81, 188.63], [152.13, 190.69], 'De Libertad', 'Wafel', '#4e4741', '#be4e31', 2, 2, 'LIBERTAD');
 front(-1, [169.06, 195.81], [172.38, 196.88], 'Trente', 'Wafel', ivory, coal, 1, 1);
 front(-1, [172.38, 196.88], [181.94, 200.56], 'New Mexico', 'Burger', '#64372b', '#8b3630', 1, 3, 'MEXICO');
-front(-1, [185.63, 202.31], [197.56, 208.38], 'Mykene', 'Wafel', ivory, '#714331', 1, 4, 'MYKENE');
+front(-1, [185.63, 202.31], [197.56, 208.38], 'Mykene', 'Wafel', '#262425', '#714331', 1, 4);
 front(-1, [197.56, 208.38], [207.69, 213.25], 'Muné', 'Wafel', pine, coal, 2, 3);
 // North side at the bend.
 front(1, [118.13, 172.75], [123.44, 174.88], 'You Sushi', 'Maki', coal, port, 1, 2, 'SUSHI');
@@ -90,13 +90,15 @@ export function outside({ x, z, yaw }: Point & { yaw: number }, along: number, d
   return { x: x + along * Math.cos(yaw) + depth * Math.sin(yaw), z: z - along * Math.sin(yaw) + depth * Math.cos(yaw) };
 }
 export const tastingRoute = ['Burger Folie', 'Wabi Sabi', 'Quo Vadis', 'De Kansel', 'Mykene'];
+export const mykeneWindows = [-5.13, -2.83, 2.19, 4.93] as const;
 export const diningTables = restaurants.flatMap((room) => {
   const { tables: n, width: w, yaw } = room;
   // Leave an opening by the door at the left of the shopfront.
   const door = w > 4 ? 1.27 : 0.82,
     step = (w - door) / n;
   return Array.from({ length: n }, (_, i) => {
-    const along = -w / 2 + door + step * (i + 0.5);
+    // At 44 the oak door sits between the two pairs of windows.
+    const along = room.name === 'Mykene' ? mykeneWindows[i] : -w / 2 + door + step * (i + 0.5);
     const p = outside(room, along, room.x > 195 ? 0.88 : room.x > 169 ? 1.01 : 1.16);
     return { ...p, yaw, room, cloth: room.side === 1 || room.name === 'Casa Mia', reserved: i === Math.floor(n / 2) };
   });

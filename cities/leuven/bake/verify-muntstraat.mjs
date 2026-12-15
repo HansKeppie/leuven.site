@@ -132,7 +132,7 @@ try {
     } else if (i < mealKeys.length - 1) await p.keyboard.press('f');
     console.log(establishments[i], mealKeys[i], 'served');
   }
-  await p.getByText('Tasting complete · 5 / 5', { exact: true }).waitFor();
+  await p.locator('.street-head').getByText('Tasting complete · 5 / 5', { exact: true }).waitFor();
   await p.keyboard.press('e');
   await p.waitForSelector('.street-head span:text("Free roam")');
   assert.equal(await p.evaluate(() => window.testScene.getObjectByName('Muntstraat · Wafel').parent.visible), false);
