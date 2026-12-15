@@ -11,6 +11,7 @@ import { flyingPose } from './wingMotion.ts';
 import type { Wing } from '../../../shared/presence.ts';
 
 export type Activity =
+  | { kind: 'protest'; time: number }
   | TakePose
   | CarPose
   | MatchPose
@@ -19,7 +20,7 @@ export type Activity =
   | { kind: 'balloon'; motion: Balance }
   | { kind: 'zip'; motion: ZipMotion }
   | { kind: 'glide'; wing: Wing };
-function targets(frame: Activity) {
+function targets(frame: Exclude<Activity, { kind: 'protest' }>) {
   switch (frame.kind) {
     case 'car':
     case 'takeBike':
@@ -127,8 +128,27 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
       for (const { j, p, q, before, rotation } of bones) {
         before.copy(j.position);
         rotation.copy(j.quaternion);
+        if (frame.kind === 'protest') continue;
         j.position.copy(p);
         j.quaternion.copy(q);
+      }
+      if (frame.kind === 'protest') {
+        // Look over the right shoulder, hold an open arm up after
+        // the departing vehicle, then check the pavement to the left.
+        const ease = (a: number, b: number) => T.MathUtils.smoothstep(frame.time, a, b);
+        const look = ease(0, 0.39) - ease(1.05, 1.48);
+        const gesture = ease(0.19, 0.68) - ease(0.96, 1.47);
+        const turn = owner.getWorldQuaternion(new T.Quaternion());
+        const up = v(0, 1, 0);
+        turnJoint(waist, up, -0.48 * look);
+        turnJoint(neck, up, -0.92 * look + 0.46 * (ease(1.14, 1.61) - ease(1.64, 1.98)));
+        for (const { sign, palm } of chains) {
+          if (!palm) continue;
+          const hand = sign < 0 ? v(-0.49, 1.54 - 0.12 * ease(0.65, 1), 0.31) : v(0.49, 1.03, 0.13);
+          palm(owner.localToWorld(hand), v(0.51 * sign, -0.7, -0.5).applyQuaternion(turn));
+        }
+        for (const { j, rotation } of bones) if (j.name.startsWith('arm')) j.quaternion.slerp(rotation, 1 - gesture);
+        return;
       }
       const pose = targets(frame);
       const rotation = owner.getWorldQuaternion(new T.Quaternion());

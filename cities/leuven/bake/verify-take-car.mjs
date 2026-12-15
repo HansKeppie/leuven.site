@@ -3,6 +3,7 @@ import { Euler, Vector3 } from 'three';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { watchOccupant } from './watch-occupant.mjs';
 import { film } from './motionFilm.mjs';
 
 // Run against npm start. Use the real local traffic and normal action controls.
@@ -162,6 +163,7 @@ async function run(label, touch, rolling, drop) {
         window.film.subject = watch;
       }
     }, options);
+    const watch = !cameras && process.argv.includes('--watch') && (await watchOccupant(page));
     const pad = await page.locator('.street-pad').boundingBox();
     const cdp = touch && (await page.context().newCDPSession(page));
     const finger = (type, dx = 0, dy = 0) =>
@@ -202,7 +204,16 @@ async function run(label, touch, rolling, drop) {
     await page.waitForSelector('.street-head span:text("Driving")', { timeout: 14000 });
     if (windscreen) await click('First person', 'v');
     await move(1);
-    await page.waitForFunction(() => window.carTrial.rows.at(-1)?.npc[0] < -3.1, null, { timeout: 4500 });
+    await page.waitForFunction(
+      () => {
+        const rows = window.carTrial.rows;
+        const stop = rows.find((r) => r.door < -0.99),
+          last = rows.at(-1);
+        return Math.hypot(last.x - stop.x, last.z - stop.z) > 3.1;
+      },
+      null,
+      { timeout: 4500 },
+    );
     if (high) {
       await release();
       await move(1, 1);
@@ -231,12 +242,16 @@ async function run(label, touch, rolling, drop) {
       await page.waitForSelector('.street-head span:text("Free roam")', { timeout: 9000 });
     }
     await page.waitForTimeout(425);
-    if (save) await save(join(out, label + '.webm'));
-    else {
+    const rows = await page.evaluate(() => window.carTrial.rows);
+    if (save) {
+      const check = watch && (await watch(out, label));
+      await save(join(out, label + '.webm'));
+      if (check) check();
+    } else {
       const data = await page.evaluate(() => window.carTrial.snapshot);
       await writeFile(join(out, label + '.jpg'), Buffer.from(data.split(',')[1], 'base64'));
     }
-    const rows = await page.evaluate(() => window.carTrial.rows);
+
     await writeFile(join(out, label + '.json'), JSON.stringify(rows));
     const at = rows.findIndex((r) => r.claimed),
       first = rows[at],
@@ -260,7 +275,7 @@ async function run(label, touch, rolling, drop) {
     const recover = rows.find((r) => r.npc[2] < -2.78);
     assert.ok(recover && recover.player[2] < -1.25 && recover.door < -0.99);
     assert.ok(distance > 2.65 && last.wheel < stop.wheel - 7 && last.door === 0);
-    assert.ok(last.npc[0] < -3);
+    assert.ok(Math.hypot(last.npc[0], last.npc[2]) > 3);
     if (high) {
       checkStep(rows);
       if (cameras) {

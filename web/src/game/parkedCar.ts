@@ -16,7 +16,11 @@ const south = { x: 1044, z: -66, yaw: 0.249 };
 type Floor = (x: number, z: number) => number;
 type Car = ReturnType<typeof estate>;
 type Traffic = { kind: string; root: T.Object3D; occupied?: Occupied; passing?: boolean };
-type Road = { traffic: () => Iterable<Traffic>; service: { covers(p: Point): boolean } };
+type Road = {
+  depart?: (driver: Occupied['driver'], nav: WalkGrid) => void;
+  traffic: () => Iterable<Traffic>;
+  service: { covers(p: Point): boolean };
+};
 
 function world(p: Point, yaw: number, x: number, z: number) {
   const c = Math.cos(yaw),
@@ -387,7 +391,15 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       if (time <= 0) car.controls(0, steer * 1.41);
     } else if (time > 0)
       frame = tall ? vanPose(time, steer * 1.41, ground) : carPose(time, steer * 1.41, ground, car.drop);
-    if (time >= seated) borrowed = undefined;
+    if (time >= seated && borrowed) {
+      // Only transfer the recovered person after commit. Until then a
+      // travel action can still return this driver to the same seat.
+      if (road.depart) {
+        drivers.delete(borrowed.driver);
+        road.depart(borrowed.driver, nav);
+      }
+      borrowed = undefined;
+    }
     const approach = smoothstep(time, -duration, 0),
       yaw = state.yaw - half;
     person.yaw =

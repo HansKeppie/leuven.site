@@ -22,6 +22,8 @@ import { clearPath, type Explorer, type Point, type WalkGrid } from '../../../sh
 import { gameAsset } from './assets.ts';
 import { pedestrian } from './pedestrian.ts';
 import { bikeApproach, bikeSpace, takeBike } from './takeBike.ts';
+import { cyclistWalk } from './cyclistWalk.ts';
+import { pavement } from './rejoin.ts';
 import { cyclist, cyclistShape } from './cyclist.ts';
 import { Path, type StreetRoute } from './routes.ts';
 import { trafficCar, type Occupied } from './trafficCar.ts';
@@ -48,7 +50,9 @@ type Traveller = {
   pace: number;
   lateral: number;
   root: T.Object3D;
-  walk?: ReturnType<typeof pedestrian>;
+  walk?: Pick<ReturnType<typeof pedestrian>, 'root' | 'update'> &
+    Partial<Pick<ReturnType<typeof pedestrian>, 'dispose' | 'footfall'>>;
+  departure?: { age: number; cycle?: ReturnType<typeof cyclist> };
   bike?: ReturnType<typeof cyclist>;
   vehicle?: Occupied['car'];
   occupied?: Occupied;
@@ -87,12 +91,49 @@ export function population(
   const routes = new Map<number, Set<Route>>();
   let turns = stationTurns([]);
   const actors = new Set<Traveller>();
-  const taken = new Set<ReturnType<typeof cyclist>>();
+  const taken = new Map<ReturnType<typeof cyclist>, Traveller | undefined>();
   let boarding: ReturnType<typeof bikeApproach>;
   function blockedSpace(p: Point, kind: string, facing?: number, slot?: number) {
     return !!(parked?.blocks(p, kind, facing) || (boarding && bikeSpace(boarding, p, kind, facing, slot)));
   }
 
+  function depart(walk: NonNullable<Traveller['walk']>, nav: WalkGrid, cycle?: ReturnType<typeof cyclist>) {
+    const { root } = walk;
+    const { x, z } = root.position;
+    const candidates = new Set<Route>();
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++)
+        for (const r of routes.get(cell(x, z) + i + j * 100) ?? []) {
+          if (!roadTraffic(r.name, x, z) && !onBridge.has(r.path)) candidates.add(r);
+        }
+    const route = pavement(
+      root.position,
+      root.rotation.y,
+      candidates,
+      nav,
+      (p) =>
+        !!parked?.blocks(p, 'walking') ||
+        (!!cycle && Math.hypot(cycle.root.position.x - p.x, cycle.root.position.z - p.z) < 0.88),
+    );
+    const actor: Traveller = {
+      ...route,
+      root,
+      walk,
+      kind: 'walking',
+      slot: cycle?.style ?? 0,
+      at: 0,
+      direction: 1,
+      side: 0,
+      speed: cycle ? 1.18 : 1.29,
+      pace: 0,
+      lateral: 0,
+      turning: false,
+      wait: 0,
+      departure: { age: 0, cycle },
+    };
+    actors.add(actor);
+    if (cycle) taken.set(cycle, actor);
+  }
   function resume(actor: Traveller) {
     // Project the braking distance onto the original route. Continue
     // from that point, with no jump back to the old lane sample.
@@ -115,7 +156,7 @@ export function population(
         if (actor.bike === bike || Math.abs(actor.root.position.y - bike.root.position.y) > 0.95) continue;
         if (bikeSpace(path, actor.root.position, actor.kind, actor.root.rotation.y, actor.slot)) return false;
       }
-      for (const other of taken) {
+      for (const other of taken.keys()) {
         if (other !== bike && bikeSpace(path, other.root.position, 'cycling', other.root.rotation.y)) return false;
       }
       const c = Math.cos(path.yaw),
@@ -141,10 +182,11 @@ export function population(
     const accept = (facing: number) => {
       const path = bikeApproach(bike, p, nav, floor);
       if (!path || !openSpace(bike, path) || !actors.delete(selected)) return;
-      taken.add(bike);
+      taken.set(bike, undefined);
       boarding = path;
       return takeBike(bike, path, p, facing, floor, {
         clear: () => openSpace(bike, path),
+        depart: (side) => depart(cyclistWalk(bike, side, floor), nav, bike),
         resume() {
           boarding = undefined;
           taken.delete(bike);
@@ -200,7 +242,7 @@ export function population(
     });
 
   function retire(a: Traveller) {
-    a.walk?.dispose();
+    a.walk?.dispose?.();
     a.occupied?.dispose();
     a.bike?.root.skeleton.dispose();
     a.root.removeFromParent();
@@ -320,8 +362,10 @@ export function population(
     lastX = p.x;
     lastZ = p.z;
     for (const a of actors) {
-      if (Math.hypot(a.root.position.x - p.x, a.root.position.z - p.z) > reach[a.kind] + 18) retire(a);
-      else count[a.kind]++;
+      if (Math.hypot(a.root.position.x - p.x, a.root.position.z - p.z) > reach[a.kind] + 18) {
+        // The cyclist still shares the frame's skeleton and lifetime.
+        if (!a.departure?.cycle) retire(a);
+      } else count[a.kind]++;
     }
     const nearby = new Set<Route>();
     for (let i = -1; i <= 1; i++)
@@ -488,7 +532,8 @@ export function population(
           a.at = travelled;
         }
       }
-      const { path, root, kind, side } = a;
+      const { path, root, kind, side, departure } = a;
+      if (departure) departure.age += dt;
       const level = elevation(path);
       const above = onBridge.has(path) && (onStationDeck(root.position) || onEngelsDeck(root.position));
       const { x, z } = root.position,
@@ -502,7 +547,8 @@ export function population(
         camera.y - root.position.y < 2.22;
       // Route spawns and sharp turns can overlap the bus before the
       // walker has time to move aside. Keep the cabin clear.
-      root.visible = !close && !visible.some((bus) => bus.covers(root.position, kind === 'driving' ? 0.61 : 0.17));
+      root.visible =
+        !!departure || (!close && !visible.some((bus) => bus.covers(root.position, kind === 'driving' ? 0.61 : 0.17)));
       // Slow down on the approach and accelerate out of the curve.
       if (a.passing && d > 3) a.passing = false;
       const pace =
@@ -567,7 +613,7 @@ export function population(
       const turn = edge || !open(nav, path, pos);
       if (turn) {
         if (kind === 'driving' || a.turning) {
-          if (d > 20) retire(a);
+          if (d > 20 && !departure) retire(a);
           else if (a.vehicle) a.vehicle.update(x, z, dt);
           else if (a.bike) a.bike.update(dt, 0, 0);
           else if (a.walk) {
@@ -638,7 +684,22 @@ export function population(
           }
         }
         for (const other of actors) {
-          if (other === a || other.kind !== 'walking' || !blocked(other.root.position, 1.35, 0.49)) continue;
+          if (other === a || other.kind !== 'walking') continue;
+          if (departure || other.departure) {
+            // Start the sidestep early enough for the displaced walker
+            // to join the flow, leaving the neighbouring lane open.
+            const q = other.root.position;
+            if (!blocked(q, 2.35, 0.79)) continue;
+            const away = (q.x - x) * dz - (q.z - z) * dx > 0 ? 1 : -1;
+            const shift = side + dt * away * 1.34;
+            if (!a.junction && nav.positionOpen(path.at(next, shift + 0.16 * away, a.direction))) {
+              a.side = shift;
+              Object.assign(pos, path.at(next, shift, a.direction));
+            }
+            if (Math.hypot(q.x - pos.x, q.z - pos.z) < 0.56) a.wait = 0.12;
+            continue;
+          }
+          if (!blocked(other.root.position, 1.35, 0.49)) continue;
           const beside = path.at(next, side + 0.25, a.direction);
           if (!a.junction && Math.abs(side) < 5.4 && nav.positionOpen(beside)) a.side += dt * 0.42;
           else if (a.speed > other.speed) a.wait = 0.12;
@@ -673,8 +734,15 @@ export function population(
       }
       a.wait = Math.max(0, a.wait - dt);
       const paused = a.walk && thanking?.(root);
-      if (blockedSpace(pos, kind, pos.heading - Math.PI / 2)) a.wait = 0.19;
-      let moving = !atRed && !a.wait && !turn && !paused;
+      if (
+        blockedSpace(pos, kind, pos.heading - Math.PI / 2) ||
+        (departure && visible.some((bus) => bus.covers(pos, 0.3)))
+      )
+        a.wait = 0.19;
+      // Crowd yielding can shorten ordinary waits. Let the recovered
+      // person finish the gesture and pivot before their first step.
+      const reacting = departure && departure.age < (departure.cycle ? 1.98 : 2.14);
+      let moving = !atRed && !a.wait && !turn && !paused && !reacting;
       if (a.walk) {
         if (!moving) {
           if (!turn) a.side = side;
@@ -729,7 +797,8 @@ export function population(
       const change = angle * (1 - Math.exp(-dt * (a.walk ? 15 : 8)));
       const before = root.rotation.y;
       const turnLimit = dt * (bike ? 4.8 : 6.4);
-      if (!car) root.rotation.y += T.MathUtils.clamp(change, -turnLimit, turnLimit);
+      if (!car && (!departure || departure.age > (departure.cycle ? 1.43 : 1.59)))
+        root.rotation.y += T.MathUtils.clamp(change, -turnLimit, turnLimit);
       if (bike) {
         const span = 0.55;
         const slope = (level(x + dx * span, z + dz * span) - level(x - dx * span, z - dz * span)) / (span * 2);
@@ -737,7 +806,9 @@ export function population(
       }
       if (a.walk) {
         const previous = a.walk.footfall;
-        a.walk.update(dt, stride);
+        const react = departure && !departure.cycle && departure.age < 1.98;
+        const pivot = reacting && dt && !departure.cycle ? (Math.abs(root.rotation.y - before) * 0.17) / dt : 0;
+        a.walk.update(dt, Math.max(stride, pivot), false, react ? { kind: 'protest', time: departure.age } : undefined);
         const foot = a.walk.footfall;
         if (d < 14 && root.visible && foot && audio.audible) {
           const contact = previous && foot !== previous ? foot : undefined;
@@ -751,7 +822,7 @@ export function population(
         const coasting = a.bike.update(dt, advance, rate, braking);
         if (root.visible && d < 24) audio.vehicle(root.id, 'bike', root.position, dt ? advance / dt : 0, coasting);
       }
-      if (!root.visible) continue;
+      if (!root.visible || departure?.cycle) continue;
       if (car && d < 50) {
         const speed = moving && dt ? Math.hypot(root.position.x - x, root.position.z - z) / dt : 0;
         audio.vehicle(root.id, a.slot === 3 ? 'van' : 'car', root.position, speed);
@@ -770,7 +841,7 @@ export function population(
         );
     }
     for (const a of actors) a.occupied?.seat(dt);
-    for (const bike of taken) {
+    for (const [bike, walker] of taken) {
       const { root, torso } = bike;
       const { x, y, z } = root.position;
       const d = Math.hypot(p.x - x, p.z - z);
@@ -779,6 +850,7 @@ export function population(
       if (rider?.taken?.bike !== bike && Math.min(d, away) > reach.cycling + 18) {
         root.removeFromParent();
         root.skeleton.dispose();
+        if (walker) retire(walker);
         taken.delete(bike);
         continue;
       }
@@ -792,17 +864,18 @@ export function population(
   return {
     update,
     offer,
+    depart,
     service,
     traffic: () => actors,
     walkers: () =>
       Array.from(actors)
-        .filter((a) => a.walk && a.root.visible)
+        .filter((a) => a.walk && !a.departure?.cycle && a.root.visible)
         .map((a) => a.root),
     dispose() {
       service.dispose();
       for (const actor of [...waiting,...waitingA]) actor.dispose();
       for (const a of actors) retire(a);
-      for (const { root } of taken) {
+      for (const { root } of taken.keys()) {
         root.removeFromParent();
         root.skeleton.dispose();
       }

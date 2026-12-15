@@ -169,7 +169,11 @@ export function pedestrian(
       if (bag)
         bag.visible =
           role !== 'boarding' &&
-          (!playing || playing.kind === 'balloon' || playing.kind === 'takeBike' || playing.kind === 'car') &&
+          (!playing ||
+            playing.kind === 'balloon' ||
+            playing.kind === 'takeBike' ||
+            playing.kind === 'car' ||
+            playing.kind === 'protest') &&
           (!pose || pose === 'board' || pose === 'cycle');
       const run = speed > 4.7;
       const next = (pose && actions.get(pose)) || actions.get(run ? 'Run' : speed > 0.18 ? 'Walk' : 'Idle')!;

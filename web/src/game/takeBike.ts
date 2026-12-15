@@ -70,7 +70,7 @@ export function bikeSpace(path: Approach, p: Point, kind: string, facing = path.
   );
 }
 
-type Reservation = { clear: () => boolean; resume: () => void };
+type Reservation = { clear: () => boolean; resume: () => void; depart?: (side: number) => void };
 export type TakePose = {
   kind: 'takeBike';
   weight: number;
@@ -360,16 +360,19 @@ export function takeBike(
       if (!leftBehind && time >= 0) {
         pull ??= pullCyclist(bike, side, level);
         shoulder = pull(time);
-        if (time === finish) leftBehind = { position: root.position.clone(), rotation: plane.clone() };
+        if (time === finish) {
+          leftBehind = { position: root.position.clone(), rotation: plane.clone() };
+          reservation?.depart?.(side);
+        }
       }
-      if (leftBehind) {
+      if (leftBehind && !reservation?.depart) {
         // Preserve the original skeleton and draw, even when the bicycle
         // moves away. The cyclist stays on their own patch of pavement.
         const inverse = root.quaternion.clone().invert();
         rider.position.copy(leftBehind.position).sub(root.position).applyQuaternion(inverse);
         rider.quaternion.copy(inverse).multiply(leftBehind.rotation);
         root.boundingSphere!.radius = rider.position.length() + 3.2;
-      } else root.boundingSphere!.radius = 3.2;
+      } else if (!leftBehind) root.boundingSphere!.radius = 3.2;
       const body = board(bike, leaving ? Math.max(time, 1.42) : time, side, level, shoulder);
       position.copy(body.place).applyQuaternion(plane).add(root.position);
       rotation.copy(plane).multiply(body.turn);

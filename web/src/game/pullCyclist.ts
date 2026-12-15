@@ -12,7 +12,7 @@ const down = v(0, -1, 0),
 // The cyclist's links are rigid pieces, each weighted to one bone.
 // Solve towards an actual grip or foothold, keeping the knee outside
 // the top tube as the trailing shoe comes across.
-function bend(origin: Vector3, end: Vector3, pole: Vector3, a: number, b: number) {
+export function bend(origin: Vector3, end: Vector3, pole: Vector3, a: number, b: number) {
   const axis = end.clone().sub(origin);
   const d = M.clamp(axis.length(), Math.abs(a - b) + 0.001, a + b - 0.0001);
   axis.normalize();

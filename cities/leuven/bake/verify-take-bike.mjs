@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { watchOccupant } from './watch-occupant.mjs';
 import { film } from './motionFilm.mjs';
 
 // Start in the lane, wait for an actual approaching rider to plant a
@@ -120,6 +121,7 @@ async function run(label, drop, style, side, touch) {
     );
     const stop = await page.evaluate(() => window.take.rows.at(-1));
     assert.ok(stop?.stop < -0.91, label + ' did not meet the expected rider ' + JSON.stringify(stop));
+    const watch = process.argv.includes('--watch') && (await watchOccupant(page));
     const pad = await page.locator('.street-pad').boundingBox();
     const cdp = touch && (await page.context().newCDPSession(page));
     const finger = (type, dx = 0, dy = 0) =>
@@ -163,8 +165,10 @@ async function run(label, drop, style, side, touch) {
       await page.keyboard.press('c');
     }
     await page.waitForSelector('.street-head span:text("Free roam")');
-    await save(join(out, label + '.webm'));
     const rows = await page.evaluate(() => window.take.rows);
+    const check = watch && (await watch(out, label));
+    await save(join(out, label + '.webm'));
+    if (check) check();
     await writeFile(join(out, label + '.json'), JSON.stringify(rows));
     const take = rows.filter((r) => r.taken);
     const first = take[0],
@@ -185,7 +189,20 @@ async function run(label, drop, style, side, touch) {
       assert.ok(Math.abs(Math.atan2(Math.sin(error), Math.cos(error))) < 1e-5);
     }
     assert.ok(peak > 0.21 && gap > 0.31);
-    assert.ok(steady.every((r) => Math.hypot(...r.npc.map((n, i) => n - last.npc[i])) < 1e-5));
+    // The original rider can now walk. Their recovery must stay
+    // separate from the accelerating bicycle throughout departure.
+    assert.ok(steady.every((r) => Math.hypot(r.npc[0] - r.x, r.npc[2] - r.z) > 0.94));
+    // A walker heading the same way can catch up during dismount.
+    // Check separation while rolling and bound each walking step.
+    assert.ok(steady.some((r) => Math.hypot(r.npc[0] - r.x, r.npc[2] - r.z) > 3.1));
+    for (let i = 1; i < steady.length; i++) {
+      const current = steady[i],
+        before = steady[i - 1];
+      assert.ok(
+        Math.hypot(current.npc[0] - before.npc[0], current.npc[2] - before.npc[2]) <
+          0.02 + 2.6 * (current.t - before.t),
+      );
+    }
     assert.ok(steady.some((r) => Math.abs(r.crank - first.crank) > 0.5));
     assert.ok(Math.hypot(last.player[0] - last.x, last.player[2] - last.z) > 0.45);
     if (label.startsWith('ramberg')) assert.ok(Math.abs(first.grade) > 0.07);
