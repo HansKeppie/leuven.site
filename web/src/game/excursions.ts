@@ -13,6 +13,7 @@ import { riversideLaunch } from '../../../shared/denDreef.ts';
 import { launch, balconyWalk, balconyY, belfry, front } from '../../../shared/bibliotheek.ts';
 import { BalloonTour } from './balloon.ts';
 import { lawn } from '../../../shared/arenberg.ts';
+import { spireApproach } from '../../../shared/stadhuis.ts';
 import { squareRoof } from '../../../shared/martelarenplein.ts';
 import { climbResponse, nearestThermal } from './gliderLift.ts';
 import * as T from 'three';
@@ -291,6 +292,8 @@ export function excursions(
         if (ahead > y) y = Math.min(y + dt * 13, ahead + 4);
         const roof = height(p.x + dx * 9, p.z + dz * 9);
         if (roof > floor(p.x + dx * 9, p.z + dz * 9) + 2) y = Math.max(y, Math.min(y + dt * 13, roof + 4));
+        const spire = spireApproach(p.x, p.z, dx, dz);
+        y = Math.max(y, Math.min(before + dt * 13, spire));
         const under = height(p.x, p.z);
         if (under > floor(p.x, p.z) + 2) y = Math.max(under + 2.6, y);
       }

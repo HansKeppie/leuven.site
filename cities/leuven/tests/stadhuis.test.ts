@@ -3,7 +3,7 @@ import { Box3, Mesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { expect, it } from 'vitest';
 import { clearPath } from '../../../shared/game.ts';
-import { hallPoint, westEnd } from '../../../shared/stadhuis.ts';
+import { hallPoint, hall, spireApproach, westEnd } from '../../../shared/stadhuis.ts';
 import { checkBlender } from './checkBlender.ts';
 import { playableGrid } from './playableGrid.ts';
 
@@ -65,4 +65,20 @@ it('centres both stone caps under the original lanterns and keeps all nine light
       expect(light.min.y).toBeCloseTo(sill + 0.27);
       expect(light.max.y).toBeCloseTo(sill + 4.85);
     }
+});
+
+it('keeps low flights over the Stadhuis finials clear without lifting the whole block', () => {
+  for (const side of [-1, 1]) {
+    const dx = side * Math.cos(hall.yaw);
+    const dz = -side * Math.sin(hall.yaw);
+    const tip = hallPoint(-16.8, 0.02);
+    const path = (ahead: number, offset = 0) =>
+      spireApproach(tip.x - ahead * dx - offset * dz, tip.z - ahead * dz + offset * dx, dx, dz);
+    expect(path(0)).toBeCloseTo(78.6, 3);
+    expect(path(0, 0.95)).toBeCloseTo(78.6, 3);
+    expect(path(10)).toBeLessThan(75.5);
+    expect(path(10)).toBeGreaterThan(path(20));
+    expect(path(0, 13)).toBe(-Infinity);
+    expect(path(80)).toBe(-Infinity);
+  }
 });
