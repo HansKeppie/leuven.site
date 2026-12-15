@@ -16,6 +16,7 @@ sys.path.insert(0, str(here))
 from blender_mesh import add, box, oval, rod, save, turned, vertices
 
 from entrepot import entrepot
+from van_orshoven import van_orshoven
 from quay_shops import madmum, florida
 from north_quay import axon, cafe_entrepot, hop, noordoever, office_row
 
@@ -393,64 +394,7 @@ for j in range(11):
             )
 part("H_View")
 
-# The eight old grain bins, steel gallery and end tower at the mill.
-box(212.53, 18.99, 60.87, 49.57, 38.67, 10.15, umber)
-for i in range(8):
-    u = 194.05 + i * 5.61
-    turned(
-        u, -0.86, 55.81, [(0, 2.92), (39.69, 2.92), (40.3, 3.01)], rng.choice(["beb8a2", "c8c0aa", "b9b399"]), 24
-    )
-box(213.66, 39.59, 55.77, 45.86, 1.02, 6.54, metal)
-box(213.66, 40.86, 55.77, 45.44, 2.47, 6.32, "877f72")
-for i in range(41):
-    box(191.91 + i * 1.082, 40.87, 52.52, 0.68, 1.21, 0.26, metal)
-    rod((191.35 + i * 1.082, 41.97, 52.66), (191.35 + i * 1.082, 42.96, 52.66), 0.029, iron)
-for h in (42.54, 42.96):
-    box(213.5, h, 52.64, 45.24, 0.037, 0.036, iron)
-box(185.1, 22.08, 56.42, 11.86, 45.81, 14.61, "733d30")
-for u in (180.42, 189.75):
-    box(u, 22.4, 48.92, 0.52, 44.78, 0.53, umber)
-box(185.1, 45.09, 56.42, 12.4, 0.51, 15.11, limestone)
-for i in range(14):
-    y = 2.31 + i * 2.83
-    box(185.1, y, 49.01, 6.64, 3.01, 0.36, "374a54")
-    for x in range(7):
-        box(182.1 + x, y, 48.79, 0.084, 2.98, 0.14, steel)
-    box(185.12, y + 1.23, 48.74, 7.23, 0.12, 0.27, steel)
-    box(185.12, y, 48.79, 7.21, 0.08, 0.19, steel)
-    box(179.04, y, 52.8, 0.4, 2.48, 3.25, glass)
-box(185.1, 42.58, 49, 10.33, 1.97, 0.41, glass)
-rod((185.1, 44, 55.3), (185.1, 51.25, 55.3), 0.092, metal)
-for a in [0, q, -q]:
-    rod((185.1, 48.1, 55.3), (185.1 + 2.52 * cos(a), 49.51, 55.3 + 2.52 * sin(a)), 0.046, steel)
-part("H_Molens")
-# Slender white-framed sash windows and tiled roofs in front of the mill.
-# Leave the west return and pharmacy arch of Havenkant 30 clear.
-for u, w, bays in [(206.21, 22.19, 7), (226.685, 11.86, 5)]:
-    z = 49.75
-    box(u, 5.63, z + 4, w, 12.2, 8.52, brick)
-    for i in range(bays):
-        for j in range(3):
-            x = u + (i - (bays - 1) / 2) * w / bays
-            y = 1.96 + j * 3.43
-            box(x, y, z - 0.32, 1.4, 2.04, 0.26, ivory)
-            box(x, y, z - 0.5, 1.21, 1.92, 0.11, glass)
-            box(x, y, z - 0.58, 0.072, 1.91, 0.039, pale)
-            for h in [-0.45, 0.44]:
-                box(x, y + h, z - 0.58, 1.25, 0.065, 0.037, pale)
-        box(x, 12.78, z + 1.19, 1.41, 2.05, 1.82, metal)
-        box(x, 12.87, z + 0.25, 1.13, 1.41, 0.14, ivory)
-        box(x, 12.83, z + 0.15, 0.89, 1.13, 0.14, glass)
-    points = [
-        (x, y, v)
-        for x in [u - w / 2, u + w / 2]
-        for y, v in [(11.65, z - 0.48), (11.65, z + 8.41), (16.53, z + 4.03)]
-    ]
-    add(points, [(0, 1, 2), (5, 4, 3)], brick)
-    add(points, [(0, 2, 5, 3), (2, 1, 4, 5)], "49494b")
-    for j in range(19):
-        box(u, 11.66 + j * 0.255, z - 0.51 + j * 0.235, w + 0.15, 0.049, 0.107, metal)
-part("H_Mill")
+van_orshoven(rng)
 
 entrepot()
 cafe_entrepot()

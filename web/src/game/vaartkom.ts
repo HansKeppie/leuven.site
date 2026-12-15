@@ -380,8 +380,6 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     cover = roofs.finish();
     label('A R T O I S', 44.65, 19.28, 46.47, 6.83, 1.49, true);
     label('H U N G A R I A', 154.1, 19.37, -15.58, 11.44, 1.9);
-    label('M A A K L E E R P L E K', 207.1, 10.43, 49.29, 14.61, 0.91, true);
-    label('S I L O S    V A N    O R S H O V E N', 213.42, 40.86, 52.23, 30.2, 1.32, true);
     // Cleats, floating wood staging and regularly spaced shore connections.
     const dock = streetModel();
     const edge = localQuay(school.step.x, school.step.z);

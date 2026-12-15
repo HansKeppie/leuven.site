@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { alma, antonius, biotoop, frontPoint, lagratcia, ruimtevaart, sizoo, tajMahal, tajPassage, trente, washoek } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, frontPoint, lagratcia, maakleerplek, ruimtevaart, sizoo, tajMahal, tajPassage, trente, washoek } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
@@ -88,6 +88,16 @@ export async function shopSites(signal: AbortSignal) {
     if (shop[3] === washoek.x && shop[4] === washoek.z) {
       const { x, z } = frontPoint(washoek, -7.695, -5.185);
       index.add(x, z, [shop[0], 'Tervuursevest', shop[2], x, z, washoek.sideYaw, 5.81]);
+    }
+    // Keep the mill arch, silo wall and gated concrete tower free of
+    // generic doors. The one signed entrance faces Stapelhuisstraat.
+    if (shop[3] === maakleerplek.x && shop[4] === maakleerplek.z) {
+      const { x, z } = frontPoint(maakleerplek, 8.375, 2.655);
+      index.add(x, z, [shop[0], shop[1], shop[2], x, z, maakleerplek.millYaw, 9.47]);
+      for (const [u, d] of [[244.44, 84.92], [199.9, 51.14]]) {
+        const q = quay(u, d);
+        index.add(q.x, q.z, [shop[0], shop[1], shop[2], q.x, q.z, Math.PI - canalAngle, 18.4]);
+      }
     }
     if (shop[1] === 'Vaartkom') fitQuayWindow(shop);
     // Sizoo has a second pair of arches facing Louis Melsensstraat.

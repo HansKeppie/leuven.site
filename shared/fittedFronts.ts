@@ -257,9 +257,21 @@ export function seinhuisSteps(across: number, out: number) {
   return frontPoint(seinhuis, seinhuis.doorU + (across - out) / Math.SQRT2, seinhuis.doorD + (across + out) / Math.SQRT2);
 }
 
+// The signed door is in bay two of the former miller's house.
+// The adjoining warehouse turns towards the silos at its right edge.
+export const maakleerplek = {
+  file: 'Maakleerplek',
+  x: 334.68,
+  z: -757.35,
+  yaw: -2.8875,
+  left: -4.79,
+  right: 4.44,
+  door: -1.32,
+  millYaw: 2.805,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek,
 ];
 type Front = (typeof fittedFronts)[number];
 
@@ -307,6 +319,9 @@ export function fittedFrontFixtures() {
   }
   // Folding menu stand beside the Wok Dynasty steps.
   for (const t of [-0.24, 0, 0.24]) post(wok, -3.68 + t * Math.cos(0.38), 1.66 + t * Math.sin(0.38), 0.241, 1.27);
+  // Timber bicycle rack on the short white wall facing the square.
+  for (let i = 0; i < 6; i++) post(maakleerplek, -5.231, -0.61 - 0.422 * i, 0.39, 0.76);
+  for (let i = 0; i < 8; i++) post(maakleerplek, -5.66, -3.98 - 0.62 * i, 0.746, 8.85);
   // Three open arcade bays beside the Dijle. The statue stands
   // on a square stone plinth in front of the second pier.
   for (const u of [-12.765, lagratcia.plinth, -1.445, 4.185]) post(lagratcia, u, 0.075, 0.36, 4.11);
