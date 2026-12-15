@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -84,6 +84,24 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === tenHalve.x && shop[4] === tenHalve.z) {
+      // The business name is fixed above a garage. Reserve both sides
+      // of the house too, including the return along the public drive.
+      const { left, right } = tenHalve;
+      shop[6] = 2.566;
+      for (const [site, u, d, w, angle] of [
+        [tenHalve, -0.71, 0.083, 10.62, 0],
+        [tenHalve, left - 0.446, -4.113, 9.03, -Math.PI / 2],
+        [tenHalve, left - 0.446, -12.143, 7.83, -Math.PI / 2],
+        [tenHalve, right, -4.113, 9.03, Math.PI / 2],
+        [tenHalve, right, -12.143, 7.83, Math.PI / 2],
+        [halveShelter, 0, 0, halveShelter.width, 0],
+      ] as const) {
+        const { x, z } = frontPoint(site, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, site.yaw + angle, w]);
+      }
+      continue;
     }
     if (shop[3] === nieuwRoute.x && shop[4] === nieuwRoute.z) {
       // Reserve both the tiled and fitted wall lines. Number 120 has

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, deVaart, delendeker, delvaux, designDistrict, fietsenBram, fietslab, flyBikes, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, lagratcia, lembrechts, louis, lucien, mamaye, motoutlet, multipharma, nectar, nieuwRoute, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, delendeker, delvaux, designDistrict, deVaart, fietsenBram, fietslab, flyBikes, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, lagratcia, lembrechts, louis, lucien, mamaye, motoutlet, multipharma, nectar, nieuwRoute, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
@@ -128,6 +128,16 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
     tradingHours?.();
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
+    if (file === tenHalve.file) {
+      // The generated gable has a different pitch and is wider than
+      // the farmhouse. Leave the extension just behind it untouched.
+      const i = uRoomCount.value++;
+      const { yaw } = tenHalve;
+      const { x, z } = frontPoint(tenHalve, -0.771, 0);
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set(5.278, shop.position.y - 0.543, shop.position.y + 6.121, 16.053);
+      return;
+    }
     if (file === louis.file) {
       // The window line on the street turns southwest at the red
       // flag. Keep the original roof over the replacement balconies.
@@ -637,7 +647,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       if (file === delvaux.file) tradingHours = delvauxHours(model);
       receiveStreetSun(model);
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

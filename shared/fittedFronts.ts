@@ -881,9 +881,28 @@ export const flyBikes = {
   door: -0.417,
 };
 
+// Ten Halve, Karrestraat 12. The two public approaches face the
+// garage and the separate shelter on the other side of the drive.
+export const tenHalve = {
+  file: 'TenHalve',
+  x: -1176.01,
+  z: -4170.36,
+  yaw: 1.714,
+  left: -5.10,
+  right: 4.39,
+  garage: -3.147,
+  board: { u: 0.237, d: 8.837 },
+};
+export const halveShelter = {
+  ...frontPoint(tenHalve, -13.015, 6.915),
+  yaw: tenHalve.yaw + Math.atan2(0.15, 6.15),
+  width: Math.hypot(6.15, 0.15),
+  depth: Math.hypot(2.98, 0.07),
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1029,6 +1048,35 @@ export function fittedFrontFixtures() {
   // wall on the left and the angled window line on the right.
   for (let i = 1; i <= 2; i++) post(flyBikes, flyBikes.left - i * 0.304, -0.05, 0.163, 5.86);
   for (let i = 1; i <= 5; i++) post(flyBikes, flyBikes.right + i * 0.303, -0.05 - i * 0.057, 0.163, 5.86);
+  // Karrestraat. Keep the two open sides of the machine shelter
+  // accessible. The cabinet fronts turn across the back of the left bay.
+  {
+    const hut = halveShelter;
+    function row(site: Front, u: number, d: number, x: number, z: number, radius: number, top: number) {
+      const n = Math.ceil(Math.hypot(u - x, d - z) / (radius * 1.94));
+      for (let i = 0; i <= n; i++)
+        post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
+    }
+    const { left, right, board } = tenHalve;
+    row(tenHalve, left, 0.294, right, 0.258, 0.162, 5.41);
+    row(tenHalve, left, 0.294, left - 0.078, -15.54, 0.156, 5.41);
+    row(tenHalve, right, 0.258, right - 0.078, -15.54, 0.156, 5.41);
+    row(tenHalve, -5.38, -0.076, -5.38, -2.153, 0.235, 0.749);
+    row(tenHalve, -1.30, 0.757, 3.11, 0.741, 0.399, 0.682);
+    row(tenHalve, 9.02, -14.75, 9.08, 4.36, 0.374, 1.99);
+    row(tenHalve, -10.461, -15.09, -10.444, 2.376, 0.28, 1.838);
+    row(tenHalve, board.u - 0.48, board.d + 0.389, board.u + 0.48, board.d - 0.389, 0.114, 1.476);
+    post(tenHalve, -1.561, 10.557, 0.247, 0.931);
+    row(hut, -2.943, -0.084, -2.943, -2.832, 0.159, 2.456);
+    row(hut, -2.344, -0.096, -2.344, -2.448, 0.191, 2.091);
+    row(hut, -2.894, -2.812, 2.929, -2.812, 0.182, 2.456);
+    row(hut, -2.29, -2.092, 0.251, -2.092, 0.188, 2.166);
+    row(hut, 0.356, -2.145, 0.356, -0.104, 0.179, 2.296);
+    row(hut, -0.338, -0.032, 1.022, -0.084, 0.165, 2.108);
+    row(hut, 0.411, -0.602, 2.914, -0.602, 0.186, 2.383);
+    row(hut, 2.973, -2.776, 2.973, -0.115, 0.124, 2.472);
+    post(hut, 1.236, 0.046, 0.164, 0.373);
+  }
   // Kouterstraat. Follow the three windows around the southwest
   // corner and the return to the bicycle storage beside number 29.
   for (let i = 0; i <= 38; i++)
