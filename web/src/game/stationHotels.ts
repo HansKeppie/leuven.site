@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { hotels, flowerBowls, eaves, ridgeRise, roofDepth, type SquareFront } from '../../../shared/martelarenplein.ts';
 import { storefrontPoint } from '../../../shared/streetDetails.ts';
+import { gameAsset } from './assets.ts';
 import { wallFinish, carvedFinish } from './masonry.ts';
 import { modelFile } from './pedestrian.ts';
 import { streetModel } from './streetModel.ts';
@@ -76,6 +77,24 @@ function cafeWindows(front: SquareFront, openings: number, atlas?: HTMLImageElem
   return print;
 }
 
+function natteLorePoster() {
+  // Keep the café window visible until the print has loaded, including on a failed request.
+  const map = new T.TextureLoader().load(gameAsset('materials/nattelore-hors-saison.webp'), () => {
+    poster.visible = true;
+  });
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 4;
+  const poster = new T.Mesh(
+    new T.PlaneGeometry(1.06, 1.59),
+    new T.MeshStandardMaterial({ map, roughness: 0.93, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.22 }),
+  );
+  poster.name = 'Affiche NatteLore';
+  poster.visible = false;
+  // Left bay, clear of the door and just in front of the projecting window bars.
+  poster.position.set(-2.36, 1.51, 0.449);
+  return poster;
+}
+
 function inscription(text: string, width: number, level: number) {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
@@ -127,6 +146,7 @@ function elevation(front: SquareFront, root: T.Group, stamp: Stamp, wall: T.Mate
   m.box(0, 3.92, 0.293, w, 0.061, 0.398, grey);
   m.box(0, 0.11, 0.343, w, 0.263, 0.191, slate);
   root.add(cafeWindows(front, openings, atlas));
+  if (id === 'sport') root.add(natteLorePoster());
   for (let i = 0; i < openings; i++) {
     const x = (i - (openings - 1) / 2) * step;
     const entrance = Math.abs(x) < 0.01;

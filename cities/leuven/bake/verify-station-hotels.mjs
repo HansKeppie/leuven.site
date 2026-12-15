@@ -107,4 +107,16 @@ await streetWalk('station-hotels', async ({ page, arrive, look, shot }) => {
   await shot('malon-departed');
   await arrive({ x: 990, z: -116 }, row, ready);
   await look('corners', { x: 953, z: -144 }, 0.247);
+
+  const leftWindow = { x: 956.91, z: -189.01 };
+  await arrive({ x: 956.22, z: -186.82 }, leftWindow, () => window.scene.getObjectByName('Affiche NatteLore')?.visible);
+  const print = await page.evaluate(() => {
+    const posters = window.scene.getObjectsByProperty('name', 'Affiche NatteLore');
+    const poster = posters[0];
+    const sport = window.scene.getObjectByName('Martelarenplein · windows · sport');
+    const { width, height } = poster.material.map.image;
+    return { count: posters.length, atSport: poster.parent === sport.parent, left: poster.position.x < 0, width, height };
+  });
+  assert.deepEqual(print, { count: 1, atSport: true, left: true, width: 512, height: 768 });
+  await look('nattelore', leftWindow, -0.036);
 });
