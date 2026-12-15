@@ -1,3 +1,4 @@
+import east from './diestEast.json' with { type: 'json' };
 import fashion from './diestFashion.json' with { type: 'json' };
 import junction from './diestJunction.json' with { type: 'json' };
 import survey from './diestWest.json' with { type: 'json' };
@@ -46,7 +47,25 @@ function spans(fronts: typeof junction.fronts) {
 export const junctionDisplays = spans(junction.fronts);
 export const fashionCentre = junctionSpot(fashion.centre);
 export const fashionDisplays = spans(fashion.fronts);
-export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays];
+export const eastCentre = junctionSpot(east.centre);
+export const eastDisplays = spans(east.fronts);
+export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays];
+
+// The tile placed the tree in the centre of MANO’s doorway. In the
+// station-side view it stands out by the first flag and the passage.
+export const manoTree = { x: 283.4375, z: -56 };
+
+export function shiftManoTree(data: Int16Array, cx: number, cz: number, terrain: (x: number, z: number) => number) {
+  if (cx !== 500 || cz !== -500) return;
+  for (let j = 0; j < data.length; j += 4) {
+    if (data[j] !== -3506 || data[j + 2] !== 7145) continue;
+    const { x, z } = manoTree;
+    data[j] = (x - cx) * 16;
+    data[j + 1] = Math.round(terrain(x, z) * 16);
+    data[j + 2] = (z - cz) * 16;
+    break;
+  }
+}
 
 // Keep the fitted walls solid at the closed doors and display panes. A
 // shorter second line follows the trestle bench outside number 23.
@@ -73,25 +92,31 @@ export function diestWestFixtures() {
     }
     if (name === 'LagoMkind') line(-0.769, 2.43, 0.723, 0.224, 0.482);
   }
-  for (const [i, u, d, radius, top] of fashion.stands) {
-    const { x, z, yaw } = fashionDisplays[i];
-    fixtures.push({
-      x: x + u * Math.cos(yaw) + d * Math.sin(yaw),
-      z: z - u * Math.sin(yaw) + d * Math.cos(yaw),
-      radius,
-      parts: [{ radius, bottom: 0, top }],
-    });
+  function addStands(stands: number[][], displays: typeof eastDisplays) {
+    for (const [i, u, d, radius, top] of stands) {
+      const { x, z, yaw } = displays[i];
+      fixtures.push({
+        x: x + u * Math.cos(yaw) + d * Math.sin(yaw),
+        z: z - u * Math.sin(yaw) + d * Math.cos(yaw),
+        radius,
+        parts: [{ radius, bottom: 0, top }],
+      });
+    }
   }
+  addStands(fashion.stands, fashionDisplays);
+  addStands(east.stands, eastDisplays);
+  fixtures.push({ ...manoTree, radius: 0.194, parts: [{ radius: 0.194, bottom: 0, top: 2.6 }] });
   return fixtures;
 }
 
-// The generated menu stands in front of Mavico. Place it next to the first
-// palm, clear of the residential door and the gap between the café tables.
+// Keep the menu between the café tables and palm. Park the bicycle
+// alongside the first display, clear of the separate stair door at 43.
 export function diestFurniture(site: Site): Site {
   const [kind, a, b, , seed] = site;
-  if (kind !== 'menu' || a !== 162.34 || b !== -11.81) return site;
-  const { x, z, yaw } = junctionDisplays[0];
-  const u = -4.88,
-    d = 3.396;
+  const bike = kind === 'bike' && a === 209.46 && b === -35.11;
+  if (!bike && !(kind === 'menu' && a === 162.34 && b === -11.81)) return site;
+  const { x, z, yaw } = bike ? eastDisplays[0] : junctionDisplays[0];
+  const u = bike ? -1.962 : -4.88,
+    d = bike ? 1.852 : 3.396;
   return [kind, x + u * Math.cos(yaw) + d * Math.sin(yaw), z - u * Math.sin(yaw) + d * Math.cos(yaw), yaw, seed];
 }

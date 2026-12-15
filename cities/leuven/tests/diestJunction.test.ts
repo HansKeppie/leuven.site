@@ -42,7 +42,8 @@ it('covers the eight pins, the buried party wall and the Vanderkelenstraat retur
       [208.48, -23.95],
     ])
       expect(hasDisplay(x, z)).toBe(true);
-    for (const n of ['Vivantia Vaartstraat', 'Multipharma', 'Etam'])
+    expect(hasDisplay(211.52, -38.94)).toBe(true);
+    for (const n of ['Vivantia Vaartstraat', 'Multipharma'])
       expect(
         shops.some(([name]) => name === n),
         n,

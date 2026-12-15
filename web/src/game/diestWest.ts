@@ -89,9 +89,41 @@ const fashionWalls = new Map([
 export function fashionUpper(x: number, z: number) {
   return fashionWalls.get(x) === z;
 }
+// Only one of the two Neckermann records belongs to this block. The
+// window at 63 is the dark return of the Orange shop in the August walk.
+const eastPins = new Map([
+  [211.52, -38.94],
+  [218.76, -42.43],
+  [224.13, -45.06],
+  [256.92, -59.07],
+  [266.29, -61.02],
+  [271, -61.72],
+  [275.99, -62.45],
+  [280.52, -52.33],
+]);
+export function eastWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && eastPins.get(x) === z;
+}
+const eastWalls = new Map([
+  [211.6875, -39],
+  [217.34375, -41.71875],
+  [220.25, -43.15625],
+  [224.15625, -45.09375],
+  [229.625, -47.625],
+  [256.875, -59.0625],
+  [261.6875, -60.125],
+  [266.3125, -61.03125],
+  [269.8125, -61.5625],
+  [272.21875, -61.9375],
+  [274.875, -62.3125],
+  [280.53125, -52.34375],
+]);
+export function eastUpper(x: number, z: number) {
+  return eastWalls.get(x) === z;
+}
 export function diestReplaced(shop: Shop) {
-  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop);
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop);
 }
 export function upperReplaced(x: number, z: number) {
-  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z);
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z);
 }

@@ -8,8 +8,7 @@ await streetWalk('shop-lights', async ({ page, arrive }) => {
   await page.clock.setFixedTime(new Date('2026-11-25T10:00:00Z'));
   await page.addInitScript(() => localStorage.setItem('leuven.multiplayer', 'off'));
   await arrive({ x: 272.33, z: -53.12 }, { x: 271, z: -61.72 }, () =>
-    ['Orange Shop', 'The Phone House', 'Foot Locker'].every(name =>
-      window.scene.getObjectByName('Diestsestraat · ' + name)));
+    window.scene?.getObjectByName('DiestEast_Frame')?.visible);
   await page.keyboard.press('t');
   for (const light of ['dusk', 'night', 'day']) {
     await page.keyboard.press('h');
@@ -68,7 +67,8 @@ await streetWalk('shop-lights', async ({ page, arrive }) => {
       return {
         image: canvas.toDataURL('image/jpeg', .83),
         windows: [[209, 229], [476, 246], [758, 273]].map(([x, w]) => sample(x, 303, w, 46).median),
-        signs: [[251, 150], [503, 195], [813, 161]].map(([x, w]) => sample(x, 259, w, 28).contrast),
+        // Both Orange signs are above the lettering on the glazed transom next door.
+        signs: [[209, 218, 227], [477, 221, 175], [783, 243, 226]].map(([x, y, w]) => sample(x, y, w, 39).contrast),
         // Follow the left shoe display out into the street.
         paving: [[778, 465], [832, 503], [917, 560]].map(([x, y]) => sample(x, y, 117, 18).median),
       };

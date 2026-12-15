@@ -1,3 +1,4 @@
+import { eastDisplays } from '../../../shared/diestWest.ts';
 import { fittedFronts, tajPassage } from '../../../shared/fittedFronts.ts';
 import { fittedDisplay } from './fittedFronts.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -36,13 +37,18 @@ const fascias: Record<string, [string, string]> = {
   Rituals: ['#f4f1e7', '#35271e'],
 };
 
-// Contiguous displays west of INNO. The middle shop keeps only a low
-// after-hours light. Use the same setting for the glass and the pavement.
-const diestDisplays = new Map([
-  ['Orange Shop', 0.72],
-  ['The Phone House', 0.095],
-  ['Foot Locker', 1.56],
-]);
+// Each of the three fitted bays west of INNO has two pools of light.
+// The second Orange window has only a low after-hours light.
+const diestLights = eastDisplays.flatMap(({ name, x, z, width, yaw }) => {
+  const power = name === 'Orange Shop' ? 0.72 : name === 'Orange display' ? 0.095 : name === 'Foot Locker' ? 1.56 : 0;
+  if (!power) return [];
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return [-1, 1].map((side) => ({
+    x: x + side * 0.289 * width * c + 0.57 * s,
+    z: z - side * 0.289 * width * s + 0.57 * c,
+    strength: power * 0.25,
+  }));
+});
 
 const displaysBySite = [...fittedFronts, tajPassage];
 
@@ -53,7 +59,6 @@ function windowDisplay(
 ) {
   const fitted = displaysBySite.find((site) => x === site.x && z === site.z);
   if (fitted) return fittedDisplay(fitted.file, openings);
-  const power = street === 'Diestsestraat' ? diestDisplays.get(name) : undefined;
   const panel = document.createElement('canvas');
   panel.width = 768;
   panel.height = 448;
@@ -148,8 +153,7 @@ function windowDisplay(
   // Reuse the lettering strip of each shop's own material. Orient both
   // sides separately so the name can be read walking either direction.
   if (type !== 'pharmacy' && width > 3.64 && name.length < 20 && (seed % 3 === 0 || fascias[name])) {
-    // Keep the projecting boards clear of the lettering on this narrow row.
-    const x = power === undefined ? (seed % 2 ? 1 : -1) * 0.36 * width : 0.448 * width;
+    const x = (seed % 2 ? 1 : -1) * 0.36 * width;
     const signWidth = name.length > 11 ? 1.403 : 1.142;
     const signHeight = 0.471;
     const y = food ? 3.457 : 3.093;
@@ -164,7 +168,7 @@ function windowDisplay(
     }
     m.box(x, y, depth, 0.092, signHeight + 0.043, signWidth + 0.041, trim);
   }
-  const face = new T.Mesh(mergeGeometries(panels)!, windowFinish(map, power));
+  const face = new T.Mesh(mergeGeometries(panels)!, windowFinish(map));
   for (const geometry of panels) geometry.dispose();
   const shop = new T.Mesh(m.finish(), new T.MeshStandardMaterial({ vertexColors: true }));
   shop.add(face);
@@ -173,7 +177,6 @@ function windowDisplay(
   return {
     shop,
     stock,
-    power,
     dispose() {
       shop.removeFromParent();
       shop.geometry.dispose();
@@ -369,16 +372,13 @@ export function highStreets(
         if (++added >= 5 || performance.now() >= end) break;
       }
       lights.length = 0;
+      for (const light of diestLights) {
+        if (Math.hypot(light.x - x, light.z - z) < 79)
+          lights.push({ ...light, y: floor(light.x, light.z) + 1.38 });
+      }
       for (const [span, display] of visible) {
         const [, , , a, b, yaw, width] = span;
         if (heightRevision !== revision) display.shop.position.y = floor(a + Math.sin(yaw), b + Math.cos(yaw));
-        if (display.power !== undefined) {
-          // One source just outside each pane, leaving the door between them.
-          for (const side of [-1, 1]) {
-            const point = display.shop.localToWorld(new T.Vector3(side * 0.289 * width, 1.38, 0.57));
-            lights.push({ x: point.x, y: point.y, z: point.z, strength: display.power * 0.25 });
-          }
-        }
         if (!display.stock || Math.hypot(a - x, b - z) > 32) continue;
         if (displays.size) goods.add(display.stock, display.shop, width);
         else if (!loading) {

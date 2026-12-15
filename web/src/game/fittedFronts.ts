@@ -329,7 +329,6 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   return {
     shop,
     stock: undefined,
-    power: undefined,
     dispose() {
       disposed = true;
       openings.delete(opening);

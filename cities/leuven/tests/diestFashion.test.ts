@@ -42,11 +42,13 @@ it('replaces all eight fashion pins and the old upper walls without losing the o
   try {
     const { shops, hasDisplay } = await shopSites(new AbortController().signal);
     expect(shops.some(fashionWindow)).toBe(false);
-    for (const n of ['Springfield', 'Neckermann', 'Etam', 'eyes + more'])
-      expect(
-        shops.some(([name]) => name === n),
-        n,
-      ).toBe(true);
+    for (const [x, z] of [
+      [256.92, -59.07],
+      [224.13, -45.06],
+      [211.52, -38.94],
+      [218.76, -42.43],
+    ])
+      expect(hasDisplay(x, z)).toBe(true);
     for (const [i, { width }] of rows.entries()) {
       for (let u = -width / 2; u <= width / 2; u += 0.22) {
         const { x, z } = point(i, u, 0.258);

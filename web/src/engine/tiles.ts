@@ -38,6 +38,7 @@ import { lowerMatShell } from '../../../shared/arenaField.ts';
 import { standShell } from '../../../shared/arenaStand.ts';
 import * as THREE from 'three';
 import { clearParkTrees, parkTree } from '../../../shared/stadspark.ts';
+import { shiftManoTree } from '../../../shared/diestWest.ts';
 import { squareTrees } from '../../../shared/beckerRemy.ts';
 import { parkTrees } from '../../../shared/arenberg.ts';
 import { campusShell, campusBridgeTile } from '../../../shared/sportcampus.ts';
@@ -367,6 +368,7 @@ export class City {
               s.t[j + 2] = (-851.25 - t.cz) * 16;
             }
           }
+          shiftManoTree(s.t, t.cx, t.cz, ground);
           const groveTrees = t.tx === 0 && t.ty === -1 ? hooverTrees(schoolTrees(s.t, ground), ground) : s.t;
           const campus = indoorTrees(sportkotTrees(groveTrees, t.cx, t.cz), t.cx, t.cz, ground);
           const grove = trailTrees(campus, t.cx, t.cz, ground);

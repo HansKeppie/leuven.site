@@ -1,5 +1,5 @@
 import junction from '../../../shared/diestJunction.json';
-import { diestCentre, diestWidth, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
+import { diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
 import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
 import { valduc } from '../../../shared/valduc.ts';
@@ -50,7 +50,10 @@ const junctionWall: StreetWall = [
 const fashionWall: StreetWall = [
   fashionCentre.x, fashionCentre.z, junction.yaw, 109.03, 41.56, 'DiestFashion', 0,
 ];
-const surveyed = new Set([diestWall, junctionWall, fashionWall]);
+const eastWall: StreetWall = [
+  eastCentre.x, eastCentre.z, junction.yaw, 76.02, 41.31, 'DiestEast', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall]);
 type Piece = (
   name: string,
   u: number,
