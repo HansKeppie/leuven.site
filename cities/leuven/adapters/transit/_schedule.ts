@@ -1,17 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
+import { load, type Calendar, type Schedule, type Trip, type XY } from './_timetableData.ts';
 import type { Call, Journey, Movements, PathPoint } from '../../../../shared/streetTransit.ts';
 import type { Feed, Operator } from './_boards.ts';
 
-type XY = [number, number];
-type Calendar = [string, string, string, Record<string, number>];
-type Trip = [string, string, string, string, string, [string, number, number, number][]];
-type Schedule = {
-  version: string;
-  trips: Trip[];
-  calendar: Record<string, Calendar>;
-  shapes: Record<string, XY[]>;
-};
 type Update = NonNullable<Feed['entity'][number]['tripUpdate']>;
 type Change = { expires: number; update: Update };
 const local = new Intl.DateTimeFormat('sv-SE', {
@@ -112,12 +102,6 @@ export function adjusted(trip: Trip, base: number, change?: Update) {
     if (!after.stop) after.dep = after.arr = c.dep + 75000;
   }
   return calls;
-}
-const data = new Map<Operator, Schedule>();
-function load(op: Operator) {
-  if (!data.has(op))
-    data.set(op, JSON.parse(gunzipSync(readFileSync(new URL('./' + op + '.json.gz', import.meta.url))).toString()));
-  return data.get(op)!;
 }
 const paths = new Map<string, PathPoint[]>();
 function journey(schedule: Schedule, trip: Trip, calls: Call[]): Journey | undefined {

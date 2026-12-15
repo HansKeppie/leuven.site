@@ -1,6 +1,10 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { recordUpdates, runs, serviceDay, timetable } from '../adapters/transit/_schedule.ts';
 import { positionAt, progress } from '../../../shared/streetTransit.ts';
+import { fixed } from './fixtures/timetable.ts';
+
+// Exercise the real calendar, boards, vehicle paths and updates without reading operator files.
+vi.mock('../adapters/transit/_timetableData.ts', () => ({ load: (op: keyof typeof fixed) => fixed[op] }));
 
 const now = Date.UTC(2026, 11, 14, 7);
 it('resolves service days across midnight, DST and holiday exceptions', () => {
@@ -11,10 +15,21 @@ it('resolves service days across midnight, DST and holiday exceptions', () => {
   expect(runs(['20261201', '20270101', '1111111', { 20261214: 2 }], d)).toBe(false);
   expect(runs(['', '', '', { 20261214: 1 }], d)).toBe(true);
 });
+it('carries a 25:00 call into Tuesday and excludes drop-off only stops', () => {
+  const afterMidnight = Date.UTC(2026, 11, 14, 23, 45);
+  expect(timetable(afterMidnight, 'delijn.303058').departures).toMatchObject([
+    { route: 'N', minutes: 15, t: Date.UTC(2026, 11, 15, 0) },
+  ]);
+  expect(timetable(afterMidnight, 'delijn.303059').departures).toEqual([]);
+  expect(timetable(now + 86400000, 'delijn.303058').departures).toEqual([]);
+});
+
 it('keeps map bus boards but only runs trains in the streets', () => {
-  expect(timetable(now).result.journeys.every((j) => j.train)).toBe(true);
+  const { journeys } = timetable(now + 5 * 60000).result;
+  expect(journeys.length).toBeGreaterThan(0);
+  expect(journeys.every((j) => j.train)).toBe(true);
   expect(timetable(now, 'delijn.303058').departures.some((d) => d.route === '1')).toBe(true);
-  const train = timetable(now + 5 * 60000).result.journeys.find(
+  const train = journeys.find(
     (j) => j.line === 'S9' && j.calls.some((c) => c.stop.endsWith('8833001_4')),
   )!;
   const call = train.calls[1];

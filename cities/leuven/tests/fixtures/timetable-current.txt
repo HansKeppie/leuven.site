@@ -1,0 +1,46 @@
+20261214
+delijn 20261211_20270219_003000
+08:00:00 | 08:00:00 | gs:delijn:303058 | Leuven J.Stasstraat | 1 | Kessel-Lo Sparrenboslaan | pickup=0
+08:02:00 | 08:02:00 | gs:delijn:303058 | Leuven J.Stasstraat | 41 | Aarschot Station | pickup=0
+08:02:00 | 08:02:00 | gs:delijn:303058 | Leuven J.Stasstraat | 537 | Leuven Station | pickup=0
+08:02:00 | 08:02:00 | gs:delijn:303058 | Leuven J.Stasstraat | 597 | Leuven Station | pickup=0
+08:03:00 | 08:03:00 | gs:delijn:303058 | Leuven J.Stasstraat | R92 | Leuven Station | pickup=0
+08:04:00 | 08:04:00 | gs:delijn:303058 | Leuven J.Stasstraat | 576 | Leuven Station | pickup=0
+08:04:00 | 08:04:00 | gs:delijn:303058 | Leuven J.Stasstraat | 91 | Leuven Station | pickup=0
+08:04:00 | 08:04:00 | gs:delijn:303058 | Leuven J.Stasstraat | R92 | Leuven Station | pickup=0
+08:05:00 | 08:05:00 | gs:delijn:303058 | Leuven J.Stasstraat | 3 | Kessel-Lo Boven-Lo | pickup=0
+08:07:00 | 08:07:00 | gs:delijn:303058 | Leuven J.Stasstraat | 43 | Haasrode Brabanthal | pickup=0
+08:08:00 | 08:08:00 | gs:delijn:303058 | Leuven J.Stasstraat | 2 | Leuven Engels Plein | pickup=0
+08:08:00 | 08:08:00 | gs:delijn:303058 | Leuven J.Stasstraat | 91 | Leuven Station | pickup=0
+08:09:00 | 08:09:00 | gs:delijn:303058 | Leuven J.Stasstraat | 42 | Tienen Station | pickup=0
+08:12:00 | 08:12:00 | gs:delijn:303058 | Leuven J.Stasstraat | 4b | Vaalbeek Gemeentehuis | pickup=0
+08:12:00 | 08:12:00 | gs:delijn:303058 | Leuven J.Stasstraat | 5a | Bierbeek Sint-Kamillus | pickup=0
+08:13:00 | 08:13:00 | gs:delijn:303058 | Leuven J.Stasstraat | R92 | Leuven Station | pickup=0
+08:15:00 | 08:15:00 | gs:delijn:303058 | Leuven J.Stasstraat | 1 | Kessel-Lo Sparrenboslaan | pickup=0
+08:17:00 | 08:17:00 | gs:delijn:303058 | Leuven J.Stasstraat | 41 | Kessel-Lo Hulsberg | pickup=0
+08:18:00 | 08:18:00 | gs:delijn:303058 | Leuven J.Stasstraat | 2 | Leuven Engels Plein | pickup=0
+08:20:00 | 08:20:00 | gs:delijn:303058 | Leuven J.Stasstraat | 3 | Pellenberg Kliniek | pickup=0
+08:22:00 | 08:22:00 | gs:delijn:303058 | Leuven J.Stasstraat | 43 | Haasrode Brabanthal | pickup=0
+08:24:00 | 08:24:00 | gs:delijn:303058 | Leuven J.Stasstraat | 40 | Diest Station | pickup=0
+08:27:00 | 08:27:00 | gs:delijn:303058 | Leuven J.Stasstraat | 4a | Bierbeek De Borre | pickup=0
+08:27:00 | 08:27:00 | gs:delijn:303058 | Leuven J.Stasstraat | 5b | Bierbeek De Borre | pickup=0
+08:28:00 | 08:28:00 | gs:delijn:303058 | Leuven J.Stasstraat | 2 | Leuven Engels Plein | pickup=0
+nmbssncb 2026-12-11
+08:02:00 | 08:02:00 | gs:nmbssncb:8833001_9 | Louvain / 9 | L | Louvain | pickup=1
+08:04:00 | 08:02:00 | gs:nmbssncb:8833001_2 | Louvain / 2 | IC | Courtrai | pickup=0
+08:05:00 | 08:05:00 | gs:nmbssncb:8833001_5 | Louvain / 5 | L | Saint-Nicolas | pickup=0
+08:07:00 | 08:03:00 | gs:nmbssncb:8833001_1 | Louvain / 1 | IC | Knokke | pickup=0
+08:07:00 | 08:04:00 | gs:nmbssncb:8833001_3 | Louvain / 3 | IC | Hasselt | pickup=0
+08:09:00 | 08:09:00 | gs:nmbssncb:8833001_7 | Louvain / 7 | P | Louvain | pickup=1
+08:11:00 | 08:11:00 | gs:nmbssncb:8833001_5 | Louvain / 5 | L | Louvain | pickup=1
+08:13:00 | 08:13:00 | gs:nmbssncb:8833001_9 | Louvain / 9 | L | Hasselt | pickup=0
+08:14:00 | 08:14:00 | gs:nmbssncb:8833001_6 | Louvain / 6 | IC | Louvain | pickup=1
+08:19:00 | 08:05:00 | gs:nmbssncb:8833001_4 | Louvain / 4 | S9 | Landen | pickup=0
+08:21:00 | 08:19:00 | gs:nmbssncb:8833001_2 | Louvain / 2 | IC | Gand-Saint-Pierre | pickup=0
+08:24:00 | 08:12:00 | gs:nmbssncb:8833001_8 | Louvain / 8 | IC | Anvers-Central | pickup=0
+08:24:00 | 08:24:00 | gs:nmbssncb:8833001_5 | Louvain / 5 | S20 | Ottignies | pickup=0
+08:24:00 | 08:24:00 | gs:nmbssncb:8833001_9 | Louvain / 9 | IC | Louvain | pickup=1
+08:27:00 | 08:23:00 | gs:nmbssncb:8833001_3 | Louvain / 3 | IC | Eupen | pickup=0
+08:28:00 | 08:25:00 | gs:nmbssncb:8833001_1 | Louvain / 1 | P | Bruxelles-Midi | pickup=0
+08:28:00 | 08:28:00 | gs:nmbssncb:8833001_6 | Louvain / 6 | P | Malines | pickup=0
+08:28:00 | 08:28:00 | gs:nmbssncb:8833001_7 | Louvain / 7 | P | Louvain | pickup=1
