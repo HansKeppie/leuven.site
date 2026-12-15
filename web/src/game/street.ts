@@ -204,6 +204,7 @@ import { jumpFrom, jumpShadow } from './jump.ts';
 import { guide, guideDirections, mapMarker, type Marker } from './guide.ts';
 import { pavementTrail } from './pavement.ts';
 import { actionPress } from './actionPress.ts';
+import { flightTips } from './flightTips.ts';
 import { walkTips } from './walkTips.ts';
 import { keyboardLayout } from './keyboardLayout.ts';
 import { actionKeys } from './actionKeys.ts';
@@ -653,6 +654,7 @@ export function enterStreet(
   }
   const keyboard = keyboardLayout(stop);
   const bindings = actionKeys(stop, keyboard.selector);
+  const flyingTips = flightTips(look, options);
   const tips = walkTips(look, options, action, () => keyboard.labels.movement);
   options.append(
     h('summary', {}, 'Settings'),
@@ -674,6 +676,7 @@ export function enterStreet(
       layoutOption('leuven.largeText', 'large-text', 'Larger text'),
       matchMedia('(any-pointer:coarse)').matches && layoutOption('leuven.leftHanded', 'left-handed', 'Left-handed controls'),
       tips.replay,
+      flyingTips.replay,
       h(
         'button',
         {
@@ -1544,6 +1547,7 @@ export function enterStreet(
     jump,
     help,
     tips.element,
+    flyingTips.element,
     card,
     butterflies.field,
     photos.preview,
@@ -2966,6 +2970,7 @@ export function enterStreet(
     secondaryPress(subject, bus.next);
     transferPress(bus.actionBus, bus.here);
     orderPress(order);
+    flyingTips.update(flight.mode === 'glide' && !flight.course.status, bindings.label('jump'), usingPad);
     tips.update(onFoot && !football.active && !card.open && !photos.preview.open, distance, yaw);
     copy.hidden = !onFoot || football.active || !!currentJump || winter.active;
     setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');

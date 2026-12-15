@@ -29,6 +29,17 @@ async function launch(touch) {
     if (touch) await button.tap();
     else await button.click();
   await page.locator('.glide-rate').waitFor();
+  const tips = page.locator('.flight-tips');
+  await tips.waitFor();
+  const prompt = await tips.innerText();
+  assert.match(prompt, touch ? /Lift to climb or Descend to land/ : /Space to climb or Shift to land/);
+  assert.match(prompt, /double arrow.*rising air/);
+  await page.locator('.minimap-updraft').waitFor();
+  await snapshot(page, touch ? 'tips-touch' : 'tips-keyboard');
+  const dismiss = tips.getByRole('button', { name: 'Dismiss flight tips' });
+  if (touch) await dismiss.tap();
+  else await dismiss.click();
+  await tips.waitFor({ state: 'hidden' });
   return page;
 }
 const riseBy = (p, from, amount) => p.waitForFunction((target) => window.lb.U.uTorch.value.y > target, from + amount);
@@ -58,6 +69,13 @@ try {
   await p.keyboard.up('Shift');
   assert.equal(await p.locator('.glide-controls').isVisible(), false);
   console.log('Landed', await height(p));
+  await p.locator('.explore').click();
+  await p.getByRole('button', { name: 'Paraglide', exact: true }).click();
+  await p.locator('.glide-rate').waitFor();
+  assert.equal(await p.locator('.flight-tips').isVisible(), false);
+  await p.locator('.roam-options > summary').click();
+  await p.getByRole('button', { name: 'Replay flight tips' }).click();
+  await p.locator('.flight-tips').waitFor();
   await p.close();
   const mobile = await launch(true);
   const cdp = await mobile.context().newCDPSession(mobile);
@@ -81,6 +99,9 @@ try {
   await press('Descend');
   await mobile.waitForFunction((h) => window.lb.U.uTorch.value.y < h - 10, top);
   await snapshot(mobile, 'touch-descent');
+  await mobile.waitForSelector('.street-head span:text("Free roam")', { timeout: 95000 });
+  await snapshot(mobile, 'touch-landed');
+  assert.equal(await mobile.locator('.glide-controls').isVisible(), false);
   await release();
   console.log('Touch altitude', origin, top, await height(mobile));
   await mobile.close();

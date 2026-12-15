@@ -29,7 +29,7 @@ export function walkTips(
   const next = h('button', { onclick: advance }, 'Next');
   const element = h(
     'aside',
-    { class: 'walk-tips', hidden: true, 'aria-label': 'Walking tips' },
+    { class: 'street-tips walk-tips', hidden: true, 'aria-label': 'Walking tips' },
     h('div', { role: 'status', 'aria-atomic': 'true' }, title, description),
     next,
     dismiss,
