@@ -204,6 +204,7 @@ import { jumpFrom, jumpShadow } from './jump.ts';
 import { guide, guideDirections, mapMarker, type Marker } from './guide.ts';
 import { pavementTrail } from './pavement.ts';
 import { actionPress } from './actionPress.ts';
+import { walkTips } from './walkTips.ts';
 import { stairMotion, stepPace } from './churchStairs.ts';
 import { canResume, resumeGround, type returnPoints } from './returnPoint.ts';
 import {
@@ -618,9 +619,9 @@ export function enterStreet(
     }
     look.focus();
   };
-  const options = h(
-    'details',
-    { class: 'roam-options' },
+  const options = h('details', { class: 'roam-options' });
+  const tips = walkTips(look, options, action);
+  options.append(
     h('summary', {}, 'Settings'),
     h(
       'div',
@@ -631,6 +632,7 @@ export function enterStreet(
       weather,
       quality,
       sound,
+      tips.replay,
       h(
         'button',
         {
@@ -847,6 +849,7 @@ export function enterStreet(
         person.velocity = 0;
         person.yaw = heading;
         cycle = pickup?.bike ?? cycleMotion(heading);
+        tips.close();
         parkedBike = undefined;
       } else bikeHint = performance.now() + 2400;
     }
@@ -1461,6 +1464,7 @@ export function enterStreet(
     gauge,
     jump,
     help,
+    tips.element,
     card,
     butterflies.field,
     photos.preview,
@@ -2798,6 +2802,7 @@ export function enterStreet(
     secondaryPress(subject, bus.next);
     transferPress(bus.actionBus, bus.here);
     orderPress(order);
+    tips.update(onFoot && !football.active && !card.open && !photos.preview.open, distance, yaw);
     setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');
     setText(jump, car.active ? 'Brake' : boat ? 'Horn' : cycle ? 'Bell' : 'Jump');
     if (!flight.mode && wasAirborne) {
