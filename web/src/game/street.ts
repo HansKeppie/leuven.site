@@ -798,6 +798,11 @@ export function enterStreet(
     class: 'roam-action',
     hidden: true,
     onclick: () => {
+      if (flight.course.active) {
+        flight.course.reset(false);
+        look.focus();
+        return;
+      }
       if (flight.mode === 'balloon') {
         flight.trip.paused = !flight.trip.paused;
         look.focus();
@@ -2064,6 +2069,11 @@ export function enterStreet(
     );
   }
   zip.onclick = () => {
+    if (flight.course.retry) {
+      stop();
+      fly('glide', true);
+      return;
+    }
     const round = cycle?.round;
     if (round) {
       stop();
@@ -2860,7 +2870,8 @@ export function enterStreet(
     }
     const stroll = walkFromStop(bus.here);
     const transfer = busConnection();
-    walk.hidden = !stroll && !balloon && !transfer;
+    walk.hidden = !stroll && !balloon && !transfer && !flight.course.active;
+    if (flight.course.active) setText(walk, 'Free flight (F)');
     if (transfer) setText(walk, 'Walk to bus 2 · Campus Arenberg (F)');
     if (balloon) setText(walk, trip.paused ? 'Resume (F)' : 'Hover (F)');
     if (stroll) setText(walk, 'Walk to ' + stroll[0] + ' (F)');
@@ -2870,14 +2881,14 @@ export function enterStreet(
         ? true
         : round
           ? round.near(person) && !round.assist
-          : excursion || balloon
+          : excursion || balloon || flight.course.retry
             ? false
             : bus.onboard
               ? !bus.next
               : !winterInvite && !winter.aboard && !boat && !onDeck && (!gallery || gallery.inside);
     setText(
       zip,
-      round
+      flight.course.retry ? 'Retry rings (Z)' : round
         ? round.finished
           ? 'Ride again (Z)'
           : round.assist
@@ -2915,6 +2926,7 @@ export function enterStreet(
     detail.classList.toggle('bus-stop', bus.onboard);
     root.classList.toggle('on-bus', bus.onboard || (rail.onboard && !rail.walking));
     root.classList.toggle('on-balloon', balloon);
+    root.classList.toggle('on-rings', flight.course.active);
     stick.element.hidden = (rail.onboard && !rail.walking) || balloon || !!seated || winter.aboard || bus.onboard;
     setText(
       view,

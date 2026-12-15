@@ -137,7 +137,10 @@ it('scores a steered glider pass once per ring and stows the course afterwards',
   const scene = new Scene(),
     course = gliderCourse(scene, { x: 0, z: 0 }, 0);
   expect(course.target).toBeUndefined();
+  expect(course.active).toBe(false);
   course.reset(true, 64);
+  expect(course.active).toBe(true);
+  expect(course.retry).toBe(false);
   for (const [distance, side] of gates) {
     const target = course.target!;
     expect(target.z).toBeCloseTo(-distance);
@@ -145,10 +148,21 @@ it('scores a steered glider pass once per ring and stows the course afterwards',
     course.update({ x: side, z: -distance }, 64 - distance * 0.167);
   }
   expect(course.status).toContain('Finish · 7 / 7');
+  expect(course.retry).toBe(true);
   course.reset(true, 64);
+  expect(course.retry).toBe(false);
   course.update({ x: 30, z: -24 }, 60);
   expect(course.status).toContain('0 / 7 · Best 7');
+  expect(course.retry).toBe(true);
+  course.reset(true, 64);
+  expect(course.retry).toBe(false);
+  expect(course.target?.z).toBe(-24);
+  course.update({ x: 0, z: -24 }, 60);
+  expect(course.status).toContain('1 / 7 · Best 7');
   course.reset(false);
+  expect(course.retry).toBe(false);
+  expect(course.active).toBe(false);
+  expect(course.target).toBeUndefined();
   expect(course.status).toBe('');
   course.dispose();
   expect(scene.children).toHaveLength(0);
