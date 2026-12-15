@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { antonius, biotoop, deVaart, fietslab, frituur, frontPoint, goedhuys, ruimtevaart } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, deVaart, fietslab, frituur, frontPoint, goedhuys, ruimtevaart } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -79,6 +79,13 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       return;
     }
     const i = uRoomCount.value++;
+    if (file === alma.file) {
+      // Only the single-storey lobby projects from the faculty building.
+      // Cut through its generated upper floors and cap at the recessed wall.
+      uRooms.value[i].set(alma.x, alma.z, Math.sin(alma.yaw), Math.cos(alma.yaw));
+      uRoomSize.value[i].set(4.93, shop.position.y - 0.41, 54.2, 4.24);
+      return;
+    }
     if (file === antonius.file) {
       // The generated hip continues above the low entrance wing. Align
       // the cut with its sloping party line to spare the next house.
@@ -126,7 +133,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file].includes(file))
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { decodeTile } from '../../../shared/tileCodec.ts';
 import { buildingTileMargin } from '../../../shared/packedMesh.ts';
+import { alma } from '../../../shared/fittedFronts.ts';
 import { venues } from '../../../web/src/game/venues.ts';
 const [city = 'web/public/city', path = 'cities/leuven/static/game/windows.json'] = process.argv.slice(2);
 const shops = JSON.parse(readFileSync(path));
@@ -101,6 +102,12 @@ const unresolved = [];
 for (const shop of shops) {
   const [name, street, type, x, z, yaw, w] = shop;
   if (venues.some((v) => Math.hypot(v.x - x, v.z - z) < 0.5)) continue;
+  // The street projection misses the entrance inside the faculty court.
+  if (name === 'Alma 2' && street === 'Edward Van Evenstraat') {
+    if (x !== alma.x || z !== alma.z || yaw !== alma.yaw || w !== round(alma.right - alma.left)) corrected++;
+    shop.splice(3, 4, alma.x, alma.z, alma.yaw, round(alma.right - alma.left));
+    continue;
+  }
   // The Lijnwinkel faces the square, opposite the platform side of the block.
   if (name === 'Lijnwinkel' && street === 'Martelarenplein' && yaw < 0) {
     shop.splice(3, 3, 1027.35, -212.28, 0.2516);

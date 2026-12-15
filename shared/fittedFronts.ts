@@ -165,9 +165,19 @@ export const wok = {
   right: 6.76,
   door: -1.01,
 };
+// The low glazed lobby projects into the courtyard, around the
+// corner from the blank wall on Edward Van Evenstraat.
+export const alma = {
+  file: 'Alma2',
+  x: 175.205,
+  z: 675.495,
+  yaw: -1.0744,
+  left: -4.81,
+  right: 4.83,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, fietslab, wok,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, fietslab, wok, alma,
 ];
 type Front = (typeof fittedFronts)[number];
 
@@ -182,6 +192,15 @@ export function fittedFrontFixtures() {
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // The ramp at Alma 2 bends towards the doors between two beds.
+  // Leave the path from Edward Van Evenstraat open beside the lobby.
+  for (let i = 0; i <= 12; i++)
+    for (const u of [5.47, 6.62, 7.77]) post(alma, u, -2.94 + i * 0.75, 0.61, 1.37);
+  for (let i = 0; i <= 7; i++)
+    for (const u of [-12.29, -11.31, -10.33, -9.35, -8.37, -7.39]) post(alma, u, 3.73 + i * 0.8, 0.53, 1.24);
+  for (let i = 0; i <= 6; i++) post(alma, -6.68 + i * 0.49, 3.53, 0.28, 1.04);
+  for (let i = 0; i <= 16; i++) post(alma, -3.64, 6.94 + i * 0.147, 0.115, 0.93);
+  for (let i = 0; i <= 20; i++) post(alma, -15.79 + i * 0.45, -2.24, 0.173, 0.83);
   // The screens end to the left of the door. Include the four tubs.
   for (let i = 0; i <= 24; i++) post(brasserie, -7.51 + i * 0.345, 1.56, 0.082, 1.52);
   for (const u of [-7.14, -4.72, -2.36, -0.04]) post(brasserie, u, 1.97, 0.336, 1.54);

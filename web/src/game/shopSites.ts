@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { antonius, biotoop, frontPoint, ruimtevaart, sizoo, trente } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, frontPoint, ruimtevaart, sizoo, trente } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
@@ -43,6 +43,17 @@ export async function shopSites(signal: AbortSignal) {
   }
   const index = new Neighbourhood<Shop>();
   for (const shop of shops) {
+    // Keep procedural doors off the faculty windows beside the Alma lobby.
+    if (shop[3] === alma.x && shop[4] === alma.z) {
+      for (const [u, d, yaw, width] of [
+        [-16, -4.4, alma.yaw, 12], [-6.5, -4, alma.yaw, 7],
+        [6.43, -3.65, alma.yaw, 4], [8.44, 1.15, alma.yaw - Math.PI / 2, 10],
+        [8.44, 9.55, alma.yaw - Math.PI / 2, 8],
+      ]) {
+        const { x, z } = frontPoint(alma, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, width]);
+      }
+    }
     // Include the covered passage in the door check, keeping the display
     // at its original survey point on the grocery windows.
     if (shop[3] === biotoop.x && shop[4] === biotoop.z) {
