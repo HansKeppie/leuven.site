@@ -2837,7 +2837,7 @@ export function enterStreet(
                 : thermal && thermal.distance < 180
                   ? 'Thermal · ' + Math.round(thermal.distance) + ' m'
                   : 'Glide';
-      setText(climbInfo, Math.round(lift) + ' m  ·  ' + note);
+      setText(climbInfo, Math.round(lift) + ' m  ·  ' + (flight.waitingForRoofs ? 'Loading rooftops…' : note));
     }
     setText(
       detail,

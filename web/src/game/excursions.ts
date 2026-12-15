@@ -52,7 +52,9 @@ export function excursions(
   let vertical = 0,
     descent = 0,
     thermal: ReturnType<typeof nearestThermal> | undefined;
-  const roofs = new Map<string, { mesh?: PackedMesh; cx: number; cz: number }>();
+  type RoofTile = { mesh?: PackedMesh; cx: number; cz: number; ready: boolean; retryAt?: number };
+  const roofs = new Map<string, RoofTile>();
+  let waitingForRoofs = false;
   let loading = false;
   const down = { x: 0, y: -1, z: 0 };
   function height(x: number, z: number) {
@@ -73,19 +75,31 @@ export function excursions(
     for (let tx = Math.floor((x - reach) / 1000); tx <= Math.floor((x + reach) / 1000); tx++)
       for (let ty = Math.floor((-z - reach) / 1000); ty <= Math.floor((-z + reach) / 1000); ty++) {
         const key = tx + '_' + ty;
-        if (roofs.has(key)) continue;
-        const tile: { cx: number; cz: number; mesh?: PackedMesh } = { cx: tx * 1000 + 500, cz: -ty * 1000 - 500 };
+        const previous = roofs.get(key);
+        if (previous && (previous.retryAt === undefined || performance.now() < previous.retryAt)) continue;
+        const tile: RoofTile = { cx: tx * 1000 + 500, cz: -ty * 1000 - 500, ready: false };
         roofs.set(key, tile);
         void en.city
           .loadSurfaceTile('b', tx, ty)
           .then((s) => {
-            if (!s || disposed || roofs.get(key) !== tile) return;
-            tile.mesh = packedMesh(s);
+            if (disposed || roofs.get(key) !== tile) return;
+            // An absent tile or an empty mesh is known open sky. An
+            // outstanding or failed request has no safe height estimate.
+            if (s) tile.mesh = packedMesh(s);
+            tile.ready = true;
           })
           .catch(() => {
-            if (roofs.get(key) === tile) roofs.delete(key);
+            tile.retryAt = performance.now() + 2000;
           });
       }
+  }
+  function roofsPending(x: number, z: number) {
+    // Include the nine-metre roof probe and the shorter landing search.
+    // Continue flying while distant tiles are only being prefetched.
+    for (const tile of roofs.values())
+      if (!tile.ready && Math.max(Math.abs(x - tile.cx), Math.abs(z - tile.cz)) <= 500 + buildingTileMargin + 9)
+        return true;
+    return false;
   }
   function prepare() {
     if (loading) return;
@@ -154,6 +168,7 @@ export function excursions(
     p.riding = false;
     p.velocity = 0;
     mode = undefined;
+    waitingForRoofs = false;
     fromRiverside = false;
     course.reset(false);
     thermal = landing = undefined;
@@ -186,6 +201,7 @@ export function excursions(
       p.yaw = terrace || fromMuseum ? terraceView.yaw : next === 'glide' && !challenge ? 1.31 : heading;
     }
     progress = bank = descent = 0;
+    waitingForRoofs = false;
     vertical = -1.72;
     thermal = undefined;
     if (next === 'glide') {
@@ -240,10 +256,21 @@ export function excursions(
       speed = T.MathUtils.damp(speed, 11 + input.forward * 4.5, 2, dt);
       const dx = -Math.sin(facing),
         dz = -Math.cos(facing);
-      p.x += dx * speed * dt;
-      p.z += dz * speed * dt;
+      const nextX = p.x + dx * speed * dt,
+        nextZ = p.z + dz * speed * dt;
+      streamRoofs(nextX, nextZ);
+      waitingForRoofs = roofsPending(nextX, nextZ);
+      if (waitingForRoofs) {
+        // Hold the last safe position and absolute height. Steering still
+        // works, so the pilot can turn back before a slow request completes.
+        thermal = undefined;
+        vertical = descent = 0;
+        wing.step(dt, bank, vertical, speed, y - floor(p.x, p.z), false);
+        return y - floor(p.x, p.z);
+      }
+      p.x = nextX;
+      p.z = nextZ;
       progress += dt;
-      streamRoofs(p.x, p.z);
       const ground = floor(p.x, p.z);
       thermal = course.target ? undefined : nearestThermal(p);
       const descending = input.sprint && !climb;
@@ -290,6 +317,9 @@ export function excursions(
     },
     get vertical() {
       return vertical;
+    },
+    get waitingForRoofs() {
+      return waitingForRoofs;
     },
     get thermal() {
       return mode === 'glide' ? thermal : undefined;

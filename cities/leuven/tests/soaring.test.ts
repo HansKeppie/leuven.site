@@ -5,12 +5,22 @@ import { excursions, launch } from '../../../web/src/game/excursions.ts';
 import { climbRate, nearestThermal, thermals, ceiling } from '../../../web/src/game/gliderLift.ts';
 import { ground, riversideLaunch, stadiumRoof } from '../../../shared/denDreef.ts';
 import { WalkGrid } from '../../../shared/game.ts';
+import { buildingTileMargin } from '../../../shared/packedMesh.ts';
 import { vi } from 'vitest';
 
 vi.mock('../../../web/src/game/pedestrian.ts', async () => {
   const { Group } = await import('three');
   return { modelFile: async () => ({ scene: new Group() }) };
 });
+
+function openField() {
+  const nav = new WalkGrid(
+    { x0: -5000, z0: -5000, width: 100, height: 100, step: 100 },
+    new Uint8Array(1250).fill(255),
+  );
+  const p = { ...launch, yaw: 0, pitch: 0, velocity: 0, riding: false };
+  return { nav, p };
+}
 
 it('tapers thermal lift and lets a pilot descend even in the middle of rising air', () => {
   const first = thermals[0];
@@ -38,25 +48,27 @@ it.each([20, 60, 120])('keeps lift stable at %i frames per second', (fps) => {
   expect(h).toBeCloseTo(ceiling, 1);
 });
 
-it('crosses tile boundaries, stays airborne beyond the old timeout and lands on open ground', () => {
+it('crosses tile boundaries, stays airborne beyond the old timeout and lands on open ground', async () => {
   const scene = new Scene();
   const loadSurfaceTile = vi.fn(async () => undefined);
   const flight = excursions(scene, { city: { loadSurfaceTile } } as unknown as Engine, () => 30);
-  const nav = new WalkGrid(
-    { x0: -5000, z0: -5000, width: 100, height: 100, step: 100 },
-    new Uint8Array(1250).fill(255),
-  );
-  const p = { ...launch, yaw: 0, pitch: 0, velocity: 0, riding: false };
+  const { nav, p } = openField();
   flight.start(p, 'glide');
   const input = { yaw: p.yaw, pitch: p.pitch, forward: 1, strafe: 0, sprint: false };
   let h = 0;
-  for (let i = 0; i < 100 * 30; i++) h = flight.update(p, nav, input, 1 / 30, true);
+  for (let i = 0; i < 100 * 30; i++) {
+    h = flight.update(p, nav, input, 1 / 30, true);
+    if (flight.waitingForRoofs) await Promise.resolve();
+  }
   expect(h).toBeCloseTo(ceiling, 1);
   expect(flight.mode).toBe('glide');
   expect(p.x).toBeLessThan(-900);
   expect(loadSurfaceTile).toHaveBeenCalledWith('b', -2, 0);
   input.sprint = true;
-  for (let i = 0; i < 40 * 30; i++) h = flight.update(p, nav, input, 1 / 30);
+  for (let i = 0; i < 40 * 30; i++) {
+    h = flight.update(p, nav, input, 1 / 30);
+    if (flight.waitingForRoofs) await Promise.resolve();
+  }
   expect(h).toBe(0);
   expect(nav.positionOpen(p)).toBe(true);
   expect(flight.mode).toBeUndefined();
@@ -65,19 +77,16 @@ it('crosses tile boundaries, stays airborne beyond the old timeout and lands on 
   expect(scene.children).toHaveLength(0);
 });
 
-it('launches from Riverside into the stadium thermal and resets the return point after landing', () => {
+it('launches from Riverside into the stadium thermal and resets the return point after landing', async () => {
   const flight = excursions(
     new Scene(),
     { city: { loadSurfaceTile: vi.fn(async () => undefined) } } as unknown as Engine,
     () => ground.y,
     stadiumRoof,
   );
-  const nav = new WalkGrid(
-    { x0: -5000, z0: -5000, width: 100, height: 100, step: 100 },
-    new Uint8Array(1250).fill(255),
-  );
-  const p = { ...launch, yaw: 0, pitch: 0, velocity: 0, riding: false };
+  const { nav, p } = openField();
   flight.start(p, 'riverside');
+  await Promise.resolve();
   expect(p.x).toBeCloseTo(riversideLaunch.x);
   expect(p.z).toBeCloseTo(riversideLaunch.z);
   expect(flight.fromRiverside).toBe(true);
@@ -97,4 +106,72 @@ it('launches from Riverside into the stadium thermal and resets the return point
   flight.start(p, 'glide');
   expect(p.x).toBeCloseTo(launch.x);
   flight.dispose();
+});
+
+it.each(['riverside', 'glide'] as const)('holds above the last safe position with a late roof tile from %s', async (start) => {
+  const east = start === 'riverside';
+  let release!: () => void;
+  const tile = new Promise<undefined>((resolve) => { release = () => resolve(undefined); });
+  const loadSurfaceTile = vi.fn((_kind: string, tx: number, ty: number) =>
+    tx === (east ? 0 : -1) && ty === -1 ? tile : Promise.resolve(undefined));
+  const flight = excursions(new Scene(), { city: { loadSurfaceTile } } as unknown as Engine, () => 30);
+  const { nav, p } = openField();
+  flight.start(p, start);
+  if (east) p.yaw = Math.atan2(p.x - launch.x, p.z - launch.z);
+  const input = { yaw: p.yaw, pitch: p.pitch, forward: 1, strafe: 0, sprint: false };
+  let height = 0;
+  for (let i = 0; i < 900 && !flight.waitingForRoofs; i++) {
+    await Promise.resolve();
+    height = flight.update(p, nav, input, 1 / 30);
+  }
+  expect(flight.waitingForRoofs).toBe(true);
+  expect(Math.abs(p.x) - buildingTileMargin).toBeGreaterThan(9);
+  expect(Math.abs(p.x) - buildingTileMargin).toBeLessThanOrEqual(9 + 15.5 / 30);
+  const held = { ...p };
+  input.sprint = true;
+  for (let i = 0; i < 120; i++) expect(flight.update(p, nav, input, 0.1)).toBe(height);
+  expect(p).toEqual(held);
+  expect(flight.vertical).toBe(0);
+  expect(flight.mode).toBe('glide');
+  release();
+  await tile;
+  for (let i = 0; i < 15; i++) flight.update(p, nav, input, 0.1);
+  expect(flight.waitingForRoofs).toBe(false);
+  expect(Math.abs(p.x)).toBeLessThan(buildingTileMargin);
+  expect(flight.vertical).toBeLessThan(0);
+  flight.dispose();
+});
+
+it('backs off after a failed tile and lets the pilot turn towards loaded roofs', async () => {
+  const timer = vi.spyOn(performance, 'now').mockReturnValue(0);
+  let attempts = 0;
+  const loadSurfaceTile = async (_kind: string, tx: number, ty: number) => {
+    if (tx === -1 && ty === -1) {
+      attempts++;
+      throw Error('Roof tile unavailable');
+    }
+  };
+  const flight = excursions(new Scene(), { city: { loadSurfaceTile } } as unknown as Engine, () => 30);
+  try {
+    const { nav, p } = openField();
+    flight.start(p, 'glide');
+    const input = { yaw: p.yaw, pitch: p.pitch, forward: 1, strafe: 0, sprint: false };
+    for (let i = 0; i < 250; i++) {
+      await Promise.resolve();
+      flight.update(p, nav, input, 0.1, true);
+    }
+    expect(flight.waitingForRoofs).toBe(true);
+    expect(attempts).toBe(1);
+    timer.mockReturnValue(2001);
+    flight.update(p, nav, input, 0.1);
+    expect(attempts).toBe(2);
+    const held = p.x;
+    p.yaw -= Math.PI;
+    for (let i = 0; i < 35; i++) flight.update(p, nav, input, 0.1);
+    expect(flight.waitingForRoofs).toBe(false);
+    expect(p.x).toBeGreaterThan(held + 10);
+  } finally {
+    flight.dispose();
+    timer.mockRestore();
+  }
 });
