@@ -183,14 +183,14 @@ export class BusTrip {
     this.wait = express ? 0 : 7;
     this.position = this.pose();
   }
-  step(dt: number, occupied: boolean, blocked = false) {
+  step(dt: number, occupied: boolean, blocked = false, room = Infinity) {
     if (occupied && !this.next) return false;
     if (this.wait > 0) {
       this.wait = Math.max(0, this.wait - dt);
       return false;
     }
     if (blocked || dt <= 0) return false;
-    const { speed, travel } = approach(this.remaining, this.speed, dt);
+    const { speed, travel } = approach(Math.min(this.remaining, room), this.speed, dt);
     this.s += travel;
     this.speed = speed;
     if (this.remaining < 0.04) {

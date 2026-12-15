@@ -2,6 +2,7 @@ import { nearEngels, onEngelsDeck } from '../../../shared/engelsPlein.ts';
 import { onStationDeck } from '../../../shared/benedenplein.ts';
 import { hooverWalk } from '../../../shared/hooverplein.ts';
 import { PhilipsPath } from './philipsTraffic.ts';
+import { RectorCrossing, crossingSpawn, onZebra, rectorPavement, rectorWalk } from './rectorCrossing.ts';
 import { rectorSeats } from '../../../shared/rector.ts';
 import {
   courtyard,
@@ -82,7 +83,8 @@ export function population(
   const passengersA = [rectorSeats[0], rectorSeats[2], rectorSeats[5]];
   // Both directions of line 2 use the junction below the ring road.
   const lowerRoad = (x: number, z: number) => nearEngels(x, z) ? floor(x, z) : streetLevel(x, z);
-  const service = buses(scene, lowerRoad, signal, audio);
+  const zebra = new RectorCrossing();
+  const service = buses(scene, lowerRoad, signal, audio, zebra);
   const onBridge = new WeakSet<Path>();
   const elevation = (path: Path) => onBridge.has(path) ? streetLevel : floor;
   function open(nav: WalkGrid, path: Path, p: Point) {
@@ -270,6 +272,7 @@ export function population(
         const path =
           name === 'Oudebaan' ? new OudebaanPath(points) :
           name === 'Philipslaan' ? new PhilipsPath(points) :
+          name === 'Rector De Somerplein' && mode === 'plaza' ? new Path(rectorPavement(points)) :
           new Path(mode === 'path' ? hooverWalk(groundPath(points)) : points);
         if (name === 'Martelarenlaan' || name === 'Lüdenscheidsingel' || (mode === 'cycle' && points.some(([x, z]) => onStationDeck({ x, z }))))
           onBridge.add(path);
@@ -277,6 +280,7 @@ export function population(
       }
       turns = stationTurns(routes.get(cell(stationJunction.x, stationJunction.z)) ?? []);
       // Negative IDs keep the seed for every surveyed route stable.
+      index({ path: rectorWalk, mode: 'path', oneway: false, name: '', id: -2200 });
       squareWalks.forEach((path, i) => index({ mode: 'path', oneway: false, name: '', path, id: -1 - i }));
       oudebaanWalks.forEach((path, i) => index({ mode: 'path', oneway: false, name: '', path, id: -2000 - i }));
       localRides.forEach((path, i) => index({ mode: 'cycle', oneway: false, name: '', path, id: -2100 - i }));
@@ -367,7 +371,7 @@ export function population(
         route.path === a.path ||
         (nearEngels(edge.x, edge.z) && onBridge.has(a.path) !== onBridge.has(route.path)) ||
         fittedPath(route.path) ||
-        (a.walk && roadTraffic(route.name, edge.x, edge.z)) ||
+        (a.walk && (roadTraffic(route.name, edge.x, edge.z) || (route.name === 'Rector De Somerplein' && route.mode === 'road'))) ||
         (car && route.mode !== 'road') ||
         (a.kind === 'walking' && route.mode === 'cycle') ||
         (a.kind === 'cycling' && route.mode === 'path')
@@ -452,7 +456,9 @@ export function population(
           (kind !== 'driving' && name === 'Lüdenscheidsingel' && nearEngels(nearest.x, nearest.z)) ||
           (kind === 'driving' && mode !== 'road') ||
           (kind === 'cycling' && mode === 'path') ||
-          (kind === 'walking' && (mode === 'cycle' || traffic))
+          // The two paved routes and the new crossing replace walkers
+          // drifting along the centre of the Rector bus lane.
+          (kind === 'walking' && (mode === 'cycle' || traffic || (name === 'Rector De Somerplein' && mode === 'road')))
         )
           continue;
         if (distance > reach[kind]) continue;
@@ -462,7 +468,7 @@ export function population(
           : localBike
             ? 148
             : id < 0
-              ? 13
+              ? (path === rectorWalk ? 28 : 13)
               : kind === 'driving'
                 ? (traffic?.driving ?? 67)
                 : kind === 'cycling'
@@ -509,7 +515,7 @@ export function population(
             d = Math.hypot(p.x - pos.x, p.z - pos.z);
           // Feed this crossing from upstream so even the first vehicles
           // enter under a green light and never appear across the zebras.
-          if (inBierbeekJunction(pos.x, pos.z)) continue;
+          if (inBierbeekJunction(pos.x, pos.z) || crossingSpawn(pos, kind)) continue;
           if (d > (bustling ? radius : radius * 0.89) || d < (jumped ? 4 : Math.min(32, path.length * 0.32))) continue;
           if (!open(nav, path, pos) || !open(nav, path, path.at(s + direction * 2, side, direction))) continue;
           let tooClose = false;
@@ -578,6 +584,14 @@ export function population(
     // A following bus still needs room for the rear bumper after the
     // player steps out and the parked vehicle stops accepting input.
     if (!rider?.taken?.busy) boarding = undefined;
+    zebra.reset();
+    if (Math.abs(p.x - 204) < 160 && Math.abs(p.z - 56) < 150) {
+      if (!rider && !service.onboard) zebra.walker(p);
+      for (const a of actors) {
+        if (a.kind === 'walking') zebra.walker(a.root.position, a.root.rotation.y);
+        else zebra.vehicle(a.root.position, a.kind, a.root.rotation.y + Math.PI / 2);
+      }
+    }
     const visible = service.update(p, dt, contacts, casters, blockedSpace);
     if ((interval -= dt) <= 0 || Math.hypot(lastX - p.x, lastZ - p.z) > 26) {
       refresh(p, nav, night);
@@ -662,6 +676,17 @@ export function population(
       }
       let travel = dt * a.speed * a.pace;
       let atRed = false;
+      if (kind === 'walking') {
+        atRed = zebra.waitAtKerb(root.position, root.rotation.y);
+      } else {
+        const room = zebra.room(root.position, root.rotation.y + Math.PI / 2, kind);
+        if (room < Infinity) {
+          braking = true;
+          atRed = room <= 0.005;
+          a.pace = Math.min(a.pace, Math.sqrt(6 * room) / a.speed);
+          travel = Math.min(room, dt * a.speed * a.pace);
+        }
+      }
       if (inBierbeekJunction(x, z, 22)) {
         const heading = root.rotation.y + (a.walk ? 0 : Math.PI / 2);
         const room = crossingRoom(x, z, Math.sin(heading), Math.cos(heading), kind, Date.now() / 1000);
@@ -753,6 +778,10 @@ export function population(
         }
         for (const other of actors) {
           if (other === a || other.kind !== 'walking') continue;
+          if (path === rectorWalk && path === other.path) {
+            if (a.direction === other.direction && blocked(other.root.position, 0.9, 0.68)) a.wait = 0.19;
+            continue;
+          }
           if (departure || other.departure) {
             // Start the sidestep early enough for the displaced walker
             // to join the flow, leaving the neighbouring lane open.
@@ -773,7 +802,7 @@ export function population(
           else if (a.speed > other.speed) a.wait = 0.12;
         }
       }
-      if (!car && !turn && !a.junction) {
+      if (!car && !turn && !a.junction && !(a.walk && (path === rectorWalk || onZebra(root.position)))) {
         for (const bus of visible) {
           const step = bus.makeRoom(root.position, pos.heading, a.speed);
           if (step === undefined) continue;
@@ -818,10 +847,13 @@ export function population(
         } else if (!a.junction && dt > 0) {
           // A person may yield to a walker, a cyclist and a bus in one frame.
           // Ease into a single sidestep and recheck the curved path at that offset.
+          if (path === rectorWalk) a.side += (0.39 - a.side) * (1 - Math.exp(-dt * 2));
           const wanted = T.MathUtils.clamp((a.side - side) / dt, -1.65, 1.65);
           a.lateral = T.MathUtils.damp(a.lateral, wanted, 12, dt);
           a.side = side + a.lateral * dt;
           if (fittedWalk(path)) a.side = T.MathUtils.clamp(a.side, -0.2, 0.2);
+          // Stay within the opening in the glass railing.
+          if (path === rectorWalk) a.side = T.MathUtils.clamp(a.side, -0.55, 0.55);
           const adjusted = path.at(next, a.side, a.direction);
           // Momentum may carry a sidestepping pedestrian farther than
           // their requested offset. Check the actual footfall as well.

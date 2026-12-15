@@ -1,6 +1,6 @@
 import { tower } from '../../../shared/provincieplein.ts';
 import { stationCut } from './benedenplein.ts';
-import { rectorPaint } from './rectorPaint.ts';
+import { rectorPaint, rectorMarkings } from './rectorPaint.ts';
 import { dreefTrack } from './denDreef.ts';
 import { southernPaint } from './southernGrounds.ts';
 import { kapelPaint } from './kapel.ts';
@@ -398,6 +398,7 @@ void main(){
     }
     alb=mix(alb,vec3(.52,.51,.46)*(.91+.16*g-.29*(1.-smoothstep(.0,.023+px,join))),line);
   }
+  ${CITY.id === 'leuven' ? rectorMarkings : ''}
   if(!platform && feature>=30 && feature<=32 && vW8>0.){
     float hw=vW8*.5, d=vAcross*hw, aa=px*.9;
     float n=floor(mod(vInfo,16.)+.5), one=step(15.5,mod(vInfo,32.));

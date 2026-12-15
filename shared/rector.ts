@@ -90,3 +90,20 @@ export function rectorFurniture(site: Site): Site {
   }
   return site;
 }
+
+// The zebra where Bondgenotenlaan meets the square. Use its position
+// and heading from dressing.json for the paving, signs and traffic.
+export const rectorZebra = { x: 204, z: 55.98, yaw: -2.859 };
+const east = -Math.cos(rectorZebra.yaw), south = -Math.sin(rectorZebra.yaw);
+export function zebraPoint(along: number, across: number): [number, number] {
+  return [rectorZebra.x + along * east + across * south, rectorZebra.z - along * south + across * east];
+}
+export function zebraLocal({ x, z }: { x: number; z: number }) {
+  const dx = x - rectorZebra.x, dz = z - rectorZebra.z;
+  return { along: dx * east - dz * south, across: dx * south + dz * east };
+}
+// Place both signs beside the tactile strips, facing approaching traffic.
+export const rectorSigns = [
+  [...zebraPoint(2.4, -4.2), rectorZebra.yaw + 1.5 * Math.PI],
+  [...zebraPoint(-2.4, 4.55), rectorZebra.yaw + Math.PI / 2],
+] as const;

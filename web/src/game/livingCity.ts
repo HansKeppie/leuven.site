@@ -1,4 +1,5 @@
 import { parkVehicle } from './livingVehicles.ts';
+import { rectorZebra } from '../../../shared/rector.ts';
 import { museum } from '../../../shared/kunsten.ts';
 import type { ShopSites } from './shopSites.ts';
 import { livingActivity } from './livingActivity.ts';
@@ -131,6 +132,8 @@ export function livingCity(
         // OSM crossing 3100609086 has no road markings. The landing stones
         // on either side of the bend belong to the graded paving mesh.
         if (item[0] === 'crossing' && item[1] === 117.95 && item[2] === 62.3) continue;
+        // The signed crossing follows the road grade in rectorPaint.
+        if (item[0] === 'crossing' && item[1] === rectorZebra.x && item[2] === rectorZebra.z) continue;
         // Keep the prefabricated railings clear of the two sluice crossings.
         if (item[0] === 'bank' && item[1] > -104 && item[1] < -89 && item[2] > -724 && item[2] < -708) continue;
         // The two parapets replace loose sections of bank on the covered Dijle.

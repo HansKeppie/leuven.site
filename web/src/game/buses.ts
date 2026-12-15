@@ -1,3 +1,4 @@
+import type { RectorCrossing } from './rectorCrossing.ts';
 import { RideMotion } from './rideMotion.ts';
 import * as T from 'three';
 import { gameAsset } from './assets.ts';
@@ -42,7 +43,7 @@ type Bus = BusTrip & {
   motion: RideMotion;
   driver?: ReturnType<typeof pedestrian>;
 };
-export function buses(scene: T.Scene, floor: (x: number, z: number) => number, signal: AbortSignal, audio: GameAudio) {
+export function buses(scene: T.Scene, floor: (x: number, z: number) => number, signal: AbortSignal, audio: GameAudio, zebra: RectorCrossing) {
   const fleet: Bus[] = [];
   let template: T.Group | undefined;
   let passenger: Bus | undefined, platform: Bus | undefined;
@@ -93,7 +94,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     // Advance only here when aboard. The camera, compass, wheels and
     // cabin must all sample exactly the same instant, even at low FPS.
     const atStop = !!passenger.here;
-    const arrived = passenger.step(dt, true);
+    const arrived = passenger.step(dt, true, false, zebra.room(passenger.position, passenger.position.heading, 'bus'));
     // Ring when the display changes to the next stop, and once on
     // reaching the terminus. Skipping has its own immediate cue.
     if ((atStop && !passenger.here) || (arrived && !passenger.next)) audio.busChime();
@@ -242,6 +243,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     platform = undefined;
     let nearest = 11;
     if (passenger) visible.push(passenger);
+    for (const bus of fleet) zebra.vehicle(bus.position, 'bus', bus.position.heading);
     for (const bus of fleet) {
       const previous = bus.position;
       let yielding = false;
@@ -259,7 +261,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
           for (const side of [-1.23, 0, 1.23]) {
             if (occupied({ x: x + f * 7.24 + g * side, z: z + g * 7.24 - f * side }, 'walking')) yielding = true;
           }
-        if (bus.step(dt, false, yielding) && d < 35) chime(bus);
+        if (bus.step(dt, false, yielding, zebra.room(bus.position, heading, 'bus')) && d < 35) chime(bus);
       }
       const pos = bus.position,
         d = Math.hypot(p.x - pos.x, p.z - pos.z);

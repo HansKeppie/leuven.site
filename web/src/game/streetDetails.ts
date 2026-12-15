@@ -1,4 +1,5 @@
-import { rectorSeats, rectorShelter } from '../../../shared/rector.ts';
+import { trafficSign } from './bierbeekstraat.ts';
+import { rectorSeats, rectorSigns, rectorShelter } from '../../../shared/rector.ts';
 import { platformBench, rectorCanopy } from './rectorShelter.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -271,6 +272,14 @@ export function addStreetDetails(
     const stripe = new THREE.PlaneGeometry(0.099, 0.89).rotateY(Math.PI / 4).translate(0.199, 0.507, 0.174);
     batch('Bin lettering', stripe, material({ map: binPrint() }), bins, false);
     if (layout) {
+      const signs: Stamp[] = rectorSigns.map(([x, z, yaw]) => [x, z, yaw]);
+      const post = streetModel();
+      post.disk(0, 1.28, 0, 0.038, 0.045, 2.56, alloy);
+      post.box(0, 2.31, 0.056, 0.68, 0.68, 0.03, steel);
+      batch('Rector crossing posts', post.finish(), finish, signs);
+      const sign = trafficSign('zebra');
+      materials.push(sign.material);
+      batch('Rector crossing signs', sign.geometry.translate(0, 2.31, 0.073), sign.material, signs, false);
       const paper = (map: THREE.Texture) => material({ map, roughness: 0.89 });
       batch(
         'De Lijn pole',
