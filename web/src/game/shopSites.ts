@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { biotoop, frontPoint, ruimtevaart, trente } from '../../../shared/fittedFronts.ts';
+import { antonius, biotoop, frontPoint, ruimtevaart, trente } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
@@ -49,11 +49,13 @@ export async function shopSites(signal: AbortSignal) {
       const { x, z } = frontPoint(biotoop, biotoop.passage, 0);
       index.add(x, z, [shop[0], shop[1], shop[2], x, z, biotoop.yaw, 12.93]);
     }
-    // The survey point misses both the courtyard gate and the left
-    // window. Suppress the generic doors across the full brick wall.
-    if (shop[3] === ruimtevaart.x && shop[4] === ruimtevaart.z) {
-      const { left, right, yaw } = ruimtevaart;
-      const { x, z } = frontPoint(ruimtevaart, (left + right) / 2, 0);
+    // Both survey points miss the windows on the left. Suppress the
+    // generic doors across the full brick wall.
+    const wall = [ruimtevaart, antonius].find((site) => shop[3] === site.x && shop[4] === site.z);
+    if (wall) {
+      if (wall === antonius) shop[0] = 'Sint-Antoniusschool';
+      const { left, right, yaw } = wall;
+      const { x, z } = frontPoint(wall, (left + right) / 2, 0);
       index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, right - left]);
       continue;
     }

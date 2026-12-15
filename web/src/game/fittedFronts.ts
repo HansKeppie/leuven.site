@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { biotoop, deVaart, frituur, frontPoint, goedhuys, ruimtevaart } from '../../../shared/fittedFronts.ts';
+import { antonius, biotoop, deVaart, frituur, frontPoint, goedhuys, ruimtevaart } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -57,11 +57,19 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   let disposed = false;
   // Wait for the replacement geometry before clipping a city tile.
   // The kiosk takes the entire shell. The two entrances only open
-  // below their lintels. Both brick rows only replace the old roof.
+  // below their lintels. The brick rows only replace the old roof.
   function opening() {
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
     const i = uRoomCount.value++;
+    if (file === antonius.file) {
+      // The generated hip continues above the low entrance wing. Align
+      // the cut with its sloping party line to spare the next house.
+      const angle = Math.atan2(3, 10.6875), s = Math.sin(angle), c = Math.cos(angle);
+      uRooms.value[i].set(-230.1875 - 6 * c, 509.125 + 6 * s, s, c);
+      uRoomSize.value[i].set(6.004, shop.position.y + 3.81, 34.3, 11.96);
+      return;
+    }
     if (file === biotoop.file) {
       const { x, z } = frontPoint(biotoop, biotoop.passage, 0);
       uRooms.value[i].set(x, z, Math.sin(biotoop.yaw), Math.cos(biotoop.yaw));
@@ -101,7 +109,8 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file].includes(file)) openings.add(opening);
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file].includes(file))
+        openings.add(opening);
     })
     .catch((e) => {
       if (!disposed) console.warn(file + ' unavailable', e);

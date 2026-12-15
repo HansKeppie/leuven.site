@@ -101,7 +101,18 @@ export const biotoop = {
   right: 5.49,
   passage: -9.815,
 };
-export const fittedFronts = [brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf, ruimtevaart, biotoop];
+export const antonius = {
+  file: 'Antonius',
+  x: -234.53,
+  z: 510.1,
+  yaw: 0.214,
+  left: -12.88,
+  right: 4.45,
+  door: 1.43,
+};
+export const fittedFronts = [
+  brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf, ruimtevaart, biotoop, antonius,
+];
 type Front = (typeof fittedFronts)[number];
 
 export function frontPoint(site: Front, u: number, d: number) {
@@ -146,6 +157,8 @@ export function fittedFrontFixtures() {
   // The door is behind the mapped wall. Only the two piers stand proud.
   post(goedhuys, -2.849, 0.326, 0.186, 3.46);
   post(goedhuys, 2.803, 0.281, 0.232, 3.46);
+  // Street cabinet at the junction of the hall and the low entrance wing.
+  for (const u of [-2.734, -2.441, -2.148]) post(antonius, u, 0.264, 0.18, 1.02);
   return obstacles;
 }
 
