@@ -382,9 +382,22 @@ export const designDistrict = {
   depth: 13.75,
   door: 0.88,
 };
+// Jozef II-straat 1 in July 2023. The entrance faces across the
+// junction, on a 1.92 m diagonal between the two larger windows.
+export const rosetta = {
+  file: 'Rosetta',
+  x: 793.81,
+  z: 188.57,
+  yaw: -0.6423,
+  left: -5.83,
+  right: 9.03,
+  doorU: -5.155,
+  doorD: -0.695,
+  doorAngle: -Math.atan2(1.37, 1.35),
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -407,6 +420,22 @@ export function fittedFrontFixtures() {
   }
   // The instrument display projects from the station retaining wall.
   for (let i = 0; i <= 26; i++) post(vanDeMoer, -3.53 + i * 0.295, 0.392, 0.314, 5.81);
+  // Keep the glass solid on the coarse grid along both elevations
+  // and at the threshold. Only the door leaf projects onto the walk.
+  for (let i = 0; i <= 11; i++) post(rosetta, -5.52 - i * 0.028, -6.66 + i * 0.471, 0.166, 2.77);
+  for (let i = 0; i <= 4; i++) post(rosetta, -5.79 + i * 0.326, -1.33 + i * 0.328, 0.157, 2.62);
+  for (let i = 0; i <= 26; i++) post(rosetta, -4.407 + i * 0.51, -0.034 - i * 0.05, 0.157, 2.77);
+  // Rosetta's open door and its two menu boards. Keep the route
+  // between the boards clear up to the diagonal doorstep.
+  for (const k of [0, 0.32, 0.64, 0.96]) post(rosetta, -5.56 - 0.563 * k, -1.11 + 0.826 * k, 0.162, 2.45);
+  for (const [u, d] of [[-4.784, 1.452], [-6.678, -1.789]]) post(rosetta, u, d, 0.363, 0.905);
+  for (let i = 0; i <= 21; i++) post(rosetta, -3.53 + 0.42 * i, 2.43 - 0.041 * i, 0.29, 0.59);
+  for (const u of [-3.41, -2.975, -2.54]) post(rosetta, u, 2.14, 0.44, 1.28);
+  for (const [u, d] of [[-2.283, 1.051], [0.751, 0.758]]) {
+    post(rosetta, u, d, 0.406, 0.8);
+    for (const side of [-1, 1]) post(rosetta, u + side * 0.674, d, 0.302, 0.86);
+  }
+  post(rosetta, 2.371, 0.653, 0.307, 2.86);
   // A coarse cell can straddle the showroom glass at Ravenstraat.
   // Reserve its three panels and the narrow light next to the stairs.
   for (let i = 0; i <= 25; i++) post(designDistrict, designDistrict.right + 0.075, -0.084 - i * 0.544, 0.223, 5.12);

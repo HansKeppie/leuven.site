@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { alma, antonius, biotoop, craquele, designDistrict, deVaart, fietslab, frituur, frontPoint, goedhuys, lagratcia, lucien, mamaye, rawette, rawetteSide, ruimtevaart, seinhuis, tajPassage, washoek, wiering } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, craquele, deVaart, designDistrict, fietslab, frituur, frontPoint, goedhuys, lagratcia, lucien, mamaye, rawette, rawetteSide, rosetta, ruimtevaart, seinhuis, tajPassage, washoek, wiering } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -124,6 +124,23 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       uRoomSize.value[j].set(6.76, 26.19, 33.88, 2.779);
       return;
     }
+    if (file === rosetta.file) {
+      // The rectangular tile fills the splayed doorway and the pitched
+      // roof shows through the tall windows. Stop at the rear party wall.
+      if (uRoomCount.value + 2 > uRooms.value.length) return;
+      const i = uRoomCount.value++;
+      const { x, z } = frontPoint(rosetta, -0.565, 0);
+      uRooms.value[i].set(x, z, Math.sin(rosetta.yaw), Math.cos(rosetta.yaw));
+      uRoomSize.value[i].set(5.306, shop.position.y - 0.29, 43.38, 6.759);
+      // The next short tile is set back and only needs the street
+      // face trimmed behind the separate door and roller shutter.
+      const j = uRoomCount.value++;
+      const end = frontPoint(rosetta, 6.859, -1.12);
+      const yaw = rosetta.yaw + 0.083;
+      uRooms.value[j].set(end.x, end.z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[j].set(2.146, shop.position.y - 0.29, 39.38, 0.211);
+      return;
+    }
     const i = uRoomCount.value++;
     if (file === mamaye.file) {
       // The old third storey cuts through the slate roof and the bell
@@ -238,7 +255,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file].includes(file))
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

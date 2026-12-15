@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { alma, antonius, biotoop, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, rawette, rawetteSide, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { diestDisplays } from '../../../shared/diestWest.ts';
@@ -94,6 +94,21 @@ export async function shopSites(signal: AbortSignal) {
     if (shop[3] === biotoop.x && shop[4] === biotoop.z) {
       const { x, z } = frontPoint(biotoop, biotoop.passage, 0);
       index.add(x, z, [shop[0], shop[1], shop[2], x, z, biotoop.yaw, 12.93]);
+    }
+    if (shop[3] === rosetta.x && shop[4] === rosetta.z) {
+      // The 2023 café replaces Coffee & Bagel at the same survey point.
+      // Reserve the two tile fronts and the wall on Maria-Theresiastraat.
+      shop[0] = 'Rosetta (July 2023)';
+      const { left, right, yaw } = rosetta;
+      for (const [u, d, bearing, width] of [
+        [-0.57, 0, yaw, 10.54],
+        [(4.69 + right) / 2, -1.12, yaw + 0.083, right - 4.69],
+        [left, -3.37, yaw - Math.PI / 2, 6.74],
+      ]) {
+        const { x, z } = frontPoint(rosetta, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, bearing, width]);
+      }
+      continue;
     }
     // The survey points cover only part of these fronts. Keep generic
     // doors off the full walls, including the two showroom returns.
