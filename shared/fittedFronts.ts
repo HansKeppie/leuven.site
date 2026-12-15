@@ -215,6 +215,18 @@ export const bouleWall = {
   ...frontPoint(boule, -5.66, -1.35),
   yaw: boule.yaw - Math.atan2(5.386, 3.43),
 };
+// Tervuursestraat 10. The frosted left door is separate from the
+// wine shop, whose entrance lies to the right of the window display.
+export const rebost = {
+  file: 'LoRebost',
+  x: -809.53,
+  z: 60.01,
+  yaw: 1.3196,
+  left: -2.644,
+  right: 2.638,
+  door: 1.027,
+  returnDepth: 1.61,
+};
 // Number 2 and its lower meeting hall face Groenveldstraat. The narrow
 // corner window separates them from the long Tervuursesteenweg frontage.
 export const groenveld = {
@@ -551,7 +563,7 @@ export const lembrechts = {
 };
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -619,6 +631,11 @@ export function fittedFrontFixtures() {
   }
   for (let i = 0; i <= 13; i++) post(giraffe, -13.1 + 0.33 * i, -1.437, 0.188, 0.831);
   for (const d of [-7.67, -2.181]) post(giraffe, -8.61, d, 0.209, 2.687);
+  // Lo Rebost. The two stone steps stop at the right pier. The
+  // projecting mailbox hangs clear of the shop entrance.
+  for (let i = 0; i <= 12; i++) post(rebost, -2.473 + i * 0.411, 0.016, 0.216, 3.47);
+  for (let i = 0; i <= 10; i++) post(rebost, -2.236 + i * 0.394, 0.089, 0.21, 0.337);
+  post(rebost, 2.061, 0.161, 0.219, 1.56);
   // Groenveld. The bench sits beneath the front window. Keep the low
   // windbreak on the right, with a clear way around its outside end.
   for (let i = 0; i <= 39; i++) post(groenveld, groenveld.left + i * 0.426, 0.012, 0.211, 3.48);

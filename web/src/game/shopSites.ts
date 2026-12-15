@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, craquele, delendeker, designDistrict, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, craquele, delendeker, designDistrict, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -66,6 +66,14 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === rebost.x && shop[4] === rebost.z) {
+      shop[0] = 'Lo Rebost';
+      shop[2] = 'wine';
+      shop[6] = rebost.right - rebost.left;
+      // The short brick return had a second, generated green door.
+      const { x, z } = frontPoint(rebost, rebost.right, -rebost.returnDepth / 2);
+      index.add(x, z, [shop[0], shop[1], shop[2], x, z, rebost.yaw + Math.PI / 2, rebost.returnDepth]);
     }
     if (shop[3] === groenveld.x && shop[4] === groenveld.z) {
       // Split the 16.62 m front at the hall to stay within the 7 m
