@@ -1,3 +1,5 @@
+import { philipsHomes } from '../../../shared/philipsHomes.ts';
+import { philipsFront } from './philipsFront.ts';
 import { accessFront } from './vengerhofCourt.ts';
 import { accessHomes, courtX, courtZ, accessLamps } from '../../../shared/vengerhofCourt.ts';
 import { islandHouse, northBungalow } from './rondelaan.ts';
@@ -59,6 +61,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   const casters: THREE.Mesh[] = [];
   const turns = (['Rozenlaan', 'Rondelaan', 'Vengerstraat', 'Vengerhof', 'Philipslaan'] as const).map(name => oudebaanCorner(name, root, floor, casters, depth));
   const houses = [
+    streetFronts(root, casters, depth, 'Philipslaan · villas', 2255, 1290, () => philipsHomes.map(philipsFront)),
     streetFronts(root, casters, depth, 'Oudebaan · Apotheek Spaanse Kroon', 1811, 1246, spanishCrown),
     streetFronts(root, casters, depth, 'Oudebaan · 300 and 308', 2430, 1475, westernShops),
     streetFronts(root, casters, depth, 'Oudebaan · 89', 3768, 2054, cycleShop),

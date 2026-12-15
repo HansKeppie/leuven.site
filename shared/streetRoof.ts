@@ -10,11 +10,14 @@ export function fitStreetRoof(
   eaves: number,
   rise: number,
   rotate: boolean,
+  corners = 4,
 ) {
-  const end = j + (info ? 10 : 12) * 4;
+  // Stepped flat roofs repeat the footprint for the wall tops and cap.
+  const pitched = info && corners === 4;
+  const end = j + (pitched ? 10 : 3 * corners) * 4;
   // For a ridge parallel to the street, rotate the ground and eaves
   // rings together to preserve the winding of the existing faces.
-  if (info && rotate) {
+  if (pitched && rotate) {
     for (const start of [j, j + 16]) {
       for (const k of [0, 2]) {
         const last = p[start + 12 + k];
@@ -27,8 +30,8 @@ export function fitStreetRoof(
       p[j + 36 + k] = Math.round((p[j + k] + p[j + 12 + k]) / 2);
     }
   }
-  for (let k = j + 16; k < end; k += 4) {
-    const height = info ? (k >= j + 32 ? eaves + rise : eaves) : eaves + rise * 0.42;
+  for (let k = j + 4 * corners; k < end; k += 4) {
+    const height = pitched ? (k >= j + 32 ? eaves + rise : eaves) : eaves + rise * 0.42;
     p[k + 1] = Math.round((base + height) * 16);
     p[k + 3] = Math.round(height * 8);
   }
@@ -36,8 +39,9 @@ export function fitStreetRoof(
     // The picker records bounding boxes in quarter metres with north up.
     // Some rendered rectangles extend beyond their source polygon.
     // Compare all four sides and update only the closest footprint.
-    const xs = [0, 4, 8, 12].map((i) => p[j + i] / 4);
-    const ys = [0, 4, 8, 12].map((i) => -p[j + i + 2] / 4);
+    const offsets = Array.from({ length: corners }, (_, i) => i * 4);
+    const xs = offsets.map((i) => p[j + i] / 4);
+    const ys = offsets.map((i) => -p[j + i + 2] / 4);
     const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     let match = -1,
       best = 8 * 8;

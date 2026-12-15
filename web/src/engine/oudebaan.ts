@@ -1,4 +1,12 @@
 import {
+  northDrives,
+  northLawns,
+  northPlanting,
+  northWay,
+  northKerbs,
+  northRoad,
+} from '../../../shared/philipsNorth.ts';
+import {
   philipsX,
   philipsPlanting,
   philipsZ,
@@ -150,6 +158,9 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   }
   if (cx === 2500 && cz === 1500) {
     const world = (ring: number[]) => ring.map((v, i) => v + (i % 2 ? philipsZ : philipsX));
+    for (const [i, lawn] of northLawns.entries()) paint(lawn, 3, 158 + i);
+    for (const [i, path] of northDrives.entries()) paint(path, 28, 247 + (i % 3));
+    junction(0, 0, northWay, northRoad, northKerbs);
     junction(philipsX, philipsZ, philipsWay, philipsRoad, philipsKerbs);
     for (const lawn of philipsLawns) paint(world(lawn), 3, 153);
     for (const parking of philipsParking) paint(world(parking), 28, 245);
@@ -316,7 +327,7 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
       );
     }
   }
-  for (const { kind, x, z, w, h, d, angle } of cx === 2500 ? philipsPlanting : approachParts) {
+  for (const { kind, x, z, w, h, d, angle } of cx === 2500 ? [...philipsPlanting, ...northPlanting] : approachParts) {
     const hedge = kind === 'privet' || kind === 'yew';
     const c = Math.cos(angle),
       s = Math.sin(angle);

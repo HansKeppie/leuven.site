@@ -1,3 +1,4 @@
+import { northParking } from '../../../shared/philipsNorth.ts';
 import { standInBasket } from './basketMotion.ts';
 import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
 import { valducRoof } from '../../../shared/valduc.ts';
@@ -230,7 +231,7 @@ export function enterStreet(
   U.uFocusDist.value = 20;
   const audio = new GameAudio();
   const source = __STREET_LAYOUTS__;
-  const layouts = { ...source, living: source.living?.concat(squarePlantings, remyParking, stadiumParking, oudebaanParking) };
+  const layouts = { ...source, living: source.living?.concat(squarePlantings, remyParking, stadiumParking, oudebaanParking, northParking) };
   const traversal = new Traversal(en.city.version, signal, layouts, (x, z) => en.city.height(x, z), en.city.meta.pedestrianGrades);
   const floor = (x: number, z: number) => traversal.height(x, z, en.city.height(x, z));
   const follow = followCamera(scene, floor),

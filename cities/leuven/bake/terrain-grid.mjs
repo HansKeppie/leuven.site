@@ -57,7 +57,7 @@ for (const [, , street, points] of streets) {
       if (street === 'Oudebaan' && a < 4060) continue;
       const east = (a - gx0) / cell,
         north = (-b - gn0) / cell;
-      const radius = street === 'Philipslaan' ? 57 : 38;
+      const radius = street === 'Philipslaan' ? 65 : 38;
       for (let j = Math.floor(north) - 2; j <= Math.floor(north) + 2; j++)
         for (let i = Math.floor(east) - 2; i <= Math.floor(east) + 2; i++)
           if (Math.hypot(i + 0.5 - east, j + 0.5 - north) * cell < radius) sites.add(j * stride + i);

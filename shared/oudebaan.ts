@@ -1,3 +1,5 @@
+import { philipsHomes } from './philipsHomes.ts';
+import { northDrives, northLawns, northPlanting, northRoad, northTrees, northWay } from './philipsNorth.ts';
 import {
   philipsX,
   philipsPlanting,
@@ -151,6 +153,13 @@ export function gardenTrees(data: Int16Array, cx: number, cz: number, floor: (x:
         z = philipsZ + v;
       return [Math.round((x - cx) * 16), Math.round(floor(x, z) * 16), Math.round((z - cz) * 16), Math.round(h * 10)];
     });
+    for (const { x, z, h } of northTrees)
+      points.push(
+        Math.round((x - cx) * 16),
+        Math.round(floor(x, z) * 16),
+        Math.round((z - cz) * 16),
+        Math.round(h * 10),
+      );
     const combined = new Int16Array(data.length + points.length);
     combined.set(data);
     combined.set(points, data.length);
@@ -189,6 +198,9 @@ const clearWay = [
   11.5, 10, 11.5, -3, 11.6, -3.4, 12, -3.6, 12.2, -11.6, 2.8, -11.6, 2.4, -4.3, -3.7, 11.8, -41.6, -2.4,
 ];
 export function publicPavement({ x, z }: { x: number; z: number }) {
+  // Where a grid cell straddles the front wall, keep the pedestrian
+  // on the landing at least 81 cm outside the surveyed façade.
+  if (x > 2193 && x < 2315 && z > 1190 && z < 1391 && philipsHomes.some((h) => h.pavement(x, z))) return true;
   if (approachPavement(x, z) || accessLanding(x, z) || pharmacyPavement(x, z) || shopPavement(x, z)) return true;
   // The navigation grid rounds the two corners of Rondelaan 1 out
   // onto the drive and the front path. Leave room for both door frames.
@@ -219,8 +231,8 @@ export function publicPavement({ x, z }: { x: number; z: number }) {
 const strips = new Map<number, { ring: number[]; surface: 'grass' | 'path' }[]>();
 for (const surface of ['path', 'grass'] as const) {
   for (const ring of surface === 'path'
-    ? [...gardens.paving, ...entrancePaths, ...approachPaving]
-    : [...gardens.lawns, ...approachLawns]) {
+    ? [...northDrives, ...gardens.paving, ...entrancePaths, ...approachPaving]
+    : [...northLawns, ...gardens.lawns, ...approachLawns]) {
     const xs = ring.filter((_, j) => j % 2 === 0);
     for (let k = Math.floor(Math.min(...xs) / 10); k <= Math.floor(Math.max(...xs) / 10); k++) {
       if (!strips.has(k)) strips.set(k, []);
@@ -295,7 +307,9 @@ export function oudebaanSurface(x: number, z: number) {
     if (contains(roseRoad, u, v)) return 'street';
     if (contains(roseWay, u, v)) return 'path';
   }
-  if (x < 3810 || x > 4530 || z < 1780 || z > 2380) return;
+  if (x >= 2170 && x < 2344 && z > 1165 && z < 1404) {
+    if (contains(northWay, x, z)) return contains(northRoad, x, z) ? 'street' : 'path';
+  } else if (x < 3810 || x > 4530 || z < 1780 || z > 2380) return;
   const strip = strips.get(Math.floor(x / 10));
   if (strip) for (const { ring, surface } of strip) if (contains(ring, x, z)) return surface;
 }
@@ -309,6 +323,16 @@ export function oudebaanFixtures() {
   for (const [u, v] of philipsYields) fixed(philipsX + u, philipsZ + v, 0.065, 2.7);
   for (const [u, v, h] of [...philipsStreetTrees, ...philipsGardenTrees])
     fixed(philipsX + u, philipsZ + v, 0.1 + h * 0.009, h * 0.72);
+  // The simplified tile extends the front walls beyond several recessed
+  // entrances. The terrain mask alone leaves holes through those walls.
+  for (const home of philipsHomes) {
+    const bays = Math.ceil(home.width / 0.91);
+    for (let i = 0; i < bays; i++) {
+      const p = home.point(((i + 0.5) / bays - 0.5) * home.width, -0.36);
+      fixed(p.x, p.z, 0.87, home.eaves);
+    }
+  }
+  for (const { x, z, h } of northTrees) fixed(x, z, 0.1 + h * 0.009, h * 0.72);
   for (const [u, v] of accessLamps) fixed(courtX + u, courtZ + v, 0.075, 4.52);
   for (const [u, v] of loopLamps) fixed(loopX + u, loopZ + v, 0.075, 4.52);
   for (const [u, v] of roseLamps) fixed(roseX + u, roseZ + v, 0.075, 4.52);
@@ -319,7 +343,7 @@ export function oudebaanFixtures() {
   fixed(rozenPole.x, rozenPole.z, 0.085, 2.85);
   for (const [u, v] of posts) fixed(bx + u, bz + v, 0.085, 2.8);
   for (const [x, z, h] of trees) fixed(x, z, 0.1 + h * 0.009, h * 0.72);
-  for (const { kind, x, z, w, h, d, angle } of [...approachParts, ...philipsPlanting]) {
+  for (const { kind, x, z, w, h, d, angle } of [...approachParts, ...philipsPlanting, ...northPlanting]) {
     const r = d / 2;
     const count = kind === 'shrub' ? 1 : Math.ceil(w / (d + 0.28));
     for (let i = 0; i < count; i++) {
