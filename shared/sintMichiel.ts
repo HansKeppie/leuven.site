@@ -31,7 +31,7 @@ export function churchSteps(p: Point, floor: number) {
   if (d > 5.99 || d < 0) return 0;
   return (
     Math.max(0, church.y - floor) *
-    Math.max(0, Math.min(1, (5.85 - d) / 3.562, (5.28 + 0.5 * Math.max(0, d - 2.2) - Math.abs(u)) / 0.49))
+    Math.max(0, Math.min(1, (5.522 - d) / (8 * 0.437), (5.28 + 0.5 * Math.max(0, d - 2.2) - Math.abs(u)) / 0.49))
   );
 }
 

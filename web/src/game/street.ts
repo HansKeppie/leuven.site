@@ -202,6 +202,7 @@ import { excursions, entrance, type Flight } from './excursions.ts';
 import { jumpFrom, jumpShadow } from './jump.ts';
 import { guide, guideDirections, mapMarker, type Marker } from './guide.ts';
 import { pavementTrail } from './pavement.ts';
+import { stairMotion, stepPace } from './churchStairs.ts';
 import { canResume, resumeGround, type returnPoints } from './returnPoint.ts';
 import {
   moveRunner,
@@ -268,6 +269,7 @@ export function enterStreet(
     layouts.details?.civicFurnishings,
   );
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stepMotion = stairMotion();
   const stadium = denDreef(
     scene,
     audio,
@@ -2242,16 +2244,18 @@ export function enterStreet(
         person.riding
           ? nav
           : {
-              move: (p, dx, dz) =>
-                musicPark.ready && nearStage(p)
-                  ? stageWalk(nav, p, dx, dz)
-                  : park.ready && nearCastleGate(p)
-                    ? castleWalk(nav, p, dx, dz)
-                    : garden.ready && Math.abs(p.x + 721.5) < 42 && Math.abs(p.z - 169.6) < 22
-                      ? gardenWalk(nav, p, dx, dz)
-                      : arts.nearby(p.x, p.z)
-                        ? galleryWalk(nav, p, dx, dz)
-                        : shopWalk(nav, p, dx, dz),
+              move: (p, dx, dz) => {
+                if (musicPark.ready && nearStage(p)) return stageWalk(nav, p, dx, dz);
+                if (park.ready && nearCastleGate(p)) return castleWalk(nav, p, dx, dz);
+                if (sanctuary.ready && atChurch(p) && !currentJump) {
+                  const pace = stepPace(p, input.sprint);
+                  return nav.move(p, dx * pace, dz * pace);
+                }
+                if (garden.ready && Math.abs(p.x + 721.5) < 42 && Math.abs(p.z - 169.6) < 22)
+                  return gardenWalk(nav, p, dx, dz);
+                if (arts.nearby(p.x, p.z)) return galleryWalk(nav, p, dx, dz);
+                return shopWalk(nav, p, dx, dz);
+              },
             },
         person,
         input,
@@ -2448,7 +2452,14 @@ export function enterStreet(
       }
     }
     cam.rotation.set(person.pitch, yaw, 0, 'YXZ');
-    cam.position.set(x, floor(x, z) + STREET_EYE_HEIGHT + lift, z);
+    const ground = floor(x, z);
+    const stairs = stepMotion(
+      person, facing,
+      sanctuary.ready && atChurch(person) && !car.active && !cycle && !person.riding && !bus.onboard &&
+        !room && !flight.mode && !currentJump && !seated,
+      dt, speed, ground, ground + lift,
+    );
+    cam.position.set(x, ground + STREET_EYE_HEIGHT + lift + (stairs?.camera ?? 0), z);
     follow.update(
       cam,
       nav,
@@ -2476,6 +2487,7 @@ export function enterStreet(
       airborne?.phase,
       flight.wing,
       car.posed,
+      stairs,
     );
     if (car.posed) car.camera(cam, follow.model, shoulder, dt, nav);
     if (balloon) {

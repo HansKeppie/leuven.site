@@ -1,4 +1,5 @@
 import { activityPose, type Activity } from './activityPose.ts';
+import type { StairFrame } from './churchStairs.ts';
 import { JUMP_DURATION_MS } from '../../../shared/game.ts';
 import * as T from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
@@ -149,7 +150,7 @@ export function pedestrian(
       dt: number,
       speed: number,
       backwards = false,
-      activity?: string | Activity | { phase: number; floor: (x: number, z: number) => number },
+      activity?: string | Activity | { phase: number; floor: (x: number, z: number) => number } | { stairs: StairFrame },
       pedalAngle = 0,
       stance?: BoardWeights,
       steering = 0,
@@ -241,6 +242,9 @@ export function pedestrian(
         if (playing.kind !== 'balloon' && playing.kind !== 'driver' && !seated) settleWrists?.();
       } else if (jump && spring) {
         spring.apply(jump.phase, jump.floor);
+        settleWrists?.();
+      } else if (typeof activity === 'object' && 'stairs' in activity && spring) {
+        spring.stairs(activity.stairs);
         settleWrists?.();
       } else if (standing && rest?.isRunning()) {
         standing.apply(dt, rest.getEffectiveWeight());

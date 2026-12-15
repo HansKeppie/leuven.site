@@ -1,4 +1,5 @@
 import { landingWeight } from './jump.ts';
+import type { StairFrame } from './churchStairs.ts';
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { ridingWrist, maxSteer, pedalFoot } from './cycleFit.ts';
@@ -611,11 +612,20 @@ export function jumpPose(figure: T.Object3D, owner: T.Object3D) {
   const waist = bone('waist'),
     pelvis = bone('pelvis'),
     neck = bone('neck');
+  const shoe = bone('CanvasCourtShoes') as T.SkinnedMesh;
+  const tread = [Infinity, Infinity];
+  const vertex = new T.Vector3();
+  for (let i = 0; i < shoe.geometry.attributes.position.count; i++) {
+    shoe.getVertexPosition(i, vertex).applyMatrix4(shoe.matrixWorld);
+    const side = vertex.x > 0 ? 0 : 1;
+    tread[side] = Math.min(tread[side], vertex.y);
+  }
   const legs = sides.map((side) => {
     const thigh = bone('legup' + side),
       shin = bone('leglo' + side),
       foot = bone('ikfoot' + side);
-    return { ...limb(thigh, shin, foot), rest: foot.quaternion.clone() };
+    const sole = pos(foot).y - tread[side === 'L' ? 0 : 1];
+    return { ...limb(thigh, shin, foot), rest: foot.quaternion.clone(), sole };
   });
   const arms = sides.map((side) => ({ arm: bone('armup' + side), elbow: bone('armlo' + side) }));
   const saved = [...joints.map(bone), neck].map((joint) => ({ joint, p: new T.Vector3(), q: new T.Quaternion() }));
@@ -628,6 +638,28 @@ export function jumpPose(figure: T.Object3D, owner: T.Object3D) {
         joint.quaternion.copy(q);
       }
       applied = false;
+    },
+    stairs({ weight, feet }: StairFrame) {
+      for (const { joint, p, q } of saved) {
+        p.copy(joint.position);
+        q.copy(joint.quaternion);
+      }
+      applied = true;
+      const forward = new T.Vector3(0, 0, 1).applyQuaternion(owner.quaternion);
+      let lower = 0;
+      const goals = legs.map((leg, i) => {
+        const { x, y, z } = feet[i];
+        const ankle = pos(leg.control).lerp(new T.Vector3(x, y + leg.sole + 0.002, z), weight);
+        leg.control.quaternion.slerp(leg.rest, weight);
+        const span = pos(leg.base).sub(ankle);
+        const reach = Math.sqrt(Math.max(0, (leg.upper + leg.lower - 0.001) ** 2 - span.x ** 2 - span.z ** 2));
+        lower = Math.max(lower, span.y - reach);
+        return ankle;
+      });
+      if (lower > 0) {
+        for (const joint of [waist, pelvis]) worldPosition(joint, pos(joint).add(new T.Vector3(0, -lower, 0)));
+      }
+      legs.forEach((leg, i) => fitLimb(leg, goals[i], forward.clone()));
     },
     apply(phase: number, ground: (x: number, z: number) => number) {
       const { smoothstep, clamp } = T.MathUtils;

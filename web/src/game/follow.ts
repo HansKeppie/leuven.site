@@ -8,6 +8,7 @@ import { launch, type Flight } from './excursions.ts';
 import type { WalkGrid } from '../../../shared/game.ts';
 import { pedestrian } from './pedestrian.ts';
 import { electricBoard } from './longboard.ts';
+import type { StairFrame } from './churchStairs.ts';
 
 export function followCamera(scene: T.Scene, floor: (x: number, z: number) => number) {
   const model = pedestrian(3, undefined, true);
@@ -46,6 +47,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       phase?: number,
       wing?: Wing,
       carPose = false,
+      stairs?: StairFrame,
     ) {
       origin.copy(cam.position);
       if (!riding) board.dismount();
@@ -135,9 +137,9 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       model.root.rotation.set(0, facing + Math.PI, 0, 'YXZ');
       model.update(
         dt,
-        phase === undefined && lift > 0.04 ? 0 : Math.min(7, speed),
+        phase === undefined && lift > 0.04 && !stairs ? 0 : Math.min(7, speed),
         backwards,
-        flight ?? (phase === undefined ? undefined : { phase, floor }),
+        stairs ? { stairs } : flight ?? (phase === undefined ? undefined : { phase, floor }),
       );
     },
     dispose() {
