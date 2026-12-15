@@ -15,7 +15,7 @@ await streetWalk('rector', async ({ page, arrive, walk, position, look, overhead
       await planner.locator('summary').click();
     await planner.getByLabel('Line and direction').selectOption({ index });
     await planner.getByLabel('Boarding stop').selectOption({ label: 'Rector De Somerplein perron ' + platform });
-    await planner.locator('button').click();
+    await planner.getByRole('button', { name: 'Board at this stop' }).click();
     await page.waitForFunction(
       () => window.scene.getObjectByName('Passengers')?.parent.getObjectByName('DoorBack').position.z > 0.58,
     );

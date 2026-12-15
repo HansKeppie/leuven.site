@@ -45,7 +45,7 @@ export function boardingIndex(route: BusRoute, arrival = route.stops.length - 1)
   return station >= 0 ? station : arrival - 1;
 }
 
-export function busPlanner(board: (at: Boarding) => void) {
+export function busPlanner(board: (at: Boarding) => void, mark: (at: Boarding) => boolean) {
   const search = h('input', {
     type: 'search',
     placeholder: 'Search by stop name',
@@ -61,7 +61,16 @@ export function busPlanner(board: (at: Boarding) => void) {
   const stop = h('select', { 'aria-label': 'Boarding stop' });
   const itinerary = h('p');
   const ride = h('button', { class: 'roam-bus' }, 'Board at this stop');
-  const controls = h('div', {}, h('label', {}, 'Board at', stop), itinerary, ride);
+  const walk = h('button', { class: 'roam-bus' }, 'Walk to stop');
+  const error = h('div', { role: 'status', class: 'bus-results' });
+  const controls = h(
+    'div',
+    {},
+    h('label', {}, 'Board at', stop),
+    itinerary,
+    h('div', { class: 'bus-actions' }, ride, walk),
+    error,
+  );
   const element = h(
     'details',
     { class: 'bus-planner', hidden: true },
@@ -77,6 +86,7 @@ export function busPlanner(board: (at: Boarding) => void) {
     const route = () => routes[line.selectedIndex];
     let last = 0;
     function preview() {
+      error.textContent = '';
       const calls = route().stops.slice(stop.selectedIndex + 1, last + 1);
       const short = calls.slice(0, 3).map(([, name]) => name);
       if (calls.length === 4) short.push(calls[3][1]);
@@ -129,7 +139,11 @@ export function busPlanner(board: (at: Boarding) => void) {
     line.onchange = () => choose(route());
     search.oninput = filter;
     stop.onchange = preview;
-    ride.onclick = () => board({ route: route(), index: stop.selectedIndex });
+    const selection = () => ({ route: route(), index: stop.selectedIndex });
+    ride.onclick = () => board(selection());
+    walk.onclick = () => {
+      if (!mark(selection())) error.textContent = 'No clear spot at this stop. Try a nearby one.';
+    };
     filter();
     element.hidden = false;
   }
@@ -144,5 +158,5 @@ export function busPlanner(board: (at: Boarding) => void) {
       matches.querySelector<HTMLInputElement>('input:checked')?.focus();
     }
   }
-  return { element, load, key };
+  return { element, load, key, walk };
 }

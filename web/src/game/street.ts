@@ -175,7 +175,7 @@ import { h } from '../ui/dom.ts';
 import { streetRain } from './streetRain.ts';
 import { GameAudio } from './audio.ts';
 import { moveStick } from './moveStick.ts';
-import type { Boarding } from './busTrip.ts';
+import { boardingPoint, type Boarding } from './busTrip.ts';
 import { busPlanner, walkFromStop } from './busPlanner.ts';
 import { audioControls } from './audioControls.ts';
 import { loadStreetMaterials, loadStreetStone, loadTownHallRelief } from './materials.ts';
@@ -1237,10 +1237,31 @@ export function enterStreet(
     () => setSail(),
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
-  const planner = busPlanner((at) => {
-    card.close();
-    board(at);
-  });
+  let platformMarker: ReturnType<typeof boardingPoint>;
+  const planner = busPlanner(
+    (at) => {
+      card.close();
+      board(at);
+    },
+    (at) => {
+      const grid = traversal.walkGrid;
+      if (!grid) return false;
+      const marker = boardingPoint(at, (p) => grid.positionOpen(p));
+      if (!marker) return false;
+      platformMarker = marker;
+      places.setMarker(marker);
+      card.close();
+      return true;
+    },
+  );
+  const cancelWalk = h('button', {
+    class: 'bus-cancel',
+    hidden: true,
+    onclick: () => {
+      if (places.marker === platformMarker) places.setMarker();
+      look.focus();
+    },
+  }, 'Cancel walk');
   tour.after(planner.element);
   const destination = h('div', { class: 'roam-marker', hidden: true });
   const explore = h(
@@ -1267,6 +1288,7 @@ export function enterStreet(
           boat ||
           winter.aboard
         );
+        planner.walk.hidden = places.localBike.hidden || !!cycle?.round;
         places.localBike.textContent = cycle ? 'Dismount bike' : 'Ride a bike here';
         winterWalk.textContent = winter.active ? 'Back to Ferris wheel' : 'Leuvense Kerstmarkt · Ferris wheel';
         endWinter.hidden = !winter.active;
@@ -1284,7 +1306,7 @@ export function enterStreet(
   root.append(
     look,
     players.speech.layer,
-    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, destination, transitNotice),
+    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, destination, cancelWalk, transitNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     players.chat.panel,
     minimap.element,
@@ -2705,6 +2727,7 @@ export function enterStreet(
     );
     const pin = boat ? undefined : (round?.pin ?? places.marker);
     destination.hidden = !!flight.mode || !pin;
+    cancelWalk.hidden = destination.hidden || pin !== platformMarker;
     if (pin && !flight.mode) {
       const metres = Math.round(Math.hypot(pin.x - x, pin.z - z));
       setText(destination, pin.name + ' · ' + (metres < 1000 ? metres + ' m' : (metres / 1000).toFixed(1) + ' km'));

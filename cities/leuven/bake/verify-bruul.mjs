@@ -27,7 +27,7 @@ await streetWalk('bruul', async ({ page, arrive, look, position, syncAim, walk, 
     await planner.locator('summary').click();
   await planner.getByLabel('Line and direction').selectOption({ index: 0 });
   await planner.getByLabel('Boarding stop').selectOption({ label: 'Dirk Boutslaan' });
-  await planner.locator('button').click();
+  await planner.getByRole('button', { name: 'Board at this stop' }).click();
   const door = () => window.scene.getObjectByName('Passengers')?.parent.getObjectByName('DoorBack').position.z > 0.58;
   await page.waitForFunction(door);
   console.log('Board', await position());

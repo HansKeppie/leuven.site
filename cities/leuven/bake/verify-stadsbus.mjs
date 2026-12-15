@@ -89,7 +89,7 @@ async function services(p, touch) {
   assert.match(await panel.locator('p').textContent(), /OPEK.*Engels Plein/);
   await panel.evaluate((s) => s.scrollIntoView({ block: 'center' }));
   await shot(p, touch ? 'mobile-routes' : 'routes');
-  await activate(panel.locator('button'));
+  await activate(panel.getByRole('button', { name: 'Board at this stop' }));
   await doors(p);
   await inspect(p);
 }

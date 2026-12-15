@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { arrivingBuses, boardingIndex } from '../../../web/src/game/busPlanner.ts';
-import { streetRoute } from '../../../web/src/game/busTrip.ts';
+import { playableGrid } from './playableGrid.ts';
+import { Path } from '../../../web/src/game/routes.ts';
+import { BusTrip, boardingPoint, streetRoute } from '../../../web/src/game/busTrip.ts';
 import type { BusRoute } from '../../../web/src/game/routes.ts';
 
 const source: BusRoute[] = JSON.parse(readFileSync('cities/leuven/static/game/buses.json', 'utf8'));
@@ -42,4 +44,23 @@ it('finds every reachable call on all nine routes, including the final platform 
   expect(arrivingBuses(routes, 'station perron 12')).toEqual([]);
   expect(arrivingBuses(routes, 'Pellenberg Kliniek')).toEqual([]);
   expect(arrivingBuses(routes, '---')).toEqual([]);
+});
+
+it('marks a clear spot at the right doors of station platforms 4 and 9 without moving the bus', () => {
+  const grid = playableGrid();
+  for (const name of ['Station perron 4', 'Station perron 9']) {
+    const route = routes.find((r) => r.stops.some(([, n]) => n === name))!;
+    const index = route.stops.findIndex(([, n]) => n === name);
+    const trip = new BusTrip(route, new Path(route.points), 0);
+    trip.arrive(index);
+    const { x, z, heading } = trip.position;
+    const at = boardingPoint({ route, index }, (p) => grid.positionOpen(p))!;
+    expect(at.name).toBe(name);
+    expect(grid.positionOpen(at)).toBe(true);
+    const side = -(at.x - x) * Math.cos(heading) + (at.z - z) * Math.sin(heading);
+    expect(side).toBeGreaterThan(1.9);
+    expect(side).toBeLessThan(3.9);
+    expect(Math.hypot(at.x - x, at.z - z)).toBeLessThan(8);
+    expect(boardingPoint({ route, index }, () => false)).toBeUndefined();
+  }
 });

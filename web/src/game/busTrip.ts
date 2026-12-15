@@ -205,3 +205,13 @@ export class BusTrip {
     return { x: x - 3 * cos, z: z + 3 * sin, yaw: heading + Math.PI };
   }
 }
+
+// Preview the right-hand door on a separate trip, leaving the in-service
+// bus at its real position until the passenger chooses to board.
+export function boardingPoint({ route, index }: Boarding, open: (p: Point) => boolean) {
+  const preview = new BusTrip(route, new Path(route.points), 0);
+  preview.arrive(index);
+  const { x, z } = preview.exit(open);
+  if (!open({ x, z })) return;
+  return { x, z, name: route.stops[index][1], radius: 1.75 };
+}
