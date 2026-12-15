@@ -1,30 +1,42 @@
+import philipsLines from './philipsStreets.json' with { type: 'json' };
 import lines from './oudebaanStreets.json' with { type: 'json' };
 
 // The city-centre label points stop short of these streets. Work from
 // clipped Wegenregister centre lines. Keep each disconnected way separate,
 // even for the two Korbeekhof streets on opposite sides of Leuven.
 const east: Segment[] = [],
+  philips: Segment[] = [],
   west: Segment[] = [];
 type Segment = { name: string; x: number; z: number; dx: number; dz: number; length2: number; radius: number };
-for (const [name, ways] of Object.entries(lines)) {
-  const radius = name === 'Tiensesteenweg' ? 14 : name === 'Bierbeekstraat' || name === 'Oudebaan' ? 11 : 9;
-  for (const way of ways) {
-    const region = way[0] < 0 ? west : east;
-    for (let i = 2; i < way.length; i += 2) {
-      const x = way[i - 2],
-        z = way[i - 1],
-        dx = way[i] - x,
-        dz = way[i + 1] - z;
-      const length2 = dx * dx + dz * dz;
-      if (length2) region.push({ name, x, z, dx, dz, length2, radius });
+function index(roads: Record<string, number[][]>, local = false) {
+  for (const [name, ways] of Object.entries(roads)) {
+    const radius = name === 'Tiensesteenweg' ? 14 : name === 'Bierbeekstraat' || name === 'Oudebaan' ? 11 : 9;
+    for (const way of ways) {
+      const region = local ? philips : way[0] < 0 ? west : east;
+      for (let i = 2; i < way.length; i += 2) {
+        const x = way[i - 2],
+          z = way[i - 1],
+          dx = way[i] - x,
+          dz = way[i + 1] - z;
+        const length2 = dx * dx + dz * dz;
+        if (length2) region.push({ name, x, z, dx, dz, length2, radius });
+      }
     }
   }
 }
+index(lines);
+index(philipsLines, true);
 
 // Keep the through street across the mouth of a side road. Distances
 // stop at the edge of the carriageway, so turning a corner changes the
 // label as soon as the player is through the junction.
 const turns: [number, number, number, string][] = [
+  [1702.2, 1663.7, 4.7, 'Hoegaardsestraat'],
+  [1770.1, 1631.9, 6.35, 'Philipslaan'],
+  [2020.4, 1514.3, 6.35, 'Philipslaan'],
+  [2104.9, 1472.7, 6.35, 'Philipslaan'],
+  [2201.4, 1392.8, 4.2, 'Oudebaan'],
+  [2308.1, 1171.6, 7.6, 'Tiensesteenweg'],
   [3862.8, 2081.9, 3.8, 'Oudebaan'],
   [3894.7, 2100.4, 4.85, 'Oudebaan'],
   [4011.3, 2040.9, 4, 'Oudebaan'],
@@ -40,11 +52,13 @@ const turns: [number, number, number, string][] = [
 ];
 export function neighbourhoodName(x: number, z: number) {
   const region =
-    x >= 3756 && x <= 4574 && z >= 1706 && z <= 2396
-      ? east
-      : x >= -3249 && x <= -3117 && z >= 2170 && z <= 2279
-        ? west
-        : undefined;
+    x >= 1644 && x <= 2396 && z >= 1110 && z <= 1729
+      ? philips
+      : x >= 3756 && x <= 4574 && z >= 1706 && z <= 2396
+        ? east
+        : x >= -3249 && x <= -3117 && z >= 2170 && z <= 2279
+          ? west
+          : undefined;
   if (!region) return '';
   for (const [u, v, r, name] of turns) if ((x - u) ** 2 + (z - v) ** 2 <= r * r) return name;
   let best = Infinity,

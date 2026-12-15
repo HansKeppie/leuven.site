@@ -124,6 +124,8 @@ export const esplanadeWay = [
   ),
   ...esplanadeEnd,
   ...ring(7.44, 348.05, 7.46, 334.23, 6.68, 329.48, 6.77, 320.9, 7.42, 320.81, 7.12, 303.26),
+  ...esplanadeKerbs[2].slice(-2),
+  ...esplanadeKerbs[0].slice(0, 2),
 ];
 
 // A paved table crosses all three arms. Keep its edges flush for

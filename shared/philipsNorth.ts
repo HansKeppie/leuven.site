@@ -31,32 +31,20 @@ export const northKerbs = [
   [2298.9375, 1200.6875, ...ring(2.07, 202, 2.08, 170, 1.81, 139, 1.82, 54, 1.73, 34), 2215.5, 1377.1875],
 ];
 export const northRoad = northKerbs.flat();
-export const northWay = ring(
-  -6.48,
-  21.13,
-  -6.45,
-  44,
-  -6,
-  76,
-  -5.88,
-  146,
-  -5.71,
-  194,
-  -5.81,
-  216.43,
-  5.25,
-  216.45,
-  4.52,
-  199,
-  4.33,
-  155,
-  4.22,
-  86,
-  4.24,
-  34,
-  5.69,
-  21.14,
-);
+export { ring as uphillRing };
+export const northEnd = [
+  ...ring(-5.81, 216.43),
+  ...northKerbs[0].slice(-2),
+  ...northKerbs[1].slice(0, 2),
+  ...ring(5.25, 216.45),
+];
+export const northWay = [
+  ...ring(-6.48, 21.13, -6.45, 44, -6, 76, -5.88, 146, -5.71, 194),
+  ...northEnd,
+  ...ring(4.52, 199, 4.33, 155, 4.22, 86, 4.24, 34, 5.69, 21.14),
+  ...northKerbs[1].slice(-2),
+  ...northKerbs[0].slice(0, 2),
+];
 export const northDrives: number[][] = [],
   northPlanting: FrontPart[] = [],
   northParking: Site[] = [];

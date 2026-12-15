@@ -45,8 +45,19 @@ for (const [tx, ty] of meta.tiles.g) {
 // own graded route. Keep its western section for a separate review.
 const streets = JSON.parse(gunzipSync(readFileSync(new URL('../static/game/streets.json.gz', import.meta.url))));
 const sites = new Set();
-for (const [, , street, points] of streets) {
-  if (!['Oudebaan', 'Philipslaan'].includes(street)) continue;
+const routes = streets.filter(([, , street]) => street === 'Oudebaan' || street === 'Philipslaan');
+// Include only the portion of Tiensesteenweg rebuilt at Philipslaan,
+// from the western end of the crossing to the eastern tile vertices.
+routes.push([
+  'road',
+  0,
+  'Tiensesteenweg',
+  [
+    [2243.47, 1146.34],
+    [2348.63, 1185],
+  ],
+]);
+for (const [, , street, points] of routes) {
   for (let k = 1; k < points.length; k++) {
     const [x, z] = points[k - 1],
       [u, v] = points[k];
@@ -57,7 +68,7 @@ for (const [, , street, points] of streets) {
       if (street === 'Oudebaan' && a < 4060) continue;
       const east = (a - gx0) / cell,
         north = (-b - gn0) / cell;
-      const radius = street === 'Philipslaan' ? 65 : 38;
+      const radius = street === 'Philipslaan' ? 65 : street === 'Tiensesteenweg' ? 58 : 38;
       for (let j = Math.floor(north) - 2; j <= Math.floor(north) + 2; j++)
         for (let i = Math.floor(east) - 2; i <= Math.floor(east) + 2; i++)
           if (Math.hypot(i + 0.5 - east, j + 0.5 - north) * cell < radius) sites.add(j * stride + i);

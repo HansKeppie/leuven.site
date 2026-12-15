@@ -45,6 +45,8 @@ export const philipsWay = [
   -12.79,
   6.73,
   -21.92,
+  ...philipsKerbs[0].slice(-2),
+  ...philipsKerbs[1].slice(0, 2),
   17.4,
   -16.93,
   10.73,

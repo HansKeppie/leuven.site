@@ -1,3 +1,4 @@
+import { endPole, endSigns } from '../../../shared/philipsEnd.ts';
 import { crownPole } from '../../../shared/philipsBend.ts';
 import { esplanadePole } from '../../../shared/esplanade.ts';
 import { burchtPole } from '../../../shared/philipsGardens.ts';
@@ -163,6 +164,7 @@ export function cornerFront(house: (typeof cornerHouses)[number]) {
 }
 
 const corners = {
+  Tiensesteenweg: { site: endPole, main: 1.126, side: -0.351, make: () => [] },
   'Spaanse-Kroonlaan': { site: crownPole, main: 0.5, side: -1.01, make: () => [] },
   Esplanadelaan: { site: esplanadePole, main: 0.448, side: -1.123, make: () => [] },
   'Spaanse-Burchtlaan': { site: burchtPole, main: 0.448, side: -1.16, make: () => [] },
@@ -199,7 +201,14 @@ export function oudebaanCorner(
 ) {
   const root = new T.Group();
   const { site, main, side, make } = corners[name];
-  const through = name === 'Hoegaardsestraat' || name === 'Spaanse-Burchtlaan' || name === 'Esplanadelaan' || name === 'Spaanse-Kroonlaan' ? 'Philipslaan' : 'Oudebaan';
+  const through =
+    name === 'Hoegaardsestraat' ||
+    name === 'Spaanse-Burchtlaan' ||
+    name === 'Esplanadelaan' ||
+    name === 'Spaanse-Kroonlaan' ||
+    name === 'Tiensesteenweg'
+      ? 'Philipslaan'
+      : 'Oudebaan';
   root.name = name + ' · ' + through;
   parent.add(root);
   const walls = wallFinish(),
@@ -223,8 +232,12 @@ export function oudebaanCorner(
       const body = add(built.label, built.body, built.x, built.base, built.z, built.angle);
       body.add(new T.Mesh(built.glass, glass));
     }
-    if (name === 'Philipslaan') {
-      for (const [u, v, angle] of philipsYields) {
+    if (name === 'Philipslaan' || name === 'Tiensesteenweg') {
+      const posts =
+        name === 'Tiensesteenweg'
+          ? endSigns
+          : philipsYields.map(([u, v, angle]) => ({ x: philipsX + u, z: philipsZ + v, angle, kind: 'yield' }));
+      for (const { x, z, angle, kind } of posts) {
         const post = streetModel();
         post.disk(0, 1.091, 0, 0.043, 0.051, 2.426, '#90958f');
         for (const [y, r] of [
@@ -233,6 +246,16 @@ export function oudebaanCorner(
           [2.283, 0.066],
         ])
           post.disk(0, y, 0, r, r, 0.093, iron);
+        if (kind === 'zebra') {
+          post.box(0, 2.25, 0.06, 0.68, 0.68, 0.025, slate);
+          const support = add('Tiensesteenweg · crossing', post.finish(), x, 0, z, angle);
+          const face = trafficSign(kind);
+          face.position.set(0, 2.25, 0.078);
+          support.add(face);
+          labels.push(face);
+          signs.push(support);
+          continue;
+        }
         const plate = new T.Shape();
         plate.moveTo(-0.342, 0.278);
         plate.lineTo(0.342, 0.278);
@@ -242,7 +265,7 @@ export function oudebaanCorner(
         const panel = new T.ExtrudeGeometry(plate, { depth: 0.023, bevelEnabled: false });
         panel.translate(0, 2.205, 0.053);
         post.paint(panel, slate);
-        const support = add('Philipslaan · give way', post.finish(), philipsX + u, 0, philipsZ + v, angle);
+        const support = add(name + ' · give way', post.finish(), x, 0, z, angle);
         const face = trafficSign('yield');
         face.position.set(0, 2.205, 0.081);
         support.add(face);
@@ -251,8 +274,10 @@ export function oudebaanCorner(
       }
     }
     const model = streetModel();
-    model.disk(0, 1.417, 0, 0.048, 0.066, 3.153, '#898f89');
-    model.disk(0, 0.084, 0, 0.12, 0.15, 0.25, slate);
+    if (name !== 'Tiensesteenweg') {
+      model.disk(0, 1.417, 0, 0.048, 0.066, 3.153, '#898f89');
+      model.disk(0, 0.084, 0, 0.12, 0.15, 0.25, slate);
+    }
     for (const [text, angle, y] of [
       [through, main, 2.36],
       [name, side, 2.82],
@@ -279,6 +304,8 @@ export function oudebaanCorner(
       root.visible = Math.abs(x - site.x) < 157 && Math.abs(z - site.z) < 157;
       if (!root.visible) return;
       if (!root.children.length) build();
+      // At this corner the plates are attached to a lamp. Match its draw radius.
+      pole.visible = name !== 'Tiensesteenweg' || (Math.abs(x - site.x) <= 85 && Math.abs(z - site.z) <= 85);
       pole.position.set(site.x, floor(site.x, site.z), site.z);
       for (const sign of signs) sign.position.y = floor(sign.position.x, sign.position.z);
     },

@@ -1,4 +1,16 @@
 import {
+  endWay,
+  endRoad,
+  endRefuge,
+  endPole,
+  crossingLamp,
+  endSigns,
+  endPaths,
+  endLawns,
+  endPlanting,
+  endTrees,
+} from './philipsEnd.ts';
+import {
   allCrown,
   crownTrees,
   crownRoad,
@@ -202,7 +214,7 @@ export function gardenTrees(data: Int16Array, cx: number, cz: number, floor: (x:
       return [Math.round((x - cx) * 16), Math.round(floor(x, z) * 16), Math.round((z - cz) * 16), Math.round(h * 10)];
     });
     for (const { x, z, h } of [
-      ...(cx === 2500 ? [...northTrees, ...crownTrees] : southTrees),
+      ...(cx === 2500 ? [...northTrees, ...crownTrees, ...endTrees] : southTrees),
       ...esplanadeTrees.filter((t) => Math.abs(t.x - cx) < 500),
     ])
       points.push(
@@ -294,6 +306,7 @@ const strips = new Map<number, { ring: number[]; surface: 'grass' | 'path' }[]>(
 for (const surface of ['path', 'grass'] as const) {
   for (const ring of surface === 'path'
     ? [
+        ...endPaths,
         ...crownDrives,
         ...esplanadeDrives,
         ...southDrives,
@@ -302,7 +315,15 @@ for (const surface of ['path', 'grass'] as const) {
         ...entrancePaths,
         ...approachPaving,
       ]
-    : [...crownLawns, ...esplanadeLawns, ...southLawns, ...northLawns, ...gardens.lawns, ...approachLawns]) {
+    : [
+        ...endLawns,
+        ...crownLawns,
+        ...esplanadeLawns,
+        ...southLawns,
+        ...northLawns,
+        ...gardens.lawns,
+        ...approachLawns,
+      ]) {
     const xs = ring.filter((_, j) => j % 2 === 0);
     for (let k = Math.floor(Math.min(...xs) / 10); k <= Math.floor(Math.max(...xs) / 10); k++) {
       if (!strips.has(k)) strips.set(k, []);
@@ -387,7 +408,11 @@ export function oudebaanSurface(x: number, z: number) {
     if (contains(roseRoad, u, v)) return 'street';
     if (contains(roseWay, u, v)) return 'path';
   }
-  if (x >= 2170 && x < 2344 && z > 1165 && z < 1404) {
+  if (x >= 2170 && x < 2365 && z > 1090 && z < 1404) {
+    if (z < 1215 && contains(endWay, x, z)) {
+      if (endRefuge.some((r) => contains(r, x, z))) return 'path';
+      return contains(endRoad, x, z) ? 'street' : 'path';
+    }
     if (contains(northWay, x, z)) return contains(northRoad, x, z) ? 'street' : 'path';
   } else if (x >= 1705 && x < 2220 && z > 1396 && z < 1690) {
     if (x > 2030 && contains(crownWay, x, z)) return contains(crownRoad, x, z) ? 'street' : 'path';
@@ -403,6 +428,8 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  for (const lamp of [endPole, crossingLamp]) fixed(lamp.x, lamp.z, 0.13, 3.72);
+  for (const sign of endSigns) fixed(sign.x, sign.z, 0.075, 2.67);
   fixed(crownPole.x, crownPole.z, 0.085, 3.04);
   fixed(esplanadePole.x, esplanadePole.z, 0.085, 3.04);
   fixed(burchtPole.x, burchtPole.z, 0.085, 3.04);
@@ -442,7 +469,7 @@ export function oudebaanFixtures() {
       fixed(p.x, p.z, 0.87, home.eaves);
     }
   }
-  for (const { x, z, h } of [...southTrees, ...northTrees, ...esplanadeTrees, ...crownTrees])
+  for (const { x, z, h } of [...southTrees, ...northTrees, ...esplanadeTrees, ...crownTrees, ...endTrees])
     fixed(x, z, 0.1 + h * 0.009, h * 0.72);
   for (const [u, v] of accessLamps) fixed(courtX + u, courtZ + v, 0.075, 4.52);
   for (const [u, v] of loopLamps) fixed(loopX + u, loopZ + v, 0.075, 4.52);
@@ -461,6 +488,7 @@ export function oudebaanFixtures() {
     ...southPlanting,
     ...esplanadeParts,
     ...crownPlanting,
+    ...endPlanting,
     ...westEndPlanting,
   ]) {
     const r = d / 2;

@@ -1,4 +1,17 @@
 import {
+  endWay,
+  endRoad,
+  endKerbs,
+  endRefuge,
+  endCycle,
+  endMarks,
+  endZebra,
+  endTactile,
+  endPaths,
+  endLawns,
+  endPlanting,
+} from '../../../shared/philipsEnd.ts';
+import {
   crownKerbs,
   crownRoad,
   crownWay,
@@ -223,7 +236,15 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     junction(0, 0, crownWay, crownRoad, crownKerbs);
     for (const [i, lawn] of northLawns.entries()) paint(lawn, 3, 158 + i);
     for (const [i, path] of northDrives.entries()) paint(path, 28, 247 + (i % 3));
+    for (const lawn of endLawns) paint(lawn, 3, 157);
+    for (const path of endPaths) paint(path, 28, 248);
     junction(0, 0, northWay, northRoad, northKerbs);
+    junction(0, 0, endWay, endRoad, endKerbs);
+    paint(endCycle, 30, 254);
+    for (const mark of endMarks) paint(mark, 30, 240);
+    for (const mark of endZebra) paint(mark, 30, 240);
+    for (const bed of endRefuge) paint(bed, 28, 242);
+    for (const cut of endTactile) paint(cut, 28, 244);
     junction(philipsX, philipsZ, philipsWay, philipsRoad, philipsKerbs);
     for (const lawn of philipsLawns) paint(world(lawn), 3, 153);
     for (const parking of philipsParking) paint(world(parking), 28, 245);
@@ -393,7 +414,7 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
   for (const { kind, x, z, w, h, d, angle } of cx === 1500
     ? [...westEndPlanting, ...southPlanting]
     : cx === 2500
-      ? [...philipsPlanting, ...northPlanting, ...esplanadeParts, ...crownPlanting]
+      ? [...philipsPlanting, ...northPlanting, ...esplanadeParts, ...crownPlanting, ...endPlanting]
       : approachParts) {
     const hedge = kind === 'privet' || kind === 'yew';
     const c = Math.cos(angle),
