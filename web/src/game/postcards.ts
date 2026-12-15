@@ -4,13 +4,72 @@ import type { Point, RoamDrop } from '../../../shared/game.ts';
 
 // Follow Rechtestraat from the Schapenstraat side to the western arm of the Dijle.
 export const photoWalk = [
-  { name: 'Rechtestraat', x: -184.45, z: 905.27, yaw: 1.524, pitch: 0.082 },
-  { name: 'Sint-Jan-de-Doperkerk', x: -198.25, z: 905.8, yaw: 2.67, pitch: 0.54 },
-  { name: 'Groot Begijnhof', x: -258.7, z: 899.32, yaw: 0.09, pitch: -0.054 },
-  { name: 'Benedenstraat', x: -304.8, z: 882.85, yaw: -1.95, pitch: 0.115 },
-  { name: 'Spaans Kwartier', x: -335.96, z: 882.37, yaw: -2.06, pitch: 0.052 },
+  { id: 'rechtestraat', name: 'Rechtestraat', x: -184.45, z: 905.27, yaw: 1.524, pitch: 0.082 },
+  { id: 'kerk', name: 'Sint-Jan-de-Doperkerk', x: -198.25, z: 905.8, yaw: 2.67, pitch: 0.54 },
+  { id: 'begijnhof', name: 'Groot Begijnhof', x: -258.7, z: 899.32, yaw: 0.09, pitch: -0.054 },
+  { id: 'benedenstraat', name: 'Benedenstraat', x: -304.8, z: 882.85, yaw: -1.95, pitch: 0.115 },
+  { id: 'spaans-kwartier', name: 'Spaans Kwartier', x: -335.96, z: 882.37, yaw: -2.06, pitch: 0.052 },
 ] as const;
 type Site = (typeof photoWalk)[number];
+
+function savedList(value: string | null): unknown[] {
+  if (!value) return [];
+  try {
+    const list = JSON.parse(value);
+    return Array.isArray(list) ? list : [];
+  } catch {
+    // A truncated list may still contain whole strings. Never guess a
+    // partial name or credit a stop mentioned inside an unrelated object.
+    const raw = value.trimStart();
+    const complete: string[] = [];
+    if (raw.startsWith('[')) {
+      for (const token of raw.slice(1).split(',')) {
+        try {
+          const item = JSON.parse(token);
+          if (typeof item !== 'string') break;
+          complete.push(item);
+        } catch {
+          break;
+        }
+      }
+    }
+    return complete;
+  }
+}
+
+// Keep the names for older builds. Stable IDs survive a display-name change.
+// The photo walk only adds visits, so either copy can repair the other.
+export function postcardProgress(store?: Pick<Storage, 'getItem' | 'setItem'>) {
+  const legacy = 'leuven.postcards';
+  const current = 'leuven.postcards.v1';
+  const visits = new Set<string>();
+  function save() {
+    const seen = photoWalk.filter((site) => visits.has(site.name));
+    for (const key of [current, legacy]) {
+      const value = JSON.stringify(seen.map((site) => (key === current ? site.id : site.name)));
+      try {
+        if (store?.getItem(key) !== value) store?.setItem(key, value);
+      } catch {
+        /* Session progress survives disabled or full storage. */
+      }
+    }
+  }
+  try {
+    store ??= localStorage;
+    const names = store.getItem(legacy);
+    const ids = store.getItem(current);
+    if (names !== null || ids !== null) {
+      const old = savedList(names);
+      const saved = savedList(ids);
+      for (const site of photoWalk) if (old.includes(site.name) || saved.includes(site.id)) visits.add(site.name);
+      save();
+    }
+  } catch {
+    /* Private session */
+  }
+  return { visits, save };
+}
+
 export function viewpoint({ x, z }: Point) {
   return photoWalk.find((site) => Math.hypot(site.x - x, site.z - z) < 4);
 }
@@ -69,15 +128,7 @@ export function postcards(
   gallery: ReturnType<typeof exhibition>,
   visit: () => void,
 ) {
-  const visits = new Set<string>();
-  const key = 'leuven.postcards';
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? '[]');
-    if (Array.isArray(saved))
-      for (const site of photoWalk) if (saved.includes(site.name)) visits.add(site.name);
-  } catch {
-    /* Private session */
-  }
+  const { visits, save: saveVisits } = postcardProgress();
   const count = () => visits.size + ' / ' + photoWalk.length;
   const next = () => photoWalk.find((site) => !visits.has(site.name));
   let pending = false;
@@ -136,11 +187,7 @@ export function postcards(
     if (site) {
       visits.add(site.name);
       refresh();
-      try {
-        localStorage.setItem(key, JSON.stringify([...visits]));
-      } catch {
-        /* Private session */
-      }
+      saveVisits();
     }
     const last = site === photoWalk[photoWalk.length - 1];
     active = site ? (next() ?? (!last ? photoWalk[photoWalk.indexOf(site) + 1] : undefined)) : undefined;
