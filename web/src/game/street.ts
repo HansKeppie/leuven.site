@@ -207,6 +207,7 @@ import { actionPress } from './actionPress.ts';
 import { walkTips } from './walkTips.ts';
 import { lookSettings } from './cameraLook.ts';
 import { travelMotion } from './travelMotion.ts';
+import { copyLocation, linkedView } from './locationLink.ts';
 import { stairMotion, stepPace } from './churchStairs.ts';
 import { canResume, resumeGround, type returnPoints } from './returnPoint.ts';
 import {
@@ -541,12 +542,13 @@ export function enterStreet(
     if (d.x === 1013 && d.z === -142) return 0.137;
     return 0.035;
   }
-  const person: Explorer = { ...start, pitch: viewPitch(start), velocity: 0, riding: false };
+  const initialView = linkedView(new URLSearchParams(location.search));
+  const person: Explorer = { ...start, pitch: initialView.pitch ?? viewPitch(start), velocity: 0, riding: false };
   let strideYaw = person.yaw;
   let framingMuseum = person.pitch === museumPitch;
   let framingChurch = person.pitch === facadePitch;
-  let shoulder = true,
-    torch = true,
+  let shoulder = initialView.shoulder,
+    torch = initialView.torch,
     placed = false;
   let currentJump: ReturnType<typeof jumpFrom> | undefined,
     stride = 0,
@@ -625,6 +627,8 @@ export function enterStreet(
     look.focus();
   };
   const options = h('details', { class: 'roam-options' });
+  lighting.value = initialView.light;
+  const copy = copyLocation(options, () => ({ ...person, shoulder, torch, light: lighting.value as StreetLightMode }));
   function layoutOption(key: string, style: string, label: string) {
     const box = h('input', { type: 'checkbox' });
     try {
@@ -649,6 +653,7 @@ export function enterStreet(
       players.setting,
       players.chat.setting,
       lighting,
+      copy,
       weather,
       quality,
       sound,
@@ -2848,6 +2853,7 @@ export function enterStreet(
     transferPress(bus.actionBus, bus.here);
     orderPress(order);
     tips.update(onFoot && !football.active && !card.open && !photos.preview.open, distance, yaw);
+    copy.hidden = !onFoot || football.active || !!currentJump || winter.active;
     setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');
     setText(jump, car.active ? 'Brake' : boat ? 'Horn' : cycle ? 'Bell' : 'Jump');
     if (!flight.mode && wasAirborne) {

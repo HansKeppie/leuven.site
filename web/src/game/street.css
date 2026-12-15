@@ -292,6 +292,14 @@
   max-height: 70dvh;
   overflow: auto;
 }
+.copy-location :is(button, input, small) {
+  width: 100%;
+}
+.copy-location small:not(:empty) {
+  display: block;
+  margin-top: 6px;
+  text-align: center;
+}
 .look-settings label {
   display: flex;
   flex-wrap: wrap;

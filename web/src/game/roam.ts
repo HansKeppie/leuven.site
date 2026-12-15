@@ -63,6 +63,7 @@ export function joinCityGame(
   let street: ReturnType<typeof enterStreet> | undefined;
   function link(drop?: RoamDrop) {
     const url = new URL(location.href);
+    for (const key of ['light', 'pitch', 'camera', 'torch', 'build']) url.searchParams.delete(key);
     if (drop) url.searchParams.set('roam', [drop.x, drop.z, drop.yaw].join(','));
     else {
       url.searchParams.delete('roam');
@@ -80,9 +81,9 @@ export function joinCityGame(
     link();
     button.focus();
   }
-  function dropIn(drop: RoamDrop, resuming = false) {
+  function dropIn(drop: RoamDrop, resuming = false, fromLink = false) {
     if (street) return;
-    link(drop);
+    if (!fromLink) link(drop);
     street = enterStreet(en, drop, leave, streets(), link, memory, resuming, target);
   }
   button.onclick = () => {
@@ -97,6 +98,6 @@ export function joinCityGame(
   };
   const parts = new URLSearchParams(location.search).get('roam')?.split(',');
   if (parts && [2, 3].includes(parts.length) && parts.every((s) => s.trim() && Number.isFinite(Number(s))))
-    dropIn({ x: +parts[0], z: +parts[1], yaw: Number(parts[2] ?? 0) });
+    dropIn({ x: +parts[0], z: +parts[1], yaw: Number(parts[2] ?? 0) }, false, true);
   return { dropIn, mark };
 }
