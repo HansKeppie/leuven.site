@@ -52,7 +52,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       trolley.root.visible = glider.root.visible = false;
       const ride = flight === 'zip' ? trolley.update(model.root, origin.x, origin.z) : undefined;
       if (wing) glider.update(model.root, origin.x, floor(origin.x, origin.z) + lift, origin.z, facing, wing);
-      if (cycle) bike.update(cycle, origin.x, floor(origin.x, origin.z), origin.z, still);
+      if (cycle && !cycle.taken) bike.update(cycle, origin.x, floor(origin.x, origin.z), origin.z, still);
       if (!enabled || !nav) return;
       const yaw = cam.rotation.y;
       extension += ((cycle ? 0.74 : riding ? -0.2 : 0) - extension) * (1 - Math.exp(-dt * 6));
@@ -98,6 +98,13 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       }
       if (wing) {
         model.update(dt, 0, false, { kind: 'glide', wing });
+        return;
+      }
+      if (cycle?.taken) {
+        const take = cycle.taken;
+        model.root.position.copy(take.position);
+        model.root.quaternion.copy(take.rotation);
+        model.update(dt, take.busy ? speed : 0, take.pose?.backwards, take.pose);
         return;
       }
       if (cycle) {

@@ -159,7 +159,7 @@ export function pedestrian(
       // The pack rides on the torso through both board transitions. Keep it
       // clear of seats and harnesses in the other activity poses.
       if (bag)
-        bag.visible = (!playing || playing.kind === 'balloon') && (!pose || pose === 'board' || pose === 'cycle');
+        bag.visible = (!playing || playing.kind === 'balloon' || playing.kind === 'takeBike') && (!pose || pose === 'board' || pose === 'cycle');
       const run = speed > 4.7;
       const next = (pose && actions.get(pose)) || actions.get(run ? 'Run' : speed > 0.18 ? 'Walk' : 'Idle')!;
       if (current !== next) {

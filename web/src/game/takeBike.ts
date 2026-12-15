@@ -1,0 +1,331 @@
+import { MathUtils as M, Quaternion, Vector3 } from 'three';
+import { clearPath, type Explorer, type GameInput, type WalkGrid } from '../../../shared/game.ts';
+import { steerAngle } from './cycleFit.ts';
+import { cycleMotion, cycleStep, mount } from './cycling.ts';
+import { pullCyclist, type Plant, type StreetBike } from './pullCyclist.ts';
+
+type Floor = (x: number, z: number) => number;
+const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
+const up = v(0, 1, 0),
+  forward = v(1, 0, 0);
+const half = Math.PI / 2;
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const finish = 2.64;
+
+// Cyclists face +X, with +Z to their right. Measure the stop, the
+// player's approach and the space for the recovery in that frame.
+export function bikeApproach(bike: StreetBike, p: Explorer, nav: WalkGrid, floor: Floor) {
+  const { root, speed } = bike;
+  const start = root.position;
+  const distance = Math.hypot(p.x - start.x, p.z - start.z);
+  if (!root.visible || distance > 2.06 || Math.abs(floor(p.x, p.z) - start.y) > 0.32) return;
+  const yaw = root.rotation.y;
+  const dx = Math.cos(yaw),
+    dz = -Math.sin(yaw);
+  const x = (p.x - start.x) * dx + (p.z - start.z) * dz;
+  const z = (p.z - start.z) * dx - (p.x - start.x) * dz;
+  const side = Math.sign(z);
+  // A fast rider already going away cannot be caught. Give an
+  // approaching one room to brake, with no change of track.
+  const roll = speed * 0.19;
+  if (Math.abs(z) < 0.31 || Math.abs(z) > 1.42 || x - roll < -0.85 || x - roll > 1.82) return;
+  const at = (u: number, w: number) => ({
+    x: start.x + (u + roll) * dx - w * side * dz,
+    z: start.z + (u + roll) * dz + w * side * dx,
+  });
+  const stop = at(0, 0),
+    reach = at(0.32, 0.79);
+  if (
+    mount(nav, stop, yaw - half) !== yaw - half ||
+    !clearPath(nav, start, stop) ||
+    !clearPath(nav, p, reach) ||
+    !clearPath(nav, reach, stop) ||
+    !clearPath(nav, stop, at(-0.76, 0.97)) ||
+    !clearPath(nav, at(-0.26, 0.68), at(-0.48, 1.31))
+  )
+    return;
+  return { distance, yaw, side, reach, roll };
+}
+
+type Approach = NonNullable<ReturnType<typeof bikeApproach>>;
+export type TakePose = {
+  kind: 'takeBike';
+  weight: number;
+  hip: Vector3;
+  pitch: number;
+  twist: number;
+  backwards: boolean;
+  knee(sign: number): Vector3;
+  footTurn(sign: number): number;
+  goal(sign: number): { foot: Vector3; hand: Vector3; tilt: number };
+};
+
+// Express all contacts in the plane of the road before solving the
+// survivor's arms and legs. Both hands follow the actual moving fork.
+function board(bike: StreetBike, time: number, side: number, ground: Plant, shoulder?: Vector3) {
+  const ease = (a: number, b: number) => M.smoothstep(time, a, b);
+  const load = ease(-0.14, 0.28),
+    brace = ease(0.27, 0.75),
+    pivot = ease(0.74, 1.46);
+  const push = ease(1.47, 2.08),
+    across = ease(1.71, 2.38),
+    seat = ease(2.22, finish);
+  const angle = side * (1.72 + 0.39 * brace) * (1 - pivot);
+  const turn = new Quaternion().setFromAxisAngle(up, angle + half);
+  const bank = bike.root.rotation.x;
+  const lean = new Quaternion().setFromAxisAngle(forward, bank);
+  const place = v(
+    0.32 + 0.149 * brace - 0.544 * pivot - 0.025 * push,
+    0,
+    side * (0.79 - 0.245 * pivot - 0.545 * across),
+  );
+  const centre = place.clone();
+  centre.y = 0.764 - 0.059 * load - 0.045 * brace + 0.057 * pivot + 0.34 * push - 0.048 * seat;
+  const orientation = lean.clone().slerp(new Quaternion(), 1 - across);
+  place.applyQuaternion(orientation);
+  centre.applyQuaternion(orientation);
+  turn.premultiply(orientation);
+  const toLocal = (point: Vector3) => point.sub(place).applyQuaternion(turn.clone().invert());
+  const hands = new Map<number, Vector3>(),
+    feet = new Map<number, Vector3>();
+  const tilts = new Map<number, number>();
+  for (const { sign, pedal } of bike.limbs) {
+    // The local player's left is +X on the exported rig.
+    const limb = -sign,
+      near = side === sign;
+    const bar = v(-0.11, 1.067, sign * 0.204)
+      .applyQuaternion(bike.fork.quaternion)
+      .add(bike.fork.position)
+      .applyQuaternion(lean);
+    const rest = v(0.27 * limb, 0.9, 0.045)
+      .applyQuaternion(turn)
+      .add(place);
+    const contact = shoulder && !near ? shoulder.clone() : rest;
+    const hand = rest.lerp(contact, ease(0, 0.235));
+    if (!near) {
+      hand.lerp(v(0.08, 1.34, side * 0.44), ease(0.69, 1.15));
+      hand.lerp(v(0.32, 1.28, 0.18 * side), ease(1.15, 1.56));
+    }
+    hand.lerp(bar, near ? ease(0.13, 0.59) : ease(1.42, 1.98));
+    hands.set(limb, toLocal(hand));
+
+    const pad = pedal.position;
+    // The high saddle needs more heel lift at the bottom of the stroke.
+    const pitch = 0.06 + 0.346 * (1 - M.smoothstep(pad.y, 0.157, 0.32));
+    const ankle = pad
+      .clone()
+      .add(
+        v(
+          -0.108 * Math.cos(pitch) + 0.037 * Math.sin(pitch),
+          0.01 + 0.037 * Math.cos(pitch) + 0.108 * Math.sin(pitch) + 0.044 * Math.tan(pitch),
+          0,
+        ),
+      )
+      .applyQuaternion(lean);
+    const pedalWeight = near ? ease(1.42, 1.94) : ease(2.09, 2.51);
+    tilts.set(limb, pitch * pedalWeight);
+    if (pedalWeight === 1) {
+      feet.set(limb, ankle);
+      continue;
+    }
+    const swing = near ? ease(0.97, 1.41) : ease(0.69, 1.07);
+    const first = ground(near ? 0.55 : 0.165, side * (near ? 0.72 : 0.87), 0.038);
+    const second = ground(near ? 0.04 : -0.19, side * (near ? 0.68 : 0.377), 0.038);
+    const foot = first.lerp(second, swing);
+    foot.y += 0.118 * Math.sin(swing * Math.PI);
+    if (!near) {
+      // Swing through the space between the saddle and handlebar.
+      // Keep the outside foot clear of the rack and child seat.
+      const rise = ease(1.57, 1.97),
+        pass = ease(1.89, 2.21);
+      foot.lerp(v(0.095, bike.style === 1 ? 0.82 : 0.89, 0.32 * side), rise);
+      foot.z -= 0.48 * side * pass;
+    }
+    foot.lerp(ankle, pedalWeight);
+    if (near) foot.y += 0.079 * Math.sin(Math.PI * pedalWeight);
+    feet.set(limb, foot);
+  }
+  // With a foot still on the ground the supporting knee takes the load.
+  // Lower the hip centre before solving either leg on a grade.
+  for (const [sign, foot] of feet) {
+    const delta = v(0.118 * sign, 0, 0)
+      .applyQuaternion(turn)
+      .add(centre)
+      .sub(foot);
+    const reach = Math.sqrt(Math.max(0, 0.754 ** 2 - delta.x ** 2 - delta.z ** 2));
+    centre.y -= Math.max(0, delta.y - reach);
+  }
+  const pose: TakePose = {
+    kind: 'takeBike',
+    weight: ease(-0.23, 0.08),
+    backwards: false,
+    hip: toLocal(centre).add(v(0, -0.789, 0.014)),
+    pitch: 0.23 * load - 0.23 * brace + 0.46 * pivot + 0.16 * push - 0.07 * seat,
+    twist: side * (-0.22 * load + 0.32 * brace - 0.1 * pivot),
+    footTurn(sign) {
+      // Pivot on the supporting foot after the other shoe has set down.
+      const swing = sign === -side ? ease(0.97, 1.41) : ease(0.69, 1.07);
+      return side * 1.72 * (1 - swing) - angle;
+    },
+    knee(sign) {
+      const cross = sign === side ? ease(1.61, 1.95) - ease(2.14, 2.43) : 0;
+      return v(sign * (0.09 + 0.87 * cross), 0.43 * cross, 1 - 0.71 * cross);
+    },
+    goal(sign) {
+      return { hand: hands.get(sign)!.clone(), foot: toLocal(feet.get(sign)!.clone()), tilt: tilts.get(sign)! };
+    },
+  };
+  return { place, turn, pose };
+}
+
+export type TakenBike = {
+  bike: StreetBike;
+  position: Vector3;
+  rotation: Quaternion;
+  readonly pose?: TakePose;
+  readonly busy: boolean;
+  readonly parked: boolean;
+  readonly label?: string;
+  dismount(): void;
+  step(nav: WalkGrid, person: Explorer, input: GameInput, dt: number): void;
+};
+export function takeBike(bike: StreetBike, path: Approach, p: Explorer, facing: number, floor: Floor) {
+  const { root, rider } = bike;
+  const start = root.position.clone(),
+    from = v(p.x, 0, p.z);
+  const heading = path.yaw - half,
+    yaw = p.yaw;
+  const headingToBike = Math.atan2(p.x - path.reach.x, p.z - path.reach.z);
+  const duration = Math.max(0.5, Math.hypot(p.x - path.reach.x, p.z - path.reach.z) * 0.51);
+  const backwards = Math.cos(headingToBike - facing) < 0;
+  let time = -duration,
+    side = path.side,
+    braking = false,
+    leaving = false,
+    parked = false;
+  const plane = new Quaternion();
+  const level: Plant = (u, w, height) => {
+    const point = v(u, 0, w);
+    const world = point.clone().applyQuaternion(plane).add(root.position);
+    point.y = (floor(world.x, world.z) - world.y + height) / Math.cos(root.rotation.z);
+    return point;
+  };
+  let pull: ReturnType<typeof pullCyclist> | undefined;
+  let leftBehind: { position: Vector3; rotation: Quaternion } | undefined;
+  const position = new Vector3(),
+    rotation = new Quaternion();
+  let pose: TakePose | undefined;
+  root.name = 'Taken bicycle';
+  const taken: TakenBike = {
+    bike,
+    position,
+    rotation,
+    get pose() {
+      return pose;
+    },
+    get busy() {
+      return time < finish || braking || leaving;
+    },
+    get parked() {
+      return parked;
+    },
+    get label() {
+      return braking || leaving ? 'Dismounting' : time < finish ? 'Taking bicycle' : undefined;
+    },
+    dismount() {
+      if (!taken.busy) braking = true;
+    },
+    step(nav: WalkGrid, person: Explorer, input: GameInput, dt: number) {
+      const previous = time;
+      time = leaving ? Math.max(1.14, time - dt) : Math.min(finish, time + dt);
+      if (previous < 0) {
+        const travel = path.roll * (1 - (1 - M.clamp((time + duration) / 0.38, 0, 1)) ** 2);
+        const x = start.x + travel * Math.cos(path.yaw),
+          z = start.z - travel * Math.sin(path.yaw);
+        const advance = Math.hypot(x - root.position.x, z - root.position.z);
+        root.position.set(x, floor(x, z) + 0.003, z);
+        bike.update(dt, advance, 0, true);
+        state.wheel = -bike.rear.rotation.z;
+        state.crank = -bike.cranks.rotation.z;
+      }
+      if (previous === finish && !leaving) {
+        cycleStep(
+          state,
+          nav,
+          floor,
+          person,
+          braking ? { ...input, forward: -1, strafe: 0, yaw: state.yaw } : input,
+          dt,
+        );
+        root.position.set(person.x, floor(person.x, person.z) + 0.003, person.z);
+        root.rotation.set(state.bank, state.yaw + half, state.grade, 'YZX');
+        if (braking && person.velocity === 0 && Math.abs(state.bank) < 0.02) {
+          const room = (s: number) =>
+            clearPath(nav, person, {
+              x: person.x + Math.sin(root.rotation.y) * s * 0.92,
+              z: person.z + Math.cos(root.rotation.y) * s * 0.92,
+            });
+          if (room(-side)) side *= -1;
+          leaving = room(side);
+          braking = false;
+        }
+      } else {
+        person.velocity = 0;
+        person.yaw = leaving ? state.yaw : yaw + wrap(heading - yaw) * M.smoothstep(time, -duration, 1.88);
+      }
+      plane
+        .setFromAxisAngle(up, root.rotation.y)
+        .multiply(new Quaternion().setFromAxisAngle(v(0, 0, 1), root.rotation.z));
+      if (time >= 0) {
+        if (time < finish || previous < finish) {
+          const tilt = M.smoothstep(time, 0.23, 0.74) * (1 - M.smoothstep(time, 1.72, 2.53));
+          root.rotation.x = side * tilt * (0.155 + 0.092 * (1 - M.smoothstep(time, 0.74, 1.17)));
+          state.grade = root.rotation.z;
+          state.turn = -side * 0.23 * tilt;
+        }
+        bike.drive(-state.wheel, state.crank, steerAngle(state.turn));
+      }
+      let shoulder: Vector3 | undefined;
+      if (!leftBehind && time >= 0) {
+        pull ??= pullCyclist(bike, side, level);
+        shoulder = pull(time);
+        if (time === finish) leftBehind = { position: root.position.clone(), rotation: plane.clone() };
+      }
+      if (leftBehind) {
+        // Preserve the original skeleton and draw, even when the bicycle
+        // moves away. The cyclist stays on their own patch of pavement.
+        const inverse = root.quaternion.clone().invert();
+        rider.position.copy(leftBehind.position).sub(root.position).applyQuaternion(inverse);
+        rider.quaternion.copy(inverse).multiply(leftBehind.rotation);
+        root.boundingSphere!.radius = rider.position.length() + 3.2;
+      } else root.boundingSphere!.radius = 3.2;
+      const body = board(bike, leaving ? Math.max(time, 1.42) : time, side, level, shoulder);
+      position.copy(body.place).applyQuaternion(plane).add(root.position);
+      rotation.copy(plane).multiply(body.turn);
+      if (time < 0) {
+        const progress = M.smoothstep(time, -duration, 0);
+        position.x = M.lerp(from.x, path.reach.x, progress);
+        position.z = M.lerp(from.z, path.reach.z, progress);
+        position.y = floor(position.x, position.z);
+        // Match the approach stride to the actual motion, then
+        // pivot toward the shoulder as the last shoe sets down.
+        const yaw = facing + wrap(headingToBike + (backwards ? Math.PI : 0) - facing) * M.smoothstep(progress, 0, 0.35);
+        rotation.slerp(new Quaternion().setFromAxisAngle(up, yaw + Math.PI), 1 - M.smoothstep(progress, 0.4, 1));
+        body.pose.backwards = backwards;
+      }
+      if (previous < finish || leaving) {
+        const ride = M.smoothstep(time, 1.78, finish);
+        person.x = M.lerp(position.x, root.position.x, ride);
+        person.z = M.lerp(position.z, root.position.z, ride);
+      }
+      pose = body.pose;
+      if (leaving) {
+        pose.weight = M.smoothstep(time, 1.14, 1.42);
+        if (time === 1.14) parked = true;
+      }
+    },
+  };
+  const state = cycleMotion(heading, undefined, taken);
+  p.velocity = 0;
+  return state;
+}

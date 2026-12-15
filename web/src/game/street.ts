@@ -370,6 +370,7 @@ export function enterStreet(
   let seated: RoamDrop | undefined;
   let seatFacing = 0;
   let cycle: Cycle | undefined;
+  let take: ReturnType<typeof people.offer>;
   let bikeHint = 0,
     bellAt = -Infinity;
   const storefronts = shopSites(signal);
@@ -788,7 +789,8 @@ export function enterStreet(
     )
       return;
     const heading = mount(nav, person, person.yaw);
-    if (cycle) {
+    if (cycle?.taken) cycle.taken.dismount();
+    else if (cycle) {
       cycle = undefined;
       person.velocity = 0;
     } else if (heading !== undefined) {
@@ -1639,6 +1641,12 @@ export function enterStreet(
     return { here, action: 'Balloon (E)', primary: boardingLawn, zip: 'Watermill (Z)', secondary: millBank };
   }
   action.onclick = () => {
+    if (take && !cycle && !person.riding) {
+      cycle = take(strideYaw);
+      take = undefined;
+      look.focus();
+      return;
+    }
     const round = cycle?.round;
     if (round) {
       if (round.finished) {
@@ -2119,7 +2127,10 @@ export function enterStreet(
     } else if (football.active) football.step(person, input, dt);
     else if (rail.active) rail.follow(person, input, dt);
     else if (bus.onboard) bus.follow(person, dt);
-    else if (cycle) cycleStep(cycle, nav, floor, person, input, dt);
+    else if (cycle?.taken) {
+      cycle.taken.step(nav, person, input, dt);
+      if (cycle.taken.parked) cycle = undefined;
+    } else if (cycle) cycleStep(cycle, nav, floor, person, input, dt);
     else if (nave) moveRunner({ move: naveWalk }, person, input, dt);
     else if (reading) {
       const visit = reading;
@@ -2443,11 +2454,13 @@ export function enterStreet(
           ? 'Deliver bread (E)'
           : 'Return bike (E)'
         : undefined;
+    take = onFoot && !football.active && !currentJump && lift < 0.04 ? people.offer(person, nav) : undefined;
     action.hidden = rail.onboard
       ? !rail.arrived
       : round
         ? !handoff
-        : !bread &&
+        : !take &&
+          !bread &&
           !excursion &&
           !winterOffer &&
           !boat &&
@@ -2552,7 +2565,8 @@ export function enterStreet(
       jump.hidden || !!boat || churchLift > 0.01 || entranceLift > 0.01 || stageHeight > 0.01 || passage > 0.01;
     setText(
       action,
-      handoff ??
+      (take ? 'Take vehicle (E)' : undefined) ??
+        handoff ??
         bread ??
         (balloon ? (trip.canGlide ? 'Paraglide (E)' : 'Step off (E)') : excursion?.action) ??
         winterOffer ??
@@ -2590,6 +2604,7 @@ export function enterStreet(
                                 : 'Take a seat (E)'
                               : 'Library tower (E)'),
     );
+    if (cycle?.taken?.busy) action.hidden = zip.hidden = jump.hidden = ride.hidden = true;
     setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');
     setText(jump, boat ? 'Horn' : cycle ? 'Bell' : 'Jump');
     if (!flight.mode && wasAirborne) {
@@ -2675,7 +2690,7 @@ export function enterStreet(
                                 : person.riding
                                   ? Math.round(speed * 3.6) + ' km/h'
                                   : cycle
-                                    ? 'Cycling · ' + Math.round(person.velocity * 3.6) + ' km/h'
+                                    ? cycle.taken?.label ?? ('Cycling · ' + Math.round(person.velocity * 3.6) + ' km/h')
                                     : now < bikeHint
                                       ? 'Move into an open space to cycle'
                                       : 'Free roam'),

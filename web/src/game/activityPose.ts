@@ -1,3 +1,4 @@
+import type { TakePose } from './takeBike.ts';
 import { seatedPose, type Seated } from './rideMotion.ts';
 import { driverPose, columnAngle, columnAxis } from './driverPose.ts';
 import { basketPose, type Balance } from './basketMotion.ts';
@@ -9,6 +10,7 @@ import { flyingPose } from './wingMotion.ts';
 import type { Wing } from '../../../shared/presence.ts';
 
 export type Activity =
+  | TakePose
   | MatchPose
   | Seated
   | { kind: 'driver'; steer: number; lean: number; helm?: boolean }
@@ -17,6 +19,8 @@ export type Activity =
   | { kind: 'glide'; wing: Wing };
 function targets(frame: Activity) {
   switch (frame.kind) {
+    case 'takeBike':
+      return frame;
     case 'passenger':
       return seatedPose(frame);
     case 'driver':
@@ -37,11 +41,11 @@ const pos = (o: T.Object3D) => o.getWorldPosition(new T.Vector3());
 // Arm bones have different scales along each axis. Find the elbow angle
 // in shoulder space that leaves exactly one forearm's reach to the grip.
 // This avoids decomposing a sheared world matrix as the rider turns.
-function gripSolver(base: T.Object3D, hinge: T.Object3D, hand: T.Object3D) {
+function gripSolver(base: T.Object3D, hinge: T.Object3D, hand: T.Object3D, point?: T.Vector3) {
   const start = base.quaternion.clone(),
     bend = hinge.quaternion.clone();
   const arm = hinge.position.clone().multiply(base.scale).applyQuaternion(start).normalize();
-  const wrist = hinge.worldToLocal(pos(hand)).multiply(hinge.scale).applyQuaternion(bend);
+  const wrist = (point ?? hinge.worldToLocal(pos(hand))).multiply(hinge.scale).applyQuaternion(bend);
   const reach = wrist.lengthSq();
   wrist.normalize();
   const direction = new T.Vector3(),
@@ -89,6 +93,12 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
         sign: i ? -1 : 1,
         ...limb(base, hinge, control),
         grip: arm ? gripSolver(base, hinge, control) : undefined,
+        // Centroids of the two Hands mesh halves in forearm space.
+        // Solve for those points when a grip or a sleeve is moving
+        // relative to the cuff, including during the sideways reach.
+        palm: arm
+          ? gripSolver(base, hinge, control, i ? v(0.03943, 0.58793, 0.01044) : v(-0.05271, 0.53703, -0.03821))
+          : undefined,
       };
     }),
   );
@@ -134,10 +144,15 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
         const { arm, sign } = chain;
         const { hand, foot, tilt } = pose.goal(sign);
         const point = owner.localToWorld(arm ? hand : foot);
-        const pole = arm ? v(0.46 * sign, -0.73, -0.51) : v(0.095 * sign, 0, 1);
+        const pole = arm
+          ? v(0.46 * sign, -0.73, -0.51)
+          : frame.kind === 'takeBike'
+            ? frame.knee(sign)
+            : v(0.095 * sign, 0, 1);
         pole.applyQuaternion(rotation);
         const seated = frame.kind === 'passenger';
-        if (chain.grip && frame.kind !== 'strike' && frame.kind !== 'keeper') chain.grip(point, pole);
+        if (chain.palm && frame.kind === 'takeBike') chain.palm(point, pole);
+        else if (chain.grip && frame.kind !== 'strike' && frame.kind !== 'keeper') chain.grip(point, pole);
         else fitLimb(chain, point, pole);
         if (arm && (frame.kind === 'balloon' || frame.kind === 'driver' || seated)) {
           // Keep the palms on the rim as the elbows flex. For the driver
@@ -160,7 +175,16 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
             const roll = v(0, 0, 1).applyQuaternion(rotation);
             turnJoint(chain.control, roll, frame.lean);
             turnJoint(chain.control, axis.clone().applyAxisAngle(roll, frame.lean), tilt);
-          } else turnJoint(chain.control, axis, tilt);
+          } else {
+            turnJoint(chain.control, axis, tilt);
+            if (frame.kind === 'takeBike') turnJoint(chain.control, up, frame.footTurn(sign));
+          }
+        }
+      }
+      if (frame.kind === 'takeBike' && frame.weight < 1) {
+        for (const { j, before, rotation } of bones) {
+          j.position.lerp(before, 1 - frame.weight);
+          j.quaternion.slerp(rotation, 1 - frame.weight);
         }
       }
     },

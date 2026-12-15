@@ -38,18 +38,19 @@ export function cyclistShape(style: number) {
   part('Front wheel', moving.front, 0.56, radius);
   part('Fork', moving.fork, stem, 0);
   part('Cranks', moving.cranks, axle, 0.318);
-  const head = propModel();
+  const head = propModel(),
+    torso = propModel();
   const coat = ['#e05732', '#3c6380', '#e8af38', '#498774'][style % 4];
   const skin = ['#bd7f5e', '#f2be96', '#75422f', '#e3b697'][style % 4];
   const denim = '#233449';
-  let section = bike;
+  let section = torso;
   const oval = (x: number, y: number, z: number, w: number, h: number, d: number, c: string, angle = 0) =>
     section.paint(new T.SphereGeometry(1, 16, 12).scale(w, h, d).rotateZ(angle).translate(x, y, z), c);
   oval(-0.14, 1.012, 0, 0.151, 0.117, 0.166, denim);
   oval(-0.046, 1.259, 0, 0.144, 0.33, 0.198, coat, -0.35);
   oval(-0.189, 1.308, 0, 0.085, 0.234, 0.163, '#432d27', -0.31);
   oval(-0.244, 1.299, 0, 0.059, 0.179, 0.137, '#ad7557', -0.31);
-  bike.rod([0.04, 1.456, 0], [0.098, 1.607, 0], 0.068, skin);
+  torso.rod([0.04, 1.456, 0], [0.098, 1.607, 0], 0.068, skin);
   section = head;
   oval(0.132, 1.644, 0, 0.124, 0.139, 0.108, skin);
   oval(0.104, 1.717, 0, 0.141, 0.092, 0.121, '#422a21');
@@ -62,6 +63,7 @@ export function cyclistShape(style: number) {
     oval(0.237, 1.664, 0.045 * sign, 0.009, 0.009, 0.011, '#3b2b26');
   }
   part('Frame', bike);
+  part('Torso', torso, -0.139, 1.019);
   part('Head', head, 0.098, 1.607);
   for (const sign of sides) {
     const arm = propModel(),
@@ -89,17 +91,22 @@ export function cyclistShape(style: number) {
   }
   const geometry = mergeGeometries(parts)!;
   parts.forEach((p) => p.dispose());
-  return { geometry, names };
+  return { geometry, names, style };
 }
 
 // +X faces forward and +Z is the rider's right. Moving forward therefore
 // spins the wheels and cranks clockwise, with a negative rotation around Z.
 export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Material, seed: number) {
   const root = new T.SkinnedMesh(shape.geometry, material);
+  // Keep the frame and the person in the same draw. The rider's group
+  // can move relative to the frame without changing the bind pose.
+  const rider = new T.Group();
+  rider.name = 'Cyclist ' + shape.style;
+  root.add(rider);
   const bones = shape.names.map((name) => {
     const b = new T.Bone();
     b.name = name;
-    root.add(b);
+    (/^(Rear|Front|Fork|Cranks|Frame|Pedal)/.test(name) ? root : rider).add(b);
     return b;
   });
   root.bind(new T.Skeleton(bones));
@@ -110,7 +117,9 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     front = bone('Front wheel'),
     fork = bone('Fork'),
     cranks = bone('Cranks'),
-    head = bone('Head');
+    head = bone('Head'),
+    torso = bone('Torso');
+  torso.position.set(-0.139, 1.019, 0);
   rear.position.set(-0.55, radius, 0);
   fork.position.set(stem, 0, 0);
   head.position.set(0.098, 1.607, 0);
@@ -135,29 +144,35 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     roll = 0,
     steer = 0,
     bank = 0;
+  let speed = 0;
+  function drive(wheel: number, angle: number, steering: number) {
+    fork.rotation.y = steering;
+    rear.rotation.z = wheel;
+    front.position
+      .set(0.56 - stem, radius, 0)
+      .applyAxisAngle(spin, steering)
+      .add(fork.position);
+    front.rotation.set(0, steering, wheel, 'YXZ');
+    cranks.rotation.z = -angle;
+    for (const { sign, pedal } of limbs)
+      pedal.position.set(axle + sign * stroke * Math.cos(angle), 0.318 - sign * stroke * Math.sin(angle), sign * 0.118);
+  }
   function update(dt: number, distance: number, rate: number, braking = false) {
-    const speed = dt ? distance / dt : 0;
+    speed = dt ? distance / dt : 0;
     stopped = speed < 0.05 ? stopped + dt : 0;
     support = T.MathUtils.damp(support, stopped > 0.24 ? 1 : 0, speed > 0.1 ? 18 : 9, dt);
     const target = Math.atan2(1.11 * rate, Math.max(3, speed));
     steer = T.MathUtils.damp(steer, T.MathUtils.clamp(target, -0.56, 0.56), 13, dt);
     bank = T.MathUtils.damp(bank, T.MathUtils.clamp(-Math.atan((rate * speed) / 9.81), -0.29, 0.29), 7, dt);
     root.rotation.x = bank;
-    fork.rotation.y = steer;
     head.rotation.y = steer * 0.87;
     roll = (roll - distance / radius) % (2 * Math.PI);
-    rear.rotation.z = roll;
-    front.position
-      .set(0.56 - stem, radius, 0)
-      .applyAxisAngle(spin, steer)
-      .add(fork.position);
-    front.rotation.set(0, steer, roll, 'YXZ');
     // Rest the cranks on a bend or while braking, and occasionally
     // coast on a straight. Each rider has a different cruising rhythm.
     travel = (travel + distance) % interval;
     const coasting = speed > 0.05 && (braking || Math.abs(rate) > 0.86 || (speed > 3.1 && travel < 4.2));
     if (!coasting) phase = (phase + distance * 1.39) % (2 * Math.PI);
-    cranks.rotation.z = -phase;
+    drive(roll, phase, steer);
     for (const { sign, arm, forearm, upper, lower, shoe, pedal } of limbs) {
       // Keep the grip anchored to the rotating bars, solving the elbow
       // backwards and out from the shoulder to clear the rider's ribs.
@@ -179,7 +194,6 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
       arm.quaternion.setFromUnitVectors(down, span.copy(elbow).normalize());
       forearm.position.addVectors(arm.position, elbow);
       forearm.quaternion.setFromUnitVectors(down, span.subVectors(hand, forearm.position).normalize());
-      pedal.position.set(axle + sign * stroke * Math.cos(phase), 0.318 - sign * stroke * Math.sin(phase), sign * 0.118);
       const foot = sign > 0 ? support : 0;
       shoe.position.set(
         T.MathUtils.lerp(pedal.position.x - 0.046, -0.175, foot),
@@ -199,5 +213,20 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     return coasting;
   }
   update(0, 0, 0);
-  return { root, update };
+  return {
+    root,
+    update,
+    drive,
+    rider,
+    torso,
+    head,
+    limbs,
+    fork,
+    rear,
+    cranks,
+    style: shape.style,
+    get speed() {
+      return speed;
+    },
+  };
 }

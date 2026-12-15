@@ -1,5 +1,6 @@
 import type { Explorer, GameInput, Point, WalkGrid } from '../../../shared/game.ts';
 
+import type { TakenBike } from './takeBike.ts';
 import type { BakeryRound } from './deliveries.ts';
 
 type Paths = Pick<WalkGrid, 'positionOpen'>;
@@ -34,8 +35,8 @@ export function mount(nav: Paths, position: Point, yaw: number) {
   }
 }
 
-export function cycleMotion(yaw: number, round?: BakeryRound) {
-  return { round, yaw, crank: 0, wheel: 0, frontWheel: 0, turn: 0, grade: 0, bank: 0 };
+export function cycleMotion(yaw: number, round?: BakeryRound, taken?: TakenBike) {
+  return { round, taken, yaw, crank: 0, wheel: 0, frontWheel: 0, turn: 0, grade: 0, bank: 0 };
 }
 
 export type Cycle = ReturnType<typeof cycleMotion>;
@@ -44,7 +45,8 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
   // Mouse movement supplies a desired bearing. A/D steer the same fork
   // as the touch stick. The available steering angle decreases at speed.
   bike.round?.guide(p, input, elapsed, bike.yaw);
-  const length = bike.round ? 2.055 : wheelbase;
+  const length = bike.round ? 2.055 : bike.taken ? 1.11 : wheelbase;
+  const rear = bike.taken ? 0.55 : 0.53;
   const before = bike.yaw;
   const speed = Math.abs(p.velocity);
   const target = input.yaw - input.strafe * elapsed * (1.9 - 0.068 * speed);
@@ -60,7 +62,7 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
   const rate = (bike.yaw - before) / elapsed;
   const dx = -Math.sin(bike.yaw),
     dz = -Math.cos(bike.yaw);
-  const rise = floor(p.x + dx * (length - 0.53), p.z + dz * (length - 0.53)) - floor(p.x - dx * 0.53, p.z - dz * 0.53);
+  const rise = floor(p.x + dx * (length - rear), p.z + dz * (length - rear)) - floor(p.x - dx * rear, p.z - dz * rear);
   const grade = Math.max(-0.35, Math.min(0.35, Math.atan2(rise, length)));
   bike.grade += (grade - bike.grade) * (1 - Math.exp(-elapsed * 15));
   bike.turn += (Math.atan2(rate * length, Math.max(3, speed)) - bike.turn) * (1 - Math.exp(-elapsed * 12));
@@ -90,9 +92,9 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
   }
   p.yaw = bike.yaw;
   p.velocity = v;
-  bike.wheel = (bike.wheel + travel / wheelRadius) % (Math.PI * 2);
+  bike.wheel = (bike.wheel + travel / (bike.taken ? 0.343 : wheelRadius)) % (Math.PI * 2);
   if (bike.round) bike.frontWheel = (bike.frontWheel + travel / 0.254) % (2 * Math.PI);
-  if (pedal && acceleration > 0) bike.crank = (bike.crank + travel * 1.082) % (Math.PI * 2);
+  if (pedal && acceleration > 0) bike.crank = (bike.crank + travel * (bike.taken ? 1.39 : 1.082)) % (Math.PI * 2);
 }
 
 // Predict how far a person walking alongside the rider should move laterally.

@@ -18,9 +18,10 @@ import { crossingRoom, inBierbeekJunction } from '../../../shared/bierbeekstraat
 import { makeRoom, type Cycle } from './cycling.ts';
 import { oudeMarktWay, squareWalks } from './squareWalks.ts';
 import * as T from 'three';
-import { clearPath, type Point, type WalkGrid } from '../../../shared/game.ts';
+import { clearPath, type Explorer, type Point, type WalkGrid } from '../../../shared/game.ts';
 import { gameAsset } from './assets.ts';
 import { pedestrian } from './pedestrian.ts';
+import { bikeApproach, takeBike } from './takeBike.ts';
 import { cyclist, cyclistShape } from './cyclist.ts';
 import { Path, type StreetRoute } from './routes.ts';
 import { vehicle, rollingTyre } from './livingVehicles.ts';
@@ -84,6 +85,26 @@ export function population(
   const routes = new Map<number, Set<Route>>();
   let turns = stationTurns([]);
   const actors = new Set<Traveller>();
+  const taken = new Set<ReturnType<typeof cyclist>>();
+  function offer(p: Explorer, nav: WalkGrid) {
+    let choice: Traveller | undefined, distance = Infinity;
+    for (const actor of actors) {
+      if (!actor.bike) continue;
+      const path = bikeApproach(actor.bike, p, nav, floor);
+      if (!path || path.distance >= distance) continue;
+      choice = actor;
+      distance = path.distance;
+    }
+    const selected = choice;
+    if (!selected?.bike) return;
+    const bike = selected.bike;
+    return (facing: number) => {
+      const path = bikeApproach(bike, p, nav, floor);
+      if (!path || !actors.delete(selected)) return;
+      taken.add(bike);
+      return takeBike(bike, path, p, facing, floor);
+    };
+  }
   let tyres: T.BufferGeometry | undefined;
   const cars = new Map<number, T.BufferGeometry>();
   const cycles = new Map<number, ReturnType<typeof cyclistShape>>();
@@ -669,10 +690,28 @@ export function population(
           car ? 5.5 : bike ? 2.35 : 0.94,
         );
     }
+    for (const bike of taken) {
+      const { root, torso } = bike;
+      const { x, y, z } = root.position;
+      const d = Math.hypot(p.x - x, p.z - z);
+      const npc = torso.getWorldPosition(new T.Vector3());
+      const away = Math.hypot(p.x - npc.x, p.z - npc.z);
+      if (rider?.taken?.bike !== bike && Math.min(d, away) > reach.cycling + 18) {
+        root.removeFromParent();
+        root.skeleton.dispose();
+        taken.delete(bike);
+        continue;
+      }
+      if (Math.min(d, away) < 26) casters.push(root);
+      if (d < 45) contacts.add(x, y - 0.003, z, root.rotation.y + Math.PI / 2, false, 1, 0.84, 2.35);
+      if (away < 45 && Math.hypot(npc.x - x, npc.z - z) > 0.55)
+        contacts.add(npc.x, floor(npc.x, npc.z), npc.z, root.rotation.y, false);
+    }
     audio.playWalkers(footing);
   }
   return {
     update,
+    offer,
     service,
     walkers: () =>
       Array.from(actors)
@@ -682,6 +721,10 @@ export function population(
       service.dispose();
       for (const actor of [...waiting,...waitingA]) actor.dispose();
       for (const a of actors) retire(a);
+      for (const { root } of taken) {
+        root.removeFromParent();
+        root.skeleton.dispose();
+      }
       tyres?.dispose();
       for (const geom of cars.values()) geom.dispose();
       for (const c of cycles.values()) c.geometry.dispose();
