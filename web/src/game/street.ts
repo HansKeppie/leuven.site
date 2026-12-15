@@ -215,7 +215,7 @@ import type { StreetLayouts } from '../../../shared/streetDetails.ts';
 import { addMarketTerraces } from './streetPropsFinish.ts';
 import { streetMinimap } from './minimap.ts';
 import { createStreetProp } from './art.ts';
-import { excursions, entrance, type Flight } from './excursions.ts';
+import { excursions, entrance, type Outing } from './excursions.ts';
 import { jumpFrom, jumpShadow } from './jump.ts';
 import { guide, guideDirections, mapMarker, type Marker } from './guide.ts';
 import { pavementTrail } from './pavement.ts';
@@ -786,7 +786,7 @@ export function enterStreet(
     places.setMarker();
     look.focus();
   }
-  function fly(mode: Flight | 'riverside' | 'precision', challenge = false) {
+  function fly(mode: Outing, challenge = false) {
     if (!traversal.walkGrid) return;
     pendingMatch = undefined;
     football.leave();
@@ -2304,6 +2304,7 @@ export function enterStreet(
     } else if (bus.onboard) alight();
     else if (!flight.mode && bus.platform) board();
     else if (flight.mode === 'deck' || flight.mode === 'terrace') fly('glide');
+    else if (flight.overBasin) go(landing);
     else if (flight.mode) go(flight.fromRiverside ? stadiumGate : { ...entrance, yaw: -2.38 });
     else if (seat) sit(seat);
     else fly('deck');
@@ -3349,9 +3350,11 @@ export function enterStreet(
                         : onDeck
                           ? 'Paraglide (E)'
                           : flight.mode
-                            ? flight.fromRiverside
-                              ? 'Back to stadium (E)'
-                              : 'Back to square (E)'
+                            ? flight.overBasin
+                              ? 'Back to quay (E)'
+                              : flight.fromRiverside
+                                ? 'Back to stadium (E)'
+                                : 'Back to square (E)'
                             : seat
                               ? seat.table
                                 ? 'Dine at ' + seat.table.room.name + ' (E)'

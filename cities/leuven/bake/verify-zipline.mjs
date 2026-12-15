@@ -1,13 +1,19 @@
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
-import { zipFinish, zipStart } from '../../../web/src/game/zipMotion.ts';
+import { basinZip, libraryZip } from '../../../web/src/game/zipMotion.ts';
 import { playerViews } from './playerViews.mjs';
 import { film } from './motionFilm.mjs';
+
+const basin = process.argv[4] === 'basin';
+const { start: zipStart, finish: zipFinish } = basin ? basinZip : libraryZip;
 
 // Inspect the ride on both clients. Use the actual cable mesh to check the
 // roller contact, including the first and last few centimetres of travel.
 await playerViews('zipline', async ({ enter, out }) => {
-  const [pilot, observer] = await Promise.all([enter('401,104,-2.46', true), enter('448,138,.1', true)]);
+  const [pilot, observer] = await Promise.all([
+    enter('401,104,-2.46', true),
+    enter(basin ? '109.84,-838.59,.1' : '448,138,.1', true),
+  ]);
   await pilot.waitForFunction(() => Number(document.querySelector('.roam-presence')?.dataset.player) > 0);
   const id = await pilot.locator('.roam-presence').getAttribute('data-player');
   await pilot.keyboard.press('h');
@@ -17,12 +23,13 @@ await playerViews('zipline', async ({ enter, out }) => {
   await Promise.all(
     pages.map((page, i) =>
       page.evaluate(
-        ({ i, id }) => {
+        ({ i, id, basin }) => {
           const t = window.trial;
           window.film.clearance = 1.15;
           const rig = () => t.scene.getObjectByName(i ? 'Zipline ' + id : 'Zipline');
           const rider = () => (i ? t.scene.getObjectByName('Player ' + id) : t.player);
-          const wire = () => t.scene.getObjectByName('Library cable');
+          const wire = () => t.scene.getObjectByName(basin ? 'Vaartkom cable' : 'Library cable');
+          const shown = (wire) => wire?.visible && wire.parent.visible;
           t.rows = [];
           window.film.subject = () => (t.normal ? null : rig()?.visible ? rig() : t.rows.length ? rider() : null);
           t.sample = () => {
@@ -30,7 +37,7 @@ await playerViews('zipline', async ({ enter, out }) => {
               p = rider(),
               cable = wire();
             if (!g?.visible) {
-              if (t.rows.length && !cable?.visible && p?.visible && p.getObjectByName('bag')?.visible) t.landed = true;
+              if (t.rows.length && !shown(cable) && p?.visible && p.getObjectByName('bag')?.visible) t.landed = true;
               return;
             }
             if (!p?.getObjectByName('ikhandL')) return;
@@ -70,20 +77,20 @@ await playerViews('zipline', async ({ enter, out }) => {
               y: g.position.y,
               grip,
               error,
-              visible: cable.visible && p.visible,
+              visible: shown(cable) && p.visible,
               swing: seat.rotation.x,
               roll: wheel.rotation.x,
               foot: foot.y,
             });
           };
         },
-        { i, id },
+        { i, id, basin },
       ),
     ),
   );
-  await pilot.getByRole('button', { name: 'Zipline', exact: true }).click();
+  await pilot.getByRole('button', { name: basin ? 'Zipline over Vaartkom' : 'Zipline', exact: true }).click();
   await pilot.keyboard.press('h');
-  await pilot.waitForFunction(() => window.trial.rows.at(-1)?.x < 463);
+  await pilot.waitForFunction((x) => window.trial.rows.at(-1)?.x < x, basin ? 128 : 463);
   await pilot.evaluate(() => {
     window.trial.normal = true;
   });

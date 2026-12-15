@@ -17,7 +17,7 @@ import { h, svg } from '../ui/dom.ts';
 import { gameAsset } from './assets.ts';
 import { covers, searchTerms, type Cover } from './discover.ts';
 import { clearPath, type Point, type RoamDrop, type WalkGrid } from '../../../shared/game.ts';
-import type { Flight } from './excursions.ts';
+import type { Flight, Outing } from './excursions.ts';
 import type { Translate } from './navigationLanguage.ts';
 
 export const landmarks = [
@@ -126,7 +126,7 @@ export function guideDirections() {
 
 export function guide(
   go: (d: RoamDrop) => void,
-  fly: (mode: Flight, challenge?: boolean) => void,
+  fly: (mode: Outing, challenge?: boolean) => void,
   busTour: () => void,
   sit?: () => void,
   cycle?: (fromStation: boolean) => void,
@@ -266,7 +266,7 @@ export function guide(
         }
       }
   }
-  const activity = (mode: Flight, label: string) =>
+  const activity = (mode: Flight | 'basin', label: string) =>
     h(
       'button',
       {
@@ -370,6 +370,7 @@ export function guide(
   add('soaring', activity('glide', 'Paraglide'), true);
   add('zipline', activity('zip', 'Zipline'), true);
   add('flight', race);
+  add('vaartkom', activity('basin', 'Zipline over Vaartkom'));
   if (launchBoat)
     add(
       'vaartkom',

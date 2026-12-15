@@ -1,13 +1,5 @@
 import { basketBase } from './basketMotion.ts';
-import {
-  zipStart,
-  zipFinish as finish,
-  zipHeading as heading,
-  cablePoint,
-  cableY,
-  zipProgress,
-  zipDuration,
-} from './zipMotion.ts';
+import { basinZip, libraryZip, zipHeading as heading, cableY } from './zipMotion.ts';
 import { wingMotion } from './wingMotion.ts';
 import { ground as field, riversideLaunch } from '../../../shared/denDreef.ts';
 import { launch, balconyWalk, balconyY, belfry, front } from '../../../shared/bibliotheek.ts';
@@ -32,6 +24,7 @@ import { receiveStreetSun } from './streetLighting.ts';
 export const entrance = { x: 462, z: 175 };
 export { launch };
 export type Flight = 'deck' | 'terrace' | 'glide' | 'zip' | 'balloon';
+export type Outing = Flight | 'riverside' | 'precision' | 'basin';
 export function excursions(
   scene: T.Scene,
   en: Engine,
@@ -118,23 +111,23 @@ export function excursions(
       loading = false;
     });
   }
-  const startY = () => balconyY;
-  const endY = () => floor(finish.x, finish.z);
-  const cable = (t: number) => cablePoint(t, endY());
-  function structure() {
-    built = true;
-    const wire = streetModel(),
-      m = streetModel(),
-      steel = '#273c45',
-      timber = '#b27d4c';
-    const a = startY();
+  let route = libraryZip;
+  const steel = '#273c45';
+  function wireGeometry(path: typeof libraryZip) {
+    const { heading, finish, height: a } = path;
+    const endY = floor(finish.x, finish.z);
+    const cable = (t: number) => path.point(t, endY);
+    const wire = streetModel();
     for (let i = -1; i < 97; i++) wire.rod(cable(i / 96), cable((i + 1) / 96), 0.036, steel, 10);
     // Leave room ahead of both rollers at the stop.
     for (let i = 0; i < 5; i++)
       wire.rod(cable(1 + 0.0025 + i * 0.00065), cable(1 + 0.00315 + i * 0.00065), 0.11, i % 2 ? steel : '#efa928', 12);
     // Clamp the ends beyond the rider's travel. This keeps both wheels and
     // the swinging harness clear of the crossbeams at launch and landing.
-    for (const t of [-1 / 96, 1 + 1 / 96]) {
+    // Put the harbour crossbeam behind the follow camera on the long deck.
+    const anchor = path === basinZip ? -3.5 / 96 : -1 / 96;
+    if (anchor < -1 / 96) wire.rod(cable(anchor), cable(-1 / 96), 0.036, steel, 10);
+    for (const t of [anchor, 1 + 1 / 96]) {
       const [x, y, z] = cable(t);
       const base = (t < 0 ? a : floor(x, z)) - y - 0.06;
       // The wire and supports use world coordinates. Only the wooden deck
@@ -148,6 +141,43 @@ export function excursions(
       }
       wire.rod(local(-1.35, 0), local(1.35, 0), 0.107, steel);
     }
+    return wire.finish();
+  }
+  const basin = new T.Group();
+  basin.name = 'Vaartkom zipline';
+  basin.visible = false;
+  scene.add(basin);
+  let towerRequested = false;
+  let retryTower = 0;
+  function prepareBasin() {
+    if (!basin.children.length) {
+      const wire = new T.Mesh(wireGeometry(basinZip), new T.MeshStandardMaterial({ vertexColors: true }));
+      wire.name = 'Vaartkom cable';
+      basin.add(wire);
+      receiveStreetSun(wire);
+    }
+    if (towerRequested || performance.now() < retryTower) return;
+    towerRequested = true;
+    void modelFile('Kabeltoren')
+      .then(({ scene }) => {
+        if (disposed) return;
+        const source = scene.getObjectByName('Kabeltoren') as T.Mesh;
+        const tower = new T.Mesh(source.geometry.clone(), new T.MeshStandardMaterial({ vertexColors: true }));
+        tower.name = 'Kabeltoren';
+        tower.position.set(basinZip.start.x, basinZip.height, basinZip.start.z);
+        tower.rotation.y = basinZip.heading;
+        basin.add(tower);
+        receiveStreetSun(tower);
+      })
+      .catch(() => {
+        towerRequested = false;
+        retryTower = performance.now() + 3000;
+      });
+  }
+  function structure() {
+    built = true;
+    const m = streetModel(),
+      timber = '#b27d4c';
     // Join the stone balustrade at the edge of the gallery, keeping the walkway clear.
     const bridge = Math.hypot(launch.x - belfry.x, launch.z - belfry.z) - 6.037;
     for (let j = 0; j < 28; j++) m.box(0, -0.09, j * 0.21 - 1.3, 3.8, 0.18, 0.203, timber);
@@ -161,11 +191,11 @@ export function excursions(
     const timberwork = m
       .finish()
       .rotateY(front.yaw + Math.PI)
-      .translate(launch.x, a, launch.z);
+      .translate(launch.x, balconyY, launch.z);
     const mesh = new T.Mesh(timberwork, new T.MeshStandardMaterial({ vertexColors: true }));
     line.name = 'Library cable';
     line.geometry.dispose();
-    line.geometry = wire.finish();
+    line.geometry = wireGeometry(libraryZip);
     structures.add(mesh, line);
     receiveStreetSun(structures);
   }
@@ -194,7 +224,7 @@ export function excursions(
     precision.set(true);
     resetMotion(p, 'glide', false);
   }
-  function start(p: Explorer, next: Flight | 'riverside' | 'precision', challenge = false) {
+  function start(p: Explorer, next: Outing, challenge = false) {
     const practice = next === 'precision';
     if (next === 'precision') {
       // Reuse the current launch, including a balloon's release point.
@@ -202,10 +232,17 @@ export function excursions(
       next = mode === 'deck' || mode === 'terrace' || (mode === 'balloon' && trip.canGlide) ? 'glide' : 'riverside';
     }
     precision.set(false);
-    prepare();
     p.riding = false;
     p.velocity = 0;
     fromRiverside = next === 'riverside';
+    route = next === 'basin' ? basinZip : libraryZip;
+    if (next === 'basin') {
+      prepareBasin();
+      Object.assign(p, route.start, { yaw: route.heading, pitch: -0.4 });
+      y = route.height;
+      return resetMotion(p, 'zip', false);
+    }
+    prepare();
     const terrace = next === 'terrace';
     const fromMuseum = mode === 'terrace' && next === 'glide' && !challenge;
     if (next === 'riverside') {
@@ -220,10 +257,10 @@ export function excursions(
       y = trip.y;
       p.pitch = -0.24;
     } else {
-      const origin = terrace ? terraceView : fromMuseum ? terraceLaunch : next === 'zip' ? zipStart : launch;
+      const origin = terrace ? terraceView : fromMuseum ? terraceLaunch : next === 'zip' ? route.start : launch;
       p.x = origin.x;
       p.z = origin.z;
-      y = terrace ? deck.floor : fromMuseum ? deck.floor + 3.34 : startY();
+      y = terrace ? deck.floor : fromMuseum ? deck.floor + 3.34 : balconyY;
       p.pitch = terrace ? 0.035 : next === 'deck' ? -0.34 : -0.24;
       p.yaw = terrace || fromMuseum ? terraceView.yaw : next === 'glide' && !challenge ? 1.31 : heading;
     }
@@ -263,11 +300,12 @@ export function excursions(
     else if (mode === 'deck') moveRunner({ move: balconyWalk }, p, input, dt);
     else if (mode === 'zip') {
       progress += dt;
-      const [x, h, z] = cable(zipProgress(progress));
+      const { finish } = route;
+      const [x, h, z] = route.point(route.progress(progress), floor(finish.x, finish.z));
       p.x = x;
       p.z = z;
       y = h - cableY;
-      if (progress >= zipDuration) place(p, nav, finish);
+      if (progress >= route.duration) place(p, nav, finish);
     } else if (mode === 'glide' && landing && !climb) {
       bank = T.MathUtils.damp(bank, 0, 4, dt);
       const ground = floor(landing.x, landing.z);
@@ -374,8 +412,15 @@ export function excursions(
     get wing() {
       return mode === 'glide' ? wing.pose : undefined;
     },
+    get overBasin() {
+      return mode === 'zip' && route === basinZip;
+    },
     showCable(peer: boolean) {
-      line.visible = peer || mode === 'zip';
+      // Peer avatars are only drawn within 90 m. The whole library cable
+      // and its spectators fall inside the library's 245 m neighbourhood.
+      line.visible = (peer && structures.visible) || (mode === 'zip' && route === libraryZip);
+      basin.visible = (peer && !structures.visible) || (mode === 'zip' && route === basinZip);
+      if (basin.visible) prepareBasin();
     },
     get facing() {
       return facing;
@@ -393,13 +438,15 @@ export function excursions(
       course.dispose();
       precision.dispose();
       roofs.clear();
-      structures.traverse((o) => {
-        if (o instanceof T.Mesh) {
-          o.material.dispose();
-          o.geometry.dispose();
-        }
-      });
-      structures.removeFromParent();
+      for (const group of [structures, basin]) {
+        group.traverse((o) => {
+          if (o instanceof T.Mesh) {
+            o.material.dispose();
+            o.geometry.dispose();
+          }
+        });
+        group.removeFromParent();
+      }
       if (!built) {
         line.geometry.dispose();
         line.material.dispose();

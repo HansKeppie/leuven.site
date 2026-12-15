@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { streetModel } from './streetModel.ts';
 import { receiveStreetSun } from './streetLighting.ts';
-import { cablePoint, zipHeading, cableY, zipMotion, zipFinish, zipGrip } from './zipMotion.ts';
+import { cableAt, cableY, zipGrip, type ZipMotion } from './zipMotion.ts';
 
 const rubber = '#202732',
   webbing = '#183748',
@@ -67,7 +67,7 @@ function makeRig() {
   return {
     carriage,
     seat,
-    update(motion: ReturnType<typeof zipMotion>) {
+    update(motion: ZipMotion) {
       carriage.rotation.x = motion.slope;
       front.rotation.x = roller.rotation.x = motion.travel / wheelRadius;
       seat.rotation.x = motion.swing;
@@ -99,12 +99,13 @@ export function zipline(scene: T.Scene, floor: (x: number, z: number) => number)
         receiveStreetSun(root);
       }
       // Snap interpolated peer positions back to the curve between snapshots.
-      const endY = floor(zipFinish.x, zipFinish.z);
-      const motion = zipMotion(x, z, endY);
+      const line = cableAt(z);
+      const endY = floor(line.finish.x, line.finish.z);
+      const motion = line.motion(x, z, endY);
       root.visible = true;
-      root.position.set(...cablePoint(motion.progress, endY));
+      root.position.set(...line.point(motion.progress, endY));
       root.position.y -= cableY;
-      root.rotation.y = zipHeading + Math.PI;
+      root.rotation.y = line.heading + Math.PI;
       rig.update(motion);
       rider.position.copy(rig.seat.position).applyQuaternion(root.quaternion).add(root.position);
       rider.quaternion.copy(root.quaternion).multiply(rig.seat.quaternion);

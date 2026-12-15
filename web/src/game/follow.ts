@@ -1,3 +1,4 @@
+import { basinZip, cableAt } from './zipMotion.ts';
 import { zipline } from './zipline.ts';
 import { paraglider } from './paraglider.ts';
 import type { Wing } from '../../../shared/presence.ts';
@@ -106,7 +107,8 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
           }
         }
       if (flight) {
-        const travelled = Math.hypot(origin.x - launch.x, origin.z - launch.z);
+        const start = ride && cableAt(origin.z) === basinZip ? basinZip.start : launch;
+        const travelled = Math.hypot(origin.x - start.x, origin.z - start.z);
         clear = Math.min(clear, (3.8 + travelled * (wing ? 0.98 : 0.76)) / distance);
       }
       length = Math.min(clear, length + dt * 2.7);
