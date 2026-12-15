@@ -2,7 +2,7 @@ import { kamina, kaminaLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, openBakker, openBakkerLocal, salonLocal, sar, sarLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, salonLocal, sar, sarLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -82,6 +82,12 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
     if (u > belleVue.turn && u < belleVue.corner && d > -0.293 && d <= 0) return true;
     if (u > -4.98 && u < -3.27 && d > -8.97 && d <= 0) return true;
     if (u >= -3.27 && u < -1.94 && d <= 0 && d > (u + 1.94) * 1.47 / 1.33) return true;
+  });
+  // The grid extends into the path at number 123. The fitted fixtures
+  // stop walkers at the brickwork and the three kerb posts.
+  patch(multipharma.wall, multipharmaLocal, 16, (u, d) => {
+    if (u > -14.97 && u < 6.87 && d > -0.38 && d < 2.26) return true;
+    if (u > 5.03 && u < 6.87 && d > -7.08 && d <= -0.38) return true;
   });
   // Number 10 has two separate thresholds on a paved strip.
   // The nearest occupied coarse cell extends 1.9 m into the path.

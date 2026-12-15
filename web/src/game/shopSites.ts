@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, designDistrict, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, nectar, openBakker, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, sunWash, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, designDistrict, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, openBakker, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, sunWash, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -173,6 +173,19 @@ export async function shopSites(signal: AbortSignal) {
           const q = frontPoint(abdijmolen, u, (t - 0.5) * 26.4);
           index.add(q.x, q.z, [shop[0], shop[1], shop[2], q.x, q.z, yaw + Math.PI / 2, 13.2]);
         }
+      }
+      continue;
+    }
+    if (shop[3] === multipharma.x && shop[4] === multipharma.z) {
+      // Reserve the paired façades and the returns below the shared
+      // roof. A generic numbered door used to cover the drive window.
+      const { wall, right } = multipharma;
+      for (const [u, d, width, angle] of [
+        [0, 0, right * 2, 0], [-10, -0.155, 9.91, 0],
+        [right, -6.98, 13.97, Math.PI / 2], [-14.95, -5.67, 10.74, -Math.PI / 2],
+      ]) {
+        const { x, z } = frontPoint(wall, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, wall.yaw + angle, width]);
       }
       continue;
     }

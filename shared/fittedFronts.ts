@@ -689,9 +689,23 @@ export const belleVue = {
   depth: 9.16,
   pole: 5.518,
 };
+// Désiré Mellaertsstraat 123. The 8.8 m survey sits slightly to
+// the right of the wall centre and turns 1.21° past the tile edge.
+export const multipharma = {
+  file: 'Multipharma',
+  x: 2425.6,
+  z: -160.42,
+  yaw: -0.604,
+  wall: { x: 2425.28125, z: -160.53125, yaw: Math.atan2(-5.5625, 8.4375) },
+  left: -5.053,
+  right: 5.053,
+  door: 0.673,
+  posts: [-2.57, 0.471, 4.528],
+  kerb: 1.945,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -763,6 +777,13 @@ export function belleVueLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function multipharmaLocal(x: number, z: number) {
+  const { wall } = multipharma;
+  const c = Math.cos(wall.yaw), s = Math.sin(wall.yaw);
+  const a = x - wall.x, b = z - wall.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function sarLocal(x: number, z: number) {
   const c = Math.cos(sar.yaw), s = Math.sin(sar.yaw);
   const a = x - sar.x, b = z - sar.z;
@@ -801,6 +822,19 @@ export function fittedFrontFixtures() {
     post(belleVue, belleVue.turn + 0.214 + i * 0.597, -0.643, 0.782, 9.12);
   post(belleVue, belleVue.pole, 2.273, 0.103, 4.21);
   post(belleVue, -3.584, -6.367, 0.187, 0.749);
+  // The footway follows the white shutters and both glass bays before
+  // turning onto the pharmacy drive. Three short posts line the kerb.
+  const { wall: pharmacy, posts, kerb } = multipharma;
+  for (let i = 0; i <= 43; i++) {
+    const u = -14.58 + 0.449 * i;
+    post(pharmacy, u, -0.51 + Math.min(u + 5.053, 0) * 0.0279, 0.598, 3.04);
+  }
+  // Follow the letterboxes and the wider cream bay along the drive.
+  for (let i = 0; i <= 17; i++) {
+    const d = -0.51 - 0.46 * i;
+    post(pharmacy, d < -3.35 ? 4.799 : 4.704, d, 0.598, 3.04);
+  }
+  for (const u of posts) post(pharmacy, u, kerb, 0.085, 0.869);
   // The door mat is clear. A small advertising board leans against
   // the right-hand window beside the shutter on Gemeenteplein.
   for (let i = 0; i <= 10; i++) post(sar, sar.left + 0.42 + 0.405 * i, -0.417, 0.514, 6.84);
