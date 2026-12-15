@@ -1948,12 +1948,6 @@
 .hall-guide svg {
   fill: var(--mint);
 }
-.hall-guide span {
-  color: inherit;
-  letter-spacing: normal;
-  font: inherit;
-  text-transform: none;
-}
 .street-ui.reading-book > :not(.picture-quiz) {
   visibility: hidden;
 }

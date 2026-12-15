@@ -69,6 +69,7 @@ try {
   const door = button('Enter reading room (E)');
   await door.click();
   await button('Show entrance').waitFor();
+  assert.equal(await page.locator('.street-head span').textContent(), 'Reading room');
   await reachStair();
   await walk('d', -11.42);
   await walk('s', 17, true);
@@ -78,6 +79,7 @@ try {
   await shot('gallery');
   await guide.click();
   await button('Show entrance').click();
+  await guide.filter({ hasText: 'Stairs' }).waitFor();
   await quiz();
   await reachStair();
   await arrow('Downstairs', -1, 0);

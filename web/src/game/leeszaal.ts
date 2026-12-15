@@ -142,8 +142,8 @@ export function entranceGuide() {
   let visit: LibraryVisit | undefined;
   let active = false;
   const arrow = svg('M12 1 22 22 12 17 2 22Z', 19);
-  const label = h('span');
-  const close = h('span', { 'aria-hidden': 'true' }, '×');
+  const label = document.createTextNode('');
+  const close = h('b', { 'aria-hidden': 'true' }, '×');
   const button = h('button', {
     class: 'hall-guide',
     hidden: true,
