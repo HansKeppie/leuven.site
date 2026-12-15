@@ -101,7 +101,7 @@ export function streetTransit(
   audio: GameAudio,
   signal: AbortSignal,
   notice: HTMLElement,
-  stationBoard?: {refresh:(feed:Movements|undefined,now:number)=>void},
+  stationBoard?: { refresh(feed: Movements | undefined, now: number, missed: boolean): void },
 ) {
   const rails = livingRails(tracks, scene, floor);
   const body = coach();
@@ -126,29 +126,46 @@ export function streetTransit(
     };
   }
   const visible = new Map<string, ReturnType<typeof build>>();
-  let nextBoard=0;
+  let nextBoard = 0;
+  let boardFeed: Movements | undefined, missed = false;
   let feed: Movements | undefined,
     next = 0,
     busy = false;
   async function refresh() {
     busy = true;
+    // A stalled connection must release the polling loop before the next
+    // 20-second refresh, including when the body stops arriving mid-download.
+    const request = new AbortController();
+    const cancel = () => request.abort();
+    const timeout = setTimeout(cancel, 12000);
+    signal.addEventListener('abort', cancel, { once: true });
     try {
-      const response = await fetch('/api/street-transit', { signal, cache: 'no-store' });
-      if (response.ok) feed = await response.json();
+      const response = await fetch('/api/street-transit', { signal: request.signal, cache: 'no-store' });
+      if (!response.ok) throw Error('Train information unavailable');
+      const data: Movements = await response.json();
+      if (!Number.isFinite(data?.at) || !Array.isArray(data.journeys) || !Array.isArray(data.sources))
+        throw Error('Invalid train information');
+      feed = data;
+      // An empty board is authoritative. A missing board leaves only the
+      // published times from the last successful response.
+      missed = !Array.isArray(data.station);
+      if (!missed) boardFeed = data;
     } catch {
-      /* Keep the last prediction until the freshness cutoff. */
+      missed = true;
     } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', cancel);
       busy = false;
     }
   }
   function update(x: number, z: number, now: number, reserved=false) {
     // The local train has its own rail bed through the two cuttings.
     rails.update(x, z, !reserved || z < 441);
-    if(now>nextBoard && Math.hypot(x-1058,z+170)<80){
-      stationBoard?.refresh(feed,now);
-      nextBoard=now+1000;
+    if (now > nextBoard && Math.hypot(x - 1058, z + 170) < 80) {
+      stationBoard?.refresh(boardFeed, now, missed);
+      nextBoard = now + 1000;
     }
-    if (now > next && !busy) {
+    if (now > next && !busy && !signal.aborted) {
       next = now + 20000;
       void refresh();
     }

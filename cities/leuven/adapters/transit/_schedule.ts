@@ -1,9 +1,9 @@
 import { load, type Calendar, type Schedule, type Trip, type XY } from './_timetableData.ts';
-import type { Call, Journey, Movements, PathPoint } from '../../../../shared/streetTransit.ts';
+import { DEPARTURE_FRESHNESS_MS, type Call, type Journey, type Movements, type PathPoint } from '../../../../shared/streetTransit.ts';
 import type { Feed, Operator } from './_boards.ts';
 
 type Update = NonNullable<Feed['entity'][number]['tripUpdate']>;
-type Change = { expires: number; update: Update };
+type Change = { observed: number; update: Update };
 const local = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Brussels',
   year: 'numeric',
@@ -65,8 +65,8 @@ export function recordUpdates(op: Operator, feed: Feed, now: number) {
     const update = entry.tripUpdate;
     if (!update || entry.isDeleted) continue;
     const observed = epoch(update.timestamp ?? feed.header.timestamp);
-    if (!Number.isFinite(observed) || observed > now + 60000 || now - observed >= 300000) continue;
-    next.set(normalize(update.trip.tripId) + (update.trip.startDate ?? ''), { update, expires: observed + 300000 });
+    if (!Number.isFinite(observed) || observed > now + 60000 || now - observed >= DEPARTURE_FRESHNESS_MS) continue;
+    next.set(normalize(update.trip.tripId) + (update.trip.startDate ?? ''), { update, observed });
   }
   changes[op] = next;
 }
@@ -160,7 +160,7 @@ export function timetable(now: number, stop?: string) {
         if (!active.has(trip[1])) continue;
         const times = trip[5];
         const change = changes[op].get(normalize(trip[0]) + date.key) ?? changes[op].get(normalize(trip[0]));
-        const current = change && change.expires > now ? change.update : undefined;
+        const current = change && now - change.observed < DEPARTURE_FRESHNESS_MS ? change.update : undefined;
         if (
           !current &&
           (date.base + times[0][1] * 1000 > now + 3600000 || date.base + times[times.length - 1][2] * 1000 < now - 5000)
@@ -191,8 +191,14 @@ export function timetable(now: number, stop?: string) {
         // rounded calls for travel. The concourse board combines platforms.
         for (const c of calls) {
           const platform = /^gs:nmbssncb:8833001_(\d+)$/.exec(c.stop)?.[1];
-          if (platform && c.pickup && c.dep >= now && c.dep <= now + 3600000)
-            station.push({ time: c.dep, line: trip[3], destination: trip[4], platform, estimated: c.live });
+          if (platform && c.pickup && c.dep >= now && c.dep <= now + 3600000) {
+            const scheduledTime = date.base + times.find(([id]) => id === c.stop)![2] * 1000;
+            const estimated = c.live || scheduledTime !== c.dep;
+            station.push({
+              time: c.dep, line: trip[3], destination: trip[4], platform, estimated,
+              ...(estimated && change ? { updatedAt: change.observed, scheduledTime } : {}),
+            });
+          }
         }
         if (calls[0].arr > now + 60000 || calls[calls.length - 1].dep < now) continue;
         const j = journey(schedule, trip, calls);

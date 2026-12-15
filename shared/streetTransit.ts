@@ -8,7 +8,18 @@ export type Journey = {
   path: PathPoint[];
   calls: Call[];
 };
-export type StationDeparture = {time:number;line:string;destination:string;platform:string;estimated:boolean};
+export const DEPARTURE_FRESHNESS_MS = 5 * 60_000;
+export type StationDeparture = {
+  time: number;
+  line: string;
+  destination: string;
+  platform: string;
+  estimated: boolean;
+  // Only an estimate needs a fallback. The observation can be older than
+  // Movements.at, which is the time the server assembled the response.
+  scheduledTime?: number;
+  updatedAt?: number;
+};
 export type Movements = { at: number; journeys: Journey[]; sources: string[]; station?:StationDeparture[] };
 
 export function positionAt(path: PathPoint[], metres: number) {

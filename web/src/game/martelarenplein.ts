@@ -1,4 +1,4 @@
-import type { Movements } from '../../../shared/streetTransit.ts';
+import { DEPARTURE_FRESHNESS_MS, type Movements, type StationDeparture } from '../../../shared/streetTransit.ts';
 import * as THREE from 'three';
 import { streetModel } from './streetModel.ts';
 
@@ -130,6 +130,31 @@ export function hallLighting() {
   return mat;
 }
 
+const stationTime = new Intl.DateTimeFormat('nl-BE', {
+  timeZone: 'Europe/Brussels', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
+export function leuvenDepartures(feed: Movements | undefined, now: number, missed = false) {
+  const rows: StationDeparture[] = [];
+  const connected = feed && !missed && now - feed.at < DEPARTURE_FRESHNESS_MS;
+  for (const row of feed?.station ?? []) {
+    if (!row.estimated || (connected && row.updatedAt !== undefined && now - row.updatedAt < DEPARTURE_FRESHNESS_MS)) {
+      if (row.time >= now) rows.push(row);
+    } else if (row.scheduledTime !== undefined && row.scheduledTime >= now) {
+      // Never relabel an expired prediction as the published time.
+      rows.push({ ...row, time: row.scheduledTime, estimated: false });
+    }
+  }
+  rows.sort((a, b) => a.time - b.time);
+  const visible = rows.slice(0, 4);
+  const updated = Math.max(...visible.map((row) => row.estimated ? row.updatedAt! : -Infinity));
+  const source = feed?.sources.find((s) => s.startsWith('NMBS-SNCB')) ?? 'NMBS-SNCB';
+  const status = Number.isFinite(updated)
+    ? 'NMBS-SNCB · Laatste update ' + stationTime.format(updated)
+    : 'Geen livegegevens · ' + source;
+  return { rows: visible, status };
+}
+
 export function departureBoard() {
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
@@ -150,24 +175,18 @@ export function departureBoard() {
   }
   const short = hand('Station Leuven · hours', 0.61, 0.095, 1.044);
   const long = hand('Station Leuven · minutes', 0.81, 0.065, 1.111);
-  const time = new Intl.DateTimeFormat('nl-BE', {
-    timeZone: 'Europe/Brussels',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
   let previous = '';
-  function refresh(feed?: Movements, now = Date.now()) {
-    const fresh = feed && now - feed.at < 300000;
-    const rows = fresh ? (feed.station?.filter((row) => row.time >= now).slice(0, 4) ?? []) : [];
-    const clock = time.format(now);
+  function refresh(feed?: Movements, now = Date.now(), missed = false) {
+    const { rows, status } = leuvenDepartures(feed, now, missed);
+    const clock = stationTime.format(now);
     const [hours, minutes] = clock.split(':').map(Number);
     short.rotation.z = (-((hours % 12) + minutes / 60) * Math.PI) / 6;
     long.rotation.z = (-minutes * Math.PI) / 30;
-    const key = clock + JSON.stringify(rows);
+    const key = clock + status + JSON.stringify(rows);
     if (previous === key) return;
     previous = key;
     panel.userData.departures = rows;
+    panel.userData.status = status;
     c.fillStyle = '#0c2343';
     c.fillRect(0, 0, 1200, 420);
     c.fillStyle = '#1461ab';
@@ -181,33 +200,36 @@ export function departureBoard() {
     c.font = 'bold 42px Arial';
     c.fillText(clock, 1052, 57);
     for (let i = 0; i < 4; i++) {
-      const y = 82 + i * 84;
+      const y = 82 + i * 71;
       c.fillStyle = i % 2 ? '#102f55' : '#143a6a';
-      c.fillRect(0, y, 1200, 82);
+      c.fillRect(0, y, 1200, 69);
       const row = rows[i];
       if (!row) continue;
       c.fillStyle = row.estimated ? '#92f3ca' : '#ffdd88';
       c.font = 'bold 46px Arial';
-      c.fillText(time.format(row.time), 25, y + 58);
+      c.fillText(stationTime.format(row.time), 25, y + 52);
       c.fillStyle = '#d5efff';
       c.font = 'bold 34px Arial';
-      c.fillText(row.line, 185, y + 54, 85);
+      c.fillText(row.line, 185, y + 48, 85);
       c.fillStyle = '#fff';
       c.font = '41px Arial';
-      c.fillText(row.destination, 295, y + 57, 548);
+      c.fillText(row.destination, 295, y + 51, 548);
       c.font = 'bold 45px Arial';
-      c.fillText(row.platform, 910, y + 58, 62);
+      c.fillText(row.platform, 910, y + 52, 62);
       c.fillStyle = '#b8d5ed';
       c.font = '26px Arial';
-      c.fillText(row.estimated ? 'Verwacht' : 'Gepland', 1037, y + 53);
+      c.fillText(row.estimated ? 'Verwacht' : 'Gepland', 1037, y + 46);
     }
     if (!rows.length) {
       c.fillStyle = '#fff';
       c.font = 'bold 47px Arial';
-      c.fillText('Welkom in Leuven', 40, 203);
+      c.fillText('Geen vertrektijden beschikbaar', 40, 195);
       c.font = '34px Arial';
-      c.fillText('Uitgang  ·  Martelarenplein                                    Bussen  ·  De Lijn', 40, 321, 1110);
+      c.fillText('Uitgang  ·  Martelarenplein                                    Bussen  ·  De Lijn', 40, 301, 1110);
     }
+    c.fillStyle = rows.some((row) => row.estimated) ? '#92f3ca' : '#ffdd88';
+    c.font = 'bold 33px Arial';
+    c.fillText(status, 25, 404, 1150);
     texture.needsUpdate = true;
   }
   refresh();

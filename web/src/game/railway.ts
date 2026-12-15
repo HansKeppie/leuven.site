@@ -660,7 +660,7 @@ export function railway(
       return state.arrived;
     },
     get status() {
-      if (!onboard) return 'Platform ' + stops[station].track + ' · Local train';
+      if (!onboard) return 'Platform ' + stops[station].track + ' · Simulated train';
       if (state.arrived) return 'Arrived · Platform ' + stops[1 - station].track;
       if (state.remaining < 0.1) return 'Doors opening';
       if (!state.speed) return 'Doors closing';
