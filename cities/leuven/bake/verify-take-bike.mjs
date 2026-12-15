@@ -29,9 +29,9 @@ async function run(label, drop, style, side, touch) {
     page.on('console', (m) => {
       if (/shader error|webgl.*invalid|unavailable/i.test(m.text())) errors.push(m.text());
     });
-    await page.addInitScript((limit) => {
+    await page.addInitScript(({ limit, quality }) => {
       sessionStorage.setItem('lb.force', '1');
-      localStorage.setItem('lb.quality', '"mini"');
+      localStorage.setItem('lb.quality', JSON.stringify(quality));
       localStorage.setItem('leuven.multiplayer', 'off');
       // Thin the browser refresh callbacks on the slower pass. Leave
       // elapsed time, the engine loop and the draw calls untouched.
@@ -43,7 +43,7 @@ async function run(label, drop, style, side, touch) {
           return raf(frame);
         };
       }
-    }, touch);
+    }, { limit: touch, quality: process.env.LB_QUALITY || 'mini' });
     peer = await witness(page, base, drop, true, touch, errors);
     await page.goto(base + '/?roam=' + drop, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.street-head span:text("Free roam")');

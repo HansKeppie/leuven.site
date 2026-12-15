@@ -5,6 +5,7 @@ import * as T from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { outfit as accessorise } from './outfits.ts';
+import { playerKit } from './riderSkin.ts';
 import { steeringTime } from './cycleFit.ts';
 import { raincoatFor } from './crowd.ts';
 import { rainHood } from './rainwear.ts';
@@ -78,6 +79,7 @@ export function pedestrian(
     mixer: T.AnimationMixer | undefined,
     skeleton: T.Skeleton | undefined;
   let bag: T.Mesh | undefined;
+  let riding: ReturnType<typeof playerKit>, rider: T.Object3D | undefined;
   let hood: T.Mesh | undefined, headwear: T.Object3D | undefined;
   const rainColour = raincoatFor(seed);
   const rainThreshold = 0.17 + (seed % 7) * 0.045;
@@ -144,6 +146,7 @@ export function pedestrian(
       }
       idle?.stop();
       root.add(figure);
+      if (player) rider = figure;
     })
     .catch((e) => console.warn('Could not load pedestrian', e));
   return {
@@ -241,12 +244,17 @@ export function pedestrian(
         next.timeScale = 0;
         next.time = T.MathUtils.euclideanModulo(pedalAngle / (Math.PI * 2), 1);
         mixer.update(dt);
+        if (rider && fade <= 0) {
+          riding ??= playerKit(root, rider);
+          riding?.show(true, pedalAngle, steering);
+        }
         if (fade > 0) {
           settleWrists?.();
           fade -= dt;
         }
         return;
       }
+      riding?.show(false, 0, 0);
       next.timeScale =
         speed < 0.18
           ? 1
@@ -289,6 +297,7 @@ export function pedestrian(
     },
     dispose() {
       disposed = true;
+      riding?.dispose();
       mixer?.stopAllAction();
       skeleton?.dispose();
       root.removeFromParent();

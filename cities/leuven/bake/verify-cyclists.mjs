@@ -9,7 +9,7 @@ await playerViews('cyclists', async ({ enter, out }) => {
   for (const ride of [false, true]) {
     const label = ride ? 'bike' : 'pavement';
     // Keep the shoulder camera away from the approaching cyclist.
-    const page = await enter(ride ? '974,-141.75,-1.04' : '974,-141.75,-1.318');
+    const page = await enter(ride ? '965,-139.428,-1.04' : '965,-139.428,-1.318');
     await page.waitForFunction(() => window.trial.scene.getObjectByName('cycling'));
     if (ride) await page.keyboard.press('c');
     const save = await film(page, { height: 0.92, distance: 3.64, rise: 0.45 });
@@ -18,6 +18,7 @@ await playerViews('cyclists', async ({ enter, out }) => {
       const rider = t.scene.children.find(
         (c) =>
           c.name === 'cycling' &&
+          c.userData.trafficId === 'cycling:3700:1' &&
           c.position.x > 915 &&
           c.position.x < 969 &&
           Math.abs(c.position.z + 135.18 + (c.position.x - 948.43) * 0.2545) < 0.55 &&
@@ -33,6 +34,7 @@ await playerViews('cyclists', async ({ enter, out }) => {
             ),
         );
       const part = (name) => rider.getObjectByName(name);
+      if (!part('Palm 1') || !part('Palm -1')) throw Error('Missing Blender rider');
       t.rows = [];
       const post = window.lb.e.post,
         render = post.render;
@@ -87,7 +89,7 @@ await playerViews('cyclists', async ({ enter, out }) => {
       await page.keyboard.up('d');
       await until(() => {
         const { x, z } = window.trial.player.position;
-        return 0.247 * (x - 974) + 0.969 * (z + 141.75) > 0.88;
+        return 0.247 * (x - 965) + 0.969 * (z + 139.428) > 0.88;
       });
       await page.keyboard.down('a');
       await until(() => window.trial.player.rotation.y > 1.82);
@@ -140,8 +142,15 @@ await playerViews('cyclists', async ({ enter, out }) => {
         link,
         Math.hypot(r.pedal[0] + 0.02 - 0.161 * Math.cos(r.crank), r.pedal[1] - 0.318 - 0.161 * Math.sin(r.crank)),
       );
-      if (Math.abs(r.support) < 0.001)
-        slip = Math.max(slip, Math.hypot(r.shoe[0] + 0.046 - r.pedal[0], r.shoe[1] - 0.1 - r.pedal[1]));
+      // A rolling ankle pivots about the pressure point above the pedal.
+      // Ignore the planted leg until the toe is back on its block.
+      if (Math.abs(r.shoe[2] - r.pedal[2]) < 0.0001) {
+        const c = Math.cos(r.support), s = Math.sin(r.support);
+        slip = Math.max(slip, Math.hypot(
+          r.shoe[0] + 0.046 * c + 0.1 * s - r.pedal[0],
+          r.shoe[1] + 0.046 * s - 0.1 * c - r.pedal[1],
+        ));
+      }
     }
     const speed = rows.slice(1).map((r, i) => Math.hypot(r.x - rows[i].x, r.z - rows[i].z) / (r.time - rows[i].time));
     const stopping = speed.slice(0, rows.indexOf(rows.find((r) => r.time >= stop.time)));

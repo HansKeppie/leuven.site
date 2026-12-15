@@ -25,6 +25,7 @@ import { clearPath, type Explorer, type Point, type WalkGrid } from '../../../sh
 import { gameAsset } from './assets.ts';
 import { chooseWalker, type Walker } from './crowd.ts';
 import { modelFile, pedestrian } from './pedestrian.ts';
+import { prepareCyclists } from './riderSkin.ts';
 import { prepareCourier } from './koerier.ts';
 import { bikeApproach, bikeSpace, takeBike } from './takeBike.ts';
 import { cyclistWalk } from './cyclistWalk.ts';
@@ -327,10 +328,13 @@ export function population(
   const delivery = modelFile('Koerier')
     .then(({ scene }) => prepareCourier(scene))
     .catch((error) => console.warn('Courier model unavailable', error));
+  const riders = modelFile('Cyclists')
+    .then(({ scene }) => prepareCyclists(scene))
+    .catch((error) => console.warn('Using basic cyclists', error));
   void fetch(gameAsset('streets.json'), { signal })
     .then((r) => r.json())
     .then(async (streets: StreetRoute[]) => {
-      await delivery;
+      await Promise.all([delivery, riders]);
       if (signal.aborted) return;
       for (const [id, [mode, oneway, name, points]] of streets.entries()) {
         if (mode === 'plaza' && name === 'Provincieplein') continue; // replaced in squareWalks

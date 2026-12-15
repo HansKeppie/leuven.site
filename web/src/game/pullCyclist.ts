@@ -9,7 +9,7 @@ const down = v(0, -1, 0),
   up = v(0, 1, 0),
   lateral = v(0, 0, 1);
 
-// The cyclist's links are rigid pieces, each weighted to one bone.
+// Keep the segment lengths constant as the skin bends around the joint.
 // Solve towards an actual grip or foothold, keeping the knee outside
 // the top tube as the trailing shoe comes across.
 export function bend(origin: Vector3, end: Vector3, pole: Vector3, a: number, b: number) {
@@ -107,7 +107,7 @@ export function pullCyclist(bike: StreetBike, side: number, ground: Plant) {
       .copy(body)
       .multiply(new Quaternion().setFromAxisAngle(up, side * (-0.55 * look + 0.48 * recover)))
       .multiply(new Quaternion().setFromAxisAngle(lateral, 0.14 * pull - 0.42 * recover));
-    for (const [i, { sign, shoe, upper, lower, arm, forearm }] of limbs.entries()) {
+    for (const [i, { sign, shoe, upper, lower, arm, forearm, palm }] of limbs.entries()) {
       const near = sign === side;
       upper.position.copy(hip).add(thighs[i]);
       const sweep = near ? 0 : ease(0.24, 0.54) - ease(0.74, 1.1);
@@ -133,6 +133,10 @@ export function pullCyclist(bike: StreetBike, side: number, ground: Plant) {
       arm.quaternion.copy(elbow.upper);
       forearm.position.copy(elbow.hinge);
       forearm.quaternion.copy(elbow.lower);
+      if (palm) {
+        palm.position.copy(elbow.tip);
+        palm.quaternion.copy(bike.fork.quaternion).slerp(elbow.lower, free);
+      }
     }
     return onCoat(0.161, 0.405, 0.235 * side);
   };

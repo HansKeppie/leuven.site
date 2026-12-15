@@ -5,7 +5,8 @@ import { film } from './motionFilm.mjs';
 import { pedalFoot, ridingWrist } from '../../../web/src/game/cycleFit.ts';
 
 await playerViews('rider', async ({ enter, out }) => {
-  const [a, b] = await Promise.all([enter('419,122,1.82', true), enter('411,131,-0.4', true)]);
+  // Look back across the square to leave space behind the observer's shoulder.
+  const [a, b] = await Promise.all([enter('419,122,1.82', true), enter('411,131,2.7', true)]);
   await a.waitForFunction(() => Number(document.querySelector('.roam-presence')?.dataset.player) > 0);
   const id = await a.locator('.roam-presence').getAttribute('data-player');
   await b.waitForFunction((id) => window.trial.scene.getObjectByName('Player ' + id)?.getObjectByName('bag'), id);
@@ -28,7 +29,9 @@ await playerViews('rider', async ({ enter, out }) => {
             const row = {
               time: window.lb.e.time,
               phase: t.phase,
+              kit: !!player.getObjectByName('City cycling kit')?.visible,
               visible: bike.visible,
+              gap: Math.hypot(player.position.x - bike.position.x, player.position.z - bike.position.z),
               bag: bag.visible && bag.parent.name === 'torso',
               pos: player.position.toArray(),
             };
@@ -91,6 +94,9 @@ await playerViews('rider', async ({ enter, out }) => {
   await keys.down('s');
   await phase('stop', 1.15);
   await keys.up('s');
+  // A parked local bike is still visible on the very first walking frame.
+  // Mark the transition before dispatching the key to both render loops.
+  await Promise.all(pages.map((page) => page.evaluate(() => (window.trial.phase = 'dismount'))));
   await keys.press('c');
   await phase('dismount', 1.1);
   const coastAngles = [];
@@ -99,8 +105,14 @@ await playerViews('rider', async ({ enter, out }) => {
     const rows = await page.evaluate(() => window.trial.rows);
     const group = (name) => rows.filter((r) => r.phase === name);
     assert.ok(rows.every((r) => r.bag));
-    assert.ok(!rows[0].visible && !rows.at(-1).visible);
+    assert.ok(!rows[0].visible);
+    // After dismount the local bicycle stays in its parking spot. The
+    // remote mode returns to walking and releases the temporary bike.
+    const end = rows.at(-1);
+    assert.ok(i ? !end.visible : end.visible && end.gap > 0.6);
     const samples = rows.filter((r) => r.feet && !['before', 'mount', 'dismount'].includes(r.phase));
+    assert.ok(samples.every((r) => r.kit), 'Lost the riding kit during ' + samples.find((r) => !r.kit)?.phase);
+    assert.ok(!rows.at(-1).kit, 'Kit still visible after dismount');
     let soles = 0,
       wrists = 0,
       hip = 0;

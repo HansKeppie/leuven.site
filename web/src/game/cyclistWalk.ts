@@ -97,7 +97,7 @@ export function cyclistWalk(bike: StreetBike, side: number, floor: (x: number, z
       )
       .multiply(new Quaternion().setFromAxisAngle(roll, -0.28 + 0.14 * look - 0.19 * check));
 
-    for (const [i, { sign, shoe, upper, lower, arm, forearm }] of limbs.entries()) {
+    for (const [i, { sign, shoe, upper, lower, arm, forearm, palm }] of limbs.entries()) {
       upper.position.copy(hip).add(v(0, 0, sign * 0.112));
       const leg = bend(upper.position, ankles[i], v(1, 0, sign * 0.15), 0.423, 0.423);
       upper.quaternion.copy(leg.upper);
@@ -117,6 +117,7 @@ export function cyclistWalk(bike: StreetBike, side: number, floor: (x: number, z
       arm.quaternion.copy(elbow.upper);
       forearm.position.copy(elbow.hinge);
       forearm.quaternion.copy(elbow.lower);
+      palm?.quaternion.copy(elbow.lower);
     }
     if (age < 0.39) {
       const remaining = 1 - ease(0, 0.39);
@@ -125,6 +126,10 @@ export function cyclistWalk(bike: StreetBike, side: number, floor: (x: number, z
         bone.quaternion.slerp(turn, remaining);
       }
     }
+    // During the handover from the pull, the elbow position blends
+    // linearly but the arm rotates in an arc. Follow its actual endpoint.
+    for (const { forearm, palm } of limbs)
+      palm?.position.set(0, -0.255, 0).applyQuaternion(forearm.quaternion).add(forearm.position);
   }
   return { root: walker, update };
 }

@@ -17,11 +17,11 @@ export async function playerViews(name, check) {
       page.on('console', (m) => {
         if (/shader error|webgl.*invalid|unavailable/i.test(m.text())) errors.push(m.text());
       });
-      await page.addInitScript((multiplayer) => {
+      await page.addInitScript(({ multiplayer, quality }) => {
         sessionStorage.setItem('lb.force', '1');
-        localStorage.setItem('lb.quality', '"medium"');
+        localStorage.setItem('lb.quality', JSON.stringify(quality));
         if (!multiplayer) localStorage.setItem('leuven.multiplayer', 'off');
-      }, multiplayer);
+      }, { multiplayer, quality: process.env.LB_QUALITY || 'medium' });
       await page.goto(origin + '/?roam=' + drop, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('.street-head span:text("Free roam")');
       await page.keyboard.press('h');
