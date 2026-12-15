@@ -66,16 +66,20 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       boardView = T.MathUtils.damp(boardView, riding ? 1 : 0, 7, dt);
       const walk = !still && lift < 0.04 && !riding && !cycle ? Math.min(speed, 7) : 0;
       stride += dt * walk * 2.7;
+      // Bring the lens to walking distance and height before the harness
+      // comes off. The rider and the trolley keep their normal timing.
+      const dismount = still && ride ? T.MathUtils.smoothstep(ride.motion.progress, 0.7, 1) : 0;
       // Preserve room for both tips of the ten-metre wing on narrow screens.
       const distance = wing
         ? Math.max(10.1, Math.min(26, 6.92 / (cam.aspect * Math.tan((cam.fov * Math.PI) / 360))))
         : ride
-          ? 5.8
+          ? T.MathUtils.lerp(5.8, 3.94, dismount)
           : 10.1;
       boom
         .set(
           wing ? 0 : Math.min(0.67, cam.aspect * (0.82 - 0.51 * boardView)) + walk * 0.004 * Math.sin(stride),
-          (ride ? 1.15 : flight ? 2.45 : 0.42 - 0.52 * boardView) + walk * 0.003 * Math.cos(2 * stride),
+          (ride ? T.MathUtils.lerp(1.15, 0.42, dismount) : flight ? 2.45 : 0.42 - 0.52 * boardView) +
+            walk * 0.003 * Math.cos(2 * stride),
           flight ? distance : 3.94 + extension,
         )
         .applyQuaternion(cam.quaternion);

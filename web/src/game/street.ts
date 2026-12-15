@@ -2142,8 +2142,9 @@ export function enterStreet(
     if (boat) boat.look = 2.1;
     framingMuseum = false;
     framingChurch = false;
-    person.yaw -= dx * sensitivity.horizontal;
-    person.pitch = THREE.MathUtils.clamp(person.pitch - dy * sensitivity.vertical, -1.29, 1.34);
+    const scale = reduced && flight.mode === 'zip' ? 0.67 : 1;
+    person.yaw -= dx * sensitivity.horizontal * scale;
+    person.pitch = THREE.MathUtils.clamp(person.pitch - dy * sensitivity.vertical * scale, -1.29, 1.34);
   }
   look.oncontextmenu = (e) => e.preventDefault();
   look.onpointerdown = (e) => {
@@ -2433,7 +2434,7 @@ export function enterStreet(
       (down('ArrowLeft') -
         down('ArrowRight') -
         (flight.mode && flight.mode !== 'deck' && flight.mode !== 'terrace' ? input.strafe : 0)) *
-      (reduced && !flight.mode && !car.active ? 1.05 : 1.57);
+      (reduced && (!flight.mode || flight.mode === 'zip') && !car.active ? 1.05 : 1.57);
     const ox = person.x,
       oz = person.z;
     if (car.active) {
