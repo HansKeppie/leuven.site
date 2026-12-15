@@ -63,6 +63,24 @@ it('looks through the three Sluisstraat arches and five Burchtstraat arches to t
   }
 });
 
+it('shows two separate light boxes along Sluisstraat above a clear pavement', () => {
+  for (const d of [0.477, 15.056]) {
+    for (const side of [-1, 1]) {
+      const ray = new Raycaster(new Vector3(0.39, 3.318, -d + side), new Vector3(0, 0, -side));
+      const hit = ray.intersectObjects(file.scene.children)[0];
+      expect(hit.object.name).toBe('Metaal');
+      expect(hit.point.z).toBeCloseTo(-d + side * 0.063, 2);
+    }
+    const up = new Raycaster(new Vector3(0.39, 0.4, -d), new Vector3(0, 1, 0));
+    // The exported planter prototypes share the origin until placed by the game.
+    expect(up.intersectObject(file.scene.getObjectByName('Metaal')!)[0].point.y).toBeCloseTo(2.758, 2);
+  }
+  const nav = playableGrid();
+  for (const u of [3.55, 5.15]) {
+    expect(clearPath(nav, breweryPoint(u, 21.68), breweryPoint(u, -5.24), 0.055)).toBe(true);
+  }
+});
+
 it('keeps the staggered north glazing and the park-side tower distinct', () => {
   for (const [x, y] of [
     [-46.6, 15],

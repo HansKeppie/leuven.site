@@ -181,8 +181,49 @@ def historic_walls():
             box(17.551, 1.634, -0.136, 1.049, 3.981, 0.272, BLACK)
             for y in [0.184, 3.385]:
                 box(8.484, y, -0.034, 17.014, 0.137, 0.095, STEEL)
-            box(10.726, 3.386, 0.114, 7.955, 0.509, 0.319, BLACK)
-            sign("GRAND CAFÉ   DE HOORN", 10.726, 3.398, 0.28, 6.717, 0.293)
+            # Street View, August 2024. The black side door points towards the
+            # park. The separate entrance to the complex is farther north.
+            box(5.026, 1.643, 0.008, 2.101, 3.819, 0.145, BLACK)
+            box(5.026, 1.171, 0.089, 1.573, 2.491, 0.025, "121516")
+            for dx in [-0.39, 0.39]:
+                box(5.026 + dx, 1.167, 0.105, 0.761, 2.441, 0.023, "242525")
+            rod((4.929, 0.941, 0.161), (4.929, 1.557, 0.161), 0.018, SILVER)
+            for h in [0.984, 1.511]:
+                rod((4.929, h, 0.114), (4.929, h, 0.161), 0.016, STEEL)
+            sign("BAR · RESTO", 4.646, 1.522, 0.123, 0.419, 0.061)
+            box(4.351, 1.522, 0.124, 0.112, 0.011, 0.008, "efe7d9")
+            for s in [-1, 1]:
+                box(4.307, 1.522+s*0.016, 0.124, 0.046, 0.011, 0.008, "efe7d9", s*pi/4)
+            # Number 79, a fixed glazed door with a black jamb and an intercom.
+            box(12.088, 1.644, 0.007, 2.176, 3.819, 0.158, BLACK)
+            box(14.143, 2.961, 0.006, 1.982, 1.187, 0.158, BLACK)
+            box(14.108, 1.164, -0.07, 1.894, 2.408, 0.035, "23282b")
+            for x in [13.231, 14.983]:
+                box(x, 1.192, 0.015, 0.055, 2.41, 0.108, STEEL)
+            for x in [13.377, 14.837]:
+                rod((x, 0.781, 0.08), (x, 1.792, 0.08), 0.019, SILVER)
+                for h in [0.83, 1.741]:
+                    rod((x, h, -0.049), (x, h, 0.08), 0.015, STEEL)
+            for i in range(5):
+                box(11.43+i*0.118, 1.172, 0.109, 0.068, 0.122, 0.058, STEEL)
+            box(12.143, 1.376, 0.108, 0.206, 0.399, 0.049, "4c514f")
+            sign("79", 12.739, 0.927, 0.099, 0.499, 0.52)
+            sign("ENTRANCE", 13.564, 2.846, 0.099, 1.649, 0.224)
+            sign("DE HOORN", 16.018, 1.566, -0.088, 1.146, 0.191)
+            for h, s in [(0.926, -1), (2.211, 1)]:
+                for j in [-1, 1]:
+                    rod((16.018, h+s*0.348, -0.089), (16.018+j*0.608, h, -0.089), 0.014, "efe7d9")
+            # The two square light boxes are different. Only the corner one
+            # marks the café. Both faces need to read along Sluisstraat.
+            for d, words in [(0.477, [("BAR", 3.199, 0.31), ("RESTO", 2.976, 0.49)]),
+                             (15.056, [("DE HOORN", 3.079, 0.546)])]:
+                for z in [0.147, 0.461]:
+                    rod((d, 3.576, z), (d, 3.382, z), 0.021, STEEL)
+                box(d, 3.079, 0.383, 0.109, 0.642, 0.657, BLACK)
+                for direction in [-1, 1]:
+                    box(d + direction*0.057, 3.079, 0.383, 0.012, 0.601, 0.617, "eee7db")
+                    for word, y, width in words:
+                        sign(word, d + direction*0.071, y, 0.383, width, 0.113, "302f2c", direction*pi/2)
         with finish("CafeGlas"):
             glass(8.521, 1.779, -0.125, 17.056, 3.138, "9fbbbe")
     with side(0, 18.09, pi / 2):
@@ -208,6 +249,10 @@ def curtain():
             box(x, 1.58, -0.052, 0.132, 3.951, 0.226, "393a37")
         box(-16.855, 3.312, -0.012, 33.71, 0.146, 0.168, BLACK)
         box(-16.855, 3.534, 0.222, 33.71, 0.161, 0.977, "adb2af")
+        # A second, furled awning over the park windows. The ochre letters
+        # sit on the cream valance, below the metal fins.
+        box(-9.24, 3.352, 0.574, 7.692, 0.222, 0.196, "ded5bd")
+        sign("GRAND CAFÉ   DE HOORN", -9.24, 3.349, 0.679, 3.733, 0.137, "916e37")
         box(-16.855, -0.281, -0.041, 33.71, 0.554, 0.141, "554e43")
         for k in range(2):
             right, width, count, roof = (0, 25.01, 15, 24.8) if not k else (-25.01, 8.7, 6, 24.8)
@@ -451,7 +496,8 @@ def terrace():
         box(x, 2.869, 3.461, w, 0.097, 0.131, SILVER)
         add([(a,3.376,0.381),(a,2.911,3.497),(b,2.911,3.497),(b,3.376,0.381)],[(0,1,2,3)],shade)
         box(x, 2.772, 3.526, w, 0.277, 0.021, shade)
-        sign("GRAND CAFÉ   DE HOORN", x, 2.769, 3.541, 3.914, 0.169, "866e49")
+        for u in [a + 1.148, b - 1.148]:
+            sign("STELLA ARTOIS", u, 2.769, 3.547, 1.626, 0.148, "886a3e")
         for u in [a + 0.17, x, b - 0.17]:
             rod((u,3.22,0.415),(u,2.848,3.46),0.032,SILVER)
             rod((u,2.98,0.146),(u,2.957,2.19),0.027,STEEL)
