@@ -10,10 +10,27 @@ const quality = {
 } satisfies Record<Tier, { size: number; actors: number; interval: number }>;
 
 const reach = 20;
+const playerSize = 128;
+function shadowTexture(size: number) {
+  // Ground already uses all 16 WebGL2 texture slots. Keep both projections
+  // in one depth texture and use a single channel for the unused colour plane.
+  const height = size + playerSize;
+  const texture = new THREE.DepthTexture(size, height, THREE.UnsignedIntType);
+  texture.compareFunction = THREE.LessEqualCompare;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  const map = new THREE.WebGLRenderTarget(size, height, { depthTexture: texture, format: THREE.RedFormat });
+  map.scissorTest = true;
+  return map;
+}
 
 /** Animated silhouettes have their own near-field depth map. The larger city
  * shadow map can retain its existing, cheaper static update schedule. */
-export function streetActorShadows(renderer: THREE.WebGLRenderer) {
+export function streetActorShadows(renderer: THREE.WebGLRenderer, player: THREE.Object3D) {
+  // The player's 3.2 m square has a 25 mm sample pitch at every tier.
+  // Its grid moves with the body instead of sliding across the walking pose.
+  const bodyCamera = new THREE.OrthographicCamera(-1.6, 1.6, 1.6, -1.6, 0.5, 96);
+  const centre = new THREE.Vector3();
+  const body = [player];
   let target: THREE.WebGLRenderTarget | undefined;
   const camera = new THREE.OrthographicCamera(-reach, reach, reach, -reach, 0.5, 96);
   const scene = new THREE.Scene();
@@ -24,39 +41,70 @@ export function streetActorShadows(renderer: THREE.WebGLRenderer) {
   const roots: THREE.Object3D[] = [];
   let drawnAt = -Infinity;
 
+  function render(objects: THREE.Object3D[], view: THREE.Camera, map: THREE.WebGLRenderTarget) {
+    // Borrow the posed objects without reparenting them.
+    for (const root of objects) root.updateMatrixWorld(true);
+    if (objects === body) map.viewport.set(0, map.width, playerSize, playerSize);
+    else map.viewport.set(0, 0, map.width, map.width);
+    map.scissor.copy(map.viewport);
+    const previous = renderer.getRenderTarget();
+    scene.children = objects;
+    try {
+      renderer.setRenderTarget(map);
+      renderer.clear(false, true, false);
+      renderer.render(scene, view);
+    } finally {
+      scene.children = [];
+      renderer.setRenderTarget(previous);
+    }
+  }
+
   function draw(focus: THREE.Vector3, candidates: Iterable<THREE.Object3D>, tier: Tier, now: number) {
     const { size, actors, interval } = quality[tier];
     roots.length = 0;
     distanceToView.clear();
-    if (size) {
-      for (const root of candidates) {
-        const distance = root.position.distanceToSquared(focus);
-        if (!root.visible || distance > (reach + 5) ** 2) continue;
-        distanceToView.set(root, distance);
-        roots.push(root);
+    let visible = false;
+    for (const root of candidates) {
+      const distance = root.position.distanceToSquared(focus);
+      if (!root.visible || distance > (reach + 5) ** 2) continue;
+      if (root === player) {
+        visible = true;
+        continue;
       }
+      distanceToView.set(root, distance);
+      roots.push(root);
     }
-    if (!roots.length) {
-      U.uActorShadowTexel.value = 0;
-      if (!size && target) {
-        U.uActorShadowMap.value = null;
-        target.dispose();
-        target = undefined;
-      }
+
+    if (!visible && !roots.length) {
+      U.uActorShadowTexel.value = U.uPlayerShadowTexel.value = 0;
       return;
-    }
-    if (U.uActorShadowTexel.value === 1 / size && now - drawnAt < interval) return;
-    if (roots.length > actors) {
-      roots.sort((a, b) => distanceToView.get(a)! - distanceToView.get(b)!);
-      roots.length = actors;
     }
     if (target?.width !== size) {
       target?.dispose();
-      const texture = new THREE.DepthTexture(size, size, THREE.UnsignedIntType);
-      texture.compareFunction = THREE.LessEqualCompare;
-      texture.minFilter = texture.magFilter = THREE.LinearFilter;
-      target = new THREE.WebGLRenderTarget(size, size, { depthTexture: texture });
-      U.uActorShadowMap.value = texture;
+      target = shadowTexture(size);
+      U.uActorShadowMap.value = target.depthTexture;
+      U.uPlayerTile.value.set(playerSize / size, playerSize / target.height);
+    }
+    // One cast per player pose, including frames where the crowd map is reused.
+    U.uPlayerShadowTexel.value = visible ? 1 / playerSize : 0;
+    if (visible) {
+      centre.copy(player.position);
+      centre.y += .85;
+      bodyCamera.position.copy(centre).addScaledVector(U.uSunDir.value, 48);
+      bodyCamera.lookAt(centre);
+      bodyCamera.updateMatrixWorld(true);
+      U.uPlayerShadowMat.value.multiplyMatrices(bodyCamera.projectionMatrix, bodyCamera.matrixWorldInverse);
+      render(body, bodyCamera, target);
+    }
+    if (!roots.length) {
+      U.uActorShadowTexel.value = 0;
+      return;
+    }
+    if (U.uActorShadowTexel.value === 1 / size && now - drawnAt < interval) return;
+    const capacity = actors - Number(visible);
+    if (roots.length > capacity) {
+      roots.sort((a, b) => distanceToView.get(a)! - distanceToView.get(b)!);
+      roots.length = capacity;
     }
     U.uActorShadowTexel.value = 1 / size;
     camera.position.copy(focus).addScaledVector(U.uSunDir.value, 48);
@@ -75,20 +123,8 @@ export function streetActorShadows(renderer: THREE.WebGLRenderer) {
     }
     camera.updateMatrixWorld(true);
     U.uActorShadowMat.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    for (const root of roots) root.updateMatrixWorld(true);
-    const previous = renderer.getRenderTarget();
-    // This pass borrows the objects after their poses are updated. Their
-    // parents and world transforms stay with the street scene.
-    scene.children = roots;
-    try {
-      renderer.setRenderTarget(target);
-      renderer.clear(false, true, false);
-      renderer.render(scene, camera);
-      drawnAt = now;
-    } finally {
-      scene.children = [];
-      renderer.setRenderTarget(previous);
-    }
+    render(roots, camera, target);
+    drawnAt = now;
   }
 
   return {
@@ -96,6 +132,8 @@ export function streetActorShadows(renderer: THREE.WebGLRenderer) {
     dispose() {
       U.uActorShadowTexel.value = 0;
       U.uActorShadowMap.value = null;
+      U.uPlayerShadowTexel.value = 0;
+      U.uPlayerTile.value.set(0, 0);
       target?.dispose();
       depth.dispose();
     },

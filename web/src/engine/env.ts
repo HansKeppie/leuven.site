@@ -9,6 +9,9 @@ export const actorShadowUniforms = {
   uActorShadowMap: map(),
   uActorShadowMat: { value: new THREE.Matrix4() },
   uActorShadowTexel: f(0),
+  uPlayerTile: { value: new THREE.Vector2() },
+  uPlayerShadowMat: { value: new THREE.Matrix4() },
+  uPlayerShadowTexel: f(0),
 };
 export const STREET_LAMP_LIGHTS = 10;
 export const streetLampUniforms = {
@@ -67,20 +70,42 @@ precision highp sampler2DShadow;
 uniform sampler2DShadow uActorShadowMap;
 uniform mat4 uActorShadowMat;
 uniform float uActorShadowTexel;
-float actorShadowAt(vec3 world, vec3 normal){
+uniform vec2 uPlayerTile;
+uniform mat4 uPlayerShadowMat;
+uniform float uPlayerShadowTexel;
+float crowdShadowAt(vec3 world, vec3 normal){
   if(uActorShadowTexel<=0.) return 1.;
   vec3 s=(uActorShadowMat*vec4(world+normal*.035,1.)).xyz*.5+.5;
   float edge=min(min(s.x,1.-s.x),min(s.y,1.-s.y));
   if(edge<=0.||s.z<0.||s.z>=1.) return 1.;
   float z=s.z-.0005;
+  float rows=1.-uPlayerTile.y;
+  s.y*=rows;
   float fade=smoothstep(0.,.09,edge);
   if(uActorShadowTexel>=1./512.) return mix(1.,texture(uActorShadowMap,vec3(s.xy,z)),fade);
   vec2 stepUV=vec2(uActorShadowTexel*.76,0.);
   float lit=texture(uActorShadowMap,vec3(s.xy+stepUV,z));
   lit+=texture(uActorShadowMap,vec3(s.xy-stepUV,z));
-  lit+=texture(uActorShadowMap,vec3(s.xy+stepUV.yx,z));
-  lit+=texture(uActorShadowMap,vec3(s.xy-stepUV.yx,z));
+  lit+=texture(uActorShadowMap,vec3(s.xy+stepUV.yx*rows,z));
+  lit+=texture(uActorShadowMap,vec3(s.xy-stepUV.yx*rows,z));
   return mix(1.,lit*.25,fade);
+}
+float actorShadowAt(vec3 world, vec3 normal){
+  float crowd=crowdShadowAt(world,normal);
+  if(uPlayerShadowTexel<=0.||crowd<=.001) return crowd;
+  vec3 s=(uPlayerShadowMat*vec4(world+normal*.013,1.)).xyz*.5+.5;
+  float edge=min(min(s.x,1.-s.x),min(s.y,1.-s.y));
+  if(edge<=0.||s.z<0.||s.z>=1.) return crowd;
+  // A fixed tent filter in the player's light plane. Hardware comparison
+  // interpolates at each tap. There is no screen-space noise or frame jitter.
+  float lit=0.;
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+    vec2 offset=vec2(x,y)*(1.36*uPlayerShadowTexel);
+    float weight=(x==0?2.:1.)*(y==0?2.:1.);
+    vec2 uv=vec2(0.,1.-uPlayerTile.y)+(s.xy+offset)*uPlayerTile;
+    lit+=weight*texture(uActorShadowMap,vec3(uv,s.z-.00029));
+  }
+  return min(crowd,mix(1.,lit/16.,smoothstep(0.,.06,edge)));
 }
 `;
 

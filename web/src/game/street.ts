@@ -535,7 +535,7 @@ export function enterStreet(
     car,
   );
   const contacts = contactShadows(scene, floor);
-  const actorShadows = streetActorShadows(en.r);
+  const actorShadows = streetActorShadows(en.r, follow.model.root);
   const shadowCasters: THREE.Object3D[] = [];
   const projection = new THREE.Matrix4(),
     shadowCentre = new THREE.Vector3(),
