@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, alma, antonius, artBarber, biotoop, boule, celis, colpaert, coureur, craquele, deVaart, delendeker, designDistrict, fietslab, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, lagratcia, lembrechts, lucien, mamaye, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, sunWash, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, biotoop, boule, celis, colpaert, coureur, craquele, deVaart, delendeker, designDistrict, fietslab, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, lagratcia, lembrechts, lucien, mamaye, openBakker, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, sunWash, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -240,6 +240,15 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       return;
     }
     const i = uRoomCount.value++;
+    if (file === openBakker.file) {
+      // The city tile joins the flats to the bakery with a single
+      // sloping wall behind the display. Leave the roof intact.
+      const { left, right, yaw } = openBakker;
+      const { x, z } = frontPoint(openBakker, (left + right) / 2, 0);
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set((right - left) / 2 - 0.036, shop.position.y - 0.39, shop.position.y + 5.08, 4.4);
+      return;
+    }
     if (file === colpaert.file) {
       // The generated gable crosses the two windows. Follow the
       // party wall left of the garage and keep the rear roof in place.
@@ -450,7 +459,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

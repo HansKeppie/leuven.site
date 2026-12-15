@@ -2,7 +2,7 @@ import { kamina, kaminaLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, salonLocal, sar, sarLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, openBakker, openBakkerLocal, salonLocal, sar, sarLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -103,6 +103,11 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(coureur, coureurLocal, 9, (u, d) => {
     if (u > -4.03 && u < -0.47 && d > -coureur.depth && d < 1.77) return true;
     if (u > coureur.left && u < coureur.right && d > 0.04 && d < 1.77) return true;
+  });
+  // Schoolstraat 18. Recover the strip of paving by the door and
+  // tables which shares coarse cells with the front of the shop.
+  patch(openBakker, openBakkerLocal, 8, (u, d) => {
+    if (u > openBakker.left && u < openBakker.right && d > -0.346 && d < 2.08) return true;
   });
   // Fietsen Colpaert. The 1.5 m grid blocked the space between
   // the bollards and the display, and the pavement around the corner.

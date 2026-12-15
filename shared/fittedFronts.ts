@@ -645,9 +645,21 @@ export const sar = {
   house: 1.644,
   board: 0.923,
 };
+// Schoolstraat 18, Herent. Include the glazed stairs beside the shop.
+export const openBakker = {
+  file: 'OpenBakker',
+  x: -1710.58,
+  z: -3007.52,
+  yaw: 1.4469,
+  left: -4.46,
+  shopLeft: -2.83,
+  right: 7.1,
+  door: 2.365,
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -723,6 +735,12 @@ export function sunWashLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function openBakkerLocal(x: number, z: number) {
+  const c = Math.cos(openBakker.yaw), s = Math.sin(openBakker.yaw);
+  const a = x - openBakker.x, b = z - openBakker.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
@@ -732,6 +750,17 @@ export function fittedFrontFixtures() {
   // the right-hand window beside the shutter on Gemeenteplein.
   for (let i = 0; i <= 10; i++) post(sar, sar.left + 0.42 + 0.405 * i, -0.417, 0.514, 6.84);
   for (const offset of [-0.143, 0.143]) post(sar, sar.board + offset, 0.31, 0.135, 1.07);
+  // Schoolstraat 18. Keep the entrance free between the trough
+  // and the bakery board, then up to the sliding door.
+  for (let i = 0; i <= 34; i++) post(openBakker, openBakker.left + i * 0.34, -0.084, 0.142, 7.04);
+  for (const u of [-2.268, -1.793, -1.318]) {
+    for (const d of [0.255, 0.691]) post(openBakker, u, d, 0.236, 2.4);
+  }
+  for (const x of [0.084, 5.061]) {
+    for (const dx of [-0.634, 0, 0.634]) post(openBakker, x + dx, 0.713, dx ? 0.291 : 0.381, 0.91);
+  }
+  for (let i = -2; i <= 2; i++) post(openBakker, 0.024 + i * 0.431, 1.653, 0.312, 0.98);
+  for (const k of [-1, 0, 1]) post(openBakker, 3.874 + k * 0.167, 1.62 - k * 0.242, 0.225, 1.17);
   // Follow the three shop walls and the short posts at the edge of
   // the square. Keep the corner and the Van Bladelstraat footway open.
   for (let i = 0; i <= 30; i++) post(colpaert, colpaert.left + i * 0.368, -0.041, 0.155, 6.87);
