@@ -32,6 +32,7 @@ import { onArenaTrack } from '../../../shared/roelants.ts';
 import { campusFixtures, onCampusDrive } from '../../../shared/sportcampus.ts';
 import { groteMarktFixtures } from '../../../shared/groteMarkt.ts';
 import { vismarktFixtures } from '../../../shared/vismarkt.ts';
+import { diestWestFixtures } from '../../../shared/diestWest.ts';
 import { parkFixtures } from '../../../shared/stadspark.ts';
 import { castleFixtures } from '../../../shared/arenberg.ts';
 import { onSportkotTrack, sportkotFixtures } from '../../../shared/sportkot.ts';
@@ -103,7 +104,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures('permanent'),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...breweryFixtures(), ...fittedFrontFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...pondFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...engelsFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...approachFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...diestWestFixtures(), ...breweryFixtures(), ...fittedFrontFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...pondFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...engelsFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...approachFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),

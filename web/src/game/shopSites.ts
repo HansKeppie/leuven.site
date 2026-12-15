@@ -2,6 +2,8 @@ import { Neighbourhood } from '../../../shared/livingCity.ts';
 import { alma, antonius, biotoop, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, rawette, rawetteSide, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
+import { diestDisplays } from '../../../shared/diestWest.ts';
+import { diestWindow } from './diestWest.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
@@ -50,6 +52,11 @@ export async function shopSites(signal: AbortSignal) {
     shops.push([taj[0], 'Muntstraat', taj[2], x, z, yaw, right - left]);
   }
   const index = new Neighbourhood<Shop>();
+  // DiestWest includes the complete shop row, including the missing
+  // telecom shop, unsigned unit and glazed front at 21.
+  shops = shops.filter((shop) => !diestWindow(shop));
+  for (const { name, trade, x, z, yaw, width } of diestDisplays)
+    index.add(x, z, [name, 'Diestsestraat', trade, x, z, yaw, width]);
   for (const shop of shops) {
     // The Vismarkt model supplies the pop-up studio shown in September 2024.
     if (shop[1] === 'Vismarkt') {
