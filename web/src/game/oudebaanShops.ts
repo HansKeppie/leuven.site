@@ -1,4 +1,6 @@
-import { bureau, look } from '../../../shared/oudebaanShops.ts';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { bicycle } from './livingCycles.ts';
+import { bureau, look, smets } from '../../../shared/oudebaanShops.ts';
 import { streetModel } from './streetModel.ts';
 import { paintedSign, lettering } from './mechelsestraatSignArt.ts';
 
@@ -20,6 +22,9 @@ function signs(site: typeof look) {
           c.fillStyle = '#bd9b5b';
           c.fillRect(s * 1.93 - 0.21, -0.019, 0.42, 0.038);
         }
+      } else if (site === smets) {
+        lettering(c, 'FIETSEN', 'bold @ Arial', 0.184, '#b74925', 1.18, -1.12, 0, 0.019);
+        lettering(c, 'JOS SMETS', 'bold @ Arial', 0.299, iron, 2.18, 0.656, 0, 0.015);
       } else {
         lettering(c, 'KAPSALON', '@ Arial', 0.188, iron, 1.44, -0.91, 0.015, 0.022);
         lettering(c, 'LOOK', 'bold @ Arial', 0.356, iron, 1.34, 0.97, 0.014, 0.025);
@@ -39,7 +44,7 @@ function signs(site: typeof look) {
     },
     1024,
   );
-  sign.position.set(0, 2.695, 0.277);
+  sign.position.set(0, 2.695, site === smets ? 0.403 : 0.277);
   sign.name = site.name + ' · lettering';
   const number = paintedSign(
     0.186,
@@ -114,6 +119,42 @@ export function shopFront(site: typeof look) {
   const handle = door - Math.sign(door) * 0.39;
   rod([handle, 0.888, 0.292], [handle, 1.333, 0.292], 0.022, '#c09861', 9);
   for (const y of [0.903, 1.317]) rod([handle, y, 0.17], [handle, y, 0.297], 0.019, iron);
+  if (site === smets) {
+    for (const x of [-1.483, 1.483]) {
+      pane(x, 4.352, 1.946, 6.564, ivory);
+      box(x, 5.46, 0.186, 0.08, 2.23, 0.081, ivory);
+      box(x, 5.984, 0.185, 1.949, 0.07, 0.092, ivory);
+    }
+    box(0, 3.737, 0.121, w, 0.221, 0.313, stone);
+    box(0, 2.71, 0.211, w - 0.639, 0.638, 0.358, ivory);
+    box(0, 2.442, 0.353, w - 0.613, 0.053, 0.138, '#b54a2b');
+    box(0, 2.967, 0.353, w - 0.613, 0.061, 0.138, iron);
+    box(0, 3.248, 0.145, w - 0.722, 0.388, 0.133, frame);
+    for (let i = 0; i < 6; i++) glass.box((i - 2.5) * 0.902, 3.249, 0.217, 0.866, 0.319, 0.023, '#455c6f');
+    const windowX = -0.784;
+    pane(windowX, 0.384, 4.066, 2.321);
+    box(windowX, 0.221, 0.322, 4.285, 0.363, 0.522, stone);
+    box(windowX, 0.428, 0.323, 4.283, 0.066, 0.519, iron);
+    box(windowX, 2.318, 0.334, 4.283, 0.092, 0.524, iron);
+    for (const x of [-2.827, windowX, 1.256]) box(x, 1.367, 0.557, 0.066, 1.821, 0.06, iron);
+    for (const x of [-2.827, 1.256]) box(x, 1.367, 0.375, 0.069, 1.826, 0.361, iron);
+    // Each display bike sits on the sill, inside the three vertical
+    // frames. Turn the pair towards each other and keep the grips inside.
+    const parts = [wall.finish()];
+    for (const dir of [-1, 1]) {
+      const bike = streetModel();
+      bicycle(bike, 0, dir < 0 ? 1 : 2, false, true);
+      const g = bike.finish();
+      g.getAttribute('finishKind').array.fill(0);
+      g.scale(1, 1, 0.61)
+        .rotateY(dir < 0 ? 0 : Math.PI)
+        .translate(windowX + dir * 0.997, 0.461, 0.36);
+      parts.push(g);
+    }
+    const body = mergeGeometries(parts)!;
+    for (const part of parts) part.dispose();
+    return { ...site, body, glass: glass.finish(), signs: () => signs(site) };
+  }
   const wx = cafe ? -0.939 : 0.643,
     span = cafe ? 3.969 : 2.914;
   pane(wx, 0.535, span, 2.326);
@@ -150,3 +191,5 @@ export function shopFront(site: typeof look) {
 }
 
 export const westernShops = () => [bureau, look].map(shopFront);
+
+export const cycleShop = () => [shopFront(smets)];

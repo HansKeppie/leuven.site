@@ -5,12 +5,12 @@ import { expect, it } from 'vitest';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { clearPath } from '../../../shared/game.ts';
 import { decodeTile } from '../../../shared/tileCodec.ts';
-import { bureau, look, shopRoofs } from '../../../shared/oudebaanShops.ts';
+import { bureau, look, smets, shopRoofs } from '../../../shared/oudebaanShops.ts';
 import { packedMesh, tracePackedMesh } from '../../../shared/packedMesh.ts';
 import { shopFront } from '../../../web/src/game/oudebaanShops.ts';
 import { playableGrid } from './playableGrid.ts';
 
-for (const site of [bureau, look]) {
+for (const site of [bureau, look, smets]) {
   it('fits the signs and door at Oudebaan ' + site.number + ' and recovers its public pavement', () => {
     const nav = playableGrid();
     const { body, glass, point, width, door } = shopFront(site);
@@ -19,7 +19,7 @@ for (const site of [bureau, look]) {
       const b = g.boundingBox!;
       expect(b.min.x).toBeGreaterThanOrEqual(-width / 2 - 0.01);
       expect(b.max.x).toBeLessThanOrEqual(width / 2 + 0.01);
-      expect(b.max.z).toBeLessThan(0.59);
+      expect(b.max.z).toBeLessThan(site === smets ? 0.61 : 0.59);
       expect(b.max.y).toBeLessThan(site.eaves + 0.05);
       g.dispose();
     }
@@ -44,7 +44,15 @@ for (const site of [bureau, look]) {
         return tracePackedMesh(mesh, cx, cz, { x, y: 90, z }, { x: 0, y: -1, z: 0 }, 120, true)!.point.y - site.base;
       }
       for (const u of [-1.6, 0, 1.6]) {
-        expect(sample(u, 4.66)).toBeCloseTo(kind === 'm' ? site.eaves + 0.42 * (site.peak - site.eaves) : site.peak, 1);
+        expect(sample(u, site === smets ? smets.ridge : 4.66)).toBeCloseTo(
+          kind === 'm' ? site.eaves + 0.42 * (site.peak - site.eaves) : site.peak,
+          1,
+        );
+        if (kind === 'b' && site === smets) {
+          expect(sample(u, 8.7)).toBeGreaterThan(7.7);
+          expect(sample(u, 9.7)).toBeCloseTo(smets.workshop, 2);
+          expect(sample(u, 13)).toBeCloseTo(smets.workshop, 2);
+        }
         if (kind === 'b') expect(Math.abs(sample(u, 0.1) - site.eaves)).toBeLessThan(0.16);
       }
       if (s.info) {

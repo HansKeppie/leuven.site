@@ -196,6 +196,7 @@ export class City {
     if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 2 && t.ty === -2) shopRoofs(s, t.cx, t.cz);
     if (this.meta.city === 'leuven' && t.kind === 'm' && (t.tx === 3 || t.tx === 4)) {
       if (t.ty === -3) oudebaanRoofs(s, t.cx);
+      if (t.tx === 3 && t.ty === -3) shopRoofs(s, t.cx, t.cz);
       if (t.ty === -2 || t.ty === -3) neighbourhoodRoofs(s, t.cx, t.cz);
     }
     if (t.kind === 'g') {

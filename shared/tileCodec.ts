@@ -29,7 +29,10 @@ export function decodeTile(buf: ArrayBuffer, surveyedRoofs = false): { head: any
   if (surveyedRoofs && head.names?.includes('De Spiegel')) neighbourhoodRoofs(s,3500,1500);
   if (surveyedRoofs && head.names?.includes('Best Beef')) neighbourhoodRoofs(s,4500,1500);
   if (surveyedRoofs && head.names?.includes('Oude Badzaal')) neighbourhoodRoofs(s,3500,2500);
-  if (surveyedRoofs && head.names?.includes('Oude Badzaal')) oudebaanRoofs(s,3500);
+  if (surveyedRoofs && head.names?.includes('Oude Badzaal')) {
+    oudebaanRoofs(s,3500);
+    shopRoofs(s,3500,2500);
+  }
   if (surveyedRoofs && head.names?.includes('Containerpark Bierbeek')) oudebaanRoofs(s);
   if (surveyedRoofs && head.names?.includes('M-Museum')) museumRoof(s);
   if (surveyedRoofs && head.names?.includes('Daring Club Leuven Atletiek')) {
