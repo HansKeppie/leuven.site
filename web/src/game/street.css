@@ -541,10 +541,18 @@
 }
 .guide-results {
   padding: 0 var(--gap) calc(20px + env(safe-area-inset-bottom));
+  scroll-padding: 7px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-color: #799b8d transparent;
   scrollbar-width: thin;
+}
+.roam-guide :focus-visible {
+  scroll-margin-block: 7px;
+}
+.roam-guide .bus-planner input:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
 }
 .roam-places,
 .guide-activities,

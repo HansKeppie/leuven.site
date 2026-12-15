@@ -549,6 +549,7 @@ export function enterStreet(
     stride = 0,
     left = true;
   const keys = new Set<string>();
+  const heldBeforeDialog = new Set<string>();
   const root = h('div', { class: 'street-ui' });
   const look = h('div', {
     class: 'street-look',
@@ -1392,6 +1393,7 @@ export function enterStreet(
       disabled: true,
       title: 'Places and activities (M)',
       onclick: () => {
+        for (const code of keys) heldBeforeDialog.add(code);
         stop();
         churchPending = undefined;
         concertOrgan.textContent = sanctuary.failed
@@ -1423,7 +1425,15 @@ export function enterStreet(
     },
     'Explore',
   );
-  card.onclose = () => look.focus();
+  card.oncancel = (e) => {
+    e.preventDefault();
+    card.close('dismiss');
+  };
+  card.onclose = () => {
+    if (root.querySelector('dialog[open]')) return;
+    if (card.returnValue === 'dismiss') explore.focus();
+    else look.focus();
+  };
   const primaryPress = actionPress(action);
   const secondaryPress = actionPress(zip);
   const transferPress = actionPress(walk);
@@ -2052,6 +2062,13 @@ export function enterStreet(
     'keydown',
     (e) => {
       e.stopImmediatePropagation();
+      // Holding a movement key through Explore must not type in the
+      // search box, or start walking again after the dialog closes.
+      if (!e.repeat) heldBeforeDialog.delete(e.code);
+      if (heldBeforeDialog.has(e.code)) {
+        e.preventDefault();
+        return;
+      }
       if (organ.panel.open) {
         organ.key(e);
         return;
@@ -2099,6 +2116,7 @@ export function enterStreet(
           // The dialog focuses Search immediately. Don't type the shortcut
           // into it and hide activities such as the balloon on opening.
           e.preventDefault();
+          heldBeforeDialog.add(e.code);
           explore.click();
         }
         if (e.code === 'KeyP' && placed) photos.request();
@@ -2124,7 +2142,7 @@ export function enterStreet(
       }
       if (/^(Key[WASDQ]|Arrow|Shift|Space)/.test(e.code)) {
         e.preventDefault();
-        keys.add(e.code);
+        if (!e.repeat) keys.add(e.code);
       }
     },
     { capture: true, signal },
@@ -2133,6 +2151,7 @@ export function enterStreet(
     'keyup',
     (e) => {
       if (organ.panel.open) organ.up(e);
+      heldBeforeDialog.delete(e.code);
       keys.delete(e.code);
     },
     { capture: true, signal },

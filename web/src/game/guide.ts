@@ -136,7 +136,7 @@ export function guide(
   const card = h('dialog', { class: 'roam-guide', 'aria-label': 'Explore Leuven' });
   const close = h(
     'button',
-    { class: 'guide-close', 'aria-label': 'Close', onclick: () => card.close() },
+    { class: 'guide-close', 'aria-label': 'Close', onclick: () => card.close('dismiss') },
     svg('M6 6l12 12M6 18L18 6'),
   );
   const stops = h('div', { class: 'roam-places' });
@@ -475,6 +475,7 @@ export function guide(
   function open() {
     section = 'All';
     bar.value = '';
+    card.returnValue = '';
     card.style.setProperty('--guide-sheet', 'url("' + gameAsset('explore.webp') + '")');
     filter();
     card.showModal();
