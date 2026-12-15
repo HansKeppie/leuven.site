@@ -9,7 +9,7 @@ import {
   zipDuration,
 } from './zipMotion.ts';
 import { wingMotion } from './wingMotion.ts';
-import { riversideLaunch } from '../../../shared/denDreef.ts';
+import { ground as field, riversideLaunch } from '../../../shared/denDreef.ts';
 import { launch, balconyWalk, balconyY, belfry, front } from '../../../shared/bibliotheek.ts';
 import { BalloonTour } from './balloon.ts';
 import { lawn } from '../../../shared/arenberg.ts';
@@ -23,6 +23,7 @@ import { buildingTileMargin, packedMesh, tracePackedMesh, type PackedMesh } from
 import type { Engine } from '../engine/engine.ts';
 import { canResume } from './returnPoint.ts';
 import { touchdown, landingRing } from './gliderLanding.ts';
+import { precisionLanding, distanceToCentre } from './precisionLanding.ts';
 import { gliderCourse } from './gliderCourse.ts';
 import { modelFile } from './pedestrian.ts';
 import { streetModel } from './streetModel.ts';
@@ -41,6 +42,8 @@ export function excursions(
   const course = gliderCourse(scene, launch, heading);
   const structures = new T.Group();
   const wing = wingMotion();
+  const precision = precisionLanding(scene);
+  let takeoff: (Point & { y: number; riverside: boolean }) | undefined;
   const indicator = landingRing(scene, floor);
   let preview: Point | undefined;
   scene.add(structures);
@@ -176,11 +179,29 @@ export function excursions(
     mode = undefined;
     waitingForRoofs = false;
     fromRiverside = false;
+    precision.set(false);
     course.reset(false);
     thermal = landing = undefined;
     vertical = descent = 0;
   }
-  function start(p: Explorer, next: Flight | 'riverside', challenge = false) {
+  function aim(p: Explorer) {
+    if (!takeoff) return;
+    Object.assign(p, { x: takeoff.x, z: takeoff.z, riding: false, velocity: 0 });
+    fromRiverside = takeoff.riverside;
+    y = takeoff.y;
+    p.yaw = Math.atan2(p.x - field.x, p.z - field.z);
+    p.pitch = -T.MathUtils.clamp(Math.atan2(y - field.y, distanceToCentre(p)) + 0.1, 0.24, 0.74);
+    precision.set(true);
+    resetMotion(p, 'glide', false);
+  }
+  function start(p: Explorer, next: Flight | 'riverside' | 'precision', challenge = false) {
+    const practice = next === 'precision';
+    if (next === 'precision') {
+      // Reuse the current launch, including a balloon's release point.
+      if (mode === 'glide' && takeoff) return aim(p);
+      next = mode === 'deck' || mode === 'terrace' || (mode === 'balloon' && trip.canGlide) ? 'glide' : 'riverside';
+    }
+    precision.set(false);
     prepare();
     p.riding = false;
     p.velocity = 0;
@@ -206,6 +227,11 @@ export function excursions(
       p.pitch = terrace ? 0.035 : next === 'deck' ? -0.34 : -0.24;
       p.yaw = terrace || fromMuseum ? terraceView.yaw : next === 'glide' && !challenge ? 1.31 : heading;
     }
+    if (next === 'glide') takeoff = { x: p.x, z: p.z, y, riverside: fromRiverside };
+    if (practice) return aim(p);
+    resetMotion(p, next, challenge);
+  }
+  function resetMotion(p: Explorer, next: Flight, challenge: boolean) {
     progress = bank = descent = 0;
     waitingForRoofs = false;
     vertical = -1.72;
@@ -355,6 +381,8 @@ export function excursions(
       return facing;
     },
     start,
+    aim,
+    precision,
     place,
     update,
     course,
@@ -363,6 +391,7 @@ export function excursions(
       disposed = true;
       indicator.dispose();
       course.dispose();
+      precision.dispose();
       roofs.clear();
       structures.traverse((o) => {
         if (o instanceof T.Mesh) {

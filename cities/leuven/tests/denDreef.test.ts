@@ -316,3 +316,12 @@ it('settles a sprint dribble within reach and plants before the player follows t
   expect(game.ball.u - plant.u).toBeGreaterThan(5);
   expect(localPitch(p).u - plant.u).toBeGreaterThan(0.9);
 });
+
+it('leaves the seven-metre landing target and a walking margin open on the centre grass', () => {
+  for (let x = -8; x <= 8; x++) for (let z = -8; z <= 8; z++) {
+    const p = { x: ground.x + x, z: ground.z + z };
+    expect(inGround(p)).toBe(true);
+    expect(stadiumRoof(p.x, p.z)).toBe(-Infinity);
+    expect(nav.positionOpen(p)).toBe(true);
+  }
+});

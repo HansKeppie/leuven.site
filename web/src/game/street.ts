@@ -80,6 +80,7 @@ import {
   naveWalk,
   church,
 } from '../../../shared/sintMichiel.ts';
+import { landingResult, distanceToCentre } from './precisionLanding.ts';
 import { carillon } from './carillon.ts';
 import { organConsole } from './organ.ts';
 import { sintMichiel, naveLayer } from './sintMichiel.ts';
@@ -273,7 +274,12 @@ export function enterStreet(
   const source = __STREET_LAYOUTS__;
   const layouts = { ...source, living: source.living?.concat(squarePlantings, remyParking, stadiumParking, oudebaanParking, northParking, southParking, jacobParking, stationRacks) };
   const traversal = new Traversal(en.city.version, signal, layouts, (x, z) => en.city.height(x, z), en.city.meta.pedestrianGrades);
-  const floor = (x: number, z: number) => traversal.height(x, z, en.city.height(x, z));
+  // The modelled turf is level, about half a metre above the terrain
+  // scan at midfield. Keep shoes on it after the final glider flare.
+  const floor = (x: number, z: number) =>
+    Math.abs(x - field.x) < 70 && Math.abs(z - field.z) < 70 && inGround({ x, z })
+      ? field.y
+      : traversal.height(x, z, en.city.height(x, z));
   const follow = followCamera(scene, floor),
     rain = streetRain(scene);
   const turf = streetTurf(scene, floor, (x, z) => traversal.canPlant(x, z));
@@ -761,7 +767,7 @@ export function enterStreet(
     places.setMarker();
     look.focus();
   }
-  function fly(mode: Flight | 'riverside', challenge = false) {
+  function fly(mode: Flight | 'riverside' | 'precision', challenge = false) {
     if (!traversal.walkGrid) return;
     pendingMatch = undefined;
     football.leave();
@@ -801,6 +807,24 @@ export function enterStreet(
   function alight() {
     go(bus.disembark((p) => traversal.walkGrid!.positionOpen(p)));
   }
+  const retryLanding = () => {
+    stop();
+    flight.aim(person);
+    propTick = -Infinity;
+    look.focus();
+  };
+  const landingScore = landingResult(t, retryLanding, () => {
+    stop();
+    look.focus();
+  });
+  const practice = h('button', {
+    class: 'roam-bus',
+    onclick: () => {
+      card.close();
+      stop();
+      fly('precision');
+    },
+  }, 'Precision landing · Den Dreef');
   const walk = h('button', {
     class: 'roam-action',
     hidden: true,
@@ -811,6 +835,11 @@ export function enterStreet(
         boat = recoverBoat(boat, person);
         person.pitch = shoulder ? -0.215 : -0.064;
         speech.announce(racing ? 'Boat reset · Run cancelled' : 'Boat reset');
+        look.focus();
+        return;
+      }
+      if (flight.precision.target) {
+        flight.precision.set(false);
         look.focus();
         return;
       }
@@ -1398,6 +1427,7 @@ export function enterStreet(
       ['leeszaal', visitLibrary],
       ['trein', visitTrain],
       ['dreef', visitStadium],
+      ['dreef', practice],
       ['diest', visitInno],
       ['woensdag', visitFlorist],
       ['bakfiets', breadRide],
@@ -1633,6 +1663,7 @@ export function enterStreet(
     photos.preview,
     piano.panel,
     tower.panel,
+    landingScore.panel,
     organ.panel,
     book.panel,
     wardrobe.panel,
@@ -2132,6 +2163,7 @@ export function enterStreet(
     );
   }
   zip.onclick = () => {
+    if (flight.precision.target) return retryLanding();
     if (flight.course.retry) {
       stop();
       fly('glide', true);
@@ -2250,6 +2282,7 @@ export function enterStreet(
         e.preventDefault();
         return;
       }
+      if (landingScore.panel.open) return;
       if (tower.panel.open) {
         tower.key(e);
         return;
@@ -2620,7 +2653,13 @@ export function enterStreet(
       person.velocity = 0;
     }
     const completed = flight.course.finished;
+    const aiming = flight.precision.target;
     const flightLift = flight.update(person, nav, input, dt, climb, reduced);
+    if (aiming && wasAirborne === 'glide' && !flight.mode) {
+      stop();
+      landingScore.show(person);
+    }
+    const target = flight.precision.target;
     if (!completed && flight.course.finished) speech.announce('Glider rings · ' + flight.course.status);
     const { x, z, yaw } = person;
     harbour.update(x, z, boat, dt, reduced);
@@ -2955,9 +2994,9 @@ export function enterStreet(
     }
     const stroll = walkFromStop(bus.here);
     const transfer = busConnection();
-    walk.hidden = !stroll && !balloon && !transfer && !flight.course.active && !boat;
+    walk.hidden = !stroll && !balloon && !transfer && !flight.course.active && !target && !boat;
     if (boat) setText(walk, 'Reset boat (F)');
-    if (flight.course.active) setText(walk, 'Free flight (F)');
+    if (flight.course.active || target) setText(walk, 'Free flight (F)');
     if (transfer) setText(walk, 'Walk to bus 2 · Campus Arenberg (F)');
     if (balloon) setText(walk, trip.paused ? 'Resume (F)' : 'Hover (F)');
     if (stroll) setText(walk, 'Walk to ' + stroll[0] + ' (F)');
@@ -2967,14 +3006,14 @@ export function enterStreet(
         ? true
         : round
           ? round.near(person) && !round.assist
-          : excursion || balloon || flight.course.retry
+          : excursion || balloon || target || flight.course.retry
             ? false
             : bus.onboard
               ? !bus.next
               : !winterInvite && !winter.aboard && !boat && !onDeck && (!gallery || gallery.inside);
     setText(
       zip,
-      flight.course.retry ? 'Retry rings (Z)' : round
+      target ? 'Retry landing (Z)' : flight.course.retry ? 'Retry rings (Z)' : round
         ? round.finished
           ? 'Ride again (Z)'
           : round.assist
@@ -3013,7 +3052,7 @@ export function enterStreet(
     root.classList.toggle('on-bus', bus.onboard || (rail.onboard && !rail.walking));
     root.classList.toggle('on-balloon', balloon);
     balloonStops.hidden = !balloon;
-    root.classList.toggle('on-rings', flight.course.active);
+    root.classList.toggle('on-rings', flight.course.active || !!target);
     root.classList.toggle('on-boat', !!boat);
     stick.element.hidden = (rail.onboard && !rail.walking) || balloon || !!seated || winter.aboard || bus.onboard;
     setText(
@@ -3193,7 +3232,9 @@ export function enterStreet(
                               ? 'Rooftop · ' + altitude
                               : 'Library tower · Choose a ride'
                             : flight.mode === 'glide'
-                              ? flight.course.status || 'Paraglide · ' + altitude
+                              ? target
+                                ? 'Precision landing · ' + Math.round(distanceToCentre(person)) + ' m to go'
+                                : flight.course.status || 'Paraglide · ' + altitude
                               : flight.mode === 'zip'
                                 ? 'Zipline · ' + altitude
                                 : person.riding
@@ -3278,7 +3319,7 @@ export function enterStreet(
       boat
         ? (gate ?? landing)
         : flight.mode === 'glide'
-          ? (flight.course.target ?? pin)
+          ? (target ?? flight.course.target ?? pin)
           : flight.mode
             ? undefined
             : (pin ?? entrance),

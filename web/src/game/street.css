@@ -2545,3 +2545,20 @@
   .bell-phrase { margin-top: 4px; }
   .carillon [role=status] { margin: 4px 0 8px; }
 }
+
+.street-ui:has(.landing-result[open]) > :not(.landing-result) { visibility: hidden; }
+.landing-result {
+  margin: max(6dvh, env(safe-area-inset-top)) auto auto;
+  width: min(94vw, 380px);
+  box-sizing: border-box;
+  padding: 22px 12px;
+  pointer-events: auto;
+  text-align: center;
+  background: #0f2a28fa;
+  color: #fffaf0;
+  border: 1px solid #fff3;
+  border-radius: 20px;
+}
+.landing-result::backdrop { background: #08191655; }
+.landing-result strong { display: block; font: 500 28px 'Newsreader', serif; margin: 14px 0 20px; }
+.landing-result div:last-child { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }

@@ -199,3 +199,37 @@ it('backs off after a failed tile and lets the pilot turn towards loaded roofs',
     timer.mockRestore();
   }
 });
+
+it.each(['deck', 'terrace', 'riverside', 'balloon'] as const)(
+  'retries from the original %s release without changing the ring course',
+  async (source) => {
+    const scene = new Scene();
+    const flight = excursions(scene, { city: { loadSurfaceTile: async () => undefined } } as unknown as Engine, () => ground.y);
+    const { nav, p } = openField();
+    flight.start(p, source);
+    if (source === 'balloon') flight.trip.visit(p, 1);
+    if (source !== 'riverside') flight.start(p, 'glide');
+    const start = { x: p.x, z: p.z };
+    expect(flight.precision.target).toBeUndefined();
+    p.x += 16;
+    flight.start(p, 'precision');
+    expect(flight.precision.target).toEqual(ground);
+    expect(flight.course.active).toBe(false);
+    expect(p).toMatchObject(start);
+    expect(p.yaw).toBeCloseTo(Math.atan2(start.x - ground.x, start.z - ground.z));
+    await Promise.resolve();
+    const input = { yaw: p.yaw, pitch: p.pitch, forward: 0, strafe: 0, sprint: false };
+    const h = flight.update(p, nav, input, 1 / 30);
+    expect(h).toBeGreaterThan(0);
+    flight.place(p, nav, ground);
+    expect(flight.precision.target).toBeUndefined();
+    flight.aim(p);
+    expect(p).toMatchObject(start);
+    expect(flight.update(p, nav, input, 1 / 30)).toBeCloseTo(h);
+    flight.start(p, 'glide', true);
+    expect(flight.course.active).toBe(true);
+    expect(flight.precision.target).toBeUndefined();
+    flight.dispose();
+    expect(scene.getObjectByName('Den Dreef landing target')).toBeUndefined();
+  },
+);
