@@ -23,7 +23,6 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
   const origin = new T.Vector3(),
     boom = new T.Vector3(),
     target = new T.Vector3();
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let length = 1,
     stride = 0,
     extension = 0,
@@ -51,6 +50,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       carPose = false,
       stairs?: StairFrame,
       passage?: { length: number; open: (p: T.Vector3) => boolean | undefined },
+      still = false,
     ) {
       origin.copy(cam.position);
       if (!riding) board.dismount();

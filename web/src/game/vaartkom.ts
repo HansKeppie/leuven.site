@@ -187,7 +187,7 @@ function gatePair() {
   return new T.Mesh(mark.finish(), new T.MeshBasicMaterial({ vertexColors: true }));
 }
 
-export function vaartkom(scene: T.Scene, changed: () => void, still: boolean) {
+export function vaartkom(scene: T.Scene, changed: () => void, initialStill: boolean) {
   const origin = quay(0, 0);
   const shore = new T.Group();
   shore.name = 'Vaartkom';
@@ -332,7 +332,7 @@ export function vaartkom(scene: T.Scene, changed: () => void, still: boolean) {
     loading = false;
     changed();
   }
-  function update(x: number, z: number, trip: Cruise | undefined, dt: number) {
+  function update(x: number, z: number, trip: Cruise | undefined, dt: number, still = initialStill) {
     shore.visible = !!trip || (x > -416 && x < 844 && z > -1380 && z < -325);
     if (!shore.visible) return;
     if (!ready && !loading && performance.now() > after) {

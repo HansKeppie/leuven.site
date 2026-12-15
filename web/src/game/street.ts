@@ -206,6 +206,7 @@ import { pavementTrail } from './pavement.ts';
 import { actionPress } from './actionPress.ts';
 import { walkTips } from './walkTips.ts';
 import { lookSettings } from './cameraLook.ts';
+import { travelMotion } from './travelMotion.ts';
 import { stairMotion, stepPace } from './churchStairs.ts';
 import { canResume, resumeGround, type returnPoints } from './returnPoint.ts';
 import {
@@ -273,7 +274,8 @@ export function enterStreet(
     layouts.corridorFrontage,
     layouts.details?.civicFurnishings,
   );
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = travelMotion();
+  let reduced = motion.reduced;
   const stepMotion = stairMotion();
   const stadium = denDreef(
     scene,
@@ -510,7 +512,7 @@ export function enterStreet(
   const museumPitch = 0.426;
   const facadePitch = 0.546;
   function viewPitch(d: RoamDrop) {
-    if (Math.hypot(d.x - churchArrival.x, d.z - churchArrival.z) < 1.9) return facadePitch;
+    if (Math.hypot(d.x - churchArrival.x, d.z - churchArrival.z) < 1.9) return motion.reduced ? 0.045 : facadePitch;
     if (byGate(d)) return 0.179;
     if (Math.hypot(d.x - libraryArrival.x, d.z - libraryArrival.z) < 1.9) return 0.248;
     if (Math.hypot(d.x - 401, d.z - 104) < 0.38) return 0.269;
@@ -528,7 +530,7 @@ export function enterStreet(
     if (Math.hypot(d.x - millBank.x, d.z - millBank.z) < 1.9) return 0.18;
     if (Math.hypot(d.x - court.x, d.z - court.z) < 1.9) return 0.345;
     if (Math.hypot(d.x - gateway.x, d.z - gateway.z) < 1.9) return 0.17;
-    if (Math.hypot(d.x - museumArrival.x, d.z - museumArrival.z) < 0.1) return museumPitch;
+    if (Math.hypot(d.x - museumArrival.x, d.z - museumArrival.z) < 0.1) return motion.reduced ? 0.106 : museumPitch;
     if (Math.hypot(d.x - landing.x, d.z - landing.z) < 0.1) return -0.12;
     if (Math.hypot(d.x - theatreArrival.x, d.z - theatreArrival.z) < 0.1) return 0.319;
     if (Math.hypot(d.x - orangerie.x, d.z - orangerie.z) < 0.1) return 0.103;
@@ -651,6 +653,7 @@ export function enterStreet(
       quality,
       sound,
       sensitivity.element,
+      motion.selector,
       layoutOption('leuven.largeText', 'large-text', 'Larger text'),
       matchMedia('(any-pointer:coarse)').matches && layoutOption('leuven.leftHanded', 'left-handed', 'Left-handed controls'),
       tips.replay,
@@ -2189,6 +2192,8 @@ export function enterStreet(
     if (node.textContent !== value) node.textContent = value;
   };
   en.streetFrame = (dt, now) => {
+    reduced = motion.reduced;
+    if (reduced) framingMuseum = framingChurch = false;
     const grid = traversal.walkGrid;
     if (!grid) {
       if (traversal.failed) setText(detail, 'Could not load the streets. Return to the map to retry.');
@@ -2285,7 +2290,7 @@ export function enterStreet(
       (down('ArrowLeft') -
         down('ArrowRight') -
         (flight.mode && flight.mode !== 'deck' && flight.mode !== 'terrace' ? input.strafe : 0)) *
-      1.57;
+      (reduced && !flight.mode && !car.active ? 1.05 : 1.57);
     const ox = person.x,
       oz = person.z;
     if (car.active) {
@@ -2310,7 +2315,7 @@ export function enterStreet(
     else if (rail.active) rail.follow(person, input, dt);
     else if (bus.onboard) bus.follow(person, dt);
     else if (cycle?.taken) {
-      cycle.taken.step(nav, person, input, dt);
+      cycle.taken.step(nav, person, input, dt, reduced);
       if (cycle.taken.parked) cycle = undefined;
     } else if (cycle) cycleStep(cycle, nav, floor, person, input, dt);
     else if (nave) moveRunner({ move: naveWalk }, person, input, dt);
@@ -2382,9 +2387,9 @@ export function enterStreet(
       person.z = oz;
       person.velocity = 0;
     }
-    const flightLift = flight.update(person, nav, input, dt, climb);
+    const flightLift = flight.update(person, nav, input, dt, climb, reduced);
     const { x, z, yaw } = person;
-    harbour.update(x, z, boat, dt);
+    harbour.update(x, z, boat, dt, reduced);
     car.refresh(traversal.heightRevision, dt);
     rooms.update(x, z, dt, traversal.heightRevision);
     stadium.update(person, dt);
@@ -2567,6 +2572,7 @@ export function enterStreet(
       car.posed,
       stairs,
       park.ready ? gateCamera(person) : undefined,
+      reduced,
     );
     if (car.posed) car.camera(cam, follow.model, shoulder, dt, nav, people);
     if (balloon) {

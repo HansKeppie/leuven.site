@@ -187,7 +187,7 @@ export type TakenBike = {
   readonly parked: boolean;
   readonly label?: string;
   dismount(): void;
-  step(nav: WalkGrid, person: Explorer, input: GameInput, dt: number): void;
+  step(nav: WalkGrid, person: Explorer, input: GameInput, dt: number, reduced?: boolean): void;
 };
 export function takeBike(bike: StreetBike, path: Approach, p: Explorer, facing: number, floor: Floor) {
   const { root, rider } = bike;
@@ -235,7 +235,7 @@ export function takeBike(bike: StreetBike, path: Approach, p: Explorer, facing: 
     dismount() {
       if (!taken.busy) braking = true;
     },
-    step(nav: WalkGrid, person: Explorer, input: GameInput, dt: number) {
+    step(nav: WalkGrid, person: Explorer, input: GameInput, dt: number, reduced = false) {
       const previous = time;
       time = leaving ? Math.max(1.14, time - dt) : Math.min(finish, time + dt);
       if (previous < 0) {
@@ -258,7 +258,7 @@ export function takeBike(bike: StreetBike, path: Approach, p: Explorer, facing: 
           dt,
         );
         root.position.set(person.x, floor(person.x, person.z) + 0.003, person.z);
-        root.rotation.set(state.bank, state.yaw + half, state.grade, 'YZX');
+        root.rotation.set(reduced ? 0 : state.bank, state.yaw + half, state.grade, 'YZX');
         if (braking && person.velocity === 0 && Math.abs(state.bank) < 0.02) {
           const room = (s: number) =>
             clearPath(nav, person, {

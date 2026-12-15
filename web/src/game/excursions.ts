@@ -214,13 +214,13 @@ export function excursions(
     course.reset(challenge, y);
     mode = next;
   }
-  function update(p: Explorer, nav: WalkGrid, input: GameInput, dt: number, climb = false) {
+  function update(p: Explorer, nav: WalkGrid, input: GameInput, dt: number, climb = false, reduced = false) {
     const nearby = Math.hypot(p.x - launch.x, p.z - launch.z) < 245;
     if (nearby && !built) structure();
     if (nearby) prepare();
     structures.visible = nearby;
     if (mode === 'balloon') {
-      trip.update(p, dt, climb, input.sprint);
+      trip.update(p, dt, climb, input.sprint, reduced);
       y = trip.y;
       vertical = trip.rate;
       facing = trip.heading;

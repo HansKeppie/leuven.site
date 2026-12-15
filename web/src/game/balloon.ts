@@ -84,7 +84,7 @@ export class BalloonTour {
   private angle(range: number) {
     return -Math.atan2(this.y - 31, range);
   }
-  update(p: Explorer, dt: number, lift: boolean, descend: boolean) {
+  update(p: Explorer, dt: number, lift: boolean, descend: boolean, reduced = false) {
     // Use absolute elevation for a level ride over changing terrain.
     // Wait above the launch lawn until the basket clears the skyline.
     const prior = this.y,
@@ -128,8 +128,10 @@ export class BalloonTour {
     const yaw = a.yaw + turn(b.yaw - a.yaw) * t;
     const pitch = this.angle(M.lerp(a.range, b.range, t));
     // Apply just the change in framing. Keep any look-around input.
-    p.yaw += turn(yaw - this.heading);
-    p.pitch = M.clamp(p.pitch + pitch - this.pitch, -1.47, 1.27);
+    if (!reduced) {
+      p.yaw += turn(yaw - this.heading);
+      p.pitch = M.clamp(p.pitch + pitch - this.pitch, -1.47, 1.27);
+    }
     this.pitch = pitch;
     this.heading = yaw;
     this.motion.update(dt, p.x - x, p.z - z, yaw, p.yaw - yaw, this.y - this.base, this.rate, previousRate);
