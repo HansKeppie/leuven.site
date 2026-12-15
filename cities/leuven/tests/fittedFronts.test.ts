@@ -6,7 +6,9 @@ import { localQuay } from '../../../shared/vaartkom.ts';
 import { clearPath } from '../../../shared/game.ts';
 import {
   brasserie,
+  buurthuis,
   deVaart,
+  fittedFrontFixtures,
   fittedFronts,
   frontPoint,
   frituur,
@@ -286,4 +288,54 @@ it('passes number 73 both ways and brings the player up to the closed gate betwe
   for (let u = -2.24; u < 2.22; u += 0.05) expect(clearPath(nav, at(u, 5), at(u, 1.04)), String(u)).toBe(true);
   for (const u of [-2.849, 2.803]) expect(nav.positionOpen(at(u, 0.49))).toBe(false);
   expect(nav.positionOpen(at(0, -0.8))).toBe(false);
+});
+
+it('wraps Café Buurthuis around both doors, with a sign between the front door and shutter one', async () => {
+  const { bounds, ray, scene } = await study(
+    buurthuis.file,
+    'Buurthuis',
+    [15.315, 10.495, 8.371],
+    ['Plaster', 'Tile', 'Doors', 'Stone', 'Glass', 'Shutters', 'Sign', 'Tables'],
+  );
+  expect(buurthuis.right - buurthuis.left).toBeCloseTo(13.66, 2);
+  const wall = bounds('Plaster');
+  expect(wall.min.x).toBeLessThan(buurthuis.left);
+  expect(wall.max.x).toBeGreaterThan(buurthuis.right);
+  const roof = bounds('Tile');
+  expect(roof.min.y).toBeLessThan(wall.max.y);
+  expect(roof.min.y + 42.02).toBeGreaterThan(49.875);
+  expect(roof.min.z).toBeCloseTo(-7.15, 2);
+  expect(ray(-8.14, 1.4).object.name).toBe('Buurthuis_Doors');
+  for (const u of [-9.09, -8.88]) expect(ray(u, 2.69).object.name).toBe('Buurthuis_Sign');
+  expect(ray(-6.66, 1.83).object.name).toBe('Buurthuis_Sign');
+  const west = (d: number) => new Raycaster(new Vector3(-12, 1.5, d), new Vector3(1, 0, 0)).intersectObject(scene)[0];
+  expect(west(-1.42).object.name).toBe('Buurthuis_Doors');
+  expect(west(-4.65).object.name).toBe('Buurthuis_Shutters');
+  for (const u of [-5.01, -2.18, 0.65, 3.48]) expect(ray(u, 1.4).object.name).toBe('Buurthuis_Shutters');
+  for (const u of [-6.74, -3.69, -0.64, 2.41]) {
+    expect(ray(u, 6.71).object.name).toBe('Buurthuis_Shutters');
+    expect(ray(u, 7.24).object.name).toBe('Buurthuis_Stone');
+  }
+  expect(ray(-0.49, 5.84).object.name).toBe('Buurthuis_Glass');
+  expect(bounds('Tables').max.z).toBeLessThan(1.04);
+});
+
+it('keeps the continuous path outside all four table sets and both Buurthuis approaches clear', () => {
+  const nav = playableGrid();
+  const at = (u: number, d: number) => frontPoint(buurthuis, u, d);
+  const terrace = fittedFrontFixtures().filter((p) => Math.hypot(p.x - buurthuis.x, p.z - buurthuis.z) < 10);
+  expect(terrace).toHaveLength(12);
+  for (const u of [-5.67, -2.94, -0.21, 2.52]) {
+    for (const offset of [-0.682, 0, 0.682]) {
+      const centre = at(u + offset, 0.692);
+      expect(terrace).toContainEqual(expect.objectContaining(centre));
+      expect(nav.positionOpen(centre)).toBe(false);
+    }
+  }
+  for (let i = 0; i <= 30; i++) {
+    const d = 2.1 + 0.05 * i;
+    expect(clearPath(nav, at(-11.45, d), at(4.5, d)), String(d)).toBe(true);
+  }
+  for (let u = -8.48; u < -7.86; u += 0.05) expect(clearPath(nav, at(u, 3), at(u, 1.59))).toBe(true);
+  for (let d = -1.75; d < -1.1; d += 0.05) expect(clearPath(nav, at(-11.45, d), at(-10.2, d))).toBe(true);
 });

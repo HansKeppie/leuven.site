@@ -110,8 +110,18 @@ export const antonius = {
   right: 4.45,
   door: 1.43,
 };
+// Pastoriestraat 1. The second door faces Bierbeekstraat.
+export const buurthuis = {
+  file: 'Buurthuis',
+  x: 4402.25,
+  z: 2204.22,
+  yaw: 0.1183,
+  left: -9.19,
+  right: 4.47,
+};
 export const fittedFronts = [
-  brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf, ruimtevaart, biotoop, antonius,
+  brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
+  ruimtevaart, biotoop, antonius, buurthuis,
 ];
 type Front = (typeof fittedFronts)[number];
 
@@ -129,6 +139,11 @@ export function fittedFrontFixtures() {
   // The screens end to the left of the door. Include the four tubs.
   for (let i = 0; i <= 24; i++) post(brasserie, -7.51 + i * 0.345, 1.56, 0.082, 1.52);
   for (const u of [-7.14, -4.72, -2.36, -0.04]) post(brasserie, u, 1.97, 0.336, 1.54);
+  // Four café tables flanked by chairs. Leave both corner doors accessible.
+  for (const u of [-5.67, -2.94, -0.21, 2.52]) {
+    post(buurthuis, u, 0.692, 0.386, 0.755);
+    for (const side of [-1, 1]) post(buurthuis, u + side * 0.682, 0.692, 0.301, 0.81);
+  }
   // The garden is raised. Leave the flight between its two rails clear.
   for (let i = 0; i < 6; i++)
     for (let j = 0; j < 4; j++) {
