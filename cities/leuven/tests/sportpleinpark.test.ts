@@ -18,6 +18,7 @@ import {
   skateparkFixtures,
 } from '../../../shared/sportpleinpark.ts';
 import { onArenaTrack } from '../../../shared/roelants.ts';
+import { terrainMesh } from '../bake/roadMesh.ts';
 import { playableGrid } from './playableGrid.ts';
 
 const nav = playableGrid();
@@ -77,6 +78,7 @@ it.runIf(tilesCity() === 'leuven')(
   'holds wheel contacts within two centimetres of the built ramp across the grade',
   async () => {
     const floor = readStreetGround(tilesDir());
+    const grade = terrainMesh();
     const { scene } = await new GLTFLoader().parseAsync(
       Uint8Array.from(readFileSync('cities/leuven/static/game/Sportpleinpark.glb')).buffer,
       '',
@@ -96,7 +98,9 @@ it.runIf(tilesCity() === 'leuven')(
         );
         ray.ray.origin.set(p.x, 40, p.z);
         const y = ray.intersectObject(ramp)[0].point.y;
-        expect(Math.abs(y - floor(p.x, p.z)), JSON.stringify(p)).toBeLessThan(0.02);
+        const surface = grade(p.x, p.z)! + bankHeight(p.x, p.z);
+        expect(floor(p.x, p.z)).toBeCloseTo(surface, 5);
+        expect(Math.abs(y - surface), JSON.stringify(p)).toBeLessThan(0.02);
       }
   },
 );

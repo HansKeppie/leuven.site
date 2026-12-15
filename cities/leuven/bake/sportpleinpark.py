@@ -148,19 +148,50 @@ bank(True)
 bank(False)
 
 
-# Shallow four-way funbox. Match the wheel contact planes and local road grade.
+# The north-east corner crosses the diagonal x-z = 2718.75 of tile 2_0.
+# Split the slopes and the edge tubes there before fitting the two grades.
+def diagonal(point):
+    x, _, z = point
+    return (cos(0.127) + sin(0.127)) * x + (sin(0.127) - cos(0.127)) * z - 2.430637
+
+
+def graded(point):
+    x, h, z = point
+    # In park axes the first face rises 4.389 and 28.788 mm/m.
+    return (x, h + 0.004389 * x + 0.028788 * z + 0.008 * max(0, diagonal(point)), z)
+
+
+def split(a, b):
+    u, v = diagonal(a), diagonal(b)
+    if u * v < 0:
+        return tuple(p + (q - p) * u / (u - v) for p, q in zip(a, b))
+
+
 def corners(w, d, h):
-    return [(x, h + 0.0075 * x + 0.024 * z, z) for x, z in [(-w, -d), (-w, d), (w, d), (w, -d)]]
+    return [(x, h, z) for x, z in [(-w, -d), (-w, d), (w, d), (w, -d)]]
 
 
-outer = corners(2.92, 2.02, 0.004)
-top = corners(1.04, 0.59, 0.424)
+outer = corners(2.92, 2.02, 0.002)
+top = corners(1.04, 0.59, 0.422)
 for i in range(4):
     j = (i + 1) % 4
-    add([outer[i], outer[j], top[j], top[i]], [(0, 1, 2, 3)], concrete)
-    rod(top[i], top[j], 0.01, zinc)
-    rod(outer[i], outer[j], 0.008, edge)
-add(top, [(0, 1, 2, 3)], "c2c6c4")
+    face = [outer[i], outer[j], top[j], top[i]]
+    halves = [[], []]
+    for a, b in zip(face, face[1:] + face[:1]):
+        halves[diagonal(a) > 0].append(graded(a))
+        if mid := split(a, b):
+            for half in halves:
+                half.append(graded(mid))
+    for half in halves:
+        if half:
+            add(half, [tuple(range(len(half)))], concrete)
+    rod(graded(top[i]), graded(top[j]), 0.01, zinc)
+    a, b = outer[i], outer[j]
+    if mid := split(a, b):
+        rod(graded(a), graded(mid), 0.008, edge)
+        a = mid
+    rod(graded(a), graded(b), 0.008, edge)
+add(list(map(graded, top)), [(0, 1, 2, 3)], "c2c6c4")
 save("Funbox")
 
 for j in range(5):

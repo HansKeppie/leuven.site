@@ -1,3 +1,6 @@
+import { Matrix4, Vector3 } from 'three';
+import { SurfaceTriangles } from '../../../shared/streetGround.ts';
+import { terrainMesh } from './roadMesh.ts';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -8,6 +11,48 @@ const [origin = 'http://localhost:8787', out = '/tmp/leuven-skatepark'] = proces
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL ?? 'chrome' });
 const errors = [];
+const ground = terrainMesh();
+
+// Compare all four moving treads against the displayed ramp instance and
+// the two land faces beneath it, independently of the controller heights.
+async function wheelGaps(page, samples) {
+  const { mesh, tread } = await page.evaluate(() => {
+    const box = window.park.getObjectByName('Funbox');
+    const matrix = box.matrixWorld.clone();
+    box.getMatrixAt(0, matrix);
+    matrix.premultiply(box.matrixWorld);
+    const mesh = [], tread = [], p = box.position.clone();
+    for (const i of box.geometry.index.array) {
+      p.fromBufferAttribute(box.geometry.attributes.position, i).applyMatrix4(matrix);
+      mesh.push(p.x, p.z, p.y);
+    }
+    const rim = window.board.getObjectByName('Wheel').geometry.attributes.position;
+    for (let i = 0; i < rim.count; i++) {
+      p.fromBufferAttribute(rim, i);
+      if (Math.hypot(p.y, p.z) >= 0.05) tread.push(p.toArray());
+    }
+    return { mesh, tread };
+  });
+  const ramp = new SurfaceTriangles(Float32Array.from(mesh));
+  const gaps = [0, 0, 0, 0], p = new Vector3(), m = new Matrix4();
+  for (const sample of samples) {
+    assert.equal(sample.wheels.length, 4);
+    for (const [i, wheel] of sample.wheels.entries()) {
+      m.fromArray(wheel);
+      let gap = Infinity;
+      for (const vertex of tread) {
+        p.fromArray(vertex).applyMatrix4(m);
+        if (p.y > m.elements[13] - 0.045) continue;
+        const surface = Math.max(ground(p.x, p.z), ramp.elevation(p.x, p.z) ?? -Infinity);
+        gap = Math.min(gap, p.y - surface);
+      }
+      gaps[i] = Math.max(gaps[i], Math.abs(gap));
+    }
+  }
+  console.log(samples.length, 'frames, peak wheel errors in mm', gaps.map((gap) => (gap * 1000).toFixed(2)));
+  assert.ok(gaps.every((gap) => gap < 0.02));
+}
+
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', (err) => errors.push(err.message));
@@ -17,6 +62,7 @@ try {
   });
   const shot = (name) => page.screenshot({ path: join(out, name + '.jpg'), quality: 92 });
   await page.addInitScript(() => {
+    localStorage.setItem('leuven.multiplayer', 'off');
     sessionStorage.setItem('lb.force', '1');
     localStorage.setItem('lb.quality', '"medium"');
   });
@@ -34,7 +80,9 @@ try {
         const board = (window.board = scene.getObjectByName('Leuven · electric longboard'));
         if (board?.visible && board.getObjectByName('Wheel')) {
           const { x, y, z } = board.position;
-          window.samples.push({ x, y, z, pitch: board.rotation.x });
+          board.updateMatrixWorld(true);
+          const wheels = board.getObjectsByProperty('name', 'Wheel').map((w) => w.matrixWorld.toArray());
+          window.samples.push({ x, y, z, pitch: board.rotation.x, wheels });
         }
         return draw.call(this, scene, ...args);
       };
@@ -59,6 +107,7 @@ try {
     ['west', -19, -1.45, 39],
     ['east', 41, -1.45, -10],
     ['ramp', 11.15, funbox.v, 20],
+    ['ramp-reverse', 19.47, funbox.v, 10.62],
   ]) {
     const sign = Math.sign(end - start);
     await arrive(start, v, along + (sign < 0 ? Math.PI : 0));
@@ -86,7 +135,7 @@ try {
       await page.waitForTimeout(24);
       p = await position();
       assert.ok(Math.abs(p.v - v) < 0.18, JSON.stringify(p));
-      if (name !== 'ramp' && !entrance && sign * (p.u - (sign > 0 ? 1 : 31)) > 0) {
+      if (v !== funbox.v && !entrance && sign * (p.u - (sign > 0 ? 1 : 31)) > 0) {
         await shot(name + '-entrance');
         entrance = true;
       }
@@ -97,7 +146,9 @@ try {
     const samples = await page.evaluate(() => window.samples);
     assert.ok(Math.abs(end - p.u) < 1.25, JSON.stringify({ name, p }));
     console.log(name, 'rode', Math.abs(start - p.u).toFixed(2), 'm');
-    if (name === 'ramp') {
+    if (v === funbox.v) {
+      assert.ok(sign * (p.u - funbox.u) > funbox.half + 0.45);
+      await wheelGaps(page, samples);
       const top = samples.filter((q) => Math.abs(parkLocal(q.x, q.z).u - funbox.u) < 0.81);
       const rise = Math.max(...top.map((q) => q.y)) - samples[0].y;
       const pitches = samples.map((q) => q.pitch);

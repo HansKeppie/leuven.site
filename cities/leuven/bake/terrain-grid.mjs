@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { funbox, parkPoint } from '../../../shared/sportpleinpark.ts';
 import { brusselsestraat } from '../../../shared/streetDetails.ts';
 import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
 import { tilesDir } from '../../../server/src/core/load.ts';
@@ -37,6 +38,9 @@ function include(a, b, radius) {
     for (let i = Math.floor(east) - 2; i <= Math.floor(east) + 2; i++)
       if (Math.hypot(i + 0.5 - east, j + 0.5 - north) * cell < radius) sites.add(j * stride + i);
 }
+// The two grades under the skate ramp and its wheel approaches.
+const ramp = parkPoint(funbox.u, funbox.v);
+include(ramp.x, ramp.z, 13);
 // The two paving triangles under the Brusselsestraat gallery and its corner door.
 include(brusselsestraat.x, brusselsestraat.z, 15);
 // The entrance paths at De Bruul and the walk from the bus platforms.
