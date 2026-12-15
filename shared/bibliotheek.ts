@@ -78,6 +78,27 @@ export function balconyWalk(p: Point, dx: number, dz: number) {
 }
 
 export type LibraryVisit = { upper: boolean };
+// In the local frame the rear passage passes directly under the gallery.
+// Only the upper landing connects to the stairs from that side.
+const entrance = localLibrary(hallEntrance);
+const frontAisle = -2.417;
+const tableEdge = room.tables * room.gap + 1.49;
+const stairHalfWidth = 0.76;
+const stairEdge = 1.438;
+export function hallMarker(p: Point, visit: LibraryVisit) {
+  const { u, d } = localLibrary(p);
+  const stairs = Math.abs(u - room.stair) < stairHalfWidth;
+  const rear = room.top - 0.98;
+  if (visit.upper && !stairs) return { label: 'Stairs', point: libraryPoint(room.stair, rear) };
+  if (d <= frontAisle) {
+    if (stairs && (visit.upper || d >= room.top))
+      return { label: 'Downstairs', point: libraryPoint(room.stair, entrance.d) };
+    if (u <= room.stair - stairEdge) return { label: 'Front aisle', point: libraryPoint(-entrance.u, entrance.d) };
+    if (u <= tableEdge) return { label: 'End of tables', point: libraryPoint(entrance.u, rear) };
+  }
+  return { label: 'Entrance', point: hallEntrance };
+}
+
 export function readingHeight(p: Point, visit: LibraryVisit) {
   const { u, d } = localLibrary(p);
   const rise =
@@ -90,17 +111,17 @@ export function readingWalk(visit: LibraryVisit, p: Point, dx: number, dz: numbe
   walk(p, dx, dz, front, (x, z, u, d) => {
     if (Math.abs(x) > 26.927 || z < -12.092 || z > -1.738) return false;
     const stair = Math.abs(x - room.stair);
-    if (stair < 0.76) {
+    if (stair < stairHalfWidth) {
       // At the landing the lower passage behind the stairs stays separate.
       if (z <= room.top && d > room.top) visit.upper = true;
       if (z >= room.foot) visit.upper = false;
       if (z <= room.top && !visit.upper) return z < room.top - 0.395;
       return d >= room.top || visit.upper;
     }
-    if (stair < 1.438 && z > room.top - 0.395 && z < room.foot + 0.375) return false;
+    if (stair < stairEdge && z > room.top - 0.395 && z < room.foot + 0.375) return false;
     if (visit.upper) return z < room.top - 0.395;
-    if (Math.abs(u - room.stair) < 0.76 && d < room.foot && d >= room.top) return false;
+    if (Math.abs(u - room.stair) < stairHalfWidth && d < room.foot && d >= room.top) return false;
     // The tabletops run across the hall. Chairs are pulled out on both sides.
-    return Math.abs(x) > room.tables * room.gap + 1.49 || z > -2.417 || z < -9.567;
+    return Math.abs(x) > tableEdge || z > frontAisle || z < -9.567;
   });
 }

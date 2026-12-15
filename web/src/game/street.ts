@@ -84,7 +84,7 @@ import { athletics } from './athletics.ts';
 import { denDreef } from './denDreef.ts';
 import { railway } from './railway.ts';
 import { fromPlatform, heverleeTransfer, rampJoin } from './heverleeTransfer.ts';
-import { pictureQuiz } from './leeszaal.ts';
+import { entranceGuide, pictureQuiz } from './leeszaal.ts';
 import { university, hallLayer } from './bibliotheek.ts';
 import {
   libraryArrival,
@@ -1135,6 +1135,7 @@ export function enterStreet(
     stop();
     look.focus();
   });
+  const hallGuide = entranceGuide();
   const book = pictureQuiz(() => {
     root.classList.remove('reading-book');
     stop();
@@ -1518,7 +1519,7 @@ export function enterStreet(
     look,
     players.speech.layer,
     speech.element,
-    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, destination, cancelWalk, transitNotice, weatherNotice),
+    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, destination, cancelWalk, transitNotice, weatherNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     players.chat.panel,
     minimap.element,
@@ -2755,6 +2756,7 @@ export function enterStreet(
     stand.hidden = !rail.seated;
     if (!stand.hidden) setText(stand, rail.walking ? 'Window seat (F)' : 'Walk aisle (F)');
     readBook.hidden = !reading;
+    hallGuide.update(person, reading);
     nextView.hidden = !nave;
     if (nave) setText(nextView, churchViews[(nave.view + 1) % churchViews.length].title + ' (F)');
     fromTower.hidden = flight.mode !== 'deck' || !library.ready;

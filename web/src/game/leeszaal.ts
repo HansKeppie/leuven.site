@@ -1,4 +1,5 @@
-import { h } from '../ui/dom.ts';
+import { h, svg } from '../ui/dom.ts';
+import { hallMarker, type LibraryVisit } from '../../../shared/bibliotheek.ts';
 import { gameAsset } from './assets.ts';
 import type { RoamDrop } from '../../../shared/game.ts';
 
@@ -137,6 +138,45 @@ export function questionSet() {
       choices: sample([views[id].name, ...sample(views[id].alternatives).slice(0, 2)]),
     }));
 }
+export function entranceGuide() {
+  let visit: LibraryVisit | undefined;
+  let active = false;
+  const arrow = svg('M12 1 22 22 12 17 2 22Z', 19);
+  const label = h('span');
+  const close = h('span', { 'aria-hidden': 'true' }, '×');
+  const button = h('button', {
+    class: 'hall-guide',
+    hidden: true,
+    onclick: () => { active = !active; },
+  }, arrow, label, close);
+  function update(p: RoamDrop, reading?: LibraryVisit) {
+    if (visit !== reading) active = false;
+    visit = reading;
+    button.hidden = !reading;
+    if (!reading) return;
+    let text = 'Show entrance';
+    let showArrow = false;
+    if (active) {
+      const marker = hallMarker(p, reading);
+      const dx = marker.point.x - p.x, dz = marker.point.z - p.z;
+      const distance = Math.hypot(dx, dz);
+      if (marker.label === 'Entrance' && distance < 1) text = 'Entrance · Exit (E)';
+      else {
+        text = marker.label + ' · ' + Math.ceil(distance) + ' m';
+        showArrow = true;
+        arrow.style.transform = 'rotate(' + (Math.atan2(dx, -dz) + p.yaw) + 'rad)';
+      }
+    }
+    if (label.textContent !== text) {
+      close.hidden = !active;
+      arrow.style.display = showArrow ? '' : 'none';
+      label.textContent = text;
+      button.setAttribute('aria-label', active ? text + ' · Hide directions' : text);
+    }
+  }
+  return { button, update };
+}
+
 export function pictureQuiz(close: () => void, travel: (drop: RoamDrop) => void) {
   let questions = questionSet();
   let current = 0,

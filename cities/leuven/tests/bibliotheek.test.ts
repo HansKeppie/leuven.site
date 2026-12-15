@@ -16,6 +16,7 @@ import {
   balconyWalk,
   libraryArrival,
   hallEntrance,
+  hallMarker,
   libraryPoint,
   localLibrary,
   libraryRoof,
@@ -127,6 +128,35 @@ it('walks up and down the stairs and separates both floors at the gallery rail',
   expect(readingHeight(p, visit)).toBeCloseTo(y);
   move(0, -2.1);
   expect(move(0, -8).d).toBeGreaterThan(-2.42);
+});
+
+it.each([
+  [24, -10.97, true, 'Stairs'],
+  [-26.6, -12, true, 'Stairs'],
+  [-23.3, -11.2, true, 'Downstairs'],
+  [-24, -6.1, false, 'Downstairs'],
+  [-24, -11.2, false, 'End of tables'],
+  [-26.6, -11.2, false, 'Front aisle'],
+  [9, -9.6, false, 'End of tables'],
+] as const)('guides walkers from (%s, %s), upper %s, via %s and the public entrance', (u, d, upper, label) => {
+  const visit = { upper };
+  const p = libraryPoint(u, d);
+  expect(hallMarker(p, visit).label).toBe(label);
+  // Follow each successive arrow, including turns while in motion. Any
+  // direction into the rail, staircase side or furniture loses distance.
+  for (let step = 0; step < 600; step++) {
+    const { point } = hallMarker(p, visit);
+    const x = point.x - p.x, z = point.z - p.z;
+    const length = Math.hypot(x, z);
+    if (length < 0.01) break;
+    const stride = Math.min(0.25, length);
+    const before = { ...p };
+    readingWalk(visit, p, x * stride / length, z * stride / length);
+    expect(Math.hypot(p.x - before.x, p.z - before.z)).toBeCloseTo(stride, 4);
+  }
+  expect(visit.upper).toBe(false);
+  expect(p.x).toBeCloseTo(hallEntrance.x);
+  expect(p.z).toBeCloseTo(hallEntrance.z);
 });
 
 it('uses distinct photos, plausible answer choices and walkable destinations', () => {
