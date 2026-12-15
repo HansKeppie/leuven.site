@@ -42,11 +42,13 @@ import type { BusTrip } from './busTrip.ts';
 import { buses } from './buses.ts';
 import { margaretha, waitingAtShelter, platformSeats, treeSeats } from '../../../shared/margarethaplein.ts';
 import { stationJunction } from '../../../shared/martelarenplein.ts';
+import { U } from '../engine/env.ts';
+import { marketAccess, throughTraffic, type MarketAccess } from './marketTraffic.ts';
 import { StationPriority } from './stationPriority.ts';
 import { stationTurns, cycleOffset, laneOffset, plazaInterior, type Lane } from './stationTraffic.ts';
 
 type Kind = 'walking' | 'cycling' | 'driving';
-type Route = { path: Path; mode: StreetRoute[0]; oneway: boolean; name: string; id: number; market?: boolean };
+type Route = { path: Path; mode: StreetRoute[0]; oneway: boolean; name: string; id: number; market?: boolean; access?: MarketAccess };
 type Traveller = {
   kind: Kind;
   path: Path;
@@ -205,7 +207,7 @@ export function population(
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++)
         for (const r of routes.get(cell(x, z) + i + j * 100) ?? []) {
-          if (!roadTraffic(r.name, x, z) && !onBridge.has(r.path)) candidates.add(r);
+          if (throughTraffic(r, 'walking', 1, U.uHour.value) && !roadTraffic(r.name, x, z) && !onBridge.has(r.path)) candidates.add(r);
         }
     const route = pavement(
       root.position,
@@ -306,7 +308,10 @@ export function population(
     lastZ = Infinity,
     serial = 0;
   let time = 0;
+  const cycleLimits = new WeakMap<Path, Route>();
   function index(route: Route) {
+    route.access = marketAccess(route);
+    if (route.access === 'forward' || route.access === 'shopping') cycleLimits.set(route.path, route);
     for (let d = 0; d < route.path.length + 60; d += 60) {
       const { x, z } = route.path.at(d);
       const key = cell(x, z);
@@ -441,16 +446,13 @@ export function population(
         route.path === a.path ||
         (nearEngels(edge.x, edge.z) && onBridge.has(a.path) !== onBridge.has(route.path)) ||
         fittedPath(route.path) ||
-        (a.walk && (roadTraffic(route.name, edge.x, edge.z) || (route.name === 'Rector De Somerplein' && route.mode === 'road'))) ||
-        (car && route.mode !== 'road') ||
-        (a.kind === 'walking' && route.mode === 'cycle') ||
-        (a.kind === 'cycling' && route.mode === 'path')
+        (a.walk && (roadTraffic(route.name, edge.x, edge.z) || (route.name === 'Rector De Somerplein' && route.mode === 'road')))
       )
         continue;
       const { at, distance } = route.path.nearest(edge);
       if (distance > 1.3) continue;
       for (const direction of [1, -1]) {
-        if (car && route.oneway && direction < 0) continue;
+        if (!throughTraffic(route, a.kind, direction, U.uHour.value)) continue;
         const to = at + direction * (car ? 5 : 3);
         if (to < 1 || to > route.path.length - 1) continue;
         const side = route.mode === 'road' ? (car ? (route.oneway ? 0 : laneOffset) : a.walk ? 4.65 : cycleOffset) : 0.64;
@@ -532,7 +534,8 @@ export function population(
       .map((r) => ({ ...r, ...r.path.nearest(p) }))
       .filter((r) => r.distance < 140)
       .sort((a, b) => a.distance - b.distance);
-    for (const { path, mode, oneway, name, id, at, distance, market } of candidates) {
+    for (const route of candidates) {
+      const { path, mode, oneway, name, id, at, distance, market } = route;
       const nearest = path.at(at);
       const traffic = roadTraffic(name, nearest.x, nearest.z);
       const onFoot = fittedWalk(path),
@@ -547,11 +550,10 @@ export function population(
       for (const kind of order) {
         if (
           (kind !== 'driving' && name === 'Lüdenscheidsingel' && nearEngels(nearest.x, nearest.z)) ||
-          (kind === 'driving' && mode !== 'road') ||
-          (kind === 'cycling' && mode === 'path') ||
+          !throughTraffic(route, kind, 1, U.uHour.value) ||
           // The two paved routes and the new crossing replace walkers
           // drifting along the centre of the Rector bus lane.
-          (kind === 'walking' && (mode === 'cycle' || traffic || (name === 'Rector De Somerplein' && mode === 'road')))
+          (kind === 'walking' && (traffic || (name === 'Rector De Somerplein' && mode === 'road')))
         )
           continue;
         if (distance > reach[kind]) continue;
@@ -577,7 +579,8 @@ export function population(
           // the avenue otherwise sends every car away from the station.
           const following = kind === 'driving' && queue?.place(i, spacing);
           const direction = following ? following.direction :
-            entry && i === 0 ? entry.direction : (oneway && kind === 'driving') || random(seed) > 0.5 ? 1 : -1;
+            entry && i === 0 ? entry.direction :
+            !throughTraffic(route, kind, -1, U.uHour.value) || random(seed) > 0.5 ? 1 : -1;
           const speed =
             (kind === 'walking' ? 1.31 : kind === 'cycling' ? (localBike ? 3.42 : 4.18) : (traffic?.speed ?? 7.6)) *
             (0.85 + 0.3 * random(seed + 2));
@@ -846,7 +849,10 @@ export function population(
       if (edge && connect(a, nav)) continue;
       const turn = edge || !open(nav, path, pos);
       if (turn) {
-        if (kind === 'driving' || a.turning) {
+        // A rider already on a shopping street can finish the trip when
+        // access changes, but cannot turn back into the restricted lane.
+        const limit = a.bike && cycleLimits.get(path);
+        if (kind === 'driving' || a.turning || (limit && !throughTraffic(limit, kind, -a.direction, U.uHour.value))) {
           if (d > 20 && !departure) retire(a);
           else if (a.vehicle) a.vehicle.update(x, z, dt);
           else if (a.bike) a.bike.update(dt, 0, 0);
