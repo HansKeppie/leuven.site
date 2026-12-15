@@ -734,9 +734,22 @@ export const fietsenBram = {
   outline: [[-4.46, 0], [4.83, 0], [8.38, -10.4], [9.21, -10.79], [6.21, -17.16], [-4.32, -17.25]],
 };
 
+// Warotstraat 4. One sign spans a house and the old stepped gable.
+// The ramp leads to the right leaf of the doorway beneath the J.
+export const smederij = {
+  file: 'Smederij',
+  x: -4088.13,
+  z: -2011.59,
+  yaw: -0.3459,
+  left: -4.46,
+  right: 6.85,
+  door: 5.57,
+  base: 35.757,
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -839,11 +852,27 @@ export function fietsenBramLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function smederijLocal(x: number, z: number) {
+  const c = Math.cos(smederij.yaw), s = Math.sin(smederij.yaw);
+  const a = x - smederij.x, b = z - smederij.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // Warotstraat. Reserve the complete window line with the two
+  // returns, the chalkboard and four low three-place bicycle racks.
+  for (let i = 0; i <= 34; i++)
+    post(smederij, smederij.left + (smederij.right - smederij.left) * i / 34, -0.104, 0.146, 4.52);
+  for (let i = 1; i <= 56; i++)
+    for (const u of [smederij.left, smederij.right])
+      post(smederij, u, -0.341 * i, 0.134, 4.52);
+  for (const d of [0.779, 1.091, 1.403]) post(smederij, -4.388, d, 0.225, 1.09);
+  for (let i = 0; i < 16; i++)
+    for (const d of [0.264, 0.62]) post(smederij, -0.59 + i * 0.353, d, 0.183, 0.372);
   // The wall mask ends at the stepped corners. Follow the actual
   // glass behind the two fins all the way to the recessed door.
   const bram = fietsenBram;
@@ -1304,6 +1333,12 @@ export function fittedFrontFixtures() {
 }
 
 export function fittedFrontSteps(x: number, z: number, terrain?: number) {
+  // Short checker-plate ramp to the glazed restaurant entrance.
+  if (Math.abs(x - smederij.x) < 7 && Math.abs(z - smederij.z) < 4) {
+    const { u, v } = smederijLocal(x, z);
+    if (Math.abs(u - smederij.door) < 0.474 && v > 0 && v < 1.164)
+      return Math.max(terrain ?? -Infinity, smederij.base + 0.169 - v * 0.138);
+  }
   // Blend the two black stone treads into the raised tile floor.
   if (Math.abs(x - lembrechts.x) < 4 && Math.abs(z - lembrechts.z) < 4) {
     const { u, v } = lembrechtsLocal(x, z);

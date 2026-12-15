@@ -2,7 +2,7 @@ import { kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './di
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, salonLocal, sar, sarLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -122,6 +122,12 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(coureur, coureurLocal, 9, (u, d) => {
     if (u > -4.03 && u < -0.47 && d > -coureur.depth && d < 1.77) return true;
     if (u > coureur.left && u < coureur.right && d > 0.04 && d < 1.77) return true;
+  });
+  // Warotstraat 4. Clear the overlapping coarse cells in front of
+  // the racks and ramp and between the house and its west neighbour.
+  patch(smederij, smederijLocal, 14, (u, d) => {
+    if (u > -6.86 && u < 8.53 && d > -0.28 && d < 2.34) return true;
+    if (u > -6.83 && u < -4.23 && d <= 0 && d > -9.19) return true;
   });
   // Vilvoordsebaan 40A. The coarse map uses the surrounding
   // rectangle. Return the entrance recess and the two triangular
