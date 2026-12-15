@@ -1,3 +1,4 @@
+import { hooverSites, fountainCentre } from '../../../shared/hooverplein.ts';
 import { schoolSites } from '../../../shared/hogeschoolplein.ts';
 import { lakenhal } from '../../../shared/lakenhal.ts';
 import { limestoneMaterial } from './limestone.ts';
@@ -146,7 +147,8 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
     { ...lakenhal, name: 'Lakenhal', rotation: lakenhal.yaw },
   ]);
   const schoolSquare = group('Hogeschoolplein', 'Hogeschoolplein', { x: 87, z: 257 }, 145, () => schoolSites(floor));
-  const groups = [schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const hoover = group('Hooverplein', 'Herbert Hooverplein', fountainCentre, 192, () => hooverSites(floor));
+  const groups = [hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
     update(x: number, z: number) {
       for (const site of groups) site.update(x, z);

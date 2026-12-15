@@ -1,3 +1,5 @@
+import { hooverSeats } from '../../../shared/hooverplein.ts';
+import { hooverFountain } from './hooverplein.ts';
 import { schoolSeats } from '../../../shared/hogeschoolplein.ts';
 import { hallRoof } from '../../../shared/lakenhal.ts';
 import { jacobParking } from '../../../shared/jacobParking.ts';
@@ -261,6 +263,7 @@ export function enterStreet(
     },
     reduced,
   );
+  const playFountain = hooverFountain(scene, floor, reduced);
   const tracks = athletics(scene, floor, () => {
     en.sDirty = true;
   });
@@ -345,6 +348,7 @@ export function enterStreet(
       ...tempoSeats(),
       ...hotelSeats.map((seat) => ({ ...seat })),
       ...schoolSeats(),
+      ...hooverSeats,
     ],
     floor,
   );
@@ -2136,6 +2140,7 @@ export function enterStreet(
     rooms.update(x, z, dt, traversal.heightRevision);
     stadium.update(person, dt);
     tracks.update(x, z);
+    playFountain.update(x, z, dt, traversal.heightRevision, winter.active);
     const shop = shopAction();
     arts.update(x, z, dt);
     garden.update(x, z, dt, traversal.heightRevision);
@@ -3041,6 +3046,7 @@ export function enterStreet(
     book.panel.close();
     stadium.dispose();
     tracks.dispose();
+    playFountain.dispose();
     rail.dispose();
     library.dispose();
     sanctuary.dispose();

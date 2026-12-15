@@ -1,3 +1,4 @@
+import { hooverWalk } from '../../../shared/hooverplein.ts';
 import { PhilipsPath } from './philipsTraffic.ts';
 import { rectorSeats } from '../../../shared/rector.ts';
 import {
@@ -103,7 +104,7 @@ export function population(
         const path =
           name === 'Oudebaan' ? new OudebaanPath(points) :
           name === 'Philipslaan' ? new PhilipsPath(points) :
-          new Path(mode === 'path' ? groundPath(points) : points);
+          new Path(mode === 'path' ? hooverWalk(groundPath(points)) : points);
         if (!courtyard(name, path)) index({ mode, oneway: !!oneway, name, path, id });
       }
       turns = stationTurns(routes.get(cell(stationJunction.x, stationJunction.z)) ?? []);

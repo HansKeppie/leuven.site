@@ -89,7 +89,11 @@ void main(){
   int finish=int(vAcross<=0. ? mod(course,16.) : floor(course/16.));
   int feature=m;
   bool baseSurface=m==0||m==10||m==11||m==12||m==13||m==15||m==16;
-  if(streetTexture && (baseSurface || uGroundOverlay>.5) && uStreetSurfaceBox.z>0.){
+  // The Hooverplein overlay is draped on the base triangles. Keep its
+  // surveyed clay surface even inside the generic pedestrian square.
+  bool hooverClay=${CITY.id === 'leuven'} && m==28 && abs(vInfo-247.)<.5 && vW8==0. &&
+      all(lessThan(abs(vW.xz-vec2(398.25,269.52)),vec2(55.,64.)));
+  if(!hooverClay && streetTexture && (baseSurface || uGroundOverlay>.5) && uStreetSurfaceBox.z>0.){
     vec2 grid=(vW.xz-uStreetSurfaceBox.xy)/uStreetSurfaceBox.zw;
     if(all(greaterThanEqual(grid,vec2(0.))) && all(lessThan(grid,vec2(1.)))){
       int layer=int(floor(texture2D(uStreetSurface,grid).r*255.+.5));
@@ -399,6 +403,39 @@ void main(){
       if(n>1.5){ for(float k=1.;k<n;k++){ float c=-lw*n*.5+lw*k; bool ctr=one<.5&&abs(k-floor(n*.5))<.1; if(ctr) alb=mix(alb,yl,(band(d,c-.16,.05,aa)+band(d,c+.16,.05,aa))*.8*vis*step(30.5,float(feature)+.6)); else alb=mix(alb,wl,band(d,c,.07,aa)*dash*.75*vis); } }
       if(feature>=31) alb=mix(alb,wl,band(abs(d),hw-.55,.07,aa)*.5*vis);
       }
+  // Hooverplein clay pavers. Opposing runs of four brick widths meet
+  // at right angles. The map and its river are flush with the square.
+  if(hooverClay){
+    vec2 h=mat2(.54869,.83603,-.83603,.54869)*(vW.xz-vec2(398.25,269.52));
+    float radius=length(h);
+    if(radius>9.){
+      vec2 cell=h/.054;
+      vec2 idx=floor(cell);
+      float k=mod(idx.x-idx.y,8.);
+      vec2 local=fract(cell);
+      vec2 offset=k<4.?vec2(k,0.):vec2(0.,7.-k);
+      vec2 edge=min(local+offset,(k<4.?vec2(4.,1.):vec2(1.,4.))-offset-local);
+      float visible=1.-smoothstep(.013,.072,px);
+      float join=1.-smoothstep(.018,.058+px*10.,min(edge.x,edge.y));
+      float variation=noise((idx-offset)*.787)-.5;
+      alb=vec3(.219,.136,.111)*(.86+.25*rough+.084*(noise(h*82.)-.5)+visible*(.28*variation-.32*join));
+      pavement.slope*=.13;
+    }else{
+      vec2 slab=abs(fract(h*.8)-.5);
+      float join=1.-smoothstep(.002,.006+px,min(slab.x,slab.y));
+      float a=atan(h.y,h.x+.00001);
+      float river=abs(h.y-.57*sin(1.09*h.x)-.27*h.x);
+      float walls=min(abs(radius-3.12-.35*cos(4.*a)),abs(radius-6.97-.39*sin(5.*a)));
+      float border=min(min(walls,9.-radius),river*.45);
+      float line=1.-smoothstep(.041,.067+px,border);
+      float spokes=1.-smoothstep(.012,.026+px,abs(sin(a*7.+.34*sin(radius)))*radius);
+      alb=mix(vec3(.105,.142,.173),vec3(.026,.049,.064),max(line,spokes*.66));
+      alb*=.96+.13*(noise(h*20.)-.5)-.27*join*(1.-smoothstep(.04,.18,px));
+      pavement.slope=vec2(0.);
+      alb*=.87+.28*noise(h*1.9);
+      pavement.roughness=.22;
+    }
+  }
   // Clay, charcoal and grey concrete block paving on the Oudebaan drives.
   if(${CITY.id === 'leuven'} && m==28 && vInfo>246.5 && vInfo<249.5 &&
      all(lessThan(abs(vW.xz-vec2(4165.,1980.)),vec2(355.,206.)))){

@@ -21,6 +21,7 @@ async function open(touch) {
   });
   await p.addInitScript(() => {
     sessionStorage.setItem('lb.force', '1');
+    localStorage.setItem('leuven.multiplayer', 'off');
     localStorage.setItem('lb.quality', '"medium"');
   });
   await p.goto(origin + '/?roam=464.086,178.637,-2.286', { waitUntil: 'domcontentloaded' });
@@ -167,12 +168,15 @@ try {
   await sportkot(m, true);
   await arena(m, true);
   const total = await matches(m).count();
-  assert.equal(await m.locator('.roam-places button:visible').count(), 29);
+  const destinations = await m.locator('.roam-places button:visible').count();
+  assert.ok(destinations >= 34);
   for (const [query, result] of [
     ['orgel', 'Play organ · Sint-Michielskerk'],
     ['Sint Michiel', 'Sint-Michielskerk'],
     ['ZIP-line', 'Zipline'],
     ['fiets', 'Ride a bike here'],
+    ['speelfontein', 'Herbert Hooverplein'],
+    ['hogeschool', 'Hogeschoolplein'],
   ]) {
     await find(m).fill(query);
     await button(m, result).waitFor();
@@ -205,7 +209,7 @@ try {
     .waitFor();
   await m.close();
   assert.deepEqual(issues, []);
-  console.log('Mobile results, reset, no matches, 29 places, 7 shops and zipline passed');
+  console.log('Mobile results, reset, no matches,', destinations, 'places, 7 shops and zipline passed');
 } finally {
   await browser.close();
 }

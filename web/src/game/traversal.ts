@@ -1,3 +1,4 @@
+import { hooverFixtures, onHooverplein } from '../../../shared/hooverplein.ts';
 import { schoolFixtures, atCollege } from '../../../shared/hogeschoolplein.ts';
 import { bruulFixtures, bruulPath } from '../../../shared/bruul.ts';
 import { rectorPaving } from '../../../shared/rector.ts';
@@ -87,7 +88,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
@@ -142,6 +143,7 @@ export class Traversal {
     const southern = southernGround(x, z);
     if (southern) return southern;
     if (courtGround(x, z)) return 'street';
+    if (onHooverplein(x, z)) return 'street';
     if (atCollege(x, z)) return 'grass';
     if (onCampusDrive(x, z) || bruulPath(x, z)) return 'path';
     const field = fieldSurface(x, z);
@@ -176,6 +178,7 @@ export class Traversal {
       !onFinsePiste(x, z, 0.65) &&
       !onCampusDrive(x, z) &&
       !bruulPath(x, z) &&
+      !onHooverplein(x, z) &&
       (oudebaanSurface(x, z) ?? footingAt(this.surfaces, x, z)) === 'grass' &&
       this.nav?.positionOpen({ x, z }) === true
     );

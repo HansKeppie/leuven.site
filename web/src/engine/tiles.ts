@@ -1,3 +1,5 @@
+import { hooverTrees } from '../../../shared/hooverplein.ts';
+import { hooverGround } from './hooverplein.ts';
 import { schoolTrees, clearKiosk } from '../../../shared/hogeschoolplein.ts';
 import { schoolGround } from './hogeschoolplein.ts';
 import { jacobGround } from './jacobsplein.ts';
@@ -82,11 +84,15 @@ function leuvenStreetTreeProfile(x: number, z: number) {
   return parkTree(x, z);
 }
 
-function paintedTile(tx: number, ty: number) {
-  if (tx === 0 && ty === -1) return { name: 'Hogeschoolplein · lawn', build: schoolGround };
-  if (tx === -1 && ty === 0) return { name: 'De Bruul · gravel', build: bruulGround };
-  if (tx === -1 && ty === -1) return { name: 'Sint-Jacobsplein · parking', build: jacobGround };
-  if (tx === 4 && (ty === -2 || ty === -3)) return { name: 'Bierbeekstraat', build: junctionGround };
+function paintedTiles(tx: number, ty: number) {
+  if (tx === 0 && ty === -1) return [
+    { name: 'Hogeschoolplein · lawn', build: schoolGround },
+    { name: 'Herbert Hooverplein · klinkers', build: hooverGround },
+  ];
+  if (tx === -1 && ty === 0) return [{ name: 'De Bruul · gravel', build: bruulGround }];
+  if (tx === -1 && ty === -1) return [{ name: 'Sint-Jacobsplein · parking', build: jacobGround }];
+  if (tx === 4 && (ty === -2 || ty === -3)) return [{ name: 'Bierbeekstraat', build: junctionGround }];
+  return [];
 }
 
 /** Streams and level-of-details the baked city. */
@@ -273,8 +279,7 @@ export class City {
           add(overlay, 1);
         }
       }
-      const area = this.meta.city === 'leuven' && paintedTile(t.tx, t.ty);
-      if (area) {
+      if (this.meta.city === 'leuven') for (const area of paintedTiles(t.tx, t.ty)) {
         const surface = area.build(s, t.cx, t.cz);
         if (surface) {
           const road = new THREE.Mesh(draped(surface, R), this.mats.overlay);
@@ -315,7 +320,7 @@ export class City {
       if (s.t) {
         if (this.meta.city === 'leuven') {
           const ground = (x: number, z: number) => this.height(x, z);
-          const groveTrees = t.tx === 0 && t.ty === -1 ? schoolTrees(s.t, ground) : s.t;
+          const groveTrees = t.tx === 0 && t.ty === -1 ? hooverTrees(schoolTrees(s.t, ground), ground) : s.t;
           const campus = indoorTrees(sportkotTrees(groveTrees, t.cx, t.cz), t.cx, t.cz, ground);
           const grove = trailTrees(campus, t.cx, t.cz, ground);
           const trees = clearParkTrees(parkTrees(grove, t.cx, t.cz), t.cx, t.cz, ground);

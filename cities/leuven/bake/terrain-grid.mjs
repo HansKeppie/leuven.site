@@ -40,6 +40,8 @@ function include(a, b, radius) {
 include(-361, -347, 39);
 // The former college walls, visible as timber seats on Hogeschoolplein.
 include(90, 261, 44);
+// Herbert Hooverplein descends from the Stadspark to the library.
+for (const [x, z] of [[376, 312], [398, 270], [427, 230]]) include(x, z, 48);
 for (const [, x, z] of oudebaanParking) include(x, z, 28);
 for (const [, , street, points] of routes) {
   for (let k = 1; k < points.length; k++) {
