@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, designDistrict, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, openBakker, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, sunWash, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, openBakker, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, sunWash, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -186,6 +186,22 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(wall, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, wall.yaw + angle, width]);
+      }
+      continue;
+    }
+    if (shop[3] === fietsenBram.x && shop[4] === fietsenBram.z) {
+      // Keep doors and mailboxes off both the generated rectangle
+      // and the sloped display facing the roundabout.
+      const { left, right, yaw, sideAngle } = fietsenBram;
+      shop[6] = right - left;
+      for (const [u, d, width, angle] of [
+        [-1.076, 0, 6.87, yaw], [5.733, 0, 6.986, yaw],
+        [-2.616, -fietsenBram.depth, 2.29, yaw], [6.605, -5.2, 11.02, yaw + sideAngle],
+        [2.468, -17.22, 13.768, yaw],
+        ...[-4.392, 9.194].flatMap((x) => [-4.33, -12.947].map((z) => [x, z, 8.682, yaw + Math.PI / 2])),
+      ]) {
+        const { x, z } = frontPoint(fietsenBram, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, angle, width]);
       }
       continue;
     }

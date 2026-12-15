@@ -2,7 +2,7 @@ import { kamina, kaminaLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, salonLocal, sar, sarLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, salonLocal, sar, sarLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -117,6 +117,16 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(coureur, coureurLocal, 9, (u, d) => {
     if (u > -4.03 && u < -0.47 && d > -coureur.depth && d < 1.77) return true;
     if (u > coureur.left && u < coureur.right && d > 0.04 && d < 1.77) return true;
+  });
+  // Vilvoordsebaan 40A. The coarse map uses the surrounding
+  // rectangle. Return the entrance recess and the two triangular
+  // strips outside the angled showroom to the footway.
+  patch(fietsenBram, fietsenBramLocal, 19, (u, d) => {
+    if (u > -6.31 && u < 9.78 && d > -0.26 && d < 2.24) return true;
+    if (u > -4.661 && u < 4.19 && d > -fietsenBram.depth - 0.329 && d < 0) return true;
+    if (u < 4.27 || u > 10.79 || d < -17.11 || d > 0) return;
+    if (d >= -10.4 && u > fietsenBram.right - d * 3.55 / 10.4 - 0.42) return true;
+    if (d < -10.4 && u > 9.21 + (d + 10.79) * 3 / 6.37 - 0.42) return true;
   });
   // Schoolstraat 18. Recover the strip of paving by the door and
   // tables which shares coarse cells with the front of the shop.

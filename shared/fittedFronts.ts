@@ -703,9 +703,25 @@ export const multipharma = {
   posts: [-2.57, 0.471, 4.528],
   kerb: 1.945,
 };
+
+// Vilvoordsebaan 40A. The roundabout side opens out behind the
+// front corner before turning back at the second poster.
+export const fietsenBram = {
+  file: 'FietsenBram',
+  x: -3814.58,
+  z: -2575.63,
+  yaw: 3.1033,
+  left: -4.46,
+  right: 4.83,
+  door: -2.812,
+  depth: 2.238,
+  sideAngle: Math.atan2(10.4, 3.55),
+  outline: [[-4.46, 0], [4.83, 0], [8.38, -10.4], [9.21, -10.79], [6.21, -17.16], [-4.32, -17.25]],
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -802,11 +818,43 @@ export function openBakkerLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function fietsenBramLocal(x: number, z: number) {
+  const c = Math.cos(fietsenBram.yaw), s = Math.sin(fietsenBram.yaw);
+  const a = x - fietsenBram.x, b = z - fietsenBram.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // The wall mask ends at the stepped corners. Follow the actual
+  // glass behind the two fins all the way to the recessed door.
+  const bram = fietsenBram;
+  const { left, right, depth, outline, sideAngle } = bram;
+  const perimeter = [
+    [left, -3.221], [left, 0], [-3.79, 0], [-3.79, -depth], [-1.52, -depth], [-1.52, 0],
+    [-1.154, 0], [-1.154, -depth], [3.88, -0.084], [right, 0], ...outline.slice(2, 5),
+  ];
+  for (let j = 1; j < perimeter.length; j++) {
+    const [a, b] = perimeter[j - 1], [x, z] = perimeter[j];
+    const n = Math.ceil(Math.hypot(x - a, z - b) / 0.344);
+    for (let i = 0; i < n; i++) post(bram, a + (x - a) * i / n, b + (z - b) * i / n, 0.135, 5.48);
+  }
+  for (let i = 0; i < 5; i++) {
+    post(bram, -1.742, -1.112 + 0.333 * i, 0.16, 1.03);
+    post(bram, -0.216 + 0.334 * i, -0.321 - 0.093 * i, 0.17, 1.03);
+  }
+  for (const x of [-0.939, 0.328, 3.287, 4.594]) post(bram, x, 0.414, 0.083, 0.792);
+  for (let i = 0; i < 6; i++) {
+    const t = 6.126 + 0.952 * i;
+    post(bram, right + t * Math.cos(sideAngle) + 0.069, -t * Math.sin(sideAngle) + 0.016, 0.084, 0.792);
+  }
+  for (const x of [1.476, 1.867, 2.258]) post(bram, x, 0.248, 0.113, 0.161);
+  post(bram, 1.322, 2.946, 0.15, 1.28);
+  post(bram, 1.539, 4.266, 0.148, 3.97);
+  post(bram, 2.264, 5.842, 0.148, 3.32);
   // The door is on the short diagonal between the two rolling
   // shutters. The street name is mounted on the lamp by the gate.
   for (const [a, b, x, z] of [
