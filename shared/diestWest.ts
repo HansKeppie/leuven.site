@@ -1,3 +1,4 @@
+import corner from './diestCorner.json' with { type: 'json' };
 import gables from './diestGables.json' with { type: 'json' };
 import sports from './diestSports.json' with { type: 'json' };
 import terrace from './diestTerrace.json' with { type: 'json' };
@@ -81,21 +82,32 @@ export const gableCentre = gableStreet.point(gables.centre);
 export const gableDisplays = spans(gables.fronts, gableStreet);
 export const vanschoenwinkel = gableDisplays[8];
 export const vanschoenwinkelLocal = shopFrame(vanschoenwinkel);
-export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays];
+const cornerStreet = street(corner);
+export const cornerCentre = cornerStreet.point(corner.centre);
+export const cornerDisplays = spans(corner.fronts, cornerStreet);
+export const cks = cornerDisplays[15];
+export const cksLocal = shopFrame(cks);
+export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays];
 
 // The tile placed the tree in the centre of MANO’s doorway. In the
 // station-side view it stands out by the first flag and the passage.
 export const manoTree = { x: 283.4375, z: -56 };
 
-export function shiftManoTree(data: Int16Array, cx: number, cz: number, terrain: (x: number, z: number) => number) {
+// The survey places the second trunk directly on HEMA’s approach.
+// Move it beside the display at 92 and keep its crown and size.
+export const hemaTree = { x: 491.125, z: -103.125 };
+
+export function shiftDiestTrees(data: Int16Array, cx: number, cz: number, terrain: (x: number, z: number) => number) {
   if (cx !== 500 || cz !== -500) return;
   for (let j = 0; j < data.length; j += 4) {
-    if (data[j] !== -3506 || data[j + 2] !== 7145) continue;
-    const { x, z } = manoTree;
+    const target = data[j] === -3506 && data[j + 2] === 7145 ? manoTree
+      : data[j] === -97 && data[j + 2] === 6330 ? hemaTree
+      : undefined;
+    if (!target) continue;
+    const { x, z } = target;
     data[j] = (x - cx) * 16;
     data[j + 1] = Math.round(terrain(x, z) * 16);
     data[j + 2] = (z - cz) * 16;
-    break;
   }
 }
 
@@ -157,6 +169,7 @@ export function diestWestFixtures() {
   addStands(terrace.stands, terraceSites);
   addStands(sports.stands, sportsDisplays);
   addStands(gables.stands, gableDisplays);
+  addStands(corner.stands, cornerDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;
   for (const [i, u, d] of sports.stands) {
@@ -164,7 +177,8 @@ export function diestWestFixtures() {
     addStands([[i, u - offset, d, 0.286, 0.88], [i, u + offset, d, 0.286, 0.88],
       [i, u, d - offset, 0.286, 0.88], [i, u, d + offset, 0.286, 0.88]], sportsDisplays);
   }
-  fixtures.push({ ...manoTree, radius: 0.194, parts: [{ radius: 0.194, bottom: 0, top: 2.6 }] });
+  for (const tree of [manoTree, hemaTree])
+    fixtures.push({ ...tree, radius: 0.194, parts: [{ radius: 0.194, bottom: 0, top: 2.6 }] });
   return fixtures;
 }
 

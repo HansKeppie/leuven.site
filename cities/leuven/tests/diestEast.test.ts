@@ -8,7 +8,7 @@ import {
   junctionSpot as at,
   eastCentre,
   manoTree,
-  shiftManoTree,
+  shiftDiestTrees,
 } from '../../../shared/diestWest.ts';
 import junction from '../../../shared/diestJunction.json';
 import plan from '../../../shared/diestEast.json';
@@ -48,7 +48,9 @@ it('replaces precisely eight pins and twelve upper sections up to the INNO and M
   try {
     const { shops, hasDisplay } = await shopSites(new AbortController().signal);
     expect(shops.some(eastWindow)).toBe(false);
-    expect(shops.some(([name, , , x, z]) => name === 'Neckermann' && x === 542.55 && z === -142.67)).toBe(true);
+    const second = raw.find(([name, , , x, z]) => name === 'Neckermann' && x === 542.55 && z === -142.67)!;
+    expect(eastWindow(second)).toBe(false);
+    expect(hasDisplay(second[3], second[4])).toBe(true);
     expect(hasDisplay(271.5, -50.13)).toBe(true);
     for (const shop of raw.filter(eastWindow)) expect(hasDisplay(shop[3], shop[4]), shop[0]).toBe(true);
     for (const [i, { width }] of rows.entries()) {
@@ -75,9 +77,9 @@ it('replaces precisely eight pins and twelve upper sections up to the INNO and M
 it('moves only the MANO tree out of the doorway and keeps both LODs on the same spot', () => {
   const data = new Int16Array([-3506, 432, 7145, 101, -3506, 431, 7146, 97]);
   const original = data.slice();
-  shiftManoTree(data, 500, 500, () => 28);
+  shiftDiestTrees(data, 500, 500, () => 28);
   expect(data).toEqual(original);
-  shiftManoTree(data, 500, -500, (x, z) => {
+  shiftDiestTrees(data, 500, -500, (x, z) => {
     expect({ x, z }).toEqual(manoTree);
     return 26.875;
   });

@@ -30,7 +30,7 @@ const doors = [
   [11, 0.665],
   [13, 2.41],
 ];
-it('removes eight shop pins and six upper façades without suppressing HEMA or the previous block', async () => {
+it('removes eight shop pins and six upper façades without claiming the HEMA marker', async () => {
   const text = readFileSync(dir + 'windows.json', 'utf8');
   const raw = JSON.parse(text) as Shop[];
   expect(raw.filter(gableWindow)).toHaveLength(8);
@@ -42,7 +42,9 @@ it('removes eight shop pins and six upper façades without suppressing HEMA or t
     expect(rows).toHaveLength(14);
     expect(rows[1].name).toBe('Vivaldis');
     expect(rows[7].name).toBe('Kruidvat');
-    expect(shops.some(([name, street]) => name === 'HEMA' && street === 'Diestsestraat')).toBe(true);
+    const hema = raw.find(([name, street]) => name === 'HEMA' && street === 'Diestsestraat')!;
+    expect(gableWindow(hema)).toBe(false);
+    expect(hasDisplay(hema[3], hema[4])).toBe(true);
     for (const shop of raw.filter(gableWindow)) {
       // The former bank marker lies behind the façade on a party wall.
       if (shop[0] === 'Fintro') {

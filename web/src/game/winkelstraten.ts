@@ -1,5 +1,5 @@
 import junction from '../../../shared/diestJunction.json';
-import { gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
+import { cornerCentre, cks, gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
 import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
 import { valduc } from '../../../shared/valduc.ts';
@@ -65,18 +65,21 @@ const sportsWall: StreetWall = [
 const gableWall: StreetWall = [
   gableCentre.x, gableCentre.z, 0, 78, 40.902, 'DiestGables', 0,
 ];
-const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall]);
+const cornerWall: StreetWall = [
+  cornerCentre.x, cornerCentre.z, 0, 94, 40.94, 'DiestCorner', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall]);
 
 // The block tile comes to a sharp point. Clip only the projecting wedge
 // behind the chamfered shop door, and only while its replacement is drawn.
-function kaminaCorner() {
+function trimCorner(site: typeof kamina, offset: number, bottom: number) {
   const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
   if (uRoomCount.value >= uRooms.value.length) return;
-  const { x, z, yaw, width } = kamina;
+  const { x, z, yaw, width } = site;
   const s = Math.sin(yaw), c = Math.cos(yaw);
   const i = uRoomCount.value++;
-  uRooms.value[i].set(x + s * 0.95, z + c * 0.95, s, c);
-  uRoomSize.value[i].set(width / 2 + 0.24, 25, 42, 1.1);
+  uRooms.value[i].set(x + s * offset, z + c * offset, s, c);
+  uRoomSize.value[i].set(width / 2 + 0.24, bottom, 42, offset + 0.15);
 }
 type Piece = (
   name: string,
@@ -491,7 +494,8 @@ export function winkelstraten(
         }
         submit();
       }
-      if (batches.get('DiestArcade_Frame')?.mesh?.visible) kaminaCorner();
+      if (batches.get('DiestArcade_Frame')?.mesh?.visible) trimCorner(kamina, 0.95, 25);
+      if (batches.get('DiestCorner_Frame')?.mesh?.visible) trimCorner(cks, 1.05, 24.7);
     },
     dispose() {
       root.removeFromParent();

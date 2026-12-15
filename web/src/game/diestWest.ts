@@ -227,9 +227,36 @@ const gableWalls = new Map([
 export function gableUpper(x: number, z: number) {
   return gableWalls.get(x) === z;
 }
+// Number 131 is WEAR. Number 141 is a clothing shop, distinct from
+// the other Neckermann record further down the same street.
+const cornerPins = new Map([
+  [498.75, -108.12],
+  [505.52, -111.79],
+  [501.34, -119.07],
+  [515.01, -126.88],
+  [530.78, -135.98],
+  [536.31, -139.13],
+  [542.55, -142.67],
+  [555.42, -149.99],
+]);
+export function cornerWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && cornerPins.get(x) === z;
+}
+const cornerWalls = new Map([
+  [494.40625, -102.34375],
+  [496.1875, -105.03125],
+  [498.78125, -108.125],
+  [501.3125, -119.09375],
+  [530.75, -135.96875],
+  [542.5625, -142.6875],
+  [552.8125, -148.5],
+]);
+export function cornerUpper(x: number, z: number) {
+  return cornerWalls.get(x) === z;
+}
 export function diestReplaced(shop: Shop) {
-  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop);
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop);
 }
 export function upperReplaced(x: number, z: number) {
-  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z);
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z);
 }

@@ -1,4 +1,4 @@
-import { kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
+import { cks, cksLocal, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
@@ -65,6 +65,10 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   // Kamina entrance. A fitted wall still closes the doorway itself.
   patch(kamina, kaminaLocal, 3, (u, d) => {
     if (Math.abs(u) < kamina.width / 2 && d > 0 && d < 1.83) return true;
+  });
+  // The cut face of CKS replaces a sharp tip at the crossing.
+  patch(cks, cksLocal, 3, (u, d) => {
+    if (Math.abs(u) < cks.width / 2 && d > 0 && d < 1.93) return true;
   });
   // At number 129 one coarse cell covers the left half of the pharmacy
   // approach. Retain the fine wall mask and the fitted glass boundary.
