@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { visitorPoint, stella } from '../../../shared/stella.ts';
+import { kettleDuration, boilDuration, type kettleRig } from './kettle.ts';
 import { BrewerySound, type BreweryCue } from './brewerySound.ts';
 
 const PI = Math.PI;
@@ -56,7 +57,7 @@ export function maltRig(source: MeshMap, parent: T.Group, surface: T.Material) {
   grains.frustumCulled = false;
   root.add(grains);
   const particle = new T.Object3D();
-  function render(t: number) {
+  function render(t: number, emptied = 0) {
     const frame = maltFrame(t);
     const { fall, water, drain, grain } = frame;
     const level = 0.778 + frame.mix * 1.044;
@@ -67,8 +68,8 @@ export function maltRig(source: MeshMap, parent: T.Group, surface: T.Material) {
     feed.scale.set(water, 2.51 - level, water);
     mix.scale.y = frame.mix * 1.044;
     mix.visible = frame.mix > 0;
-    wort.visible = frame.wort > 0;
-    wort.scale.y = frame.wort * 0.561;
+    wort.visible = frame.wort > 0 && emptied < 1;
+    wort.scale.y = frame.wort * 0.561 * (1 - emptied);
     let n = 0;
     function put(x: number, y: number, d: number, c: T.Color, s: number) {
       particle.position.set(x, y, -d);
@@ -162,38 +163,65 @@ export function maltRig(source: MeshMap, parent: T.Group, surface: T.Material) {
   };
 }
 
-export function brewTour(malt: ReturnType<typeof maltRig>) {
-  let t = 0;
-  const sound = new BrewerySound();
+export function brewTour(malt: ReturnType<typeof maltRig>, kettle: ReturnType<typeof kettleRig>) {
+  let t = 0,
+    k = 0;
+  const sound = new BrewerySound(),
+    room = new BrewerySound();
   const stations = {
     roll: visitorPoint(-3.7, 9.078),
     pour: visitorPoint(-3.7, 10.767),
     sieve: visitorPoint(-3.7, 12.45),
+    inlet: visitorPoint(-4.3, 13.8),
+    boil: visitorPoint(-4.9, 15.72),
+    cool: visitorPoint(-4.2, 18.901),
+    hall: visitorPoint(-5.71, 15.72),
   };
   return {
     visit(dt: number, place: { u: number; depth: number } | undefined, yaw: number, output?: GainNode) {
       const d = place?.depth ?? -1;
-      const viewing = d > 7.7 && d < 13.96;
-      const bearing = stella.yaw + PI / 2 - Math.atan2(10.77 - d, 3.7 + (place?.u ?? 0));
-      // A walk along the glass should not start a scene in peripheral vision.
-      const looking = viewing && Math.sin(yaw - stella.yaw) > 0.42 && Math.cos(yaw - bearing) > 0.57;
-      if (d < 0 && t) {
-        t = 0;
-        malt.render(0);
+      room.update(output, d > 0 ? 'hall' : undefined, stations.hall, 0.23 * pct(d, 0, 6.51));
+      if (!place) {
+        if (t || k) {
+          t = k = 0;
+          malt.render(0);
+          kettle.render(0);
+        }
+        sound.dispose();
+        return;
       }
-      const playing = looking && t < maltDuration;
-      if (playing) t = Math.min(maltDuration, t + dt);
-      const frame = playing ? malt.render(t) : maltFrame(t);
-      sound.update(output, playing ? frame.sound : undefined, stations[frame.sound]);
-      if (!place) return;
-      if (d < 7.4) return 'Reception · Walk to the brewhouse';
-      if (!viewing) return 'Brewhouse · Look left';
-      if (t >= maltDuration) return 'Wort · Follow the amber pipe';
-      return looking ? frame.caption : 'Malt · Look towards the mill';
+      const station = d < 7.7 ? 0 : d < 13.96 ? 1 : d < 17.83 ? 2 : 3;
+      const centre = station === 1 ? 10.77 : station === 2 ? 15.72 : 18.9;
+      const bearing = stella.yaw + PI / 2 - Math.atan2(centre - d, 3.7 + place.u);
+      // A walk along the glass should not start a scene in peripheral vision.
+      const looking = Math.sin(yaw - stella.yaw) > 0.42 && Math.cos(yaw - bearing) > 0.57;
+      function watch(caption: string, cue?: BreweryCue) {
+        sound.update(output, cue, stations[cue ?? 'hall']);
+        return caption;
+      }
+      if (!station) return watch('Reception · Walk to the brewhouse');
+      if (t < maltDuration) {
+        if (station !== 1) return watch('Start at the malt mill by reception');
+        if (!looking) return watch('Malt · Look towards the mill');
+        t = Math.min(maltDuration, t + dt);
+        const frame = malt.render(t);
+        return watch(frame.caption, frame.sound);
+      }
+      if (station === 1) return watch('Wort · Follow the amber pipe');
+      if (k < boilDuration && station !== 2) return watch('Look back at the kettle under the hop chute');
+      if (k >= boilDuration && station === 2) return watch('Follow the pipe to the blue cooler');
+      if (k >= kettleDuration) return watch('Cooled wort · Back to reception');
+      if (!looking) return watch(station === 2 ? 'Look towards the hop chute' : 'Look towards the blue cooler');
+      k = Math.min(k < boilDuration ? boilDuration : kettleDuration, k + dt);
+      const frame = kettle.render(k);
+      if (k <= 4) malt.render(maltDuration, frame.arrival);
+      return watch(frame.caption, frame.cue);
     },
     dispose() {
       malt.dispose();
+      kettle.dispose();
       sound.dispose();
+      room.dispose();
     },
   };
 }

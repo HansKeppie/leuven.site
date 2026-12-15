@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { DoubleSide, InstancedMesh, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
+import { DoubleSide, InstancedMesh, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { expect, it } from 'vitest';
 import {
@@ -14,6 +14,7 @@ import {
   visitorWalk,
 } from '../../../shared/stella.ts';
 import { brewTour, maltParts, maltRig, maltFrame, maltDuration } from '../../../web/src/game/brewing.ts';
+import { kettleFrame, kettleParts, kettleRig, boilDuration, kettleDuration } from '../../../web/src/game/kettle.ts';
 import { checkBlender } from './checkBlender.ts';
 import { playableGrid } from './playableGrid.ts';
 
@@ -65,13 +66,15 @@ it('keeps the sightline through the Blender entrance and gallery clear in both d
   // The GLB contains the source rotor at its pivot. The game places
   // copies behind the gallery glass on the four kettle covers.
   const parts = new Map(
-    maltParts.map((name) => {
+    [...maltParts, ...kettleParts].map((name) => {
       const mesh = scene.getObjectByName(name) as Mesh;
       expect(mesh).toBeInstanceOf(Mesh);
       mesh.removeFromParent();
       return [name, mesh.geometry];
     }),
   );
+  const kettle = kettleRig(parts, scene, new MeshBasicMaterial());
+  kettle.render(3.41);
   const malt = maltRig(parts, scene, new MeshBasicMaterial());
   const kernels = scene.getObjectByName('Korrel') as InstancedMesh;
   for (let i = 0; i < 118; i++) {
@@ -89,6 +92,7 @@ it('keeps the sightline through the Blender entrance and gallery clear in both d
   for (const x of [-0.68, 0, 0.68])
     for (const y of [0.22, 1.66, 2.1]) {
       const ray = new Raycaster(new Vector3(x, y, 2.45), new Vector3(0, 0, -1), 0, galleryEnd + 1.8);
+      ray.camera = new PerspectiveCamera();
       expect(ray.intersectObject(scene).map((hit) => hit.object.name)).toEqual([]);
       ray.set(new Vector3(x, y, -galleryEnd + 0.65), new Vector3(0, 0, 1));
       expect(ray.intersectObject(scene).map((hit) => hit.object.name)).toEqual([]);
@@ -117,13 +121,16 @@ it('follows a single batch through the first window at several frame rates', () 
 });
 it('waits for a visitor to look through the window and resets outdoors', () => {
   let t = 0;
-  const tour = brewTour({
-    render(time) {
-      t = time;
-      return maltFrame(time);
+  const tour = brewTour(
+    {
+      render(time) {
+        t = time;
+        return maltFrame(time);
+      },
+      dispose() {},
     },
-    dispose() {},
-  });
+    { render: kettleFrame, dispose() {} },
+  );
   const spot = { u: 0, depth: 10.91 };
   tour.visit(1, { u: 0, depth: 7.8 }, stella.yaw);
   tour.visit(1, spot, stella.yaw);
@@ -137,4 +144,47 @@ it('waits for a visitor to look through the window and resets outdoors', () => {
   tour.visit(1, undefined, 0);
   expect(t).toBe(0);
   tour.dispose();
+});
+it('holds one amber trail between the two brewhouse windows and resumes on arrival', () => {
+  for (const fps of [15, 30, 60]) {
+    let k = 0,
+      emptied = 0;
+    const tour = brewTour(
+      {
+        render(time, volume = 0) {
+          emptied = volume;
+          return maltFrame(time);
+        },
+        dispose() {},
+      },
+      {
+        render(time) {
+          k = time;
+          return kettleFrame(time);
+        },
+        dispose() {},
+      },
+    );
+    const windowAt = (depth: number) => ({ u: 0, depth });
+    const step = (depth: number) => tour.visit(1 / fps, windowAt(depth), 0);
+    for (let i = 0; i < fps * 2; i++) step(15.72);
+    expect(k).toBe(0);
+    for (let i = 0; i < fps * 12; i++) step(10.77);
+    const captions = new Set<string>();
+    for (let i = 0; i < fps * 12; i++) {
+      const label = step(15.72)!;
+      captions.add(label);
+      expect(emptied).toBeCloseTo(kettleFrame(k).arrival, 3);
+      if (label.includes('Steam rises')) expect(kettleFrame(k).heat).toBeGreaterThan(0.9);
+    }
+    expect(k).toBe(boilDuration);
+    expect(captions.size).toBe(4);
+    for (let i = 0; i < fps * 11; i++) step(18.9);
+    expect(k).toBe(kettleDuration);
+    expect(kettleFrame(k)).toMatchObject({ heat: 0, hops: 0, flow: 1 });
+    tour.visit(1, undefined, 0);
+    expect(k).toBe(0);
+    expect(emptied).toBe(0);
+    tour.dispose();
+  }
 });

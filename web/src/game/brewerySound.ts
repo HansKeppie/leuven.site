@@ -1,12 +1,12 @@
 import type { Point } from '../../../shared/game.ts';
 import { stella } from '../../../shared/stella.ts';
 
-export type BreweryCue = 'roll' | 'pour' | 'sieve';
+export type BreweryCue = 'roll' | 'pour' | 'sieve' | 'inlet' | 'boil' | 'cool' | 'hall';
 const tone = (hz: number, t: number) => Math.sin(Math.PI * 2 * hz * t);
 
 export function machinery(ctx: BaseAudioContext, cue: BreweryCue) {
   const hz = 16000;
-  const buffer = ctx.createBuffer(1, 3 * hz, hz);
+  const buffer = ctx.createBuffer(1, (cue === 'hall' ? 2 : 3) * hz, hz);
   const samples = buffer.getChannelData(0);
   let rough = 0,
     bass = 0;
@@ -17,6 +17,18 @@ export function machinery(ctx: BaseAudioContext, cue: BreweryCue) {
     const click = Math.exp(-((t * 11) % 1) * 13);
     const drop = Math.exp(-((t * 7) % 1) * 6);
     switch (cue) {
+      case 'inlet':
+        samples[i] = 0.46 * bass + 0.09 * drop * tone(228, t) + 0.039 * tone(66, t);
+        break;
+      case 'boil':
+        samples[i] = 0.28 * rough + 0.49 * bass + 0.064 * drop * tone(163, t);
+        break;
+      case 'cool':
+        samples[i] = 0.33 * (rough - bass) + 0.072 * tone(142, t) + 0.042 * tone(201, t);
+        break;
+      case 'hall':
+        samples[i] = 0.27 * bass + 0.094 * tone(63, t) + 0.054 * tone(125, t);
+        break;
       case 'roll':
         samples[i] = 0.086 * tone(87, t) + 0.047 * tone(173, t) + (0.25 + 0.52 * click) * rough;
         break;
@@ -34,13 +46,18 @@ export function machinery(ctx: BaseAudioContext, cue: BreweryCue) {
 // The existing ambience slider and listener also control the tour.
 // A running loop belongs only to the current exhibit.
 export class BrewerySound {
+  private level = 0;
   private stream?: { source: AudioBufferSourceNode; gain: GainNode; pan: PannerNode; cue: BreweryCue };
-  update(output: GainNode | undefined, cue: BreweryCue | undefined, at: Point) {
+  update(output: GainNode | undefined, cue: BreweryCue | undefined, at: Point, level = 0.68) {
     if (!cue || !output) {
       this.dispose();
       return;
     }
-    if (this.stream?.cue === cue) return;
+    if (this.stream?.cue === cue) {
+      if (level !== this.level) this.stream.gain.gain.setTargetAtTime(level, output.context.currentTime, 0.061);
+      this.level = level;
+      return;
+    }
     this.dispose();
     const ctx = output.context;
     const source = ctx.createBufferSource(),
@@ -49,10 +66,11 @@ export class BrewerySound {
     source.buffer = machinery(ctx, cue);
     source.loop = true;
     pan.panningModel = 'equalpower';
-    pan.refDistance = 3.38;
+    pan.refDistance = cue === 'hall' ? 15 : 3.38;
     pan.setPosition(at.x, stella.y + 1.6, at.z);
     gain.gain.value = 0;
-    gain.gain.setTargetAtTime(0.68, ctx.currentTime, 0.075);
+    this.level = level;
+    gain.gain.setTargetAtTime(level, ctx.currentTime, 0.075);
     source.connect(gain).connect(pan).connect(output);
     source.onended = () => {
       source.disconnect();
