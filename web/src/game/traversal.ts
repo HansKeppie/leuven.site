@@ -1,5 +1,5 @@
 import { rectorPaving } from '../../../shared/rector.ts';
-import { approachDecks, bridgePath } from '../../../shared/bridgeApproaches.ts';
+import { leuvenDecks, bridgePath } from '../../../shared/bridgeApproaches.ts';
 import { neighbourhoodName } from './oudebaanStreets.ts';
 import { publicPavement, oudebaanFixtures, oudebaanSurface } from '../../../shared/oudebaan.ts';
 import { portalHeight } from '../../../shared/pieterskerk.ts';
@@ -27,8 +27,6 @@ import { onSportkotTrack, sportkotFixtures } from '../../../shared/sportkot.ts';
 import { gardenFixtures } from '../../../shared/kruidtuin.ts';
 import { vaartstraatFixtures } from '../../../shared/vaartstraatBridge.ts';
 import { quayFixtures } from '../../../shared/vaartkom.ts';
-import { vaartstraatDeck } from '../../../shared/vaartstraatBridge.ts';
-import { cycleBridgeDecks } from '../../../shared/railBridges.ts';
 import { stadiumFixtures } from '../../../shared/denDreef.ts';
 import { churchFixtures } from '../../../shared/sintMichiel.ts';
 import { platformFixtures } from '../../../shared/spoorlijn.ts';
@@ -110,7 +108,7 @@ export class Traversal {
     void get('bridge-decks.bin')
       .then((r) => r.arrayBuffer())
       .then((buffer) => {
-        this.decks = new SurfaceTriangles(approachDecks(vaartstraatDeck(cycleBridgeDecks(new Float32Array(buffer))), ground));
+        this.decks = new SurfaceTriangles(leuvenDecks(new Float32Array(buffer), ground));
         this.heightRevision++;
       })
       .catch(() => {});

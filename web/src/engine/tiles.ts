@@ -1,3 +1,4 @@
+import { brusselsestraatTile } from '../../../shared/brusselsestraat.ts';
 import { diestRoofs } from '../../../shared/diestRow.ts';
 import { crownRoofs } from '../../../shared/philipsBend.ts';
 import { esplanadeRoofs } from '../../../shared/esplanade.ts';
@@ -209,6 +210,7 @@ export class City {
     if (t.kind === 'g') {
       if (this.meta.city === 'leuven' && t.cx === -500 && t.cz === 1500) campusBridgeTile(s);
       if (this.meta.city === 'leuven' && t.tx === 0 && t.ty === 0) vaartstraatTile(s);
+      if (this.meta.city === 'leuven' && t.tx === -1 && t.ty === -1) brusselsestraatTile(s);
       if (this.meta.city === 'leuven' && s.sp && t.cx === 1500 && Math.abs(t.cz) === 500) {
         for (let i = 0; i < s.sp.length; i += 4) {
           const x = t.cx + s.sp[i] / 16, z = t.cz + s.sp[i + 2] / 16;

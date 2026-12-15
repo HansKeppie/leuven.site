@@ -1,3 +1,4 @@
+import { parapets } from './brusselsestraat.ts';
 import { courtKit } from './courtKit.ts';
 import { stadiumPoint } from './denDreef.ts';
 import type { Point } from './game.ts';
@@ -7,7 +8,8 @@ import type { Point } from './game.ts';
 type End = Point & { y: number };
 const edge = courtKit((x, z) => ({ x, z }), 0);
 export const dijleRails: (End & { name: string; rotation: number; stretch: number; rise: number })[] = [];
-function rail(points: End[]) {
+export const brusselsestraatRails: typeof dijleRails = [];
+function rail(points: End[], name = 'Leuning', rails = dijleRails, radius = 0.063) {
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
       b = points[i];
@@ -18,8 +20,8 @@ function rail(points: End[]) {
     const count = Math.round(length / 2);
     for (let j = 0; j < count; j++) {
       const t = (j + 0.5) / count;
-      dijleRails.push({
-        name: 'Leuning',
+      rails.push({
+        name,
         x: a.x + dx * t,
         z: a.z + dz * t,
         y: a.y + dy * t,
@@ -28,7 +30,7 @@ function rail(points: End[]) {
         rise: dy / count,
       });
     }
-    edge.line(a.x, a.z, b.x, b.z, 0.063, 1.16);
+    edge.line(a.x, a.z, b.x, b.z, radius, 1.16);
   }
 }
 function bridge(...sections: [number, number, number, number, number][]) {
@@ -78,4 +80,12 @@ rail(
     [-16, 86.38, 23.86],
   ].map(([u, d, y]) => ({ ...stadiumPoint(u, d), y })),
 );
+for (const [i, row] of parapets.entries()) {
+  rail(
+    row.map(([x, z, y]) => ({ x, z, y })),
+    i ? 'Leuning' : 'Balustrade',
+    brusselsestraatRails,
+    i ? 0.07 : 0.2,
+  );
+}
 export const dijleFixtures = () => edge.barriers;

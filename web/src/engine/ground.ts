@@ -110,6 +110,21 @@ void main(){
     else if(finish==7)m=3;   // Grass
     else m=0;
   }
+  // The Brusselsestraat carriageway turns into Lei at the edge of the
+  // pedestrian zone. Carry the same curve across both banks and the deck.
+  if(${CITY.id === 'leuven'} && vW.x>=-149.25 && vW.x< -126. && vW.z> -13. && vW.z<4. &&
+      (baseSurface || m==17 || (m>=27 && m<=32) || finish==4)){
+    vec2 p=vec2(max(vW.x+146.,0.),vW.z+16.);
+    // The circular kerbs are tangent to the northbound street.
+    vec2 normal=vec2(.951,.309);
+    float radius=p.x*normal.y>p.y*normal.x ? dot(p,normal) : length(p);
+    float edge=min(radius-12.9375,17.625-radius);
+    if(edge> -1. || (vW.x< -138. && vW.z> -7.)){
+      m=edge>.1875 ? 30 : 28;
+      finish=edge>=0. && edge<=.1875 ? 4 : 0;
+      feature=m; baseSurface=false;
+    }
+  }
   vec2 rector=vec2(0.);
   bool platform=false;
   if(${CITY.id === 'leuven'} && uPedestrianGrade<.5 && vW.x>=115.18 && vW.x<=208.43 &&

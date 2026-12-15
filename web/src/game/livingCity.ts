@@ -131,6 +131,8 @@ export function livingCity(
         // OSM crossing 3100609086 has no road markings. The landing stones
         // on either side of the bend belong to the graded paving mesh.
         if (item[0] === 'crossing' && item[1] === 117.95 && item[2] === 62.3) continue;
+        // The two parapets replace loose sections of bank on the covered Dijle.
+        if (item[0] === 'bank' && item[1] > -160 && item[1] < -132 && item[2] > -30 && item[2] < 7) continue;
         // Canal walls, ironwork and street doors are built into the Begijnhof model.
         if (
           item[1] > -395 && item[1] < -177 && item[2] > 808 && item[2] < 974 &&

@@ -59,7 +59,9 @@ describe.skipIf(!existsSync(join(dir, 'meta.json')) || tilesCity() !== 'leuven')
     expect(nav.positionOpen({ x: 126.94, z: 57.27 })).toBe(false); // Outer rim, beyond the water.
     expect(nav.positionOpen({ x: 126.94, z: 58 })).toBe(true);
     expect(nav.positionOpen({ x: 157, z: 36 })).toBe(false); // Facade north of the square.
-    expect(nav.positionOpen({ x: -148, z: -8 })).toBe(false); // Dijle beside Brusselsestraat.
+    expect(nav.positionOpen({ x: -148, z: -8 })).toBe(true); // Paved area over the Dijle at Lei.
+    expect(nav.positionOpen({ x: -138, z: -28 })).toBe(false); // Open water north of Lei.
+    expect(nav.positionOpen({ x: -152, z: 8 })).toBe(false); // Channel between the buildings.
     const runner = { x: -153, z: .28 };
     nav.move(runner, 9, 0);
     expect(runner.x).toBeCloseTo(-144, 5);

@@ -1,3 +1,6 @@
+import { brusselsestraatDeck, dijlePavement } from './brusselsestraat.ts';
+import { cycleBridgeDecks } from './railBridges.ts';
+import { vaartstraatDeck } from './vaartstraatBridge.ts';
 import { bankPaths, bridgeSurvey } from './bridgeSurvey.ts';
 import type { Sections } from './tileCodec.ts';
 
@@ -62,6 +65,12 @@ function landings(
   }
   bank(0, 1, start);
   bank(n - 1, n - 2, end);
+}
+
+// Apply the same local replacements on the client and the server before
+// looking up the remaining generic approaches by their source vertices.
+export function leuvenDecks(points: Float32Array, ground: Height) {
+  return approachDecks(brusselsestraatDeck(vaartstraatDeck(cycleBridgeDecks(points))), ground);
 }
 
 // In bridge-decks.bin each pair of triangles is ordered B,D,A, A,D,C.
@@ -243,6 +252,7 @@ for (const path of bankPaths) {
     }
 }
 export function bridgePath(p: { x: number; z: number }) {
+  if (dijlePavement(p.x, p.z)) return true;
   const bin = cells.get(Math.floor(p.x / 16) * 1024 + Math.floor(p.z / 16));
   if (!bin) return false;
   return bin.some(([x, z, c, s, end]) => {
