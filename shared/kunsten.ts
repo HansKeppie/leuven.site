@@ -1,5 +1,6 @@
 import type { Fixture, Point, WalkGrid } from './game.ts';
 import layout from './kunsten.json' with { type: 'json' };
+import { publicRoom } from './publicRoom.ts';
 
 export const { museum, theatre, halfWidth, depth, frames, plinth, mobile } = layout;
 const s = Math.sin(museum.yaw),
@@ -15,6 +16,9 @@ export function localGallery(p: Point) {
 }
 export const museumArrival = galleryPoint(0, 9.41);
 export const theatreArrival = { x: 289, z: 38, yaw: -0.664 };
+export const foyer = publicRoom(theatre, layout.foyer, (u, d) =>
+  layout.foyer.tables.some(([x, z]) => Math.hypot(u - x, d - z) < 1.35),
+);
 
 export const theatrePassages = layout.passages.map(([x, z, a, b]) => {
   const width = Math.hypot(a - x, b - z);

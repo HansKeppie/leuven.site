@@ -1,0 +1,63 @@
+.street-ui .theatre-programme {
+  width: min(94vw, 520px);
+  max-height: 92dvh;
+  margin: auto;
+  padding: clamp(14px, 3vw, 28px);
+  background: #faedce;
+  color: #381821;
+  border: 7px double #ae834b;
+  border-radius: 6px;
+  pointer-events: auto;
+  visibility: visible;
+}
+.theatre-programme::backdrop {
+  background: #210f16a8;
+  backdrop-filter: blur(4px);
+}
+.theatre-programme header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  letter-spacing: .16em;
+  color: #7e293a;
+  font-weight: 700;
+}
+.street-ui .theatre-programme button {
+  background: #6d1f2c;
+  color: #fff3cc;
+  min-height: 44px;
+}
+.theatre-programme h2 {
+  margin: 22px 0 3px;
+  font: 500 clamp(31px, 6vw, 42px)/1.08 Newsreader, Georgia, serif;
+}
+.theatre-programme p {
+  margin: 3px 0;
+  line-height: 1.37;
+  font-size: 15px;
+}
+.theatre-programme ol {
+  margin: 18px 0;
+  padding: 0;
+  border-bottom: 1px solid #b68b59;
+}
+.theatre-programme li {
+  display: flex;
+  align-items: baseline;
+  padding: 11px 0;
+  gap: 16px;
+  border-top: 1px solid #b68b59;
+}
+.theatre-programme b {
+  font: 600 25px/1 Newsreader, Georgia, serif;
+}
+.theatre-programme time, .theatre-programme small, .theatre-programme footer {
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: #772739;
+  font-variant-numeric: tabular-nums;
+}
+.theatre-programme small {
+  margin-left: 12px;
+}

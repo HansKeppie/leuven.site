@@ -12,6 +12,7 @@ import { cityGrid, WalkGrid } from '../../../shared/game.ts';
 import {
   museumArrival,
   theatreArrival,
+  foyer,
   theatrePassages,
   museum,
   theatre,
@@ -62,6 +63,26 @@ it('reaches both arts stops and keeps the portico solid outside the walk-in door
   expect(world.positionOpen(galleryPoint(0, -2))).toBe(false);
   expect(galleryAccess(0.88, -0.08)).toBe(false);
   expect(galleryAccess(halfWidth - 0.23, -7)).toBe(false);
+});
+it('walks through the foyer and back to the avenue, keeping tables and walls solid', () => {
+  for (const stop of [foyer.approach, foyer.exit]) expect(world.positionOpen(stop)).toBe(true);
+  const p = { ...foyer.approach };
+  const move = (u: number, d: number) => {
+    const goal = foyer.point(u, d);
+    foyer.walk(world, p, goal.x - p.x, goal.z - p.z);
+    return foyer.local(p);
+  };
+  expect(move(0, -7).d).toBeCloseTo(-7, 4);
+  expect(foyer.visit(p)?.inside).toBe(true);
+  expect(move(0, -36).d).toBeGreaterThan(-layout.foyer.depth + 0.6);
+  for (const [u, d] of layout.foyer.tables) expect(foyer.access(u, d)).toBe(false);
+  move(0, -3.9);
+  expect(move(-7, -3.9).u).toBeGreaterThan(-1.5);
+  move(0, -3.9);
+  expect(move(0, 3.4).d).toBeCloseTo(3.4, 4);
+  expect(foyer.visit(p)?.inside).toBe(false);
+  move(5.542, 3.4);
+  expect(move(5.542, -4).d).toBeGreaterThan(0.9);
 });
 it('walks smoothly between the columns and stops against the plinth even at speed', () => {
   for (const u of [-0.35, 0, 0.35]) {
@@ -196,6 +217,29 @@ it('leaves both through arches open on foot and makes the rendered jambs solid',
       for (let d = -1.87; d < 4.8; d += 0.08) expect(world.positionOpen(point(side * 0.67, d))).toBe(true);
     }
   }
+});
+
+it('opens only the centre door of the exported façade and keeps the aisle clear', async () => {
+  const scene = await theatreModel();
+  const material = new MeshBasicMaterial({ side: DoubleSide });
+  const parts = ['T_Gevel', 'T_Ingang', 'F_Marmer'].map(name => scene.getObjectByName(name) as Mesh);
+  for (const mesh of parts) mesh.material = material;
+  for (const u of [-5.542, -0.65, 0, 0.65, 5.542]) {
+    for (const y of [0.26, 1.65]) {
+      const start = foyer.point(u, 3.4);
+      const ray = new Raycaster(
+        new Vector3(start.x, foyer.y + y, start.z),
+        new Vector3(-Math.sin(theatre.yaw), 0, -Math.cos(theatre.yaw)), 0, 12.3,
+      );
+      expect(ray.intersectObjects(parts).length > 0).toBe(Math.abs(u) > 1);
+    }
+  }
+  const doors = scene.getObjectByName('T_Deuren')!.userData.poses;
+  expect(doors).toHaveLength(4 * 4);
+  expect(doors.filter((_: number, i: number) => i % 4 === 0)).not.toContain(0);
+  expect(scene.getObjectByName('F_Tafel')!.userData.poses).toEqual(
+    layout.foyer.tables.flatMap(([u, d]) => [u, layout.foyer.floor, d, 0]),
+  );
 });
 
 it('fits the two bowed bays, the full stone balcony and the three separate iron guards', async () => {

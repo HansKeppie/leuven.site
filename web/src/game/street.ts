@@ -55,10 +55,13 @@ import {
   galleryWalk,
   museum,
   museumArrival,
+  foyer,
+  theatre,
   theatreArrival,
   viewingSpot,
 } from '../../../shared/kunsten.ts';
 import { kunsten } from './kunsten.ts';
+import { theatreProgramme } from './foyer.ts';
 import { postcards } from './postcards.ts';
 import { sunsetOuting } from './sunset.ts';
 import { BakeryRound } from './deliveries.ts';
@@ -1094,11 +1097,13 @@ export function enterStreet(
     },
     t,
   );
-  const chocolates = chocolateCounter(t, () => {
+  function pauseAtCounter() {
     if (document.pointerLockElement === look) document.exitPointerLock();
     options.open = false;
     stop();
-  }, () => look.focus());
+  }
+  const chocolates = chocolateCounter(t, pauseAtCounter, () => look.focus());
+  const programme = theatreProgramme(pauseAtCounter, () => look.focus());
   const sunset = sunsetOuting(t, lighting, () => {
     card.close();
     stop();
@@ -1411,6 +1416,15 @@ export function enterStreet(
       go(openSquare);
     },
   }, 'Ordinary square · Kessel-Lo');
+  const visitFoyer = h('button', {
+    class: 'roam-bus',
+    onclick() {
+      card.close();
+      stop();
+      places.setMarker();
+      go(foyer.approach);
+    },
+  }, 'Stadsschouwburg foyer');
   const breadRide = h(
     'button',
     {
@@ -1494,6 +1508,7 @@ export function enterStreet(
       ['wensmolen', winterWalk],
       ['lichttunnel', endWinter],
       ['waterlelies', butterflies.start],
+      ['salon', visitFoyer, 'foyer theatre theater 30cc schouwburg programma programme bondgenotenlaan 21'],
       ['diest', pottery.visit, 'parijsstraat pottery pottenbakken keramiek wheel rood huys'],
       ['begijnhof', photos.start],
       ['begijnhof', photos.dijle, 'dijle river rivier wandeling fotos foto postcard banmolen brusselsestraat'],
@@ -1710,6 +1725,7 @@ export function enterStreet(
       playBells,
       flowers.give,
       chocolates.start,
+      programme.start,
       butterflies.observe,
       pottery.start,
       photos.quick,
@@ -1728,6 +1744,7 @@ export function enterStreet(
     pottery.panel,
     sunset.panel,
     chocolates.panel,
+    programme.panel,
     loop.panel,
     loop.badge,
     photos.preview,
@@ -1747,6 +1764,7 @@ export function enterStreet(
       look, explore, ride, view, back, options, tips.element, flyingTips.element,
       limitLabel, cancelWalk, balloonStops, remount, readBook, fromTower, playBells, photos.quick, hallGuide.button,
       chocolates.start,
+      programme.start, programme.panel,
       loop.panel,
     );
     propTick = -Infinity;
@@ -1848,6 +1866,15 @@ export function enterStreet(
   }
   function galleryAction() {
     if (!bus.onboard && !seated && !flight.mode) return arts.location(person.x, person.z, person.yaw);
+  }
+  function publicVisit() {
+    if (bus.onboard || seated || flight.mode || boat || car.active || rail.active) return;
+    const here = arts.ready && foyer.visit(person);
+    if (here) return {
+      ...here, room: foyer, site: theatre, name: 'Stadsschouwburg · Foyer',
+      action: here.inside ? 'Back to Bondgenotenlaan (E)' : 'Enter foyer (E)',
+      help: 'WASD move   ·   Drag to look   ·   F programme   ·   P postcard   ·   E exit',
+    };
   }
   function gardenAction() {
     if (flight.mode || boat || seated || bus.onboard || Math.abs(person.x + 721) > 123) return;
@@ -2229,6 +2256,19 @@ export function enterStreet(
       setSail();
       return;
     }
+    const destination = publicVisit();
+    if (destination) {
+      stop();
+      if (destination.inside) go(destination.room.exit);
+      else {
+        cycle = undefined;
+        currentJump = undefined;
+        Object.assign(person, destination.room.entry, { pitch: 0.145, riding: false, velocity: 0 });
+        link(destination.room.approach);
+      }
+      look.focus();
+      return;
+    }
     const gallery = galleryAction();
     if (gallery) {
       stop();
@@ -2400,7 +2440,7 @@ export function enterStreet(
         e.preventDefault();
         return;
       }
-      if (landingScore.panel.open || pottery.panel.open || loop.panel.open) return;
+      if (landingScore.panel.open || pottery.panel.open || loop.panel.open || programme.panel.open) return;
       if (tower.panel.open) {
         tower.key(e);
         return;
@@ -2475,6 +2515,7 @@ export function enterStreet(
         if (e.code === 'KeyF' && !fromTower.hidden) fromTower.click();
         if (e.code === 'KeyF' && !flowers.give.hidden) flowers.give.click();
         if (e.code === 'KeyF' && !chocolates.start.hidden) chocolates.start.click();
+        if (e.code === 'KeyF' && !programme.start.hidden) programme.start.click();
         if (e.code === 'KeyF' && !walk.hidden) walk.click();
         if (e.code === 'KeyF' && !butterflies.observe.hidden) butterflies.observe.click();
         if (e.code === 'KeyF' && !pottery.start.hidden) pottery.start.click();
@@ -2574,7 +2615,7 @@ export function enterStreet(
       }
     }
     if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
-        chocolates.panel.open || pottery.panel.open || loop.panel.open) dt = 0;
+        chocolates.panel.open || pottery.panel.open || loop.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -2748,6 +2789,7 @@ export function enterStreet(
                 if (garden.ready && Math.abs(p.x + 721.5) < 42 && Math.abs(p.z - 169.6) < 22)
                   return gardenWalk(nav, p, dx, dz);
                 if (arts.nearby(p.x, p.z)) return galleryWalk(nav, p, dx, dz);
+                if (arts.ready && foyer.nearby(p)) return foyer.walk(nav, p, dx, dz);
                 return shopWalk(nav, p, dx, dz);
               },
             },
@@ -2834,6 +2876,9 @@ export function enterStreet(
     const gardenHere = localGarden(person);
     const inPark = inGarden(gardenHere.u, gardenHere.d);
     const visitGarden = gardenAction();
+    const publicRoom = publicVisit();
+    const indoors = publicRoom?.inside ? publicRoom : undefined;
+    programme.start.hidden = indoors?.room !== foyer;
     const greenhouse = visitGarden && 'house' in visitGarden ? visitGarden : undefined;
     const gallery = galleryAction();
     const onRoof = flight.mode === 'terrace';
@@ -2843,7 +2888,7 @@ export function enterStreet(
     if (shopRoom && places.marker?.entrance?.venue === shopRoom) places.arrive();
     const room = nave
       ? church
-      : (reading ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom));
+      : (reading ?? indoors?.site ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom));
     if (
       dt > 0 && !room && !flight.mode && !seated && !boat && !rail.active && !bus.onboard &&
       !football.active && !winter.aboard && !currentJump && !cycle && !person.riding && !car.active
@@ -2875,8 +2920,9 @@ export function enterStreet(
         ? 1 - THREE.MathUtils.smoothstep(shop.d, 0.42, 1.52)
         : 0;
     const shopLift = shop && step ? (rooms.elevation(shop.v) - floor(x, z)) * step : 0;
-    const climbSteps =
-      gallery && (gallery.inside || Math.abs(gallery.u) < 1.132)
+    const climbSteps = publicRoom
+      ? (publicRoom.room.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(publicRoom.d, 0.46, 1.57))
+      : gallery && (gallery.inside || Math.abs(gallery.u) < 1.132)
         ? (museum.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(gallery.d, 0.32, 2.638))
         : 0;
     const greenhouseLift = greenhouse?.door
@@ -3161,6 +3207,7 @@ export function enterStreet(
           !winterOffer &&
           !boat &&
           !visitGarden &&
+          !publicRoom &&
           !atDock &&
           !gallery &&
           !shop &&
@@ -3276,6 +3323,7 @@ export function enterStreet(
         bread ??
         (balloon ? (trip.canGlide ? 'Paraglide (E)' : 'Step off (E)') : excursion?.action) ??
         winterOffer ??
+        publicRoom?.action ??
         (visitGarden
           ? visitGarden.label
           : boat
@@ -3398,6 +3446,7 @@ export function enterStreet(
         (rail.active ? rail.status : undefined) ??
         (reading ? (reading.upper ? 'Upper gallery' : 'Reading room') : undefined) ??
         (nave ? churchViews[nave.view].title : undefined) ??
+        (indoors ? 'Theatre programme' : undefined) ??
         round?.status ??
         lap?.status ??
         (onFoot ? flowers.label : undefined) ??
@@ -3453,7 +3502,7 @@ export function enterStreet(
     );
     setText(
       help,
-      car.active
+      indoors ? indoors.help : car.active
         ? 'W / S drive or reverse   ·   A / D steer   ·   Space brake   ·   E exit at rest   ·   V camera'
         : nave
         ? 'WASD walk   ·   Drag to look   ·   F next view   ·   E play organ   ·   P postcard   ·   Z exit'
@@ -3655,6 +3704,7 @@ export function enterStreet(
         ((boat || atDock) && 'Vaartkom') ||
         order?.table.room.name ||
         (gallery?.inside && 'M Leuven') ||
+        indoors?.name ||
         (onRoof && 'M Leuven · Dakterras') ||
         shopRoom?.name ||
         (flight.mode === 'deck' ? 'Universiteitsbibliotheek' : !flight.mode && !bus.onboard && nearbyLandmark(x, z)) ||
@@ -3916,7 +3966,7 @@ export function enterStreet(
         !cycle &&
         !person.riding,
       hof.ready,
-      winter.aboard,
+      winter.aboard || !!indoors,
       sunset.view?.name,
     );
   };

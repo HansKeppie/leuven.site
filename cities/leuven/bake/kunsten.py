@@ -17,6 +17,7 @@ here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from blender_mesh import add, box, loft, oval, rod, save, turned, vertices
 from theatre_block import theatre_block
+from theatre_foyer import theatre_foyer
 
 layout = json.loads((here.parents[2] / "shared/kunsten.json").read_text())
 bpy.ops.object.select_all(action="SELECT")
@@ -282,11 +283,23 @@ sides = [(s * 11.863, 0, -5.11, 0) for s in [-1, 1]]
 
 
 # Rusticated stone, rising to the level of the stamped urban roof tile.
-def fabric(x, z, w, yaw):
+def fabric(x, z, w, yaw, opening=0):
     start = len(vertices)
-    box(0, 9.112, -0.16, w, 18.901, 0.61, "b8ae98")
+
+    def course(y, z, h, depth, colour):
+        if not opening or y - h / 2 >= 2.85:
+            box(0, y, z, w, h, depth, colour)
+            return
+        width = w / 2 - opening
+        for side in (-1, 1):
+            box(side * (opening + width / 2), y, z, width, h, depth, colour)
+        above = y + h / 2 - 2.85
+        if above > 0:
+            box(0, 2.85 + above / 2, z, 2 * opening, above, depth, colour)
+
+    course(9.112, -0.16, 18.901, 0.61, "b8ae98")
     for i in range(15):
-        box(0, 0.208 + i * 0.454, 0.159, w, 0.433, 0.117, rng.choice(cream))
+        course(0.208 + i * 0.454, 0.159, 0.433, 0.117, rng.choice(cream))
     for y, h, d, c in [
         (0.219, 0.704, 0.389, "8b8070"),
         (0.621, 0.078, 0.439, "aca392"),
@@ -305,13 +318,13 @@ def fabric(x, z, w, yaw):
         (18.46, 0.249, 0.627, ivory),
         (18.66, 0.142, 0.798, "b5aa94"),
     ]:
-        box(0, y, d * 0.39, w, h, d, c)
+        course(y, d * 0.39, h, d, c)
     for i in range(round(w / 0.329)):
         box(-w / 2 + 0.167 + i * 0.329, 16.693, 0.532, 0.132, 0.239, 0.246, ivory)
     rotate(start, x, z, yaw)
 
 
-fabric(0, 0, 18.124, 0)
+fabric(0, 0, 18.124, 0, layout["foyer"]["opening"])
 for x, y, z, a in returns:
     fabric(x, z, 5.348, a)
 for x, y, z, a in sides:
@@ -321,7 +334,6 @@ fabric(14.676, -7.21, 4.362, q)
 part("T_Gevel")
 
 # Round-headed glazed door leaves, fans of radial iron bars, arched masonry.
-box(0, 2.065, 0.24, 3.776, 4.22, 0.077, "302f28")
 for i in range(26):
     a, b = pi * i / 26, pi * (i + 1) / 26
     arch(4.144, 0.279, 0.016, 1.836, a, b, 0.039, "233641")
@@ -336,6 +348,13 @@ for x in [-2.155, 2.155]:
         box(x, 0.723 + j * 0.442, 0.519, 0.468, 0.025, 0.089, "82796a")
     box(x, 4.046, 0.412, 0.576, 0.192, 0.424, chalk)
     box(x, 0.193, 0.426, 0.541, 0.85, 0.448, "8d8376")
+box(0, 4.064, 0.383, 3.68, 0.176, 0.261, chalk)
+box(0, 6.273, 0.497, 0.57, 0.721, 0.338, "d1c5aa")
+box(0, 6.625, 0.492, 0.75, 0.098, 0.441, ivory)
+part("T_Poort", bays + returns)
+
+# Leave the central bay open, keeping its fanlight and both through arches.
+box(0, 2.065, 0.24, 3.776, 4.22, 0.077, "302f28")
 for x in [-1.768, -0.884, 0, 0.884, 1.768]:
     box(x, 2.028, 0.413, 0.094, 4.074, 0.146, "d9d4c2")
 for x in [-1.325, -0.442, 0.442, 1.325]:
@@ -347,10 +366,8 @@ for x in [-1.325, -0.442, 0.442, 1.325]:
     rod((x + 0.236, 1.103, 0.598), (x + 0.236, 1.608, 0.598), 0.027, bronze)
     for y in [1.128, 1.591]:
         rod((x + 0.236, y, 0.442), (x + 0.236, y, 0.603), 0.024, dark)
-box(0, 4.064, 0.383, 3.68, 0.176, 0.261, chalk)
-box(0, 6.273, 0.497, 0.57, 0.721, 0.338, "d1c5aa")
-box(0, 6.625, 0.492, 0.75, 0.098, 0.441, ivory)
-part("T_Poort", bays + returns)
+part("T_Deuren", [bays[0], bays[2], *returns])
+theatre_foyer(layout["foyer"], part)
 
 # Deep mullions, paired consoles and stone balconies.
 box(0, 10.507, 0.298, 2.911, 4.647, 0.36, shadow)

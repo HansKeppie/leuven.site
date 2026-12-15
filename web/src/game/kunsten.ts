@@ -6,6 +6,8 @@ import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { roofClearance } from './roofClearance.ts';
 import { exhibition, printTexture } from './exhibition.ts';
+import { bills, decorateFoyer, foyerFinish } from './foyer.ts';
+import plan from '../../../shared/kunsten.json' with { type: 'json' };
 
 const grain = `
 float hash(vec2 p) {
@@ -217,8 +219,8 @@ function decorate(m: T.Group, t: T.Group) {
       1.413,
       ['#162952', '#942f22', '#eab850', '#1e5449'][i],
       i === 2 ? '#371e2d' : '#fff0d6',
-      ['Ritme', 'Echo', 'Zon', 'Nacht'][i],
-      ['jazz', 'theater', 'dans', 'concert'][i],
+      bills[i][0],
+      bills[i][1],
       i + 1,
     );
 
@@ -285,6 +287,7 @@ export function kunsten(scene: T.Scene, central: T.Group, changed: () => void, r
   }
   const m = group(museum, 'M Leuven'),
     t = group(theatre, 'Bondgenotenlaan 21 · 30CC/Schouwburg'),
+    lobby = group(theatre, 'Stadsschouwburg · Foyer'),
     room = group(museum, 'M · Zaal');
   const casters: T.Mesh[] = [],
     art = exhibition();
@@ -300,11 +303,13 @@ export function kunsten(scene: T.Scene, central: T.Group, changed: () => void, r
     const roofs = roofClearance();
     const stoneM = stone(museum),
       stoneT = stone(theatre),
+      foyer = foyerFinish(),
       salon = interior(),
       oak = interior(true);
     // The terrace is level and its furniture is static. Bake the contact
     // shadows once from the same instance transforms as the furniture.
     const shade = contactShadows(m);
+    const seating = contactShadows(lobby);
     for (const [u, d] of deck.posts) shade.add(u, deck.floor - museum.y, d, 0, false, 1.53, 0.88, 0.88);
     const tmp = new T.Object3D();
     for (const obj of file.scene.children) {
@@ -312,8 +317,8 @@ export function kunsten(scene: T.Scene, central: T.Group, changed: () => void, r
       const name = obj.name,
         geo = obj.geometry;
       cached.add(geo);
-      const root = name.startsWith('M_') ? m : name.startsWith('T_') ? t : room;
-      const material = root === m ? stoneM : root === t ? stoneT : name === 'Zaal_Parket' ? oak : salon;
+      const root = name.startsWith('M_') ? m : name.startsWith('T_') ? t : name.startsWith('F_') ? lobby : room;
+      const material = root === m ? stoneM : root === t ? stoneT : root === lobby ? foyer : name === 'Zaal_Parket' ? oak : salon;
       const poses: number[] | undefined = obj.userData.poses;
       const mesh = poses ? new T.InstancedMesh(geo, material, poses.length / 4) : new T.Mesh(geo, material);
       mesh.name = name;
@@ -326,6 +331,10 @@ export function kunsten(scene: T.Scene, central: T.Group, changed: () => void, r
           mesh.setMatrixAt(i / 4, tmp.matrix);
           const size = name === 'M_Tafel' ? 2.45 : name.startsWith('M_Stoel') ? 1.02 : name === 'M_Olijf' ? 1.72 : 0;
           if (size) shade.add(tmp.position.x, tmp.position.y, tmp.position.z, tmp.rotation.y, false, 1.48, size, size);
+          if (name === 'F_Tafel' || name === 'F_Stoel') {
+            const span = name === 'F_Tafel' ? 1.78 : 0.96;
+            seating.add(tmp.position.x, tmp.position.y, tmp.position.z, tmp.rotation.y, false, 1.63, span, span);
+          }
         }
         mesh.computeBoundingSphere();
       }
@@ -335,19 +344,21 @@ export function kunsten(scene: T.Scene, central: T.Group, changed: () => void, r
       }
       if (['T_Dak', 'T_Doorgangen', 'T_Dakrand', 'M_Fronton', 'M_Vleugels', 'T_Gevel', 'M_Dakterras'].includes(name))
         roofs.add(geo, root.matrixWorld);
-      if (root !== room && !['T_Beeld', 'T_Poort', 'T_Balkon'].includes(name)) casters.push(mesh);
+      if (root !== room && root !== lobby && !['T_Beeld', 'T_Poort', 'T_Balkon'].includes(name)) casters.push(mesh);
     }
     shade.finish();
+    seating.finish();
     cover = roofs.finish();
     animate = decorate(m, t);
     animate(0);
     receiveStreetSun(m);
     receiveStreetSun(t);
-    scene.add(m, room);
+    scene.add(m, room, lobby);
     central.add(t);
     m.updateMatrixWorld();
     t.updateMatrixWorld();
     room.updateMatrixWorld();
+    lobby.updateMatrixWorld();
     changed();
   }
   function nearby(x: number, z: number) {
@@ -362,6 +373,7 @@ export function kunsten(scene: T.Scene, central: T.Group, changed: () => void, r
     update(x: number, z: number, dt: number) {
       m.visible = t.visible = Math.abs(x - 296) < 315 && Math.abs(z - 65) < 350;
       room.visible = Math.abs(x - museum.x) < 55 && Math.abs(z - museum.z) < 55;
+      lobby.visible = Math.abs(x - theatre.x) < 53 && Math.abs(z - theatre.z) < 53;
       if (!m.visible || disposed) return;
       if (!room.parent && !loading && performance.now() > after) {
         // The visibility box reaches the church steps. Wait until one
@@ -377,8 +389,18 @@ export function kunsten(scene: T.Scene, central: T.Group, changed: () => void, r
           });
       }
       if (!room.parent) return;
-      // shopRooms resets the masks every frame. Reserve one additional opening
-      // for the salon, only for as long as the museum mesh is in the scene.
+      // The street tile still has a solid wall behind the open entrance.
+      // Reapply both masks after shopRooms resets them every frame.
+      if (lobby.visible) {
+        if (!lobby.userData.decorated) {
+          decorateFoyer(lobby, t);
+          lobby.userData.decorated = true;
+        }
+        const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
+        const i = uRoomCount.value++;
+        uRooms.value[i].set(theatre.x, theatre.z, Math.sin(theatre.yaw), Math.cos(theatre.yaw));
+        uRoomSize.value[i].set(plan.foyer.halfWidth, theatre.y - 0.41, theatre.y + 7.24, plan.foyer.depth);
+      }
       if (room.visible) {
         // Keep five large canvases out of the initial city-centre load.
         art.attach(room);
@@ -420,7 +442,7 @@ export function kunsten(scene: T.Scene, central: T.Group, changed: () => void, r
     dispose() {
       disposed = true;
       const mats = new Set<T.Material>();
-      for (const root of [m, t, room]) {
+      for (const root of [m, t, room, lobby]) {
         root.removeFromParent();
         root.traverse((obj) => {
           if (!(obj instanceof T.Mesh)) return;
