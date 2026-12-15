@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { finish as F, bevel, propMaterial, propModel } from './livingFinish.ts';
 import { axleOffset, rollingTyre, vehicle } from './livingVehicles.ts';
+import { vanModel } from './van.ts';
 import { roadVehicle } from './roadMotion.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 
@@ -17,6 +18,7 @@ export const radius = 0.174;
 // columns, wheels and suspension still move independently on each car.
 const fleet = new Map<number, ReturnType<typeof cabinModel>>();
 function cabinModel(variant: number) {
+  if (variant === 3) return vanModel(column);
   const slot = variant < 0 ? 1 : variant;
   const colour = variant < 0 ? '#167a72' : ['#eff0eb', '#254767', '#91989c'][slot],
     rear = [-1.832, -1.96, -1.792][slot],

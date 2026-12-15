@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { clearPath, type Point, type Explorer, type WalkGrid, type GameInput } from '../../../shared/game.ts';
-import { carPose, seated, stance } from './carPose.ts';
+import { van } from './van.ts';
+import { takeVanPose, vanPose } from './vanPose.ts';
+import { carPose, seated, stance as carStance } from './carPose.ts';
 import { estate } from './estate.ts';
 import { axleOffset } from './livingVehicles.ts';
 import type { Occupied } from './trafficCar.ts';
@@ -27,34 +29,51 @@ function local(p: Point, yaw: number, other: Point) {
 // Oriented bounds for the car and, during entry, the doorway and
 // recovery step. Use the same test for oncoming traffic and the driver.
 function overlaps(
+  slot: number,
   p: Point,
   yaw: number,
   target: Point,
   kind: string,
-  door: boolean,
-  recovery = false,
-  facing = yaw,
-  room = 0,
+  {
+    door,
+    recovery,
+    facing = yaw,
+    room = 0,
+    otherSlot,
+  }: {
+    door?: boolean;
+    recovery?: boolean;
+    facing?: number;
+    room?: number;
+    otherSlot?: number;
+  } = {},
 ) {
   if (Math.abs(p.x - target.x) > 6 || Math.abs(p.z - target.z) > 6) return false;
   const { x, z } = local(p, yaw, target);
   // Project the other vehicle onto each axis separately. In the
   // opposite lane its length should not count against lateral room.
-  const length = kind === 'driving' ? 2.36 : kind === 'cycling' ? 0.96 : 0.285;
-  const width = kind === 'driving' ? 0.984 : kind === 'cycling' ? 0.335 : 0.285;
+  const tall = slot === 3;
+  const length = otherSlot === 3 ? van.halfLength : kind === 'driving' ? 2.36 : kind === 'cycling' ? 0.96 : 0.285;
+  const width = otherSlot === 3 ? van.halfWidth : kind === 'driving' ? 0.984 : kind === 'cycling' ? 0.335 : 0.285;
   const angle = kind === 'walking' ? 0 : facing - yaw;
   const c = Math.abs(Math.cos(angle)),
     s = Math.abs(Math.sin(angle));
   const along = length * c + width * s,
     across = width * c + length * s;
   return (
-    (Math.abs(x) < 2.24 + along + room && Math.abs(z) < 0.936 + across + room) ||
-    (door && Math.abs(x) < (recovery ? 1.31 : 1.02) + along && z < 0 && z > (recovery ? -3.18 : -2.04) - across)
+    (Math.abs(x) < (tall ? van.halfLength : 2.24) + along + room &&
+      Math.abs(z) < (tall ? van.halfWidth : 0.936) + across + room) ||
+    (door &&
+      Math.abs(x) < (tall ? 1.44 : recovery ? 1.31 : 1.02) + along &&
+      z < 0 &&
+      z > (tall ? (recovery ? -3.4 : -2.54) : recovery ? -3.18 : -2.04) - across)
   );
 }
 export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   let car = estate(floor);
   let { root, body } = car;
+  let tall = false,
+    stance = carStance;
   let axle = axleOffset('car', car.slot);
   const parked = new Set([car]);
   const drivers = new Set<Occupied['driver']>();
@@ -91,17 +110,13 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   function blocks(p: Point, kind: string, facing?: number) {
     for (const c of parked)
       if (
-        overlaps(
-          c.root.position,
-          c.root.rotation.y,
-          p,
-          kind,
-          c === car && active && time < seated,
-          c === car && !!motorist,
+        overlaps(c.slot, c.root.position, c.root.rotation.y, p, kind, {
+          door: c === car && active && time < seated,
+          recovery: c === car && !!motorist,
           facing,
           // Leave enough room to steer away as either heading changes.
-          kind === 'driving' || kind === 'cycling' ? 0.18 : 0,
-        )
+          room: kind === 'driving' || kind === 'cycling' ? 0.18 : 0,
+        })
       )
         return true;
     for (const d of drivers)
@@ -115,20 +130,39 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   }
   function blockedByTraffic(road: Road, p: Point, yaw: number, door: boolean, target = car, recovery = false) {
     for (const a of road.traffic())
-      if (a.root !== target.root && overlaps(p, yaw, a.root.position, a.kind, door, recovery, a.root.rotation.y))
+      if (
+        a.root !== target.root &&
+        overlaps(target.slot, p, yaw, a.root.position, a.kind, {
+          door,
+          recovery,
+          facing: a.root.rotation.y,
+          otherSlot: a.occupied?.car.slot,
+        })
+      )
         return true;
     for (const c of parked)
-      if (c !== target && overlaps(p, yaw, c.root.position, 'driving', door, recovery, c.root.rotation.y)) return true;
+      if (
+        c !== target &&
+        overlaps(target.slot, p, yaw, c.root.position, 'driving', {
+          door,
+          recovery,
+          facing: c.root.rotation.y,
+          otherSlot: c.slot,
+        })
+      )
+        return true;
     for (const d of drivers)
-      if (d !== motorist && overlaps(p, yaw, d.root.position, 'walking', door, recovery)) return true;
+      if (d !== motorist && overlaps(target.slot, p, yaw, d.root.position, 'walking', { door, recovery })) return true;
     return false;
   }
   function clear(nav: WalkGrid, road: Road, target = car, recovery = false) {
     const { position, rotation } = target.root;
     if (blockedByTraffic(road, position, rotation.y, true, target, recovery)) return false;
+    const high = target.slot === 3;
     const span = recovery ? 6 : 5;
-    for (let i = -span; i <= 5; i++)
-      for (let j = 4; j <= (recovery ? 15 : 10); j++) {
+    const depth = high ? (recovery ? 16 : 12) : recovery ? 15 : 10;
+    for (let i = -span; i <= (high ? 7 : 5); i++)
+      for (let j = 4; j <= depth; j++) {
         const p = world(position, rotation.y, i * 0.21, -j * 0.21);
         if (
           !nav.positionOpen(p) ||
@@ -159,11 +193,13 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       )
         return;
       const { x, z } = local(p, yaw, person);
-      if (x < -1.32 || x > 0.53 || z > -1.16 || z < -2.04) return;
+      const high = target.slot === 3,
+        spot = high ? van.stance : carStance;
+      if (x < -1.32 || x > 0.53 || z > (high ? -1.36 : -1.16) || z < -2.04) return;
       if (occupied && (!occupied.driver.root.children.length || target.motion().speed > 2.32)) return;
-      if (!clearPath(nav, person, world(p, yaw, stance.x, stance.z)) || !clear(nav, road, target, !!occupied)) return;
+      if (!clearPath(nav, person, world(p, yaw, spot.x, spot.z)) || !clear(nav, road, target, !!occupied)) return;
       selected = { target, occupied };
-      return { target: target.root, label: occupied ? 'Take vehicle (E)' : 'Drive car (E)' };
+      return { target: target.root, label: occupied ? 'Take vehicle (E)' : high ? 'Drive van (E)' : 'Drive car (E)' };
     }
     for (const c of parked) {
       const offer = beside(c);
@@ -189,12 +225,14 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         scene.attach(motorist.root);
         drivers.add(motorist);
         parked.add(target);
-        target.root.name = 'Taken car';
+        target.root.name = target.slot === 3 ? 'Taken van' : 'Taken car';
         ({ speed, steer } = target.motion());
       }
       car = target;
       ({ root, body } = car);
-      axle = axleOffset('car', car.slot);
+      tall = car.slot === 3;
+      stance = tall ? van.stance : carStance;
+      axle = axleOffset(tall ? 'van' : 'car', car.slot);
       state.x = root.position.x;
       state.z = root.position.z;
       state.yaw = root.rotation.y;
@@ -219,8 +257,11 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     motorist.update(dt, 0, false, driver.pose);
     if (recover === 1) motorist = undefined;
   }
+  function takeover(t: number, wheel: number) {
+    return tall ? takeVanPose(t, wheel, ground) : takeCarPose(t, wheel, ground, car.drop);
+  }
   function park() {
-    if (motorist) placeDriver(takeCarPose(seated + transfer, 0, ground, car.drop), 0);
+    if (motorist) placeDriver(takeover(seated + transfer, 0), 0);
     selected = undefined;
     boom = 1;
     active = leaving = braking = false;
@@ -241,7 +282,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     for (let i = -6; i <= 6; i++)
       for (let j = -3; j <= 3; j++) {
         if (Math.abs(i) < 6 && Math.abs(j) < 3) continue;
-        const test = world(p, yaw, i * 0.37, j * 0.31);
+        const test = world(p, yaw, i * (tall ? van.halfLength / 6 : 0.37), j * (tall ? van.halfWidth / 3 : 0.31));
         if (!nav.positionOpen(test) || road.service.covers(test)) return false;
         if (Math.abs(i) === 6 && Math.abs(j) === 3 && Math.abs(floor(test.x, test.z) - root.position.y) > 0.58)
           return false;
@@ -252,6 +293,8 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   function step(person: Explorer, input: GameInput, nav: WalkGrid, road: Road, dt: number) {
     if (!active) return;
     const driving = time === seated && !leaving;
+    // Allow time to step up to the cab without slowing the approach.
+    const actionTime = tall && time >= 0 ? dt * 0.828 : dt;
     if (driving) {
       const steps = Math.max(1, Math.ceil(dt * 120)),
         tick = dt / steps;
@@ -274,21 +317,21 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         speed -= tick * 3;
         speed = roll(nav, road, tick) ? Math.max(0, speed - tick * 3) : 0;
       }
-      elapsed += dt;
-
+      elapsed += actionTime;
       steer = damp(steer, 0, 7, dt);
     } else {
-      time = Math.min(seated, time + (leaving ? -dt : dt));
+      time = Math.min(seated, time + (leaving ? -actionTime : actionTime));
       if (leaving) steer = damp(steer, 0, 9, dt);
     }
     update(dt);
     if (motorist) {
-      const pair = takeCarPose(elapsed, steer * 1.41, ground, car.drop);
+      const pair = takeover(elapsed, steer * 1.41);
       placeDriver(pair, dt);
       time = pair.time;
       if (time > 0) frame = pair.player;
       if (time <= 0) car.controls(0, steer * 1.41);
-    } else if (time > 0) frame = carPose(time, steer * 1.41, ground, car.drop);
+    } else if (time > 0)
+      frame = tall ? vanPose(time, steer * 1.41, ground) : carPose(time, steer * 1.41, ground, car.drop);
     const approach = smoothstep(time, -duration, 0),
       yaw = state.yaw - half;
     person.yaw =
@@ -344,8 +387,13 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     if (third) {
       // Stay outside the swept door during contact. Check the boom on
       // the way back from the car, raising it in a confined street.
-      target.set(lerp(-0.19, 0.64, follow), 1.01, lerp(-0.93, -0.26, follow));
-      view.set(lerp(-3.71, -6.59, follow), lerp(2.42, 3.32, follow), lerp(-4.36, -0.48, follow));
+      if (tall) {
+        target.set(lerp(0.11, 0.91, follow), 1.3, lerp(-0.97, -0.32, follow));
+        view.set(lerp(-4.25, -7.35, follow), lerp(2.86, 4.05, follow), lerp(-4.98, -0.53, follow));
+      } else {
+        target.set(lerp(-0.19, 0.64, follow), 1.01, lerp(-0.93, -0.26, follow));
+        view.set(lerp(-3.71, -6.59, follow), lerp(2.42, 3.32, follow), lerp(-4.36, -0.48, follow));
+      }
       // A following bus can pull up during the door swing. Tuck
       // the camera in ahead of it, then ease back on departure.
       let clear = 1;
@@ -357,7 +405,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
           for (const actor of road.traffic()) {
             if (actor.kind !== 'driving' || !actor.root.visible) continue;
             const other = actor.root;
-            if (overlaps(other.position, other.rotation.y, point, 'walking', false)) {
+            if (overlaps(actor.occupied?.car.slot ?? 0, other.position, other.rotation.y, point, 'walking')) {
               blocked = true;
               break;
             }
@@ -388,6 +436,9 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     cam.quaternion.slerp(rotation, blend);
   }
   return {
+    get kind(): 'van' | 'car' {
+      return tall ? 'van' : 'car';
+    },
     get root() {
       return root;
     },

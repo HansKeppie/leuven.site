@@ -99,10 +99,10 @@ export function pedestrian(
         }
         if (o.material.name === 'Working hands') {
           o.material = runnerHands(o.material, slot);
-          // The standing hand bounds fall behind the first-person
-          // camera when both arms are extended to the steering rim.
-          if (player) o.frustumCulled = false;
         }
+        // The bounds of the standing sleeves and hands can fall behind
+        // the first-person camera on a long reach to the van door.
+        if (player && (o.name === 'shirt' || o.name === 'Hands')) o.frustumCulled = false;
       });
       receiveStreetSun(figure, true);
 

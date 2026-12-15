@@ -10,7 +10,7 @@ type Frame = ReturnType<typeof carPose>;
 
 // Keep targets in the sprung car frame until each actor has turned.
 // The actor's own animation rig then solves each chain in local space.
-function targets(frame: Frame) {
+export function targets(frame: Frame) {
   const { place, turn, pose } = frame;
   const point = (p: Vector3) => p.clone().applyQuaternion(turn).add(place);
   const feet = [1, -1].map((s) => point(pose.goal(s).foot));
@@ -47,10 +47,6 @@ export function takeCarPose(elapsed: number, steer: number, ground: Ground, drop
   function shoe(x: number, z: number) {
     return v(x, ground(x, z) + 0.038, z);
   }
-  function stride(foot: Vector3, end: Vector3, phase: number) {
-    foot.lerp(end, phase);
-    foot.y += 0.103 * Math.sin(Math.PI * phase);
-  }
   const pull = step(0.36, 1.52);
   const release = step(1.48, 1.91);
   const grip = v(-0.154, 1.103, -1.091).lerp(v(-0.436, 1.152, -1.685), pull);
@@ -78,6 +74,26 @@ export function takeCarPose(elapsed: number, steer: number, ground: Ground, drop
     a.solve();
   }
   const b = targets(driver);
+  balance(driver, b, ground, h, recover);
+  b.hands[0].lerp(grip.clone().add(v(0.044, -0.009, 0.061)), reach - release);
+  b.solve();
+  return { time, player, driver, recover };
+}
+
+// Once both shoes reach the ground the two drivers share a recovery
+// stride, measured from the outer edge of their respective footwells.
+export function balance(
+  driver: Frame,
+  b: ReturnType<typeof targets>,
+  ground: Ground,
+  h: number,
+  recover: number,
+  dx = 0,
+  dz = 0,
+) {
+  const step = (a: number, b: number) => M.smoothstep(h, a, b);
+  const at = (x: number, z: number) => v(x + dx, 0, z + dz);
+  const shoe = (x: number, z: number) => v(x + dx, ground(x + dx, z + dz) + 0.038, z + dz);
   const turn = step(1.54, 2.28);
   if (h > 1.54) {
     // The leading foot takes the weight while the other pivots.
@@ -86,10 +102,7 @@ export function takeCarPose(elapsed: number, steer: number, ground: Ground, drop
       catchUp = step(2.08, 2.68),
       settle = step(2.51, 3.04);
     driver.turn.setFromAxisAngle(up, Math.PI * 0.5 * (1 + turn));
-    driver.place
-      .lerp(v(-0.388, 0, -1.854), lunge)
-      .lerp(v(-0.419, 0, -2.466), catchUp)
-      .lerp(v(-0.419, 0, -2.834), settle);
+    driver.place.lerp(at(-0.388, -1.854), lunge).lerp(at(-0.419, -2.466), catchUp).lerp(at(-0.419, -2.834), settle);
     driver.place.y = ground(driver.place.x, driver.place.z) * recover;
     const brace = lunge - settle;
     driver.pose.pitch = M.lerp(driver.pose.pitch, 0.49, lunge) * (1 - settle);
@@ -112,7 +125,9 @@ export function takeCarPose(elapsed: number, steer: number, ground: Ground, drop
     );
     driver.pose.weight = 1 - recover;
   }
-  b.hands[0].lerp(grip.clone().add(v(0.044, -0.009, 0.061)), reach - release);
-  b.solve();
-  return { time, player, driver, recover };
+}
+
+export function stride(foot: Vector3, end: Vector3, phase: number) {
+  foot.lerp(end, phase);
+  foot.y += 0.103 * Math.sin(Math.PI * phase);
 }

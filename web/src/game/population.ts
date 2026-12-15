@@ -24,12 +24,9 @@ import { pedestrian } from './pedestrian.ts';
 import { bikeApproach, takeBike } from './takeBike.ts';
 import { cyclist, cyclistShape } from './cyclist.ts';
 import { Path, type StreetRoute } from './routes.ts';
-import { vehicle, rollingTyre } from './livingVehicles.ts';
 import { trafficCar, type Occupied } from './trafficCar.ts';
 import type { parkedCar } from './parkedCar.ts';
-import { roadVehicle } from './roadMotion.ts';
 import { propMaterial } from './livingFinish.ts';
-import { receiveStreetSun } from './streetLighting.ts';
 import type { Footing } from '../../../shared/streetGround.ts';
 import type { GameAudio } from './audio.ts';
 import type { contactShadows } from './contact.ts';
@@ -53,7 +50,7 @@ type Traveller = {
   root: T.Object3D;
   walk?: ReturnType<typeof pedestrian>;
   bike?: ReturnType<typeof cyclist>;
-  vehicle?: ReturnType<typeof roadVehicle>;
+  vehicle?: Occupied['car'];
   occupied?: Occupied;
   wait: number;
   turning: boolean;
@@ -71,7 +68,7 @@ export function population(
   audio: GameAudio,
   footing: (x: number, z: number) => Footing,
   streetLevel: (x: number, z: number) => number,
-  parked?: Pick<ReturnType<typeof parkedCar>, 'blocks' | 'root' | 'active'>,
+  parked?: Pick<ReturnType<typeof parkedCar>, 'blocks' | 'root'>,
 ) {
   const seats = [platformSeats[0], platformSeats[2], treeSeats[0]];
   const passengers = [...waitingAtShelter, ...seats];
@@ -110,8 +107,6 @@ export function population(
     };
     return Object.assign(accept, { target: bike });
   }
-  let tyres: T.BufferGeometry | undefined;
-  const cars = new Map<number, T.BufferGeometry>();
   const cycles = new Map<number, ReturnType<typeof cyclistShape>>();
   const body = propMaterial();
   let interval = 0,
@@ -179,15 +174,8 @@ export function population(
     } else {
       // Sample all four wheels on the same level at a viaduct.
       const level = onBridge.has(path) ? streetLevel : lowerRoad;
-      if (slot === 3) {
-        if (!cars.has(slot)) cars.set(slot, vehicle('van', slot, true, true));
-        tyres ??= rollingTyre();
-        motor = roadVehicle(slot, cars.get(slot)!, tyres, body, level);
-        receiveStreetSun(motor.root);
-      } else {
-        occupied = trafficCar(slot, level, () => actors.delete(actor));
-        motor = occupied.car;
-      }
+      occupied = trafficCar(slot, level, () => actors.delete(actor));
+      motor = occupied.car;
       root = motor.root;
     }
     const p = path.at(at, side, direction);
@@ -433,7 +421,9 @@ export function population(
     }
     atStop(waiting, passengers, waitingAtShelter.length, 176, margaretha, 'B');
     atStop(waitingA, passengersA, 0, 248, rectorSeats[2], 'A');
-    const visible = service.update(p, dt, contacts, casters, parked?.active ? parked.blocks : undefined);
+    // A following bus still needs room for the rear bumper after the
+    // player steps out and the parked vehicle stops accepting input.
+    const visible = service.update(p, dt, contacts, casters, parked?.blocks);
     if ((interval -= dt) <= 0 || Math.hypot(lastX - p.x, lastZ - p.z) > 26) {
       refresh(p, nav, night);
       interval = 1.5;
@@ -761,8 +751,6 @@ export function population(
         root.removeFromParent();
         root.skeleton.dispose();
       }
-      tyres?.dispose();
-      for (const geom of cars.values()) geom.dispose();
       for (const c of cycles.values()) c.geometry.dispose();
       body.dispose();
     },

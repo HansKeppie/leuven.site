@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { Euler, Vector3 } from 'three';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -12,7 +13,33 @@ const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL ?? '
 const errors = [],
   coverage = new Set();
 
+// The ankle traces use the chassis axes. Follow the step through the
+// measured suspension angles so the same 5 mm tolerance works on a bank.
+function checkStep(rows) {
+  for (const [actor, state] of [
+    ['driver', 'Taking vehicle'],
+    ['runner', 'Getting in'],
+    ['runner', 'Stepping out'],
+  ]) {
+    let start,
+      longest = 0;
+    for (const row of rows) {
+      if (row.state !== state) continue;
+      const tread = new Vector3(0.348, 0.249, -1.039).applyEuler(new Euler(row.bank, 0, row.grade, 'ZXY'));
+      if (tread.distanceTo(new Vector3(...row[actor][4])) > 0.005) start = undefined;
+      else {
+        start ??= row.t;
+        longest = Math.max(longest, row.t - start);
+      }
+    }
+    assert.ok(longest > 0.25, state + ' missed the van step');
+  }
+}
+
 async function run(label, touch, rolling, drop) {
+  const high = label.includes('van');
+  const cameras = label.startsWith('cameras');
+  const windscreen = cameras && touch;
   const page = await browser.newPage({ viewport: { width: 540, height: 600 }, hasTouch: touch, isMobile: touch });
   try {
     page.setDefaultTimeout(75000);
@@ -35,20 +62,30 @@ async function run(label, touch, rolling, drop) {
     }, touch);
     await page.goto(base + '/?roam=' + drop, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.street-head span:text("Free roam")');
-    const save = await film(page, { height: 0.91, rise: 1.18, distance: 5.3, fov: 61 });
-    await page.evaluate(() => {
+    const save =
+      !cameras &&
+      (await film(
+        page,
+        high
+          ? { height: 1.04, rise: 1.18, distance: 6.16, fov: 59 }
+          : { height: 0.91, rise: 1.18, distance: 5.3, fov: 61 },
+      ));
+    const options = { high, cameras };
+    await page.evaluate(({ high, cameras }) => {
       const t = (window.carTrial = { rows: [] });
-      // Allow 3.7 m around the action for the actors, door and
-      // complete chassis. Ignore foreground clutter at the test lenses.
-      window.film.clearance = 3.7;
-      window.film.subject = (scene) => {
+      function watch(scene, cam) {
         const player = scene.getObjectByName('Local player');
         if (!player?.getObjectByName('bag')) return;
         t.start ??= player.position.clone();
         t.travel = player.position.distanceTo(t.start);
         if (!t.car) {
           const c = scene.children.find((c) => {
-            if (c.name !== 'driving' || !c.visible || !c.getObjectByName('Motorist')?.getObjectByName('head'))
+            if (
+              (c.children[0]?.name === 'Van') !== high ||
+              c.name !== 'driving' ||
+              !c.visible ||
+              !c.getObjectByName('Motorist')?.getObjectByName('head')
+            )
               return false;
             const p = c.worldToLocal(player.position.clone());
             return p.x > -1.32 && p.x < 3.52 && p.z < -1.16 && p.z > -2.04;
@@ -74,7 +111,7 @@ async function run(label, touch, rolling, drop) {
           t: now,
           wall: performance.now(),
           state: document.querySelector('.street-head span').textContent,
-          claimed: car.name === 'Taken car',
+          claimed: car.name === (high ? 'Taken van' : 'Taken car'),
           model: body.name,
           x: p.x,
           z: p.z,
@@ -90,6 +127,7 @@ async function run(label, touch, rolling, drop) {
           npc: local(driver),
           driver: joints(driver),
           runner: joints(player),
+          camera: cam && local(cam),
           grip: left.distanceTo(right),
           visible:
             player.visible &&
@@ -105,8 +143,25 @@ async function run(label, touch, rolling, drop) {
         t.origin.position.copy(car.localToWorld(p.clone().set(0, 0, -0.75)));
         t.origin.rotation.set(0, car.rotation.y, 0);
         return t.origin;
-      };
-    });
+      }
+      if (cameras) {
+        const { post } = window.lb.e,
+          draw = post.render;
+        post.render = function (scene, cam, ...args) {
+          watch(scene, cam);
+          const result = draw.call(this, scene, cam, ...args);
+          const row = t.rows.at(-1);
+          if (row?.state.startsWith('Driving') && Math.abs(row.front) > 0.17 && !t.snapshot)
+            t.snapshot = window.lb.e.canvas.toDataURL('image/jpeg', 0.93);
+          return result;
+        };
+      } else {
+        // Keep both actors, swinging door and entire chassis within
+        // the near planes of all four test lenses.
+        window.film.clearance = high ? 3.82 : 3.7;
+        window.film.subject = watch;
+      }
+    }, options);
     const pad = await page.locator('.street-pad').boundingBox();
     const cdp = touch && (await page.context().newCDPSession(page));
     const finger = (type, dx = 0, dy = 0) =>
@@ -129,7 +184,7 @@ async function run(label, touch, rolling, drop) {
       if (touch) await finger('touchEnd');
       else for (const key of ['w', 's', 'a', 'd']) await page.keyboard.up(key);
     }
-    if (label.startsWith('kerb')) {
+    if (label.startsWith('kerb-')) {
       await page.waitForFunction(() => window.lb.e.time >= 3.9);
       await move(1);
       await page.waitForFunction(() => window.carTrial.travel >= 2.85, null, { timeout: 3000 });
@@ -145,13 +200,42 @@ async function run(label, touch, rolling, drop) {
       );
     await click('Take vehicle (E)', 'e');
     await page.waitForSelector('.street-head span:text("Driving")', { timeout: 14000 });
+    if (windscreen) await click('First person', 'v');
     await move(1);
     await page.waitForFunction(() => window.carTrial.rows.at(-1)?.npc[0] < -3.1, null, { timeout: 4500 });
+    if (high) {
+      await release();
+      await move(1, 1);
+      await page.waitForFunction(
+        () => Math.abs(window.carTrial.rows.at(-1).yaw - window.carTrial.rows[0].yaw) > 0.083,
+        null,
+        { timeout: 1400 },
+      );
+    }
     await release();
     await click('Brake', 'Space');
     await page.waitForSelector('.street-head span:text("Driving · 0 km/h")', { timeout: 4500 });
+    if (windscreen) await click('Third person', 'v');
+    if (high) {
+      // The scheduled bus can still be alongside when we stop. The
+      // door must remain locked until its swept path is clear.
+      if (await button('Move for door clearance').isVisible()) {
+        assert.ok(await button('Move for door clearance').isDisabled());
+        console.log(label, 'waiting for a clear door');
+      }
+      await button('Park and exit (E)').waitFor({ timeout: 18000 });
+      await click('Park and exit (E)', 'e');
+      // A bus may pass the closed door as soon as both feet are back
+      // on the pavement. Wait for walking controls, independent of when
+      // it will be safe to open the door again.
+      await page.waitForSelector('.street-head span:text("Free roam")', { timeout: 9000 });
+    }
     await page.waitForTimeout(425);
-    await save(join(out, label + '.webm'));
+    if (save) await save(join(out, label + '.webm'));
+    else {
+      const data = await page.evaluate(() => window.carTrial.snapshot);
+      await writeFile(join(out, label + '.jpg'), Buffer.from(data.split(',')[1], 'base64'));
+    }
     const rows = await page.evaluate(() => window.carTrial.rows);
     await writeFile(join(out, label + '.json'), JSON.stringify(rows));
     const at = rows.findIndex((r) => r.claimed),
@@ -161,7 +245,7 @@ async function run(label, touch, rolling, drop) {
     const fps = (1000 * (rows.length - 1)) / (last.wall - rows[0].wall);
     const distance = Math.hypot(last.x - stop.x, last.z - stop.z);
     const speed = rows[at - 1].speed;
-    console.log(label, { model: first.model, speed, grade: stop.grade, fps, distance });
+    console.log(label, { model: first.model, speed, grade: stop.grade, fps, distance, turn: last.yaw - stop.yaw });
     assert.ok(
       rows.every((r) => r.same && r.visible),
       'Lost an actor or a wheel',
@@ -176,7 +260,24 @@ async function run(label, touch, rolling, drop) {
     const recover = rows.find((r) => r.npc[2] < -2.78);
     assert.ok(recover && recover.player[2] < -1.25 && recover.door < -0.99);
     assert.ok(distance > 2.65 && last.wheel < stop.wheel - 7 && last.door === 0);
-    assert.ok(last.npc[0] < -3 && Math.abs(last.player[2] + 0.432) < 0.05);
+    assert.ok(last.npc[0] < -3);
+    if (high) {
+      checkStep(rows);
+      if (cameras) {
+        const turning = rows.filter((r) => r.state.startsWith('Driving') && Math.abs(r.front) > 0.17);
+        assert.ok(turning.length >= 3);
+        if (windscreen)
+          assert.ok(
+            turning.every((r) => r.camera[0] > 0 && r.camera[0] < 0.75 && r.camera[1] > 1.48 && r.camera[1] < 1.9),
+          );
+        else assert.ok(turning.every((r) => r.camera[0] < -1.6 && r.camera[1] > 3.7));
+      }
+      assert.ok(rows.some((r) => r.state.startsWith('Driving') && Math.abs(r.player[2] + 0.448) < 0.05));
+      assert.ok(rows.some((r) => Math.abs(r.front) > 0.18));
+      assert.ok(Math.abs(last.yaw - stop.yaw) > 0.125);
+      assert.ok(rows.some((r) => r.state.includes('Stepping out') && r.door < -1.05));
+      assert.ok(Math.abs(last.player[2] + 1.498) < 0.05 && last.state === 'Free roam');
+    } else assert.ok(Math.abs(last.player[2] + 0.432) < 0.05);
     assert.ok(touch ? fps < 19 : fps > 40, 'Repeat once the real-time refresh rate is stable');
     if (label.startsWith('kerb')) assert.ok(Math.abs(stop.grade) > 0.03);
     coverage.add(first.model + (rolling ? ' rolling' : ' stopped'));
@@ -190,6 +291,9 @@ async function run(label, touch, rolling, drop) {
 }
 try {
   const routes = {
+    van: '840,-111.48,-1.318',
+    kerbvan: '-1877.266,-602.421,-1.889',
+    'cameras-van': '840,-111.48,-1.318',
     kerb: '-1879.268,-603.080,-1.889',
     avenue: '832.04,-109.45,.35',
     estate: '857,-115.8,-1.318',
@@ -201,12 +305,13 @@ try {
       [false, false],
       [true, true],
     ]) {
+      if (site === 'cameras-van' && rolling) continue;
       const label = site + (rolling ? '-rolling' : '-stopped') + (touch ? '-touch' : '-keys');
       if (!filter || new RegExp(filter).test(label)) await run(label, touch, rolling, drop);
     }
   assert.deepEqual(errors, []);
   if (!filter)
-    for (const model of ['Car 1', 'Car 2', 'Car 3'])
+    for (const model of ['Car 1', 'Car 2', 'Car 3', 'Van'])
       for (const state of [' rolling', ' stopped'])
         assert.ok(coverage.has(model + state), 'Traffic mix missed ' + model + state);
 } finally {

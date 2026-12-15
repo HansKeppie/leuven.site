@@ -3310,7 +3310,7 @@ export function enterStreet(
       cam.position,
       flowers.thanking,
     );
-    if (car.driving) audio.vehicle(car.root.id, 'car', parked, Math.abs(person.velocity));
+    if (car.driving) audio.vehicle(car.root.id, car.kind, parked, Math.abs(person.velocity));
     audio.playRoad(soundWall);
     square.shadows(person, cam.position, shadowCasters, contacts);
     flowers.update(
