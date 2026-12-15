@@ -201,6 +201,7 @@ import { excursions, entrance, type Flight } from './excursions.ts';
 import { jumpFrom, jumpShadow } from './jump.ts';
 import { guide, guideDirections } from './guide.ts';
 import { pavementTrail } from './pavement.ts';
+import { canResume, resumeGround, type returnPoints } from './returnPoint.ts';
 import {
   moveRunner,
   STREET_EYE_HEIGHT,
@@ -216,6 +217,8 @@ export function enterStreet(
   leave: () => void,
   streets: readonly [string, number, number][],
   link: (drop: RoamDrop) => void,
+  memory: ReturnType<typeof returnPoints>,
+  resuming: boolean,
 ) {
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(72, 1, 0.06, 2300);
@@ -1260,7 +1263,42 @@ export function enterStreet(
       go(returnPoint ?? { x: 95, z: 73, yaw: 2.22 });
     },
   });
-  const recovery = h('div', { class: 'roam-recovery' }, recover);
+  let outdoor: RoamDrop | undefined;
+  function rememberOutside() {
+    if (outdoor && !memory.disabled) memory.remember(outdoor);
+  }
+  window.addEventListener('pagehide', rememberOutside, { signal });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) rememberOutside();
+  }, { signal });
+  const resume = h('button', {
+    'aria-label': 'Resume here',
+    onclick: () => {
+      const nav = winter.grid ?? traversal.walkGrid;
+      if (!nav || !memory.saved) return;
+      card.close();
+      go(resumeGround(nav, memory.saved));
+    },
+  });
+  const forget = h('button', {
+    onclick: () => {
+      if (memory.saved) memory.clear();
+      else if (outdoor) memory.remember(outdoor);
+      updateReturn();
+    },
+  });
+  const storageNotice = h('small', { role: 'status' });
+  function updateReturn() {
+    const point = memory.saved;
+    resume.hidden = !point;
+    const name = point && (places.nearby(point.x, point.z) || traversal.streetName(point.x, point.z));
+    resume.textContent = name ? 'Resume here · ' + name : 'Resume here';
+    forget.hidden = !point && !outdoor;
+    forget.textContent = point ? 'Clear saved position' : 'Remember position';
+    storageNotice.hidden = memory.persistent;
+    storageNotice.textContent = memory.persistent ? '' : 'Position changes only apply in this tab.';
+  }
+  const recovery = h('div', { class: 'roam-recovery' }, recover, resume, forget, storageNotice);
   places.results.prepend(recovery);
   let platformMarker: ReturnType<typeof boardingPoint>;
   function busConnection() {
@@ -1325,6 +1363,7 @@ export function enterStreet(
         const nav = winter.grid ?? traversal.walkGrid;
         returnPoint = nav && pavement.previous(nav, person);
         recover.textContent = returnPoint ? 'Return to clear pavement' : 'Stuck? Go to Grote Markt';
+        updateReturn();
         places.open();
       },
     },
@@ -2052,7 +2091,12 @@ export function enterStreet(
       audio.streetSound('carillon', 493.5, floor(493.5, 189) + 46.5, 189, false, true);
     }
     if (!placed) {
-      flight.place(person, nav, start);
+      const drop = resuming ? resumeGround(nav, start) : start;
+      flight.place(person, nav, drop);
+      if (drop !== start) {
+        person.yaw = drop.yaw;
+        link(drop);
+      }
       placed = true;
       explore.disabled = false;
     }
@@ -2258,7 +2302,11 @@ export function enterStreet(
     if (
       dt > 0 && !room && !flight.mode && !seated && !boat && !rail.active && !bus.onboard &&
       !football.active && !winter.aboard && !currentJump && !cycle && !person.riding
-    ) pavement.record(nav, person, dt);
+    ) {
+      pavement.record(nav, person, dt);
+      if (outdoor?.x === x && outdoor.z === z) outdoor.yaw = yaw;
+      else if (en.city.groundLoaded(x, z) && !bus.covers(person) && canResume(nav, person)) outdoor = { x, z, yaw };
+    }
     butterflies.update(
       x,
       z,
@@ -3144,6 +3192,7 @@ export function enterStreet(
   };
   en.resize();
   function dispose() {
+    rememberOutside();
     players.dispose();
     rooms.dispose();
     windows.dispose();

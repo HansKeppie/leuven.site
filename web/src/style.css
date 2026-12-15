@@ -101,6 +101,9 @@ body.street-active #ui,body.street-active .labels,body.street-active .boot{displ
 .leuven .mast:before { background:radial-gradient(closest-side at 38% 38%,#0b2021bb,transparent); inset:-80px -180px -120px -100px }
 .leuven .mast .drop-in {font:650 14px var(--ui);background:#ffda90;color:#132f2b;border:0;border-radius:22px;padding:12px 22px;box-shadow:0 3px 14px #0003;margin:4px 0}
 .leuven .mast .drop-in:hover {background:#fff0c8}
+.leuven .mast .resume-walk {pointer-events:auto;background:var(--bg);color:#ffebbe;font:600 14px var(--ui);min-height:44px;padding:10px 15px;border:1px solid #ffda9080;border-radius:22px;margin-left:6px;cursor:pointer}
+.leuven .mast .resume-walk:hover {background:#24564e}
+.leuven.ambient .resume-walk {display:none}
 .leuven .rail,.explorer { background:var(--bg); border:1px solid #fff3; box-shadow:0 4px 20px #06151833; border-radius:28px; backdrop-filter:blur(14px) }
 .leuven .rail .ib { border-radius:50% }
 .leuven .lb:is(.mark,.landmark) { font:500 14px var(--serif); padding:5px 9px 3px; border-radius:15px; background:#142725cd; text-shadow:none; box-shadow:0 1px 4px #14191433 }

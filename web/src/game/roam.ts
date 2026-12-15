@@ -4,6 +4,7 @@ import { h } from '../ui/dom.ts';
 import { cityPlayers } from './cityPlayers.ts';
 import type { Live } from '../live/store.ts';
 import { enterStreet } from './street.ts';
+import { returnPoints } from './returnPoint.ts';
 
 export function joinCityGame(
   en: Engine,
@@ -12,7 +13,20 @@ export function joinCityGame(
   streets: () => readonly [string, number, number][],
 ) {
   const button = h('button', { class: 'drop-in', title: 'Double-click anywhere to start walking there' }, 'Free roam');
-  mast.append(button);
+  const memory = returnPoints();
+  const resume = h(
+    'button',
+    {
+      class: 'resume-walk',
+      hidden: !memory.saved,
+      title: 'Return to your last outdoor position',
+      onclick: () => {
+        if (memory.saved) dropIn(memory.saved, true);
+      },
+    },
+    'Resume here',
+  );
+  mast.append(button, resume);
   const returnToMap = cityPlayers(en, live, mast);
   let street: ReturnType<typeof enterStreet> | undefined;
   function link(drop?: RoamDrop) {
@@ -27,14 +41,15 @@ export function joinCityGame(
   function leave() {
     returnToMap(street?.playerId ?? 0);
     street?.dispose();
+    resume.hidden = !memory.saved;
     street = undefined;
     link();
     button.focus();
   }
-  function dropIn(drop: RoamDrop) {
+  function dropIn(drop: RoamDrop, resuming = false) {
     if (street) return;
     link(drop);
-    street = enterStreet(en, drop, leave, streets(), link);
+    street = enterStreet(en, drop, leave, streets(), link, memory, resuming);
   }
   button.onclick = () => {
     const { x, z, az } = en.rig.goal;
