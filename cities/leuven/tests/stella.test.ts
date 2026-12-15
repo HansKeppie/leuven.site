@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { DoubleSide, Mesh, Raycaster, Vector3 } from 'three';
+import { DoubleSide, InstancedMesh, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { expect, it } from 'vitest';
 import {
@@ -13,6 +13,7 @@ import {
   visitorPoint as point,
   visitorWalk,
 } from '../../../shared/stella.ts';
+import { brewTour, maltParts, maltRig, maltFrame, maltDuration } from '../../../web/src/game/brewing.ts';
 import { checkBlender } from './checkBlender.ts';
 import { playableGrid } from './playableGrid.ts';
 
@@ -59,10 +60,25 @@ it('keeps the sightline through the Blender entrance and gallery clear in both d
   checkBlender(scene, {
     metres: [33.74, 18.815, 27.972],
     tolerance: 0.02,
-    parts: { Silo: 1, Bezoekers: 1, Onthaal: 1, Bezoekersgang: 1, Brouwzaal: 1, Kijkglas: 1 },
+    parts: { Silo: 1, Bezoekers: 1, Onthaal: 1, Bezoekersgang: 1, Brouwzaal: 1, Kijkglas: 1, Moutzaal: 1 },
   });
   // The GLB contains the source rotor at its pivot. The game places
   // copies behind the gallery glass on the four kettle covers.
+  const parts = new Map(
+    maltParts.map((name) => {
+      const mesh = scene.getObjectByName(name) as Mesh;
+      expect(mesh).toBeInstanceOf(Mesh);
+      mesh.removeFromParent();
+      return [name, mesh.geometry];
+    }),
+  );
+  const malt = maltRig(parts, scene, new MeshBasicMaterial());
+  const kernels = scene.getObjectByName('Korrel') as InstancedMesh;
+  for (let i = 0; i < 118; i++) {
+    malt.render(i / 10);
+    expect(kernels.count).toBeLessThanOrEqual(kernels.instanceMatrix.count);
+    expect(kernels.instanceMatrix.array.every(Number.isFinite)).toBe(true);
+  }
   const rotor = scene.getObjectByName('Kijkglas')!;
   rotor.position.set(-5.71 + 1.411, 1.484, -15.72);
   rotor.rotation.z = 1.088;
@@ -74,7 +90,51 @@ it('keeps the sightline through the Blender entrance and gallery clear in both d
     for (const y of [0.22, 1.66, 2.1]) {
       const ray = new Raycaster(new Vector3(x, y, 2.45), new Vector3(0, 0, -1), 0, galleryEnd + 1.8);
       expect(ray.intersectObject(scene).map((hit) => hit.object.name)).toEqual([]);
-      ray.set(new Vector3(x, y, -galleryEnd + .65), new Vector3(0, 0, 1));
+      ray.set(new Vector3(x, y, -galleryEnd + 0.65), new Vector3(0, 0, 1));
       expect(ray.intersectObject(scene).map((hit) => hit.object.name)).toEqual([]);
     }
+});
+
+it('follows a single batch through the first window at several frame rates', () => {
+  for (const fps of [15, 30, 60]) {
+    const stages = new Map<string, Set<string>>();
+    let previousWort = 0,
+      previousGrain = 0;
+    for (let i = 0; i < fps * maltDuration; i++) {
+      const frame = maltFrame(i / fps);
+      if (!stages.has(frame.sound)) stages.set(frame.sound, new Set());
+      stages.get(frame.sound)!.add(frame.caption);
+      if (frame.wort) expect(frame.grain).toBeGreaterThan(0);
+      expect(frame.wort).toBeGreaterThanOrEqual(previousWort);
+      expect(frame.grain).toBeGreaterThanOrEqual(previousGrain);
+      previousWort = frame.wort;
+      previousGrain = frame.grain;
+    }
+    expect([...stages.keys()]).toEqual(['roll', 'pour', 'sieve']);
+    expect([...stages.values()].map((s) => s.size)).toEqual([1, 1, 2]);
+    expect(maltFrame(maltDuration)).toMatchObject({ fall: 0, water: 0, mix: 0, drain: 0, grain: 1, wort: 1 });
+  }
+});
+it('waits for a visitor to look through the window and resets outdoors', () => {
+  let t = 0;
+  const tour = brewTour({
+    render(time) {
+      t = time;
+      return maltFrame(time);
+    },
+    dispose() {},
+  });
+  const spot = { u: 0, depth: 10.91 };
+  tour.visit(1, { u: 0, depth: 7.8 }, stella.yaw);
+  tour.visit(1, spot, stella.yaw);
+  expect(t).toBe(0);
+  tour.visit(1, spot, 0);
+  expect(t).toBe(1);
+  tour.visit(5, spot, Math.PI);
+  expect(t).toBe(1);
+  tour.visit(14, spot, 0);
+  expect(t).toBe(maltDuration);
+  tour.visit(1, undefined, 0);
+  expect(t).toBe(0);
+  tour.dispose();
 });

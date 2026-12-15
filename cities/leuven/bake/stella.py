@@ -168,11 +168,15 @@ box(2.178,.269,-(end+7.4)/2,.396,.565,end-7.4,deep)
 box(-2.362,.194,-(end+7.4)/2,.195,.462,end-7.4,black)
 for i in range(8):
     z=-8.18-i*2.076
-    box(-2.352,1.94,z,.086,3.48,.059,steel)
+    if i not in (1,2):box(-2.352,1.94,z,.086,3.48,.059,steel)
     box(.02,3.773,z,4.864,.076,2.046,shadow)
     for x in [-1.31,1.31]:
         turned(x,3.719,z,[(0,.066),(.033,.066)],light)
-for y in [1.06,3.26]:box(-2.32,y,-(end+7.4)/2,.095,.082,end-7.4,silver)
+box(-2.32,3.26,-(end+7.4)/2,.095,.082,end-7.4,silver)
+box(-2.32,1.06,-(end+13.67)/2,.095,.082,end-13.67,silver)
+for x in [-1.34,-.92,-.50]:
+    for s in [-1,1]:
+        rod((x,.013,-10.77+s*.202),(x-.224,.013,-10.77),.022,gold)
 box(0,1.94,-end,4.88,4.014,.163,deep)
 plaque("STELLA",0,2.31,-end+.093,2.77,.52)
 plaque("ARTOIS",0,1.643,-end+.093,2.68,.535)
@@ -223,6 +227,87 @@ for i in range(3):
     rod((.023,.039*sin(a),.039*cos(a)),(.023,.203*sin(a+.45),.203*cos(a+.45)),.029,lit)
 rod((.011,0,0),(.063,0,0),.066,"774224",12)
 save("Kijkglas")
+
+# The first window presents the gold trail of one batch. The three
+# illustrated sections share a long glass-covered display case.
+blue="253f49"
+for z in [-8.241,-13.365]:
+    for x in [-3.779,-4.29]:
+        box(x,1.768,z,.081,3.54,.08,silver)
+        box(x,.133,z,.201,.251,.201,black)
+box(-4.37,1.801,-10.802,.127,3.412,5.201,blue)
+for y in [.183,3.49]:box(-4.03,y,-10.803,.8,.087,5.217,silver)
+for y in [.264,3.402]:box(-3.582,y,-10.802,.084,.085,5.168,gold)
+for z,w,label in [(-9.096,1.621,"MOUT"),(-10.821,1.742,"WATER"),(-12.512,1.563,"WORT")]:
+    box(-3.776,3.208,z,.28,.353,w,deep)
+    plaque(label,-3.622,3.208,z,w*.63,.181,ivory,q)
+
+# Mill hopper, paired drive axles, diagonal chute.
+for z in [-8.693,-9.443]:
+    box(-3.887,1.267,z,.239,2.184,.086,steel)
+    box(-3.913,1.96,z,.141,.201,.676,black)
+turned(-3.71,2.499,-9.078,[(0,.116),(.109,.116),(.38,.47),(.482,.47)],silver,24)
+turned(-3.71,2.911,-9.078,[(0,.496),(.064,.496)],shadow,24)
+for z in [-8.822,-9.335]:
+    rod((-3.96,1.947,z),(-3.511,1.947,z),.075,silver)
+box(-3.799,1.522,-9.085,.211,.108,.817,dark)
+for x,col in [(-3.931,silver),(-3.611,shadow)]:
+    rod((x,1.485,-9.079),(x,1.102,-10.29),.052,col,10)
+for i in [0,1,2]:rod((-3.94,1.9-i*.217,-9.653),(-3.94,1.9-i*.217,-9.953),.041,gold)
+# A blue feed ends above a transparent mixing cutaway.
+for z in [-10.223,-11.316]:
+    box(-3.795,1.226,z,.168,1.871,.074,steel)
+for y in [.697,2.064]:
+    turned(-3.735,y,-10.767,[(0,.629),(.093,.629)],silver,32)
+for y in [.976,1.217,1.46,1.701,1.943]:
+    box(-3.264,y,-11.159,.064,.03,.148,ivory)
+rod((-4.196,2.793,-11.689),(-3.743,2.793,-10.741),.091,silver)
+rod((-3.743,2.793,-10.741),(-3.743,2.526,-10.741),.107,silver)
+rod((-3.743,2.598,-10.741),(-3.743,2.507,-10.741),.119,"68d7e5")
+for side in [-1,1]:
+    box(-3.731,1.069,-12.452+side*.562,.251,1.664,.093,silver)
+    rod((-3.802,1.393,-12.451+side*.551),(-3.802,1.294,-12.451+side*.438),.091,steel)
+# A riser keeps the amber stream attached to the cutaway as it empties.
+rod((-3.75,.862,-11.284),(-3.75,1.674,-11.284),.071,gold)
+rod((-3.75,1.674,-11.211),(-3.75,1.674,-11.389),.093,shadow)
+# Basket with a visible screen and catchment below.
+for i in range(13):
+    z=-11.953-.083*i
+    box(-3.756,1.188,z,.859,.067,.039,ivory)
+for x in [-4.181,-3.323]:
+    box(x,1.216,-12.45,.04,.098,1.13,silver)
+    rod((x,1.807,-11.481),(x,1.797,-12.342),.035,steel)
+for y in [.362,1.054]:
+    turned(-3.735,y,-12.45,[(0,.519),(.073,.519)],steel,28)
+# Amber pipe to the next window.
+for a,b in [
+    ((-3.74,.584,-12.861),(-3.74,.584,-13.795)),
+    ((-3.74,.584,-13.795),(-3.74,2.369,-13.795)),
+    ((-3.74,2.369,-13.795),(-5.71,2.369,-13.795)),
+    ((-5.71,2.369,-13.795),(-5.71,2.369,-14.873)),
+    ((-5.71,2.369,-14.873),(-5.71,1.263,-14.873))
+]:
+    rod(a,b,.086,gold,14)
+    oval(*b,.106,.106,.106,steel,10)
+save("Moutzaal")
+
+# Dynamic pieces are exported at the origin and rigged at runtime.
+rod((-.18,0,0),(.18,0,0),.224,steel,28)
+rod((.164,0,0),(.231,0,0),.181,red,28)
+rod((.22,0,0),(.254,0,0),.087,gold,10)
+for i in range(12):
+    a=2*pi*i/12
+    rod((-.181,.228*sin(a),.228*cos(a)),(.202,.228*sin(a),.228*cos(a)),.03,silver)
+    if i%3==0:rod((.241,.07*sin(a),.07*cos(a)),(.241,.166*sin(a),.166*cos(a)),.021,lit)
+save("Moutrol")
+oval(0,0,0,.022,.031,.023,lit,6)
+save("Moutkorrel")
+turned(0,0,0,[(0,.53),(1,.53)],"de8b31",32)
+save("Beslag")
+turned(0,0,0,[(0,.458),(1,.458)],"ffaf24",32)
+save("Wort")
+turned(0,0,0,[(0,.052),(1,.052)],"7bdef1",12)
+save("Water")
 
 for mesh in bpy.data.meshes:
     if mesh.users and mesh.validate():

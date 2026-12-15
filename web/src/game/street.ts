@@ -2938,6 +2938,7 @@ export function enterStreet(
     const breweryPosition = factory.ready && !flight.mode && !car.active && !bus.onboard && !cycle && !person.riding &&
       byBrewery(person) ? localBrewery(person) : undefined;
     const visiting = !!breweryPosition && inBrewery(person);
+    const breweryCaption = factory.exhibit?.visit(dt, visiting ? breweryPosition : undefined, yaw, audio.ambienceOutput);
     const room = visiting ? stella : nave
       ? church
       : (reading ?? indoors?.site ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom));
@@ -3507,7 +3508,7 @@ export function enterStreet(
         (reading ? (reading.upper ? 'Upper gallery' : 'Reading room') : undefined) ??
         (nave ? churchViews[nave.view].title : undefined) ??
         indoors?.detail ??
-        (visiting ? (breweryPosition.depth < 7.4 ? 'Reception · Walk to the brewhouse' : 'Brewhouse · Look left') : undefined) ??
+        breweryCaption ??
         (breweryPosition && breweryPosition.depth < 0 && Math.abs(breweryPosition.u) < 2.85 ? 'Brewery tour · Walk through the door' : undefined) ??
         round?.status ??
         lap?.status ??

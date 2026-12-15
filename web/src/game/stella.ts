@@ -3,6 +3,7 @@ import { stella } from '../../../shared/stella.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
+import { brewTour, maltRig, maltParts } from './brewing.ts';
 import { roofClearance } from './roofClearance.ts';
 
 // Broad bands reflect the red window mullions and ceiling lights in the
@@ -86,6 +87,7 @@ export function brewery(scene: T.Scene, changed: () => void) {
     dead = false,
     after = 0,
     clock = 0;
+  let exhibit: ReturnType<typeof brewTour> | undefined;
   let cover: ReturnType<ReturnType<typeof roofClearance>['finish']> | undefined;
   async function load() {
     busy = true;
@@ -93,8 +95,13 @@ export function brewery(scene: T.Scene, changed: () => void) {
       const gltf = await modelFile('Stella');
       if (dead) return;
       const roof = roofClearance();
+      const parts = new Map<string, T.BufferGeometry>();
       for (const obj of gltf.scene.children) {
         if (!(obj instanceof T.Mesh)) continue;
+        if (maltParts.includes(obj.name)) {
+          parts.set(obj.name, obj.geometry);
+          continue;
+        }
         if (obj.name === 'Kijkglas') {
           for (const x of [-5.71, -11.346])
             for (const z of [-15.72, -21.849]) {
@@ -118,6 +125,7 @@ export function brewery(scene: T.Scene, changed: () => void) {
           casters.push(mesh);
         }
       }
+      exhibit = brewTour(maltRig(parts, root, hall));
       const pane = new T.Mesh(panel, glass);
       pane.rotation.y = Math.PI / 2;
       pane.position.set(-2.39, 1.84, -15.7);
@@ -134,6 +142,9 @@ export function brewery(scene: T.Scene, changed: () => void) {
     }
   }
   return {
+    get exhibit() {
+      return exhibit;
+    },
     get ready() {
       return ready && root.visible;
     },
@@ -165,6 +176,7 @@ export function brewery(scene: T.Scene, changed: () => void) {
     },
     dispose() {
       dead = true;
+      exhibit?.dispose();
       root.removeFromParent();
       for (const mat of [hall, street, steel, sight, glass]) mat.dispose();
       panel.dispose();
