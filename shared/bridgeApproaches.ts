@@ -48,6 +48,9 @@ function toe(edge: Edge, inner: Edge, length: number, ground: Height): Edge {
   ];
 }
 
+// West end of the Kleine Dijle crossing in the bridge survey.
+const narrowBridge = (row: number[]) => row[0] === -260.625 && row[1] === 898;
+
 function landings(
   row: number[],
   road: Ribbon,
@@ -62,6 +65,16 @@ function landings(
       if (!ribbon) continue;
       const edge = ribbon(at);
       const outer = toe(edge, ribbon(next), run, ground);
+      if (ribbon === road && at === 0 && narrowBridge(row)) {
+        // The narrow Rechtestraat railing ends beside a doorway. Continue the
+        // ramp right up to the houses, including the playable strip off the kerb.
+        const side = (q: Edge, sign: number): Edge => {
+          const v = q[sign === 1 ? 1 : 0];
+          const w: Point = [v[0] - sign * 0.25, v[1] + sign * 1.0625, v[2]];
+          return sign === 1 ? [v, w] : [w, v];
+        };
+        for (const sign of [-1, 1]) add(side(outer, sign), side(edge, sign), true, false);
+      }
       if (at === 0) add(outer, edge, true, ribbon === walk);
       else add(edge, outer, false, ribbon === walk);
     }
@@ -114,6 +127,7 @@ export function approachTile(tile: Sections, cx: number, cz: number, ground: Hei
     indices: number[] = [],
     course: number[] = [];
   const base = sp.length / 4;
+  let vaultStart: number | undefined;
   function vertex([x, z, y]: Point, mat: number, across = 128, width = 0, info = 0, along = 0, finish = 0) {
     p.push(Math.round((x - cx) * 16), Math.round(y * 16), Math.round((z - cz) * 16), along);
     a.push(mat, across, width, info);
@@ -150,6 +164,7 @@ export function approachTile(tile: Sections, cx: number, cz: number, ground: Hei
     if (under < 0 || i + 2 * n > base || ![27, 38].includes(sa[4 * under])) continue;
     const road = edge(i),
       bed = edge(under);
+    if (narrowBridge(row)) vaultStart = under;
     function strip(u: Edge, v: Edge, first: boolean, path: boolean) {
       const index = path ? under : i;
       const j = base + p.length / 4;
@@ -231,6 +246,11 @@ export function approachTile(tile: Sections, cx: number, cz: number, ground: Hei
   tile.sp = new Int16Array(sp.length + p.length);
   tile.sp.set(sp);
   tile.sp.set(p, sp.length);
+  if (vaultStart !== undefined) {
+    // Keep a 12.5 cm cap under the cobbles. The stone arch in Begijnhof.glb
+    // replaces the lower part of the slab on both sides and the underside.
+    for (const offset of [5, 7, 9, 11, 12, 13, 14, 15]) tile.sp[4 * (vaultStart + offset) + 1] += 6;
+  }
   tile.sa = new Uint8Array(sa.length + a.length);
   tile.sa.set(sa);
   tile.sa.set(a, sa.length);

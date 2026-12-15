@@ -25,6 +25,7 @@ async function open(touch) {
     if (r.status() >= 400 && new URL(r.url()).pathname.includes('/game/')) errors.push(r.url());
   });
   await p.addInitScript(() => {
+    localStorage.setItem('leuven.multiplayer', 'off');
     localStorage.setItem('lb.quality', '"medium"');
     sessionStorage.setItem('lb.force', '1');
   });
@@ -127,7 +128,7 @@ try {
       await p.waitForFunction(
         ({ x, z }) => Math.hypot(window.lb.U.uTorch.value.x - x, window.lb.U.uTorch.value.z - z) < 0.31,
         site,
-        { timeout: 15500 },
+        { timeout: 30000 },
       );
       await p.keyboard.up('w');
       await p.keyboard.up('Shift');

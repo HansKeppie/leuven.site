@@ -18,6 +18,7 @@ here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 
 from blender_mesh import add, box, loft, rod, save, turned, vertices
+from rechtestraat import entrance, vault
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -84,7 +85,7 @@ def wedge(x, y, z, r, outer, a, b, depth, colour):
 # Index within the surveyed street, then roof depth and rise.
 roofs = {
     "Middenstraat": {
-        0: (6.86, 3.8),
+        0: (6.82, 5.12),
         3: (9.3, 4.5),
         8: (5.05, 2.52),
         18: (6.2, 3.25),
@@ -96,8 +97,7 @@ roofs = {
         50: (4.47, 2.07),
     },
     "Rechtestraat": {
-        27: (5.18, 2.97),
-        12: (8.14, 4.4),
+        12: (8.17, 5.37),
         38: (7.21, 3.75),
         3: (6.33, 3.61),
         30: (5.99, 3.72),
@@ -106,7 +106,7 @@ roofs = {
         36: (16.4, 6.21),
         41: (7.14, 3.96),
         33: (6.18, 3.53),
-        13: (8.55, 3.81),
+        13: (8.55, 5.26),
     },
     "Benedenstraat": {
         1: (7.13, 3.65),
@@ -134,9 +134,9 @@ ridge_depth = {
 # Finish each face on a common eaves line.
 raised = {
     "Middenstraat": {
-        0: 28.12,
-        1: 28.12,
-        2: 28.12,
+        0: 30.11,
+        1: 30.11,
+        2: 30.11,
         3: 28.08,
         4: 28.08,
         5: 28.08,
@@ -147,10 +147,11 @@ raised = {
     },
     "Rechtestraat": {
         10: 28.08,
-        11: 28.12,
-        12: 27.54,
-        24: 27.54,
-        25: 27.54,
+        11: 30.11,
+        12: 29.21,
+        13: 29.21,
+        24: 29.21,
+        25: 29.21,
         26: 27.89,
         27: 27.89,
         28: 27.89,
@@ -212,6 +213,7 @@ for street, rows in streets.items():
         start = len(vertices)
         box(0, top - (h + 2.55) / 2, 0.016, w + 0.06, h + 2.55, 0.105, wall)
         # Chamfered corner chains in pale sandstone.
+        crossing = street == "Rechtestraat"
         if index in gable.get(street, {}) or (w > 8 and index % 4 == 2):
             for side in (-1, 1):
                 for i in range(round(h / 0.366)):
@@ -225,9 +227,19 @@ for street, rows in streets.items():
         if index in roofs.get(street, {}):
             depth, rise = roofs[street][index]
             rafter(stamp_here, w, depth, top, rise)
-        peaked = index in gable.get(street, {})
+        # No rectangular roof fits the skewed north house. Save the two
+        # slopes against their surveyed end points below, in world space.
+        if crossing and index == 27:
+            for _ in range(2):
+                rng.choice(brick)  # preserve the palette on the rest of the block
+            stamp_here("Schoorsteen", 3.9, top + 2.89, -2.54)
+        peaked = index in gable.get(street, {}) or (crossing and index == 25)
         if peaked:
             rise = min(5.65, w * 0.61)
+            if crossing:
+                rise = {11: 5.12, 25: 5.37, 26: 3.37}.get(index, rise)
+            elif street == "Middenstraat" and index == 2:
+                rise = 5.12
             if index in ridge_depth.get(street, {}):
                 depth = ridge_depth[street][index]
                 stamp(
@@ -256,8 +268,20 @@ for street, rows in streets.items():
                     a = w * (1 - i / steps)
                     box(0, top + (i + 0.5) * rise / steps, 0.02, a, rise / steps + 0.065, 0.27, wall)
                     box(0, top + (i + 1) * rise / steps, 0.025, a + 0.14, 0.12, 0.38, "aa8463")
-            stamp_here("Kruisraam", 0, top + 0.32, 0.105, 0.64, 0.59)
+            if crossing and index in (25, 26):
+                # Attic vents and individual stone shoulders on the canal gables.
+                for side in (-1, 1):
+                    box(side * (w / 2 - 0.09), top + 0.093, 0.011, 0.382, 0.321, 0.39, "ac9072")
+                    box(side * (w / 2 - 0.09), top + 0.249, 0.017, 0.463, 0.095, 0.46, putty)
+                    stamp_here("Kruisraam", side * w * 0.117, top + 0.32, 0.105, 0.49, 0.51)
+                box(0, top + rise - 0.07, 0.012, 0.279, 0.45, 0.395, wall)
+                box(0, top + rise + 0.18, 0.014, 0.381, 0.108, 0.442, "af9070")
+            else:
+                stamp_here("Kruisraam", 0, top + 0.32, 0.105, 0.64, 0.59)
             stamp_here("Anker", 0, top + rise * 0.69, 0.09, 0.8, 0.8)
+        elif crossing and index in (12, 13):
+            for side in (-1, 1):
+                stamp_here("Schildkap", w * side * 0.247, top - 0.08, -0.46)
         elif w > 7.5 and h > 4.5:
             for j in range(max(1, round(w / 7))):
                 a = w * ((j + 0.5) / max(1, round(w / 7)) - 0.5)
@@ -267,7 +291,10 @@ for street, rows in streets.items():
         stories = 3 if h > 8.6 else 2 if h > 4.58 else 1
         for j in range(count):
             a = w * ((j + 0.5) / count - 0.5)
-            if j == door:
+            if j == door and crossing and index in (11, 12):
+                # The west sill rests on the rising paving at the first newel.
+                stamp_here("Waaierdeur" if index == 12 else "Kozijndeur", a, 22.8125 if index == 12 else g, 0.08)
+            elif j == door:
                 stamp_here(
                     "Boogdeur" if index % 4 else "Eik",
                     a,
@@ -291,7 +318,10 @@ for street, rows in streets.items():
             if j > 0 and h > 4.5:
                 stamp_here("Anker", a - w / count * 0.5, top - 0.51, 0.072)
             if stories > 1 and j == door and w > 6:
-                stamp_here("Lantaarn", a + 0.87, g + 2.72, 0.1)
+                if crossing and index in (11, 12):
+                    stamp_here("Lantaarn", a + 0.967, g + 3.49, 0.13)
+                else:
+                    stamp_here("Lantaarn", a + 0.87, g + 2.72, 0.1)
         if index in doors.get(street, {}) and index % 4 == 1 and h > 4.5:
             # Small segmental relieving arch in the brickwork above the opening.
             a = w * ((door + 0.5) / count - 0.5)
@@ -302,14 +332,59 @@ for street, rows in streets.items():
             rod((-w / 2 + 0.18, g, 0.17), (-w / 2 + 0.18, top, 0.17), 0.058, "514941", 7)
         if street == "Rechtestraat" and index == 11:
             # The timbered crossing gable, facing the lane by the bridge.
-            for y in [1.01, 2.85, 3.35, 5.68, 6.37, 7.88]:
-                box(0, g + y, 0.133, w * min(1, (10.12 - y) / 4.3), 0.119, 0.09, "493229")
+            for y in (3.68, 3.94, 7.68, 8.06, 9.79):
+                box(0, g + y, 0.133, w * min(1, (h + 5.12 - y) / 5.12), 0.138, 0.09, "493229")
             for sign in (-1, 1):
                 for a in [0.17, 0.46]:
-                    box(a * sign * w, g + 2.92, 0.133, 0.123, 5.91, 0.094, "493229")
-                beam((sign * 2.85, g + 6.46, 0.136), (sign * 1.52, g + 7.86, 0.136), 0.136, 0.09, oak)
+                    box(a * sign * w, g + h / 2, 0.133, 0.123, h, 0.094, "493229")
+                beam((sign * 2.93, top + 0.25, 0.136), (sign * 1.48, top + 1.97, 0.136), 0.136, 0.09, oak)
+                beam((sign * 1.78, top + 2.07, 0.136), (sign * 0.17, top + 4.6, 0.136), 0.143, 0.113, oak)
         place(start, cx, 0, cz, angle)
     save("Hof_" + street.replace(" ", ""))
+
+# Two skewed eaves and one common ridge, from the end of the lane to
+# the far bank wall. Both the gable and the roof meet wall 26 exactly.
+front = streets["Rechtestraat"][26]
+back = streets["Rechtestraat"][28][:2] + streets["Rechtestraat"][27][2:4]
+low = raised["Rechtestraat"][26]
+for i in (0, 2):
+    points = []
+    for row in (front, back):
+        points.extend([(row[i], low, row[i + 1]), ((row[0] + row[2]) / 2, low + 3.37, (row[1] + row[3]) / 2)])
+    add(points, [(0, 1, 3, 2)], "904531")
+save("Waterdak")
+
+vault(layout["bridges"], panel)
+for arch, name in [(True, "Waaierdeur"), (False, "Kozijndeur")]:
+    entrance(arch, wedge)
+    part(name)
+
+# Small hipped dormers facing the Rechtestraat.
+box(0, 0.678, -0.67, 1.112, 1.436, 1.435, "554e47")
+box(0, 0.736, 0.065, 0.923, 1.236, 0.114, chalk)
+box(0, 0.736, 0.139, 0.713, 1.024, 0.046, glass)
+for y in (0.483, 0.736, 0.989):
+    box(0, y, 0.168, 0.732, 0.039, 0.045, oak)
+box(0, 0.736, 0.172, 0.047, 1.06, 0.043, oak)
+box(0, 1.375, -0.55, 1.354, 0.106, 1.745, "67554a")
+for sign in (-1, 1):
+    add(
+        [(sign * 0.711, 1.42, 0.384), (0, 1.984, -0.246), (0, 1.984, -1.74), (sign * 0.711, 1.42, -1.74)],
+        [(0, 1, 2, 3)] if sign < 0 else [(3, 2, 1, 0)],
+        "494344",
+    )
+add([(-0.711, 1.42, 0.384), (0.711, 1.42, 0.384), (0, 1.984, -0.246)], [(0, 1, 2)], "625c55")
+part("Schildkap")
+
+add(
+    [
+        (back[0], low, back[1]),
+        (back[2], low, back[3]),
+        ((back[0] + back[2]) / 2, low + 3.37, (back[1] + back[3]) / 2),
+    ],
+    [(0, 1, 2)],
+    "944730",
+)
 
 # Join the bank masonry to the coping tiles and spilling ivy.
 for x, z, u, v, top in layout["walls"]:

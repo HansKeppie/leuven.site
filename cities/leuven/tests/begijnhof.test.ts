@@ -93,6 +93,12 @@ it('exports real transforms for each architectural detail and indexes the visibl
     'Lantaarn',
     'Boogdeur',
     'Leuning',
+    'Waaierdeur',
+    'Kozijndeur',
+    'KleineDijle',
+    'Smeedwerk',
+    'Waterdak',
+    'Schildkap',
     'Begijnhofpoort',
     'Spitsboog',
     'Sint_Jan',
@@ -104,7 +110,7 @@ it('exports real transforms for each architectural detail and indexes the visibl
   const cover = roofClearance();
   for (const mesh of scene.children) {
     if (!(mesh instanceof Mesh)) continue;
-    if (mesh.name === 'Leien') cover.add(mesh.geometry);
+    if (mesh.name === 'Leien' || mesh.name === 'Waterdak') cover.add(mesh.geometry);
     const poses: number[] | undefined = mesh.userData.placements;
     if (!poses) continue;
     expect(poses.every(Number.isFinite)).toBe(true);
@@ -115,13 +121,26 @@ it('exports real transforms for each architectural detail and indexes the visibl
       o.rotation.y = poses[i + 3];
       o.scale.fromArray(poses, i + 4);
       o.updateMatrix();
-      if (mesh.name === 'Dak') cover.add(mesh.geometry, o.matrix);
+      if (mesh.name === 'Dak' || mesh.name === 'Schildkap' || mesh.name === 'Schoorsteen')
+        cover.add(mesh.geometry, o.matrix);
       if (mesh.name === 'Leuning') expect(world.positionOpen(o.position)).toBe(false);
     }
   }
   const elevation = cover.finish();
   expect(elevation(-207.25, 936.77)).toBeGreaterThan(57);
   expect(elevation(-224.58, 934.83)).toBeGreaterThan(47);
-  expect(elevation(-248.9, 886.42)).toBeGreaterThan(30);
+  expect(elevation(-248.9, 886.42)).toBeGreaterThan(34.5);
+  expect(elevation(-263.98, 890.5)).toBeGreaterThan(31);
+  expect(elevation(-265.9, 903.73)).toBeGreaterThan(34);
+  // A horizontal view from the water should pass below the masonry at
+  // mid-span and meet it near the sides. Sample the full depth of the vault.
+  const arch = roofClearance();
+  arch.add((scene.getObjectByName('KleineDijle') as Mesh).geometry);
+  const height = arch.finish();
+  for (const t of [0.07, 0.5, 0.93]) {
+    const x = -260.84375 + t * 4.34375;
+    const z = 898.84375 + t * 1.03125;
+    expect(height(x, z)).toBeCloseTo(18.91 + Math.sqrt(3.55 ** 2 - (4.48 * (t - 0.5)) ** 2) + t / 16, 1);
+  }
   expect(elevation(-258.7, 899.32)).toBe(-Infinity);
 });

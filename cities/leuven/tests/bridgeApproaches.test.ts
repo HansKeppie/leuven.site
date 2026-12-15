@@ -8,6 +8,7 @@ import { decodeHeight, decodeTile } from '../../../shared/tileCodec.ts';
 import { sampleStreetTerrain, SurfaceTriangles } from '../../../shared/streetGround.ts';
 import { approachDecks, approachTile, bridgePath } from '../../../shared/bridgeApproaches.ts';
 import { bankPaths, bridgeSurvey } from '../../../shared/bridgeSurvey.ts';
+import { TrafficTile } from '../../../web/src/engine/trafficRoads.ts';
 import { playableGrid } from './playableGrid.ts';
 
 describe.runIf(tilesCity() === 'leuven')('Approaches above water', () => {
@@ -18,17 +19,32 @@ describe.runIf(tilesCity() === 'leuven')('Approaches above water', () => {
     const terrain = (x: number, z: number) => sampleStreetTerrain(meta, heights, x, z);
     return { terrain, meta };
   }
-  it('sends identical approach triangles to WebGL and walking physics, preserving the original arches', () => {
+  it('sends identical approach triangles to WebGL and walking physics, changing only the underside of the Rechtestraat bridge', () => {
     const { meta, terrain } = ground();
     const points: number[] = [];
     for (const [tx, ty] of meta.tiles.g) {
       const { s } = decodeTile(read('g/' + tx + '_' + ty));
       if (!s.si) continue;
-      const p = s.sp,
+      const p = s.sp.slice(),
         i = s.si,
         cx = 1000 * tx + 500,
         cz = -1000 * ty - 500;
       approachTile(s, cx, cz, terrain);
+      if (tx === -1 && ty === -1) {
+        const bottom = new Set([
+          '-260.5625,897.5625,22.25',
+          '-261.125,900.125,22.25',
+          '-256.1875,898.625,22.3125',
+          '-256.8125,901.125,22.3125',
+        ]);
+        let moved = 0;
+        for (let j = 0; j < p.length; j += 4) {
+          if (!bottom.has([cx + p[j] / 16, cz + p[j + 2] / 16, p[j + 1] / 16].join(','))) continue;
+          p[j + 1] += 6;
+          moved++;
+        }
+        expect(moved).toBe(8);
+      }
       expect(s.sp.subarray(0, p.length)).toEqual(p);
       expect(s.si.subarray(0, i.length)).toEqual(i);
       if (s.si === i) continue;
@@ -43,7 +59,7 @@ describe.runIf(tilesCity() === 'leuven')('Approaches above water', () => {
     const original = new Float32Array(read('bridge-decks')),
       rendered = approachDecks(original, terrain);
     const extra = rendered.subarray(original.length);
-    expect(extra.length).toBe(557 * 18);
+    expect(extra.length).toBe((557 + 2) * 18); // Both wings beside the narrow Rechtestraat ramp.
     expect(points.length).toBe(extra.length);
     function triangles(p: number[] | Float32Array) {
       const triangles: string[] = [];
@@ -52,6 +68,34 @@ describe.runIf(tilesCity() === 'leuven')('Approaches above water', () => {
     }
     expect(triangles(extra)).toEqual(triangles(points));
     expect(rendered.subarray(0, original.length)).toEqual(original);
+  });
+  it('carries the west landing to both sides of Rechtestraat without a step at the front door', () => {
+    const { terrain } = ground();
+    const { s } = decodeTile(read('g/-1_-1'));
+    approachTile(s, -500, 500, terrain);
+    const mesh = new TrafficTile(-500, 500, { ...s, op: undefined, oi: undefined });
+    const floor = readStreetGround(tilesDir());
+    const nav = playableGrid();
+    expect(floor(-261.67, 900.24)).toBeCloseTo(22.81, 2);
+    expect(nav.positionOpen({ x: -262.24, z: 899.88 })).toBe(true);
+    let largestStep = 0,
+      gap = 0;
+    for (let i = 0; i <= 86; i++) {
+      const along = 0.66 + 0.04 * i;
+      let previous: number | undefined;
+      // From the oak door across both kerbs to the opposite garden wall.
+      for (let j = 0; j <= 135; j++) {
+        const across = j * 0.025 - 1.71;
+        const x = -260.84375 - along * 0.974 + across * 0.224;
+        const z = 898.875 - along * 0.224 - across * 0.974;
+        const y = floor(x, z);
+        gap = Math.max(gap, Math.abs(y - mesh.elevation(x, z, true)!));
+        if (previous !== undefined) largestStep = Math.max(largestStep, Math.abs(y - previous));
+        previous = y;
+      }
+    }
+    expect(gap).toBeLessThan(0.0001);
+    expect(largestStep).toBeLessThan(0.001);
   });
   it('samples each road or path end and its complete approach at 5 cm intervals', () => {
     const { terrain } = ground();

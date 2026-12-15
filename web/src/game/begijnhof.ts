@@ -128,9 +128,9 @@ export function begijnhof(scene: T.Scene, changed: () => void) {
         ? surfaces.clay
         : name === 'Klimop' || name === 'Linde'
           ? surfaces.leaf
-          : name === 'Dak' || name === 'Leien'
+          : name === 'Dak' || name === 'Leien' || name === 'Waterdak'
             ? surfaces.tile
-            : name === 'Begijnhofpoort' || name === 'Sint_Jan'
+            : name === 'Begijnhofpoort' || name === 'Sint_Jan' || name === 'KleineDijle'
               ? surfaces.stone
               : surfaces.joinery;
       const add = (mesh: T.Mesh) => {
@@ -154,7 +154,7 @@ export function begijnhof(scene: T.Scene, changed: () => void) {
       };
       const poses: number[] | undefined = obj.userData.placements;
       if (!poses) {
-        if (name === 'Leien') roofs.add(obj.geometry);
+        if (name === 'Leien' || name === 'Waterdak') roofs.add(obj.geometry);
         add(new T.Mesh(obj.geometry, material));
         continue;
       }
@@ -174,7 +174,7 @@ export function begijnhof(scene: T.Scene, changed: () => void) {
           pose.scale.fromArray(poses, i + 4);
           pose.updateMatrix();
           mesh.setMatrixAt(j, pose.matrix);
-          if (name === 'Dak' || name === 'Schoorsteen') roofs.add(obj.geometry, pose.matrix);
+          if (name === 'Dak' || name === 'Schoorsteen' || name === 'Schildkap') roofs.add(obj.geometry, pose.matrix);
           if (name === 'Lantaarn') lanterns.push(new T.Vector3(0, -0.071, 0.68).applyMatrix4(pose.matrix));
         });
         mesh.computeBoundingSphere();
