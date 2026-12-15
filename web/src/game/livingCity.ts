@@ -165,7 +165,10 @@ export function livingCity(
           if (area === 'kessel' && seed % 6 === 0) extra('toy', 0.43);
         }
         if (type === 'paving') {
-          if (area === 'vaart' && seed % 11 === 0) extra('dock', -0.28);
+          // The paving runs right up to the doors at Noordoever.
+          // Keep the post and chain out of fitted shop entrances.
+          if (area === 'vaart' && seed % 11 === 0 && !sites.hasDisplay(a - 0.28 * Math.sin(yaw), b - 0.28 * Math.cos(yaw)))
+            extra('dock', -0.28);
           if (area === 'grote') {
             if (seed % 19 === 0) extra('lantern', -0.14);
             continue;

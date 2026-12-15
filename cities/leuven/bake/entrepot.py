@@ -78,9 +78,11 @@ def entrepot():
             for dx in [-1.97, -0.95, 0, 0.95, 1.97]:
                 box(x + dx, 2.46, 0.48, 0.064, 4.12, 0.109, "878d87")
             box(x, 3.11, 0.49, 4.01, 0.065, 0.117, frame)
-            for sign in [-1, 1]:
-                rod((x + sign * 0.124, 1.2, 0.59), (x + sign * 0.124, 1.87, 0.59), 0.029, frame)
-            if i in (0, 3):
+            if i in (1, 2, 5):
+                h = 1.82 if i in (1, 2) else 1.2
+                for sign in [-1, 1]:
+                    rod((x + sign * 0.124, h, 0.59), (x + sign * 0.124, h + 0.67, 0.59), 0.029, frame)
+            if i == 0:
                 for sign in [-1, 1]:
                     a = x + sign * 1.46
                     box(a, 2.14, 0.506, 0.762, 1.19, 0.02, "ede3c2")

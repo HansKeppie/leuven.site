@@ -309,7 +309,7 @@ export function highStreets(
           !(street === 'Philipslaan' && name === 'Voeding Karine') &&
           !(street === 'Oudebaan' && ['Apotheek Spaanse Kroon', 'Den Bureau', 'Kapsaloon Look', 'Kapsalon Look', 'Jos Smets'].includes(name)) &&
           !(street === 'Naamsesteenweg' && name === 'Nat King Cole') &&
-          !(street === 'Vaartkom' && ['Entrepot', 'Madmum', 'Florida Food Bar'].includes(name)) &&
+          street !== 'Vaartkom' &&
           !(street === 'Naamsestraat' && name === 'Bar Bao') &&
           !(street === 'Tiensestraat' && name === 'Pureto') &&
           !(street === 'Leopold Vanderkelenstraat' && name === 'Think Chocolate') &&

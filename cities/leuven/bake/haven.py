@@ -17,6 +17,7 @@ from blender_mesh import add, box, oval, rod, save, turned, vertices
 
 from entrepot import entrepot
 from quay_shops import madmum, florida
+from north_quay import axon, cafe_entrepot, hop, noordoever, office_row
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -169,8 +170,12 @@ part("H_Vaes")
 
 # Glazed apartment bays and individual staggered white decks.
 balconies = []
+hop()
+axon()
+noordoever()
+office_row()
 for left, right, d, height, bays, colour in [
-    (-35, -10.23, -16.55, 7, 5, umber),
+    (-29.02, -10.23, -16.55, 7, 5, umber),
     (-3.88, 27.54, -16.53, 7, 6, brick),
     (35.07, 63.4, -16.31, 6, 6, "93412f"),
     (63.42, 95.74, -16.17, 8, 7, "813d2f"),
@@ -181,12 +186,25 @@ for left, right, d, height, bays, colour in [
     mid = (left + right) / 2
     box(mid, height * 1.45 + 1.47, d - 7.5, w, height * 2.9 + 4.68, 15, colour)
     box(mid, height * 2.9 + 4.05, d - 7.5, w + 0.37, 0.25, 15.56, ivory)
-    retail(mid, w, d + 0.1, bays)
+    fitted = left < 100
+    if fitted:
+        for _ in range(bays):
+            rng.randrange(4)
+    else:
+        retail(mid, w, d + 0.1, bays)
     for i in range(bays):
         u = left + (i + 0.5) * w / bays
         for j in range(height):
             h = 3.92 + j * 2.9
             inset = i == 0 or (i == bays - 1 and d > -16.8)
+            if fitted and j == 0:
+                # The double-height shops now reach the second deck.
+                # Keep the random planting on the rest of the quay stable.
+                rng.randrange(4)
+                if not inset and rng.random() < 0.28:
+                    for _ in range(4):
+                        rng.random()
+                continue
             pane(u, h + 1.39, d + 0.08, w / bays - (1.4 if inset else 0.62), 1.85 if inset else 2.43, 2, metal)
             if inset:
                 continue
@@ -435,6 +453,7 @@ for u, w, bays in [(206.21, 22.19, 7), (226.685, 11.86, 5)]:
 part("H_Mill")
 
 entrepot()
+cafe_entrepot()
 part("H_Entrepot")
 
 # A broad platform with a lower step on the three sides facing the gardens.

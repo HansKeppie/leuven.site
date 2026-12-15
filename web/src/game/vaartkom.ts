@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { U } from '../engine/env.ts';
-import { canalAngle, moorings, waterline, slip, quay, north, tubs, localQuay } from '../../../shared/vaartkom.ts';
+import { canalAngle, moorings, waterline, slip, quay, north, tubs, localQuay, warehouseYaw, warehousePoint } from '../../../shared/vaartkom.ts';
 import { dijle, boardingTime } from './mooring.ts';
 import { Marina, berths } from './marina.ts';
 import { crossLaunch, crossYacht } from './deck.ts';
@@ -40,7 +40,10 @@ function waterfront(glassBase = 20) {
       #include <color_fragment>
       vec3 pos=vStreetWorld;
       // The warehouse faces along the canal instead of across it.
-      vec2 along=pos.x < -6. ? vec2(.11305,-.9936) : vec2(.99252,.12208);
+      vec2 along=pos.x < -6. && pos.z > -895. ? vec2(.11305,-.9936) : vec2(.99252,.12208);
+      // Turn the brick courses around the sides of each arcade pier.
+      vec3 wallDirection=transformDirectionByInverseViewMatrix(vNormal,viewMatrix);
+      if(abs(dot(wallDirection.xz,along))>.707) along=vec2(-along.y,along.x);
       vec2 uv=vec2(dot(pos.xz,along),pos.y);
       float fine=1.-smoothstep(.028,.092,length(fwidth(uv)));
       float fleck=havenHash(floor(uv*62.));
@@ -265,8 +268,9 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
   }
   // Use the two ends of the packed wall to keep both lines of lettering
   // parallel to the brickwork, even at grazing angles from the landing.
-  const west = localQuay(-14.71875, -872);
-  const facing = Math.atan2(39, 4.4375) + canalAngle;
+  const centre = warehousePoint(0, 0);
+  const west = localQuay(centre.x, centre.z);
+  const facing = warehouseYaw + canalAngle;
 
   function warehouse(mesh: T.Mesh) {
     mesh.position.set(west.u, 1.23, west.d);

@@ -12,6 +12,29 @@ export function quay(u: number, d: number) {
 export function localQuay(x: number, z: number) {
   return { u: (x - 80) * c + (z + 874.5) * s, d: (z + 874.5) * c - (x - 80) * s };
 }
+// Centre of the 39.25 m warehouse elevation. Its loading bays face
+// across Victor Broosplein, almost perpendicular to the north bank.
+export const warehouseYaw = Math.atan2(39, 4.4375);
+export function warehousePoint(u: number, d: number) {
+  const c = Math.cos(warehouseYaw),
+    s = Math.sin(warehouseYaw);
+  return { x: -14.71875 + c * u + s * d, z: -872 - s * u + c * d };
+}
+
+// The straight centreline through the plaza cuts through the terrace.
+// Curve past the tables and return between the piers and planters.
+export function quayPromenade(points: [number, number][]): [number, number][] {
+  const bend = points.findIndex(([x, z]) => Math.hypot(x - 112.83, z + 883.34) < 0.5);
+  if (bend <= 0 || bend === points.length - 1) return points;
+  const lane = [
+    [45, -12.7], [38, -11.2], [31, -9.6], [13, -9.6], [8, -10.65],
+    [3, -12.1], [-1, -12.1], [-9, -12.18], [-14, -12.18], [-27, -11.93], [-38, -12.85],
+  ].map(([u, d]): [number, number] => {
+    const p = quay(u, d);
+    return [p.x, p.z];
+  });
+  return [...points.slice(0, bend), ...lane, ...points.slice(bend + 1)];
+}
 export const landing = { ...quay(13.8, -2.62), yaw: -2.34 };
 export const slip = { u: 19, d: 5.51, heading: 0.116 };
 export const steps = 15.27;
@@ -107,6 +130,33 @@ export function lookoutSeats() {
 }
 export function quayFixtures() {
   const fixtures: Fixture[] = [];
+  function solid(p: Point, radius: number, top: number) {
+    fixtures.push({ ...p, radius, parts: [{ radius, bottom: 0, top }] });
+  }
+  // Match the arcade columns and the two terraces in north_quay.py.
+  for (const [left, span, count, d] of [[-24.7, 12.73, 2, -15.319], [0.211, 26.86, 4, -15.299]])
+    for (let i = 0; i <= count; i++) solid(quay(left + i * span / count, d), 0.53, 6.72);
+  for (const u of [-75.25, -72.97]) solid(quay(u, -17.53), 0.39, 4.56);
+  for (const u of [-88.431, -85.869, -79.986])
+    for (let i = -2; i <= 2; i++) solid(quay(u + i * 0.45, -17.681), 0.32, 0.88);
+  for (const u of [61.476, 70.218, 72.821]) solid(quay(u, -15.887), 0.425, 3.38);
+  for (const u of [-1.29, 3.08])
+    for (let i = -3; i <= 3; i++)
+      for (const d of [0.878, 1.556]) solid(warehousePoint(u + i * 0.564, d), 0.447, Math.abs(i) === 3 ? 1.42 : 0.56);
+  function terrace(point: typeof quay, u: number, d: number) {
+    for (const dx of [-0.73, 0.73]) solid(point(u + dx, d), 0.33, 0.9);
+    fixtures.push({
+      ...point(u, d),
+      radius: 0.435,
+      parts: [
+        { radius: 0.435, bottom: 0, top: 0.76 },
+        { radius: 0.03, bottom: 0.76, top: 2.88 },
+        { radius: 1.35, bottom: 2.36, top: 2.88 },
+      ],
+    });
+  }
+  for (const u of [14.685, 18.775, 25.049]) terrace(quay, u, -13.303);
+  for (const u of [-4.83, -1.27, 7.22]) terrace(warehousePoint, u, 4.24);
   for (const u of coffeeBenches)
     for (let i = -3; i <= 3; i++)
       fixtures.push({ ...quay(u + i * 0.423, -14.77), radius: 0.31, parts: [{ radius: 0.29, bottom: 0, top: 0.54 }] });

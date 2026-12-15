@@ -1,10 +1,37 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
 import { frontPoint, ruimtevaart, trente } from '../../../shared/fittedFronts.ts';
-import { canalAngle, quay } from '../../../shared/vaartkom.ts';
+import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
 export type Shop = [string, string, string, number, number, number, number];
+// Reserve the actual window spans for the fitted displays in Haven.glb.
+// The old Florida and Nagelmackers pins lie on adjoining properties.
+const quayWindows = new Map<string, [number, number, number]>([
+  ['HOP Gastrobar', [-84.55, -18.132, 11.99]],
+  ['Uniglobe Axon Travel', [-18.335, -16.451, 12.73]],
+  ['Noordoever', [20.356, -16.43, 13.43]],
+  ['UNIZO', [67.142, -16.033, 11.345]],
+  ['Madmum', [137.45, -15.556, 13.08]],
+  ['Florida Food Bar', [188.903, -16.17, 13.854]],
+]);
+
+function fitQuayWindow(shop: Shop) {
+  if (shop[0] === 'Nagelmackers') {
+    shop[0] = 'UNIZO';
+    shop[2] = 'office';
+  }
+  if (shop[0] === 'Entrepot') {
+    const { x, z } = warehousePoint(0.895, 0.53);
+    shop.splice(3, 4, x, z, warehouseYaw, 17.48);
+  }
+  const fit = quayWindows.get(shop[0]);
+  if (fit) {
+    const [u, d, width] = fit;
+    const { x, z } = quay(u, d);
+    shop.splice(3, 4, x, z, -canalAngle, width);
+  }
+}
 export async function shopSites(signal: AbortSignal) {
   let shops: Shop[] = [];
   try {
@@ -31,13 +58,7 @@ export async function shopSites(signal: AbortSignal) {
       const { x, z } = frontPoint(trente, trente.left + 0.078, -4.6);
       index.add(x, z, [trente.file, 'Grasmushof', shop[2], x, z, trente.sideYaw, 9.2]);
     }
-    // The survey point for Florida projects onto the next block. Match
-    // the two modelled windows so street posters stay off the glass.
-    if (shop[1] === 'Vaartkom' && (shop[0] === 'Florida Food Bar' || shop[0] === 'Madmum')) {
-      const florida = shop[0] === 'Florida Food Bar';
-      const { x, z } = florida ? quay(188.903, -16.17) : quay(137.45, -15.556);
-      shop.splice(3, 4, x, z, -canalAngle, florida ? 13.854 : 13.08);
-    }
+    if (shop[1] === 'Vaartkom') fitQuayWindow(shop);
     index.add(shop[3], shop[4], shop);
   }
   return {

@@ -1,6 +1,7 @@
 import { nearEngels, onEngelsDeck } from '../../../shared/engelsPlein.ts';
 import { onStationDeck } from '../../../shared/benedenplein.ts';
 import { hooverWalk } from '../../../shared/hooverplein.ts';
+import { quayPromenade } from '../../../shared/vaartkom.ts';
 import { PhilipsPath } from './philipsTraffic.ts';
 import { RectorCrossing, crossingSpawn, onZebra, rectorPavement, rectorWalk } from './rectorCrossing.ts';
 import { rectorSeats } from '../../../shared/rector.ts';
@@ -376,6 +377,7 @@ export function population(
           name === 'Oudebaan' ? new OudebaanPath(points) :
           name === 'Philipslaan' ? new PhilipsPath(points) :
           name === 'Rector De Somerplein' && mode === 'plaza' ? new Path(rectorPavement(points)) :
+          name === 'Vaartkom' && mode === 'plaza' ? new Path(quayPromenade(points)) :
           new Path(mode === 'path' ? hooverWalk(groundPath(points)) : points);
         if (name === 'Martelarenlaan' || name === 'Lüdenscheidsingel' || (mode === 'cycle' && points.some(([x, z]) => onStationDeck({ x, z }))))
           onBridge.add(path);
