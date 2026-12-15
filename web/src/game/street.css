@@ -748,7 +748,7 @@
 .roam-guide .roam-flights button::before {
   content: '';
   background-image: var(--guide-sheet);
-  background-size: 500% 500%;
+  background-size: var(--shot-size, 500% 500%);
   background-position: var(--shot-x) var(--shot-y);
   background-color: #2d5048;
 }

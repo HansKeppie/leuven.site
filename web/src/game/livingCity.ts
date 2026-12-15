@@ -129,6 +129,8 @@ export function livingCity(
     .then(([items, sites]) => {
       if (signal.aborted) return;
       for (const item of items) {
+        // The seated musician and his easel replace the loose guitar case.
+        if (item[0] === 'busker' && item[1] === 69 && item[2] === 89) continue;
         // OSM crossing 3100609086 has no road markings. The landing stones
         // on either side of the bend belong to the graded paving mesh.
         if (item[0] === 'crossing' && item[1] === 117.95 && item[2] === 62.3) continue;

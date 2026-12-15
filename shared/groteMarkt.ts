@@ -21,6 +21,18 @@ export function atWall(wall: keyof typeof marketWalls, u: number, d: number) {
 }
 export const fonskeSite = { x: 126.77, z: 55.59, yaw: (56 * Math.PI) / 180 };
 export const fountainView = { x: 129.735, z: 57.223, yaw: 1.322 };
+// Local +Z points towards the audience, +X along the guitar neck.
+export const guitarist = { x: 70.5, z: 89, yaw: 1.14 };
+export function besideGuitar(u: number, d: number) {
+  const { x, z, yaw } = guitarist;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return { x: x + c * u + s * d, z: z - s * u + c * d, yaw };
+}
+export const easel = besideGuitar(-0.96, 0.165);
+export function audience(aspect: number) {
+  const d = Math.max(1.84, 1.58 / Math.max(0.35, aspect));
+  return { ...besideGuitar(-0.425, d), pitch: -Math.atan2(0.865, d - 0.2) };
+}
 // The low wing faces Grote Markt. Its floor follows the local paving grade.
 export const entranceHall = publicRoom(marketWalls.Onthaal, plan, (u, d) =>
   (u < plan.reception[0] + 1.03 && Math.abs(d - plan.reception[1]) < 2.78) ||
@@ -58,6 +70,20 @@ export const hotelSeats = canopies.flatMap((u) =>
 
 export function groteMarktFixtures(): Fixture[] {
   const fixtures: Fixture[] = [...westFixtures(), ...portalFixtures(), ...margarethaFixtures()];
+  // The stool, instrument, shoes and easel leave a clear path behind the player.
+  for (const [u, d, radius, top] of [
+    [0, 0.07, 0.293, 1.375],
+    [-0.235, 0.313, 0.223, 1.006],
+    [0.26, 0.36, 0.211, 0.99],
+    [0.466, 0.29, 0.121, 0.99],
+    [0.31, 0.587, 0.15, 0.21],
+    [-0.96, -0.02, 0.241, 1.34],
+    [-1.189, 0.205, 0.198, 1.17],
+    [-0.731, 0.205, 0.198, 1.17],
+  ]) {
+    const { x, z } = besideGuitar(u, d);
+    fixtures.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
+  }
   function solid(wall: keyof typeof marketWalls, u: number, d: number, radius: number, top: number) {
     const { x, z } = atWall(wall, u, d);
     fixtures.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });

@@ -68,7 +68,7 @@ import { postcards } from './postcards.ts';
 import { sunsetOuting } from './sunset.ts';
 import { BakeryRound } from './deliveries.ts';
 import {
-  entranceHall, fanlightView, fountainView, fonskeSite, hotelApproach, hotelSeats, inspectingFanlight, tafelrondView,
+  audience, entranceHall, fanlightView, fountainView, fonskeSite, hotelApproach, hotelSeats, inspectingFanlight, tafelrondView,
 } from '../../../shared/groteMarkt.ts';
 import hallPlan from '../../../shared/onthaal.json' with { type: 'json' };
 import { atStation, stationDoor, stops as stations } from '../../../shared/spoorlijn.ts';
@@ -114,6 +114,8 @@ import {
 import { fittingRoom, innoView } from './wardrobe.ts';
 import { winkelstraten } from './winkelstraten.ts';
 import { groteMarkt } from './groteMarkt.ts';
+import { streetGuitar } from './streetGuitar.ts';
+import { gameAsset } from './assets.ts';
 import { woensdag } from './woensdag.ts';
 import { vismarkt } from './vismarkt.ts';
 import { brewery } from './deHoorn.ts';
@@ -377,6 +379,7 @@ export function enterStreet(
   const shoppingStreets = winkelstraten(scene, floor, signal, () => {
     en.sDirty = true;
   });
+  const musician = streetGuitar(scene, floor, (x, z, a, b) => traversal.soundOccluded(x, z, a, b));
   const mainSquare = groteMarkt(
     scene,
     floor,
@@ -1412,6 +1415,22 @@ export function enterStreet(
     },
     'Try on jackets · INNO',
   );
+  const visitGuitar = h('button', {
+    class: 'roam-bus',
+    onclick() {
+      card.close();
+      stop();
+      places.setMarker();
+      unlock();
+      const spot = audience(en.canvas.clientWidth / en.canvas.clientHeight);
+      go(spot);
+      person.pitch = spot.pitch;
+      shoulder = false;
+      view.textContent = 'Third person';
+    },
+  }, 'Street guitarist · Grote Markt');
+  visitGuitar.style.setProperty('--guide-sheet', 'url("' + gameAsset('gitaar.webp') + '")');
+  visitGuitar.style.setProperty('--shot-size', 'cover');
   const visitFountain = h(
     'button',
     {
@@ -1523,6 +1542,7 @@ export function enterStreet(
     dine,
     [
       ['tafelrond', visitFountain],
+      ['tafelrond', visitGuitar, 'mohamed ridouani mayor burgemeester muzikant straatmuzikant gitaar guitar music muziek busker'],
       ['tafelrond', visitRoom('Stadhuis entrance hall', entranceHall),
         'stadhuis antichambre ontvangsthal inkomhal onthaal town hall city hall grote markt bovenlicht fanlight'],
       ['leeszaal', visitLibrary],
@@ -3713,6 +3733,7 @@ export function enterStreet(
     townHall.update(x, z);
     southPortal.update(x, z);
     mainSquare.update(x, z, traversal.heightRevision);
+    musician.update(cam.position, traversal.heightRevision, nave || reading ? undefined : audio.ambienceOutput);
     shoppingStreets.update(x, z, traversal.heightRevision);
     library.update(viewpoint.x, viewpoint.z, dt, !!reading);
     sanctuary.update(x, z, !!nave);
@@ -3737,6 +3758,7 @@ export function enterStreet(
         ...townHall.casters,
         ...southPortal.casters,
         ...mainSquare.casters,
+        ...musician.casters,
         ...shoppingStreets.casters,
         ...library.casters,
         ...sanctuary.casters,
@@ -3935,6 +3957,7 @@ export function enterStreet(
       });
     }
     contacts.start();
+    musician.shade(contacts);
 
     shadowCasters.length = 0;
     if (car.active) lastRide = undefined;
@@ -4085,6 +4108,7 @@ export function enterStreet(
     townHall.dispose();
     southPortal.dispose();
     mainSquare.dispose();
+    musician.dispose();
     shoppingStreets.dispose();
     book.panel.close();
     stadium.dispose();
