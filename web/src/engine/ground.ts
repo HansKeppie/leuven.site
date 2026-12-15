@@ -597,7 +597,20 @@ void main(){
   ${CITY.id === 'leuven' ? entrancePaint : ''}
   ${CITY.id === 'leuven' ? 'alb=woodchips(vW.xz,alb,rough,px);' : ''}
   float plow=road>.5?mix(.55,.12,smoothstep(28.5,31.5,float(feature))):1.; float sn=uSnow*plow*smoothstep(.2,.75,N.y)*(.72+.28*smoothstep(.2,.7,rough)); if(m==26||m==37) sn*=.15;
-  alb=mix(alb,vec3(.86,.88,.92),clamp(sn,0.,1.)); alb*=1.-.34*uWet*(1.-sn)*(road>.5||!veg?1.:.45);
+  // Water collects between the rounded stones. A thin film on the crowns
+  // still catches light, without reflecting a puddle over every stone.
+  float film=1., absorption=.34;
+  if(setts){
+    float crown=smoothstep(.42,.93,pavement.ao);
+    film=mix(.75,.23,crown);
+    absorption=mix(.48,.19,crown);
+  }else if(asphalt){
+    // Keep pale crossing bars and lane markings distinct from the aggregate.
+    float paint=smoothstep(.18,.48,min(alb.r,min(alb.g,alb.b)));
+    absorption=mix(.47,.23,paint);
+    film=1.-.62*paint;
+  }
+  alb=mix(alb,vec3(.86,.88,.92),clamp(sn,0.,1.)); alb*=1.-absorption*uWet*(1.-sn)*(road>.5||!veg?1.:.45);
   float detail=0.,surfaceAO=quayAO;
   if(pavers || setts || asphalt || turf){
     detail=(1.-smoothstep(12.,38.,distance(cameraPosition,vW)))*(1.-smoothstep(.018,.11,px))*(1.-sn);
@@ -618,6 +631,7 @@ void main(){
     vec3 V=normalize(cameraPosition-vW);
     float grazing=pow(1.-clamp(dot(N,V),0.,1.),5.);
     float r=pavement.roughness;
+    if(setts) r*=1.-.46*(1.-film)*uWet;
     float fresnel=.028+max(0.,1.-r-.028)*grazing;
     // A rough dielectric reflects a broad patch of sky in both sunlight and shade.
     float skyHeight=mix(max(0.,reflect(-V,N).y),.65,r*r);
@@ -633,7 +647,7 @@ void main(){
     c+=uSunCol*pow(max(0.,dot(reflection,uSunDir)),95.)*surfaceAO*.26*shadowAt(vW,geometryNormal);
   }
   if(uWet>.02&&!veg&&sn<.5){ vec3 V=normalize(cameraPosition-vW); vec3 R=reflect(-V,normalize(N+vec3(noise(vW.xz*.09)-.5,0.,noise(vW.zx*.09+.4)-.5)*.05)); float fr=.03+.6*pow(1.-max(V.y,0.),5.); float pool=uStreet*smoothstep(.15,.83,uWet)*(1.-smoothstep(.14,.37,noise(vW.xz*.27)+noise(vW.zx*1.16)*.16));
-    c=mix(c,c*.67+sky(R)*(.087+.39*fr),pool*.64);
+    c=mix(c,c*.67+sky(R)*(.087+.39*fr),pool*.64*film);
     if(uStreet<.5 || !(setts||pavers||asphalt)) c+=sky(R)*fr*uWet*(road>.5?1.:.35); }
   ${'' /* street lamps */}
   if(uStreet<.5&&road>.5&&feature!=33&&feature!=34&&uLamps>.01){
@@ -646,6 +660,9 @@ void main(){
   c+=emit;
   if(uXray>.01){ float g=max(0.,1.-abs(fract(vW.x/200.)-.5)*200./max(px*1.2,.6))*0.; c=mix(c,c*.32+vec3(.012,.018,.026),uXray); }
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
+  // This opaque pass shares the film weight with screen-space puddles
+  // through the HDR target's alpha channel. The final grade is opaque.
+  if(uStreetReflPass<.5) gl_FragColor.a=film;
 }`;
 
 // During a rail journey the line descends below two road bridges. The

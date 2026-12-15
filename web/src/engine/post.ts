@@ -95,7 +95,7 @@ export class Post {
       float envelope=(1.-smoothstep(.2,.32,r))*(1.-age)*smoothstep(0.,.09,age);
       return d/max(.001,r)*sin(wave*150.)*exp(-abs(wave)*35.)*envelope;
     }
-    vec3 streetLight(vec3 c,float depth,float z){
+    vec3 streetLight(vec3 c,float depth,float z,float film){
       vec4 w=worldFromClip*vec4(vUv*2.-1.,depth*2.-1.,1.);
       vec3 world=w.xyz/w.w, ray=world-eye;
       vec3 N=normalize(cross(dFdx(world),dFdy(world)));
@@ -106,7 +106,7 @@ export class Post {
       if(reflections>.5 && uShower>.01 && z<38. && N.y>.92 && ray.y<-.95 && ray.y> -5.){
         float fine=texture2D(uNoise,world.xz*.63).r-.5;
         float basin=texture2D(uNoise,world.xz*.039).r+.32*texture2D(uNoise,world.zx*.17).r+.15*fine;
-        float wet=smoothstep(.695,.84,basin+uShower*.116)*(1.-smoothstep(25.,38.,z));
+        float wet=smoothstep(.695,.84,basin+uShower*.116)*(1.-smoothstep(25.,38.,z))*film;
         if(wet>.01 && !underCover(world)){
           vec2 rain=vec2(0.);
           if(uShower>.01 && z<14.) {
@@ -151,7 +151,7 @@ export class Post {
       vec3 atmosphere=mix(uFogCol,vec3(.29,.375,.46)*(1.-night*.82),uShower*.67);
       return mix(c,atmosphere,mist*.71)+shafts;
     }
-    void main(){ vec2 p=vUv-.5; float depth=texture2D(d,vUv).r, z=lz(depth); vec3 c=texture2D(t,vUv).rgb;
+    void main(){ vec2 p=vUv-.5; float depth=texture2D(d,vUv).r, z=lz(depth); vec4 scene=texture2D(t,vUv); vec3 c=scene.rgb;
       float occlusion=(1.-texture2D(a,vUv).r)*aoK;
       vec3 surface=c;
       if(uStreet<.5 && depth<1. && occlusion>0.){
@@ -160,7 +160,7 @@ export class Post {
         surface=max(vec3(0.),c-uFogCol*fogAmount(world.xyz/world.w,eye));
       }
       c-=surface*vec3(1.,.985,.96)*occlusion;
-      if(uStreet>.5)c=streetLight(c,depth,z);
+      if(uStreet>.5)c=streetLight(c,depth,z,clamp(scene.a,0.,1.));
       float df=dof*.8*smoothstep(.22,.74,abs(z-foc)/foc*1.6+abs(p.y)*.3-.10);
       // A drone lens keeps more of the frame in focus than a tilt-shift lens.
       if(${CITY.id === 'leuven'} && uStreet<.5) df*=.28;
