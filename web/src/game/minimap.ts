@@ -34,6 +34,21 @@ export function walkingLine(center: Point, { path, next }: Directions) {
   return line;
 }
 
+// Measure the actual perimeter rather than treating dark map pixels (including
+// buildings, canals and small courtyards) as the end of the city.
+export function edgeRange(center: Point, boundary: Traversal['boundary']) {
+  if (!boundary) return;
+  let nearest = MINIMAP_RADIUS;
+  for (let i = 1; i < boundary.length; i++) {
+    const [x, z] = boundary[i - 1], [u, v] = boundary[i];
+    const dx = u - x, dz = v - z;
+    const t = ((center.x - x) * dx + (center.z - z) * dz) / (dx * dx + dz * dz || 1);
+    const along = Math.max(0, Math.min(1, t));
+    nearest = Math.min(nearest, Math.hypot(center.x - x - dx * along, center.z - z - dz * along));
+  }
+  if (nearest < MINIMAP_RADIUS) return Math.round(nearest);
+}
+
 function shape<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string>) {
   const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
@@ -85,19 +100,33 @@ function streetRaster(traversal: Traversal) {
         }
       ctx.putImageData(pixels, 0, 0);
     }
-    canvas
-      .getContext('2d')!
-      .drawImage(
-        tile,
-        center.x - left - MINIMAP_RADIUS,
-        center.z - top - MINIMAP_RADIUS,
-        MINIMAP_RADIUS * 2,
-        MINIMAP_RADIUS * 2,
-        0,
-        0,
-        canvas.width,
-        canvas.height,
-      );
+    const map = canvas.getContext('2d')!;
+    const span = MINIMAP_RADIUS * 2;
+    map.drawImage(tile, center.x - left - MINIMAP_RADIUS, center.z - top - MINIMAP_RADIUS,
+      span, span, 0, 0, canvas.width, canvas.height);
+
+    // Keep the tint and dashes beneath the directions, pin and player arrows.
+    const boundary = traversal.boundary;
+    const metres = edgeRange(center, boundary);
+    if (!boundary || metres === undefined) return;
+    map.save();
+    map.scale(canvas.width / span, canvas.height / span);
+    map.translate(MINIMAP_RADIUS - center.x, MINIMAP_RADIUS - center.z);
+    map.beginPath();
+    for (const [x, z] of boundary) map.lineTo(x, z);
+    map.closePath();
+    map.lineWidth = 4;
+    map.strokeStyle = '#492425';
+    map.stroke();
+    map.lineWidth = 2.5;
+    map.setLineDash([6, 4]);
+    map.strokeStyle = '#ffae92';
+    map.stroke();
+    map.rect(center.x - MINIMAP_RADIUS, center.z - MINIMAP_RADIUS, span, span);
+    map.fillStyle = '#c84d4266';
+    map.fill('evenodd');
+    map.restore();
+    return metres;
   };
 }
 
@@ -130,17 +159,27 @@ export function streetMinimap(traversal: Traversal) {
   const peers = shape('g', { stroke: '#0c2526', 'stroke-width': '2', 'stroke-linejoin': 'round' });
   const pins = new Map<number, SVGPathElement>();
   overlay.append(thermal, updraft, border, trail, point, peers, player);
+  const edge = h('span', { class: 'minimap-edge', hidden: true });
   const element = h(
     'div',
     { class: 'street-minimap', role: 'img', 'aria-label': 'North-up street map' },
     h('div', { class: 'minimap-disc' }, terrain, overlay, h('span', { class: 'minimap-north' }, 'N')),
+    edge,
   );
+  let title = 'North-up street map';
   let lastX = Infinity,
     lastZ = Infinity,
     lastYaw = NaN;
   function draw(center: Point, yaw: number, target?: Point, rising?: Point & { r: number }, others?: Roster, route?: Directions) {
     if (Math.hypot(center.x - lastX, center.z - lastZ) > 0.25) {
-      raster(terrain, center);
+      const metres = raster(terrain, center);
+      const text = metres === undefined ? '' : metres === 0 ? 'At map edge' : 'Map edge · ' + metres + ' m';
+      if (edge.textContent !== text) {
+        edge.hidden = !text;
+        edge.textContent = text;
+        title = 'North-up street map' + (text ? '. ' + text : '');
+        if (!others?.size) element.setAttribute('aria-label', title);
+      }
       lastX = center.x;
       lastZ = center.z;
     }
@@ -175,7 +214,7 @@ export function streetMinimap(traversal: Traversal) {
     if (!others?.size) {
       if (element.classList.contains('has-players')) {
         element.classList.remove('has-players');
-        element.setAttribute('aria-label', 'North-up street map');
+        element.setAttribute('aria-label', title);
       }
       return;
     }
@@ -185,7 +224,7 @@ export function streetMinimap(traversal: Traversal) {
       const t = marker(center, target);
       occupied.push({ x: t.x, y: t.z });
     }
-    const names = ['North-up street map'];
+    const names = [title];
     for (const [id, pose] of others) {
       let pin = pins.get(id);
       if (!pin) {
