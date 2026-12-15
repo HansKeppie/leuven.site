@@ -5,9 +5,7 @@ import { activityLevels } from '../../../web/src/game/livingTime.ts';
 import { activityModel } from '../../../web/src/game/livingObjects.ts';
 
 it('builds the street props with finite geometry', () => {
-  for (const kind of 'cup case fries cat line trolley garland bulbs window stall crate bird wing'.split(
-    ' ',
-  )) {
+  for (const kind of 'cup case fries cat line trolley garland bulbs window stall crate bird wing'.split(' ')) {
     const g = activityModel(kind);
     g.computeBoundingSphere();
     expect(g.boundingSphere!.radius).toBeGreaterThan(0);
@@ -29,12 +27,17 @@ it('keeps stops and terraces clear of weeds and scatters birds near the player',
       .map((m) => m.name.replace('Leuven activity ', ''))
       .sort();
   tick(10, 0);
-  expect(visible()).toEqual(['bird', 'cup', 'fries']);
+  expect(visible()).toEqual(['bird', 'cup', 'fries', 'pigeon foot', 'pigeon head', 'wing']);
+  const flock = scene.getObjectByName('Leuven activity bird') as T.InstancedMesh;
+  const heights = () => Array.from({ length: flock.count }, (_, i) => flock.instanceMatrix.array[16 * i + 13]);
+  expect(flock.count).toBe(3);
+  expect(Math.max(...heights())).toBeLessThan(10.15);
   tick(2, 1);
   tick(2, 2);
-  expect(visible()).toContain('wing');
+  expect(Math.max(...heights())).toBeGreaterThan(10.5);
   tick(2, 6);
-  expect(visible()).not.toContain('bird');
+  expect(flock.count).toBe(3);
+  expect(Math.max(...heights())).toBeLessThan(10.15);
   tick(10, 24);
   expect(visible()).toContain('bird');
   layer.dispose();

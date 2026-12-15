@@ -98,6 +98,7 @@ export default defineConfig({
       output: {
         codeSplitting: { groups: [
           { name: 'rail-profile', test: /\/shared\/spoor(lijn|bed)\.(ts|json)$/ },
+          { name: 'street-props', includeDependenciesRecursively: false, test: /\/game\/(livingObjects|livingActivity|pigeons)\.ts$/ },
           { name: 'basin', includeDependenciesRecursively: false, test: /\/(shared\/vaartkom|game\/boat(ing|Motion))\.ts$/ },
         ] },
       },

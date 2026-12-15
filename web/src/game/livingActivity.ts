@@ -1,3 +1,5 @@
+import type { WalkGrid } from '../../../shared/game.ts';
+import { pigeon, scatter } from './pigeons.ts';
 import type { Rhythm } from './livingTime.ts';
 import type * as T from 'three';
 import { Neighbourhood, seedFor, type Detail, type Site } from '../../../shared/livingCity.ts';
@@ -14,7 +16,9 @@ export function livingActivity(
   const batches = objectBatches(scene, compact),
     { draw } = batches;
   const anchors = new Neighbourhood<Site | Detail>();
-  const scatter = new Map<Site | Detail, number>();
+  type Trip = NonNullable<ReturnType<typeof scatter>>;
+  const trips = new Map<Site | Detail, { flight: Trip; elapsed: number; back: boolean }>();
+  const retry = new WeakMap<Site | Detail, number>();
   const radius = compact ? 43 : 68;
   function add(site: Site | Detail) {
     const [k, x, z, , s] = site;
@@ -27,9 +31,10 @@ export function livingActivity(
   }
   for (const s of sites) add(s);
   for (const [x, z, yaw, id] of terraces?.tables ?? []) add(['cafe', x, z, yaw, id]);
-  function update(x: number, z: number, time: number, r: Rhythm) {
+  function update(x: number, z: number, time: number, r: Rhythm, nav?: WalkGrid) {
     batches.begin();
-    for (const [site, t] of scatter) if (time - t > 18) scatter.delete(site);
+    for (const site of trips.keys())
+      if (Math.hypot(site[1] - x, site[2] - z) > radius || r.dark || r.rain) trips.delete(site);
     for (const site of anchors.near(x, z, radius)) {
       const [kind, a, b, yaw, seed] = site,
         d = Math.hypot(a - x, b - z);
@@ -41,7 +46,15 @@ export function livingActivity(
         case 'cafe':
         case 'seat':
           if (seed % 3 === 0)
-            draw('cup', a + 0.31 * Math.sin(yaw), y + (kind === 'table' || kind === 'cafe' ? .817 : .52), b + 0.31 * Math.cos(yaw), yaw + seed, '#fff', 1.57);
+            draw(
+              'cup',
+              a + 0.31 * Math.sin(yaw),
+              y + (kind === 'table' || kind === 'cafe' ? 0.817 : 0.52),
+              b + 0.31 * Math.cos(yaw),
+              yaw + seed,
+              '#fff',
+              1.57,
+            );
           break;
         case 'wall':
           if (seed % 4 === 2) {
@@ -73,34 +86,51 @@ export function livingActivity(
           if (a === -168.81 && b === 92.72) draw('trolley', a, y, b, yaw);
           else if (!r.dark)
             for (let i = -1; i <= 1; i++)
-              draw('bird', a + i * 0.45 * Math.cos(yaw), y, b - i * 0.45 * Math.sin(yaw), yaw + i);
+              pigeon(
+                draw,
+                floor,
+                { x: a + i * 0.45 * Math.cos(yaw), z: b - i * 0.45 * Math.sin(yaw) },
+                yaw + i,
+                i + 1,
+                time,
+                undefined,
+                y,
+              );
           break;
         case 'fries':
         case 'paving': {
           if (kind === 'fries') draw('fries', a, y, b, yaw);
           if (r.dark || r.rain || (kind === 'paving' && roll % 3 === 0)) break;
-          if (d < 4 && !scatter.has(site)) scatter.set(site, time);
-          const fly = time - (scatter.get(site) ?? time);
-          if (fly > 3.5) break;
-          for (let i = 0; i < 3; i++) {
-            const angle = yaw + i * 2.15,
-              px = a + (fly * 3 + 0.4) * Math.sin(angle),
-              pz = b + (fly * 3 + 0.4) * Math.cos(angle);
-            const h = fly ? y + fly * 1.68 : floor(px, pz);
-            draw('bird', px, h, pz, angle + (fly ? Math.PI : 0));
-            if (fly)
-              for (const side of [-1, 1])
-                draw(
-                  'wing',
-                  px + side * 0.119 * Math.cos(angle),
-                  h + 0.15,
-                  pz - side * 0.119 * Math.sin(angle),
-                  angle,
-                  '#fff',
-                  0,
-                  side * Math.sin(fly * 27),
-                );
+          const home = { x: a, z: b };
+          let trip = trips.get(site);
+          if (!trip && d < 4 && time >= (retry.get(site) ?? 0)) {
+            const flight = scatter(home, { x, z }, time, nav);
+            if (flight) trip = { flight, elapsed: 0, back: false };
+            else retry.set(site, time + 1);
+          } else if (trip) {
+            const { flight, elapsed, back } = trip;
+            const since = time - elapsed - flight.start - flight.duration;
+            const near = Math.hypot(x - flight.perch.x, z - flight.perch.z) < 4;
+            if (since > 1 && (back ? near : d > 4 && (near || since > 9))) {
+              const held = elapsed + flight.duration;
+              trip = {
+                flight: { ...flight, home: flight.perch, perch: flight.home, start: time - held },
+                elapsed: held,
+                back: !back,
+              };
+            }
           }
+          if (trip) trips.set(site, trip);
+          for (let i = 0; i < 3; i++)
+            pigeon(
+              draw,
+              floor,
+              trip?.flight.home ?? home,
+              yaw + (i * Math.PI * 2) / 3,
+              i,
+              time - (trip?.elapsed ?? 0),
+              trip?.flight,
+            );
           break;
         }
       }

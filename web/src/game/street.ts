@@ -2687,7 +2687,7 @@ export function enterStreet(
     );
     en.frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     en.city.update(cam, en.frustum, cam.position, 2);
-    if (traversal.groundReady && rhythm) living?.activity.update(x, z, Date.now() / 1000, rhythm);
+    if (traversal.groundReady && rhythm) living?.activity.update(x, z, Date.now() / 1000, rhythm, nav);
     if (traversal.groundReady) living?.update(x, z, traversal.heightRevision, rhythm?.day);
     if (traversal.groundReady) transit?.update(x, z, Date.now(), rail.active);
     streetDetails.update(x, z, traversal.heightRevision);
