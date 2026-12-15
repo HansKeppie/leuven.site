@@ -1,3 +1,6 @@
+import { jacobGround } from './jacobsplein.ts';
+import { jacobShell } from '../../../shared/jacobsplein.ts';
+import { streetBlocks } from './streetBlocks.ts';
 import { bruulGround } from './bruul.ts';
 import { brusselsestraatTile } from '../../../shared/brusselsestraat.ts';
 import { diestRoofs } from '../../../shared/diestRow.ts';
@@ -200,7 +203,13 @@ export class City {
       indoorShell(s, t.cx, t.cz);
       campusShell(s, t.cx, t.cz);
     }
-    if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 0 && t.ty === 0) diestRoofs(s);
+    if (this.meta.city === 'leuven' && t.ty === 0 && (t.kind === 'm' || t.kind === 'l')) {
+      // Replacing faces after the worker sorted them invalidates its block ranges.
+      const original = s.i;
+      if (t.tx === -1) jacobShell(s, t.cx, t.cz);
+      if (t.tx === 0 && t.kind === 'm') diestRoofs(s);
+      if (original !== s.i && s.Blocks) s.Blocks = streetBlocks(s.p, s.i, t.kind === 'l' ? 4000 : 1000);
+    }
     if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 1 && t.ty === -2) { westEndRoofs(s); esplanadeRoofs(s,1500); }
     if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 2 && t.ty === -2) { shopRoofs(s, t.cx, t.cz); philipsRoofs(s); esplanadeRoofs(s,2500); crownRoofs(s); }
     if (this.meta.city === 'leuven' && t.kind === 'm' && (t.tx === 3 || t.tx === 4)) {
@@ -252,11 +261,12 @@ export class City {
         }
       }
       const bruul = t.tx === -1 && t.ty === 0;
-      if (this.meta.city === 'leuven' && (bruul || (t.tx === 4 && (t.ty === -2 || t.ty === -3)))) {
-        const surface = (bruul ? bruulGround : junctionGround)(s, t.cx, t.cz);
+      const jacobsplein = t.tx === -1 && t.ty === -1;
+      if (this.meta.city === 'leuven' && (bruul || jacobsplein || (t.tx === 4 && (t.ty === -2 || t.ty === -3)))) {
+        const surface = (bruul ? bruulGround : jacobsplein ? jacobGround : junctionGround)(s, t.cx, t.cz);
         if (surface) {
           const road = new THREE.Mesh(draped(surface, R), this.mats.overlay);
-          road.name = bruul ? 'De Bruul · gravel' : 'Bierbeekstraat';
+          road.name = bruul ? 'De Bruul · gravel' : jacobsplein ? 'Sint-Jacobsplein · parking' : 'Bierbeekstraat';
           add(road, 3);
           t.bytes += surface.qp.byteLength + surface.qa.byteLength + surface.qi.byteLength;
         }

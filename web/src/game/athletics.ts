@@ -1,3 +1,5 @@
+import { jacobStone } from './jacobStone.ts';
+import { jacob } from '../../../shared/jacobsplein.ts';
 import { bruul, bruulSites } from '../../../shared/bruul.ts';
 import { brusselsestraatRails, dijleRails } from '../../../shared/dijle.ts';
 import { rugby, rugbyGoals, tennis, southernClay } from '../../../shared/southernGrounds.ts';
@@ -31,6 +33,7 @@ interface Placement {
 
 export function athletics(scene: T.Scene, floor: (x: number, z: number) => number, changed: () => void) {
   const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, side: T.DoubleSide });
+  const limestone = jacobStone();
   const glass = new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.19,
@@ -69,7 +72,9 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
           parts.set(source, list);
         }
         for (const [source, items] of parts) {
-          const mesh = new T.InstancedMesh(source.geometry, source.name === 'Glas' ? glass : material, items.length);
+          const mesh = new T.InstancedMesh(
+            source.geometry, source.name === 'Glas' ? glass : source.name === 'SintJacob' ? limestone : material, items.length,
+          );
           mesh.name = source.name;
           for (const [i, g] of items.entries()) {
             const matrix = new T.Matrix4().makeRotationY(g.rotation);
@@ -132,7 +137,10 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const bridges = group('Dijle', 'Dijle', { x: -483, z: 1200 }, 390, () => dijleRails);
   const lei = group('Dijle', 'Brusselsestraat', { x: -149, z: 0 }, 235, () => brusselsestraatRails);
   const bruulPark = group('Bruul', 'De Bruul · Brouwersstraat', bruul, 160, bruulSites);
-  const groups = [bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const church = group('SintJacob', 'Sint-Jacobskerk', jacob, 525, () => [
+    { ...jacob, name: 'SintJacob', rotation: jacob.yaw },
+  ]);
+  const groups = [church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
     update(x: number, z: number) {
       for (const site of groups) site.update(x, z);
@@ -145,6 +153,7 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
       for (const site of groups) site.dispose();
       material.dispose();
       glass.dispose();
+      limestone.dispose();
     },
   };
 }

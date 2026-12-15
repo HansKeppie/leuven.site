@@ -34,6 +34,7 @@ export const landmarks = [
   ['Rector De Somerplein', 169, 62, -1.32],
   ['Sint-Donatuspark', parkView.x, parkView.z, parkView.yaw],
   ['De Bruul', bruulGate.x, bruulGate.z, bruul.yaw],
+  ['Sint-Jacobsplein', -674.08, 50.68, -0.145],
   ['Kruidtuin', -626, 222, 1.33],
   ['Vaartkom', landing.x, landing.z, landing.yaw],
   ['OPEK', 24, -869, 1.48],

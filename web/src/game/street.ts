@@ -1,3 +1,5 @@
+import { jacobParking } from '../../../shared/jacobParking.ts';
+import { jacobRoof } from '../../../shared/jacobsplein.ts';
 import { southParking } from '../../../shared/philipsGardens.ts';
 import { underpassCeiling } from '../../../shared/hoegaard.ts';
 import { northParking } from '../../../shared/philipsNorth.ts';
@@ -233,7 +235,7 @@ export function enterStreet(
   U.uFocusDist.value = 20;
   const audio = new GameAudio();
   const source = __STREET_LAYOUTS__;
-  const layouts = { ...source, living: source.living?.concat(squarePlantings, remyParking, stadiumParking, oudebaanParking, northParking, southParking) };
+  const layouts = { ...source, living: source.living?.concat(squarePlantings, remyParking, stadiumParking, oudebaanParking, northParking, southParking, jacobParking) };
   const traversal = new Traversal(en.city.version, signal, layouts, (x, z) => en.city.height(x, z), en.city.meta.pedestrianGrades);
   const floor = (x: number, z: number) => traversal.height(x, z, en.city.height(x, z));
   const follow = followCamera(scene, floor),
@@ -446,6 +448,7 @@ export function enterStreet(
       libraryRoof(x, z),
       stadiumRoof(x, z),
       churchRoof(x, z),
+      jacobRoof(x, z),
       valducRoof(x, z),
       pharmacyRoof(x, z),
     ),

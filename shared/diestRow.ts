@@ -1,3 +1,4 @@
+import { replaceBuildings } from './replaceBuildings.ts';
 import type { Sections } from './tileCodec.ts';
 
 // Diestsestraat 56–62, from Vital Decosterstraat to the alley. Use the
@@ -141,26 +142,5 @@ export function diestRoofs(s: Sections) {
         if (bounds.every((v, k) => Math.abs(info[j + k] - v) <= 1)) info[j + 5] = Math.round(peak * 4);
     }
   }
-  s.p = new Int16Array(p.length + positions.length);
-  s.p.set(p);
-  s.p.set(positions, p.length);
-  s.a = new Uint8Array(s.p.length);
-  s.a.set(a);
-  s.a.set(attrs, a.length);
-  // Copy contiguous runs around the four old shells, keeping all
-  // unrelated buildings in tile order without boxing the full index.
-  const Index = s.p.length / 4 > 65535 ? Uint32Array : Uint16Array;
-  const next = new Index(i.length + indices.length);
-  let start = 0,
-    size = 0;
-  for (let j = 0; j < i.length; j += 3) {
-    if (!old[i[j]]) continue;
-    next.set(i.subarray(start, j), size);
-    size += j - start;
-    start = j + 3;
-  }
-  next.set(i.subarray(start), size);
-  size += i.length - start;
-  next.set(indices, size);
-  s.i = next.subarray(0, size + indices.length);
+  replaceBuildings(s, old, positions, attrs, indices);
 }
