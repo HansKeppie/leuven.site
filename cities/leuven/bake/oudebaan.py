@@ -121,6 +121,9 @@ for line in sh.get_parts(sh.line_merge(lines.difference(omit))):
         if math.dist(a, b) < 2:
             continue
         x, z = (a[0]+b[0])/2, (a[1]+b[1])/2
+        # The strip opposite number 24 is a continuous parking apron.
+        if 4232 < x < 4246 and 2023 < z < 2032:
+            continue
         if 4246 < x < 4251 and z < 2032:
             continue
         if 4246 < x < 4251 and 2020 < z < 2090:

@@ -493,7 +493,10 @@ void main(){
     float wear=.84+.26*rough;
     if(id==240) alb=mix(alb,vec3(.86,.85,.78)*wear,.94);
     if(id==241) alb=mix(alb,vec3(.46,.104,.074)*wear,.84);
-    if(id==242) alb=vec3(.48,.46,.41)*wear;
+    if(id==242) {
+      bool centralKerb=vW.x>4101.5 && vW.x<4318. && vW.z>2007. && vW.z<2030.;
+      alb=(centralKerb?vec3(.282,.285,.283):vec3(.48,.46,.41))*wear;
+    }
     if(id==243) alb=vec3(.142,.139,.129)*wear;
     if(id==244){
       vec2 cell=fract(vW.xz*11.)-.5;

@@ -2,6 +2,7 @@
 
 blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/garden_parts.py
 """
+from math import cos, sin
 import json
 import sys
 from pathlib import Path
@@ -10,7 +11,7 @@ import bpy
 import bmesh
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from blender_mesh import add, box, oval, save
+from blender_mesh import add, box, loft, oval, rod, save, turned
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -139,5 +140,80 @@ for x,z,lift,tone in ((-.17,.13,.61,"617836"),(.13,-.126,.674,"748542"),(.15,.16
     oval(x, lift, z, .294, .335, .299, tone, 7)
 export("shrub")
 
+# The white capped wall and matching gateposts at Oudebaan 33. Only the
+# eastern post carries the green letterbox. The drive stays open.
+for name in ("whiteWall", "whitePier", "mailPier"):
+    box(0, .35, 0, 1, 1.12, .83, "e3dfd4")
+    box(0, .948, 0, 1, .104, 1, "595b59")
+    box(0, .05, 0, 1, .17, .9, "aaa9a1")
+    if name == "mailPier":
+        box(0, .71, .55, .81, .38, .36, "275843")
+        box(0, .897, .56, .89, .048, .44, "3a7555")
+        box(0, .796, .74, .66, .05, .06, "172826")
+    export(name)
+
+# Arching fans with sparse seed heads above the hedge at 32.
+for i in range(31):
+    a = i * 2.4
+    radius = .32 + .16 * sin(i * 4)
+    h = .32 + .12 * cos(i * 5)
+    x, z = radius * cos(a), radius * sin(a)
+    add([(0,-.08,0), (.55*x-.062*sin(a),h,.55*z+.062*cos(a)),
+         (.55*x+.062*sin(a),h,.55*z-.062*cos(a)), (x,h*.67,z)],
+        [(0,1,2),(1,3,2)], ("627137","8c914c","949455")[i % 3])
+for i in range(11):
+    x, z = .31 * sin(i * 2.4), .31 * cos(i * 2.4)
+    y = .71 + .15 * sin(i * 5)
+    rod((0,.03,0), (x,y,z), .014, "a79c60", 4)
+    loft([(x*.8,y-.1,z*.8,.012,.012), (x,y,z,.048,.045),
+          (x*1.12,y+.148,z*1.12,.016,.018)], "efe0b3" if i%2 else "cdb689", 5)
+export("plumes")
+
+turned(0,0,0,[(-.13,.49),(.08,.49),(.11,.18),(.4,.1),(.48,.16),(.51,.32),(.73,.38),(.81,.37)],"b9b6aa")
+oval(0,.82,0,.32,.18,.32,"60733b",8)
+export("urn")
+
 out = Path(__file__).resolve().parents[3] / "web/src/engine/gardenParts.json"
+out.write_text(json.dumps(parts, separators=(",", ":")).replace("],[", "],\n[") + "\n")
+
+# Street mesh details use the full metre-space export, separate from the
+# garden kit which is rescaled and quantised to sixteenths of a metre.
+parts = {}
+# Narrow pine-clad garage between 22 and 24, origin on the front plane.
+box(0, 1.32, -2.63, 2.125, 3.04, 5.26, "735337")
+box(0, 2.88, -2.6, 2.125, .093, 5.51, "555354")
+for side in (-1, 1):
+    for i in range(19):
+        box(.996*side, .072+.148*i, .066, .13, .142, .131, "bd8c58" if i%3 else "d3a26b")
+    box(.913*side, 1.145, .077, .042, 2.34, .15, "98633d")
+for i in range(4):
+    box(0, 2.35+i*.136, .068, 1.861, .13, .135, ("c49767","daa876","c19664","cea06c")[i])
+    box(0, .268+.558*i, .015, 1.807, .549, .079, "363b3e")
+box(0, 2.828, .153, 2.125, .075, .096, "dbb588")
+box(.54, 1.027, .076, .175, .035, .05, "959c99")
+export("pineGarage")
+
+box(0,0,0,.347,.327,.134,"aaaead")
+# Softly arched lid in brushed metal with a shaded slot below.
+for i in range(-4,5):
+    box(.043*i,.196-.046*(i/4)**2,0,.053,.026,.188,"c5c6bf",-.104*i)
+box(0,.102,.069,.271,.027,.014,"333534")
+rod((.11,-.084,.07),(.11,-.084,.084),.014,"5a5955")
+export("letterbox")
+
+for name in ("whiteFlowers", "lilacFlowers"):
+    clay = name == "whiteFlowers"
+    box(0,.083,0,.8,.165,.183,"ac512f" if clay else "565354")
+    box(0,.149,0,.854,.056,.217,"cd6e43" if clay else "6b6865")
+    box(0,.176,0,.793,.02,.165,"423224")
+    for i in range(9):
+        x, y = (i-4)*.092, .209+.038*sin(i*4)
+        loft([(x,.14,0,.039,.037),(x,y,.04,.092,.096),(x,y+.055,.02,.043,.041)],
+             "3f652c" if i%2 else "607c3a", 5)
+        for t in (0,1):
+            u,v,z = x+.046*t, y+.059-.044*t, .069+.039*t
+            loft([(u,v-.023,z,.01,.01),(u,v,z,.032,.033),(u,v+.031,z,.012,.01)],
+                 "f9f5d9" if clay else ("c3a1db" if i%2 else "9365ac"), 5)
+    export(name)
+out = out.with_name("korbeekDetails.json")
 out.write_text(json.dumps(parts, separators=(",", ":")).replace("],[", "],\n[") + "\n")

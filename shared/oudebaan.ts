@@ -496,7 +496,16 @@ export function oudebaanFixtures() {
       fixed(x + Math.cos(angle) * u, z + Math.sin(angle) * u, r, h);
     }
   }
-  for (const [x, z] of centrePosts) fixed(x, z, 0.116, 7.3);
+  for (const [x, z] of centrePosts) fixed(x, z, 0.144, 7.3);
+  // Fill the low garage between the tiled houses and the three stoops.
+  for (let i = 0; i < 5; i++) fixed(4240.75 - 0.074 * i, 2011.98 - 1.075 * i, 1.02, 2.93);
+  for (const [x, z] of [
+    [4229.35, 2013.53],
+    [4238.53, 2012.89],
+    [4242.89, 2012.75],
+  ])
+    for (const side of [-1, 1]) fixed(x + 0.291 * side, z + 0.471, 0.374, 0.47);
+  for (const side of [-1, 1]) fixed(4198.64 + 0.57 * side, 2006.33, 0.725, 3.37);
   for (const [kind, x, z, a, b] of [...gardens.edges, ...yards.edges]) {
     const fence = kind === 2;
     const count = Math.ceil(Math.hypot(a - x, b - z) / (fence ? 0.55 : 0.95));

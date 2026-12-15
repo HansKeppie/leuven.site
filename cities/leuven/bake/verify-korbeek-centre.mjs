@@ -81,4 +81,44 @@ await streetWalk('korbeek-centre', async (controls) => {
   const off = points.filter(([x, z]) => oudebaanSurface(x, z) !== 'path');
   console.log('pavement', points.length, 'frames', off.length, 'off footway', await position());
   assert.equal(off.length, 0, String(off[0]));
+  for (const [a, b, name] of [
+    [west, bend, 'bike-east'],
+    [east, bend, 'bike-west'],
+  ]) {
+    await arrive(a, b, ready);
+    await page.keyboard.press('v');
+    await page.keyboard.press('c');
+    await page.waitForFunction(() => window.scene.getObjectByName('Leuven · city bike')?.visible);
+    await page.evaluate(() => {
+      const bike = window.scene.getObjectByName('Leuven · city bike');
+      const trace = (window.bikeRide = []);
+      function sample() {
+        trace.push([bike.position.x, bike.position.z]);
+        requestAnimationFrame(sample);
+      }
+      sample();
+    });
+    await page.keyboard.down('w');
+    try {
+      await page.waitForFunction(
+        ({ x, z }) => {
+          const p = window.scene.getObjectByName('Leuven · city bike').position;
+          return Math.hypot(p.x - x, p.z - z) < 2;
+        },
+        b,
+        { timeout: 65000 },
+      );
+    } finally {
+      await page.keyboard.up('w');
+    }
+    const ride = await page.evaluate(() => window.bikeRide);
+    const outside = ride.filter(([x, z]) => oudebaanSurface(x, z) !== 'street');
+    console.log(name, ride.length, 'frames', outside.length, 'off street');
+    assert.equal(outside.length, 0, String(outside[0]));
+    await controls.shot(name);
+  }
+  await page.goto(new URL('/#4174,2011,1287,140,59', page.url()).href, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.lb?.e?.city?.loadedOnce && window.lb.e.city.pending === 0);
+  await page.waitForTimeout(650);
+  await controls.shot('original-aerial');
 });

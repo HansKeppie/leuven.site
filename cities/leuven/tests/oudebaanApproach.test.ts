@@ -5,8 +5,8 @@ import { clearPath } from '../../../shared/game.ts';
 import { playableGrid } from './playableGrid.ts';
 
 const nav = playableGrid();
-it('leaves 22 open entrances on both sides of Oudebaan and keeps masonry, gates and hedges solid', () => {
-  expect(openDrives).toHaveLength(22);
+it('leaves 23 open entrances on both sides of Oudebaan and keeps masonry, gates and hedges solid', () => {
+  expect(openDrives).toHaveLength(23);
   for (const { side, along } of openDrives) {
     // Leave room either side of the centreline. Some aprons stop at a garage.
     for (const offset of [-0.42, 0, 0.42]) {
@@ -53,7 +53,7 @@ it('connects the garden paths to the door bays along the front walls', () => {
     [south, 44, 8.13],
     [south, 60.82, 1.09],
     [south, 81.29, 1.02],
-    [south, 98.14, 6.34],
+    [south, 100.85, 9.73],
     [south, 115.78, 6.86],
     [south, 133.93, 9.38],
   ]) {

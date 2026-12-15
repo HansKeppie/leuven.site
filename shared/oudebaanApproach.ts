@@ -21,7 +21,20 @@ export function approachPavement(x: number, z: number) {
   // Stay at least 70 cm clear of the fronts that meet the public pavement.
   return x >= 4101 && x <= 4247 && Math.abs(z - 2026.225 + 0.0587 * (x - 4100)) <= 4.16;
 }
-type Part = 'privet' | 'yew' | 'wall' | 'rail' | 'picket' | 'pier' | 'postbox' | 'shrub';
+type Part =
+  | 'plumes'
+  | 'urn'
+  | 'whitePier'
+  | 'whiteWall'
+  | 'mailPier'
+  | 'privet'
+  | 'yew'
+  | 'wall'
+  | 'rail'
+  | 'picket'
+  | 'pier'
+  | 'postbox'
+  | 'shrub';
 export type FrontPart = { kind: Part; x: number; z: number; w: number; h: number; d: number; angle: number };
 export const approachParts: FrontPart[] = [];
 export const approachLawns: number[][] = [...rozenLawns];
@@ -82,13 +95,13 @@ function streetSide(side: number) {
   function shrub(a: number, depth: number, r: number, h: number) {
     line('shrub', a - r, a + r, h, 2 * r, depth);
   }
-  return { area, drive, path, wall, hedge, divider, mailbox, gate, shrub };
+  return { line, area, drive, path, wall, hedge, divider, mailbox, gate, shrub };
 }
 
 // Extend the northern yards under the set-back buildings and leave the
 // three terraced fronts on the pavement.
 {
-  const { area, drive, path, wall, hedge, divider, mailbox, gate, shrub } = streetSide(north);
+  const { line, area, drive, path, wall, hedge, divider, mailbox, gate, shrub } = streetSide(north);
   for (const [a, b] of [
     [1, 17.7],
     [17.7, 37.8],
@@ -137,17 +150,27 @@ function streetSide(side: number) {
   drive([74.2, 78.5], 9.9);
   mailbox(78.9);
   path(79.4, 80.6, 8.5);
-  hedge(81, 89.8, 0.69);
+  wall(81, 89.8, 0.46);
+  hedge(81, 89.8, 1.03, 1.12);
+  for (const a of [82.3, 84.8, 88.18, 89.41]) {
+    shrub(a, 3.54, 1.46, 2.1 + 0.49 * Math.sin(a));
+    line('plumes', a - 1.11, a + 1.11, 2.63 + 0.38 * Math.cos(a), 1.79, 1.65);
+  }
   shrub(87.6, 2.5, 1.11, 1.78);
   shrub(85.7, 2.6, 0.57, 0.79);
   divider(90.5, 10, 1.34);
   drive([92.2, 96.2], 10.55);
-  mailbox(96.65, true);
-  wall(97, 100.8, 0.5);
-  gate(100.85, 102.2);
-  wall(102.25, 106.9, 0.5);
-  shrub(99.1, 3.4, 1.08, 1.61);
-  hedge(102.8, 106.5, 1.21, 1.12);
+  shrub(91.23, 2.9, 0.888, 2.364);
+  drive([100.56, 104.46], 10.62);
+  wall(96.36, 100.38, 0.214);
+  shrub(97.42, 2.02, 0.92, 1.38);
+  shrub(98.74, 2.24, 1.076, 1.027);
+  shrub(99.73, 3.4, 0.664, 0.87);
+  for (const a of [105.41, 106.27]) {
+    shrub(a, 1.74, 1.073, 1.915);
+    shrub(a, 3.95, 1.026, 2.27);
+  }
+  line('plumes', 103.92, 106.29, 2.54, 1.94, 1.22);
   divider(107.3, 10, 1.65);
   drive([112.1, 115.5], 11.4);
   drive([117.6, 121.8], 11.1);
@@ -164,6 +187,8 @@ function streetSide(side: number) {
   path(97.78, 102.2, 10.1, 6.3);
   // The bay at number 20 faces the open field. Leave its front path
   // and both drives clear, including the shared boundary with 18A.
+  line('whiteWall', 153.72, 156.71, 0.416, 0.23, 0.331);
+  line('whiteWall', 159.28, 166.28, 0.416, 0.23, 0.331);
   hedge(153.72, 156.84, 0.74, 0.88);
   mailbox(156.99, true);
   hedge(159.28, 166.28, 0.93, 0.85);
@@ -171,7 +196,7 @@ function streetSide(side: number) {
   shrub(165.31, 2.24, 0.61, 0.83);
 }
 {
-  const { drive, path, wall, hedge, divider, mailbox, gate, shrub } = streetSide(south);
+  const { line, drive, path, wall, hedge, divider, mailbox, gate, shrub } = streetSide(south);
   // 47–41 opposite the Rozenlaan turn.
   drive([10.8, 13.89], 9.7);
   mailbox(10.47, true);
@@ -203,14 +228,15 @@ function streetSide(side: number) {
   drive([84.46, 87.68], 12.4);
   // 33–27. Keep the existing lane at 89 and the meadow entrance clear.
   openDrives.push({ side: south, along: 89.14, depth: 12 });
-  divider(91.63, 3.35, 1.36);
-  drive([92.09, 95.26], 8.21);
-  mailbox(95.7, true);
-  wall(96, 100.95, 0.63);
-  gate(101, 102.37);
-  wall(102.42, 107.5, 0.63);
-  hedge(103, 107.28, 1.02, 1.1);
-  shrub(98.44, 2.24, 0.67, 0.85);
+  divider(91.63, 8.31, 1.93);
+  divider(108.08, 9.41, 1.81);
+  drive([93.83, 97.9], 8.21);
+  line('whiteWall', 92.01, 93.31, 0.53, 0.27, 0.39);
+  line('whitePier', 93.25, 93.74, 0.94, 0.46, 0.39);
+  line('mailPier', 98.03, 98.54, 1.14, 0.47, 0.39);
+  line('whiteWall', 98.51, 107.39, 0.53, 0.27, 0.39);
+  line('whitePier', 107.22, 107.71, 0.94, 0.46, 0.39);
+  line('urn', 102.17, 103.21, 0.85, 1.04, 3.734);
   hedge(108.73, 111.8, 1.13);
   path(112.18, 113.36, 9);
   mailbox(113.78);
@@ -218,22 +244,22 @@ function streetSide(side: number) {
   drive([120.74, 124.53], 10.48);
   shrub(116.71, 3.54, 0.9, 1.74);
   drive([125.52, 129.44], 11.4);
-  hedge(130.4, 134.58, 0.81);
+  hedge(130.4, 131.26, 0.81);
   mailbox(130.02);
-  drive([135.52, 138.6], 10.2);
-  wall(139.2, 143, 0.47);
-  mailbox(139.24, true);
-  shrub(141.88, 3.88, 0.73, 1.09);
-  shrub(132.61, 2.47, 0.74, 0.96);
+  drive([132.04, 139.21], 10.2);
+  path(139.21, 144.12, 10.36);
+  path(144.12, 151.8, 10.47);
+  line('plumes', 149.78, 151.58, 1.65, 1.41, 2.08);
+  line('plumes', 148.74, 150.25, 1.26, 1.41, 3.08);
   path(6.78, 10.91, 6.96, 5.12);
   path(19.8, 23.51, 7.47, 5.84);
   path(32.83, 37, 8.2, 6.19);
   path(43.27, 44.65, 8.5, 6.63);
   path(53.37, 71.9, 1.21);
   path(75.16, 84.44, 1.31);
-  path(97.32, 102.37, 6.63, 4.93);
+  path(97.32, 101.52, 7.38, 5.39);
+  path(100.22, 101.52, 9.82, 7.36);
   path(113.18, 116.48, 7.42, 5.47);
-  path(133.14, 135.77, 9.73, 7.94);
 }
 
 // Continue the hedges around the corner without closing the Rozenlaan entrances.

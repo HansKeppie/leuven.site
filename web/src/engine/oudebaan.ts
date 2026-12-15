@@ -126,7 +126,7 @@ import * as T from 'three';
 import { entrancePaths } from '../../../shared/oudebaanFronts.ts';
 import { approachLawns, approachParts, approachPaving } from '../../../shared/oudebaanApproach.ts';
 import yards from '../../../shared/korbeekYards.json' with { type: 'json' };
-import { centreWay, centreRoad, centreKerbs, centreDrives, bayLines } from '../../../shared/korbeekCentre.ts';
+import { atKerb, centreWay, centreRoad, centreKerbs, centreDrives, bayLines } from '../../../shared/korbeekCentre.ts';
 import plots from '../../../shared/oudebaan.json' with { type: 'json' };
 import kit from './gardenParts.json' with { type: 'json' };
 import type { Sections } from './codec.ts';
@@ -273,12 +273,40 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   for (const p of plots.paving) paint(p, 28);
   approachLawns.forEach((p, i) => paint(p, 3, 212 + (i % 28)));
   for (const p of entrancePaths) paint(p, 28);
-  for (const [i, p] of approachPaving.entries()) paint(p, 28, 247 + (i % 3));
+  for (const [i, p] of approachPaving.entries()) {
+    const x = p[0],
+      z = p[1];
+    // The pair of drives opposite the terrace and both cobbled aprons
+    // either side of the central bed at 30 are grey block paving.
+    const grey = (x > 4190 && x < 4206) || (x > 4231 && x < 4252 && z > 2020);
+    paint(p, 28, grey ? (x > 4239 && x < 4244 ? 248 : 247) : 247 + (i % 3));
+  }
   if (cx === 4500 && cz === 1500) {
     junction(roseX, roseZ, roseWay, roseRoad, [roseRoad, [...roseIsland, roseIsland[0], roseIsland[1]]], 'rozenlaan');
   }
   if (cx === 4500 && cz === 2500) {
     junction(0, 0, centreWay, centreRoad, centreKerbs);
+    for (const [side, x] of [
+      [0, 4119],
+      [1, 4141],
+      [0, 4160],
+      [1, 4192],
+      [0, 4202],
+      [1, 4221],
+      [0, 4246],
+      [1, 4271],
+      [0, 4288],
+      [1, 4301],
+    ]) {
+      const strip = (a: number, b: number, near: number, far: number) => [
+        ...atKerb(side, a, near),
+        ...atKerb(side, b, near),
+        ...atKerb(side, b, far),
+        ...atKerb(side, a, far),
+      ];
+      paint(strip(x, x + 0.54, 0.01, 0.329), 30, 250);
+      for (let j = 0; j < 6; j++) paint(strip(x + 0.039 + 0.079 * j, x + 0.084 + 0.079 * j, 0.045, 0.295), 30, 251);
+    }
     for (const ring of bayLines) if (ring[0] < centreKerbs[1][0]) paint(ring, 30, 240);
     junction(0, 0, brookWay, brookRoad, brookKerbs);
     junction(rx, rz, rozenFootway, rozenRoad, rozenKerbs);

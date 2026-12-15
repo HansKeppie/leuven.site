@@ -16,9 +16,9 @@ import { courtFront, courtLamp } from './korbeekhof.ts';
 import { oudebaanCorner } from './rozenlaan.ts';
 import { bendX, bendZ, bendHouses } from '../../../shared/oudebaanBend.ts';
 import { bendFront } from './oudebaanBend.ts';
-import { centreHomes } from '../../../shared/korbeekHomes.ts';
+import { centreFrontages } from '../../../shared/korbeekHomes.ts';
 import { centrePosts } from '../../../shared/korbeekCentre.ts';
-import { villageFront, kerbLamp } from './korbeekCentre.ts';
+import { villageFront, kerbLamp, overheadCables } from './korbeekCentre.ts';
 import { easternFronts, streetFronts } from './oudebaanFronts.ts';
 import { westernShops, cycleShop } from './oudebaanShops.ts';
 import { spanishCrown } from './spaanseKroon.ts';
@@ -82,8 +82,8 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     streetFronts(root, casters, depth, 'Oudebaan · Apotheek Spaanse Kroon', 1811, 1246, spanishCrown),
     streetFronts(root, casters, depth, 'Oudebaan · 300 and 308', 2430, 1475, westernShops),
     streetFronts(root, casters, depth, 'Oudebaan · 89', 3768, 2054, cycleShop),
-    streetFronts(root, casters, depth, 'Oudebaan · Rozenlaan to the field', 4173, 2022, () => centreHomes.filter(h => h.x < 4228).map(villageFront)),
-    streetFronts(root, casters, depth, 'Oudebaan · Korbeek-Lo', 4290, 2012, () => centreHomes.filter(h => h.x >= 4228).map(villageFront)),
+    streetFronts(root, casters, depth, 'Oudebaan · Rozenlaan to the field', 4173, 2022, () => centreFrontages.filter(h => h.x < 4228).map(villageFront)),
+    streetFronts(root, casters, depth, 'Oudebaan · Korbeek-Lo', 4290, 2012, () => centreFrontages.filter(h => h.x >= 4228).map(villageFront)),
     easternFronts(root, casters, depth),
     streetFronts(root, casters, depth, 'Vengerhof · homes', courtX, courtZ, () => accessHomes.map(accessFront)),
     streetFronts(root, casters, depth, 'Rondelaan · island', loopX, loopZ, () => [islandHouse(), northBungalow()]),
@@ -111,8 +111,11 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     return object;
   }
 
-  const roadside = kerbLamp();
-  for (const [x, z] of centrePosts) place('Oudebaan · street lamp', roadside, x, z, -3.4, root, 0, true);
+  const roadside = kerbLamp(true), concrete = kerbLamp(false);
+  const poles = centrePosts.map(([x, z], i) =>
+    place(i % 2 ? 'Oudebaan · pole' : 'Oudebaan · street lamp', i % 2 ? concrete : roadside, x, z, -3.4, root, 0, true));
+  const cables = overheadCables(poles);
+  root.add(cables.lines);
   const lantern = courtLamp();
   for (const [x, z] of accessLamps) place('Vengerhof · lantern', lantern, courtX + x, courtZ + z, 0, root, 0, true);
   for (const [x, z] of loopLamps) place('Rondelaan · lantern', lantern, loopX + x, loopZ + z, 0, root, 0, true);
@@ -241,7 +244,10 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
       shelter.position.y = floor(margaretha.x, margaretha.z);
       for (const { mesh, heightAt, lift } of items) mesh.position.y = floor(...heightAt) + lift;
       lamps.length = 0;
-      for (const [u, v] of centrePosts) lamps.push(new THREE.Vector3(u - .1, floor(u, v) + 7.05, v - 1.68));
+      cables.regrade();
+      for (const [i, pole] of poles.entries()) {
+        if (i % 2 === 0) lamps.push(pole.position.clone().add(new THREE.Vector3(-.1, 7.05, -1.68)));
+      }
       for (const [u, v] of accessLamps) lamps.push(new THREE.Vector3(courtX + u, floor(courtX + u, courtZ + v) + 4.3, courtZ + v));
       for (const [u, v] of loopLamps) lamps.push(new THREE.Vector3(loopX + u, floor(loopX + u, loopZ + v) + 4.3, loopZ + v));
       for (const [u, v] of roseLamps) lamps.push(new THREE.Vector3(roseX + u, floor(roseX + u, roseZ + v) + 4.3, roseZ + v));
@@ -257,6 +263,8 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     },
     dispose() {
       disposed = true;
+      cables.lines.geometry.dispose();
+      cables.lines.material.dispose();
       canopy.dispose();
       steel.dispose();
       for (const turn of turns) turn.dispose();

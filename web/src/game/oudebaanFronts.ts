@@ -15,7 +15,7 @@ export function houseFront(house: SouthFront) {
   const w = Math.hypot(house.endX - house.x, house.endZ - house.z);
   const flats = n >= 7;
   const brick = n === 9 ? '#9e7057' : n === 7 ? '#895c44' : n === 5 ? '#b56843' : '#8c4231';
-  const frame = flats ? '#41494a' : n === 3 ? '#dcdccd' : '#435556';
+  const frame = flats ? '#41494a' : '#343c3e';
   const shell = streetModel(),
     glass = streetModel();
   const { box, rod } = shell;
@@ -121,15 +121,11 @@ export function houseFront(house: SouthFront) {
     }
   } else {
     const side = n === 3 ? -1 : 1;
-    if (n === 5) {
-      // A recessed, panelled garage with three narrow upper lights.
-      box(0.81, 1.162, 0.169, 3.315, 2.387, 0.118, '#373934');
-      for (let i = 0; i < 12; i++)
-        box(0.81, 0.125 + i * 0.184, 0.239, 3.134, 0.171, 0.033, i % 2 ? '#686a65' : '#626560');
-      for (let i = -1; i <= 1; i++) glass.box(0.81 + i * 0.917, 1.868, 0.268, 0.778, 0.22, 0.034, '#314758');
-      box(0.81, 0.834, 0.28, 0.223, 0.047, 0.067, iron);
-      box(0.81, 2.419, 0.242, 3.582, 0.128, 0.26, light);
-    } else windowAt(0.873 * side, 0.662, 2.887, 1.728, 3, true);
+    // The two doors meet beside the party wall. A broad window and
+    // continuous cream string courses flank each raised threshold.
+    windowAt(0.873 * side, 0.662, 2.887, 1.728, 3, true);
+    for(const y of [.467,2.663,3.271,5.691])box(0,y,.132,w,.086,.093,light);
+    box(door,.017,.444,1.42,.151,.426,stone);
     for (const x of [-1.52, 1.45]) windowAt(x, 3.501, 1.695, 1.94, 2, x * side > 0);
     box(0, 2.96, 0.144, w, 0.09, 0.19, light);
     box(0, 6.044, 0.144, w, 0.07, 0.19, light);
