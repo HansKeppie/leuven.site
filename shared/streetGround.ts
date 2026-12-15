@@ -39,19 +39,49 @@ export interface HeightGrid {
 // Ground from cities/leuven/bake/terrain-grid.mjs. Codes 1 and 2
 // choose the diagonal of a full cell. Code 3 retains the land faces
 // cut by the stream. Areas over open water keep the original fallback.
-const firstCell = grid.codes[0][0];
-const diagonals = new Uint8Array(grid.codes[grid.codes.length - 1][1] + 1 - firstCell);
-for (const [first, last, code] of grid.codes) diagonals.fill(code, first - firstCell, last + 1 - firstCell);
+const diagonals = atob(grid.rows.join(''));
+export function terrainCell(key: number) {
+  return (diagonals.charCodeAt(key >> 2) >> (2 * (key & 3))) & 3;
+}
+
+// Decode only the cut cells a player actually visits. Each vertex packs
+// two nine-bit offsets within the cell and a signed fourteen-bit height,
+// all in the same sixteenths of a metre as the original tile.
+const banks = new Map<number, SurfaceTriangles>();
+const encoded: Record<string, string> = grid.banks;
+function bankCell(key: number, i: number, j: number) {
+  const cached = banks.get(key);
+  if (cached) return cached;
+  const bytes = Uint8Array.from(atob(encoded[key]), (c) => c.charCodeAt(0));
+  const view = new DataView(bytes.buffer);
+  const count = view.getUint16(0, true), width = count > 256 ? 2 : 1;
+  const first = 2 + count * 4;
+  const points = new Float32Array(((bytes.length - first) / width) * 3);
+  const east = grid.gx0 + i * grid.cell, north = grid.gn0 + j * grid.cell;
+  for (let k = first, p = 0; k < bytes.length; k += width) {
+    const index = width === 1 ? bytes[k] : view.getUint16(k, true);
+    const vertex = view.getInt32(2 + index * 4, true);
+    points[p++] = east + (vertex & 511) / 16;
+    points[p++] = -north - ((vertex >> 9) & 511) / 16;
+    points[p++] = (vertex >> 18) / 16;
+  }
+  const bank = new SurfaceTriangles(points);
+  banks.set(key, bank);
+  return bank;
+}
 
 export function sampleStreetTerrain(m: HeightGrid, data: Float32Array, x: number, z: number) {
-  const fx = Math.min(Math.max((x - m.gx0) / m.cell, 0), m.gw - 1.001);
-  const fn = Math.min(Math.max((-z - m.gn0) / m.cell, 0), m.gh - 1.001);
-  const i = fx | 0, j = fn | 0, a = fx - i, b = fn - j, o = j * m.gw + i;
-  const diagonal = diagonals[j * (m.gw - 1) + i - firstCell];
+  // At the outer boundary use the final cell with weight one. Moving
+  // the sample inwards by a fraction of a cell lifts or sinks edge feet.
+  const fx = Math.min(Math.max((x - m.gx0) / m.cell, 0), m.gw - 1);
+  const fn = Math.min(Math.max((-z - m.gn0) / m.cell, 0), m.gh - 1);
+  const i = Math.min(fx | 0, m.gw - 2), j = Math.min(fn | 0, m.gh - 2);
+  const a = fx - i, b = fn - j, o = j * m.gw + i;
+  const key = j * (m.gw - 1) + i, diagonal = terrainCell(key);
   if (diagonal && m.city === 'leuven' && m.gw === grid.gw && m.gh === grid.gh &&
       m.gx0 === grid.gx0 && m.gn0 === grid.gn0 && m.cell === grid.cell) {
     if (diagonal === 3) {
-      const bank = banks.elevation(x, z);
+      const bank = bankCell(key, i, j).elevation(x, z);
       if (bank !== undefined) return bank;
     }
     const sw = data[o], se = data[o + 1], nw = data[o + m.gw], ne = data[o + m.gw + 1];
@@ -105,8 +135,6 @@ export class SurfaceTriangles {
     return highest === -Infinity ? undefined : highest;
   }
 }
-
-const banks = new SurfaceTriangles(Float32Array.from(grid.banks.flat()));
 
 /** Below-grade approaches replace the local terrain. Bridge decks sit above it. */
 export function walkingElevation(x: number, z: number, terrain: number, grade?: SurfaceTriangles, bridge?: SurfaceTriangles) {

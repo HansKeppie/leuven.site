@@ -1,10 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { streetRoute } from '../../../web/src/game/busTrip.ts';
-import { funbox, parkPoint } from '../../../shared/sportpleinpark.ts';
-import { brusselsestraat } from '../../../shared/streetDetails.ts';
-import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
 import { tilesDir } from '../../../server/src/core/load.ts';
 import { decodeHeight, decodeTile } from '../../../shared/tileCodec.ts';
 
@@ -16,91 +12,7 @@ const { gx0, gn0, gw, gh, cell, tile } = meta;
 const heights = decodeHeight(read('height'), gw, gh);
 const stride = gw - 1;
 const count = stride * (gh - 1);
-const streets = JSON.parse(gunzipSync(readFileSync(new URL('../static/game/streets.json.gz', import.meta.url))));
-const sites = new Set();
-const routes = streets.filter(([, , street]) =>
-  ['Oudebaan', 'Philipslaan', 'Vengerstraat', 'Bierbeekstraat'].includes(street),
-);
-// Include only the portion of Tiensesteenweg rebuilt at Philipslaan,
-// from the western end of the crossing to the eastern tile vertices.
-routes.push([
-  'road',
-  0,
-  'Tiensesteenweg',
-  [
-    [2243.47, 1146.34],
-    [2348.63, 1185],
-  ],
-]);
-function include(a, b, radius) {
-  const east = (a - gx0) / cell,
-    north = (-b - gn0) / cell;
-  for (let j = Math.floor(north) - 2; j <= Math.floor(north) + 2; j++)
-    for (let i = Math.floor(east) - 2; i <= Math.floor(east) + 2; i++)
-      if (Math.hypot(i + 0.5 - east, j + 0.5 - north) * cell < radius) sites.add(j * stride + i);
-}
-// Follow the in-game bus lanes after removing the platform spurs.
-// Cover the lane offset, vehicle ends and boarding path with an 8 m
-// margin, plus half a sample. Test the actual cell bounds here to avoid
-// reaching unrelated bridge landings such as Vaartstraat.
-const buses = JSON.parse(readFileSync(new URL('../static/game/buses.json', import.meta.url), 'utf8'));
-for (const { points } of buses.map(streetRoute)) {
-  for (let k = 1; k < points.length; k++) {
-    const [x, z] = points[k - 1], [u, v] = points[k];
-    const steps = Math.ceil(Math.hypot(u - x, v - z) / 4);
-    for (let n = 0; n <= steps; n++) {
-      const east = x + ((u - x) * n) / steps - gx0;
-      const north = -z - ((v - z) * n) / steps - gn0;
-      for (let j = Math.floor((north - 10) / cell); j <= Math.floor((north + 10) / cell); j++)
-        for (let i = Math.floor((east - 10) / cell); i <= Math.floor((east + 10) / cell); i++)
-          sites.add(j * stride + i);
-    }
-  }
-}
-// The two grades under the skate ramp and its wheel approaches.
-const ramp = parkPoint(funbox.u, funbox.v);
-include(ramp.x, ramp.z, 13);
-// The two paving triangles under the Brusselsestraat gallery and its corner door.
-include(brusselsestraat.x, brusselsestraat.z, 15);
-// The entrance paths at De Bruul and the walk from the bus platforms.
-include(-361, -347, 39);
-// The former college walls, visible as timber seats on Hogeschoolplein.
-include(90, 261, 44);
-// Herbert Hooverplein descends from the Stadspark to the library.
-for (const [x, z] of [[376, 312], [398, 270], [427, 230]]) include(x, z, 48);
-// The stone bands around Totem and the foot of the zipline.
-include(411.64, 133.68, 62);
-// Match all three joins of the Provincieplein landing to the old square.
-include(1145, 264, 52);
-// Match the tyres and doorstep to the paved slope south of the station.
-include(1044, -66, 32);
-// Keep the compact's wheels and both drivers on the paved grade at Brusselsesteenweg.
-include(-1878, -602, 32);
-// Both lips of the station ramps and the bicycle racks on Benedenplein.
-for (const [x, z] of [[1032, -227], [1196, -278], [1226, -298]]) include(x, z, 32);
-// The walking and cycling paths underneath the Engels Plein viaduct.
-for (let x = 189; x <= 358; x += 24) include(x, -1109 + x * 0.549, 41);
-// All three zebra crossings and the approach to Heverlee platform 2.
-include(-327, 1927, 57);
-// Two spans over the sluice and the path fork by the fish pass.
-include(-95, -730, 41);
-// Victor Broosplein, the timber overlook and boarding steps at Vaartkom.
-for (const [x, z] of [[-14, -872], [28, -869], [64, -863], [95, -873]]) include(x, z, 35);
-for (const [, x, z] of oudebaanParking) include(x, z, 28);
-for (const [, , street, points] of routes) {
-  for (let k = 1; k < points.length; k++) {
-    const [x, z] = points[k - 1],
-      [u, v] = points[k];
-    const steps = Math.ceil(Math.hypot(u - x, v - z));
-    for (let n = 0; n <= steps; n++) {
-      const a = x + ((u - x) * n) / steps,
-        b = z + ((v - z) * n) / steps;
-      if (street === 'Oudebaan' && a < 3830) continue;
-      if (street === 'Bierbeekstraat' && (a < 3800 || b > 2415)) continue;
-      include(a, b, street === 'Philipslaan' ? 65 : street === 'Tiensesteenweg' ? 58 : 38);
-    }
-  }
-}
+if (stride % 12) throw Error('Expected whole base64 groups in each terrain row');
 // Each pair of complementary faces identifies its diagonal by the
 // corners it omits. Keep the actual land triangles where water cuts
 // the grid, including the strip of land over the Loosbeek culvert.
@@ -120,7 +32,6 @@ for (const [tx, ty] of meta.tiles.g) {
     const ex = Math.floor(ox + (p[u] + p[v] + p[w]) / (48 * cell));
     const ny = Math.floor(on - (p[u + 2] + p[v + 2] + p[w + 2]) / (48 * cell));
     const key = ex + ny * stride;
-    if (!sites.has(key)) continue;
     const area = (p[v] - p[u]) * (p[w + 2] - p[u + 2]) - (p[w] - p[u]) * (p[v + 2] - p[u + 2]);
     if (!area) continue;
     if (!land.has(key)) land.set(key, []);
@@ -145,34 +56,61 @@ for (const [tx, ty] of meta.tiles.g) {
     faces[x0 + stride * n0] |= missing;
   }
 }
-// Runs of cells with the same diagonal. Endpoints are inclusive.
-const codes = [];
-let start = -1,
-  previous = 0;
-const totals = [0, 0, 0, 0];
-const banks = [];
-for (let i = 0; i <= count; i++) {
-  const list = land.get(i);
-  const code = !list ? 0 : list.length === 2 && faces[i] === 9 ? 1 : list.length === 2 && faces[i] === 6 ? 2 : 3;
-  if (code === 3) banks.push(...list);
-  if (sites.has(i)) totals[code]++;
-  if (code === previous) continue;
-  if (previous) codes.push([start, i - 1, previous]);
-  start = i;
-  previous = code;
+// Store each cut cell independently. Share vertices between its triangles
+// and preserve every sixteenth of a metre from the original terrain tile.
+function bankCell(index, triangles) {
+  const east = gx0 + (index % stride) * cell;
+  const north = gn0 + Math.floor(index / stride) * cell;
+  const vertices = new Map(), indices = [];
+  for (const triangle of triangles) {
+    for (let k = 0; k < 9; k += 3) {
+      const u = (triangle[k] - east) * 16;
+      const v = (-triangle[k + 1] - north) * 16;
+      const y = triangle[k + 2] * 16;
+      if (u < 0 || u > 511 || v < 0 || v > 511 || y < -8192 || y > 8191)
+        throw Error('Terrain outside packed range in cell ' + index);
+      const key = u | (v << 9) | (y << 18);
+      if (!vertices.has(key)) vertices.set(key, vertices.size);
+      indices.push(vertices.get(key));
+    }
+  }
+  const width = vertices.size > 256 ? 2 : 1;
+  const out = Buffer.alloc(2 + vertices.size * 4 + indices.length * width);
+  let cursor = out.writeUInt16LE(vertices.size);
+  for (const key of vertices.keys()) cursor = out.writeInt32LE(key, cursor);
+  for (const i of indices) cursor = out.writeUIntLE(i, cursor, width);
+  return out.toString('base64');
 }
-console.log({ totals, bankTriangles: banks.length });
+
+// Four two-bit diagonals per byte. Zero keeps the original fallback.
+const totals = [0, 0, 0, 0], banks = [], rows = [];
+let bankTriangles = 0;
+for (let j = 0; j < gh - 1; j++) {
+  const row = Buffer.alloc(stride / 4);
+  for (let k = 0; k < stride; k++) {
+    const i = j * stride + k;
+    const list = land.get(i);
+    const code = !list ? 0 : list.length === 2 && faces[i] === 9 ? 1 : list.length === 2 && faces[i] === 6 ? 2 : 3;
+    if (code === 3) {
+      banks.push('    "' + i + '": "' + bankCell(i, list) + '"');
+      bankTriangles += list.length;
+    }
+    totals[code]++;
+    row[k >> 2] |= code << (2 * (k & 3));
+  }
+  rows.push('    "' + row.toString('base64') + '"');
+}
+console.log({ totals, bankTriangles });
 const fields = [`  "gx0": ${gx0}`, `  "gn0": ${gn0}`, `  "gw": ${gw}`, `  "gh": ${gh}`, `  "cell": ${cell}`];
-const rows = codes.map((row) => '    [' + row.join(', ') + ']');
 const text = [
   '{',
   ...fields.map((line) => line + ','),
-  '  "codes": [',
+  '  "rows": [',
   rows.join(',\n'),
   '  ],',
-  '  "banks": [',
-  banks.map((t) => '    [' + t.join(', ') + ']').join(',\n'),
-  '  ]',
+  '  "banks": {',
+  banks.join(',\n'),
+  '  }',
   '}',
   '',
 ].join('\n');

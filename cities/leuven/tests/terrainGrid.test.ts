@@ -2,95 +2,45 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
-import { Ray, Vector3 } from 'three';
+import { districts, terrainSurvey } from '../bake/terrainSurvey.ts';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
-import { decodeTile, decodeHeight } from '../../../shared/tileCodec.ts';
+import { decodeHeight } from '../../../shared/tileCodec.ts';
 import { Path, type BusRoute } from '../../../web/src/game/routes.ts';
 import { streetRoute } from '../../../web/src/game/busTrip.ts';
 import { terrainMesh } from '../bake/roadMesh.ts';
-import { sampleStreetTerrain } from '../../../shared/streetGround.ts';
+import { sampleStreetTerrain, terrainCell } from '../../../shared/streetGround.ts';
 import grid from '../../../shared/leuvenTerrain.json' with { type: 'json' };
 
-it.runIf(tilesCity() === 'leuven')(
-  'matches every surveyed land triangle along the bus routes, streets and river banks',
-  () => {
-    const dir = tilesDir();
-    const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
-    const read = (name: string) => Uint8Array.from(gunzipSync(readFileSync(join(dir, name + '.bin.gz')))).buffer;
-    const data = Float32Array.from(decodeHeight(read('height'), meta.gw, meta.gh), (h) => h / 16);
-    const cells = new Map<number, number>(),
-      tiles = new Set<string>();
-    for (const [start, end, code] of grid.codes)
-      for (let k = start; k <= end; k++) {
-        const x = grid.gx0 + ((k % (grid.gw - 1)) + 0.5) * grid.cell;
-        const n = grid.gn0 + (Math.floor(k / (grid.gw - 1)) + 0.5) * grid.cell;
-        tiles.add(Math.floor(x / meta.tile) + '_' + Math.floor(n / meta.tile));
-        cells.set(k, code);
-      }
-    const samples = new Map<number, number>();
-    const original = { ...meta, city: undefined };
-    const banks: number[][] = [];
-    let worst = 0,
-      previous = 0;
-    for (const tile of tiles) {
-      const [tx, ty] = tile.split('_').map(Number);
-      const {
-        s: { bp: p, bi: i, ba: a },
-      } = decodeTile(read('g/' + tile));
-      for (let j = 0; j < i.length; j += 3) {
-        const u = i[j] * 4,
-          v = i[j + 1] * 4,
-          w = i[j + 2] * 4;
-        if (a[u] !== 0) continue;
-        if ((p[v] - p[u]) * (p[w + 2] - p[u + 2]) === (p[w] - p[u]) * (p[v + 2] - p[u + 2])) continue;
-        const x = (tx + 0.5) * meta.tile + (p[u] + p[v] + p[w]) / 48;
-        const n = (ty + 0.5) * meta.tile - (p[u + 2] + p[v + 2] + p[w + 2]) / 48;
-        const k = Math.floor((n - meta.gn0) / meta.cell) * (meta.gw - 1) + Math.floor((x - meta.gx0) / meta.cell);
-        if (!cells.has(k)) continue;
-        const h = (p[u + 1] + p[v + 1] + p[w + 1]) / 48;
-        samples.set(k, (samples.get(k) ?? 0) + 1);
-        if (cells.get(k) === 3) {
-          const face: number[] = [];
-          for (const q of [u, v, w])
-            face.push((tx + 0.5) * meta.tile + p[q] / 16, p[q + 1] / 16, -(ty + 0.5) * meta.tile + p[q + 2] / 16);
-          banks.push(face);
-        } else worst = Math.max(worst, Math.abs(sampleStreetTerrain(meta, data, x, -n) - h));
-        previous = Math.max(previous, Math.abs(sampleStreetTerrain(original, data, x, -n) - h));
-      }
-    }
-    // Packing the river edge in sixteenths folds a few long triangles
-    // over a neighbour. The visible land is the first face hit from above.
-    // Cast against the actual tile, independently of the baked lookup.
-    const ray = new Ray(new Vector3(), new Vector3(0, -1, 0));
-    const triangles = banks.map((face) => [0, 3, 6].map((i) => new Vector3().fromArray(face, i)));
-    let coveredAtSluis = 0;
-    for (const [a, b, c] of triangles) {
-      const x = (a.x + b.x + c.x) / 3,
-        z = (a.z + b.z + c.z) / 3;
-      ray.origin.set(x, 500, z);
-      let surface = -Infinity;
-      for (const [s, t, u] of triangles) {
-        const point = ray.intersectTriangle(s, t, u, false, new Vector3());
-        if (point) surface = Math.max(surface, point.y);
-      }
-      // Keep the original Sluispark check when adding other folded banks.
-      if (surface > (a.y + b.y + c.y) / 3 + 0.0001 && x > -115 && x < -80 && z > -770 && z < -710)
-        coveredAtSluis++;
-      worst = Math.max(worst, Math.abs(sampleStreetTerrain(meta, data, x, z) - surface));
-    }
-    expect(coveredAtSluis).toBe(2);
-    expect(samples.size).toEqual(cells.size);
-    let bankFaces = 0;
-    for (const [k, n] of samples) {
-      if (cells.get(k) === 3) bankFaces += n;
-      else expect(n).toBe(2);
-    }
-    expect(bankFaces).toBe(grid.banks.length);
-    expect(bankFaces).toBeGreaterThan(0);
-    expect(previous).toBeGreaterThan(0.1);
-    expect(worst).toBeLessThan(0.0001);
-  },
-);
+const check = tilesCity() === 'leuven' ? terrainSurvey() : undefined;
+it.runIf(check !== undefined).each(districts)('matches the land, shores and tile edges in the %s district', (district) => {
+  const tiles = check!(district);
+  expect(tiles.length).toBe(district === 'north' || district === 'south' ? 48 : 16);
+  let largestOriginal = 0, cut = 0, shore = 0, water = 0, border = 0;
+  for (const tile of tiles) {
+    const id = tile.tx + '_' + tile.ty;
+    for (const field of ['land', 'irregular', 'shoreError', 'waterError', 'borderError', 'seamError'] as const)
+      expect(tile[field], id + ' ' + field).toBeLessThan(0.0001);
+    expect(tile.seams + tile.border, id).toBe(128);
+    largestOriginal = Math.max(largestOriginal, tile.original);
+    cut += tile.cut;
+    shore += tile.shore;
+    water += tile.water;
+    border += tile.border;
+  }
+  expect(largestOriginal).toBeGreaterThan(0.1);
+  expect(cut).toBeGreaterThan(0);
+  expect(shore).toBeGreaterThan(0);
+  expect(water).toBeGreaterThan(0);
+  expect(border).toBe(district === 'centre' ? 0 : district === 'north' || district === 'south' ? 640 : 128);
+  if (district === 'centre') expect(tiles.reduce((sum, tile) => sum + tile.sluis, 0)).toBe(2);
+});
+
+it('packs each cut cell once and leaves the cells without land unassigned', () => {
+  const totals = [0, 0, 0, 0];
+  for (let k = 0; k < (grid.gw - 1) * (grid.gh - 1); k++) totals[terrainCell(k)]++;
+  expect(totals).toEqual([608, 130900, 8421, 7527]);
+  expect(totals[3]).toBe(Object.keys(grid.banks).length);
+});
 
 it.runIf(tilesCity() === 'leuven')('matches the drawn land at one metre intervals along every bus lane', () => {
   const dir = tilesDir();
@@ -105,7 +55,7 @@ it.runIf(tilesCity() === 'leuven')('matches the drawn land at one metre interval
     for (let d = 0; d <= path.length; d++) {
       const { x, z } = path.at(d, 1.42);
       const y = ground(x, z);
-      // The deck, not the terrain grid, spans the river.
+      // Inspect gaps over water separately in terrain-survey.mjs.
       if (y === undefined) continue;
       land++;
       worst = Math.max(worst, Math.abs(sampleStreetTerrain(meta, data, x, z) - y));
