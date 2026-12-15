@@ -215,6 +215,19 @@ export const bouleWall = {
   ...frontPoint(boule, -5.66, -1.35),
   yaw: boule.yaw - Math.atan2(5.386, 3.43),
 };
+// Tessenstraat 1A. The survey spans the apartment lobby on the left
+// and part of the next shop. The barber occupies the central 4.55 m.
+export const artBarber = {
+  file: 'ArtBarber',
+  x: -504.07,
+  z: -121,
+  yaw: 1.5247,
+  left: -4.254,
+  shopLeft: -2.129,
+  right: 2.426,
+  door: -0.829,
+  post: 2.492,
+};
 // Tervuursestraat 10. The frosted left door is separate from the
 // wine shop, whose entrance lies to the right of the window display.
 export const rebost = {
@@ -607,7 +620,7 @@ export const colpaert = {
 };
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -730,6 +743,11 @@ export function fittedFrontFixtures() {
   }
   for (let i = 0; i <= 13; i++) post(giraffe, -13.1 + 0.33 * i, -1.437, 0.188, 0.831);
   for (const d of [-7.67, -2.181]) post(giraffe, -8.61, d, 0.209, 2.687);
+  // Art Barber Shop. Follow the bench beneath the display, leaving
+  // both the apartment entrance and the left-hand shop door clear.
+  for (let i = 0; i <= 15; i++) post(artBarber, -4.08 + i * 0.422, -0.057, 0.213, 2.687);
+  for (let i = 0; i <= 5; i++) post(artBarber, 0.217 + i * 0.361, 0.363, 0.241, 0.536);
+  post(artBarber, artBarber.post, 0.395, 0.107, 2.78);
   // Lo Rebost. The two stone steps stop at the right pier. The
   // projecting mailbox hangs clear of the shop entrance.
   for (let i = 0; i <= 12; i++) post(rebost, -2.473 + i * 0.411, 0.016, 0.216, 3.47);
