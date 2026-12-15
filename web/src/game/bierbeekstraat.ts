@@ -25,13 +25,13 @@ export function streetPlate(label: string) {
     480,
   );
 }
-function sign(kind: string) {
+export function trafficSign(kind: string) {
   return paintedSign(
     0.67,
     0.67,
     (c) => {
       c.fillStyle = kind === 'zebra' ? '#1048a0' : white;
-      if (kind !== 'side') c.fillRect(-0.335, -0.335, 0.67, 0.67);
+      if (kind !== 'side' && kind !== 'yield') c.fillRect(-0.335, -0.335, 0.67, 0.67);
       if (kind === 'zone') {
         lettering(c, 'ZONE', 'bold @ Arial', 0.091, black, 0.44, 0, -0.238);
         c.lineWidth = 0.042;
@@ -76,6 +76,7 @@ function sign(kind: string) {
         c.lineJoin = 'round';
         c.lineWidth = 0.054;
         c.stroke();
+        if (kind === 'yield') return;
         c.strokeStyle = '#dda300';
         c.lineWidth = 0.018;
         for (const x of [-0.072, 0.072]) {
@@ -208,7 +209,7 @@ export function bierbeekSignals(
         face(root, kind, 0);
         if (kind === 'main') face(root, 'walk', -Math.PI / 2);
         if (kind === 'side') face(root, 'walk', -Math.PI / 2);
-        if (kind === 'side') mount(sign(kind), root, 2.025, 0, 0.12);
+        if (kind === 'side') mount(trafficSign(kind), root, 2.025, 0, 0.12);
       } else if (kind === 'street') {
         for (const turn of [0, Math.PI]) {
           mount(streetPlate('Oudebaan'), root, 2.39, turn);
@@ -216,7 +217,7 @@ export function bierbeekSignals(
         }
       } else {
         post.box(0, 2.31, 0.064, 0.677, 0.677, 0.025, metal);
-        mount(sign(kind), root, 2.31, 0, 0.08);
+        mount(trafficSign(kind), root, 2.31, 0, 0.08);
       }
       const pole = new T.Mesh(post.finish(), fixtures);
       root.add(pole);

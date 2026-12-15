@@ -250,17 +250,19 @@ export class City {
           t.bytes += surface.qp.byteLength + surface.qa.byteLength + surface.qi.byteLength;
         }
       }
-      if (this.meta.city === 'leuven' && (t.ty === -3 || t.ty === -2) && (t.tx === 3 || t.tx === 4)) {
+      const eastGardens = (t.ty === -3 || t.ty === -2) && (t.tx === 3 || t.tx === 4);
+      const philipslaan = t.tx === 2 && t.ty === -2;
+      if (this.meta.city === 'leuven' && (eastGardens || philipslaan)) {
         const surface = gardenGround(s, t.cx, t.cz);
         if (surface) {
           const lawns = new THREE.Mesh(draped(surface, R), this.mats.overlay);
-          lawns.name = 'Oudebaan gardens';
+          lawns.name = philipslaan ? 'Philipslaan junction' : 'Oudebaan gardens';
           add(lawns, 2);
           t.bytes += surface.qp.byteLength + surface.qa.byteLength + surface.qi.byteLength;
         }
         const { p, a, i, blocks } = gardenModels(t.cx, t.cz, (x, z) => this.height(x, z));
         const hedges = new THREE.Mesh(geom(p, a, i, R), gardenMaterial());
-        hedges.name = 'Oudebaan boundaries';
+        hedges.name = philipslaan ? 'Philipslaan planting' : 'Oudebaan boundaries';
         add(hedges, 7, true);
         split(hedges, blocks);
         t.bytes += p.byteLength + a.byteLength + i.byteLength;

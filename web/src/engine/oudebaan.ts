@@ -1,3 +1,14 @@
+import {
+  philipsX,
+  philipsPlanting,
+  philipsZ,
+  philipsKerbs,
+  philipsRoad,
+  philipsWay,
+  philipsTeeth,
+  philipsLawns,
+  philipsParking,
+} from '../../../shared/philipslaan.ts';
 import { bendPoint } from '../../../shared/oudebaanParking.ts';
 import {
   courtX,
@@ -92,11 +103,6 @@ export function groundPainter(base: Sections, cx: number, cz: number, ox = 0, oz
 
 export function gardenGround(base: Sections, cx: number, cz: number) {
   const { paint, finish } = groundPainter(base, cx, cz);
-  plots.lawns.forEach((p, i) => paint(p, 3, 128 + i));
-  for (const p of plots.paving) paint(p, 28);
-  approachLawns.forEach((p, i) => paint(p, 3, 212 + (i % 28)));
-  for (const p of entrancePaths) paint(p, 28);
-  for (const [i, p] of approachPaving.entries()) paint(p, 28, 247 + (i % 3));
   function junction(
     rx: number,
     rz: number,
@@ -142,6 +148,31 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
       }
     }
   }
+  if (cx === 2500 && cz === 1500) {
+    const world = (ring: number[]) => ring.map((v, i) => v + (i % 2 ? philipsZ : philipsX));
+    junction(philipsX, philipsZ, philipsWay, philipsRoad, philipsKerbs);
+    for (const lawn of philipsLawns) paint(world(lawn), 3, 153);
+    for (const parking of philipsParking) paint(world(parking), 28, 245);
+    for (const [x, z, u, v, dir] of philipsTeeth) {
+      const dx = (u - x) / 7,
+        dz = (v - z) / 7;
+      for (let i = 0; i < 7; i++) {
+        const a = x + dx * (i + 0.5),
+          b = z + dz * (i + 0.5);
+        paint(
+          world([a - dx * 0.37, b - dz * 0.37, a + dx * 0.37, b + dz * 0.37, a - dir * dz * 0.89, b + dir * dx * 0.89]),
+          30,
+          240,
+        );
+      }
+    }
+    return finish();
+  }
+  plots.lawns.forEach((p, i) => paint(p, 3, 128 + i));
+  for (const p of plots.paving) paint(p, 28);
+  approachLawns.forEach((p, i) => paint(p, 3, 212 + (i % 28)));
+  for (const p of entrancePaths) paint(p, 28);
+  for (const [i, p] of approachPaving.entries()) paint(p, 28, 247 + (i % 3));
   if (cx === 4500 && cz === 1500) {
     junction(roseX, roseZ, roseWay, roseRoad, [roseRoad, [...roseIsland, roseIsland[0], roseIsland[1]]], 'rozenlaan');
   }
@@ -174,7 +205,11 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     for (const ring of vengerPaint) paint(ring, 30, 240);
     junction(bendX, bendZ, bendFootway, bendRoad, bendKerbs);
     const line = (from: number, to: number, near: number, far: number) => {
-      paint([...bendPoint(from, near), ...bendPoint(to, near), ...bendPoint(to, far), ...bendPoint(from, far)], 30, 240);
+      paint(
+        [...bendPoint(from, near), ...bendPoint(to, near), ...bendPoint(to, far), ...bendPoint(from, far)],
+        30,
+        240,
+      );
     };
     for (const [a, b] of bendBays) {
       line(a, b, 2.08, 2.2);
@@ -281,7 +316,7 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
       );
     }
   }
-  for (const { kind, x, z, w, h, d, angle } of approachParts) {
+  for (const { kind, x, z, w, h, d, angle } of cx === 2500 ? philipsPlanting : approachParts) {
     const hedge = kind === 'privet' || kind === 'yew';
     const c = Math.cos(angle),
       s = Math.sin(angle);

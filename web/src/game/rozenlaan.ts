@@ -1,3 +1,4 @@
+import { philipsPole, philipsX, philipsZ, philipsYields } from '../../../shared/philipslaan.ts';
 import { hofWalls, hofFront } from './vengerhof.ts';
 import { hofPole } from '../../../shared/vengerhof.ts';
 import { vengerWalls, vengerFront } from './vengerstraat.ts';
@@ -7,7 +8,7 @@ import { rondFront } from './rondelaan.ts';
 import * as T from 'three';
 import { cornerHouses, rozenPole, rx, rz } from '../../../shared/rozenlaan.ts';
 import { streetModel } from './streetModel.ts';
-import { streetPlate } from './bierbeekstraat.ts';
+import { streetPlate, trafficSign } from './bierbeekstraat.ts';
 import { wallFinish, carvedFinish } from './masonry.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 
@@ -158,6 +159,8 @@ export function cornerFront(house: (typeof cornerHouses)[number]) {
 }
 
 const corners = {
+  Philipslaan: { site: philipsPole, main: -0.411, side: 1.115, make: () => [] },
+
   Vengerhof: { site: hofPole, main: -0.467, side: 1.47, make: () => hofWalls.map(hofFront) },
   Vengerstraat: { site: vengerPole, main: 0.493, side: -0.555, make: () => vengerWalls.map(vengerFront) },
   Rondelaan: {
@@ -194,6 +197,7 @@ export function oudebaanCorner(
     glass = carvedFinish();
   const labels: ReturnType<typeof streetPlate>[] = [];
   const pole = new T.Group();
+  const signs: T.Mesh[] = [];
   function add(name: string, geometry: T.BufferGeometry, x: number, y: number, z: number, angle: number) {
     const object = new T.Mesh(geometry, walls);
     object.name = name;
@@ -209,6 +213,33 @@ export function oudebaanCorner(
     for (const built of fronts) {
       const body = add(built.label, built.body, built.x, built.base, built.z, built.angle);
       body.add(new T.Mesh(built.glass, glass));
+    }
+    if (name === 'Philipslaan') {
+      for (const [u, v, angle] of philipsYields) {
+        const post = streetModel();
+        post.disk(0, 1.091, 0, 0.043, 0.051, 2.426, '#90958f');
+        for (const [y, r] of [
+          [0.096, 0.083],
+          [2.074, 0.066],
+          [2.283, 0.066],
+        ])
+          post.disk(0, y, 0, r, r, 0.093, iron);
+        const plate = new T.Shape();
+        plate.moveTo(-0.342, 0.278);
+        plate.lineTo(0.342, 0.278);
+        plate.lineTo(0, -0.323);
+        plate.closePath();
+        // Keep the reverse face neutral when looking back from Oudebaan.
+        const panel = new T.ExtrudeGeometry(plate, { depth: 0.023, bevelEnabled: false });
+        panel.translate(0, 2.205, 0.053);
+        post.paint(panel, slate);
+        const support = add('Philipslaan · give way', post.finish(), philipsX + u, 0, philipsZ + v, angle);
+        const face = trafficSign('yield');
+        face.position.set(0, 2.205, 0.081);
+        support.add(face);
+        labels.push(face);
+        signs.push(support);
+      }
     }
     const model = streetModel();
     model.disk(0, 1.417, 0, 0.048, 0.066, 3.153, '#898f89');
@@ -240,6 +271,7 @@ export function oudebaanCorner(
       if (!root.visible) return;
       if (!root.children.length) build();
       pole.position.set(site.x, floor(site.x, site.z), site.z);
+      for (const sign of signs) sign.position.y = floor(sign.position.x, sign.position.z);
     },
     dispose() {
       root.traverse((o) => {

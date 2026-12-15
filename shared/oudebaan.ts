@@ -1,3 +1,15 @@
+import {
+  philipsX,
+  philipsPlanting,
+  philipsZ,
+  philipsWay,
+  philipsLawns,
+  philipsRoad,
+  philipsPole,
+  philipsGardenTrees,
+  philipsStreetTrees,
+  philipsYields,
+} from './philipslaan.ts';
 import { shopPavement } from './oudebaanShops.ts';
 import { pharmacyPavement } from './spaanseKroon.ts';
 import {
@@ -133,6 +145,17 @@ const trees = [
   [4352, 2120, 6],
 ];
 export function gardenTrees(data: Int16Array, cx: number, cz: number, floor: (x: number, z: number) => number) {
+  if (cx === 2500 && cz === 1500) {
+    const points = philipsGardenTrees.flatMap(([u, v, h]) => {
+      const x = philipsX + u,
+        z = philipsZ + v;
+      return [Math.round((x - cx) * 16), Math.round(floor(x, z) * 16), Math.round((z - cz) * 16), Math.round(h * 10)];
+    });
+    const combined = new Int16Array(data.length + points.length);
+    combined.set(data);
+    combined.set(points, data.length);
+    return combined;
+  }
   if ((cz !== 2500 && cz !== 1500) || (cx !== 3500 && cx !== 4500)) return data;
   const extra: number[] = [];
   for (const [x, z, h] of trees) {
@@ -207,6 +230,13 @@ for (const surface of ['path', 'grass'] as const) {
 }
 
 export function oudebaanSurface(x: number, z: number) {
+  if (Math.abs(x - philipsX) < 40 && Math.abs(z - philipsZ) < 34) {
+    const u = x - philipsX,
+      v = z - philipsZ;
+    if (contains(philipsRoad, u, v)) return 'street';
+    if (philipsLawns.some((r) => contains(r, u, v))) return 'grass';
+    if (contains(philipsWay, u, v)) return 'path';
+  }
   if (x >= bx - 42 && x <= bx + 52 && z >= bz - 12 && z <= bz + 128 && contains(publicWay, x - bx, z - bz))
     return contains(carriageway, x - bx, z - bz) ? 'street' : 'path';
   if (x >= rx - 23 && x <= rx + 11.5 && z >= rz - 25 && z <= rz + 9 && contains(rozenFootway, x - rx, z - rz))
@@ -275,6 +305,10 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  fixed(philipsPole.x, philipsPole.z, 0.085, 3);
+  for (const [u, v] of philipsYields) fixed(philipsX + u, philipsZ + v, 0.065, 2.7);
+  for (const [u, v, h] of [...philipsStreetTrees, ...philipsGardenTrees])
+    fixed(philipsX + u, philipsZ + v, 0.1 + h * 0.009, h * 0.72);
   for (const [u, v] of accessLamps) fixed(courtX + u, courtZ + v, 0.075, 4.52);
   for (const [u, v] of loopLamps) fixed(loopX + u, loopZ + v, 0.075, 4.52);
   for (const [u, v] of roseLamps) fixed(roseX + u, roseZ + v, 0.075, 4.52);
@@ -285,7 +319,7 @@ export function oudebaanFixtures() {
   fixed(rozenPole.x, rozenPole.z, 0.085, 2.85);
   for (const [u, v] of posts) fixed(bx + u, bz + v, 0.085, 2.8);
   for (const [x, z, h] of trees) fixed(x, z, 0.1 + h * 0.009, h * 0.72);
-  for (const { kind, x, z, w, h, d, angle } of approachParts) {
+  for (const { kind, x, z, w, h, d, angle } of [...approachParts, ...philipsPlanting]) {
     const r = d / 2;
     const count = kind === 'shrub' ? 1 : Math.ceil(w / (d + 0.28));
     for (let i = 0; i < count; i++) {
