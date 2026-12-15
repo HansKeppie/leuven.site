@@ -34,6 +34,8 @@ import { propMaterial } from './livingFinish.ts';
 import type { Footing } from '../../../shared/streetGround.ts';
 import type { GameAudio } from './audio.ts';
 import type { contactShadows } from './contact.ts';
+import { alongAvenue, busApproach, queueRoom } from './busQueue.ts';
+import type { BusTrip } from './busTrip.ts';
 import { buses } from './buses.ts';
 import { margaretha, waitingAtShelter, platformSeats, treeSeats } from '../../../shared/margarethaplein.ts';
 import { stationJunction } from '../../../shared/martelarenplein.ts';
@@ -469,7 +471,7 @@ export function population(
     a.turning = false;
     return true;
   }
-  function refresh(p: Point, nav: WalkGrid, night: number) {
+  function refresh(p: Point, nav: WalkGrid, night: number, visible: BusTrip[]) {
     if (!routes.size) return;
     const count = { walking: 0, cycling: 0, driving: 0 };
     const jumped = Math.hypot(lastX - p.x, lastZ - p.z) > 54;
@@ -481,6 +483,7 @@ export function population(
         if (!a.departure?.cycle) retire(a);
       } else count[a.kind]++;
     }
+    const stopped = jumped && visible.find((b) => b.here === 'J.Stasstraat' && Math.hypot(p.x - b.position.x, p.z - b.position.z) < 45);
     const nearby = new Set<Route>();
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++) {
@@ -501,7 +504,9 @@ export function population(
         (name === 'Diestsestraat' || name === 'Brusselsestraat' || name === 'Leopold Vanderkelenstraat');
       const bustling = market || mode === 'plaza' || name === 'Bondgenotenlaan';
       const interior = mode === 'plaza' && name === 'Martelarenplein' ? plazaInterior(path) : 0;
-      for (const kind of ['walking', 'cycling', 'driving'] as const) {
+      const queue = stopped && name === 'Bondgenotenlaan' && mode === 'road' ? busApproach(path, stopped) : undefined;
+      const order: Kind[] = queue ? ['driving', 'walking', 'cycling'] : ['walking', 'cycling', 'driving'];
+      for (const kind of order) {
         if (
           (kind !== 'driving' && name === 'Lüdenscheidsingel' && nearEngels(nearest.x, nearest.z)) ||
           (kind === 'driving' && mode !== 'road') ||
@@ -532,12 +537,14 @@ export function population(
           const entry = kind !== 'walking' && (kind === 'driving' ? turns : cycleTurns).get(path)?.entry;
           // Feed the junction from both approaches. The first spawn slot on
           // the avenue otherwise sends every car away from the station.
-          const direction =
+          const following = kind === 'driving' && queue?.place(i, spacing);
+          const direction = following ? following.direction :
             entry && i === 0 ? entry.direction : (oneway && kind === 'driving') || random(seed) > 0.5 ? 1 : -1;
           const speed =
             (kind === 'walking' ? 1.31 : kind === 'cycling' ? (localBike ? 3.42 : 4.18) : (traffic?.speed ?? 7.6)) *
             (0.85 + 0.3 * random(seed + 2));
-          const s = i * spacing + offset + ((time * speed * direction) % spacing);
+          const s = following ? following.at : i * spacing + offset + ((time * speed * direction) % spacing);
+          if (queue && kind === 'driving' && !following && queue.reserved(s, direction)) continue;
           if (s < 2 || s > path.length - 2) continue;
           if (entry && (s - entry.at) * entry.direction >= 0) continue;
           let side =
@@ -573,13 +580,14 @@ export function population(
             const min =
               kind === 'driving' || a.kind === 'driving' ? 4 : kind === 'cycling' || a.kind === 'cycling' ? 2.25 : 1.1;
             if (
-              (a.path === path && a.kind === kind && Math.abs(a.at - s) < spacing * 0.54) ||
+              (a.path === path && a.kind === kind && Math.abs(a.at - s) < (following ? 10 : spacing * 0.54)) ||
               Math.hypot(a.root.position.x - pos.x, a.root.position.z - pos.z) < min
             ) {
               tooClose = true;
               break;
             }
           }
+          if (queue && kind === 'driving' && visible.some((b) => b.covers(pos, 2.55))) continue;
           if (tooClose || blockedSpace(pos, kind, pos.heading - Math.PI / 2)) continue;
           const source = kind === 'walking' ? '' : kind + ':' + id + ':' + i;
           if (
@@ -651,7 +659,7 @@ export function population(
     }
     const visible = service.update(p, dt, contacts, casters, blockedSpace);
     if ((interval -= dt) <= 0 || Math.hypot(lastX - p.x, lastZ - p.z) > 26) {
-      refresh(p, nav, night);
+      refresh(p, nav, night, visible);
       interval = 1.5;
     }
     for (const a of actors) {
@@ -737,7 +745,15 @@ export function population(
       if (kind === 'walking') {
         atRed = zebra.waitAtKerb(root.position, root.rotation.y);
       } else {
-        const room = zebra.room(root.position, root.rotation.y + Math.PI / 2, kind);
+        const direction = root.rotation.y + Math.PI / 2;
+        let room = zebra.room(root.position, direction, kind);
+        if (a.vehicle && alongAvenue(root.position, direction)) {
+          for (const bus of visible)
+            room = Math.min(room, queueRoom(root.position, direction, bus.position, bus.position.heading, true));
+          for (const other of actors)
+            if (other !== a && other.vehicle)
+              room = Math.min(room, queueRoom(root.position, direction, other.root.position, other.root.rotation.y + Math.PI / 2, false));
+        }
         if (room < Infinity) {
           braking = true;
           atRed = room <= 0.005;
