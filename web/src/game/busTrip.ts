@@ -73,10 +73,21 @@ export function streetRoute(source: BusRoute): BusRoute {
   return { ...source, points, stops };
 }
 
+// The line 2 shapes project the two De Lijn platforms onto the road
+// centre. Bring the front door level with each pin. The right-hand
+// distances from the bus lane are 4.24 m (303113) and 3.75 m (303114).
+const frontDoor = 4.49;
+function churchKerb(route: BusRoute, name?: string) {
+  if (route.line !== '2' || name !== 'Sint-Michielskerk') return;
+  if (route.destination === 'Heverlee Campus Arenberg III') return 4.24;
+  if (route.destination === 'Leuven Engels Plein') return 3.75;
+}
+
 // The station canopy is solid on the walking grid. Meet each bus at the
 // open end of its platform so a passenger can step onto the square.
 function platformDistance(route: BusRoute, index: number) {
   const [s, name] = route.stops[index];
+  if (churchKerb(route, name)) return s - frontDoor;
   // Two narrow Kessel-Lo pavements have no usable landing at the pin.
   if (route.destination === 'Heverlee Toverberg') {
     if (name === 'Kessel-Lo L.Ruelensstraat') return s - 21;
@@ -205,8 +216,10 @@ export class BusTrip {
       return { x: x + sin * forward - cos * side, z: z + cos * forward + sin * side, yaw: heading + Math.PI };
     }
     const offsets = [2.95, 2.4, 3.8, 1.92, 4.7, 5.6];
+    const kerb = churchKerb(this.route, this.here);
+    if (kerb) offsets.unshift(kerb);
     let fallback;
-    for (const forward of [4.49, -0.47]) {
+    for (const forward of [frontDoor, -0.47]) {
       for (const side of offsets) {
         const p = at(forward, side);
         if (!open(p)) continue;

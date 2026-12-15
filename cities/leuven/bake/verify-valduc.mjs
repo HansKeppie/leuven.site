@@ -102,14 +102,14 @@ try {
   await panel.locator('summary').click();
   await panel.getByLabel('Line and direction').selectOption({ index: 2 });
   await panel.getByLabel('Boarding stop').selectOption({ label: 'Rector De Somerplein perron C' });
-  await panel.locator('button').click();
+  await panel.getByRole('button', { name: 'Board at this stop' }).click();
   await button('Outside view').waitFor();
   await p.keyboard.press('z');
   await button('Walk to Sint-Michielskerk (F)').waitFor();
   await p.waitForTimeout(400);
   await aim(valducPoint(2, 0), valduc.base + 7);
   const bus = await view('bus-2');
-  assert.ok(Math.hypot(bus.eye[0] + 10.8, bus.eye[2] - 407) < 2);
+  assert.ok(Math.hypot(bus.eye[0] + 10.35, bus.eye[2] - 402.35) < 2);
   // The headliner masks the roof from the seat. Check the same corner
   // over the bus from the outside camera before getting off.
   await button('Outside view').click();

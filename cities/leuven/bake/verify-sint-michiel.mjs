@@ -203,7 +203,7 @@ try {
   await panel.locator('summary').click();
   await panel.getByLabel('Line and direction').selectOption({ index: 2 });
   await panel.getByLabel('Boarding stop').selectOption({ label: 'Rector De Somerplein perron C' });
-  await panel.locator('button').click();
+  await panel.getByRole('button', { name: 'Board at this stop' }).click();
   await button(p, 'Outside view').waitFor();
   await p.keyboard.press('z');
   await key(p, 'f', 'Walk to Sint-Michielskerk (F)');
