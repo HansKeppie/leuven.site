@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { bureau, look as salon, smets } from '../../../shared/oudebaanShops.ts';
+import { besideCafe, bureau, look as salon, patio, smets } from '../../../shared/oudebaanShops.ts';
 import { streetWalk } from './streetWalk.mjs';
 await streetWalk('oudebaan-shops', async ({ page, arrive, walk, look, position }) => {
   await page.addInitScript(() => localStorage.setItem('leuven.multiplayer', 'off'));
@@ -35,6 +35,25 @@ await streetWalk('oudebaan-shops', async ({ page, arrive, walk, look, position }
       }, site.name);
       assert.ok(fitted);
       await walk(point(dir * (width / 2 - 0.16), 2.52));
+      if (site === bureau) {
+        const corner = besideCafe(-1.92, patio.width + 1.15);
+        const gap = besideCafe(door + 0.18, patio.width + 1.15);
+        const entry = besideCafe(door, 0);
+        await walk(corner);
+        await look('cafe-patio-' + suffix, besideCafe(3, 0), 0.139);
+        await look('cafe-gable-' + suffix, besideCafe(4.5, 0), 0.618);
+        await walk(gap);
+        await look('cafe-side-' + suffix, besideCafe(5.58, 0), -0.07);
+        await walk(besideCafe(door, 1.28));
+        const p = await position();
+        assert.ok(Math.hypot(p.x - entry.x, p.z - entry.z) < 1.56);
+        await look('cafe-door-' + suffix, entry, -0.116);
+        await walk(gap);
+        await walk(corner);
+        await walk(point(-dir * (width / 2 - 0.16), 1.55));
+        await look('cafe-return-' + suffix, target, 0.16);
+        continue;
+      }
       await walk(point(door, 1.28));
       const p = await position(),
         entry = point(door, 0);

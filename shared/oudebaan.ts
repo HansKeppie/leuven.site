@@ -73,7 +73,7 @@ import {
   philipsStreetTrees,
   philipsYields,
 } from './philipslaan.ts';
-import { shopPavement } from './oudebaanShops.ts';
+import { besideCafe, cafeTables, look as salon, parasol, patio, salonPots, shopPavement } from './oudebaanShops.ts';
 import { pharmacyPavement } from './spaanseKroon.ts';
 import {
   accessLanding,
@@ -426,6 +426,20 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  for (const u of salonPots) {
+    const p = salon.point(u, 0.38);
+    fixed(p.x, p.z, 0.277, 1.25);
+  }
+  // The screens end before the side door. The path around the outside
+  // and the gap between the last table and the door stay open.
+  function terrace(depth: number, out: number, radius: number, height: number) {
+    const p = besideCafe(depth, out);
+    fixed(p.x, p.z, radius, height);
+  }
+  for (let i = 0; i <= 8; i++) terrace(patio.front, (patio.width * i) / 8, 0.085, 1.33);
+  for (let i = 1; i <= 14; i++) terrace(patio.front + ((patio.length - patio.front) * i) / 14, patio.width, 0.085, 1.33);
+  for (const d of cafeTables) terrace(d, 1.58, 0.89, 0.96);
+  terrace(parasol.depth, parasol.out, 0.27, 3.05);
   for (const lamp of [endPole, crossingLamp]) fixed(lamp.x, lamp.z, 0.13, 3.72);
   for (const sign of endSigns) fixed(sign.x, sign.z, 0.075, 2.67);
   fixed(crownPole.x, crownPole.z, 0.085, 3.04);
