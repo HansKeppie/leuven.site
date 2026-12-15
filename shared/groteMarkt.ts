@@ -30,8 +30,10 @@ export function besideGuitar(u: number, d: number) {
 }
 export const easel = besideGuitar(-0.96, 0.165);
 export function audience(aspect: number) {
-  const d = Math.max(1.84, 1.58 / Math.max(0.35, aspect));
-  return { ...besideGuitar(-0.425, d), pitch: -Math.atan2(0.865, d - 0.2) };
+  // Frame the far end of the case and the easel even on tall screens.
+  // The maximum keeps the player within throwing distance.
+  const d = Math.min(4.55, Math.max(2.49, 1.535 / aspect + 0.275));
+  return { ...besideGuitar(-0.394, d), pitch: -Math.atan2(1.19, d - 0.32) };
 }
 // The low wing faces Grote Markt. Its floor follows the local paving grade.
 export const entranceHall = publicRoom(marketWalls.Onthaal, plan, (u, d) =>
@@ -77,6 +79,16 @@ export function groteMarktFixtures(): Fixture[] {
     [0.26, 0.36, 0.211, 0.99],
     [0.466, 0.29, 0.121, 0.99],
     [0.31, 0.587, 0.15, 0.21],
+    // The open case is narrow at its headstock. Keep the low lip close
+    // enough for a view of the picking hand over the neck.
+    [-0.46, 0.912, 0.162, 0.13],
+    [-0.302, 0.906, 0.145, 0.13],
+    [-0.1, 0.911, 0.103, 0.13],
+    [0.081, 0.932, 0.088, 0.12],
+    [0.24, 0.94, 0.088, 0.12],
+    [0.4, 0.94, 0.08, 0.12],
+    [-0.416, 0.707, 0.154, 0.498],
+    [-0.137, 0.722, 0.14, 0.426],
     [-0.96, -0.02, 0.241, 1.34],
     [-1.189, 0.205, 0.198, 1.17],
     [-0.731, 0.205, 0.198, 1.17],

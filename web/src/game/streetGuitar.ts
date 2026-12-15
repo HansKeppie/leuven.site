@@ -16,6 +16,7 @@ import type { Point3 } from '../../../shared/game.ts';
 import { besideGuitar, easel, guitarist } from '../../../shared/groteMarkt.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
+import { guitarCase } from './guitarCase.ts';
 import { gameAsset } from './assets.ts';
 
 const soundhole = besideGuitar(-0.125, 0.324);
@@ -69,6 +70,7 @@ export function streetGuitar(
   floor: (x: number, z: number) => number,
   wall: (x: number, z: number, a: number, b: number) => boolean,
 ) {
+  const tips = guitarCase(scene, floor);
   const fixtures: Mesh[] = [];
   const skeletons = new Set<Skeleton>();
   let player: Object3D | undefined;
@@ -136,14 +138,20 @@ export function streetGuitar(
     }
   }
   return {
+    casePosition: tips.casePosition,
+    updateCoin: tips.updateCoin,
+    get caseReady() {
+      return tips.ready;
+    },
     get casters() {
-      return player?.visible ? fixtures : [];
+      return player?.visible ? [...fixtures, ...tips.casters] : [];
     },
     get performer() {
       return player?.visible ? player : undefined;
     },
     shade(shadows: ReturnType<typeof contactShadows>) {
       if (!player?.visible) return;
+      tips.shade(shadows);
       for (const { x, z, yaw, w, d, angle } of contacts)
         shadows.add(x, floor(x, z), z, yaw + angle, false, 1.55, w, d, 0.012);
     },
@@ -161,6 +169,7 @@ export function streetGuitar(
         }
       }
       player.visible = near;
+      tips.update(near, grade);
       for (const mesh of fixtures) mesh.visible = near;
       // Follow the audio device directly, including after a dropped frame.
       // Continue the performance silently until the browser allows audio.
@@ -193,6 +202,7 @@ export function streetGuitar(
     },
     dispose() {
       controller.abort();
+      tips.dispose();
       song?.stop();
       buffer = undefined;
       mixer?.stopAllAction();
