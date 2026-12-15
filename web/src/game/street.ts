@@ -607,11 +607,7 @@ export function enterStreet(
     h('option', { value: 'low' }, 'Up to 1.2 MP'),
     h('option', { value: 'mini' }, 'Up to 0.6 MP'),
   );
-  try {
-    quality.value = JSON.parse(localStorage.getItem('lb.quality') ?? '"auto"');
-  } catch {
-    /* private browsing */
-  }
+  quality.value = en.qualitySetting;
   quality.onchange = () => {
     en.setQuality(quality.value as Tier | 'auto');
     try {
@@ -1299,6 +1295,15 @@ export function enterStreet(
     if (outdoor && !memory.disabled) memory.remember(outdoor);
   }
   window.addEventListener('pagehide', rememberOutside, { signal });
+  en.canvas.addEventListener('webglcontextlost', () => {
+    stop();
+    // The restart uses the current tab's last walkable ground, even with
+    // position saving disabled. Leave the user's saved-position choice alone.
+    if (outdoor) link(outdoor);
+    rememberOutside();
+    cancel.abort();
+    audio.dispose();
+  }, { signal });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) rememberOutside();
   }, { signal });

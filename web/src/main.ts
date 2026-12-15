@@ -14,6 +14,7 @@ import { layer, layerOfEntity } from './live/layers.ts';
 import { App, VIEWS, type Poi } from './ui/app.ts';
 import { Clock } from './ui/clock.ts';
 import { bindMapGestures } from './ui/mapGestures.ts';
+import { graphicsRecovery } from './ui/graphicsRecovery.ts';
 import { Labels, type Place } from './ui/labels.ts';
 import { toX, toZ } from '../../shared/geo.ts';
 import { h, hourIn } from './ui/dom.ts';
@@ -26,16 +27,23 @@ const bootStatus = boot.querySelector('[data-boot-status]')!;
 const prog = (s: string, k: number) => { bootStatus.textContent = s; ink.style.strokeDashoffset = String(1 - Math.min(1, k)); };
 prog('Laying out the streets', 0.06);
 /** Shown when the city cannot run here: the film, and a way to try anyway. */
-function fallback(why: string, retry: boolean): never {
-  const f = h('div', { class: 'fall' }, h('video', { src: '/media/preview.mp4', poster: '/media/poster.jpg', autoplay: true, muted: true, loop: true, playsInline: true }), h('div', {}, h('h1', {}, CITY.title), CITY.subtitle ? h('p', { class: 'subtitle' }, CITY.subtitle) : null, h('p', {}, why), retry ? h('button', { onclick: () => { try { sessionStorage.setItem('lb.force', '1'); sessionStorage.removeItem('lb.lost'); } catch { /* ignore */ } location.reload(); } }, 'Try it anyway') : null));
-  f.querySelector('video')!.muted = true; document.body.append(f); boot.remove(); (window as any).lb = { fallback: why }; throw new Error(why);
+function fallback(why: string, retry?: string) {
+  const f = h('div', { class: 'fall' }, h('video', { src: '/media/preview.mp4', poster: '/media/poster.jpg', autoplay: true, muted: true, loop: true, playsInline: true }), h('div', {}, h('h1', {}, CITY.title), CITY.subtitle ? h('p', { class: 'subtitle' }, CITY.subtitle) : null, h('p', {}, why), retry ? h('button', { onclick: () => { try { sessionStorage.setItem('lb.force', '1'); sessionStorage.removeItem('lb.lost'); } catch { /* ignore */ } location.reload(); } }, retry) : null));
+  f.querySelector('video')!.muted = true; document.body.append(f); boot.remove(); (window as any).lb = { fallback: why };
 }
 const sess = (k: string) => { try { return sessionStorage.getItem('lb.' + k); } catch { return null; } };
-if (+(sess('lost') ?? 0) >= 2 && !sess('force')) fallback('This device ran out of graphics memory. Here is a short film of the city instead.', true);
 const pref = (k: string, d: any) => { try { return JSON.parse(localStorage.getItem('lb.' + k) ?? 'null') ?? d; } catch { return d; } };
 const canvas = document.getElementById('city') as HTMLCanvasElement;
-let en!: Engine;
-try { en = new Engine(canvas, !!sess('force')); } catch (e) { fallback(e instanceof SoftwareOnly ? 'This browser is drawing without a graphics card, so the live city would crawl. Here is a short film of it.' : 'The live city needs WebGL 2, which this browser does not offer. Here is a short film of it.', e instanceof SoftwareOnly); }
+await startCity();
+async function startCity() {
+const losses = Number(sess('lost')) || 0;
+if (losses >= 2) return fallback('The graphics stopped twice. Restart the city when you are ready to try again.', 'Restart city');
+let en: Engine;
+try { en = new Engine(canvas, !!sess('force')); } catch (e) {
+  if (e instanceof SoftwareOnly) return fallback('This browser is drawing without a graphics card, so the live city would crawl. Here is a short film of it.', 'Try it anyway');
+  return fallback('The live city needs WebGL 2, which this browser does not offer. Here is a short film of it.');
+}
+graphicsRecovery(en, losses);
 en.setQuality(sess('lost') ? 'mini' : pref('quality', 'auto')); en.post.dof = pref('dof', true) ? 1 : 0; U.uPlain.value = pref('plain', false) ? 1 : 0;
 // first view: the city's own choice, with a wider one for a phone if it gives one
 const OPENING = isPhone() ? CITY.view.openPhone ?? CITY.view.open : CITY.view.open, OPEN_FROM = { dist: OPENING.dist * 1.22, az: OPENING.az - 16, tilt: OPENING.tilt + 5 };
@@ -109,7 +117,6 @@ bindMapGestures(canvas, () => en.rig.wasDrag, (e) => { const [x, y] = at(e), m =
     return;
   }
   const p = en.city.ground(en.rig.ray(e.clientX, e.clientY)); const [x, y] = at(e), t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); app.follow(); } else if (p) en.rig.flyTo({ x: p.x, z: p.z, dist: Math.max(400, en.rig.goal.dist * 0.5) }); });
-canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { sessionStorage.setItem('lb.lost', String(+(sess('lost') ?? 0) + 1)); sessionStorage.removeItem('lb.force'); } catch { /* ignore */ } setTimeout(() => location.reload(), 1200); });
 if (CITY.streetGame) {
   void import('./game/roam.ts').then(({ joinCityGame }) => {
     const game = joinCityGame(en, live, app.root.querySelector('.mast')!, () => app.streets);
@@ -118,3 +125,4 @@ if (CITY.streetGame) {
   });
 }
 en.start(); (window as any).lb = { e: en, U, live, fleet, traffic, world, app, clock, labels, weather };
+}
