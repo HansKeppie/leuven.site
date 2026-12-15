@@ -484,6 +484,7 @@ void main(){
       all(lessThan(abs(vW.xz-vec2(3986.,1993.)),vec2(30.,31.))) ||
       all(lessThan(abs(vW.xz-vec2(4067.,1908.)),vec2(61.,93.))) ||
       all(lessThan(abs(vW.xz-vec2(4085.,2017.)),vec2(19.,18.))) ||
+      all(lessThan(abs(vW.xz-vec2(4217.,2018.)),vec2(119.,16.))) ||
       all(lessThan(abs(vW.xz-vec2(4143.,2153.)),vec2(214.,40.))) ||
       all(lessThan(abs(vW.xz-vec2(4328.,2335.)),vec2(20.,46.))) ||
       all(lessThan(abs(vW.xz-vec2(4470.,2103.)),vec2(62.,78.))) ||

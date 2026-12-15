@@ -1,3 +1,4 @@
+import { centreRoofs } from './korbeekHomes.ts';
 import { ladeuzeRoof } from './ladeuzeRoof.ts';
 import { clearKiosk } from './hogeschoolplein.ts';
 import { jacobShell } from './jacobsplein.ts';
@@ -39,6 +40,8 @@ export function decodeTile(buf: ArrayBuffer, surveyedRoofs = false): { head: any
   if (surveyedRoofs && head.names?.includes('Residentie Ilse')) { shopRoofs(s,2500,1500); philipsRoofs(s); esplanadeRoofs(s,2500); crownRoofs(s); }
   if (surveyedRoofs && head.names?.includes('De Spiegel')) neighbourhoodRoofs(s,3500,1500);
   if (surveyedRoofs && head.names?.includes('Best Beef')) neighbourhoodRoofs(s,4500,1500);
+  if (surveyedRoofs && head.names?.includes('Best Beef')) centreRoofs(s,1500);
+  if (surveyedRoofs && head.names?.includes('Containerpark Bierbeek')) centreRoofs(s,2500);
   if (surveyedRoofs && head.names?.includes('Oude Badzaal')) neighbourhoodRoofs(s,3500,2500);
   if (surveyedRoofs && head.names?.includes('Oude Badzaal')) {
     oudebaanRoofs(s,3500);

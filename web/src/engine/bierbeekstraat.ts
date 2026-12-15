@@ -1,4 +1,5 @@
 import { bx, bz, publicWay, carriageway, kerbs } from '../../../shared/bierbeekstraat.ts';
+import { bayLines, centreKerbs } from '../../../shared/korbeekCentre.ts';
 import { groundPainter } from './oudebaan.ts';
 import type { Sections } from './codec.ts';
 
@@ -16,6 +17,9 @@ export function junctionGround(base: Sections, cx: number, cz: number) {
   const { paint, finish } = groundPainter(base, cx, cz, bx, bz);
   paint(publicWay, 28, concrete);
   paint(carriageway, 30, bitumen);
+  // The eastern parking strip spans both road surfaces.
+  for (const ring of bayLines)
+    if (ring[0] >= centreKerbs[1][0]) paint(ring.map((v, i) => v - (i % 2 ? bz : bx)), 30, white);
   const a = Math.atan2(0.347, 0.938);
   const c = Math.cos(a),
     s = Math.sin(a);

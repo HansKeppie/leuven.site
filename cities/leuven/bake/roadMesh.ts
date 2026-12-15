@@ -8,7 +8,7 @@ import { gardenGround } from '../../../web/src/engine/oudebaan.ts';
 
 // Query the same vertex and index buffers sent to the GPU, independently
 // of the heights used by the game controller. Tile centres in world metres.
-export function roadMesh(xs: number[], zs: number[], asphaltOnly = false) {
+export function roadMesh(xs: number[], zs: number[], asphaltOnly = false, draw = gardenGround, asphalt = 0) {
   const triangles: number[] = [],
     k = 32767 / 16;
   for (const cx of xs)
@@ -16,10 +16,10 @@ export function roadMesh(xs: number[], zs: number[], asphaltOnly = false) {
       const file = Math.floor(cx / 1000) + '_' + Math.floor(-cz / 1000) + '.bin.gz';
       const bytes = gunzipSync(readFileSync(join(tilesDir(), 'g', file)));
       const { s } = decodeTile(Uint8Array.from(bytes).buffer);
-      const { qp, qa, qi } = gardenGround(s, cx, cz)!;
+      const { qp, qa, qi } = draw(s, cx, cz)!;
       for (const index of qi) {
         const j = index * 4;
-        if (asphaltOnly && (qa[j] !== 30 || qa[j + 3] !== 0)) continue;
+        if (asphaltOnly && (qa[j] !== 30 || qa[j + 3] !== asphalt)) continue;
         triangles.push(cx + qp[j] * k, cz + qp[j + 2] * k, qp[j + 1] * k);
       }
     }

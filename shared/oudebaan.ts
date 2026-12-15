@@ -111,12 +111,15 @@ import { rozenFootway, rozenRoad, rozenPole, rx, rz } from './rozenlaan.ts';
 import { bx, bz, publicWay, carriageway, posts } from './bierbeekstraat.ts';
 import { entrancePaths } from './oudebaanFronts.ts';
 import { approachLawns, approachParts, approachPaving, approachPavement } from './oudebaanApproach.ts';
+import yards from './korbeekYards.json' with { type: 'json' };
+import { centreDrives, centreWay, centreRoad, centrePosts } from './korbeekCentre.ts';
 import gardens from './oudebaan.json' with { type: 'json' };
 import type { Fixture } from './game.ts';
 
 // Approximate crowns read from the 2025 winter orthophoto. Leave the field
 // behind no. 25 open and concentrate the taller trees on its southern edge.
 const trees = [
+  ...yards.trees,
   ...bendTrees,
   ...vengerTrees,
   ...hofTrees,
@@ -302,6 +305,7 @@ for (const surface of ['path', 'grass'] as const) {
         ...esplanadeDrives,
         ...southDrives,
         ...northDrives,
+        ...centreDrives,
         ...gardens.paving,
         ...entrancePaths,
         ...approachPaving,
@@ -312,6 +316,7 @@ for (const surface of ['path', 'grass'] as const) {
         ...esplanadeLawns,
         ...southLawns,
         ...northLawns,
+        ...yards.lawns,
         ...gardens.lawns,
         ...approachLawns,
       ]) {
@@ -343,6 +348,8 @@ export function oudebaanSurface(x: number, z: number) {
   }
   if (x >= bx - 42 && x <= bx + 52 && z >= bz - 12 && z <= bz + 128 && contains(publicWay, x - bx, z - bz))
     return contains(carriageway, x - bx, z - bz) ? 'street' : 'path';
+  if (x >= 4101.5 && x <= 4318 && z > 2004 && z < 2032 && contains(centreWay, x, z))
+    return contains(centreRoad, x, z) ? 'street' : 'path';
   if (x >= rx - 23 && x <= rx + 11.5 && z >= rz - 25 && z <= rz + 9 && contains(rozenFootway, x - rx, z - rz))
     return contains(rozenRoad, x - rx, z - rz) ? 'street' : 'path';
   if (
@@ -489,7 +496,8 @@ export function oudebaanFixtures() {
       fixed(x + Math.cos(angle) * u, z + Math.sin(angle) * u, r, h);
     }
   }
-  for (const [kind, x, z, a, b] of gardens.edges) {
+  for (const [x, z] of centrePosts) fixed(x, z, 0.116, 7.3);
+  for (const [kind, x, z, a, b] of [...gardens.edges, ...yards.edges]) {
     const fence = kind === 2;
     const count = Math.ceil(Math.hypot(a - x, b - z) / (fence ? 0.55 : 0.95));
     for (let i = 0; i < count; i++) {

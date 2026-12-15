@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
 await streetWalk('oudebaan', async ({ page, arrive, walk, shot, look, overhead }) => {
+  await page.addInitScript(() => localStorage.setItem('leuven.multiplayer', 'off'));
   const ready = () =>
     window.scene.getObjectByName('Oudebaan gardens') && window.scene.getObjectByName('Oudebaan boundaries');
   const open = { x: 4255.99, z: 2016.72 };
@@ -27,11 +28,14 @@ await streetWalk('oudebaan', async ({ page, arrive, walk, shot, look, overhead }
   await arrive({ x: 4011.89, z: 2039.73 }, { x: 4012, z: 2090 }, ready);
   await shot('tile-join');
   await overhead({ x: 4128, z: 2094 }, 296);
-  const counts = await page.evaluate(() =>
-    window.scene.getObjectsByProperty('name', 'Oudebaan boundaries').map((o) => o.geometry.index.count / 3),
+  // Neighbouring gardens north of z=2000 can also be loaded.
+  const tiles = await page.evaluate(() =>
+    window.scene.getObjectsByProperty('name', 'Oudebaan boundaries')
+      .filter((o) => o.position.z === 2500 && o.geometry.index.count > 0)
+      .map((o) => o.position.x).sort(),
   );
-  assert.equal(counts.length, 2);
-  console.log('Both sides of the tile join', counts);
+  assert.deepEqual(tiles, [3500, 4500]);
+  console.log('Both sides of the tile join', tiles);
   for (const [key, start, to] of [
     ['c', { x: 4200.1, z: 2019.38 }, { x: 4130, z: 2024.48 }],
     ['b', { x: 4191, z: 2184 }, { x: 4230, z: 2183.25 }],

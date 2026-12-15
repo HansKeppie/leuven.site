@@ -37,7 +37,7 @@ it('leaves 22 open entrances on both sides of Oudebaan and keeps masonry, gates 
   ])
     expect(nav.positionOpen({ x, z })).toBe(false);
   expect(oudebaanSurface(4197, 2013)).toBe('grass');
-  expect(oudebaanSurface(4143.02, 2023.31)).toBeUndefined();
+  expect(oudebaanSurface(4143.02, 2023.31)).toBe('street');
 });
 it('connects the garden paths to the door bays along the front walls', () => {
   for (const [side, along, depth] of [

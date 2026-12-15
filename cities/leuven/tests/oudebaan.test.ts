@@ -9,6 +9,7 @@ import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { readStreetGround } from '../../../server/src/game/streetGround.ts';
 import { clearPath } from '../../../shared/game.ts';
 import { decodeTile } from '../../../shared/tileCodec.ts';
+import yards from '../../../shared/korbeekYards.json' with { type: 'json' };
 import gardens from '../../../shared/oudebaan.json' with { type: 'json' };
 import { oudebaanSurface, gardenTrees } from '../../../shared/oudebaan.ts';
 import { gardenGround, gardenModels } from '../../../web/src/engine/oudebaan.ts';
@@ -32,7 +33,7 @@ it('keeps the roads around the gardens open and the fence, hedges and outbuildin
     }
   }
   expect(length).toBeGreaterThan(1100);
-  for (const [, x, z, a, b] of gardens.edges) {
+  for (const [, x, z, a, b] of [...gardens.edges, ...yards.edges]) {
     expect(nav.positionOpen({ x: (x + a) / 2, z: (z + b) / 2 })).toBe(false);
   }
   for (const [x, z] of gardens.sheds) expect(nav.positionOpen({ x, z })).toBe(false);
@@ -40,7 +41,7 @@ it('keeps the roads around the gardens open and the fence, hedges and outbuildin
   expect(oudebaanSurface(4256, 2040)).toBe('grass');
   expect(oudebaanSurface(4057, 2060)).toBe('path');
   expect(oudebaanSurface(4103, 2130)).toBe('path');
-  expect(oudebaanSurface(4256, 2017)).toBeUndefined();
+  expect(oudebaanSurface(4256, 2017)).toBe('street');
 });
 
 it('roots each crown once on a planted plot with a matching trunk obstacle', () => {
@@ -58,7 +59,7 @@ it('roots each crown once on a planted plot with a matching trunk obstacle', () 
         sites.add(x + ',' + z);
       }
     }
-  expect(sites.size).toBe(522 + rosePlots.trees.length + loopTrees.length + accessTrees.length);
+  expect(sites.size).toBe(522 + yards.trees.length + rosePlots.trees.length + loopTrees.length + accessTrees.length);
 });
 const dir = tilesDir();
 it.runIf(tilesCity() === 'leuven' && existsSync(join(dir, 'g', '4_-3.bin.gz')))(

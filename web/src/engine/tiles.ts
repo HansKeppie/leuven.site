@@ -1,3 +1,4 @@
+import { centreRoofs } from '../../../shared/korbeekHomes.ts';
 import { dykeTrees } from '../../../shared/parkabdij.ts';
 import { pondGround } from './parkabdij.ts';
 import { sluisGround } from './sluispark.ts';
@@ -244,6 +245,7 @@ export class City {
     if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 1 && t.ty === -2) { westEndRoofs(s); esplanadeRoofs(s,1500); }
     if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 2 && t.ty === -2) { shopRoofs(s, t.cx, t.cz); philipsRoofs(s); esplanadeRoofs(s,2500); crownRoofs(s); }
     if (this.meta.city === 'leuven' && t.kind === 'm' && (t.tx === 3 || t.tx === 4)) {
+      if (t.tx === 4 && (t.ty === -2 || t.ty === -3)) centreRoofs(s, t.cz);
       if (t.ty === -3) oudebaanRoofs(s, t.cx);
       if (t.tx === 3 && t.ty === -3) shopRoofs(s, t.cx, t.cz);
       if (t.ty === -2 || t.ty === -3) neighbourhoodRoofs(s, t.cx, t.cz);

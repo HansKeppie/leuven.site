@@ -85,8 +85,8 @@ function streetSide(side: number) {
   return { area, drive, path, wall, hedge, divider, mailbox, gate, shrub };
 }
 
-// The houses on this side have no back-garden overlay. Extend turf under
-// the set-back buildings and leave the three terraced fronts on the pavement.
+// Extend the northern yards under the set-back buildings and leave the
+// three terraced fronts on the pavement.
 {
   const { area, drive, path, wall, hedge, divider, mailbox, gate, shrub } = streetSide(north);
   for (const [a, b] of [
@@ -162,6 +162,13 @@ function streetSide(side: number) {
   path(60.9, 67.86, 6.4, 4.64);
   path(78.4, 80.6, 8, 6.12);
   path(97.78, 102.2, 10.1, 6.3);
+  // The bay at number 20 faces the open field. Leave its front path
+  // and both drives clear, including the shared boundary with 18A.
+  hedge(153.72, 156.84, 0.74, 0.88);
+  mailbox(156.99, true);
+  hedge(159.28, 166.28, 0.93, 0.85);
+  shrub(161.06, 2.71, 0.94, 1.05);
+  shrub(165.31, 2.24, 0.61, 0.83);
 }
 {
   const { drive, path, wall, hedge, divider, mailbox, gate, shrub } = streetSide(south);

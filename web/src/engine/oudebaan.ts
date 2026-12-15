@@ -125,6 +125,8 @@ import { rozenFootway, rozenKerbs, rozenRoad, rx, rz } from '../../../shared/roz
 import * as T from 'three';
 import { entrancePaths } from '../../../shared/oudebaanFronts.ts';
 import { approachLawns, approachParts, approachPaving } from '../../../shared/oudebaanApproach.ts';
+import yards from '../../../shared/korbeekYards.json' with { type: 'json' };
+import { centreWay, centreRoad, centreKerbs, centreDrives, bayLines } from '../../../shared/korbeekCentre.ts';
 import plots from '../../../shared/oudebaan.json' with { type: 'json' };
 import kit from './gardenParts.json' with { type: 'json' };
 import type { Sections } from './codec.ts';
@@ -263,6 +265,10 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     }
     return finish();
   }
+  if (cx === 4500) {
+    yards.lawns.forEach((p, i) => paint(p, 3, 150 + i));
+    for (const [i, p] of centreDrives.entries()) paint(p, 28, 247 + (i % 3));
+  }
   plots.lawns.forEach((p, i) => paint(p, 3, 128 + i));
   for (const p of plots.paving) paint(p, 28);
   approachLawns.forEach((p, i) => paint(p, 3, 212 + (i % 28)));
@@ -272,6 +278,8 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
     junction(roseX, roseZ, roseWay, roseRoad, [roseRoad, [...roseIsland, roseIsland[0], roseIsland[1]]], 'rozenlaan');
   }
   if (cx === 4500 && cz === 2500) {
+    junction(0, 0, centreWay, centreRoad, centreKerbs);
+    for (const ring of bayLines) if (ring[0] < centreKerbs[1][0]) paint(ring, 30, 240);
     junction(0, 0, brookWay, brookRoad, brookKerbs);
     junction(rx, rz, rozenFootway, rozenRoad, rozenKerbs);
     const inner = [];
@@ -393,7 +401,7 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
       true,
     );
   }
-  for (const [kind, x, z, a, b] of plots.edges) {
+  for (const [kind, x, z, a, b] of [...plots.edges, ...yards.edges]) {
     const length = Math.hypot(a - x, b - z);
     const count = Math.ceil(length / 2.75);
     for (let i = 0; i < count; i++) {
