@@ -500,9 +500,23 @@ export const delendeker = {
   home: -1.85,
   door: 2.43,
 };
+// The street wall of number 60 is the bus shelter. The chip shop
+// faces the court on the left under the return of the same canopy.
+export const giraffe = {
+  file: 'Giraffe',
+  x: 2042.47,
+  z: 113.35,
+  yaw: -0.8682,
+  left: -4.31,
+  right: 4.26,
+  front: -1.58,
+  side: -2.89,
+  depth: 7.78,
+  door: -5.51,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -536,11 +550,34 @@ export function coureurLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function giraffeLocal(x: number, z: number) {
+  const c = Math.cos(giraffe.yaw), s = Math.sin(giraffe.yaw);
+  const a = x - giraffe.x, b = z - giraffe.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // Under the pavilion, stop at the two real walls and leave both
+  // covered strips open. The shelter glass wraps around the corner.
+  for (let i = 0; i <= 20; i++) post(giraffe, -2.735 + 0.34 * i, -1.72, 0.198, 2.71);
+  for (let i = 0; i <= 17; i++) post(giraffe, -2.74, -1.768 - 0.343 * i, 0.2, 2.71);
+  for (let i = 0; i <= 12; i++) post(giraffe, -2.86 + 0.166 * i, -0.126, 0.102, 2.64);
+  for (let i = 1; i <= 8; i++) post(giraffe, -2.86, -0.126 - 0.163 * i, 0.102, 2.64);
+  for (let i = 0; i <= 5; i++) post(giraffe, 0.013 + 0.344 * i, -1.202, 0.304, 0.924);
+  for (let i = 0; i <= 2; i++) post(giraffe, -3.08, -2.329 - 0.294 * i, 0.247, 0.873);
+  post(giraffe, 3.592, 1.957, 0.092, 3.1);
+  // Two picnic tables and their benches behind the low court wall.
+  for (const d of [-3.61, -6.68]) {
+    for (const edge of [-0.657, 0, 0.657]) {
+      for (let i = 0; i <= 4; i++) post(giraffe, -11.85 + 0.481 * i, d + edge, 0.303, edge ? 0.53 : 0.88);
+    }
+  }
+  for (let i = 0; i <= 13; i++) post(giraffe, -13.1 + 0.33 * i, -1.437, 0.188, 0.831);
+  for (const d of [-7.67, -2.181]) post(giraffe, -8.61, d, 0.209, 2.687);
   // Follow the shallow splay on Vaartstraat, the bevel with the painted
   // barrel and the much lower wall around the bend in Augustijnenstraat.
   for (let i = 0; i <= 21; i++) post(boule, boule.left + i * 0.443, 0.074, 0.224, 3.29);

@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, craquele, delendeker, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, craquele, delendeker, designDistrict, frontPoint, giraffe, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -92,6 +92,20 @@ export async function shopSites(signal: AbortSignal) {
           const q = frontPoint(abdijmolen, u, (t - 0.5) * 26.4);
           index.add(q.x, q.z, [shop[0], shop[1], shop[2], q.x, q.z, yaw + Math.PI / 2, 13.2]);
         }
+      }
+      continue;
+    }
+    if (shop[3] === giraffe.x && shop[4] === giraffe.z) {
+      // Reserve all sides of the pavilion, including the two inner
+      // edges of the L-shaped canopy represented as walls in the tile.
+      const { left, right, front, depth, side, yaw } = giraffe;
+      for (const v of [0, front, -depth]) {
+        const p = frontPoint(giraffe, 0, v);
+        index.add(p.x, p.z, [shop[0], shop[1], shop[2], p.x, p.z, yaw, right - left]);
+      }
+      for (const u of [left, side, right]) {
+        const p = frontPoint(giraffe, u, -depth / 2);
+        index.add(p.x, p.z, [shop[0], shop[1], shop[2], p.x, p.z, yaw - Math.PI / 2, depth]);
       }
       continue;
     }

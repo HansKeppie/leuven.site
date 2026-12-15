@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, alma, antonius, biotoop, boule, coureur, craquele, deVaart, delendeker, designDistrict, fietslab, frituur, frontPoint, goedhuys, lagratcia, lucien, mamaye, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, seinhuis, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, biotoop, boule, coureur, craquele, deVaart, delendeker, designDistrict, fietslab, frituur, frontPoint, giraffe, goedhuys, lagratcia, lucien, mamaye, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, seinhuis, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -76,6 +76,19 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         const i = uRoomCount.value++;
         uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
         uRoomSize.value[i].set(radius, shop.position.y - 0.82, shop.position.y + 8.04, depth);
+      }
+      return;
+    }
+    if (file === giraffe.file) {
+      // The deep cut clears the kiosk ridge. Only the street canopy
+      // extends farther right, against the neighbouring two-storey wall.
+      if (uRoomCount.value + 2 > uRooms.value.length) return;
+      const { left, right, yaw, depth } = giraffe;
+      for (const [end, height, distance] of [[4.201, 4.53, depth + 0.052], [right + 0.033, 3.4, 1.606]]) {
+        const i = uRoomCount.value++;
+        const { x, z } = frontPoint(giraffe, (left - 0.033 + end) / 2, 0);
+        uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+        uRoomSize.value[i].set((end - left + 0.033) / 2, shop.position.y - 0.37, shop.position.y + height, distance);
       }
       return;
     }
@@ -320,7 +333,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {
