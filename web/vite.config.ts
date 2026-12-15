@@ -18,6 +18,9 @@ const city: Plugin = {
   name: 'city',
   config: (_, { command }) => {
     const revisions: Record<string, string> = {};
+    const marker = join(root, 'static/deployment.txt');
+    const deployment = command === 'build' && existsSync(marker) ? readFileSync(marker, 'utf8').trim() : null;
+    if (deployment !== null && !/^[a-f0-9]{40}$/.test(deployment)) throw Error('Expected the full Git SHA in deployment.txt');
     if (command === 'build') {
       const game = join(cityStatic, 'game');
       for (const subdir of ['', 'materials']) {
@@ -36,6 +39,7 @@ const city: Plugin = {
     }
     const layouts = readStreetLayouts(cityStatic);
     return { define: {
+      __DEPLOYMENT_REVISION__: JSON.stringify(deployment),
       __CAFE_TABLES__: JSON.stringify(layouts.terraces?.tables ?? []),
       __CITY__: JSON.stringify(CITY),
       __GAME_ASSET_REVISIONS__: JSON.stringify(revisions),

@@ -20,6 +20,7 @@ import { toX, toZ } from '../../shared/geo.ts';
 import { h, hourIn } from './ui/dom.ts';
 import { CITY } from '../../shared/city.ts';
 import type { RoamDrop } from '../../shared/game.ts';
+declare const __DEPLOYMENT_REVISION__: string | null;
 const SQUARES = CITY.labels?.squares ? new RegExp(CITY.labels.squares) : null;
 
 const boot = document.querySelector('.boot') as HTMLElement, ink = boot.querySelector('.ink') as SVGPathElement;
@@ -124,5 +125,5 @@ if (CITY.streetGame) {
     app.walkingMarker = game.mark;
   });
 }
-en.start(); (window as any).lb = { e: en, U, live, fleet, traffic, world, app, clock, labels, weather };
+en.start(); (window as any).lb = { revision: __DEPLOYMENT_REVISION__, e: en, U, live, fleet, traffic, world, app, clock, labels, weather };
 }

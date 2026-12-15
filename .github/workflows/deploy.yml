@@ -53,3 +53,16 @@ jobs:
           grep -Fq '<title>Leuven' /tmp/leuven-home
           curl -fsS --compressed https://leuven.site/game/leuven.bin -o /tmp/leuven-grid
           test "$(wc -c < /tmp/leuven-grid)" -gt 1000000
+      - name: Walk at Grote Markt on the deployed revision
+        id: smoke
+        timeout-minutes: 5
+        run: |
+          npx playwright install --with-deps chromium --only-shell
+          node cities/leuven/bake/verify-public-game.mjs https://leuven.site "$GITHUB_SHA" shots/public-smoke
+      - name: Retain the failed browser view
+        if: failure() && steps.smoke.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: leuven-public-smoke-${{ github.sha }}
+          path: shots/public-smoke/
+          retention-days: 7
