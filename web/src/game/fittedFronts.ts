@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { alma, antonius, biotoop, craquele, deVaart, designDistrict, fietslab, frituur, frontPoint, goedhuys, lagratcia, lucien, mamaye, rawette, rawetteSide, rosetta, ruimtevaart, seinhuis, tajPassage, washoek, wiering } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, craquele, deVaart, designDistrict, fietslab, frituur, frontPoint, goedhuys, lagratcia, lucien, mamaye, rawette, rawetteSide, rosetta, ruimtevaart, seinhuis, tajPassage, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -151,6 +151,15 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       uRoomSize.value[i].set((right - left) / 2 + 0.04, shop.position.y - 0.27, shop.position.y + 11.59, 7.351);
       return;
     }
+    if (file === weldadigheid.file) {
+      // The shutter opens into a tiled vestibule, with the sliding
+      // doors several metres behind the face of the city tile.
+      const { yaw, door, depth } = weldadigheid;
+      const { x, z } = frontPoint(weldadigheid, door, 0);
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set(2.567, shop.position.y - 0.24, shop.position.y + 3.34, depth + 1.96);
+      return;
+    }
     if (file === designDistrict.file) {
       // The entrance and three Ravenstraat bays share a double-height room.
       // Keep the outside return and apartment walls behind the new cladding.
@@ -255,7 +264,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file].includes(file))
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

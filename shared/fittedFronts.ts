@@ -395,9 +395,22 @@ export const rosetta = {
   doorD: -0.695,
   doorAngle: -Math.atan2(1.37, 1.35),
 };
+// Number 60 uses the wide left opening. Keep the house door and
+// the shuttered window on the right in the same brick elevation.
+export const weldadigheid = {
+  file: 'Weldadigheid',
+  x: 254.02,
+  z: 1035.39,
+  yaw: -0.8485,
+  left: -6.42,
+  right: 4.45,
+  door: -3.455,
+  depth: 3.38,
+  house: 2.98,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -413,11 +426,27 @@ export function salonLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function weldadigheidLocal(x: number, z: number) {
+  const c = Math.cos(weldadigheid.yaw), s = Math.sin(weldadigheid.yaw);
+  const a = x - weldadigheid.x, b = z - weldadigheid.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // The supermarket's outer opening leads to the sliding doors.
+  // Keep the trolley rack to the left and the poster stand to the right.
+  for (let i = 0; i <= 14; i++)
+    post(weldadigheid, weldadigheid.door - 2.45 + i * 0.35, -weldadigheid.depth, 0.15, 3.14);
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i <= 11; i++) post(weldadigheid, weldadigheid.door + sign * 2.63, 0.13 - i * 0.303, 0.17, 3.37);
+  }
+  for (let i = 0; i < 5; i++) post(weldadigheid, -5.52, -0.57 - i * 0.45, 0.394, 1.14);
+  post(weldadigheid, -1.285, 0.32, 0.386, 1.23);
+  for (const u of [2.35, 2.77, 3.19, 3.61]) post(weldadigheid, u, 0.272, 0.235, 0.42);
   // The instrument display projects from the station retaining wall.
   for (let i = 0; i <= 26; i++) post(vanDeMoer, -3.53 + i * 0.295, 0.392, 0.314, 5.81);
   // Keep the glass solid on the coarse grid along both elevations

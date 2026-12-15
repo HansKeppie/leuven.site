@@ -1,7 +1,7 @@
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { lagratcia, salonLocal } from './fittedFronts.ts';
+import { lagratcia, salonLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -62,6 +62,11 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(stationPoint(-9, -10), stationLocal, 114, passageOpen);
   patch(kiosk, kioskLocal, 11, (u, v) => {
     if (Math.abs(u) < 6.7 && Math.abs(v) < 6.6) return true;
+  });
+  // Only the tiled vestibule at Weldadigheidsstraat 60 is open.
+  // Keep the inner doors and the stepped residential entrance solid.
+  patch(weldadigheid, weldadigheidLocal, 9, (u, d) => {
+    if (Math.abs(u - weldadigheid.door) < 2.4 && d > -weldadigheid.depth && d < 1.22) return true;
   });
   // Mercatorpad 9. The original wall ran across the brick piers.
   // Stop short of the diagonal glazing and the canal on the west.

@@ -463,8 +463,10 @@ export function enterStreet(
   let props: [Parameters<typeof createStreetProp>[0], number, number, number][] = [];
   void fetch('/city/street-props.json?v=' + encodeURIComponent(en.city.version), { signal })
     .then((r) => (r.ok ? r.json() : []))
-    .then((list) => {
-      props = list.filter(([kind]: string[]) => kind !== 'barrier' && kind !== 'crate');
+    .then((list: typeof props) => {
+      // The old bicycle at Weldadigheidsstraat 60 intersects the trolley rack.
+      props = list.filter(([kind, x, z]) => kind !== 'barrier' && kind !== 'crate' &&
+        !(kind === 'bike' && x === 252.4 && z === 1030.82));
       for (const p of props) {
         const [kind, px, pz] = p;
         if (kind !== 'lamp' && kind !== 'wall-lamp') continue;
