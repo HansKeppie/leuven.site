@@ -98,6 +98,9 @@ for (const side of [-1, 1]) {
   }
   for (let i = 0; i < 3; i++) flank(5 + i * 1.35, 30.81, 5 + i * 1.35, 45.27, i);
 }
+// A small patch of pink flowers beside the common blue's pond stop.
+const pondBed = localGarden(stops[3].bloom);
+beds.push({ ...pondBed, yaw: Math.PI / 2, kind: 1 });
 export const shrubs = [
   [-36, 12],
   [-34.8, 10.48],

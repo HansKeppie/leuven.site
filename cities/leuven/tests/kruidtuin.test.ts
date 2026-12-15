@@ -28,6 +28,7 @@ import {
 } from '../../../shared/kruidtuin.ts';
 import { MAX_SHOP_ROOMS, shopUniforms } from '../../../web/src/engine/env.ts';
 import * as loader from '../../../web/src/game/pedestrian.ts';
+import { butterflyBody, butterflyPose, footHeight } from '../../../web/src/game/butterflyMotion.ts';
 import { botanicalGarden } from '../../../web/src/game/kruidtuin.ts';
 import { venues } from '../../../web/src/game/venues.ts';
 const base = 'cities/leuven/static';
@@ -119,6 +120,14 @@ it('assembles the two Orangerie rooms and all planting once and clears them on r
     const count = (name: string) => (scene.getObjectByName(name) as InstancedMesh).count;
     expect([0, 1, 2].reduce((n, i) => n + count('Bloemen' + i), 0)).toBe(beds.length);
     expect(count('Tuinbank')).toBe(seats.length);
+    for (const [i, stop] of stops.entries()) {
+      const point = garden.flower(i);
+      expect(Math.hypot(point.x - stop.bloom.x, point.z - stop.bloom.z)).toBeLessThan(0.36);
+      expect(point.y).toBeGreaterThan(23.79);
+      expect(point.y).toBeLessThan(24.28);
+      frame(stop.at.x, stop.at.z);
+      expect(garden.flower(i)).toEqual(point);
+    }
     expect(garden.lights.length).toBe(lamps.length);
     for (const h of houses) {
       const a = gardenPoint(h.u, 4.14);
@@ -137,4 +146,52 @@ it('assembles the two Orangerie rooms and all planting once and clears them on r
     vi.unstubAllGlobals();
   }
   expect(scene.children.length).toBe(0);
+});
+
+it('reaches the bloom with its feet and holds still when motion is reduced', () => {
+  const geometry = butterflyBody();
+  geometry.computeBoundingBox();
+  expect(Math.abs(geometry.boundingBox!.min.y + footHeight)).toBeLessThan(0.001);
+  geometry.dispose();
+  for (let i = 0; i < stops.length; i++) {
+    const pose = butterflyPose(0, i, true);
+    expect(pose).toEqual(butterflyPose(37.13, i, true));
+    expect(pose.h).toBeCloseTo(footHeight, 7);
+    expect(Math.hypot(pose.u, pose.d, pose.pitch, pose.bank)).toBeLessThan(0.0001);
+  }
+});
+
+it.each(stops.map((s, i) => [s.nl, i] as const))('banks %s into the flight path and rests between loops', (_, i) => {
+  const samples = Array.from({ length: 13 * 120 }, (_, j) => butterflyPose(j / 120, i));
+  let rest = 0,
+    longest = 0,
+    angle = 0,
+    strokes = 0,
+    directionError = 0,
+    maxRoll = 0;
+  for (let j = 1; j < samples.length - 1; j++) {
+    const p = samples[j],
+      last = samples[j - 1],
+      next = samples[j + 1];
+    if (p.wing === 0.46 && p.h === footHeight) rest++;
+    else rest = 0;
+    longest = Math.max(rest, longest);
+    const x = next.u - last.u,
+      z = next.d - last.d;
+    const yaw = next.yaw - last.yaw;
+    const turn = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    angle = Math.max(angle, Math.abs(turn));
+    maxRoll = Math.max(maxRoll, Math.abs(p.bank));
+    if (last.wing < 0.48 && p.wing >= 0.48) strokes++;
+    if (Math.hypot(x, z) < 0.001) continue;
+    const along = -x * Math.sin(p.yaw) - z * Math.cos(p.yaw);
+    const side = x * Math.cos(p.yaw) - z * Math.sin(p.yaw);
+    directionError = Math.max(directionError, Math.abs(Math.atan2(side, along)));
+    if (Math.abs(p.bank) > 0.01 && p.bank * turn <= 0) throw Error('Bank away from turn');
+  }
+  expect(directionError).toBeLessThan(0.003);
+  expect(maxRoll).toBeGreaterThan(0.13);
+  expect(angle).toBeLessThan(0.18);
+  expect(strokes).toBeGreaterThan(30);
+  expect(longest).toBeGreaterThan(2 * 120);
 });

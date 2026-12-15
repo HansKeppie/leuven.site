@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { butterflyBody, butterflyPose } from './butterflyMotion.ts';
 import { h } from '../ui/dom.ts';
 import { stops, butterflyPath } from '../../../shared/kruidtuin.ts';
 
@@ -13,7 +14,7 @@ const notes = [
   'Look for a black dot where each orange tip meets the white wing.',
 ];
 // Paint the field journal once. The two halves become the live wing textures.
-function specimen(i: number) {
+function specimen(i: number, wingsOnly = false) {
   const sheet = h('canvas', { width: 960, height: 600, role: 'img', 'aria-label': stops[i].nl });
   const g = sheet.getContext('2d')!;
   g.translate(480, 300);
@@ -122,12 +123,15 @@ function specimen(i: number) {
       g.stroke(wing);
       g.restore();
     }
-    g.strokeStyle = brown;
-    g.lineWidth = 1.5;
-    g.stroke(new Path2D('M2 -21 Q15 -53 39 -62'));
-    dot(39, -62, 2, brown, 1.56);
+    if (!wingsOnly) {
+      g.strokeStyle = brown;
+      g.lineWidth = 1.5;
+      g.stroke(new Path2D('M2 -21 Q15 -53 39 -62'));
+      dot(39, -62, 2, brown, 1.56);
+    }
     g.restore();
   }
+  if (wingsOnly) return sheet;
   dot(0, 12, 6, brown, 6);
   dot(0, -7, 8, '#413426', 2.45);
   dot(0, -28, 6, brown);
@@ -136,6 +140,7 @@ function specimen(i: number) {
 }
 export function butterflyTrail(
   scene: T.Scene,
+  flower: (i: number) => T.Vector3,
   still: boolean,
   floor: (x: number, z: number) => number,
   saveFocus: () => void,
@@ -283,10 +288,12 @@ export function butterflyTrail(
   });
   let clock = 0;
   const geometry = new T.PlaneGeometry(0.144, 0.18).translate(0.072, 0, 0);
+  const body = butterflyBody(),
+    shell = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
   const swarm = stops.map(() => new T.Group());
   const materials: T.MeshBasicMaterial[] = [];
   function populate(i: number) {
-    const tex = new T.CanvasTexture(plate(i));
+    const tex = new T.CanvasTexture(specimen(i, true));
     tex.colorSpace = T.SRGBColorSpace;
     tex.repeat.x = 0.5;
     tex.offset.x = 0.5;
@@ -295,8 +302,12 @@ export function butterflyTrail(
     for (const s of [-1, 1]) {
       const wing = new T.Mesh(geometry, mat);
       wing.scale.x = s;
+      wing.rotation.x = -Math.PI / 2;
       swarm[i].add(wing);
     }
+    const insect = new T.Mesh(body, shell);
+    insect.name = 'Vlinder';
+    swarm[i].add(insect);
     swarm[i].name = stops[i].nl;
     scene.add(swarm[i]);
   }
@@ -316,20 +327,15 @@ export function butterflyTrail(
         if (!m.visible) continue;
         if (dist < 2.32 && canReach) active = i;
         if (!m.parent) populate(i);
-        const t = clock + i * 9.51;
-        const { x: a, z: b } = s.bloom;
-        m.position.set(
-          a + 0.39 * Math.sin(t * 1.36),
-          floor(a, b) + 1.23 + 0.186 * Math.sin(t * 2.7),
-          b + 0.31 * Math.cos(t * 2.19),
-        );
-        m.rotation.set(
-          -0.31 + 0.189 * Math.sin(t * 3),
-          s.at.yaw + 0.61 * Math.cos(t * 1.36),
-          0.31 * Math.sin(t * 2.19),
-          'YXZ',
-        );
-        for (const wing of m.children) wing.rotation.y = wing.scale.x * (still ? 0.25 : 0.45 + 0.55 * Math.sin(t * 22));
+        const { u, d, h, yaw, pitch, bank, wing } = butterflyPose(clock, i, still);
+        const point = flower(i);
+        const a = s.at.yaw,
+          c = Math.cos(a),
+          q = Math.sin(a);
+        m.position.set(point.x + c * u + q * d, point.y + h, point.z - q * u + c * d);
+        m.rotation.set(pitch, a + yaw, bank, 'YXZ');
+        m.children[0].rotation.y = wing;
+        m.children[1].rotation.y = -wing;
       }
       observe.hidden = active < 0;
       if (active >= 0) {
@@ -345,6 +351,8 @@ export function butterflyTrail(
       petals.material.dispose();
       petals.dispose();
       geometry.dispose();
+      body.dispose();
+      shell.dispose();
       for (const mat of materials) {
         mat.map?.dispose();
         mat.dispose();

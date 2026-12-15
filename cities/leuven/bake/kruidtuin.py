@@ -578,6 +578,7 @@ part("Agave", poses)
 for i, palette in enumerate(
     [["eca330", "ffcc36", "f97721"], ["ff7792", "f8eaca", "ef3859"], ["ae8fe0", "6b55b9", "faf1ff"]]
 ):
+    centres = []
     for j in range(19):
         x = (j % 6 - 2.5) * 0.198 + rng.uniform(-0.082, 0.082)
         z = (j // 6 - 1) * 0.243 + rng.uniform(-0.112, 0.112)
@@ -598,8 +599,12 @@ for i, palette in enumerate(
                 col,
                 2,
             )
-        bloom(x, h, z, rng.uniform(0.071, 0.115), rng.choice(palette), 7 if i != 2 else 5)
+        radius = rng.uniform(0.071, 0.115)
+        bloom(x, h, z, radius, rng.choice(palette), 7 if i != 2 else 5)
+        # The butterfly stands on the upper face of the pollen disc.
+        centres.extend((x, h + 0.008 + 0.14 * radius, z))
     part("Bloemen" + str(i))
+    bpy.data.objects["Bloemen" + str(i)]["centres"] = centres
 box(0, -0.13, 0, 1.15, 0.309, 0.86, "644831")
 for s in [-1, 1]:
     box(0, -0.08, s * 0.43, 1.19, 0.291, 0.044, "a19371")

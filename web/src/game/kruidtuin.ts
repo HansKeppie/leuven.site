@@ -2,6 +2,7 @@ import * as T from 'three';
 import { U, shopUniforms } from '../engine/env.ts';
 import {
   beds,
+  stops,
   gardenAngle,
   gardenPoint,
   houses,
@@ -197,7 +198,16 @@ export function botanicalGarden(
     mesh.computeBoundingSphere();
     return mesh;
   }
+  // Keep the landing point in the same instance and wind field as the
+  // pollen disc. Only reselect the closest tall bloom when replanting.
+  const flowers = stops.map(() => ({ point: new T.Vector3(), sway: new T.Vector3(), phase: 0, score: Infinity }));
+  const centre = new T.Vector3();
+  function flower(i: number) {
+    const f = flowers[i];
+    return f.point.clone().addScaledVector(f.sway, Math.sin(f.phase + clock.value * 2.16));
+  }
   function plant() {
+    for (const f of flowers) f.score = Infinity;
     for (const mesh of flowerBeds) {
       const list = mesh.userData.beds as typeof beds;
       for (const [i, b] of list.entries()) {
@@ -207,6 +217,24 @@ export function botanicalGarden(
         scratch.scale.setScalar(mesh.name.startsWith('Bloemen') ? 0.98 + 0.118 * Math.sin(u * 42 + d * 24) : 1.032);
         scratch.updateMatrix();
         mesh.setMatrixAt(i, scratch.matrix);
+        const centres = mesh.userData.centres as number[] | undefined;
+        if (!centres) continue;
+        const at = gardenPoint(u, d);
+        for (const [j, { bloom }] of stops.entries()) {
+          if (Math.hypot(at.x - bloom.x, at.z - bloom.z) > 1.15) continue;
+          for (let k = 0; k < centres.length; k += 3) {
+            centre.fromArray(centres, k).applyMatrix4(scratch.matrix);
+            const target = gardenPoint(centre.x, centre.z);
+            const score = Math.hypot(target.x - bloom.x, target.z - bloom.z) - 0.76 * centres[k + 1];
+            const f = flowers[j];
+            if (score >= f.score) continue;
+            f.score = score;
+            f.point.set(target.x, origin.y + centre.y, target.z);
+            f.phase = u * 1.9 + d * 0.81;
+            const a = yaw + gardenAngle;
+            f.sway.set(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(0.034 * centres[k + 1] * scratch.scale.x);
+          }
+        }
       }
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
@@ -246,6 +274,7 @@ export function botanicalGarden(
         const list = soil ? beds : beds.filter((b) => b.kind === Number(key.slice(-1)));
         const batch = new T.InstancedMesh(geo, soil ? masonry : plants, list.length);
         batch.userData.beds = list;
+        batch.userData.centres = obj.userData.centres;
         flowerBeds.push(batch);
         mesh = batch;
       } else if (key === 'Tuinbank') {
@@ -317,6 +346,7 @@ export function botanicalGarden(
     changed();
   }
   return {
+    flower,
     get ready() {
       return ready;
     },

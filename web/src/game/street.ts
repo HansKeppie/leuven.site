@@ -854,6 +854,7 @@ export function enterStreet(
   );
   const butterflies = butterflyTrail(
     scene,
+    garden.flower,
     reduced,
     floor,
     () => look.focus(),
