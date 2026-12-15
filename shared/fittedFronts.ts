@@ -869,9 +869,21 @@ export const motoutlet = {
   selekt: { x: 1317.12, z: 3463.94, yaw: 2.0874 },
 };
 
+// Gebroeders Massantstraat 46. The glazed door is the broad leaf
+// to the right of a fixed sidelight, between two raised windows.
+export const flyBikes = {
+  file: 'FlyBikes',
+  x: -2131.09,
+  z: -2971.31,
+  yaw: -2.9357,
+  left: -5.51,
+  right: 4.95,
+  door: -0.417,
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -992,6 +1004,12 @@ export function smederijLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function flyBikesLocal(x: number, z: number) {
+  const c = Math.cos(flyBikes.yaw), s = Math.sin(flyBikes.yaw);
+  const a = x - flyBikes.x, b = z - flyBikes.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function louisLocal(x: number, z: number) {
   const c = Math.cos(louis.yaw), s = Math.sin(louis.yaw);
   const a = x - louis.x, b = z - louis.z;
@@ -1003,6 +1021,14 @@ export function fittedFrontFixtures() {
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // Gebroeders Massantstraat. The two display windows and door
+  // have no intervening recess accessible from the narrow footway.
+  for (let i = 0; i <= 34; i++)
+    post(flyBikes, flyBikes.left + (flyBikes.right - flyBikes.left) * i / 34, -0.055, 0.163, 6.79);
+  // The two end cells straddle the neighbours. Retain the brick
+  // wall on the left and the angled window line on the right.
+  for (let i = 1; i <= 2; i++) post(flyBikes, flyBikes.left - i * 0.304, -0.05, 0.163, 5.86);
+  for (let i = 1; i <= 5; i++) post(flyBikes, flyBikes.right + i * 0.303, -0.05 - i * 0.057, 0.163, 5.86);
   // Kouterstraat. Follow the three windows around the southwest
   // corner and the return to the bicycle storage beside number 29.
   for (let i = 0; i <= 38; i++)
