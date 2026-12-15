@@ -2,7 +2,28 @@ import * as T from 'three';
 import { steerAngle, pedal } from './cycleFit.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
-import { wheelRadius, type Cycle } from './cycling.ts';
+import { crossingTyreHeight } from '../../../shared/heverlee.ts';
+import { wheelRadius, wheelbase, type Cycle } from './cycling.ts';
+
+// The tyre contact lies along the pitched frame. Sampling directly under
+// the hub instead displaces it downhill by the projected wheel radius.
+export function bikePose(floor: (x: number, z: number) => number, x: number, y: number, z: number, yaw: number, pitch: number) {
+  const dx = Math.sin(yaw), dz = Math.cos(yaw);
+  let base = y + 0.003;
+  function contact(offset: number) {
+    const d = offset * Math.cos(pitch);
+    const u = x + d * dx, v = z + d * dz;
+    return crossingTyreHeight(floor, u, v) ?? floor(u, v) + 0.003;
+  }
+  // Resample after pitching the frame. Leave large steps to the motion filter.
+  for (let i = 0; i < 2; i++) {
+    const rear = contact(-0.53), front = contact(0.55);
+    if (Math.max(Math.abs(rear - y), Math.abs(front - y)) > 0.22) break;
+    pitch = Math.asin(T.MathUtils.clamp((front - rear) / wheelbase, -0.34, 0.34));
+    base = rear + Math.sin(pitch) * 0.53;
+  }
+  return { base, pitch };
+}
 
 export function playerBike(scene: T.Scene, floor: (x: number, z: number) => number) {
   const root = new T.Group();
@@ -46,26 +67,10 @@ export function playerBike(scene: T.Scene, floor: (x: number, z: number) => numb
     },
     update(state: Cycle, x: number, y: number, z: number, reduced: boolean) {
       if (!loading && !state.round) void load().catch((e) => console.warn('Bicycle model unavailable', e));
-      // A single centre height lifts the tyres at the crown of a bridge.
-      // Fit the frame to both axles, then resample where the tilted wheels
-      // actually landed. Leave unusually large steps to the motion filter.
       const yaw = state.yaw + Math.PI, bank = reduced ? 0 : state.bank;
-      const dx = Math.sin(yaw), dz = Math.cos(yaw);
-      const side = -Math.sin(bank) * wheelRadius;
-      const radius = Math.cos(bank) * wheelRadius;
-      let grade = state.grade, base = y;
-      function height(offset: number) {
-        const d = offset * Math.cos(grade) - radius * Math.sin(grade);
-        return floor(x + dx * d + dz * side, z + dz * d - dx * side);
-      }
-      for (let i = 0; i < 2; i++) {
-        const rear = height(-0.53), front = height(0.55);
-        if (Math.max(Math.abs(rear - y), Math.abs(front - y)) > 0.22) break;
-        grade = Math.asin(T.MathUtils.clamp((front - rear) / 1.08, -0.34, 0.34));
-        base = rear + Math.sin(grade) * 0.53 + radius * (1 - Math.cos(grade));
-      }
-      root.position.set(x, base + 0.003, z);
-      root.rotation.set(-grade, yaw, bank, 'YXZ');
+      const { base, pitch } = bikePose(floor, x, y, z, yaw, state.grade);
+      root.position.set(x, base, z);
+      root.rotation.set(-pitch, yaw, bank, 'YXZ');
       fork.rotation.y = state.round ? 0 : steerAngle(state.turn);
       for (const wheel of wheels) wheel.rotation.x = state.wheel;
       crank.rotation.x = state.crank;

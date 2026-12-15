@@ -9,6 +9,27 @@ export const heightOnPlatform = stops[1].y + 0.742;
 export const atRamp = (u: number, d = rampMiddle) => railPoint(1, u, d);
 export const nearCrossing = (x: number, z: number) => x > -347 && x < -311 && z > 1899 && z < 1958;
 
+// The crossing draws a raised mesh over the original road paint.
+export const crossingMesh = { x: -339, z: 1899, width: 25.65, depth: 58, nx: 52, nz: 116, lift: 0.006 };
+
+export function crossingTyreHeight(floor: (x: number, z: number) => number, x: number, z: number) {
+  if (!nearCrossing(x, z)) return;
+  const m = crossingMesh;
+  const u = (x - m.x) * m.nx / m.width, v = (z - m.z) * m.nz / m.depth;
+  const i = Math.floor(u), j = Math.floor(v);
+  // Keep the original floor on the perimeter and where the ramp replaces the road.
+  if (i < 1 || j < 1 || i >= m.nx - 1 || j >= m.nz - 1) return;
+  const local = localRail(1, { x, z });
+  if (local.u > rampFoot - 1 && Math.abs(local.d - rampMiddle) < halfRamp + 1) return;
+  const x0 = m.x + i * m.width / m.nx, x1 = x0 + m.width / m.nx;
+  const z0 = m.z + j * m.depth / m.nz, z1 = z0 + m.depth / m.nz;
+  // Each rectangle splits from (x0, z0) to (x1, z1). Interpolate inside the
+  // same triangle as the tyre instead of sampling the smooth grade beneath it.
+  const a = u - i, b = v - j;
+  const side = a > b ? floor(x1, z0) : floor(x0, z1);
+  return m.lift + (1 - Math.max(a, b)) * floor(x0, z0) + Math.abs(a - b) * side + Math.min(a, b) * floor(x1, z1);
+}
+
 // Use the actual graded rail chords. All four rail heads lie in the same
 // transverse plane. Outside the track bed the road eases back to its tile.
 export function heverleeGrade(terrain: (x: number, z: number) => number) {

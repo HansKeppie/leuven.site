@@ -2,6 +2,7 @@ import * as T from 'three';
 import {
   atRamp,
   crossingPosts,
+  crossingMesh,
   halfRamp,
   type heverleeGrade,
   rampFoot,
@@ -25,14 +26,15 @@ export function heverleeCrossing(grade: ReturnType<typeof heverleeGrade>) {
       }
   }
   // Grade the entire junction, including the side street and cycle tracks.
+  const mesh = crossingMesh;
   patch(
     (a, b) => {
-      const x = -339 + a * 25.65,
-        z = 1899 + b * 58;
-      return [x, grade.pavement(x, z) + 0.006, z];
+      const x = mesh.x + a * mesh.width,
+        z = mesh.z + b * mesh.depth;
+      return [x, grade.pavement(x, z) + mesh.lift, z];
     },
-    52,
-    116,
+    mesh.nx,
+    mesh.nz,
   );
   const frame = streetModel();
   const point = (u: number, d: number, h = 0): [number, number, number] => {
