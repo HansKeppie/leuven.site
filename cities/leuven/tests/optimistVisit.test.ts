@@ -8,7 +8,12 @@ const player = at(-37.1, 10.43);
 
 it('keeps the player chair clear across morning, summer sun, winter dusk and summer evening', () => {
   const pattern = (hour: number, lamps: number) => seats.map((s) => visitAt(s.optimistGuest!, hour, lamps));
-  expect(cafeChairs().find((s) => s.reserved)).toMatchObject({ occupied: false, optimistGuest: undefined });
+  const chairs = cafeChairs();
+  expect(chairs[3]).toMatchObject({ reserved: true, occupied: false, optimistGuest: undefined });
+  expect(chairs.filter((s) => s.occupied && s.optimistGuest === undefined)).toHaveLength(5);
+  expect(chairs.filter((s) => s.reserved)).toHaveLength(3);
+  expect(chairs.every((s) => s.reserved !== s.occupied)).toBe(true);
+  expect(seats.every((s) => s.occupied)).toBe(true);
   expect(pattern(10, 0)).toEqual(['walking', 'seated', 'waiting', 'walking']);
   expect(pattern(14.25, 0)).toEqual(['walking', 'waiting', 'waiting', 'walking']);
   expect(pattern(16.5, 0.83)).toEqual(['seated', 'seated', 'seated', 'waiting']);

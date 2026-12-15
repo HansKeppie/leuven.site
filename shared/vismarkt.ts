@@ -82,22 +82,23 @@ export function squareTraffic(sites: Site[]) {
   }
   add('meter', -18.041, 11.341);
   add('meter', -16.302, 26.438, Math.PI);
-  add('menu', -43.258, 2.681, 0.27);
+  add('menu', -43.495, 3.21, 0.27);
   add('litterBin', -5.193, 28.831);
   add('bike', -45.837, 2.807, Math.PI);
   add('bike', -48.107, 2.844, Math.PI);
   return parked;
 }
 export function cafeChairs() {
-  // Four regulars approach their own chairs from the pavement. Keep the
-  // player's reserved place and the bakery's handover point free.
+  // Four visitors approach their chairs from the pavement. Keep five
+  // diners seated regardless of how many other terraces load before us.
   const regulars = new Map([2, 4, 7, 10].map((chair, guest) => [chair, guest]));
+  const free = new Set([3, 8, 11]);
   return Array.from({ length: 6 }, (_, i) =>
     [-1, 1].map((side, j) => ({
       ...marketSpot(-41.72 + i * 1.817 + side * 0.637, 3.269, (-side * Math.PI) / 2),
-      occupied: regulars.has(i * 2 + j),
+      occupied: !free.has(i * 2 + j),
       optimistGuest: regulars.get(i * 2 + j),
-      reserved: i === 1 && side === 1,
+      reserved: free.has(i * 2 + j),
     })),
   ).flat();
 }

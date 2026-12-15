@@ -19,6 +19,11 @@ it('keeps the six window lines solid and leaves the delivery lane and Busleideng
     for (let u = -width / 2; u <= width / 2; u += 0.1)
       expect(nav.positionOpen(point(name, u, 0.25)), [name, u].join(' ')).toBe(false);
   for (let d = 5.2; d <= 7.5; d += 0.12) expect(clearPath(nav, at(-63.5, d), at(10.65, d)), String(d)).toBe(true);
+  // Pass the menu on the wall side and turn into the gap behind the terrace.
+  for (let d = 2.43; d <= 2.61; d += 0.02) {
+    expect(clearPath(nav, at(-44.35, 4.65), at(-44.35, d))).toBe(true);
+    expect(clearPath(nav, at(-44.35, d), at(-40, d))).toBe(true);
+  }
   for (const [u, d] of [
     [7.52, 0.64],
     [3.82, 0.94],
