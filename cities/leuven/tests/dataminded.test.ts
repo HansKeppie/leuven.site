@@ -69,3 +69,35 @@ it('keeps the pavement and bread run clear but closes the missing return wall', 
     expect(nav.positionOpen(officeSpot(25.6, z))).toBe(true);
   }
 });
+
+it('projects separate black letters and a blue chevron beyond the stone face', () => {
+  const sign = points('OfficeSign');
+  const letters = sign.filter((p) => p.x > 5.2);
+  const mark = sign.filter((p) => p.x < 5.2);
+  for (const [part, face, width] of [
+    [letters, 0.071, 2.946],
+    [mark, 0.081, 0.48],
+  ] as const) {
+    const front = part.filter((p) => Math.abs(p.z - face) < 0.001);
+    const xs = front.map((p) => p.x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(width, 3);
+    expect(part.some((p) => Math.abs(p.z - 0.012) < 0.0002)).toBe(true);
+    expect(part.every((p) => p.y > 22.87 && p.y < 24)).toBe(true);
+  }
+  const colours = (scene.getObjectByName('OfficeSign') as Mesh).geometry.getAttribute('color');
+  const blue = mark.filter((p) => p.z > 0.08);
+  expect(blue.length).toBeGreaterThan(0);
+  expect(sign.some((p, i) => p.x < 5.2 && colours.getZ(i) > 0.25 && colours.getX(i) < 0.01)).toBe(true);
+  expect(sign.some((p, i) => p.x > 5.2 && colours.getZ(i) < 0.01 && colours.getX(i) < 0.01)).toBe(true);
+});
+
+it('recesses the glass and long pull, leaving only the low threshold at the door', () => {
+  const door = points('OfficeEntry').filter((p) => p.x > 0 && p.x < 1.77);
+  const pull = door.filter((p) => p.x > 1.13 && p.x < 1.2 && p.z > -0.06);
+  const glass = points('OfficePanes').filter((p) => p.x < 1.3);
+  expect(Math.max(...glass.map((p) => p.z))).toBeCloseTo(-0.173, 3);
+  expect(Math.max(...pull.map((p) => p.y)) - Math.min(...pull.map((p) => p.y))).toBeCloseTo(1.481, 3);
+  expect(door.filter((p) => p.z > 0.1).every((p) => p.y < 20.01)).toBe(true);
+  expect(points('OfficeInterior').every((p) => p.z < 0)).toBe(true);
+  expect(points('OfficeLight').every((p) => p.z < 0)).toBe(true);
+});

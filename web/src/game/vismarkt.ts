@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { bakery, marketSpot, officeSpot, pickup, planeTrees } from '../../../shared/vismarkt.ts';
 import { marketWindows } from './marketWindows.ts';
+import { officeWindows } from './officeWindows.ts';
 import { shopUniforms, U } from '../engine/env.ts';
 import { modelFile, pedestrian } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
@@ -30,6 +31,20 @@ export function vismarkt(scene: T.Scene, floor: (x: number, z: number) => number
   const florist = marketSpot(-5.96, 1.48, 0.054);
   const windows = marketWindows();
   const office = officeSpot(7.7, 0);
+  const lobby = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.79 });
+  lobby.customProgramCacheKey = () => 'office-lobby';
+  lobby.onBeforeCompile = (shader) => {
+    shader.uniforms.uLobbyLight = U.uLamps;
+    shader.fragmentShader =
+      'uniform float uLobbyLight;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      outgoingLight += diffuseColor.rgb * vec3(1.,.72,.47) * (.13 + uLobbyLight * .53);
+      #include <opaque_fragment>
+      `,
+      );
+  };
   const glass = new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xffc37b, side: T.DoubleSide });
   const casters: T.Mesh[] = [],
     pedal: T.Mesh[] = [],
@@ -62,6 +77,7 @@ export function vismarkt(scene: T.Scene, floor: (x: number, z: number) => number
     const p = marketSpot(u, d);
     return new T.Vector3(p.x, 0, p.z);
   });
+  let officePanes: ReturnType<typeof officeWindows> | undefined;
   let rear: T.Mesh, front: T.Mesh, crank: T.Mesh;
   let paving: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | undefined;
   let revision = -1,
@@ -77,6 +93,7 @@ export function vismarkt(scene: T.Scene, floor: (x: number, z: number) => number
       parent.add(o);
       return o;
     }
+    officePanes = officeWindows();
     for (const [name, mat] of [
       ['Gevel', painted],
       ['Baksteen', brick],
@@ -87,10 +104,15 @@ export function vismarkt(scene: T.Scene, floor: (x: number, z: number) => number
       ['Terras', painted],
       ['OfficeStone', painted],
       ['OfficeMetal', metal],
-      ['OfficeGlass', windows],
+      ['OfficeGlass', officePanes.upper],
+      ['OfficeEntry', metal],
+      ['OfficeSign', painted],
+      ['OfficeInterior', lobby],
+      ['OfficeLight', glass],
     ] as const) {
       casters.push(part(name, mat, root));
     }
+    part('OfficePanes', officePanes.lower, root);
     part('Bakfiets');
     bike.add(fork);
     fork.position.set(0, 0.254, 1.525);
@@ -279,6 +301,8 @@ export function vismarkt(scene: T.Scene, floor: (x: number, z: number) => number
       for (const guest of guests) guest.dispose();
       for (const o of [zone, trail, bike, root, ...orders]) o.removeFromParent();
       paving?.geometry.dispose();
+      lobby.dispose();
+      officePanes?.dispose();
       for (const mat of [metal, painted, brick, stone, glass, windows, roof, gold, rim, crumb, trail]) mat.dispose();
     },
   };
