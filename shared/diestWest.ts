@@ -1,3 +1,4 @@
+import salon from './diestSalon.json' with { type: 'json' };
 import corner from './diestCorner.json' with { type: 'json' };
 import gables from './diestGables.json' with { type: 'json' };
 import sports from './diestSports.json' with { type: 'json' };
@@ -87,7 +88,18 @@ export const cornerCentre = cornerStreet.point(corner.centre);
 export const cornerDisplays = spans(corner.fronts, cornerStreet);
 export const cks = cornerDisplays[15];
 export const cksLocal = shopFrame(cks);
-export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays];
+const salonStreet = street(salon);
+export const salonCentre = salonStreet.point(salon.centre);
+export const salonDisplays = spans(salon.fronts, salonStreet);
+// Each angled shop door replaces a projecting corner of the simplified tile.
+// Share the same cut with the walking grid and the building material.
+export const salonCorners = [7, 14, 18].map((i) => {
+  const door = salonDisplays[i];
+  return { door, local: shopFrame(door) };
+});
+export const stair151 = salonDisplays[16];
+export const stair151Local = shopFrame(stair151);
+export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays, ...salonDisplays];
 
 // The tile placed the tree in the centre of MANO’s doorway. In the
 // station-side view it stands out by the first flag and the passage.
@@ -170,6 +182,7 @@ export function diestWestFixtures() {
   addStands(sports.stands, sportsDisplays);
   addStands(gables.stands, gableDisplays);
   addStands(corner.stands, cornerDisplays);
+  addStands(salon.stands, salonDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;
   for (const [i, u, d] of sports.stands) {

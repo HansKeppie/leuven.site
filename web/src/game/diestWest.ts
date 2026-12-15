@@ -254,9 +254,45 @@ const cornerWalls = new Map([
 export function cornerUpper(x: number, z: number) {
   return cornerWalls.get(x) === z;
 }
+// Keep these eight original coordinates even where a dated sign or an unsigned
+// stair has superseded the old tenant. The two halves at 122 share a counter.
+const salonPins = new Map([
+  [535.32, -125.77],
+  [556.91, -138.36],
+  [562.52, -141.58],
+  [574, -160.51],
+  [578.26, -162.12],
+  [591.21, -157.51],
+  [596.05, -159.69],
+  [600.45, -161.69],
+]);
+export function salonWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && salonPins.get(x) === z;
+}
+const salonWalls = new Map([
+  [535.34375, -125.78125],
+  [540.03125, -128.53125],
+  [544.21875, -131.0625],
+  [547.8125, -133.1875],
+  [552.34375, -135.75],
+  [555.84375, -137.75],
+  [557.9375, -138.96875],
+  [562.5, -141.5625],
+  [570.4375, -159.15625],
+  [574, -160.5],
+  [578.25, -162.125],
+  [579.21875, -152.09375],
+  [582.75, -163.84375],
+  [585.71875, -155.03125],
+  [596.03125, -159.6875],
+  [600.4375, -161.6875],
+]);
+export function salonUpper(x: number, z: number) {
+  return salonWalls.get(x) === z;
+}
 export function diestReplaced(shop: Shop) {
-  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop);
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop) || salonWindow(shop);
 }
 export function upperReplaced(x: number, z: number) {
-  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z);
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z) || salonUpper(x, z);
 }

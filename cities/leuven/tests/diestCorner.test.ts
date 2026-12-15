@@ -49,7 +49,7 @@ it('replaces only the eight survey records and seven overlapping upper fronts in
     expect(rows).toHaveLength(17);
     expect(rows[6].name).toBe('WEAR');
     expect(rows[12].name).toBe('SeventyOne');
-    expect(shops.some(([name, street]) => street === 'Diestsestraat' && name === 'Apotheek Raf Bex')).toBe(true);
+    expect(raw.filter(cornerWindow).some(([name]) => name === 'Apotheek Raf Bex')).toBe(false);
     for (const shop of raw.filter(cornerWindow)) expect(hasDisplay(shop[3], shop[4]), shop[0]).toBe(true);
     for (const [i, { width }] of rows.entries()) {
       for (let u = -width / 2; u <= width / 2; u += 0.22) {

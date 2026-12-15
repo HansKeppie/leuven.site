@@ -1,5 +1,5 @@
 import junction from '../../../shared/diestJunction.json';
-import { cornerCentre, cks, gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
+import { salonCentre, salonCorners, cornerCentre, cks, gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
 import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
 import { valduc } from '../../../shared/valduc.ts';
@@ -68,7 +68,10 @@ const gableWall: StreetWall = [
 const cornerWall: StreetWall = [
   cornerCentre.x, cornerCentre.z, 0, 94, 40.94, 'DiestCorner', 0,
 ];
-const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall]);
+const salonWall: StreetWall = [
+  salonCentre.x, salonCentre.z, 0, 100, 41, 'DiestSalon', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall]);
 
 // The block tile comes to a sharp point. Clip only the projecting wedge
 // behind the chamfered shop door, and only while its replacement is drawn.
@@ -496,6 +499,9 @@ export function winkelstraten(
       }
       if (batches.get('DiestArcade_Frame')?.mesh?.visible) trimCorner(kamina, 0.95, 25);
       if (batches.get('DiestCorner_Frame')?.mesh?.visible) trimCorner(cks, 1.05, 24.7);
+      if (batches.get('DiestSalon_Frame')?.mesh?.visible) {
+        for (const { door } of salonCorners) trimCorner(door, 1, 24.8);
+      }
     },
     dispose() {
       root.removeFromParent();

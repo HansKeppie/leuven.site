@@ -1,4 +1,4 @@
-import { cks, cksLocal, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
+import { cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
@@ -69,6 +69,15 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   // The cut face of CKS replaces a sharp tip at the crossing.
   patch(cks, cksLocal, 3, (u, d) => {
     if (Math.abs(u) < cks.width / 2 && d > 0 && d < 1.93) return true;
+  });
+  for (const { door, local } of salonCorners) {
+    patch(door, local, 3, (u, d) => {
+      if (Math.abs(u) < door.width / 2 && d > 0 && d < 1.94) return true;
+    });
+  }
+  // Recover the coarse pavement cell at 151 but keep the fine wall mask.
+  if (subdivisions === 1) patch(stair151, stair151Local, 3, (u, d) => {
+    if (u > -1.99 && u < -0.29 && d > 0 && d < 1.32) return true;
   });
   // At number 129 one coarse cell covers the left half of the pharmacy
   // approach. Retain the fine wall mask and the fitted glass boundary.
