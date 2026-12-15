@@ -2,10 +2,13 @@ import * as T from 'three';
 import { brusselsestraat as gallery, storefrontPoint } from '../../../shared/streetDetails.ts';
 import { Shopfront, sans } from './leuvenShopfrontJoinery.ts';
 
-const stone = '#cbbfa9',
-  highlights = '#e5dcc9',
+// Pale limestone in the shade of Grote Markt 16. Keep the signs, blue-grey
+// plinth and joinery independent of the wall and its lighter mouldings.
+const stone = '#f9efdc',
+  highlights = '#fffaf0',
+  joint = '#d1c5af',
   frame = '#493d36',
-  shadow = '#918877',
+  shadow = '#aca18d',
   blue = '#807e79';
 export const arcadeLevels = {
   spring: 4.06,
@@ -29,7 +32,7 @@ function upper(s: Shopfront, width: number, bay: number, count: number, depth: n
     half = width / 2;
   s.block(-half, half, start - 0.1, end, stone, depth - 0.18);
   for (let i = 0; i < Math.floor((end - start) / 0.45); i++)
-    box(0, start + 0.23 + i * 0.45, depth - 0.18, width, 0.011, 0.014, '#ae9f89');
+    box(0, start + 0.23 + i * 0.45, depth - 0.18, width, 0.011, 0.014, joint);
   for (const [y, h, d, tone] of [
     [start, 0.19, depth + 0.045, shadow],
     [start + 0.16, 0.14, depth + 0.121, highlights],
@@ -113,7 +116,7 @@ export function lotteryBay(s: Shopfront, bevel: boolean) {
   const pier = (l: number, r: number) => {
     s.block(l, r, -0.65, arcadeLevels.head, stone, 0.537);
     s.block(l, r, -0.65, 0.4, blue, 0.565);
-    for (let j = 0; j < 12; j++) box((l + r) / 2, 0.49 + j * 0.464, 0.54, r - l, 0.011, 0.011, '#a89985');
+    for (let j = 0; j < 12; j++) box((l + r) / 2, 0.49 + j * 0.464, 0.54, r - l, 0.011, 0.011, joint);
   };
   pier(a, x - span / 2);
   if (bevel) pier(span / 2, b);
