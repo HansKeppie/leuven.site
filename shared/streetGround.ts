@@ -1,3 +1,4 @@
+import grid from './leuvenTerrain.json' with { type: 'json' };
 import type { GroundFinish } from './game.ts';
 
 const footings = ['street', 'square', 'grass', 'path'] as const;
@@ -27,6 +28,7 @@ export function groundFinish(footing: Footing): GroundFinish {
 }
 
 export interface HeightGrid {
+  city?: string;
   cell: number;
   gx0: number;
   gn0: number;
@@ -34,10 +36,27 @@ export interface HeightGrid {
   gh: number;
 }
 
+// Diagonals from cities/leuven/bake/terrain-grid.mjs. A cell
+// qualifies only when both visible land triangles use the height grid.
+const firstCell = grid.codes[0][0];
+const diagonals = new Uint8Array(grid.codes[grid.codes.length - 1][1] + 1 - firstCell);
+for (const [first, last, code] of grid.codes) diagonals.fill(code, first - firstCell, last + 1 - firstCell);
+
 export function sampleStreetTerrain(m: HeightGrid, data: Float32Array, x: number, z: number) {
   const fx = Math.min(Math.max((x - m.gx0) / m.cell, 0), m.gw - 1.001);
   const fn = Math.min(Math.max((-z - m.gn0) / m.cell, 0), m.gh - 1.001);
   const i = fx | 0, j = fn | 0, a = fx - i, b = fn - j, o = j * m.gw + i;
+  const diagonal = diagonals[j * (m.gw - 1) + i - firstCell];
+  if (diagonal && m.city === 'leuven' && m.gw === grid.gw && m.gh === grid.gh &&
+      m.gx0 === grid.gx0 && m.gn0 === grid.gn0 && m.cell === grid.cell) {
+    const sw = data[o], se = data[o + 1], nw = data[o + m.gw], ne = data[o + m.gw + 1];
+    if (diagonal === 1) return a + b <= 1
+      ? sw * (1 - a - b) + se * a + nw * b
+      : ne * (a + b - 1) + se * (1 - b) + nw * (1 - a);
+    if (diagonal === 2) return a >= b
+      ? sw * (1 - a) + se * (a - b) + ne * b
+      : sw * (1 - b) + nw * (b - a) + ne * a;
+  }
   return (data[o] * (1 - a) + data[o + 1] * a) * (1 - b) +
     (data[o + m.gw] * (1 - a) + data[o + m.gw + 1] * a) * b;
 }
