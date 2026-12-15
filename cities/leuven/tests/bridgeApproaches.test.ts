@@ -148,9 +148,32 @@ describe.runIf(tilesCity() === 'leuven')('Approaches above water', () => {
     expect(oldJump).toBeGreaterThan(0.68);
     expect(worst).toBeLessThan(0.015);
   });
+  it('opens only the supported strip over the southern pond landing', () => {
+    const { terrain } = ground();
+    const { s } = decodeTile(read('g/2_-3'));
+    approachTile(s, 2500, 2500, terrain);
+    const drawn = new TrafficTile(2500, 2500, { ...s, op: undefined, oi: undefined });
+    const floor = readStreetGround(tilesDir());
+    const nav = playableGrid();
+    const at = (d: number, l: number) => ({
+      x: 2771.53125 + 0.04757 * d + 0.99887 * l,
+      z: 2309.09375 + 0.99887 * d - 0.04757 * l,
+    });
+    let worst = 0;
+    for (let i = -19; i <= 115; i++) {
+      for (const l of [-0.55, 0, 0.55]) {
+        const p = at(i / 20, l);
+        expect(nav.positionOpen(p), JSON.stringify(p)).toBe(true);
+        const deck = drawn.elevation(p.x, p.z, true)!;
+        worst = Math.max(worst, Math.abs(floor(p.x, p.z) - deck));
+      }
+    }
+    expect(worst).toBeLessThan(0.0001);
+    for (const l of [-0.6, 0.6]) expect(nav.positionOpen(at(2, l))).toBe(false);
+  });
   it('allows the short links over water cells without opening the whole bank', () => {
     const nav = playableGrid();
-    expect(bankPaths.length).toBe(44);
+    expect(bankPaths.length).toBe(45);
     for (const [x, z, c, s, reach] of bankPaths) {
       for (let d = -0.32; d < reach; d += 0.05) {
         const p = { x: x + c * d, z: z + s * d };

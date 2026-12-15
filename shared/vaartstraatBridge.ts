@@ -69,7 +69,8 @@ function build() {
   // [station, asphalt height, kerb rise] in metres. The side paths
   // formerly ended abruptly above the quays at stations 0 and 12.
   const profile = [
-    [-2, 18.9375, 0],
+    // Ease the climb at the western toe by one packed height step.
+    [-2, 19, 0],
     [0, 19.125, 0],
     [3, 19.3125, 0.0625],
     [6, 19.4375, 0.0625],
@@ -126,7 +127,8 @@ function build() {
         [d, side, end],
       );
   }
-  for (const d of [-2, 20]) face(38, [d, left, 18.4375], [d, left, 18.9375], [d, right, 18.9375], [d, right, 18.4375]);
+  for (const [d, h] of [profile[0], profile.at(-1)!])
+    face(38, [d, left, h - 0.5], [d, left, h], [d, right, h], [d, right, h - 0.5]);
   // Closed limestone panels and iron rails. End posts have four faces so
   // there is no view into a hollow slab from either towing path.
   function beam(

@@ -269,8 +269,9 @@ export function approachTile(tile: Sections, cx: number, cz: number, ground: Hei
 // checks walls and street furniture separately, even on this extra ground.
 const cells = new Map<number, number[][]>();
 for (const path of bankPaths) {
-  for (let i = Math.floor((path[0] - 4) / 16); i <= Math.floor((path[0] + 4) / 16); i++)
-    for (let j = Math.floor((path[1] - 4) / 16); j <= Math.floor((path[1] + 4) / 16); j++) {
+  const extent = Math.max(0.5, path[4]) + 0.56;
+  for (let i = Math.floor((path[0] - extent) / 16); i <= Math.floor((path[0] + extent) / 16); i++)
+    for (let j = Math.floor((path[1] - extent) / 16); j <= Math.floor((path[1] + extent) / 16); j++) {
       const id = i * 1024 + j;
       const bin = cells.get(id);
       if (bin) bin.push(path);

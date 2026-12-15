@@ -73,6 +73,13 @@ function crossingPath([x, z], [a, b], length, name) {
   const norm = Math.hypot(x - a, z - b);
   const c = (x - a) / norm,
     s = (z - b) / norm;
+  // The pond cuts the walking grid half a metre before the final
+  // cross-section and continues under the whole southern approach.
+  if (adjoining([x, z], [2771.53125, 2309.09375])) {
+    const centre = [x - 0.5 * c, z - 0.5 * s, c, s].map((v) => +v.toFixed(5));
+    paths.push('  [' + [...centre, 6.5].join(', ') + '], // ' + name);
+    return;
+  }
   const reach = Math.min(3, length - 0.25);
   let gap = false;
   for (let d = -0.5; d <= reach; d += 0.05) {
@@ -103,6 +110,10 @@ for (const span of wet) {
     if (adjoining(p, [-156.44, -106.69])) return 9.5;
     if (adjoining(p, [-39.19, -509.09])) return 10;
     if (adjoining(p, [679.53, -1298.25])) return 12;
+    // Two footbridges meet a narrow strip between ponds. Keep the
+    // eastern toe short of the next pond and carry the other onto land.
+    if (adjoining(p, [2769.1875, 2327.4375])) return 5;
+    if (adjoining(p, [2771.53125, 2309.09375])) return 7.5;
     // At Langestaart the path crosses a second span 2.4 m later.
     if (adjoining(p, [-2039.03, 2366.5])) return 2.5;
     if (spans.some((s) => s !== span && (adjoining(s.start, p) || adjoining(s.end, p)))) return 0;
