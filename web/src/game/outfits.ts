@@ -33,6 +33,8 @@ export function outfit(figure: T.Object3D, seed: number, size: number, broad = f
           m.rod([x, 1.36, -0.22], [x, 1.486, -0.072], 0.028, colour);
           m.rod([x, 1.486, -0.072], [x, 1.466, 0.063], 0.027, colour);
           m.rod([x, 1.466, 0.063], [x, 1.333, 0.128], 0.025, colour);
+          // Close the bend where the strap turns down over the raincoat.
+          m.paint(new T.SphereGeometry(0.025, 8, 6).translate(x, 1.333, 0.128), colour);
           m.rod([x, 1.333, 0.128], [s * 0.159, 1.074, 0.039], 0.025, colour);
           m.rod([s * 0.159, 1.074, 0.039], [s * 0.141, 1.04, -0.234], 0.021, colour);
         }

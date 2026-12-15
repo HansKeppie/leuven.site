@@ -20,20 +20,42 @@ const coats = new WeakMap<MeshStandardMaterial, Map<number, MeshStandardMaterial
 const hands = new WeakMap<MeshStandardMaterial, Map<number, MeshStandardMaterial>>();
 const petrol = new Color(0x435d6d);
 
-export function runnerCoat(source: MeshStandardMaterial, slot: number): MeshStandardMaterial {
+export function runnerCoat(source: MeshStandardMaterial, slot: number, rain = false): MeshStandardMaterial {
   const index = Number.isInteger(slot) && runnerWear[slot] ? slot : 0;
   let finishes = coats.get(source);
   if (!finishes) {
     finishes = new Map();
     coats.set(source, finishes);
   }
-  const existing = finishes.get(index);
+  const key = rain ? index + runnerWear.length : index;
+  const existing = finishes.get(key);
   if (existing) return existing;
 
   const coat = source.clone();
+  if (rain) {
+    coat.roughness = 0.39;
+    coat.name = 'Raincoat';
+  }
   const target = new Color(runnerWear[index].sleeve);
   const gain = new Color(target.r / petrol.r, target.g / petrol.g, target.b / petrol.b);
   coat.onBeforeCompile = function (shader) {
+    if (rain) {
+      // The waterproof panels and reflective bands follow the underlying
+      // sleeves and chest in bind coordinates, including during arm swing.
+      shader.vertexShader =
+        'varying vec3 vShell;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vShell = position;');
+      shader.fragmentShader =
+        'varying vec3 vShell;\n' +
+        shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+        float chest = max(abs(vShell.y - 2.37) - .033, abs(vShell.x) - .49);
+        float cuff = abs(abs(vShell.x) - 1.10) - .039;
+        float piping = 1.0 - smoothstep(-.006, .006, min(chest, cuff));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.73,.79,.72), piping);`,
+        );
+    }
     shader.uniforms.uRunnerDye = { value: gain };
     shader.fragmentShader =
       'uniform vec3 uRunnerDye;\n' +
@@ -53,8 +75,8 @@ export function runnerCoat(source: MeshStandardMaterial, slot: number): MeshStan
       );
   };
   // Street lighting wraps onBeforeCompile after the coat is attached to the rig.
-  coat.customProgramCacheKey = () => 'runner-cotton-v1/' + coat.onBeforeCompile.toString();
-  finishes.set(index, coat);
+  coat.customProgramCacheKey = () => (rain ? 'raincoat/' : 'runner-cotton-v1/') + coat.onBeforeCompile.toString();
+  finishes.set(key, coat);
   return coat;
 }
 

@@ -53,7 +53,7 @@ type Traveller = {
   lateral: number;
   root: T.Object3D;
   walk?: Pick<ReturnType<typeof pedestrian>, 'root' | 'update'> &
-    Partial<Pick<ReturnType<typeof pedestrian>, 'dispose' | 'footfall'>>;
+    Partial<Pick<ReturnType<typeof pedestrian>, 'dispose' | 'footfall' | 'setRain'>>;
   departure?: { age: number; cycle?: ReturnType<typeof cyclist> };
   bike?: ReturnType<typeof cyclist>;
   vehicle?: Occupied['car'];
@@ -607,6 +607,7 @@ export function population(
     bell = false,
     camera?: T.Vector3,
     thanking?: (obj: T.Object3D) => boolean,
+    rain = 0,
   ) {
     time += dt;
     function atStop(group: typeof waiting, people: typeof passengers, standing: number, seed: number, near: Point, letter: string) {
@@ -627,6 +628,7 @@ export function population(
         const actor = group[i],
           y = floor(x, z) + (seated ? 0 : 0.015);
         actor.root.position.set(x, y, z);
+        actor.setRain(rain);
         actor.update(dt, 0, false, seated ? 'seated' : undefined);
         actor.root.visible = !camera || Math.hypot(camera.x - x, camera.z - z) > 0.48 || camera.y - y > 2.22;
         if (!actor.root.visible) continue;
@@ -653,6 +655,7 @@ export function population(
       interval = 1.5;
     }
     for (const a of actors) {
+      a.walk?.setRain?.(rain);
       const crossing = !a.walk && (a.bike ? cycleTurns : turns).get(a.path);
       if (crossing && a.direction === crossing.entry.direction) {
         const travelled = (a.at - crossing.entry.at) * a.direction;

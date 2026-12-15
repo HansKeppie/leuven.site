@@ -6,6 +6,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { outfit as accessorise } from './outfits.ts';
 import { steeringTime } from './cycleFit.ts';
+import { rainHood } from './rainwear.ts';
 import { broadFit } from './pedestrianFit.ts';
 import { standingMotion } from './standing.ts';
 import { gameAsset } from './assets.ts';
@@ -75,6 +76,9 @@ export function pedestrian(
     mixer: T.AnimationMixer | undefined,
     skeleton: T.Skeleton | undefined;
   let bag: T.Mesh | undefined;
+  let hood: T.Mesh | undefined, headwear: T.Object3D | undefined;
+  const rainColour = (outfit + 5) % runnerWear.length;
+  const rainThreshold = 0.17 + (seed % 7) * 0.045;
   let standing: ReturnType<typeof standingMotion> | undefined;
   let spring: ReturnType<typeof jumpPose> | undefined;
   let activityRig: ReturnType<typeof activityPose> | undefined;
@@ -132,6 +136,10 @@ export function pedestrian(
       if (player) spring = jumpPose(figure, root);
       if (role === 'bystander') standing = standingMotion(figure, seed);
       bag = accessorise(figure, seed, size, broad);
+      if (role === 'bystander' && (seed % 5 === 1 || seed % 5 === 3)) {
+        hood = rainHood(figure, size, rainColour);
+        headwear = figure.getObjectByName('cap') ?? figure.getObjectByName('hair');
+      }
       idle?.stop();
       root.add(figure);
     })
@@ -145,6 +153,15 @@ export function pedestrian(
     },
     get jacket() {
       return outfit;
+    },
+    setRain(strength: number) {
+      if (!hood) return;
+      const wet = strength > rainThreshold * (hood.visible ? 0.6 : 1);
+      if (hood.visible === wet) return;
+      hood.visible = wet;
+      if (headwear) headwear.visible = !wet;
+      for (const { mesh, source } of coats) mesh.material = runnerCoat(source, wet ? rainColour : outfit, wet);
+      receiveStreetSun(root, true);
     },
     setJacket(index: number) {
       if (index === outfit || !Number.isInteger(index) || !runnerWear[index]) return;

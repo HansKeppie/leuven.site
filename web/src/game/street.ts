@@ -3550,6 +3550,7 @@ export function enterStreet(
       now - bellAt < 2350,
       cam.position,
       flowers.thanking,
+      U.uShower.value,
     );
     if (car.driving) audio.vehicle(car.root.id, car.kind, parked, Math.abs(person.velocity));
     audio.playRoad(soundWall, !!nave);
