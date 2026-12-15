@@ -44,7 +44,7 @@ import {
 import { botanicalGarden } from './kruidtuin.ts';
 import { atPier, landing, lookoutSeats, quaySeats } from '../../../shared/vaartkom.ts';
 import { vaartkom } from './vaartkom.ts';
-import { castOff, boatYaw, cruiseStatus, steer, gates, type Cruise } from './boating.ts';
+import { castOff, boatYaw, cruiseStatus, steer, gates, recoverBoat, type Cruise } from './boating.ts';
 import {
   frames,
   galleryPoint,
@@ -799,6 +799,15 @@ export function enterStreet(
     class: 'roam-action',
     hidden: true,
     onclick: () => {
+      if (boat) {
+        stop();
+        const racing = boat.gate >= 0 && boat.gate < gates.length;
+        boat = recoverBoat(boat, person);
+        person.pitch = shoulder ? -0.215 : -0.064;
+        speech.announce(racing ? 'Boat reset · Run cancelled' : 'Boat reset');
+        look.focus();
+        return;
+      }
       if (flight.course.active) {
         flight.course.reset(false);
         look.focus();
@@ -2888,7 +2897,8 @@ export function enterStreet(
     }
     const stroll = walkFromStop(bus.here);
     const transfer = busConnection();
-    walk.hidden = !stroll && !balloon && !transfer && !flight.course.active;
+    walk.hidden = !stroll && !balloon && !transfer && !flight.course.active && !boat;
+    if (boat) setText(walk, 'Reset boat (F)');
     if (flight.course.active) setText(walk, 'Free flight (F)');
     if (transfer) setText(walk, 'Walk to bus 2 · Campus Arenberg (F)');
     if (balloon) setText(walk, trip.paused ? 'Resume (F)' : 'Hover (F)');
@@ -2946,6 +2956,7 @@ export function enterStreet(
     root.classList.toggle('on-balloon', balloon);
     balloonStops.hidden = !balloon;
     root.classList.toggle('on-rings', flight.course.active);
+    root.classList.toggle('on-boat', !!boat);
     stick.element.hidden = (rail.onboard && !rail.walking) || balloon || !!seated || winter.aboard || bus.onboard;
     setText(
       view,
@@ -3035,7 +3046,7 @@ export function enterStreet(
     const subject = carOffer?.target ?? take?.target ?? cycle?.taken?.bike ?? shop?.v ?? bus.actionBus ?? seated ?? seat;
     primaryPress(subject, bus.here);
     secondaryPress(subject, bus.next);
-    transferPress(bus.actionBus, bus.here);
+    transferPress(boat ?? bus.actionBus, bus.here);
     orderPress(order);
     flyingTips.update(flight.mode === 'glide' && !flight.course.status, bindings.label('jump'), usingPad);
     tips.update(onFoot && !football.active && !card.open && !photos.preview.open, distance, yaw);

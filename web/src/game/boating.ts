@@ -28,6 +28,16 @@ export function castOff(racing = false) {
 }
 export type Cruise = ReturnType<typeof castOff>;
 
+// Keep the same stretch of the basin, with room to turn in either
+// direction. A fresh trip also clears the wake, bank and race clock.
+export function recoverBoat({ u }: Cruise, p: Explorer) {
+  const centre = MathUtils.clamp(u, 20, 275);
+  const d = (north(centre) + south(centre)) / 2;
+  const fresh = { ...castOff(), u: centre, d, heading: 0 };
+  Object.assign(p, quay(centre, d), { yaw: boatYaw(0), velocity: 0 });
+  return fresh;
+}
+
 export function cruiseStatus(boat: Cruise, bestRun: number) {
   const best = bestRun ? ' · Best ' + bestRun.toFixed(1) + ' s' : '';
   if (boat.gate === gates.length) return 'Finished · ' + boat.time.toFixed(1) + ' s' + best;

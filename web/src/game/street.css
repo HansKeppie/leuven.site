@@ -1561,22 +1561,22 @@
   margin-top: 8px;
   width: fit-content;
 }
-.street-ui.on-rings .roam-interact,
+.street-ui:is(.on-rings, .on-boat) .roam-interact,
 .street-ui.on-balloon .roam-interact {
   width: max-content;
 }
 @media (max-width: 720px) and (min-height: 501px) {
-  .street-ui.on-rings .roam-interact {
+  .street-ui:is(.on-rings, .on-boat) .roam-interact {
     top: calc(150px + env(safe-area-inset-top));
     bottom: auto;
     gap: 5px;
   }
-  .street-ui.large-text.on-rings .roam-interact {
+  .street-ui.large-text:is(.on-rings, .on-boat) .roam-interact {
     top: calc(212px + env(safe-area-inset-top));
   }
 }
 @media (max-height: 500px) {
-  .street-ui.on-rings .roam-interact {
+  .street-ui:is(.on-rings, .on-boat) .roam-interact {
     max-width: calc(100vw - 280px);
   }
 }

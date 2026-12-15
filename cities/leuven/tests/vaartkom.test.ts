@@ -9,7 +9,7 @@ import { decodeTile } from '../../../shared/tileCodec.ts';
 import { packedMesh, tracePackedMesh } from '../../../shared/packedMesh.ts';
 import { vaartstraatPoint } from '../../../shared/vaartstraatBridge.ts';
 import { inBasin, atPier, landing, localQuay, moorings, quay, slip, waterline } from '../../../shared/vaartkom.ts';
-import { afloat, boatYaw, castOff, steer, gates } from '../../../web/src/game/boating.ts';
+import { afloat, boatYaw, castOff, steer, gates, recoverBoat, cruiseStatus } from '../../../web/src/game/boating.ts';
 import * as loader from '../../../web/src/game/pedestrian.ts';
 import { vaartkom } from '../../../web/src/game/vaartkom.ts';
 
@@ -31,6 +31,16 @@ it('keeps the dock accessible and avoids the pier, boats and quays at any angle'
     steer(boat, p, keys(-1), 2);
     expect(Math.hypot(end.u - boat.u, end.d - boat.d)).toBeGreaterThan(3);
     expect(boat.blocked).toBe(0);
+  }
+});
+it('recovers in clear water off either quay and cancels the run with the best intact', () => {
+  const p = captain();
+  for (let u = 8; u <= 293; u++) {
+    const reset = recoverBoat({ ...castOff(true), u, gate: 4, started: true, speed: -2, time: 12, blocked: 0.6 }, p);
+    for (let i = 0; i < 36; i++) expect(afloat(reset.u, reset.d, (i * Math.PI) / 18)).toBe(true);
+    expect(reset).toMatchObject({ speed: 0, heading: 0, turn: 0, blocked: 0, gate: -1, time: 0, started: false });
+    expect(cruiseStatus(reset, 25.2)).toContain('Best 25.2 s');
+    expect(p).toMatchObject({ ...quay(reset.u, reset.d), yaw: boatYaw(0) });
   }
 });
 it('starts on throttle, counts gates in order and freezes the finish time at low and high frame rates', () => {
