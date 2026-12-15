@@ -2,7 +2,7 @@ import { cks, cksLocal, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLoc
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -97,6 +97,12 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(multipharma.wall, multipharmaLocal, 16, (u, d) => {
     if (u > -14.97 && u < 6.87 && d > -0.38 && d < 2.26) return true;
     if (u > 5.03 && u < 6.87 && d > -7.08 && d <= -0.38) return true;
+  });
+  // Neringenweg. The coarse cells extend beyond the glass and across
+  // the striped entrance rails. The fitted fixtures retain both walls.
+  patch(motoutlet, motoutletLocal, 15, (u, d) => {
+    if (u > motoutlet.left - 0.45 && u < 11.06 && d > -0.36 && d < 2.35) return true;
+    if (u > motoutlet.right - 0.38 && u < 11.06 && d > -9.34 && d <= 0) return true;
   });
   // The rectangular roof in the tile covers two distinct recesses.
   // Keep the side porch and lower residential drive open to the path.

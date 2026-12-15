@@ -854,6 +854,21 @@ export const louis = {
   flag: { u: 4.539, d: 9.672 },
 };
 
+// Neringenweg 3106. The original storefront record points at the
+// angled Volvo Selekt showroom across the driveway at number 3102.
+export const motoutlet = {
+  file: 'Motoutlet',
+  x: 1310.08148,
+  z: 3502.00065,
+  yaw: 1.128721356,
+  left: -8.575,
+  right: 8.575,
+  boels: -21.2275,
+  door: -4.02,
+  rails: [-4.987, -3.053],
+  selekt: { x: 1317.12, z: 3463.94, yaw: 2.0874 },
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
   ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis,
@@ -935,6 +950,12 @@ export function multipharmaLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function motoutletLocal(x: number, z: number) {
+  const c = Math.cos(motoutlet.yaw), s = Math.sin(motoutlet.yaw);
+  const a = x - motoutlet.x, b = z - motoutlet.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function pharmacareLocal(x: number, z: number) {
   const c = Math.cos(pharmacare.yaw), s = Math.sin(pharmacare.yaw);
   const a = x - pharmacare.x, b = z - pharmacare.z;
@@ -995,6 +1016,29 @@ export function fittedFrontFixtures() {
   for (const u of louis.posts) post(louis, u, 4.29, 0.071, 0.812);
   post(louis, -3.72, 0.827, 0.177, 2.48);
   post(louis, louis.flag.u, louis.flag.d, 0.157, 3.522);
+  // Neringenweg. Keep the two striped rails separate at the entrance.
+  // The cut in the tile follows only the shop and the narrow side path.
+  {
+    const { left, right, rails } = motoutlet;
+    for (const [a, b, x, z, radius, height] of [
+      [left - 1.42, 0, right, 0, 0.145, 4.31],
+      [right, 0, right, -10.02, 0.145, 4.31],
+      [-1.03, 0.594, 8.29, 0.594, 0.356, 0.628],
+      [-8.28, 0.421, -6.54, 0.421, 0.264, 0.673],
+      [-8.89, 0.51, -8.89, 18.614, 0.113, 1.998],
+      [-8.89, 18.614, -19.1, 18.614, 0.113, 1.998],
+    ]) {
+      const n = Math.ceil(Math.hypot(x - a, z - b) / 0.397);
+      for (let i = 0; i <= n; i++) post(motoutlet, a + (x - a) * i / n, b + (z - b) * i / n, radius, height);
+    }
+    for (const x of rails)
+      for (const d of [1.207, 1.56, 1.912, 2.265]) post(motoutlet, x, d, 0.11, 1.021);
+    // Container and pitched hut alongside the Selekt parking area.
+    for (const u of [15.761, 17.099])
+      for (let i = 0; i <= 8; i++) post(motoutlet, u, 7.251 + i * 1.023, 0.721, 2.725);
+    for (const u of [14.96, 17.76, 20.56]) post(motoutlet, u, 6.021, 0.117, 5.452);
+    for (const u of [15.201, 15.814, 16.427]) post(motoutlet, u, 3.282, 0.432, 1.222);
+  }
   // Warotstraat. Reserve the complete window line with the two
   // returns, the chalkboard and four low three-place bicycle racks.
   for (let i = 0; i <= 34; i++)

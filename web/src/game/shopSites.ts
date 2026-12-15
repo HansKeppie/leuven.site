@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, nieuwRoute, nijvelseCorner, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -58,6 +58,24 @@ export async function shopSites(signal: AbortSignal) {
   for (const { name, trade, x, z, yaw, width } of allDiestDisplays)
     index.add(x, z, [name, 'Diestsestraat', trade, x, z, yaw, width]);
   for (const shop of shops) {
+    if (shop[0] === 'Motoutlet' && shop[1] === 'Neringenweg') {
+      // The survey pin is on the car showroom at 3102. The shop at
+      // 3106 shares its long straight wall with Boels across the lane.
+      const { x, z, yaw, right, left, boels, selekt } = motoutlet;
+      shop.splice(3, 4, x, z, yaw, right - left);
+      // Split long fronts for the 7 m neighbourhood lookup.
+      for (const [site, u, d, width, angle] of [
+        [motoutlet, (boels + left) / 2, 0, left - boels, 0],
+        [motoutlet, left / 2, 0, -left, 0], [motoutlet, right / 2, 0, right, 0],
+        [motoutlet, right, -5, 10, Math.PI / 2], [motoutlet, 7.443, -15.75, 11.5, Math.PI / 2],
+        [selekt, -6.418, 0, 8.16, 0], [selekt, 1.742, 0, 8.16, 0],
+        [selekt, -13.842, -4.731, 11.61, -0.956], [selekt, 8.426, -1.856, 6.41, 0.621],
+      ] as const) {
+        const centre = frontPoint(site, u, d);
+        index.add(centre.x, centre.z, [shop[0], shop[1], shop[2], centre.x, centre.z, site.yaw + angle, width]);
+      }
+      continue;
+    }
     // The Vismarkt model supplies the pop-up studio shown in September 2024.
     if (shop[1] === 'Vismarkt') {
       if (shop[0] === 'Queens') {
