@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { alma, antonius, biotoop, frontPoint, lagratcia, maakleerplek, ruimtevaart, sizoo, tajMahal, tajPassage, trente, washoek } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, craquele, frontPoint, lagratcia, maakleerplek, ruimtevaart, sizoo, tajMahal, tajPassage, trente, washoek } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
@@ -50,6 +50,17 @@ export async function shopSites(signal: AbortSignal) {
   }
   const index = new Neighbourhood<Shop>();
   for (const shop of shops) {
+    if (shop[3] === craquele.x && shop[4] === craquele.z) {
+      shop[0] = 'Craquelé';
+      shop[2] = 'pottery';
+      const { x, z, yaw } = craquele.end;
+      index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, 6.91]);
+      // Extend the reservation over the garage shutters in the same wall.
+      for (const [u, width] of [[-0.85, 10.56], [-9.44, 6.62], [-16.47, 7.44]]) {
+        const a = frontPoint(craquele, u, 0);
+        index.add(a.x, a.z, [shop[0], shop[1], shop[2], a.x, a.z, shop[5], width]);
+      }
+    }
     // Keep procedural doors off the faculty windows beside the Alma lobby.
     if (shop[3] === alma.x && shop[4] === alma.z) {
       for (const [u, d, yaw, width] of [

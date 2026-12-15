@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { alma, antonius, biotoop, deVaart, fietslab, frituur, frontPoint, goedhuys, lagratcia, ruimtevaart, seinhuis, tajPassage, washoek, wiering } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, craquele, deVaart, fietslab, frituur, frontPoint, goedhuys, lagratcia, ruimtevaart, seinhuis, tajPassage, washoek, wiering } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -66,6 +66,19 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   function opening() {
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
+    if (file === craquele.file) {
+      // Only remove the city mesh behind the transparent panes. Do
+      // both faces together so the corner still encloses the workshop.
+      if (uRoomCount.value + 2 > uRooms.value.length) return;
+      const { x, z, yaw } = craquele.end;
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set(2.87, shop.position.y - 0.2, shop.position.y + 2.45, 0.48);
+      const side = frontPoint(craquele, -0.93, 0), j = uRoomCount.value++;
+      uRooms.value[j].set(side.x, side.z, Math.sin(craquele.yaw), Math.cos(craquele.yaw));
+      uRoomSize.value[j].set(4.14, shop.position.y - 0.2, shop.position.y + 2.88, 0.48);
+      return;
+    }
     if (file === fietslab.file) {
       // The apartment roof abuts a taller block behind it. The lower
       // workshop meets a different party wall at the bend in the road.
@@ -183,7 +196,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file].includes(file))
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

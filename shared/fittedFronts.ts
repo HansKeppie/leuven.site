@@ -269,11 +269,23 @@ export const maakleerplek = {
   door: -1.32,
   millYaw: 2.805,
 };
+// Keep the survey point on the workshop. Number 2 and its three
+// signs face the junction, across the shorter wall of the same block.
+export const craquele = {
+  file: 'Craquele',
+  x: 13.5,
+  z: -209.44,
+  yaw: -2.9162,
+  left: -6.13,
+  right: 4.43,
+  end: { x: 8.3125, z: -205.09375, yaw: -1.8267394627995788 },
+  board: -1.16,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele,
 ];
-type Front = (typeof fittedFronts)[number];
+type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
 export function frontPoint(site: Front, u: number, d: number) {
   const c = Math.cos(site.yaw),
@@ -292,6 +304,10 @@ export function fittedFrontFixtures() {
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // The folding sign stands to the left of the studio entrance.
+  for (const u of [-0.16, 0.16]) post(craquele.end, craquele.board + u, 0.856, 0.238, 0.97);
+  for (let i = 0; i <= 16; i++) post(craquele.end, -3.27 + i * 0.409, 0.025, 0.238, 4.16);
+  for (let i = 0; i <= 25; i++) post(craquele, -5.97 + i * 0.408, 0.018, 0.225, 5.32);
   // Two short flights and the edge of the planting bed outside
   // Het Seinhuis. The diagonal flight is wider than the service steps.
   for (const u of [-0.85, -0.43, 0, 0.43, 0.85]) {
