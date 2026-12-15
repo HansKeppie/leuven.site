@@ -304,6 +304,7 @@ export function highStreets(
           !(street === 'Naamsestraat' && name === 'Bar Bao') &&
           !(street === 'Tiensestraat' && name === 'Pureto') &&
           !(street === 'Leopold Vanderkelenstraat' && name === 'Think Chocolate') &&
+          !(street === 'Pater Damiaanplein' && name === 'Soigneur') &&
           !(street === 'Diestsestraat' && name === 'Galeria Inno') &&
           street !== 'Vismarkt' &&
           !(street === 'Sluisstraat' && name === 'Grand Café De Hoorn') &&

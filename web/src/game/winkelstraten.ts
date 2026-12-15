@@ -26,6 +26,11 @@ export const valducWall: StreetWall = [
   'Valduc',
   0,
 ];
+// Damiaanplein falls outside the generated shopping rows. These are the
+// full eave and span between the alley and the narrower house next door.
+export const soigneurWall: StreetWall = [
+  -205.125, 425.625, Math.atan2(4.25, -11.875), Math.hypot(11.875, 4.25), 32.125, 'Soigneur', 0,
+];
 type Piece = (
   name: string,
   u: number,
@@ -255,6 +260,7 @@ type Batch = {
 export function shopElevation([x, z]: StreetWall) {
   if (x === 215.96875 && z === 167.09375) return { file: 'Pureto', width: 5.89, eave: 16.9 };
   if (x === 342.96875 && z === 122.28125) return { file: 'ThinkChocolate', width: 7.45, eave: 8.92 };
+  if (x === soigneurWall[0] && z === soigneurWall[1]) return { file: 'Soigneur', width: soigneurWall[3], eave: 8.23 };
 }
 
 export function winkelstraten(
@@ -313,7 +319,7 @@ export function winkelstraten(
           });
       }
       walls = Object.values(groups).flat();
-      walls.push(valducWall);
+      walls.push(valducWall, soigneurWall);
       scene.add(root);
     } catch (error) {
       if (!signal.aborted) console.warn('Shopping streets unavailable', error);
