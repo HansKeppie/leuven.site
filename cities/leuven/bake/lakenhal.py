@@ -20,7 +20,8 @@ mid = 29.86
 
 
 def floor(u):
-    return 0.603 - 0.017 * u - 0.014 * max(0, u - 24)
+    # Fit the five gate sills to the rendered Naamsestraat slope along line 2.
+    return 0.54 - 0.0158 * u - 0.0155 * max(0, u - 26.8)
 
 
 def quad(points, col):

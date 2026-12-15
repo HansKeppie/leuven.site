@@ -6,7 +6,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { readStreetGround } from '../../../server/src/game/streetGround.ts';
 import { Path, type BusRoute } from '../../../web/src/game/routes.ts';
-import { BusTrip, streetRoute } from '../../../web/src/game/busTrip.ts';
+import { terrainMesh } from '../bake/roadMesh.ts';
+import { playableGrid } from './playableGrid.ts';
+import { lightPosts, squarePlantings } from '../../../shared/beckerRemy.ts';
+import { footprints } from '../../../shared/livingCity.ts';
+import { BusTrip, streetRoute, boardingPoint } from '../../../web/src/game/busTrip.ts';
 import { busChassis } from '../../../web/src/game/busMotion.ts';
 
 const dir = tilesDir();
@@ -24,10 +28,12 @@ async function vehicle(floor: (x: number, z: number) => number) {
   return { scene, update, tyres, doors };
 }
 it.runIf(tilesCity() === 'leuven' && existsSync(join(dir, 'height.bin.gz')))(
-  'clears the pavement through both door sweeps at all 237 bus calls',
+  'fits tyres, both door sweeps and the boarding path to the rendered grade at all 237 calls',
   async () => {
     const floor = readStreetGround(dir);
-    const { update, tyres, doors } = await vehicle(floor);
+    const nav = playableGrid().withFixtures([...lightPosts, ...squarePlantings.flatMap(footprints)]);
+    const ground = terrainMesh();
+    const { scene, update, tyres, doors } = await vehicle(floor);
     const corners = doors.map((door) => {
       const a = door.geometry.attributes.position;
       const points = Array.from({ length: a.count }, (_, i) => new Vector3().fromBufferAttribute(a, i));
@@ -36,7 +42,15 @@ it.runIf(tilesCity() === 'leuven' && existsSync(join(dir, 'height.bin.gz')))(
     });
     let calls = 0,
       gap = 0,
-      clearance = Infinity;
+      treadGap = 0,
+      clearance = Infinity,
+      heightError = 0;
+    const grade = (x: number, z: number) => {
+      const y = ground(x, z);
+      if (y === undefined) throw Error(`No land under bus call at ${x}, ${z}`);
+      heightError = Math.max(heightError, Math.abs(y - floor(x, z)));
+      return y;
+    };
     for (const route of routes) {
       const bus = new BusTrip(route, new Path(route.points), 0);
       for (const [i] of route.stops.entries()) {
@@ -46,14 +60,37 @@ it.runIf(tilesCity() === 'leuven' && existsSync(join(dir, 'height.bin.gz')))(
           for (const [k, door] of doors.entries()) {
             for (const pt of corners[k]) {
               const { x, y, z } = door.localToWorld(pt.clone());
-              clearance = Math.min(clearance, y - floor(x, z));
+              clearance = Math.min(clearance, y - grade(x, z));
             }
           }
         }
         for (const wheel of tyres) {
           const { x, y, z } = wheel.getWorldPosition(new Vector3());
-          gap = Math.max(gap, Math.abs(y - 0.49 - floor(x, z)));
+          gap = Math.max(gap, Math.abs(y - 0.49 - grade(x, z)));
+          // A tilted tyre touches the road off-centre. Include all four
+          // strips of tread on the 49 cm rolling surface.
+          const rim = wheel.geometry.attributes.position, p = new Vector3();
+          let contact = Infinity;
+          for (let k = 0; k < rim.count; k++) {
+            p.fromBufferAttribute(rim, k);
+            if (p.y * p.y + p.z * p.z < 0.48 ** 2) continue;
+            p.applyMatrix4(wheel.matrixWorld);
+            if (p.y < y - 0.45) contact = Math.min(contact, p.y - grade(p.x, p.z));
+          }
+          treadGap = Math.max(treadGap, Math.abs(contact));
         }
+        // Follow the actual front or middle doorway from the cabin floor
+        // to the boarding marker. Probe the intervening pavement every 5 cm.
+        const marker = boardingPoint({ route, index: i }, (p) => nav.positionOpen(p))!;
+        const { x, z, heading } = bus.position;
+        const forward = (marker.x - x) * Math.sin(heading) + (marker.z - z) * Math.cos(heading);
+        const sill = scene.localToWorld(new Vector3(1.236, 0.38, -forward));
+        const rise = sill.y - grade(sill.x, sill.z);
+        expect(rise, marker.name).toBeGreaterThan(0.12);
+        expect(rise, marker.name).toBeLessThan(0.5);
+        const dx = marker.x - sill.x, dz = marker.z - sill.z;
+        const steps = Math.ceil(Math.hypot(dx, dz) / 0.05);
+        for (let j = 1; j <= steps; j++) grade(sill.x + (dx * j) / steps, sill.z + (dz * j) / steps);
         expect(doors[1].position.z - doors[0].position.z).toBeCloseTo(1.21);
         bus.wait = 0.84;
         for (let k = 0; k < 8; k++) update(bus, 0.1);
@@ -62,9 +99,11 @@ it.runIf(tilesCity() === 'leuven' && existsSync(join(dir, 'height.bin.gz')))(
       }
     }
     expect(calls).toBe(237);
+    expect(heightError).toBeLessThan(0.0001);
     expect(clearance).toBeGreaterThan(0.12);
     expect(clearance).toBeLessThan(0.4);
     expect(gap).toBeLessThan(0.002);
+    expect(treadGap).toBeLessThan(0.02);
   },
 );
 it.each([30, 60, 120])(

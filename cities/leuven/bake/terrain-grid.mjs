@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { streetRoute } from '../../../web/src/game/busTrip.ts';
 import { funbox, parkPoint } from '../../../shared/sportpleinpark.ts';
 import { brusselsestraat } from '../../../shared/streetDetails.ts';
 import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
@@ -37,6 +38,24 @@ function include(a, b, radius) {
   for (let j = Math.floor(north) - 2; j <= Math.floor(north) + 2; j++)
     for (let i = Math.floor(east) - 2; i <= Math.floor(east) + 2; i++)
       if (Math.hypot(i + 0.5 - east, j + 0.5 - north) * cell < radius) sites.add(j * stride + i);
+}
+// Follow the in-game bus lanes after removing the platform spurs.
+// Cover the lane offset, vehicle ends and boarding path with an 8 m
+// margin, plus half a sample. Test the actual cell bounds here to avoid
+// reaching unrelated bridge landings such as Vaartstraat.
+const buses = JSON.parse(readFileSync(new URL('../static/game/buses.json', import.meta.url), 'utf8'));
+for (const { points } of buses.map(streetRoute)) {
+  for (let k = 1; k < points.length; k++) {
+    const [x, z] = points[k - 1], [u, v] = points[k];
+    const steps = Math.ceil(Math.hypot(u - x, v - z) / 4);
+    for (let n = 0; n <= steps; n++) {
+      const east = x + ((u - x) * n) / steps - gx0;
+      const north = -z - ((v - z) * n) / steps - gn0;
+      for (let j = Math.floor((north - 10) / cell); j <= Math.floor((north + 10) / cell); j++)
+        for (let i = Math.floor((east - 10) / cell); i <= Math.floor((east + 10) / cell); i++)
+          sites.add(j * stride + i);
+    }
+  }
 }
 // The two grades under the skate ramp and its wheel approaches.
 const ramp = parkPoint(funbox.u, funbox.v);

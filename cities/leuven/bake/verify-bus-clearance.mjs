@@ -3,9 +3,11 @@ import source from '../static/game/buses.json' with { type: 'json' };
 import { streetWalk } from './streetWalk.mjs';
 import { Path } from '../../../web/src/game/routes.ts';
 import { BusTrip, streetRoute } from '../../../web/src/game/busTrip.ts';
+import { terrainMesh } from './roadMesh.ts';
 import { playableGrid } from '../tests/playableGrid.ts';
 
 const grid = playableGrid();
+const ground = terrainMesh();
 await streetWalk('bus-clearance', async ({ page, arrive, walk, shot, position, syncAim }) => {
   await page.addInitScript(() => localStorage.setItem('leuven.multiplayer', 'off'));
   const panel = page.locator('.bus-planner');
@@ -16,8 +18,10 @@ await streetWalk('bus-clearance', async ({ page, arrive, walk, shot, position, s
     ['Kessel-Lo Sparrenboslaan', 'Tessenstraat'],
     ['Kessel-Lo Sparrenboslaan', 'Kessel-Lo L.Ruelensstraat'],
     ['Leuven Engels Plein', 'OPEK'],
+    ['Wijgmaal Wijveld', 'Heverlee Abdij van Park'],
     ['Wijgmaal Wijveld', 'Heverlee Paul Van Ostaijenlaan'],
     ['Wijgmaal Wijveld', 'Wilsele Sint-Martinuskerk'],
+    ['Pellenberg Kliniek', 'Mechelsepoort'],
   ]) {
     const route = streetRoute(source.find((r) => r.destination === sign));
     const i = route.stops.findIndex(([, s]) => s === stop);
@@ -34,11 +38,25 @@ await streetWalk('bus-clearance', async ({ page, arrive, walk, shot, position, s
     await status.filter({ hasText: route.stops[i - 1][1] }).waitFor();
     await page.keyboard.press('z');
     await status.filter({ hasText: 'At ' + stop }).waitFor();
-    await page.waitForFunction(() => window.lb.e.city.pending === 0);
+    await page.waitForFunction(() =>
+      window.lb.e.city.pending === 0 &&
+      window.scene.getObjectByName('Passengers')?.parent.getObjectByName('DoorBack').position.z > 0.6,
+    );
+    const wheels = await page.evaluate(() => {
+      const bus = window.scene.getObjectByName('Passengers').parent;
+      return ['FrontLeft', 'FrontRight', 'RearLeft', 'RearRight'].map((side) =>
+        bus.getObjectByName('Tyre' + side).getWorldPosition(bus.position.clone()).toArray(),
+      );
+    });
+    const error = Math.max(...wheels.map(([x, y, z]) => Math.abs(y - 0.49 - ground(x, z))));
+    assert.ok(error < 0.002, stop + ' tyre error ' + error);
     await page.keyboard.press('e');
     await status.filter({ hasText: 'Free roam' }).waitFor();
     const start = await position();
-    console.log(stop, start, out);
+    const feet = await page.evaluate(() => window.lb.U.uTorch.value.y - 1.43);
+    const landing = Math.abs(feet - ground(start.x, start.z));
+    console.log(stop, { start, error, landing });
+    assert.ok(landing < 0.0001, stop + ' landing error ' + landing);
     assert.ok(Math.hypot(start.x - out.x, start.z - out.z) < 0.15);
     await syncAim();
     await shot('exit-' + stop);

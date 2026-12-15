@@ -106,6 +106,9 @@ function platformDistance(route: BusRoute, index: number) {
   // Stop a few metres earlier on the same lane, clear of the pinch point.
   if (route.destination === 'Kessel-Lo Sparrenboslaan' && name === 'Kessel-Lo L.Ruelensstraat') return s - 3.5;
   if (route.destination === 'Wijgmaal Wijveld' && name === 'Wilsele Sint-Martinuskerk') return s - 3;
+  // At Abdij van Park the front panel would slide into the rising road.
+  // Stop before the change of grade, on the same lane as the route pin.
+  if (route.destination === 'Wijgmaal Wijveld' && name === 'Heverlee Abdij van Park') return s - 1.5;
   if (!name.startsWith('Station perron') || index === route.stops.length - 1) return s;
   if (route.line === '11' && name === 'Station perron 13') return s + 1;
   if (route.line === '10') return s + 13;

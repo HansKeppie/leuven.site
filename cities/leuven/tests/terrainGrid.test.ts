@@ -5,11 +5,14 @@ import { expect, it } from 'vitest';
 import { Ray, Vector3 } from 'three';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { decodeTile, decodeHeight } from '../../../shared/tileCodec.ts';
+import { Path, type BusRoute } from '../../../web/src/game/routes.ts';
+import { streetRoute } from '../../../web/src/game/busTrip.ts';
+import { terrainMesh } from '../bake/roadMesh.ts';
 import { sampleStreetTerrain } from '../../../shared/streetGround.ts';
 import grid from '../../../shared/leuvenTerrain.json' with { type: 'json' };
 
 it.runIf(tilesCity() === 'leuven')(
-  'matches every surveyed land triangle on Philipslaan, Oudebaan, Vengerstraat, De Bruul and the Loosbeek banks',
+  'matches every surveyed land triangle along the bus routes, streets and river banks',
   () => {
     const dir = tilesDir();
     const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
@@ -60,7 +63,7 @@ it.runIf(tilesCity() === 'leuven')(
     // Cast against the actual tile, independently of the baked lookup.
     const ray = new Ray(new Vector3(), new Vector3(0, -1, 0));
     const triangles = banks.map((face) => [0, 3, 6].map((i) => new Vector3().fromArray(face, i)));
-    let covered = 0;
+    let coveredAtSluis = 0;
     for (const [a, b, c] of triangles) {
       const x = (a.x + b.x + c.x) / 3,
         z = (a.z + b.z + c.z) / 3;
@@ -70,16 +73,12 @@ it.runIf(tilesCity() === 'leuven')(
         const point = ray.intersectTriangle(s, t, u, false, new Vector3());
         if (point) surface = Math.max(surface, point.y);
       }
-      if (surface > (a.y + b.y + c.y) / 3 + 0.0001) {
-        expect(x).toBeGreaterThan(-115);
-        expect(x).toBeLessThan(-80);
-        expect(z).toBeGreaterThan(-770);
-        expect(z).toBeLessThan(-710);
-        covered++;
-      }
+      // Keep the original Sluispark check when adding other folded banks.
+      if (surface > (a.y + b.y + c.y) / 3 + 0.0001 && x > -115 && x < -80 && z > -770 && z < -710)
+        coveredAtSluis++;
       worst = Math.max(worst, Math.abs(sampleStreetTerrain(meta, data, x, z) - surface));
     }
-    expect(covered).toBe(2);
+    expect(coveredAtSluis).toBe(2);
     expect(samples.size).toEqual(cells.size);
     let bankFaces = 0;
     for (const [k, n] of samples) {
@@ -92,6 +91,29 @@ it.runIf(tilesCity() === 'leuven')(
     expect(worst).toBeLessThan(0.0001);
   },
 );
+
+it.runIf(tilesCity() === 'leuven')('matches the drawn land at one metre intervals along every bus lane', () => {
+  const dir = tilesDir();
+  const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
+  const bytes = Uint8Array.from(gunzipSync(readFileSync(join(dir, 'height.bin.gz')))).buffer;
+  const data = Float32Array.from(decodeHeight(bytes, meta.gw, meta.gh), (h) => h / 16);
+  const routes: BusRoute[] = JSON.parse(readFileSync('cities/leuven/static/game/buses.json', 'utf8'));
+  const ground = terrainMesh();
+  for (const route of routes.map(streetRoute)) {
+    const path = new Path(route.points);
+    let land = 0, worst = 0;
+    for (let d = 0; d <= path.length; d++) {
+      const { x, z } = path.at(d, 1.42);
+      const y = ground(x, z);
+      // The deck, not the terrain grid, spans the river.
+      if (y === undefined) continue;
+      land++;
+      worst = Math.max(worst, Math.abs(sampleStreetTerrain(meta, data, x, z) - y));
+    }
+    expect(land, route.destination).toBeGreaterThan(0.98 * path.length);
+    expect(worst, route.destination).toBeLessThan(0.0001);
+  }
+});
 
 it('does not extend the land over open water on either side of the Loosbeek culvert', () => {
   const values = new Float32Array(grid.gw * grid.gh).fill(-1);
