@@ -135,6 +135,8 @@ export function streetMinimap(traversal: Traversal) {
   const raster = streetRaster(traversal);
   const overlay = shape('svg', { viewBox: '-72 -72 144 144', 'aria-hidden': 'true' });
   const player = shape('path', { class: 'minimap-self', d: 'M0 -9L6 6 0 3 -6 6Z' });
+  const circuit = shape('g', { class: 'minimap-circuit', stroke: '#c4f7e6', 'stroke-width': '1.8', fill: 'none' });
+  let shown: Point[] | undefined;
   const trail = shape('polyline', {
     class: 'minimap-route', fill: 'none', stroke: '#ffdd88', 'stroke-width': '3',
     'stroke-linecap': 'round', 'stroke-linejoin': 'round',
@@ -167,7 +169,7 @@ export function streetMinimap(traversal: Traversal) {
   });
   const peers = shape('g', { stroke: '#0c2526', 'stroke-width': '2', 'stroke-linejoin': 'round' });
   const pins = new Map<number, SVGPathElement>();
-  overlay.append(thermal, border, trail, updraft, point, parcel, peers, player);
+  overlay.append(thermal, circuit, border, trail, updraft, point, parcel, peers, player);
   const edge = h('span', { class: 'minimap-edge', hidden: true });
   const element = h(
     'div',
@@ -181,8 +183,19 @@ export function streetMinimap(traversal: Traversal) {
     lastYaw = NaN;
   function draw(
     center: Point, yaw: number, target?: Point, rising?: Point & { r: number },
-    others?: Roster, route?: Directions, delivery = false,
+    others?: Roster, route?: Directions, delivery = false, loop?: Point[],
   ) {
+    if (shown !== loop) {
+      shown = loop;
+      circuit.replaceChildren();
+      if (loop) {
+        circuit.append(shape('polygon', { points: loop.map(p => p.x + ',' + p.z).join(' ') }));
+        for (const p of loop) circuit.append(shape('circle', {
+          cx: String(p.x), cy: String(p.z), r: '3.2', fill: '#163a33',
+        }));
+      }
+    }
+    if (loop) circuit.setAttribute('transform', 'translate(' + -center.x + ' ' + -center.z + ')');
     if (Math.hypot(center.x - lastX, center.z - lastZ) > 0.25) {
       const metres = raster(terrain, center);
       const text = metres === undefined ? '' : metres === 0 ? 'At map edge' : 'Map edge · ' + metres + ' m';

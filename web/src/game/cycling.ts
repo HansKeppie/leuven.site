@@ -2,6 +2,7 @@ import type { Explorer, GameInput, Point, WalkGrid } from '../../../shared/game.
 
 import type { TakenBike } from './takeBike.ts';
 import type { BakeryRound } from './deliveries.ts';
+import type { StationCircuit } from './stationCircuit.ts';
 
 type Paths = Pick<WalkGrid, 'positionOpen'>;
 type Height = (x: number, z: number) => number;
@@ -71,11 +72,11 @@ export function cycleMotion(yaw: number, round?: BakeryRound, taken?: TakenBike)
   return { round, taken, yaw, crank: 0, wheel: 0, frontWheel: 0, turn: 0, grade: 0, bank: 0 };
 }
 
-export type Cycle = ReturnType<typeof cycleMotion>;
+export type Cycle = ReturnType<typeof cycleMotion> & { circuit?: StationCircuit };
 
-export function parkBike({ x, z }: Point, bike: Cycle) {
+export function parkBike({ x, z }: Point, bike: Cycle): Point & { bike: Cycle } {
   // Retain pedal and wheel angles, but straighten the fork and frame.
-  return { x, z, bike: { ...bike, turn: 0, bank: 0 } };
+  return { x, z, bike: { ...bike, turn: 0, bank: 0, circuit: undefined } };
 }
 
 export function canRemount(nav: Paths, floor: Height, p: Point, parked: ReturnType<typeof parkBike>) {

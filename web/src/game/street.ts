@@ -149,6 +149,7 @@ import {
 import { restaurantStreet } from './muntstraat.ts';
 import { chairs, dinnerTrail, towardNextTable } from './dining.ts';
 import { bikeStart, canRemount, cycleMotion, cycleStep, dismount, mount, parkBike, type Cycle } from './cycling.ts';
+import { circuitMenu, type StationCircuit } from './stationCircuit.ts';
 import { stationHotels } from './stationHotels.ts';
 import { shopSites } from './shopSites.ts';
 import { liftControls, ceiling } from './gliderLift.ts';
@@ -928,10 +929,17 @@ export function enterStreet(
     people.pickup(person, bikePaths) ??
     (parkedBike && canRemount(bikePaths, floor, person, parkedBike) ? parkedBike : undefined);
   const remount = h('button', { class: 'roam-action', hidden: true, onclick: () => cycleRide() }, 'Remount bike (C)');
-  function cycleRide(fromStation = false) {
+  const loop = circuitMenu(() => {
+    card.close();
+    stop();
+  }, (circuit) => {
+    places.setMarker();
+    cycleRide(true, circuit);
+  }, () => look.focus());
+  function cycleRide(fromStation = false, circuit?: StationCircuit) {
     const nav = winter.grid ?? traversal.walkGrid;
     if (!nav) return;
-    if (fromStation) go(bikeStart);
+    if (fromStation) go(circuit?.start ?? bikeStart);
     if (
       !fromStation &&
       (car.active || football.active || rail.active || lastRoom || flight.mode || seated || bus.onboard || boat || winter.aboard)
@@ -977,6 +985,7 @@ export function enterStreet(
         person.velocity = 0;
         person.yaw = heading;
         cycle = pickup?.bike ?? cycleMotion(heading);
+        if (circuit) cycle.circuit = circuit;
         tips.close();
         parkedBike = undefined;
       } else bikeHint = performance.now() + 2400;
@@ -1459,6 +1468,7 @@ export function enterStreet(
       ['diest', visitInno],
       ['woensdag', visitFlorist],
       ['bakfiets', breadRide],
+      ['martelarenplein', loop.visit, 'cycling circuit bicycle loop bike station fietsronde fietsen rondje martelarenplein'],
       ['muziekkiosk', concert],
       ['orgel', concertOrgan],
       ['balloon', balloonTrip],
@@ -1697,6 +1707,8 @@ export function enterStreet(
     pottery.panel,
     sunset.panel,
     chocolates.panel,
+    loop.panel,
+    loop.badge,
     photos.preview,
     piano.panel,
     tower.panel,
@@ -1714,6 +1726,7 @@ export function enterStreet(
       look, explore, ride, view, back, options, tips.element, flyingTips.element,
       limitLabel, cancelWalk, balloonStops, remount, readBook, fromTower, playBells, photos.quick, hallGuide.button,
       chocolates.start,
+      loop.panel,
     );
     propTick = -Infinity;
   }
@@ -2021,6 +2034,13 @@ export function enterStreet(
     return { here, action: 'Balloon (E)', primary: boardingLawn, zip: 'Watermill (Z)', secondary: millBank };
   }
   action.onclick = () => {
+    if (cycle?.circuit) {
+      stop();
+      person.velocity = 0;
+      cycle.circuit = undefined;
+      look.focus();
+      return;
+    }
     if (cycle?.taken?.busy) {
       cycle.taken.cancel();
       look.focus();
@@ -2216,6 +2236,13 @@ export function enterStreet(
     );
   }
   zip.onclick = () => {
+    if (cycle?.circuit) {
+      stop();
+      cycle.circuit.assist = !cycle.circuit.assist;
+      if (!cycle.circuit.assist) person.velocity = 0;
+      look.focus();
+      return;
+    }
     if (flight.precision.target) return retryLanding();
     if (flight.course.retry) {
       stop();
@@ -2335,8 +2362,7 @@ export function enterStreet(
         e.preventDefault();
         return;
       }
-      if (landingScore.panel.open) return;
-      if (pottery.panel.open) return;
+      if (landingScore.panel.open || pottery.panel.open || loop.panel.open) return;
       if (tower.panel.open) {
         tower.key(e);
         return;
@@ -2509,7 +2535,8 @@ export function enterStreet(
         }
       }
     }
-    if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open || chocolates.panel.open || pottery.panel.open) dt = 0;
+    if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
+        chocolates.panel.open || pottery.panel.open || loop.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -2655,8 +2682,15 @@ export function enterStreet(
         if (!cycle.taken.exchanging) lastRide = cycle.taken;
         cycle = undefined;
       }
-    } else if (cycle) cycleStep(cycle, nav, floor, person, input, dt);
-    else if (nave) moveRunner({ move: naveWalk }, person, input, dt);
+    } else if (cycle) {
+      const lap = cycle.circuit;
+      lap?.guide(nav, person, input, cycle.yaw, dt);
+      cycleStep(cycle, nav, floor, person, input, dt);
+      if (lap?.advance(nav, person, dt)) {
+        audio.bell();
+        speech.announce(t(lap.finished ? lap.status : 'Next stop ' + t(lap.pin.name)));
+      }
+    } else if (nave) moveRunner({ move: naveWalk }, person, input, dt);
     else if (reading) {
       const visit = reading;
       moveRunner({ move: (p, dx, dz) => readingWalk(visit, p, dx, dz) }, person, input, dt);
@@ -3029,6 +3063,7 @@ export function enterStreet(
       );
     const winterOffer = marketAction();
     const round = cycle?.round;
+    const lap = cycle?.circuit;
     const onFoot =
       !car.active &&
       !rail.active &&
@@ -3242,6 +3277,12 @@ export function enterStreet(
       action.disabled = !inReach(boat);
       if (boat.transfer) walk.hidden = true;
     }
+    if (lap) {
+      action.hidden = false;
+      zip.hidden = lap.finished;
+      setText(action, lap.finished ? 'Continue cycling (E)' : 'End circuit (E)');
+      setText(zip, lap.assist ? 'Pause ride (Z)' : 'Follow route (Z)');
+    }
     const subject = boat ?? ship ?? carOffer?.target ?? take?.target ?? cycle?.taken?.bike ?? shop?.v ?? bus.actionBus ?? seated ?? seat;
     primaryPress(subject, bus.here);
     secondaryPress(subject, bus.next);
@@ -3299,6 +3340,7 @@ export function enterStreet(
         (reading ? (reading.upper ? 'Upper gallery' : 'Reading room') : undefined) ??
         (nave ? churchViews[nave.view].title : undefined) ??
         round?.status ??
+        lap?.status ??
         (onFoot ? flowers.label : undefined) ??
         (balloon
           ? 'Balloon flight · ' + altitude
@@ -3403,18 +3445,31 @@ export function enterStreet(
                                             ? 'W accelerate   ·   S brake or reverse   ·   Drag to steer   ·   Shift boost   ·   Space jump   ·   B dismount'
                                             : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
     );
-    const pin = boat ? undefined : (round?.pin ?? places.marker);
+    const pin = boat ? undefined : (round?.pin ?? lap?.pin ?? places.marker);
     const walking = !flight.mode && !bus.onboard && !rail.active && !winter.aboard && !room && pin === places.marker;
-    const route = rail.station === 1 && !rail.onboard && pin && pin === platformMarker
+    const route = lap?.pin ? lap.route(nav, person) : rail.station === 1 && !rail.onboard && pin && pin === platformMarker
       ? fromPlatform(person, directions(nav, rampJoin, pin))
       : directions(nav, person, walking ? pin : undefined);
+    let gateVisible = false;
+    if (lap?.pin && route) {
+      const { x, z } = lap.pin;
+      const screen = landingScreen.set(x, floor(x, z) + .1, z).project(cam);
+      if (screen.z < 1 && screen.z > -1 && Math.abs(screen.x) < 1 && Math.abs(screen.y) < 1) {
+        gateVisible = true;
+        loop.badge.style.left = (1 + screen.x) * 50 + '%';
+        loop.badge.style.top = (1 - screen.y) * 50 + '%';
+        const n = lap.path.indexOf(lap.pin) + 1;
+        setText(loop.badge, n === lap.path.length ? '↩' : String(n));
+      }
+    }
+    loop.badge.hidden = !gateVisible;
     destination.hidden = !!flight.mode || !pin;
     cancelWalk.hidden = destination.hidden || pin !== platformMarker;
     if (pin && !flight.mode) {
       const metres = Math.round(route?.metres ?? Math.hypot(pin.x - x, pin.z - z));
       const distance = metres < 1000 ? metres + ' m' : (metres / 1000).toFixed(1) + ' km';
       const name = round?.pausedDestination ?? pin.name;
-      setText(destination, name + ' · ' + distance + (route ? ' on foot' : ' straight line'));
+      setText(destination, name + ' · ' + distance + (route ? lap?.pin ? '' : ' on foot' : ' straight line'));
     }
     minimap.draw(
       person,
@@ -3430,6 +3485,7 @@ export function enterStreet(
       players.others,
       route,
       !!round?.pin,
+      lap?.pin ? lap.path : undefined,
     );
     const rhythm = climate?.update(sky.state.time, U.uHour.value, dt, U.uShower.value);
     living?.sound.update(audio, x, z, now / 1000, U.uHour.value, rhythm?.rain ?? 0, (a, b) =>

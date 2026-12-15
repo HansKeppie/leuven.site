@@ -482,7 +482,7 @@
   display: flex;
   gap: 8px;
 }
-.roam-guide {
+.roam-guide, .circuit-menu {
   --gap: clamp(14px, 2.4vw, 24px);
   color: #fffaf0;
   pointer-events: auto;
@@ -497,14 +497,62 @@
   margin: auto;
   box-shadow: 0 28px 112px #020f10aa;
 }
-.roam-guide[open] {
+.roam-guide[open], .circuit-menu[open] {
   display: flex;
   flex-direction: column;
+}
+.circuit-menu {
+  width: min(460px, 94vw);
+  height: fit-content;
+  padding: var(--gap);
+  overflow: auto;
+  gap: 14px;
+}
+.circuit-menu p {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+}
+.circuit-menu footer, .circuit-menu label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.circuit-menu input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--mint);
+}
+.circuit-gate {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #163a33;
+  background: var(--mint);
+  color: #142826;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 750;
+  transform: translate(-50%, -100%) translateY(-13px);
+  pointer-events: none;
+}
+.circuit-gate::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  height: 13px;
+  width: 4px;
+  border: 1px solid #163a33;
+  background: var(--mint);
+  border-radius: 3px;
 }
 .roam-guide .filtered {
   display: none !important;
 }
-.roam-guide::backdrop {
+.roam-guide::backdrop, .circuit-menu::backdrop {
   background: #06171566;
   backdrop-filter: blur(5px);
 }
@@ -521,7 +569,7 @@
   align-items: center;
   gap: 12px;
 }
-.roam-guide h2 {
+.roam-guide h2, .circuit-menu h2 {
   font:
     500 35px/1.1 Newsreader,
     Georgia,
@@ -847,7 +895,7 @@
 .street-ui.clean-view {
   background: none;
 }
-.clean-view > :not(.street-speech, .street-look, .roam-guide, .postcard-preview, .sunset-view, .pottery-view, .field-journal, .fitting-room, .picture-quiz) {
+.clean-view > :not(.street-speech, .street-look, .roam-guide, .circuit-menu, .postcard-preview, .sunset-view, .pottery-view, .field-journal, .fitting-room, .picture-quiz) {
   visibility: hidden;
 }
 @media (any-pointer: coarse) {
