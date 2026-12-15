@@ -100,12 +100,13 @@ export function population(
     const selected = choice;
     if (!selected?.bike) return;
     const bike = selected.bike;
-    return (facing: number) => {
+    const accept = (facing: number) => {
       const path = bikeApproach(bike, p, nav, floor);
       if (!path || !actors.delete(selected)) return;
       taken.add(bike);
       return takeBike(bike, path, p, facing, floor);
     };
+    return Object.assign(accept, { target: bike });
   }
   let tyres: T.BufferGeometry | undefined;
   const cars = new Map<number, T.BufferGeometry>();

@@ -338,6 +338,9 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     get platform() {
       return platform?.route.line;
     },
+    get actionBus() {
+      return passenger ?? platform;
+    },
     get announcement() {
       return passenger ? 'Bus ' + passenger.route.line + ' · ' + callText(passenger).spoken : '';
     },

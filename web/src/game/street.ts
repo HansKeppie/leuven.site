@@ -203,6 +203,7 @@ import { excursions, entrance, type Flight } from './excursions.ts';
 import { jumpFrom, jumpShadow } from './jump.ts';
 import { guide, guideDirections, mapMarker, type Marker } from './guide.ts';
 import { pavementTrail } from './pavement.ts';
+import { actionPress } from './actionPress.ts';
 import { stairMotion, stepPace } from './churchStairs.ts';
 import { canResume, resumeGround, type returnPoints } from './returnPoint.ts';
 import {
@@ -1401,6 +1402,10 @@ export function enterStreet(
     'Explore',
   );
   card.onclose = () => look.focus();
+  const primaryPress = actionPress(action);
+  const secondaryPress = actionPress(zip);
+  const transferPress = actionPress(walk);
+  const orderPress = actionPress(serve);
   const help = h(
     'div',
     { class: 'street-help' },
@@ -2761,6 +2766,11 @@ export function enterStreet(
       }
     }
     if (cycle?.taken?.busy) action.hidden = zip.hidden = jump.hidden = ride.hidden = true;
+    const subject = carOffer ? car.root : (take?.target ?? shop?.v ?? bus.actionBus ?? seated ?? seat);
+    primaryPress(subject, bus.here);
+    secondaryPress(subject, bus.next);
+    transferPress(bus.actionBus, bus.here);
+    orderPress(order);
     setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');
     setText(jump, car.active ? 'Brake' : boat ? 'Horn' : cycle ? 'Bell' : 'Jump');
     if (!flight.mode && wasAirborne) {
