@@ -14,7 +14,14 @@ export function localCastle({ x, z }: Point) {
   return { u: c * x - s * z, d: s * x + c * z };
 }
 export const castleArrival = castlePoint(0, 62);
-export const millBank = castlePoint(-57, -41, -2.066);
+// Origin on the masonry corner by the mill bridge. +d is downstream.
+export function millPoint(u: number, d: number) {
+  return { x: -1261.125 + (d - u) * Math.SQRT1_2, z: 1913 - (d + u) * Math.SQRT1_2 };
+}
+export const millCentre = millPoint(-3.2, 6.13);
+const bank = millPoint(-18.5, 10.1);
+export const millBank = { ...bank, yaw: Math.atan2(bank.x - millCentre.x, bank.z - millCentre.z) };
+export const millBridge = (u: number, side = 0) => millPoint(u, -1.238 + 0.0284 * u + side);
 export const lawn = castlePoint(-30, 56);
 export const boardingLawn = castlePoint(-20, 75, 0.48);
 export const gateway = castlePoint(7.2, 17.4);
@@ -54,6 +61,12 @@ export function castleFixtures() {
     for (let d = 3; d < 12; d += 0.67) wall(7.2 + sign * 2.08, d, 0.211, 1.43);
     for (let i = 0; i <= 13; i++) wall(-50.03 + i * 0.9, -27 + sign * 2.68, 0.22, 1.09);
   }
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i <= 24; i++) {
+      const { u, d } = localCastle(millBridge(-13.49 + i * 0.515, sign * 1.448));
+      wall(u, d, 0.15, 1.09);
+    }
+  }
   return fixtures;
 }
 // This is the one through passage in the solid map footprint. Only
@@ -89,10 +102,11 @@ export function castleWalk(nav: WalkGrid, p: Point, dx: number, dz: number) {
 // Shortcuts connect the two banks of the river without putting a
 // waypoint on the water, the bridge railings or a building footprint.
 export function parkStop(p: Point) {
+  if (Math.hypot(p.x - millCentre.x, p.z - millCentre.z) < 24) return 'Watermolen';
   if (Math.abs(p.x - castle.x) > 122 || Math.abs(p.z - castle.z) > 122) return;
   const { u, d } = localCastle(p);
   if (Math.hypot(u + 30, d - 56) < 24) return 'Ballonweide';
-  if (Math.hypot(u + 49, d + 35) < 25 && u < -38) return 'Watermolen';
+  if (Math.hypot(u + 49, d + 35) < 25 && u < -38) return 'Kasteelbrug';
   if (Math.abs(u) < 34 && d < -11 && d > -60) return 'Binnenplaats';
   if (Math.abs(u) < 46 && d > -11 && d < 92) return d > 37 ? 'Arenbergkasteel' : 'Kasteelbrug';
 }

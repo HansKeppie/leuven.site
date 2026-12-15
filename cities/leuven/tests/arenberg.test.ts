@@ -2,12 +2,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
-import { Mesh } from 'three';
+import { Matrix4, Mesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tilesDir, tilesCity } from '../../../server/src/core/load.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { cityGrid, WalkGrid } from '../../../shared/game.ts';
 import {
+  castle,
   castleArrival,
   atGate,
   boardingLawn,
@@ -19,9 +20,13 @@ import {
   lawn,
   localCastle,
   millBank,
+  millBridge,
+  millPoint,
   parkStop,
   parkTrees,
 } from '../../../shared/arenberg.ts';
+import { SurfaceTriangles } from '../../../shared/streetGround.ts';
+import { decodeTile } from '../../../shared/tileCodec.ts';
 import { BalloonTour, views } from '../../../web/src/game/balloon.ts';
 
 const base = 'cities/leuven/static';
@@ -151,4 +156,84 @@ it.each([30, 60, 120])('brakes over the launch lawn and settles under the burner
   tick(23, true);
   expect(trip.grounded).toBe(true);
   expect(trip.y).toBeCloseTo(23.61);
+});
+
+it('separates the mill bridge from both rails and the castle bridge downstream', () => {
+  expect(parkStop(millBank)).toBe('Watermolen');
+  expect(parkStop(castlePoint(-57, -41))).toBe('Kasteelbrug');
+  for (let i = 0; i <= 172; i++) {
+    const u = -19 + i / 10;
+    expect(nav.positionOpen(millBridge(u))).toBe(true);
+    if (u >= -13.4 && u <= -1.8)
+      for (const side of [-1, 1]) {
+        expect(nav.positionOpen(millBridge(u, side * 1.448))).toBe(false);
+      }
+  }
+});
+
+it.runIf(live)('distributes all 32 paddles around each axle and keeps the lower tips in the mapped river', async () => {
+  const { s } = decodeTile(Uint8Array.from(gunzipSync(readFileSync(join(tilesDir(), 'g/-2_-2.bin.gz')))).buffer);
+  const xyz = [];
+  for (const i of s.wi) xyz.push(-1500 + s.wp[4 * i] / 16, 1500 + s.wp[4 * i + 2] / 16, s.wp[4 * i + 1] / 16);
+  const water = new SurfaceTriangles(Float32Array.from(xyz));
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync(base + '/game/Arenberg.glb')).buffer,
+    '',
+  );
+  const wheel = scene.getObjectByName('Waterrad') as Mesh;
+  const vertices = wheel.geometry.getAttribute('position');
+  const tips = new Map<number, Vector3>();
+  for (let i = 0; i < vertices.count; i++) {
+    const v = new Vector3().fromBufferAttribute(vertices, i);
+    if (Math.hypot(v.y, v.z) < 2.55 || v.x < 0.76) continue;
+    const k = Math.round((Math.atan2(v.y, v.z) * 16) / Math.PI);
+    tips.set((k + 32) % 32, v);
+  }
+  expect(tips.size).toBe(32);
+  const placements = wheel.userData.placements;
+  for (let i = 0; i < 14; i += 7) {
+    const [u, y, d, yaw] = placements.slice(i, i + 4);
+    const hub = castlePoint(u, d, yaw);
+    expect(hub.yaw).toBeCloseTo((3 * Math.PI) / 4, 4);
+    const centre = millPoint(i === 0 ? -1.91 : -4.49, i === 0 ? 3.82 : 8.44);
+    expect(Math.hypot(hub.x - centre.x, hub.z - centre.z)).toBeLessThan(0.001);
+    for (let k = 0; k < 64; k++) {
+      const angle = (Math.PI * k) / 32;
+      const tip = Math.min(...Array.from(tips.values(), (v) => v.y * Math.cos(angle) - v.z * Math.sin(angle)));
+      for (const side of [-0.765, 0.765]) {
+        const level = water.elevation(hub.x + side * Math.cos(hub.yaw), hub.z - side * Math.sin(hub.yaw));
+        expect(level).toBe(22.75);
+        expect(level! - castle.y - y - tip).toBeGreaterThan(0.19);
+        expect(level! - castle.y - y - tip).toBeLessThan(0.24);
+      }
+    }
+  }
+});
+
+it('clears both roofs on the whole balloon tour including takeoff and return', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync(base + '/game/Arenberg.glb')).buffer,
+    '',
+  );
+  const transform = new Matrix4().makeRotationY(castle.yaw).setPosition(castle.x, castle.y, castle.z);
+  const roofs = ['Leien', 'Molenlei'].map((name) => {
+    const mesh = scene.getObjectByName(name) as Mesh;
+    mesh.geometry.computeBoundingBox();
+    return mesh.geometry.boundingBox!.clone().applyMatrix4(transform);
+  });
+  expect(roofs[1].max.y).toBeCloseTo(36.168, 2);
+  const { p, trip } = launch();
+  const here = new Vector3();
+  let returning = false;
+  for (let i = 0; i < 360 * 30; i++) {
+    trip.update(p, 1 / 30, false, false);
+    here.set(p.x, trip.y, p.z);
+    // Expand the test to the width of the envelope even at basket level.
+    for (const roof of roofs)
+      if (roof.distanceToPoint(here) < 10) throw Error('Balloon near roof at ' + here.toArray());
+    if (trip.title === views.at(-1)!.name) returning = true;
+    if (returning && trip.title === views[0].name) break;
+  }
+  expect(returning).toBe(true);
+  expect(trip.title).toBe(views[0].name);
 });

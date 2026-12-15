@@ -10,6 +10,7 @@ import sys, bpy
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
+import banmolen
 from blender_mesh import add, box, rod, loft, turned, oval, save, vertices
 
 bpy.ops.object.select_all(action="SELECT")
@@ -571,7 +572,7 @@ for s in (-1, 1):
         box(x, 0.696, z, 0.463, 1.203, 0.462, buff)
         box(x, 1.261, z, 0.544, 0.169, 0.542, pale)
         turned(x, 1.343, z, [(0, 0.214), (0.123, 0.101), (0.331, 0.151), (0.404, 0.017)], iron)
-# The river wall and wing at the Banmolen. There is a second footbridge
+# The wall and south wing at the castle bridge. There is a second footbridge
 # in the city mesh here, with its deck at 24.9 m.
 for k in range(27):
     z = -51.94 + k * 1.692
@@ -588,27 +589,6 @@ box(-39.74, 7.837, -35.118, 1.87, 0.354, 20.86, pale)
 for z in [-22.38, -17.61, -12.84]:
     stamp("Kruisraam", -34.169, 1.169, z, -pi * 0.5, 1.136, 1.056)
     stamp("Kruisraam", -34.169, 5.13, z, -pi * 0.5, 1.136, 1.056)
-for u in (-41.772, -47.174):
-    for s in (-1, 1):
-        x = u + s * 1.243
-        for k in range(7):
-            box(x, -0.574, -38.254 + k * 1.222, 0.671, 2.98, 1.21, grey if k % 2 else "8d8174")
-        for y in [-0.519, 0.796]:
-            box(x, y, -34.613, 0.714, 0.161, 8.56, sand)
-        for k in range(5):
-            z = -38.76 + 2.071 * k
-            rod((x, 1.004, z), (x, 1.978, z), 0.033, iron)
-        for y in (1.486, 1.958):
-            rod((x, y, -38.755), (x, y, -30.46), 0.032, iron)
-        box(u + s * 1.243, 0.997, -34.613, 0.784, 0.185, 8.63, buff)
-        box(u + s * 1.243, 1.264, -34.653, 0.557, 0.557, 0.581, iron)
-    stamp("Waterrad", u, 1.486, -34.653)
-# Timber grilles between the mill piers at the head of the weir.
-for u in (-41.772, -47.174):
-    for k in range(12):
-        box(u - 0.869 + k * 0.158, -0.247, -38.379, 0.092, 2.38, 0.175, oak)
-    for y in (-0.68, 0.639):
-        box(u, y, -38.486, 2.348, 0.141, 0.184, iron)
 for z in [-29.681, -24.361]:
     for y in (1.376, 1.791, 2.104):
         rod((-50.183, y, z), (-37.811, y, z), 0.048, iron)
@@ -623,25 +603,8 @@ part("Brug")
 for lo, hi in [(-37.28, 5.015), (9.385, 37.17)]:
     box((lo + hi) / 2, 0.195, 7.782, hi - lo, 0.042, 6.99, "215344")
 part("Gracht")
-# A river wheel about the local x axis.
-for s in (-1, 1):
-    x = s * 0.867
-    for i in range(32):
-        a, b = i * tau / 32, (i + 1) * tau / 32
-        for r in (2.31, 2.69):
-            rod((x, r * sin(a), r * cos(a)), (x, r * sin(b), r * cos(b)), 0.054, iron, 6)
-        if not i % 2:
-            rod((x, 0, 0), (x, 2.663 * sin(a), 2.663 * cos(a)), 0.067, iron, 6)
-        if s == 1:
-            j = len(vertices)
-            box(2.478, 0, 0, 0.528, 0.135, 1.887, "564437", a)
-            for k in range(j, len(vertices)):
-                xx, zz, yy = vertices[k]
-                vertices[k] = (zz, -xx, yy)
-rod((-1.769, 0, 0), (1.769, 0, 0), 0.188, iron, 12)
-for x in (-0.87, 0.87):
-    rod((x - 0.139, 0, 0), (x + 0.139, 0, 0), 0.434, "504332", 16)
-part("Waterrad")
+banmolen.mill(stamp, roof)
+banmolen.wheel()
 # Clipped hedges, reeds and dots of yellow iris.
 for i in range(6):
     oval(

@@ -1,7 +1,7 @@
 import { basketBase } from './basketMotion.ts';
 import { views } from './balloon.ts';
 import * as T from 'three';
-import { castle, castlePoint, lawn, localCastle } from '../../../shared/arenberg.ts';
+import { castle, castlePoint, lawn, millCentre } from '../../../shared/arenberg.ts';
 import { shopUniforms, U } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { modelFile } from './pedestrian.ts';
@@ -128,6 +128,9 @@ export function arenberg(scene: T.Scene, floor: (x: number, z: number) => number
   });
   const mt = {
     clay: historicSurface('clay'),
+    brick: historicSurface('clay', true),
+    slate: historicSurface('tile', true),
+    pier: historicSurface('stone', true),
     stone: historicSurface('stone'),
     tile: historicSurface('tile'),
     joinery: historicSurface('joinery'),
@@ -135,6 +138,19 @@ export function arenberg(scene: T.Scene, floor: (x: number, z: number) => number
     water: canal(),
     silk: new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true, roughness: 0.81 }),
     basket: new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true, roughness: 0.78 }),
+  };
+  const surfaces: Record<string, T.Material> = {
+    Baksteen: mt.clay,
+    Leien: mt.tile,
+    Kalksteen: mt.stone,
+    Hoek: mt.stone,
+    Gracht: mt.water,
+    Haag: mt.leaf,
+    Lis: mt.leaf,
+    Oeverriet: mt.leaf,
+    Molenmuur: mt.brick,
+    Molenlei: mt.slate,
+    Pijlers: mt.pier,
   };
   mt.silk.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -173,33 +189,41 @@ export function arenberg(scene: T.Scene, floor: (x: number, z: number) => number
         canopy.push(mesh);
         continue;
       }
-      const material =
-        name === 'Baksteen'
-          ? mt.clay
-          : name === 'Leien'
-            ? mt.tile
-            : name === 'Kalksteen' || name === 'Hoek'
-              ? mt.stone
-              : name === 'Gracht'
-                ? mt.water
-                : name === 'Haag' || name === 'Lis'
-                  ? mt.leaf
-                  : mt.joinery;
+      const material = surfaces[name] ?? mt.joinery;
       const attach = (mesh: T.Mesh) => {
         mesh.name = 'Arenberg · ' + name;
         root.add(mesh);
-        if (['Baksteen', 'Leien', 'Kalksteen', 'Erker', 'Dakkapel', 'Dakraam', 'Poort', 'Brug', 'Haag'].includes(name))
+        if (
+          [
+            'Baksteen',
+            'Leien',
+            'Kalksteen',
+            'Erker',
+            'Dakkapel',
+            'Dakraam',
+            'Poort',
+            'Brug',
+            'Haag',
+            'Molenmuur',
+            'Molenlei',
+            'Sluis',
+            'Pijlers',
+            'Waterrad',
+          ].includes(name)
+        )
           shadow.push(mesh);
         if (name !== 'Gracht') mirrors.push(mesh);
       };
       const placements: number[] | undefined = obj.userData.placements;
       if (!placements) {
         attach(new T.Mesh(geometry, material));
-        if (['Leien', 'Kalksteen', 'Baksteen', 'Erker'].includes(name)) roof.add(geometry, root.matrixWorld);
+        if (['Leien', 'Kalksteen', 'Baksteen', 'Erker', 'Molenmuur', 'Molenlei', 'Sluis'].includes(name))
+          roof.add(geometry, root.matrixWorld);
       } else if (name === 'Waterrad') {
         for (let i = 0; i < placements.length; i += 7) {
           const wheel = new T.Mesh(geometry, material);
           wheel.position.fromArray(placements, i);
+          wheel.rotation.set(0, placements[i + 3], 0, 'YXZ');
           wheels.push(wheel);
           attach(wheel);
         }
@@ -268,9 +292,9 @@ export function arenberg(scene: T.Scene, floor: (x: number, z: number) => number
         paths.fit(floor);
         grade = revision;
       }
-      if (distance < 155) {
-        const { u, d } = localCastle({ x, z });
-        if (Math.hypot(u + 44, d + 35) < 120) for (const wheel of wheels) wheel.rotation.x += dt * 0.412;
+      if (Math.hypot(x - millCentre.x, z - millCentre.z) < 150) {
+        // At the bottom the paddles travel downstream along local +Z.
+        for (const [i, wheel] of wheels.entries()) wheel.rotation.x -= dt * (i === 0 ? 0.354 : 0.31);
       }
       // Replace only the front and back faces of the passage in the
       // original city shell. The rest of the castle remains solid.

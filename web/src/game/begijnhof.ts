@@ -6,13 +6,13 @@ import { receiveStreetSun } from './streetLighting.ts';
 
 // The façades use the same metre grid on adjoining houses, regardless
 // of their orientation. Filter mortar and lapped roof tiles at grazing angles.
-export function historicSurface(kind: 'clay' | 'joinery' | 'leaf' | 'tile' | 'stone') {
+export function historicSurface(kind: 'clay' | 'joinery' | 'leaf' | 'tile' | 'stone', diagonal = false) {
   const mat = new T.MeshStandardMaterial({
     side: kind === 'joinery' ? T.FrontSide : T.DoubleSide,
     vertexColors: true,
     roughness: kind === 'joinery' ? 0.61 : 0.84,
   });
-  mat.customProgramCacheKey = () => 'Begijnhof ' + kind;
+  mat.customProgramCacheKey = () => 'Begijnhof ' + kind + (diagonal ? ' diagonal' : '');
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       hofEvening: U.uLamps,
@@ -38,7 +38,8 @@ export function historicSurface(kind: 'clay' | 'joinery' | 'leaf' | 'tile' | 'st
       ${
         blocks
           ? `
-        vec2 st=vec2(vStreetWorld.x+vStreetWorld.z,vStreetWorld.y);
+        // On the mill's 45-degree walls x+z is constant along a whole course.
+        vec2 st=vec2(${diagonal ? '1.41421356*vStreetWorld.x' : 'vStreetWorld.x+vStreetWorld.z'},vStreetWorld.y);
         vec2 unit=${kind === 'stone' ? 'vec2(.497,.281)' : kind === 'tile' ? 'vec2(.187,.179)' : 'vec2(.218,.079)'};
         vec2 row=st/unit;
         vec2 aa=fwidth(row);

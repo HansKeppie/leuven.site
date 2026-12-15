@@ -27,6 +27,7 @@ async function setup(touch = false) {
   });
   await page.addInitScript(() => {
     sessionStorage.setItem('lb.force', '1');
+    localStorage.setItem('leuven.multiplayer', 'off');
     localStorage.setItem('lb.quality', '"medium"');
   });
   const { x, z, yaw } = touch ? boardingLawn : castleArrival;
@@ -112,7 +113,7 @@ try {
   const angles = await wheels();
   await shot(p, 'mill');
   assert.equal(angles.length, 2);
-  assert.ok((await wheels()).every((v, i) => v > angles[i]));
+  assert.ok((await wheels()).every((v, i) => v < angles[i]));
   await p.keyboard.press('z');
   await button(p, 'Fly balloon (E)').waitFor();
   await p.keyboard.press('v');
