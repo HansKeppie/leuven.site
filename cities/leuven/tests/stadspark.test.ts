@@ -24,7 +24,7 @@ import {
   clearParkTrees,
   water,
 } from '../../../shared/stadspark.ts';
-import { duckPose } from '../../../web/src/game/stadspark.ts';
+import { duckPose, duckWakes } from '../../../web/src/game/mallards.ts';
 import { Echo, phrases, octave } from '../../../web/src/game/parkPiano.ts';
 
 const base = 'cities/leuven/static';
@@ -97,6 +97,59 @@ it('keeps both adults and four ducklings on water through a full lap', () => {
   }
 });
 
+it('turns the head into each bend, keeps spacing and paddles forwards for the full loop', () => {
+  const initial = Array.from({ length: 6 }, (_, i) => duckPose(0, i));
+  const beats = initial.map(() => 0);
+  let prev = initial,
+    speed = Infinity,
+    gap = Infinity,
+    turn = 0;
+  for (let n = 1; n <= 104 * 60; n++) {
+    const current = initial.map((_, i) => duckPose(n / 60, i));
+    for (const [i, { p, yaw, stroke, look }] of current.entries()) {
+      const q = prev[i];
+      speed = Math.min(speed, 60 * ((p.x - q.p.x) * Math.sin(yaw) + (p.z - q.p.z) * Math.cos(yaw)));
+      if (i) gap = Math.min(gap, p.distanceTo(current[i - 1].p));
+      if (stroke >= 0 && q.stroke < 0) beats[i]++;
+      turn = Math.max(turn, Math.abs(look));
+    }
+    prev = current;
+  }
+  expect(speed).toBeGreaterThan(0.42);
+  expect(gap).toBeGreaterThan(0.69);
+  expect(turn).toBeGreaterThan(0.38);
+  expect(new Set(beats).size).toBe(6);
+  expect(Math.min(...beats.slice(2))).toBeGreaterThan(Math.max(...beats.slice(0, 2)));
+  for (const [i, { p }] of initial.entries()) expect(p.distanceTo(prev[i].p)).toBeLessThan(0.013);
+});
+
+it('trails ripples behind all six birds around both ends of the pond', () => {
+  const wakes = duckWakes();
+  const geometry = wakes.mesh.geometry,
+    points = geometry.getAttribute('position'),
+    colour = geometry.getAttribute('color');
+  const count = points.count / 6;
+  let front = -Infinity,
+    off = 0;
+  for (let j = 0; j <= 104 * 5; j++) {
+    const t = j / 5;
+    wakes.update(t);
+    for (let i = 0; i < 6; i++) {
+      const { p, yaw } = duckPose(t, i);
+      for (let k = i * count; k < (i + 1) * count; k++) {
+        front = Math.max(front, (points.getX(k) - p.x) * Math.sin(yaw) + (points.getZ(k) - p.z) * Math.cos(yaw));
+        off = Math.max(off, Math.abs(points.getY(k) - water - 0.018));
+      }
+    }
+  }
+  expect(front).toBeLessThan(-0.03);
+  expect(off).toBeLessThan(0.00001);
+  expect(colour.getW(0)).toBeGreaterThan(0.5);
+  expect(colour.getW(count - 1)).toBe(0);
+  geometry.dispose();
+  wakes.mesh.material.dispose();
+});
+
 it('allows a retry in each round and finishes on the top C', () => {
   const game = new Echo();
   expect(octave).toHaveLength(13);
@@ -133,6 +186,10 @@ it('includes the separate animated pieces of the park at street scale', async ()
     'Woerd',
     'Eend',
     'Kuiken',
+    'Woerdkop',
+    'Eendkop',
+    'Kuikenkop',
+    'Zwemvoet',
   ]) {
     const object = scene.getObjectByName(name) as Mesh;
     expect(object?.isMesh, name).toBe(true);

@@ -1,27 +1,12 @@
 import * as T from 'three';
-import { bandstand, benches, duckLoop, lamps, rampart, water, willow, stagePoint } from '../../../shared/stadspark.ts';
+import { bandstand, benches, lamps, rampart, willow, stagePoint } from '../../../shared/stadspark.ts';
 import { shopUniforms, U } from '../engine/env.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { historicSurface } from './begijnhof.ts';
 import { roofClearance } from './roofClearance.ts';
+import { duckPose, duckSize, duckWakes } from './mallards.ts';
 
-// A family of mallards follows the bends of the actual pond. Offset
-// each bird along the spline so they turn in succession at the banks.
-const swim = new T.CatmullRomCurve3(
-  duckLoop.map(([x, z]) => new T.Vector3(x, water, z)),
-  true,
-);
-export function duckPose(t: number, i: number) {
-  const progress = T.MathUtils.euclideanModulo(0.416 + t / 104 - i * 0.021 + Math.sin(t * 0.38 + i) * 0.0019, 1);
-  const p = swim.getPointAt(progress),
-    v = swim.getTangentAt(progress);
-  const side = i < 2 ? i * 0.493 : Math.sin(i * 2.7) * 0.345;
-  p.x += v.z * side;
-  p.z -= v.x * side;
-  p.y += 0.013 * Math.sin(t * 3 + i * 1.72);
-  return { p, yaw: Math.atan2(v.x, v.z) + Math.sin(t * 2 + i) * 0.059 };
-}
 export function stadspark(scene: T.Scene, floor: (x: number, z: number) => number, changed: () => void) {
   const root = new T.Group();
   root.name = 'Sint-Donatuspark';
@@ -45,14 +30,8 @@ export function stadspark(scene: T.Scene, floor: (x: number, z: number) => numbe
   });
   const lamp = new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xffc766 });
   const leaf = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.92 });
-  const wakeGeo = new T.RingGeometry(0.87, 1, 39);
-  const wakeMat = new T.MeshBasicMaterial({
-    color: 0xc2ded3,
-    side: T.DoubleSide,
-    transparent: true,
-    opacity: 0.31,
-    depthWrite: false,
-  });
+  const wakes = duckWakes();
+  root.add(wakes.mesh);
   const whiteKey = new T.BoxGeometry(0.025, 0.042, 0.221);
   const blackKey = new T.BoxGeometry(0.017, 0.041, 0.133);
   const ivories = new T.MeshStandardMaterial({ color: 0xfaf0d9 });
@@ -60,7 +39,6 @@ export function stadspark(scene: T.Scene, floor: (x: number, z: number) => numbe
   const sounding = new T.MeshStandardMaterial({ color: 0xffb338, emissive: 0xffa141, emissiveIntensity: 1.55 });
   const keys: { mesh: T.Mesh; rest: number; until: number; material: T.Material }[] = [];
   const ground: { mesh: T.Mesh; x: number; z: number }[] = [];
-  const wakes: T.Mesh[] = [];
   const ducks: T.Mesh[] = [];
   const spray: T.Mesh[] = [];
   const casts: T.Mesh[] = [],
@@ -81,7 +59,7 @@ export function stadspark(scene: T.Scene, floor: (x: number, z: number) => numbe
     if (disposed) return;
     const roof = roofClearance();
     root.updateMatrixWorld(true);
-    function piece(name: string, m: T.Material = paint, parent = root) {
+    function piece(name: string, m: T.Material = paint, parent: T.Object3D = root) {
       const o = file.scene.getObjectByName(name) as T.Mesh;
       const mesh = new T.Mesh(o.geometry, m);
       mesh.name = 'Stadspark · ' + name;
@@ -123,13 +101,17 @@ export function stadspark(scene: T.Scene, floor: (x: number, z: number) => numbe
       }
     }
     for (let i = 0; i < 6; i++) {
-      const mesh = piece(i === 0 ? 'Woerd' : i === 1 ? 'Eend' : 'Kuiken');
-      if (i >= 2) mesh.scale.setScalar(0.43 + 0.024 * i);
+      const kind = i === 0 ? 'Woerd' : i === 1 ? 'Eend' : 'Kuiken';
+      const mesh = piece(kind);
+      mesh.scale.setScalar(duckSize(i));
+      const head = piece(kind + 'kop', paint, mesh);
+      head.position.set(0, 0.153, 0.16);
+      if (i >= 2) head.scale.setScalar(1.14);
+      for (const side of [-1, 1]) {
+        const foot = piece('Zwemvoet', paint, mesh);
+        foot.position.set(0.085 * side, 0.02, -0.052);
+      }
       ducks.push(mesh);
-      const wake = new T.Mesh(wakeGeo, wakeMat);
-      wake.rotation.x = -Math.PI * 0.5;
-      root.add(wake);
-      wakes.push(wake);
     }
     piece('Oever');
     piece('Voorplein', stone, stage);
@@ -215,15 +197,15 @@ export function stadspark(scene: T.Scene, floor: (x: number, z: number) => numbe
         key.mesh.position.y = key.rest - (key.until > time ? 0.012 : 0);
         key.mesh.material = key.until > time ? sounding : key.material;
       }
+      wakes.update(time);
       for (const [i, duck] of ducks.entries()) {
-        const { p, yaw } = duckPose(time, i);
+        const { p, yaw, pitch, roll, look, stroke } = duckPose(time, i);
         duck.position.copy(p);
-        duck.rotation.set(0.052 * Math.sin(time * 1.688 + i), yaw, 0.032 * Math.sin(time * 2.4 + i), 'YXZ');
-        const wake = wakes[i];
-        wake.position.set(p.x - 0.181 * Math.sin(yaw), water + 0.026, p.z - 0.181 * Math.cos(yaw));
-        wake.rotation.set(-Math.PI * 0.5, yaw, 0, 'YXZ');
-        const r = (0.38 + 0.055 * Math.sin(time * 2 + i)) * duck.scale.x;
-        wake.scale.set(r * 0.767, r * 1.312, 1);
+        duck.rotation.set(pitch, yaw, roll, 'YXZ');
+        const [head, left, right] = duck.children;
+        head.rotation.set(-pitch - 0.052 * Math.cos(time * 2.1 + i), look, -roll * 0.86, 'YXZ');
+        left.rotation.x = 0.22 + stroke;
+        right.rotation.x = 0.22 - stroke;
         duck.updateMatrixWorld();
       }
       // Hide just the survey shells. The accessible stage uses the
@@ -251,8 +233,8 @@ export function stadspark(scene: T.Scene, floor: (x: number, z: number) => numbe
         piano,
         lamp,
         leaf,
-        wakeMat,
-        wakeGeo,
+        wakes.mesh.material,
+        wakes.mesh.geometry,
         whiteKey,
         blackKey,
         ivories,

@@ -458,15 +458,27 @@ for name in ["Woerd", "Eend", "Kuiken"]:
                 "374968" if j < 4 else "dfdfcf",
                 5,
             )
-    turned(0, 0.153, 0.16, [(0, 0.082), (0.069, 0.06), (0.153, 0.064)], head)
-    if name == "Woerd":
-        turned(0, 0.21, 0.16, [(0, 0.071), (0.024, 0.07)], "f8efe2")
-    oval(0, 0.302, 0.183, 0.082, 0.084, 0.093, head)
-    oval(0, 0.286, 0.284, 0.054, 0.021, 0.081, "df9d32")
-    for s in (-1, 1):
-        oval(s * 0.075, 0.317, 0.211, 0.011, 0.014, 0.013, black, 7)
         rod((s * 0.057, 0.113, -0.156), (s * 0.021, 0.163, -0.334), 0.043, "36291e", 6)
     save(name)
+    # The joint is embedded in the chest so looking through a bend
+    # never opens a gap below the white collar.
+    turned(0, 0, 0, [(-0.02, 0.082), (0.069, 0.06), (0.153, 0.064)], head)
+    if name == "Woerd":
+        turned(0, 0.057, 0, [(0, 0.071), (0.024, 0.07)], "f8efe2")
+    oval(0, 0.149, 0.023, 0.082, 0.084, 0.093, head)
+    oval(0, 0.133, 0.124, 0.054, 0.021, 0.081, "df9d32")
+    for s in (-1, 1):
+        oval(s * 0.075, 0.164, 0.051, 0.011, 0.014, 0.013, black, 7)
+        if young:
+            rod((s * 0.075, 0.163, 0.046), (s * 0.06, 0.161, -0.04), 0.012, "714226", 7)
+    save(name + "kop")
+# A webbed foot pivots under each flank.
+rod((0, 0, 0), (0, -0.113, -0.01), 0.015, "df8e27")
+for s in (-1, 1):
+    rod((0, -0.113, -0.01), (0.056 * s, -0.183, 0.025), 0.006, "db8627", 6)
+    add([(0, -0.113, -0.01), (0.056 * s, -0.183, 0.025), (0, -0.211, 0.032)], [(0, 1, 2)], "eb962d")
+rod((0, -0.113, -0.01), (0, -0.211, 0.032), 0.006, "d47724", 6)
+save("Zwemvoet")
 # Pond side seats and the black shepherd's crook lights.
 for x in (-0.806, 0.806):
     for s in (-1, 1):
