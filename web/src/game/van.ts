@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { finish as F, bevel, propMaterial, propModel } from './livingFinish.ts';
+import { courier } from './koerier.ts';
 import { rollingTyre, vehicle } from './livingVehicles.ts';
 
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -50,31 +51,34 @@ export function vanModel(column: T.Vector3) {
     g.computeVertexNormals();
     parent.add(new T.Mesh(g, glass));
   }
-  // Bulkhead, insulated load box and the two rear doors.
-  paint(bevel(1.958, 1.296, 1.84, 0.086).translate(-1.345, 1.463, 0), cream, F.paintwork);
-  box(-0.738, 0.501, 0, 1.112, 0.622, 1.787, cream, F.paintwork);
   box(-0.375, 1.17, 0, 0.063, 1.684, 1.766, trim, F.cloth);
-  box(-2.328, 1.44, 0, 0.016, 1.213, 0.022, rubber);
-  paint(bevel(3.507, 0.136, 1.805, 0.055).translate(-0.544, 2.095, 0), cream, F.paintwork);
+  if (!courier) {
+    paint(bevel(1.958, 1.296, 1.84, 0.086).translate(-1.345, 1.463, 0), cream, F.paintwork);
+    box(-0.738, 0.501, 0, 1.112, 0.622, 1.787, cream, F.paintwork);
+    box(-2.328, 1.44, 0, 0.016, 1.213, 0.022, rubber);
+    paint(bevel(3.507, 0.136, 1.805, 0.055).translate(-0.544, 2.095, 0), cream, F.paintwork);
+  }
   box(0.394, 2.019, 0, 1.68, 0.039, 1.684, '#ccc6b8', F.cloth);
   box(0.469, 0.31, 0, 1.704, 0.226, 1.772, trim, F.rubber);
-  for (const x of [-2.115, -1.698, -1.281, -0.864]) box(x, 2.156, 0, 0.077, 0.034, 1.562, cream, F.paintwork);
+  if (!courier) for (const x of [-2.115, -1.698, -1.281, -0.864]) box(x, 2.156, 0, 0.077, 0.034, 1.562, cream, F.paintwork);
   for (const s of [-1, 1]) {
     const z = 0.916 * s,
       top = 0.847 * s,
       seat = 0.448 * s;
-    // Raised ribs, parcel chevron and reflective strip on the load bay.
-    for (const x of [-2.138, -0.518]) box(x, 1.477, z, 0.025, 1.04, 0.023, trim);
-    for (const y of [1.029, 1.914]) box(-1.328, y, z, 1.63, 0.023, 0.024, trim);
-    box(-1.333, 1.189, z, 1.941, 0.091, 0.028, copper);
-    for (const x of [-1.62, -1.256])
-      for (const side of [-1, 1])
-        rod([x, 1.56 + 0.21 * side, z * 1.013], [x + 0.242, 1.56, z * 1.013], 0.051, side === 1 ? trim : copper, 6);
-    box(-2.32, 1.478, s * 0.433, 0.027, 1.046, 0.783, cream, F.paintwork);
-    box(-2.336, 1.189, s * 0.441, 0.027, 0.091, 0.837, copper);
-    for (const y of [1.086, 1.861]) box(-2.342, y, s * 0.79, 0.036, 0.089, 0.147, trim);
-    box(-2.35, 1.366, s * 0.166, 0.049, 0.048, 0.215, rubber);
-    box(-2.321, 1.977, s * 0.705, 0.062, 0.054, 0.244, '#ad292a', F.tailLight);
+    if (!courier) {
+      // Raised ribs, parcel chevron and reflective strip on the load bay.
+      for (const x of [-2.138, -0.518]) box(x, 1.477, z, 0.025, 1.04, 0.023, trim);
+      for (const y of [1.029, 1.914]) box(-1.328, y, z, 1.63, 0.023, 0.024, trim);
+      box(-1.333, 1.189, z, 1.941, 0.091, 0.028, copper);
+      for (const x of [-1.62, -1.256])
+        for (const side of [-1, 1])
+          rod([x, 1.56 + 0.21 * side, z * 1.013], [x + 0.242, 1.56, z * 1.013], 0.051, side === 1 ? trim : copper, 6);
+      box(-2.32, 1.478, s * 0.433, 0.027, 1.046, 0.783, cream, F.paintwork);
+      box(-2.336, 1.189, s * 0.441, 0.027, 0.091, 0.837, copper);
+      for (const y of [1.086, 1.861]) box(-2.342, y, s * 0.79, 0.036, 0.089, 0.147, trim);
+      box(-2.35, 1.366, s * 0.166, 0.049, 0.048, 0.215, rubber);
+      box(-2.321, 1.977, s * 0.705, 0.062, 0.054, 0.244, '#ad292a', F.tailLight);
+    }
     // Non-slip ledge, toe kick and fixed jamb with an interior grab rail.
     box(0.391, 0.173, s * 0.954, 1.209, 0.066, 0.328, rubber, F.rubber);
     for (let i = 0; i < 11; i++) box(-0.121 + i * 0.103, 0.207, s * 1.011, 0.03, 0.004, 0.18, chrome, F.chrome);
@@ -148,8 +152,8 @@ export function vanModel(column: T.Vector3) {
   body.add(door, rim, new T.Mesh(cab.finish(), metal));
   return {
     body,
-    shell: vehicle('van', 3, true, true, cream),
-    wheel: rollingTyre(),
+    shell: courier?.shell.clone() ?? vehicle('van', 3, true, true, cream),
+    wheel: courier?.wheel.clone() ?? rollingTyre(),
     metal,
     glass,
     slot: 3,

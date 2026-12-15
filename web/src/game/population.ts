@@ -24,7 +24,8 @@ import * as T from 'three';
 import { clearPath, type Explorer, type Point, type WalkGrid } from '../../../shared/game.ts';
 import { gameAsset } from './assets.ts';
 import { chooseWalker, type Walker } from './crowd.ts';
-import { pedestrian } from './pedestrian.ts';
+import { modelFile, pedestrian } from './pedestrian.ts';
+import { prepareCourier } from './koerier.ts';
 import { bikeApproach, bikeSpace, takeBike } from './takeBike.ts';
 import { cyclistWalk } from './cyclistWalk.ts';
 import { pavement } from './rejoin.ts';
@@ -319,9 +320,15 @@ export function population(
       routes.get(key)!.add(route);
     }
   }
+  // A van leaves its first traffic slot with the same body it will keep
+  // through a takeover. Use the plain delivery shell if the GLB is offline.
+  const delivery = modelFile('Koerier')
+    .then(({ scene }) => prepareCourier(scene))
+    .catch((error) => console.warn('Courier model unavailable', error));
   void fetch(gameAsset('streets.json'), { signal })
     .then((r) => r.json())
-    .then((streets: StreetRoute[]) => {
+    .then(async (streets: StreetRoute[]) => {
+      await delivery;
       if (signal.aborted) return;
       for (const [id, [mode, oneway, name, points]] of streets.entries()) {
         if (mode === 'plaza' && name === 'Provincieplein') continue; // replaced in squareWalks
