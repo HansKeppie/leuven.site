@@ -42,6 +42,7 @@ import { alongAvenue, busApproach, queueRoom } from './busQueue.ts';
 import type { BusTrip } from './busTrip.ts';
 import { buses } from './buses.ts';
 import { margaretha, waitingAtShelter, platformSeats, treeSeats } from '../../../shared/margarethaplein.ts';
+import { stationPassengers, crossingAtHall, platformWait, returnToSquare } from './stationPassengers.ts';
 import { stationJunction } from '../../../shared/martelarenplein.ts';
 import { U } from '../engine/env.ts';
 import { marketAccess, throughTraffic, type MarketAccess } from './marketTraffic.ts';
@@ -71,6 +72,7 @@ type Traveller = {
   turning: boolean;
   junction?: Lane;
   passing?: boolean;
+  platformUntil?: number;
 };
 const random = (i: number) => T.MathUtils.euclideanModulo(Math.sin(i * 42.92 + 91.721) * 38974.31, 1);
 const capacity = { walking: 30, cycling: 10, driving: 12 };
@@ -498,6 +500,7 @@ export function population(
     a.turning = false;
     return true;
   }
+  let nextFromHall = 0;
   function refresh(p: Point, nav: WalkGrid, night: number, visible: BusTrip[]) {
     if (!routes.size) return;
     if (pair && nearLadeuze(p) > 66) {
@@ -525,10 +528,33 @@ export function population(
     lastX = p.x;
     lastZ = p.z;
     for (const a of actors) {
-      if (Math.hypot(a.root.position.x - p.x, a.root.position.z - p.z) > reach[a.kind] + 18) {
+      const radius = a.path === stationPassengers ? 128 : reach[a.kind] + 18;
+      if (Math.hypot(a.root.position.x - p.x, a.root.position.z - p.z) > radius) {
         // The cyclist still shares the frame's skeleton and lifetime.
         if (!a.departure?.cycle) retire(a);
       } else count[a.kind]++;
+    }
+    // Reserve part of the ordinary crowd for arrivals from the station.
+    // Once they have waited at perron 1, the same people walk on across
+    // the square and occupy ordinary slots again.
+    if (Math.hypot(p.x - 1022, p.z + 191) < 50) {
+      const door = stationPassengers.at(0), cap = capacity.walking * (1 - 0.59 * night);
+      const places = Math.floor(cap / 3);
+      let travelling = 0, clear = true;
+      for (const a of actors) {
+        if (a.path === stationPassengers) travelling++;
+        if (Math.hypot(a.root.position.x - door.x, a.root.position.z - door.z) < 1.4) clear = false;
+      }
+      if (time >= nextFromHall && travelling < places && count.walking < cap && clear &&
+          nav.positionOpen(door) && !blockedSpace(door, 'walking') && Math.hypot(p.x - door.x, p.z - door.z) > 2.5) {
+        const a = create('walking', stationPassengers, 0, 1, 0, 1.38, 0, '');
+        a.junction = { path: returnToSquare, at: returnToSquare.length, direction: -1, side: 0.39 };
+        a.root.userData.stationPassenger = true;
+        nextFromHall = time + 10 + 3 * random(serial);
+        count.walking++;
+        travelling++;
+      }
+      count.walking += Math.max(0, places - travelling);
     }
     const stopped = jumped && visible.find((b) => b.here === 'J.Stasstraat' && Math.hypot(p.x - b.position.x, p.z - b.position.z) < 45);
     const nearby = new Set<Route>();
@@ -836,6 +862,16 @@ export function population(
           travel = Math.min(room, travel * Math.sqrt(room / approach));
         }
       }
+      const passenger = path === stationPassengers;
+      const waiting = passenger && (a.platformUntil ?? 0) > time;
+      if (passenger) {
+        if (a.at <= 13.5 && crossingAtHall(visible)) travel = Math.min(travel, 13.5 - a.at);
+        if (a.at < platformWait) travel = Math.min(travel, platformWait - a.at);
+        for (const other of actors) {
+          if (other.path === path && other.at > a.at && other.at - a.at < 0.98) atRed = true;
+        }
+        atRed ||= waiting || travel === 0;
+      }
       // The pair have already checked both footfalls together. A second
       // independent sidestep here would split them on the next frame.
       const paired = path === acrossLadeuze;
@@ -1038,8 +1074,13 @@ export function population(
         if (exit) {
           Object.assign(a, exit);
           a.junction = undefined;
+          if (passenger) {
+            a.platformUntil = undefined;
+            delete root.userData.stationPassenger;
+          }
         }
         a.turning = false;
+        if (passenger && a.at < platformWait && next >= platformWait) a.platformUntil = time + 6 + a.slot * 0.65;
         a.at = next;
         if (!car) root.position.set(pos.x, level(pos.x, pos.z) + (bike ? 0.003 : 0.015), pos.z);
       }
@@ -1050,7 +1091,7 @@ export function population(
       // Off-centre walks cover different distances on the inside and outside
       // of a bend. Face the actual travel, including a sidestep off the route.
       const stride = a.walk && moving && dt ? Math.hypot(pos.x - x, pos.z - z) / dt : 0;
-      const heading = paused
+      const heading = waiting ? -2.25 : paused
         ? Math.atan2(p.x - x, p.z - z)
         : stride > 0.1
           ? Math.atan2(pos.x - x, pos.z - z)
