@@ -392,6 +392,7 @@ void main(){
   }
   // The draped junction uses the spare information byte for road finishes.
   if(${CITY.id === 'leuven'} && vInfo>239.5 && vW8==0. && (all(lessThan(abs(vW.xz-vec2(4365.,1958.)),vec2(50.,71.))) ||
+      all(lessThan(abs(vW.xz-vec2(2120.,1465.)),vec2(88.,70.))) ||
       all(lessThan(abs(vW.xz-vec2(2251.,1291.)),vec2(99.,140.))) ||
       all(lessThan(abs(vW.xz-vec2(1855.,1593.)),vec2(200.,120.))) ||
       all(lessThan(abs(vW.xz-vec2(3876.,2013.)),vec2(41.,51.))) ||

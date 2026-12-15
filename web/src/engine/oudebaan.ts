@@ -1,4 +1,12 @@
 import {
+  crownKerbs,
+  crownRoad,
+  crownWay,
+  crownDrives,
+  crownLawns,
+  crownPlanting,
+} from '../../../shared/philipsBend.ts';
+import {
   esplanadeParts,
   esplanadeKerbs,
   esplanadeDrives,
@@ -210,6 +218,9 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   }
   if (cx === 2500 && cz === 1500) {
     const world = (ring: number[]) => ring.map((v, i) => v + (i % 2 ? philipsZ : philipsX));
+    for (const lawn of crownLawns) paint(lawn, 3, 158);
+    for (const [i, path] of crownDrives.entries()) paint(path, 28, 247 + (i % 3));
+    junction(0, 0, crownWay, crownRoad, crownKerbs);
     for (const [i, lawn] of northLawns.entries()) paint(lawn, 3, 158 + i);
     for (const [i, path] of northDrives.entries()) paint(path, 28, 247 + (i % 3));
     junction(0, 0, northWay, northRoad, northKerbs);
@@ -382,7 +393,7 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
   for (const { kind, x, z, w, h, d, angle } of cx === 1500
     ? [...westEndPlanting, ...southPlanting]
     : cx === 2500
-      ? [...philipsPlanting, ...northPlanting, ...esplanadeParts]
+      ? [...philipsPlanting, ...northPlanting, ...esplanadeParts, ...crownPlanting]
       : approachParts) {
     const hedge = kind === 'privet' || kind === 'yew';
     const c = Math.cos(angle),

@@ -1,3 +1,4 @@
+import { crownRoofs } from './philipsBend.ts';
 import { esplanadeRoofs } from './esplanade.ts';
 import { westEndRoofs } from './hoegaard.ts';
 import { philipsRoofs } from './philipsHomes.ts';
@@ -29,7 +30,7 @@ export function decodeTile(buf: ArrayBuffer, surveyedRoofs = false): { head: any
   for (const [k, [off, n, t, c]] of Object.entries<any>(head.s)) s[k] = t === 'i2' ? unI2(src, o + off, n / c, c) : t === 'u1' ? unU1(src, o + off, n / c, c) : t === 'u2' ? unU2(src, o + off, n) : unU4(src, o + off, n);
   if (surveyedRoofs) correctSurveyedRoofs(s);
   if (surveyedRoofs && head.names?.includes('Voeding Karine')) { westEndRoofs(s); esplanadeRoofs(s,1500); }
-  if (surveyedRoofs && head.names?.includes('Residentie Ilse')) { shopRoofs(s,2500,1500); philipsRoofs(s); esplanadeRoofs(s,2500); }
+  if (surveyedRoofs && head.names?.includes('Residentie Ilse')) { shopRoofs(s,2500,1500); philipsRoofs(s); esplanadeRoofs(s,2500); crownRoofs(s); }
   if (surveyedRoofs && head.names?.includes('De Spiegel')) neighbourhoodRoofs(s,3500,1500);
   if (surveyedRoofs && head.names?.includes('Best Beef')) neighbourhoodRoofs(s,4500,1500);
   if (surveyedRoofs && head.names?.includes('Oude Badzaal')) neighbourhoodRoofs(s,3500,2500);

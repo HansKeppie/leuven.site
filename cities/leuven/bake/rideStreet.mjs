@@ -18,6 +18,10 @@ export async function rideStreet(
   await page.evaluate((points) => {
     const bike = window.scene.getObjectByName('Leuven · city bike');
     const hubs = bike.getObjectsByProperty('name', 'Wiel');
+    // A banked wheel has a lower axle. Measure the actual lowest vertex
+    // of each spinning tyre, including fork steering and road pitch.
+    const vertex = bike.position.clone();
+    const contact = bike.position.clone();
     const press = (code, on) =>
       document.activeElement.dispatchEvent(
         new KeyboardEvent(on ? 'keydown' : 'keyup', {
@@ -53,7 +57,13 @@ export async function rideStreet(
       log.rows.push(
         hubs.map((hub) => {
           const { x, y, z } = hub.getWorldPosition(pos.clone());
-          return [x, z, y - window.lb.e.city.height(x, z), y];
+          const points = hub.geometry.attributes.position;
+          contact.y = Infinity;
+          for (let i = 0; i < points.count; i++) {
+            vertex.fromBufferAttribute(points, i).applyMatrix4(hub.matrixWorld);
+            if (vertex.y < contact.y) contact.copy(vertex);
+          }
+          return [x, z, y - window.lb.e.city.height(x, z), y, contact.x, contact.z, contact.y];
         }),
       );
       if (Math.hypot(dx, dz) < (log.index === points.length - 1 ? 0.74 : 2.33)) log.index++;

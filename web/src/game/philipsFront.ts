@@ -8,12 +8,12 @@ const stone = '#aaa89c',
 export function philipsFront(h: PhilipsHome) {
   const { number: n, door, garage, brick, frame, eaves, width } = h;
   const half = width / 2;
-  const terrace = n >= 69 && n % 2 === 1;
-  const gable = n >= 42 && !h.rotate;
+  const terrace = (n >= 69 || (n >= 27 && n <= 53 && width < 10)) && n % 2 === 1;
+  const gable = (n >= 42 || n === 34) && !h.rotate;
   const narrowGarage = n === 56 || n === 62;
   const garageWidth = n === 1 ? 4.25 : narrowGarage ? 2.45 : terrace ? 2.81 : 3.08;
   const flat = eaves === h.peak;
-  const modern = n === 1 || n === 9 || n === 20 || n === 54 || n === 60;
+  const modern = n === 1 || n === 9 || n === 20 || n === 35 || n === 54 || n === 60;
   const bays = n === 4 || n === 12 || n === 16 || n === 42 || n === 58 || n === 78 || n === 81;
   const shellModel = streetModel(),
     glass = streetModel();
@@ -64,7 +64,7 @@ export function philipsFront(h: PhilipsHome) {
   box(door, 1.05, 0.14, 1.4, 2.88, 0.141, iron);
   box(door, 0.985, 0.224, 1.03, 2.19, 0.063, colour);
   // Carry the landing down to the lower pavement on the hill.
-  if (n >= 42) {
+  if (n >= 22) {
     box(door, -0.119, 0.312, 1.6, 0.463, 0.64, '#74736c');
     box(door, 0.106, 0.315, 1.71, 0.092, 0.68, stone);
     if (n === 82 || n === 78 || n === 117 || n === 119) box(door, -0.076, 0.711, 1.72, 0.18, 0.31, stone);
@@ -126,7 +126,7 @@ export function philipsFront(h: PhilipsHome) {
   else if ([9, 16, 25].includes(n)) columns = 5;
   else if (terrace) columns = [71, 95, 101, 119].includes(n) ? 3 : 2;
   else if (width < 7) columns = 2;
-  else if (n >= 42 && width < 10) columns = 3;
+  else if (n >= 22 && width < 10) columns = 3;
   for (let row = 0; row < rows; row++) {
     const y0 = 3.12 + row * 2.7;
     const height = Math.min(1.74, eaves - y0 - 0.46);

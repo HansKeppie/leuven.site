@@ -1,4 +1,4 @@
-import { philipsHouse } from './philipsHomes.ts';
+import { philipsHouse, type PhilipsHome } from './philipsHomes.ts';
 import { fitStreetRoof, foldStreetRoofs } from './streetRoof.ts';
 import type { Sections } from './tileCodec.ts';
 
@@ -14,6 +14,17 @@ export function localPhilips(x: number, z: number) {
   z -= 1657.87;
   return { u: c * x + s * z, v: s * x - c * z };
 }
+
+// Measured in the same frame as the approach from Spaanse-Burchtlaan.
+export function philipsRing(...pairs: number[]) {
+  const points: number[] = [];
+  for (let i = 0; i < pairs.length; i += 2) {
+    const p = alongPhilips(pairs[i], pairs[i + 1]);
+    points.push(p.x, p.z);
+  }
+  return points;
+}
+export const philipsRect = (a: number, b: number, v: number, to: number) => philipsRing(a, v, b, v, b, to, a, to);
 
 // Detailed walls and measured ridges. 62 and 64 share one footprint.
 // The older elevation scan shows an empty plot at 79, so its height
@@ -73,21 +84,25 @@ const stepped = new Map<number, number[]>([
 ]);
 
 export function southRoofs(tile: Sections) {
+  rowRoofs(tile, 1500, southHomes, stepped);
+}
+
+export function rowRoofs(tile: Sections, cx: number, homes: PhilipsHome[], steps: Map<number, number[]>) {
   const { p, a, info } = tile;
   if (!p || !a) return;
   const folds = [];
-  const blocks = new Map<number, (typeof southHomes)[number]>();
-  for (const h of southHomes) {
-    const step = stepped.get(h.number);
+  const blocks = new Map<number, PhilipsHome>();
+  for (const h of homes) {
+    const step = steps.get(h.number);
     const [x, z] = !info && step ? step.slice(1) : h.corner;
-    blocks.set((x - 1500) * 16 * 65536 + (z - 1500) * 16, h);
+    blocks.set((x - cx) * 16 * 65536 + (z - 1500) * 16, h);
   }
   for (let j = 0; j < p.length && blocks.size; j += 4) {
     if (p[j + 3] >= 0) continue;
     const key = p[j] * 65536 + p[j + 2];
     const h = blocks.get(key);
     if (!h || a[j + 1] !== h.key) continue;
-    const n = info ? (stepped.get(h.number)?.[0] ?? 4) : 4,
+    const n = info ? (steps.get(h.number)?.[0] ?? 4) : 4,
       top = j + 4 * n;
     if (p[top] !== p[j] || p[top + 2] !== p[j + 2] || p[top + 3] <= 0) continue;
     fitStreetRoof(tile, j, h.base, h.eaves, h.peak - h.eaves, h.rotate, n);

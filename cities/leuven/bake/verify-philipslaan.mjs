@@ -1,11 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
-import { tilesDir } from '../../../server/src/core/load.ts';
-import { decodeTile } from '../../../shared/tileCodec.ts';
-import { SurfaceTriangles } from '../../../shared/streetGround.ts';
-import { gardenGround } from '../../../web/src/engine/oudebaan.ts';
 import assert from 'node:assert/strict';
+import { philipsAsphalt, checkTyres } from './philipsAsphalt.mjs';
 import { streetWalk } from './streetWalk.mjs';
 import { rideStreet } from './rideStreet.mjs';
 import { oudebaanSurface } from '../../../shared/oudebaan.ts';
@@ -24,18 +18,7 @@ await streetWalk('philipslaan', async ({ page, arrive, walk, shot, look, overhea
     [4.63, -4.57],
     [10.61, -16.37],
   ].map(([x, z]) => p(x, z));
-  // Compare rendered wheel hubs with the asphalt mesh independently
-  // of the height function used by the bike controller.
-  const bytes = gunzipSync(readFileSync(join(tilesDir(), 'g', '2_-2.bin.gz')));
-  const { s } = decodeTile(Uint8Array.from(bytes).buffer);
-  const { qp, qa, qi } = gardenGround(s, 2500, 1500);
-  const points = [],
-    k = 32767 / 16;
-  for (const index of qi) {
-    const j = index * 4;
-    if (qa[j] === 30 && qa[j + 3] === 0) points.push(2500 + qp[j] * k, 1500 + qp[j + 2] * k, qp[j + 1] * k);
-  }
-  const mesh = new SurfaceTriangles(Float32Array.from(points));
+  const mesh = philipsAsphalt();
   for (const mini of [false, true]) {
     const samples = await rideStreet(
       { page, arrive, shot },
@@ -45,14 +28,7 @@ await streetWalk('philipslaan', async ({ page, arrive, walk, shot, look, overhea
       oudebaanSurface,
       mini,
     );
-    let error = 0;
-    for (const [x, z, , y] of samples) {
-      const road = mesh.elevation(x, z);
-      assert.ok(Number.isFinite(road), [x, z]);
-      error = Math.max(error, Math.abs(y - road - 0.347));
-    }
-    console.log('Largest tyre gap in millimetres', error * 1000);
-    assert.ok(error < 0.007);
+    checkTyres(mesh, samples);
   }
   for (const [name, route] of [
     [

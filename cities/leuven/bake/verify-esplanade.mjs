@@ -1,10 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
-import { tilesDir } from '../../../server/src/core/load.ts';
-import { decodeTile } from '../../../shared/tileCodec.ts';
-import { SurfaceTriangles } from '../../../shared/streetGround.ts';
-import { gardenGround } from '../../../web/src/engine/oudebaan.ts';
+import { philipsAsphalt, checkTyres } from './philipsAsphalt.mjs';
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
 import { rideStreet } from './rideStreet.mjs';
@@ -18,18 +12,7 @@ await streetWalk('esplanade', async ({ page, arrive, shot, walk, look, overhead 
   const ready = () =>
     window.scene.getObjectByName('Philipslaan · Esplanadelaan')?.children.length === 4 &&
     window.scene.getObjectByName('Esplanadelaan · Philipslaan')?.visible;
-  const triangles = [],
-    k = 32767 / 16;
-  for (const cx of [1500, 2500]) {
-    const bytes = gunzipSync(readFileSync(join(tilesDir(), 'g', Math.floor(cx / 1000) + '_-2.bin.gz')));
-    const { s } = decodeTile(Uint8Array.from(bytes).buffer);
-    const { qp, qa, qi } = gardenGround(s, cx, 1500);
-    for (const index of qi) {
-      const j = index * 4;
-      if (qa[j] === 30 && qa[j + 3] === 0) triangles.push(cx + qp[j] * k, 1500 + qp[j + 2] * k, qp[j + 1] * k);
-    }
-  }
-  const mesh = new SurfaceTriangles(Float32Array.from(triangles));
+  const mesh = philipsAsphalt();
   function contact(samples, radius) {
     let low = Infinity,
       high = -Infinity,
@@ -48,7 +31,9 @@ await streetWalk('esplanade', async ({ page, arrive, shot, walk, look, overhead 
     const line = [298, 308, 318, 328, 338, 346, 354].map((v) => p(1.11, v));
     if (mini) line.reverse();
     const name = mini ? 'southbound' : 'northbound';
-    contact(await rideStreet({ page, arrive, shot }, line, 'bike-' + name, ready, oudebaanSurface, mini), 0.347);
+    const bike = await rideStreet({ page, arrive, shot }, line, 'bike-' + name, ready, oudebaanSurface, mini);
+    checkTyres(mesh, bike);
+    contact(bike, 0.347);
     contact(
       await boardStreet({ page, arrive, shot }, line[0], line.at(-1), 'board-' + name, mini, ready, [45, 24, 9]),
       wheelRadius,
@@ -63,7 +48,7 @@ await streetWalk('esplanade', async ({ page, arrive, shot, walk, look, overhead 
     [1, 323],
     [1, 317],
   ].map(([u, v]) => p(u, v));
-  await rideStreet({ page, arrive, shot }, turn, 'side-street', ready, oudebaanSurface);
+  checkTyres(mesh, await rideStreet({ page, arrive, shot }, turn, 'side-street', ready, oudebaanSurface));
   for (const [name, route] of [
     [
       'west',

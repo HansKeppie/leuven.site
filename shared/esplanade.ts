@@ -1,19 +1,8 @@
-import { alongPhilips as along, localPhilips } from './philipsSouth.ts';
+import { alongPhilips as along, localPhilips, philipsRing as ring, philipsRect as rect } from './philipsSouth.ts';
 import { philipsHouse } from './philipsHomes.ts';
 import { fitStreetRoof, foldStreetRoofs } from './streetRoof.ts';
 import type { Sections } from './tileCodec.ts';
 import type { FrontPart } from './oudebaanApproach.ts';
-
-// Measured in the same frame as the approach from Spaanse-Burchtlaan.
-function ring(...pairs: number[]) {
-  const points: number[] = [];
-  for (let i = 0; i < pairs.length; i += 2) {
-    const p = along(pairs[i], pairs[i + 1]);
-    points.push(p.x, p.z);
-  }
-  return points;
-}
-const rect = (a: number, b: number, v: number, to: number) => ring(a, v, b, v, b, to, a, to);
 
 // WGO 6006593 and 6006401 follow the two returns into Esplanadelaan.
 // The end vertices meet the adjoining asphalt in both tile meshes.
@@ -81,64 +70,61 @@ export const esplanadeKerbs = [
   [2041, 1507, ...ring(4.42, 348.08, 4.42, 320.4, 4.27, 313), 1992.8125, 1530.1875],
 ];
 export const esplanadeRoad = esplanadeKerbs.flat();
-export const esplanadeWay = ring(
-  -4.94,
-  303.28,
-  -4.74,
-  320.33,
-  -4.72,
-  321.33,
-  -5.38,
-  323.79,
-  -6.6,
-  325.59,
-  -8.33,
-  327.2,
-  -10.3,
-  327.98,
-  -11.97,
-  327.98,
-  -19.85,
-  328.34,
-  -38.38,
-  328.47,
-  -38.86,
-  339.15,
-  -31.94,
-  338.64,
-  -19.22,
-  338.36,
-  -11.77,
-  338.28,
-  -10.62,
-  338.44,
-  -8.29,
-  339.18,
-  -6.44,
-  340.78,
-  -5.4,
-  342.26,
-  -4.59,
-  344.86,
-  -4.44,
-  348.16,
-  -4.46,
-  356.73,
-  7.52,
-  356.74,
-  7.44,
-  348.05,
-  7.46,
-  334.23,
-  6.68,
-  329.48,
-  6.77,
-  320.9,
-  7.42,
-  320.81,
-  7.12,
-  303.26,
-);
+// Include both carriageway corners in the boundary of the wider
+// pavement mesh. Using just the outer two points leaves a thin wedge
+// of paving across the asphalt where consecutive road sections meet.
+export const esplanadeEnd = [
+  ...ring(-4.46, 356.73),
+  ...esplanadeKerbs[1].slice(-2),
+  ...esplanadeKerbs[2].slice(0, 2),
+  ...ring(7.52, 356.74),
+];
+export const esplanadeWay = [
+  ...ring(
+    -4.94,
+    303.28,
+    -4.74,
+    320.33,
+    -4.72,
+    321.33,
+    -5.38,
+    323.79,
+    -6.6,
+    325.59,
+    -8.33,
+    327.2,
+    -10.3,
+    327.98,
+    -11.97,
+    327.98,
+    -19.85,
+    328.34,
+    -38.38,
+    328.47,
+    -38.86,
+    339.15,
+    -31.94,
+    338.64,
+    -19.22,
+    338.36,
+    -11.77,
+    338.28,
+    -10.62,
+    338.44,
+    -8.29,
+    339.18,
+    -6.44,
+    340.78,
+    -5.4,
+    342.26,
+    -4.59,
+    344.86,
+    -4.44,
+    348.16,
+  ),
+  ...esplanadeEnd,
+  ...ring(7.44, 348.05, 7.46, 334.23, 6.68, 329.48, 6.77, 320.9, 7.42, 320.81, 7.12, 303.26),
+];
 
 // A paved table crosses all three arms. Keep its edges flush for
 // cyclists and the four small skateboard wheels at the tile boundary.
