@@ -1,3 +1,4 @@
+import { esplanadeRoofs } from '../../../shared/esplanade.ts';
 import { westEndRoofs } from '../../../shared/hoegaard.ts';
 import { philipsRoofs } from '../../../shared/philipsHomes.ts';
 import { shopRoofs } from '../../../shared/oudebaanShops.ts';
@@ -195,8 +196,8 @@ export class City {
       indoorShell(s, t.cx, t.cz);
       campusShell(s, t.cx, t.cz);
     }
-    if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 1 && t.ty === -2) westEndRoofs(s);
-    if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 2 && t.ty === -2) { shopRoofs(s, t.cx, t.cz); philipsRoofs(s); }
+    if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 1 && t.ty === -2) { westEndRoofs(s); esplanadeRoofs(s,1500); }
+    if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 2 && t.ty === -2) { shopRoofs(s, t.cx, t.cz); philipsRoofs(s); esplanadeRoofs(s,2500); }
     if (this.meta.city === 'leuven' && t.kind === 'm' && (t.tx === 3 || t.tx === 4)) {
       if (t.ty === -3) oudebaanRoofs(s, t.cx);
       if (t.tx === 3 && t.ty === -3) shopRoofs(s, t.cx, t.cz);

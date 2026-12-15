@@ -1,4 +1,15 @@
 import {
+  esplanadeParts,
+  esplanadeKerbs,
+  esplanadeDrives,
+  esplanadeLawns,
+  esplanadeWay,
+  esplanadeRoad,
+  esplanadeBay,
+  esplanadeTable,
+  tableStripes,
+} from '../../../shared/esplanade.ts';
+import {
   southLawns,
   southDrives,
   burchtRoad,
@@ -175,6 +186,15 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
         }
       }
     }
+  }
+  // Drape against each side's terrain so the triangles join at x=2000.
+  if ((cx === 1500 || cx === 2500) && cz === 1500) {
+    for (const lawn of esplanadeLawns) paint(lawn, 3, 159);
+    for (const path of esplanadeDrives) paint(path, 28, 248);
+    junction(0, 0, esplanadeWay, esplanadeRoad, esplanadeKerbs);
+    paint(esplanadeBay, 28, 245);
+    paint(esplanadeTable, 28, 246);
+    for (const stripe of tableStripes) paint(stripe, 30, 240);
   }
   if (cx === 1500 && cz === 1500) {
     const world = (ring: number[]) => ring.map((v, i) => v + (i % 2 ? hz : hx));
@@ -362,7 +382,7 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
   for (const { kind, x, z, w, h, d, angle } of cx === 1500
     ? [...westEndPlanting, ...southPlanting]
     : cx === 2500
-      ? [...philipsPlanting, ...northPlanting]
+      ? [...philipsPlanting, ...northPlanting, ...esplanadeParts]
       : approachParts) {
     const hedge = kind === 'privet' || kind === 'yew';
     const c = Math.cos(angle),

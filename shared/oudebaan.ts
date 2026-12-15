@@ -1,4 +1,14 @@
 import {
+  esplanadeParts,
+  esplanadePole,
+  esplanadeDrives,
+  esplanadeLawns,
+  esplanadeWay,
+  esplanadeRoad,
+  allEsplanade,
+  esplanadeTrees,
+} from './esplanade.ts';
+import {
   southLawns,
   southDrives,
   cornerDrives,
@@ -181,7 +191,10 @@ export function gardenTrees(data: Int16Array, cx: number, cz: number, floor: (x:
         z = (cx === 1500 ? hz : philipsZ) + v;
       return [Math.round((x - cx) * 16), Math.round(floor(x, z) * 16), Math.round((z - cz) * 16), Math.round(h * 10)];
     });
-    for (const { x, z, h } of cx === 2500 ? northTrees : southTrees)
+    for (const { x, z, h } of [
+      ...(cx === 2500 ? northTrees : southTrees),
+      ...esplanadeTrees.filter((t) => Math.abs(t.x - cx) < 500),
+    ])
       points.push(
         Math.round((x - cx) * 16),
         Math.round(floor(x, z) * 16),
@@ -228,6 +241,7 @@ const clearWay = [
 export function publicPavement({ x, z }: { x: number; z: number }) {
   // Where a grid cell straddles the front wall, keep the pedestrian
   // on the landing at least 81 cm outside the surveyed façade.
+  if (x > 1987 && x < 2048 && z > 1480 && z < 1540 && allEsplanade.some((h) => h.pavement(x, z))) return true;
   if (x > 1719 && x < 1986 && z > 1515 && z < 1658 && southHomes.some((h) => h.pavement(x, z))) return true;
   if (x > 2193 && x < 2315 && z > 1190 && z < 1391 && philipsHomes.some((h) => h.pavement(x, z))) return true;
   if (
@@ -268,8 +282,8 @@ export function publicPavement({ x, z }: { x: number; z: number }) {
 const strips = new Map<number, { ring: number[]; surface: 'grass' | 'path' }[]>();
 for (const surface of ['path', 'grass'] as const) {
   for (const ring of surface === 'path'
-    ? [...southDrives, ...northDrives, ...gardens.paving, ...entrancePaths, ...approachPaving]
-    : [...southLawns, ...northLawns, ...gardens.lawns, ...approachLawns]) {
+    ? [...esplanadeDrives, ...southDrives, ...northDrives, ...gardens.paving, ...entrancePaths, ...approachPaving]
+    : [...esplanadeLawns, ...southLawns, ...northLawns, ...gardens.lawns, ...approachLawns]) {
     const xs = ring.filter((_, j) => j % 2 === 0);
     for (let k = Math.floor(Math.min(...xs) / 10); k <= Math.floor(Math.max(...xs) / 10); k++) {
       if (!strips.has(k)) strips.set(k, []);
@@ -356,7 +370,8 @@ export function oudebaanSurface(x: number, z: number) {
   }
   if (x >= 2170 && x < 2344 && z > 1165 && z < 1404) {
     if (contains(northWay, x, z)) return contains(northRoad, x, z) ? 'street' : 'path';
-  } else if (x >= 1705 && x < 2000 && z > 1470 && z < 1690) {
+  } else if (x >= 1705 && x < 2060 && z > 1450 && z < 1690) {
+    if (x > 1970 && contains(esplanadeWay, x, z)) return contains(esplanadeRoad, x, z) ? 'street' : 'path';
     if (contains(burchtWay, x, z)) return contains(burchtRoad, x, z) ? 'street' : 'path';
   } else if (x < 3810 || x > 4530 || z < 1780 || z > 2380) return;
   const strip = strips.get(Math.floor(x / 10));
@@ -368,6 +383,7 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  fixed(esplanadePole.x, esplanadePole.z, 0.085, 3.04);
   fixed(burchtPole.x, burchtPole.z, 0.085, 3.04);
   fixed(westEndPole.x, westEndPole.z, 0.085, 3.04);
   for (const [u, v, h] of westEndTrees) fixed(hx + u, hz + v, 0.1 + h * 0.009, h * 0.72);
@@ -398,14 +414,14 @@ export function oudebaanFixtures() {
     fixed(philipsX + u, philipsZ + v, 0.1 + h * 0.009, h * 0.72);
   // The simplified tile extends the front walls beyond several recessed
   // entrances. The terrain mask alone leaves holes through those walls.
-  for (const home of [...philipsHomes, ...southHomes]) {
+  for (const home of [...philipsHomes, ...southHomes, ...allEsplanade]) {
     const bays = Math.ceil(home.width / 0.91);
     for (let i = 0; i < bays; i++) {
       const p = home.point(((i + 0.5) / bays - 0.5) * home.width, -0.36);
       fixed(p.x, p.z, 0.87, home.eaves);
     }
   }
-  for (const { x, z, h } of [...southTrees, ...northTrees]) fixed(x, z, 0.1 + h * 0.009, h * 0.72);
+  for (const { x, z, h } of [...southTrees, ...northTrees, ...esplanadeTrees]) fixed(x, z, 0.1 + h * 0.009, h * 0.72);
   for (const [u, v] of accessLamps) fixed(courtX + u, courtZ + v, 0.075, 4.52);
   for (const [u, v] of loopLamps) fixed(loopX + u, loopZ + v, 0.075, 4.52);
   for (const [u, v] of roseLamps) fixed(roseX + u, roseZ + v, 0.075, 4.52);
@@ -421,6 +437,7 @@ export function oudebaanFixtures() {
     ...philipsPlanting,
     ...northPlanting,
     ...southPlanting,
+    ...esplanadeParts,
     ...westEndPlanting,
   ]) {
     const r = d / 2;

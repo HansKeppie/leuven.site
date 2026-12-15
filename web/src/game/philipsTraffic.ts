@@ -10,13 +10,13 @@ export class PhilipsPath extends Path {
     if (!side) return origin;
     if (origin.z > 1394) {
       const { u, v } = localPhilips(origin.x, origin.z);
-      if (v < 14 || v > 323) return super.at(distance, side, direction);
-      const t = Math.max(0, Math.min(1, (v - 14) / 15, (323 - v) / 20));
-      const centre = -1.24 + 0.008 * v;
+      if (v < 14 || v > 371) return super.at(distance, side, direction);
+      const t = Math.max(0, Math.min(1, (v - 14) / 15, (371 - v) / 14));
+      const centre = v <= 303.27 ? -1.24 + 0.008 * v : 1.36;
       // Flare the footway at the eastern seam along with the asphalt.
-      const end = Math.max(0, Math.min(1, (v - 291) / 12));
+      const end = v <= 303.27 ? Math.max(0, (v - 291) / 12.27) : Math.max(0, (314 - v) / 10.73, (v - 352.3) / 5.65);
       const lane = side >= 3.25 ? 4.5 : side >= 2 ? 2.12 : 1.26;
-      const offset = side + (lane + direction * (centre * (1 - end) - u) - side) * t * t * (3 - 2 * t);
+      const offset = side + (lane + direction * (centre * Math.max(0, 1 - end) - u) - side) * t * t * (3 - 2 * t);
       return super.at(distance, offset, direction);
     }
     const { u, v } = uphillLocal(origin.x, origin.z);

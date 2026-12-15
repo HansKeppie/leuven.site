@@ -1,3 +1,4 @@
+import { esplanadeHomes, esplanadeTwo } from '../../../shared/esplanade.ts';
 import { southHomes } from '../../../shared/philipsSouth.ts';
 import { westEndWall, railPassage } from './hoegaard.ts';
 import { cornerPair, shop84 } from '../../../shared/hoegaard.ts';
@@ -62,12 +63,14 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   const geometries = new Set<THREE.BufferGeometry>();
   const items: { mesh: THREE.Mesh; heightAt: Point; lift: number }[] = [];
   const casters: THREE.Mesh[] = [];
-  const turns = (['Rozenlaan', 'Rondelaan', 'Vengerstraat', 'Vengerhof', 'Philipslaan', 'Hoegaardsestraat', 'Spaanse-Burchtlaan'] as const).map(name => oudebaanCorner(name, root, floor, casters, depth));
+  const turns = (['Rozenlaan', 'Rondelaan', 'Vengerstraat', 'Vengerhof', 'Philipslaan', 'Hoegaardsestraat', 'Spaanse-Burchtlaan', 'Esplanadelaan'] as const).map(name => oudebaanCorner(name, root, floor, casters, depth));
   const houses = [
     streetFronts(root, casters, depth, 'Philipslaan · southern corners', 1714, 1658, () => [shop84,...cornerPair].map(westEndWall)),
     streetFronts(root, casters, depth, 'Norbertijnerweg · underpass', 1690, 1684, () => [railPassage(floor)]),
     streetFronts(root, casters, depth, 'Philipslaan · Spaanse-Burchtlaan', 1781, 1624, () => southHomes.filter(h=>h.x<1855).map(philipsFront)),
     streetFronts(root, casters, depth, 'Philipslaan · terraces', 1921, 1557, () => southHomes.filter(h=>h.x>=1855).map(philipsFront)),
+    streetFronts(root, casters, depth, 'Philipslaan · Esplanadelaan', 2017, 1514, () => esplanadeHomes.map(philipsFront)),
+    streetFronts(root, casters, depth, 'Esplanadelaan · corner', 2017, 1514, () => [philipsFront(esplanadeTwo)]),
     streetFronts(root, casters, depth, 'Philipslaan · villas', 2255, 1290, () => philipsHomes.map(philipsFront)),
     streetFronts(root, casters, depth, 'Oudebaan · Apotheek Spaanse Kroon', 1811, 1246, spanishCrown),
     streetFronts(root, casters, depth, 'Oudebaan · 300 and 308', 2430, 1475, westernShops),
