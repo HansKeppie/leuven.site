@@ -79,6 +79,49 @@ export function tableware(ctx: BaseAudioContext, glass: boolean) {
   return buffer;
 }
 
+function crowd(ctx: AudioContext, output: GainNode, seat: Point3) {
+  const filter = ctx.createBiquadFilter(),
+    level = ctx.createGain();
+  level.gain.value = 0;
+  filter.connect(level);
+  // Both positions hear the same excerpt. Use complementary linear fades
+  // so their sum stays at unity when two adjacent tables swap places.
+  function position(weight: number) {
+    const pan = ctx.createPanner(),
+      gain = ctx.createGain();
+    pan.setPosition(seat.x, seat.y + 1.23, seat.z);
+    pan.refDistance = 5;
+    pan.rolloffFactor = 0.88;
+    pan.panningModel = 'equalpower';
+    gain.gain.value = weight;
+    level.connect(gain).connect(pan).connect(output);
+    return { pan, weight: gain.gain };
+  }
+  let active = position(1),
+    spare = position(0),
+    ready = 0;
+  return {
+    filter,
+    level,
+    move(to: Point3, t: number) {
+      if (t < ready || (to.x === seat.x && to.z === seat.z)) return;
+      // Reuse only the silent panner, even when running past several tables.
+      spare.pan.setPosition(to.x, to.y + 1.23, to.z);
+      ready = t + 0.46;
+      active.weight.setValueAtTime(1, t).linearRampToValueAtTime(0, ready);
+      spare.weight.setValueAtTime(0, t).linearRampToValueAtTime(1, ready);
+      [active, spare] = [spare, active];
+      seat = to;
+    },
+    disconnect() {
+      active.pan.disconnect();
+      spare.pan.disconnect();
+      level.disconnect();
+      filter.disconnect();
+    },
+  };
+}
+
 export class TerraceSound {
   private request = new AbortController();
   private recording?: AudioBuffer;
@@ -87,7 +130,7 @@ export class TerraceSound {
   private sampleAt = 0;
   private nextVoice = 0;
   private nextDish = 0;
-  private voices?: { pan: PannerNode; level: GainNode; filter: BiquadFilterNode };
+  private voices?: ReturnType<typeof crowd>;
   private lastOffset = -1;
   private async load(ctx: AudioContext) {
     this.loadAt = Infinity;
@@ -114,26 +157,8 @@ export class TerraceSound {
     }
     const { seat, level, muffled, clink } = mix;
     if (level > 0 && t >= this.loadAt) void this.load(ctx);
-    if (!this.voices) {
-      const pan = ctx.createPanner(),
-        filter = ctx.createBiquadFilter(),
-        level = ctx.createGain();
-      level.gain.value = 0;
-      pan.setPosition(seat.x, seat.y + 1.23, seat.z);
-      pan.refDistance = 5;
-      pan.rolloffFactor = 0.88;
-      pan.panningModel = 'equalpower';
-      filter.connect(level).connect(pan).connect(output);
-      this.voices = { pan, filter, level };
-    }
-    const bus = this.voices;
-    const position = { x: seat.x, y: seat.y + 1.23, z: seat.z };
-    for (const [param, value] of [
-      [bus.pan.positionX, position.x],
-      [bus.pan.positionY, position.y],
-      [bus.pan.positionZ, position.z],
-    ] as const)
-      param.setTargetAtTime(value, t, 0.12);
+    const bus = (this.voices ??= crowd(ctx, output, seat));
+    bus.move(seat, t);
     bus.filter.frequency.setTargetAtTime(muffled ? 470 : 2450, t, 0.17);
     bus.level.gain.setTargetAtTime(0.47 * level, t, 0.36);
 
@@ -156,7 +181,8 @@ export class TerraceSound {
       };
       src.start(t, offset);
       src.stop(t + duration);
-      this.nextVoice = t + duration + Math.random() * 0.55 - 0.92 * level;
+      // Allow the 1.2 s tail and one sampling interval for the next fade-in.
+      this.nextVoice = t + duration - 1.44;
     }
 
     if (!clink) this.nextDish = 0;
@@ -185,7 +211,7 @@ export class TerraceSound {
   }
   dispose() {
     this.request.abort();
-    this.voices?.pan.disconnect();
+    this.voices?.disconnect();
     this.voices = undefined;
     this.recording = undefined;
     this.dishes.clear();
