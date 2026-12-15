@@ -14,6 +14,14 @@ export function vismarktLocal({ x, z }: Point) {
   z -= bakery.z;
   return { u: c * x - s * z, d: s * x + c * z };
 }
+// GRB GBG.2201901. Origin at the right jamb of the recess, +x along the
+// 24.25 m office front towards Vissersstraat, +z onto the pavement.
+export function officeSpot(x: number, z: number) {
+  const yaw = Math.atan2(15.49, 18.66),
+    c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  return { x: -43.78 + x * c + z * s, z: -218.27 - x * s + z * c, yaw };
+}
 export const vismarktView = marketSpot(-2.2, 12.36, -0.093);
 export const pickup = marketSpot(0.68, 4.145, Math.PI / 2);
 export const departure = marketSpot(0.68, 6.434, Math.PI / 2);
@@ -93,6 +101,12 @@ export function vismarktFixtures() {
   function fixed(u: number, d: number, radius: number, top: number) {
     const { x, z } = marketSpot(u, d);
     items.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
+  }
+  // The simplified tile ends two metres short of the office corner.
+  // Cover the new return, keeping the pavement and the loading lane free.
+  for (let i = 0; i < 16; i++) {
+    const { x, z } = officeSpot(23.53, -0.69 - 0.62 * i);
+    items.push({ x, z, radius: 0.74, parts: [{ radius: 0.74, bottom: 0, top: 13 }] });
   }
   for (const [u, d] of planeTrees) fixed(u, d, 0.262, 6.5);
   for (let i = 0; i < 17; i++) fixed(-42.66 + i * 0.69, 3.55, 0.493, 1);

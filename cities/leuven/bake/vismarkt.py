@@ -14,6 +14,8 @@ here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from blender_mesh import add, box, rod, oval, turned, save, sign, vertices, faces, colours, smooth
 
+from dataminded import office
+
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 rng = Random(1535)
@@ -417,19 +419,14 @@ with finish("Gevel"):
     ivy(-42.45, 24.016, 1.787, 0.534, 15)
 # The school at the short end and the long, low wing along the western kerb.
 front(-82.68, 30.18, -73.08, 9.05, 9.302, "b57856", 8, base=19.959, frame="524837")
-front(-15.78, 38.49, -38.75, 38.23, 13.438, "9e6146", 9, base=20.134)
-front(-38.75, 38.23, -71.91, 37.89, 15.94, "a16951", 12, base=19.952)
+front(-15.78, 38.49, -40.88, 38.05, 13.438, "9e6146", 10, base=20.134)
+office(finish, batches)
 with finish("Gevel"):
-    for j in range(22):
-        u = -70.924 + 2.598 * j
-        d = 37.91 + 0.0107 * (u + 71)
+    for j in range(10):
+        u = -39.748 + 2.598 * j
+        d = 38.05 + 0.0175 * (u + 40.88)
         box(u, 23.58, d - 0.46, 0.247, 7.73, 0.679, stone)
-    box(-43.847, 27.383, 37.755, 55.551, 0.342, 1.112, "ac9d89")
-    for j in range(7):
-        x = -51.32 + j * 2.23
-        box(x, 22.26, 37.15, 2.22, 5.16, 0.33, "dfd4ba")
-        box(x, 22.88, 36.963, 1.439, 3.902, 0.064, "494743")
-    box(-44.58, 25.126, 37.06, 17.92, 0.571, 1.471, stone)
+    box(-28.36, 27.383, 37.755, 24.62, 0.342, 1.112, "ac9d89")
     # Glass recycling domes, as seen from Mechelsestraat.
     for i, col in enumerate(["e1ddc8", "4e995c", "eeeadd"]):
         x = -11.2 + 1.79 * i

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { bakery, marketSpot, pickup, planeTrees } from '../../../shared/vismarkt.ts';
+import { bakery, marketSpot, officeSpot, pickup, planeTrees } from '../../../shared/vismarkt.ts';
 import { marketWindows } from './marketWindows.ts';
 import { shopUniforms, U } from '../engine/env.ts';
 import { modelFile, pedestrian } from './pedestrian.ts';
@@ -29,6 +29,7 @@ export function vismarkt(scene: T.Scene, floor: (x: number, z: number) => number
   const roof = historicSurface('tile');
   const florist = marketSpot(-5.96, 1.48, 0.054);
   const windows = marketWindows();
+  const office = officeSpot(7.7, 0);
   const glass = new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xffc37b, side: T.DoubleSide });
   const casters: T.Mesh[] = [],
     pedal: T.Mesh[] = [],
@@ -84,6 +85,9 @@ export function vismarkt(scene: T.Scene, floor: (x: number, z: number) => number
       ['Ramen', windows],
       ['Leien', roof],
       ['Terras', painted],
+      ['OfficeStone', painted],
+      ['OfficeMetal', metal],
+      ['OfficeGlass', windows],
     ] as const) {
       casters.push(part(name, mat, root));
     }
@@ -234,6 +238,13 @@ export function vismarkt(scene: T.Scene, floor: (x: number, z: number) => number
         const i = uRoomCount.value++;
         uRooms.value[i].set(florist.x, florist.z, Math.sin(florist.yaw), Math.cos(florist.yaw));
         uRoomSize.value[i].set(3.345, 30.004, 37.54, 14.61);
+      }
+      // Remove only the part of the survey skin replaced by the setback
+      // and the recess. The unmodified tile remains visible at distance.
+      if (root.visible && uRoomCount.value < uRooms.value.length) {
+        const i = uRoomCount.value++;
+        uRooms.value[i].set(office.x, office.z, Math.sin(office.yaw), Math.cos(office.yaw));
+        uRoomSize.value[i].set(16.37, 19.35, 36.3, 5.2);
       }
       if (root.visible && grade !== revision) {
         for (const p of lights) p.y = floor(p.x, p.z) + 2.427;
