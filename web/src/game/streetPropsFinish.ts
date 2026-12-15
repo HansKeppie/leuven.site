@@ -291,9 +291,9 @@ export function addMarketTerraces(
     type Model = keyof typeof models;
     const batches = new Map<string, { model: Model; matrices: THREE.Matrix4[] }>();
     const stamp = new THREE.Object3D();
-    function place(model: Model, x: number, z: number, yaw: number, reserved = false) {
+    function place(model: Model, x: number, z: number, yaw: number, reserved = false, occupied = false) {
       if (['chair','wicker','rose','charcoal','blue','white'].includes(model))
-        seats.push({ x, z, yaw, occupied: false, reserved });
+        seats.push({ x, z, yaw, occupied: occupied && !reserved, reserved });
       const key = model + '/' + Math.floor(x / 40) + '/' + Math.floor(z / 42);
       let batch = batches.get(key);
       if (!batch) {
@@ -335,7 +335,7 @@ export function addMarketTerraces(
       }
       if (!style && tagged && (seed >>> 4) % 4 !== 0) place(fabrics[(seed >>> 9) % fabrics.length], x, z, -rotation);
     }
-    const venues: TerraceSite[] = [...central, ...hotels];
+    const venues: (TerraceSite & { id: string })[] = [...central, ...hotels];
     for (const shop of venues) {
       const terrace = shop.terrace;
       if (!terrace) continue;
@@ -345,11 +345,14 @@ export function addMarketTerraces(
         const { x, z } = storefrontPoint(shop, along, outward);
         const timber = terrace.style === 'timber' || terrace.style === 'blue';
         const reserved = i === shop.openTable;
+        // Two pairs meet by the wall and under the parasol at Den Allée.
+        // Identify the tables by venue, independently of the citywide seat order.
+        const occupied = shop.id === 'den-allee' && (i === 1 || i === 2);
         const setting = reserved || i % 3 === 0;
         place(timber ? (setting ? 'coffee' : 'wood') : (setting ? 'cup' : 'stone'), x, z, heading);
         for (const side of [-1, 1]) {
           const seat = storefrontPoint(shop, along + side * (.62 + i % 3 * .027), outward + side * .06);
-          place(chair, seat.x, seat.z, heading - side * (Math.PI / 2 + .08), reserved);
+          place(chair, seat.x, seat.z, heading - side * (Math.PI / 2 + .08), reserved, occupied);
         }
         if (parasol) place(canopy, x, z, heading);
       });

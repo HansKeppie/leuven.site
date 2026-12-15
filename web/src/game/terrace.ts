@@ -17,7 +17,7 @@ export function terrace(scene: T.Scene, seats: CafeSeat[], floor: (x: number, z:
   // the table, whereas the player's eye looks down -Z.
   const favourite = seats.find((s) => Math.hypot(s.x + 83.718, s.z - 180.558) < 1 && Math.cos(s.yaw) < -0.5);
   for (const [i, s] of seats.entries()) {
-    if (s.reserved || s === favourite || Math.hypot(s.x + 83.718, s.z - 180.558) < 1) continue;
+    if (s.occupied || s.reserved || s === favourite || Math.hypot(s.x + 83.718, s.z - 180.558) < 1) continue;
     s.occupied = (Math.floor(i / 2) * 7) % 11 < 6 || i % 5 === 2;
   }
   function nearby(p: Point) {
