@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -293,6 +293,18 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(wall, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, wall.yaw + angle, width]);
+      }
+      continue;
+    }
+    if (shop[3] === hermans.x && shop[4] === hermans.z) {
+      shop[6] = hermans.right - hermans.left;
+      const half = hermansSide.span / 2;
+      for (const [wall, width, offset] of [
+        [hermans, shop[6], 0], [hermansDoor, 2.071, 0],
+        [hermansSide, half, -half / 2], [hermansSide, half, -half * 1.5],
+      ] as const) {
+        const { x, z } = frontPoint(wall, offset, 0);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, wall.yaw, width]);
       }
       continue;
     }

@@ -914,9 +914,33 @@ export const halveShelter = {
   depth: Math.hypot(2.98, 0.07),
 };
 
+// Jozef Pierrestraat 68. The entrance cuts across the corner.
+export const hermans = {
+  file: 'Hermans',
+  x: 1615.56,
+  z: -601.64,
+  yaw: -2.4109,
+  left: -2.128,
+  right: 2.096,
+  corner: [-3.455, -1.59],
+  rear: [-0.156, -17.45],
+  post: [-5.746, -0.738],
+  base: 25.986,
+};
+export const hermansDoor = {
+  ...frontPoint(hermans, (hermans.left + hermans.corner[0]) / 2, hermans.corner[1] / 2),
+  yaw: hermans.yaw + Math.atan2(hermans.corner[1], hermans.left - hermans.corner[0]),
+};
+// Distance along Patroonschapstraat runs from the rear towards the door.
+export const hermansSide = {
+  ...frontPoint(hermans, hermans.corner[0], hermans.corner[1]),
+  yaw: hermans.yaw + Math.atan2(hermans.rear[1] - hermans.corner[1], hermans.corner[0] - hermans.rear[0]),
+  span: Math.hypot(hermans.rear[1] - hermans.corner[1], hermans.rear[0] - hermans.corner[0]),
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1055,11 +1079,31 @@ export function louisLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+// Supply a separate pavement frame for each of the three faces.
+export function hermansLocal({ x, z, yaw }: Front) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return (a: number, b: number) => ({
+    u: (a - x) * c - (b - z) * s,
+    v: (a - x) * s + (b - z) * c,
+  });
+}
+const atHermansDoor = hermansLocal(hermansDoor);
+
 export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // Jozef Pierrestraat. The outside bicycle, one-way sign and
+  // school-street post leave a walkable path past the corner.
+  for (let i = 0; i <= 19; i++) post(hermans, hermans.left + i * 0.302, -0.054, 0.16, 5.94);
+  for (let i = -3; i <= 3; i++) post(hermansDoor, i * 0.313, -0.123, 0.163, 5.94);
+  for (let i = 0; i <= 54; i++) post(hermansSide, -0.301 * i, -0.048, 0.16, 5.94);
+  // The final pavement cell also touches the next front.
+  for (let i = 1; i <= 5; i++) post(hermansSide, -hermansSide.span - 0.302 * i, -0.048 - 0.012 * i, 0.16, 5.94);
+  for (let i = -2; i <= 2; i++) post(hermansSide, -4.765 + i * 0.335, 0.324, 0.176, 1.07);
+  post(hermansSide, -7.819, 0.483, 0.073, 3.46);
+  post(hermans, hermans.post[0], hermans.post[1], 0.163, 2.67);
   // Gebroeders Massantstraat. The two display windows and door
   // have no intervening recess accessible from the narrow footway.
   for (let i = 0; i <= 34; i++)
@@ -1681,6 +1725,12 @@ export function fittedFrontFixtures() {
 }
 
 export function fittedFrontSteps(x: number, z: number, terrain?: number) {
+  // Two stone treads at the corner of Patroonschapstraat.
+  if (Math.abs(x - hermansDoor.x) < 1.35 && Math.abs(z - hermansDoor.z) < 1.35) {
+    const { u, v } = atHermansDoor(x, z);
+    if (Math.abs(u) < 0.604 && v >= -0.132 && v <= 0.634)
+      return Math.max(terrain ?? -Infinity, hermans.base + (v > 0.36 ? 0.192 : 0.32));
+  }
   // Short checker-plate ramp to the glazed restaurant entrance.
   if (Math.abs(x - smederij.x) < 7 && Math.abs(z - smederij.z) < 4) {
     const { u, v } = smederijLocal(x, z);

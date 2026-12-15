@@ -2,7 +2,7 @@ import { cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLoc
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -162,6 +162,17 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(louis, louisLocal, 9, (u, d) => {
     if (u > louis.left - 0.5 && u < louis.right + 0.24 && d > -0.34 && d < 2.37) return true;
     if (u > 5.84 && u < louis.right + 0.113 * d && d > 2.32 && d < 5.68) return true;
+  });
+  // The corner shop has two pavements on different bearings.
+  // Reserve the glass and street furniture in fittedFrontFixtures.
+  patch(hermans, hermansLocal(hermans), 6, (u, d) => {
+    if (u > hermans.left - 0.27 && u < hermans.right + 0.56 && d > -0.42 && d < 2.61) return true;
+  });
+  patch(hermansDoor, hermansLocal(hermansDoor), 5, (u, d) => {
+    if (Math.abs(u) < 1.64 && d > -0.49 && d < 2.89) return true;
+  });
+  patch(hermansSide, hermansLocal(hermansSide), 19, (u, d) => {
+    if (u > -hermansSide.span - 0.63 && u < 0.771 && d > -0.45 && d < 2.69) return true;
   });
   // Gebroeders Massantstraat. Restore the pavement occupied by cells
   // shared with the two displays. Fixtures preserve the glass line.
