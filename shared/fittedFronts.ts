@@ -854,6 +854,24 @@ export const louis = {
   flag: { u: 4.539, d: 9.672 },
 };
 
+// The garage entry at Waversebaan 199 now carries the same circular
+// FØMAR sign as the gable and entrance at Wijngaardlaan 2C.
+export const fomar = {
+  file: 'Fomar',
+  x: -736.82,
+  z: 2173.31,
+  yaw: -2.1916,
+  left: -3.003,
+  join: 2.998,
+  right: 8.869,
+  door: 1.781,
+  side: -5.377,
+  garage: -12.715,
+  slope: 0.08845,
+  stops: [-1.479, -3.86, -6.241, -8.622],
+  kerb: [-4.396, -6.591, -8.786],
+};
+
 // Paardenstraat 13. The four green bays project to either side of
 // the recessed entrance. The two-sided sign faces along the street.
 export const moeys = {
@@ -966,7 +984,7 @@ export function nobelbergPavement(x: number, z: number) {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -977,6 +995,7 @@ export function frontPoint(site: Front, u: number, d: number) {
 }
 
 export const belleVueLamp = frontPoint(belleVue, belleVue.pole, 2.273);
+export const fomarLamp = frontPoint(fomar, 8.688, 0.391);
 
 export function millLocal(x: number, z: number) {
   const c = Math.cos(abdijmolen.yaw), s = Math.sin(abdijmolen.yaw);
@@ -1042,6 +1061,12 @@ export function multipharmaLocal(x: number, z: number) {
   const { wall } = multipharma;
   const c = Math.cos(wall.yaw), s = Math.sin(wall.yaw);
   const a = x - wall.x, b = z - wall.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
+export function fomarLocal(x: number, z: number) {
+  const c = Math.cos(fomar.yaw), s = Math.sin(fomar.yaw);
+  const a = x - fomar.x, b = z - fomar.z;
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
@@ -1200,6 +1225,34 @@ export function fittedFrontFixtures() {
   for (const u of louis.posts) post(louis, u, 4.29, 0.071, 0.812);
   post(louis, -3.72, 0.827, 0.177, 2.48);
   post(louis, louis.flag.u, louis.flag.d, 0.157, 3.522);
+  // Waversebaan 199 and Wijngaardlaan 2C share a corner. The garage,
+  // two entrances and raised step at 201 face the two open walks.
+  {
+    const { left, join, right, slope, stops, kerb } = fomar;
+    for (const [a, b, x, z, radius, height] of [
+      [left, 0, join, 0, 0.113, 6.14],
+      [join, 0, right, -0.281, 0.113, 6.33],
+      [3.258, 0.231, 4.347, 0.231, 0.181, 0.252],
+      [left, 0, left - slope * 10.214, -10.214, 0.118, 6.14],
+      [-4.463, -10.214, -4.865, -14.972, 0.127, 3.14],
+      [-4.326, -14.972, -13.46, -15.24, 0.121, 0.823],
+      [-12.873, -2.943, -12.971, -10.543, 0.061, 0.483],
+      [11.314, -1.032, 16.813, -0.715, 0.653, 2.565],
+    ]) {
+      const n = Math.ceil(Math.hypot(x - a, z - b) / 0.354);
+      for (let i = 0; i <= n; i++) post(fomar, a + (x - a) * i / n, b + (z - b) * i / n, radius, height);
+    }
+    // Low concrete wheel stops leave the gap in front of the side ramp.
+    for (const k of [-0.311, 0, 0.311]) {
+      for (const d of stops) post(fomar, -7.136 + slope * d, d + k, 0.143, 0.179);
+      for (const u of kerb) post(fomar, u + k, -0.298, 0.143, 0.179);
+      post(fomar, -12.18 + k * 0.64, -1.22 - k * 0.77, 0.143, 0.179);
+    }
+    post(fomar, -10.89, 0.072, 0.076, 2.998);
+    post(fomar, -13.093, -1.947, 0.082, 2.945);
+    post(fomar, 8.688, 0.028, 0.103, 7.075);
+    post(fomar, -2.739, 0.157, 0.164, 0.432);
+  }
   // Paardenstraat. Walk between the planted beds to the paired doors.
   // The directory faces along the street, leaving the full pavement clear.
   {

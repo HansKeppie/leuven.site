@@ -216,7 +216,7 @@ import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { streetActorShadows } from './streetLighting.ts';
-import { belleVueLamp } from '../../../shared/fittedFronts.ts';
+import { belleVueLamp, fomarLamp } from '../../../shared/fittedFronts.ts';
 import { streetSky } from './streetSky.ts';
 import { addShopfronts } from './shopfronts.ts';
 import { addCentralStorefronts } from './leuvenCentralFronts.ts';
@@ -3944,12 +3944,14 @@ export function enterStreet(
           if (distance < 35 ** 2) lamps.push({ x: p.x, y: floor(p.x, p.z) + 5.04, z: p.z, distance, strength: 2.5 });
         }
       props.forEach(([kind, px, pz, angle], i) => {
-        // The fitted pole carries the Willem Coosemansstraat plate.
-        // Keep the street light at the new kerb position.
-        const fittedLamp = kind === 'lamp' && px === 1276.94 && pz === -59.55;
+        // Keep the light on the fitted pole at Willem Coosemansstraat
+        // and on the taller lantern beside Waversebaan 201.
+        const waversebaan = kind === 'lamp' && px === -741.5 && pz === 2180.15;
+        const fittedLamp = waversebaan || (kind === 'lamp' && px === 1276.94 && pz === -59.55);
         if (fittedLamp) {
-          px = belleVueLamp.x;
-          pz = belleVueLamp.z;
+          const light = waversebaan ? fomarLamp : belleVueLamp;
+          px = light.x;
+          pz = light.z;
         }
         if (kind === 'lamp' && replacesPost(px, pz)) return;
         if (kind === 'lamp' && (mechelsestraat.replacesLamp(px, pz) || leuvenStreetscape.replacesLamp(px, pz))) return;
@@ -3965,7 +3967,7 @@ export function enterStreet(
           const reach = kind === 'column' || fittedLamp ? 0 : kind === 'lamp' ? 0.46 : 0.65;
           lamps.push({
             x: px + reach * Math.cos(heading),
-            y: floor(px, pz) + (kind === 'lamp' ? 3.58 : 4.07),
+            y: floor(px, pz) + (waversebaan ? 6.84 : kind === 'lamp' ? 3.58 : 4.07),
             z: pz - reach * Math.sin(heading),
             distance,
             strength: 1.65,

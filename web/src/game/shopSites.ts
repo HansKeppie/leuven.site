@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, fomar, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -250,6 +250,26 @@ export async function shopSites(signal: AbortSignal) {
           const q = frontPoint(abdijmolen, u, (t - 0.5) * 26.4);
           index.add(q.x, q.z, [shop[0], shop[1], shop[2], q.x, q.z, yaw + Math.PI / 2, 13.2]);
         }
+      }
+      continue;
+    }
+    if (shop[3] === fomar.x && shop[4] === fomar.z) {
+      // The former garage is now the same office on both streets.
+      // Reserve the older house at 201 separately from the shop span.
+      const { left, join, right, yaw, slope } = fomar;
+      shop[0] = 'FØMAR';
+      shop[2] = 'office';
+      shop[6] = join - left;
+      for (const [u, d, width, angle] of [
+        [0, 0, join - left, 0], [(join + right) / 2, -0.14, right - join, 0.048],
+        [left - slope * 5.12, -5.12, 10.33, Math.atan(slope) - Math.PI / 2],
+        [-4.658, fomar.garage, 4.81, Math.atan(slope) - Math.PI / 2],
+        [8.732, -4.187, 7.82, Math.PI / 2], [9.754, -8.11, 2.35, 0],
+        [10.774, -10.78, 5.347, Math.PI / 2], [7.73, -14.29, 6.12, Math.PI - 0.29],
+        [0.26, -15.06, 9.19, Math.PI],
+      ]) {
+        const { x, z } = frontPoint(fomar, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, width]);
       }
       continue;
     }
