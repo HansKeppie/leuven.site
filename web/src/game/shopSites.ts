@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { alma, antonius, biotoop, craquele, frontPoint, lagratcia, maakleerplek, ruimtevaart, sizoo, tajMahal, tajPassage, trente, washoek } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, craquele, frontPoint, lagratcia, lama, lamaParijs, maakleerplek, ruimtevaart, sizoo, tajMahal, tajPassage, trente, washoek } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
@@ -111,6 +111,11 @@ export async function shopSites(signal: AbortSignal) {
       }
     }
     if (shop[1] === 'Vaartkom') fitQuayWindow(shop);
+    // The automatic brown door and mailbox overlap the painted llama.
+    if (shop[3] === lama.x && shop[4] === lama.z) {
+      const { x, z } = frontPoint(lamaParijs, -lama.depth / 2, 0);
+      index.add(x, z, [shop[0], 'Parijsstraat', shop[2], x, z, lamaParijs.yaw, lama.depth]);
+    }
     // Sizoo has a second pair of arches facing Louis Melsensstraat.
     if (shop[3] === sizoo.x && shop[4] === sizoo.z) {
       const { x, z } = frontPoint(sizoo, 5.03, -3.65);

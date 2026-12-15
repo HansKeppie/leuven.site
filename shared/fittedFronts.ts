@@ -171,6 +171,25 @@ export const tajPassage = {
   left: -1.15,
   right: 1.15,
 };
+// Both shutters of the small corner building face away from the party
+// walls. The Parijsstraat side runs 0.41 m out of square over 3.93 m.
+export const lama = {
+  file: 'Lama',
+  x: -163.58,
+  z: 273.11,
+  yaw: 2.7404,
+  left: -2.265,
+  right: 2.3,
+  depth: 3.93,
+};
+// The side runs from -depth at the neighbour up to 0 at the corner.
+export const lamaParijs = {
+  ...lama,
+  ...frontPoint(lama, lama.left, 0),
+  yaw: lama.yaw - 1.466,
+  left: -lama.depth,
+  right: 0,
+};
 // The survey point sits on the low workshop. The shop is next door
 // under the projecting bay, with a bicycle parked to each side.
 export const fietslab = {
@@ -283,7 +302,7 @@ export const craquele = {
 };
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -325,6 +344,13 @@ export function fittedFrontFixtures() {
   for (let i = 0; i <= 6; i++) post(alma, -6.68 + i * 0.49, 3.53, 0.28, 1.04);
   for (let i = 0; i <= 16; i++) post(alma, -3.64, 6.94 + i * 0.147, 0.115, 0.93);
   for (let i = 0; i <= 20; i++) post(alma, -15.79 + i * 0.45, -2.24, 0.173, 0.83);
+  // Two closed shutters meet at the brick pier. Leave both approaches
+  // open up to the shallow ledges, including the path around the corner.
+  for (const wall of [lama, lamaParijs]) {
+    const n = Math.ceil((wall.right - wall.left) / 0.3);
+    for (let i = 0; i < n; i++)
+      post(wall, wall.left + (i + 0.5) * (wall.right - wall.left) / n, 0.155, 0.159, 2.98);
+  }
   // The screens end to the left of the door. Include the four tubs.
   for (let i = 0; i <= 24; i++) post(brasserie, -7.51 + i * 0.345, 1.56, 0.082, 1.52);
   for (const u of [-7.14, -4.72, -2.36, -0.04]) post(brasserie, u, 1.97, 0.336, 1.54);

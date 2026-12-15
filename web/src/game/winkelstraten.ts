@@ -53,6 +53,8 @@ export function elevation(row: StreetWall, grade: number, put: Piece) {
   // The fitted salon includes the full upper elevation on Lepelstraat.
   // Its bevel cuts through the old loft's corner lintel and window sill.
   if (x === 583.03125 && z === -113) return;
+  // Lama's corner bay continues above the shutter on Parijsstraat.
+  if (x === -162.0625 && z === 275.875) return;
   const height = eave - grade;
   if (height < 5.68) return;
   if (style.startsWith('Diest') || style === 'Vital24' || style === 'Steeg62') {
