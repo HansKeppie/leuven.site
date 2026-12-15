@@ -1022,6 +1022,7 @@ export function population(
           car ? 2.45 : 0.84,
           car ? 5.5 : bike ? 2.35 : 0.94,
         );
+      if (!car) contacts.detail(root, bike, d, level);
     }
     for (const a of actors) a.occupied?.seat(dt);
     for (const bike of taken.keys()) {

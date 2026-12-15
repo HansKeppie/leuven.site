@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
 export function contactShadows(scene: THREE.Object3D, floor?: (x: number, z: number) => number) {
-  const capacity = 96;
+  // Two extra contacts per nearby walker or cyclist in the same draw.
+  const capacity = 96 + 2 * (30 + 10);
   const geometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const strength = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(THREE.DynamicDrawUsage);
   const extent = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage);
@@ -46,6 +47,8 @@ export function contactShadows(scene: THREE.Object3D, floor?: (x: number, z: num
   mesh.count = 0;
   scene.add(mesh);
   const matrix = new THREE.Matrix4();
+  const point = new THREE.Vector3();
+  const pivots = new WeakMap<THREE.Object3D, THREE.Object3D[]>();
 
   // An ordinary slope produces equal and opposite rises. Near a step, fit
   // the tangent from the side continuous with the actor's support surface.
@@ -63,15 +66,44 @@ export function contactShadows(scene: THREE.Object3D, floor?: (x: number, z: num
 
   return {
     start() { mesh.count = 0; },
+    detail(root: THREE.Object3D, bike: boolean, distance: number, ground: (x: number, z: number) => number) {
+      const fade = 1 - THREE.MathUtils.smoothstep(distance, 12, 18);
+      if (!fade) return;
+      let pair = pivots.get(root);
+      if (!pair) {
+        const left = root.getObjectByName(bike ? 'Rear wheel' : 'ikfootL');
+        const right = root.getObjectByName(bike ? 'Front wheel' : 'ikfootR');
+        if (!left || !right) return;
+        pair = [left, right];
+        pivots.set(root, pair);
+      }
+      const yaw = root.rotation.y;
+      for (const pivot of pair) {
+        if (bike) {
+          // Project the axle down the pitched frame, ignoring wheel spin.
+          root.localToWorld(point.copy(pivot.position).setY(0));
+          this.add(point.x, ground(point.x, point.z), point.z, yaw + Math.PI / 2 + pivot.rotation.y,
+            false, 1.4 * fade, .23, .46, .012);
+        } else {
+          pivot.getWorldPosition(point);
+          const weight = 1 - THREE.MathUtils.smoothstep(point.y - root.position.y, .055, .155);
+          if (!weight) continue;
+          // Centre of the sole, ten centimetres ahead of the ankle.
+          point.x += .1 * Math.sin(yaw);
+          point.z += .1 * Math.cos(yaw);
+          this.add(point.x, ground(point.x, point.z), point.z, yaw, false, 1.2 * fade * weight, .26, .47, .012);
+        }
+      }
+    },
     add(x: number, y: number, z: number, yaw: number, down: boolean, opacity = 1,
-      width = down ? 1.25 : .9, length = down ? 1.65 : .8) {
+      width = down ? 1.25 : .9, length = down ? 1.65 : .8, lift = .022) {
       if (mesh.count === capacity || opacity <= 0 || width <= 0 || length <= 0) return;
       const cos = Math.cos(yaw), sin = Math.sin(yaw);
       const xx = cos * width, xz = -sin * width;
       const zx = sin * length, zz = cos * length;
       const riseX = fitAxis(x, y, z, xx / 2, xz / 2, 0);
       const riseZ = fitAxis(x, y, z, zx / 2, zz / 2, 2);
-      matrix.set(xx, 0, zx, x, riseX, 1, riseZ, y + .022, xz, 0, zz, z, 0, 0, 0, 1);
+      matrix.set(xx, 0, zx, x, riseX, 1, riseZ, y + lift, xz, 0, zz, z, 0, 0, 0, 1);
       strength.setX(mesh.count, opacity);
       mesh.setMatrixAt(mesh.count++, matrix);
     },
