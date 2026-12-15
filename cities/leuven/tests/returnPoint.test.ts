@@ -50,6 +50,8 @@ it('supports a session when local storage is denied', () => {
 it('rechecks the current grid before returning to a position from an earlier visit', () => {
   const grid = new WalkGrid({ x0: 0, z0: 0, step: 1, width: 20, height: 8 }, new Uint8Array(20).fill(255));
   expect(resumeGround(grid, start)).toEqual(start);
+  const parked = (p: { x: number; z: number }) => Math.abs(p.x - start.x) < 2.5 && Math.abs(p.z - start.z) < 1.25;
+  expect(parked(resumeGround(grid, start, parked))).toBe(false);
   const blocked = grid.withFixtures([{ ...start, radius: 1.6, parts: [] }]);
   const back = resumeGround(blocked, start);
   expect(back).not.toEqual(start);

@@ -94,7 +94,12 @@ export function pedestrian(
           coats.push({ mesh: o, source: o.material });
           o.material = runnerCoat(o.material, outfit);
         }
-        if (o.material.name === 'Working hands') o.material = runnerHands(o.material, slot);
+        if (o.material.name === 'Working hands') {
+          o.material = runnerHands(o.material, slot);
+          // The standing hand bounds fall behind the first-person
+          // camera when both arms are extended to the steering rim.
+          if (player) o.frustumCulled = false;
+        }
       });
       receiveStreetSun(figure, true);
 
@@ -159,7 +164,10 @@ export function pedestrian(
       // The pack rides on the torso through both board transitions. Keep it
       // clear of seats and harnesses in the other activity poses.
       if (bag)
-        bag.visible = role !== 'boarding' && (!playing || playing.kind === 'balloon' || playing.kind === 'takeBike') && (!pose || pose === 'board' || pose === 'cycle');
+        bag.visible =
+          role !== 'boarding' &&
+          (!playing || playing.kind === 'balloon' || playing.kind === 'takeBike' || playing.kind === 'car') &&
+          (!pose || pose === 'board' || pose === 'cycle');
       const run = speed > 4.7;
       const next = (pose && actions.get(pose)) || actions.get(run ? 'Run' : speed > 0.18 ? 'Walk' : 'Idle')!;
       if (current !== next) {

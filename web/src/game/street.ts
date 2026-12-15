@@ -164,6 +164,7 @@ import { highStreets } from './highStreets.ts';
 import { stadhuis } from './stadhuis.ts';
 import { pieterskerk } from './pieterskerk.ts';
 import { type Tier } from '../engine/device.ts';
+import { parkedCar } from './parkedCar.ts';
 import { population } from './population.ts';
 import { followCamera } from './follow.ts';
 import { streetWeather, rainLevel } from './livingTime.ts';
@@ -484,9 +485,12 @@ export function enterStreet(
       pharmacyRoof(x, z),
     ),
   );
+  const car = parkedCar(scene, floor, start);
+  let carOffer: ReturnType<typeof car.prompt>;
   const people = population(
     scene, floor, signal, audio, (x, z) => traversal.footing(x, z),
     (x, z) => traversal.streetLevel(x, z, en.city.height(x, z)),
+    car,
   );
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r);
@@ -658,6 +662,8 @@ export function enterStreet(
     churchPending = undefined;
     churchDismissed = false;
     winter.leave();
+    car.park();
+    carOffer = undefined;
     boat = undefined;
     launchPending = false;
     cycle = undefined;
@@ -696,6 +702,8 @@ export function enterStreet(
     nave = undefined;
     churchPending = undefined;
     winter.leave();
+    car.park();
+    carOffer = undefined;
     boat = undefined;
     launchPending = false;
     cycle = undefined;
@@ -756,6 +764,8 @@ export function enterStreet(
     nave = undefined;
     churchPending = undefined;
     winter.leave();
+    car.park();
+    carOffer = undefined;
     boat = undefined;
     launchPending = false;
     cycle = undefined;
@@ -795,7 +805,7 @@ export function enterStreet(
     if (fromStation) go(bikeStart);
     if (
       !fromStation &&
-      (football.active || rail.active || lastRoom || flight.mode || seated || bus.onboard || boat || winter.aboard)
+      (car.active || football.active || rail.active || lastRoom || flight.mode || seated || bus.onboard || boat || winter.aboard)
     )
       return;
     const heading = mount(nav, person, person.yaw);
@@ -1252,8 +1262,9 @@ export function enterStreet(
     () => setSail(),
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
+  const occupied = (p: { x: number; z: number }) => bus.covers(p) || car.blocks(p, 'walking');
   const pavement = pavementTrail((p) =>
-    en.city.groundLoaded(p.x, p.z) && traversal.footing(p.x, p.z) !== 'grass' && !bus.covers(p),
+    en.city.groundLoaded(p.x, p.z) && traversal.footing(p.x, p.z) !== 'grass' && !occupied(p),
   );
   let returnPoint: RoamDrop | undefined;
   const recover = h('button', {
@@ -1277,7 +1288,7 @@ export function enterStreet(
       const nav = winter.grid ?? traversal.walkGrid;
       if (!nav || !memory.saved) return;
       card.close();
-      go(resumeGround(nav, memory.saved));
+      go(resumeGround(nav, memory.saved, occupied));
     },
   });
   const forget = h('button', {
@@ -1347,6 +1358,7 @@ export function enterStreet(
         if (document.pointerLockElement === look) document.exitPointerLock();
         options.open = false;
         places.localBike.hidden = !!(
+          car.active ||
           football.active ||
           rail.active ||
           lastRoom ||
@@ -1456,6 +1468,11 @@ export function enterStreet(
     look.focus();
   };
   jump.onclick = () => {
+    if (car.active) {
+      car.brake();
+      look.focus();
+      return;
+    }
     if (boat) {
       const now = performance.now();
       if (now - lastHorn > 640) {
@@ -1708,6 +1725,12 @@ export function enterStreet(
     return { here, action: 'Balloon (E)', primary: boardingLawn, zip: 'Watermill (Z)', secondary: millBank };
   }
   action.onclick = () => {
+    if (carOffer || car.active) {
+      if (carOffer && !action.disabled && !cycle && !person.riding) car.action(person);
+      carOffer = undefined;
+      look.focus();
+      return;
+    }
     if (take && !cycle && !person.riding) {
       cycle = take(strideYaw);
       take = undefined;
@@ -2091,7 +2114,7 @@ export function enterStreet(
       audio.streetSound('carillon', 493.5, floor(493.5, 189) + 46.5, 189, false, true);
     }
     if (!placed) {
-      const drop = resuming ? resumeGround(nav, start) : start;
+      const drop = resuming || car.blocks(start, 'walking') ? resumeGround(nav, start, occupied) : start;
       flight.place(person, nav, drop);
       if (drop !== start) {
         person.yaw = drop.yaw;
@@ -2182,7 +2205,11 @@ export function enterStreet(
       1.57;
     const ox = person.x,
       oz = person.z;
-    if (boat) {
+    if (car.active) {
+      input.strafe = THREE.MathUtils.clamp(input.strafe + down('ArrowRight') - down('ArrowLeft'), -1, 1);
+      if (keys.has('Space')) car.brake();
+      car.step(person, input, nav, people, dt);
+    } else if (boat) {
       const prior = boat.gate;
       steer(boat, person, input, dt);
       if (boat.gate !== prior) {
@@ -2227,11 +2254,15 @@ export function enterStreet(
         input,
         dt,
       );
-    if (!rail.active && !person.riding && !bus.onboard && !boat && !flight.mode && !seated && (input.forward || input.strafe))
+    if (
+      !car.active && !rail.active && !person.riding && !bus.onboard && !boat && !flight.mode && !seated &&
+      (input.forward || input.strafe)
+    )
       rail.joinRamp(person);
     // Enter by walking through the middle door, even without the action button.
     if (
       sanctuary.ready &&
+      !car.active &&
       !flight.mode &&
       !bus.onboard &&
       !cycle &&
@@ -2258,8 +2289,9 @@ export function enterStreet(
       !boat &&
       !winter.aboard &&
       !rail.active &&
-      bus.covers(person) &&
-      !bus.covers({ x: ox, z: oz })
+      !car.active &&
+      ((bus.covers(person) && !bus.covers({ x: ox, z: oz })) ||
+        (car.blocks(person, 'walking') && !car.blocks({ x: ox, z: oz }, 'walking')))
     ) {
       person.x = ox;
       person.z = oz;
@@ -2268,6 +2300,7 @@ export function enterStreet(
     const flightLift = flight.update(person, nav, input, dt, climb);
     const { x, z, yaw } = person;
     harbour.update(x, z, boat, dt);
+    car.refresh(traversal.heightRevision);
     rooms.update(x, z, dt, traversal.heightRevision);
     stadium.update(person, dt);
     tracks.update(x, z);
@@ -2301,11 +2334,11 @@ export function enterStreet(
       : (reading ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom));
     if (
       dt > 0 && !room && !flight.mode && !seated && !boat && !rail.active && !bus.onboard &&
-      !football.active && !winter.aboard && !currentJump && !cycle && !person.riding
+      !football.active && !winter.aboard && !currentJump && !cycle && !person.riding && !car.active
     ) {
       pavement.record(nav, person, dt);
       if (outdoor?.x === x && outdoor.z === z) outdoor.yaw = yaw;
-      else if (en.city.groundLoaded(x, z) && !bus.covers(person) && canResume(nav, person)) outdoor = { x, z, yaw };
+      else if (en.city.groundLoaded(x, z) && !occupied(person) && canResume(nav, person)) outdoor = { x, z, yaw };
     }
     butterflies.update(
       x,
@@ -2371,8 +2404,8 @@ export function enterStreet(
       speed = distance / Math.max(0.001, dt);
     // Let the feet follow the actual displacement after collision resolution,
     // independent of where the player is looking. Backpedalling reverses the gait.
-    const reverse = input.forward < 0;
-    const moving = speed > .18 && speed < 9 && !person.riding && !cycle && !flight.mode && !boat;
+    const reverse = car.active ? car.backwards : input.forward < 0;
+    const moving = !car.active && speed > .18 && speed < 9 && !person.riding && !cycle && !flight.mode && !boat;
     const direction = moving ? Math.atan2(ox - x, oz - z) + (reverse ? Math.PI : 0) : yaw;
     const angle = direction - strideYaw;
     strideYaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-dt * 17));
@@ -2439,7 +2472,9 @@ export function enterStreet(
       (p) => bus.covers(p) || underpassCeiling(p) || stationCeiling(p) || engelsCeiling(p),
       airborne?.phase,
       flight.wing,
+      car.posed,
     );
+    if (car.posed) car.camera(cam, follow.model, shoulder, dt, nav);
     if (balloon) {
       trip.camera(cam, person);
       follow.model.root.visible = !trip.inside;
@@ -2515,6 +2550,7 @@ export function enterStreet(
     const winterOffer = marketAction();
     const round = cycle?.round;
     const onFoot =
+      !car.active &&
       !rail.active &&
       !seated &&
       !cycle &&
@@ -2535,7 +2571,9 @@ export function enterStreet(
           ? 'Deliver bread (E)'
           : 'Return bike (E)'
         : undefined;
-    take = onFoot && !football.active && !currentJump && lift < 0.04 ? people.offer(person, nav) : undefined;
+    const standing = onFoot && !football.active && !currentJump && lift < 0.04;
+    carOffer = standing || car.active ? car.prompt(person, nav, people) : undefined;
+    take = standing && !carOffer ? people.offer(person, nav) : undefined;
     action.hidden = rail.onboard
       ? !rail.arrived
       : round
@@ -2648,7 +2686,8 @@ export function enterStreet(
       jump.hidden || !!boat || churchLift > 0.01 || entranceLift > 0.01 || stageHeight > 0.01 || passage > 0.01;
     setText(
       action,
-      (take ? 'Take vehicle (E)' : undefined) ??
+      carOffer?.label ??
+        (take ? 'Take vehicle (E)' : undefined) ??
         handoff ??
         bread ??
         (balloon ? (trip.canGlide ? 'Paraglide (E)' : 'Step off (E)') : excursion?.action) ??
@@ -2687,9 +2726,17 @@ export function enterStreet(
                                 : 'Take a seat (E)'
                               : 'Library tower (E)'),
     );
+    if (carOffer || car.active) {
+      action.hidden = !carOffer;
+      action.disabled = !!carOffer?.blocked;
+      if (car.active) {
+        jump.hidden = !car.driving;
+        zip.hidden = ride.hidden = true;
+      }
+    }
     if (cycle?.taken?.busy) action.hidden = zip.hidden = jump.hidden = ride.hidden = true;
     setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');
-    setText(jump, boat ? 'Horn' : cycle ? 'Bell' : 'Jump');
+    setText(jump, car.active ? 'Brake' : boat ? 'Horn' : cycle ? 'Bell' : 'Jump');
     if (!flight.mode && wasAirborne) {
       propTick = -Infinity;
       link({ x: +x.toFixed(2), z: +z.toFixed(2), yaw: +yaw.toFixed(4) });
@@ -2726,7 +2773,8 @@ export function enterStreet(
     }
     setText(
       detail,
-      (waitingForChurch && sanctuary.failed ? 'Church download failed' : undefined) ??
+      car.status ??
+        (waitingForChurch && sanctuary.failed ? 'Church download failed' : undefined) ??
         (football.active ? football.status : undefined) ??
         (rail.active ? rail.status : undefined) ??
         (reading ? (reading.upper ? 'Upper gallery' : 'Reading room') : undefined) ??
@@ -2780,7 +2828,9 @@ export function enterStreet(
     );
     setText(
       help,
-      nave
+      car.active
+        ? 'W / S drive or reverse   ·   A / D steer   ·   Space brake   ·   E exit at rest   ·   V camera'
+        : nave
         ? 'WASD walk   ·   Drag to look   ·   F next view   ·   E play organ   ·   P postcard   ·   Z exit'
         : football.active
           ? football.challenge
@@ -3099,7 +3149,7 @@ export function enterStreet(
         jump: airborne?.phase,
         wing: flight.wing,
         bike: cycle ? [cycle.crank, cycle.turn, cycle.bank, cycle.grade] : undefined,
-        mode: bus.onboard || rail.active || balloon || winter.aboard || boat || nave || reading
+        mode: car.active || bus.onboard || rail.active || balloon || winter.aboard || boat || nave || reading
           ? 'ride'
           : cycle ? 'cycle'
           : person.riding ? 'board'
@@ -3110,13 +3160,18 @@ export function enterStreet(
     );
     flight.showCable(players.onZip);
     if (fishMarket.bike.visible) shadowCasters.push(fishMarket.bike);
+    const parked = car.root.position;
+    if (Math.hypot(parked.x - x, parked.z - z) < 45) {
+      shadowCasters.push(car.root);
+      contacts.add(parked.x, parked.y, parked.z, car.root.rotation.y + Math.PI / 2, false, 2, 2.45, 5.5);
+    }
     if (follow.bike.root.visible) shadowCasters.push(follow.bike.root);
     if (follow.board.root.visible) shadowCasters.push(follow.board.root);
     if (follow.model.root.visible) {
       shadowCasters.push(follow.model.root);
       if (follow.board.root.visible)
         contacts.add(x, floor(x, z), z, yaw, false, 1.65 * jumpShadow(airborne?.phase), 0.62, 1.51);
-      else if (!flight.mode && !boat && !winter.aboard && !football.active)
+      else if (!car.driving && !flight.mode && !boat && !winter.aboard && !football.active)
         contacts.add(x, floor(x, z) + entranceLift, z, yaw, false, 1.2 * jumpShadow(airborne?.phase), 1.08, 1.23);
     }
     people.update(
@@ -3131,6 +3186,7 @@ export function enterStreet(
       cam.position,
       flowers.thanking,
     );
+    if (car.driving) audio.vehicle(car.root.id, 'car', parked, Math.abs(person.velocity));
     audio.playRoad(soundWall);
     square.shadows(person, cam.position, shadowCasters, contacts);
     flowers.update(
@@ -3152,6 +3208,7 @@ export function enterStreet(
       !room &&
       !flight.mode &&
       !boat &&
+      !car.active &&
       !bus.onboard &&
       !cycle &&
       !person.riding &&
@@ -3193,6 +3250,7 @@ export function enterStreet(
   en.resize();
   function dispose() {
     rememberOutside();
+    car.dispose();
     players.dispose();
     rooms.dispose();
     windows.dispose();

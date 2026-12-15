@@ -25,6 +25,7 @@ import { bikeApproach, takeBike } from './takeBike.ts';
 import { cyclist, cyclistShape } from './cyclist.ts';
 import { Path, type StreetRoute } from './routes.ts';
 import { vehicle, rollingTyre } from './livingVehicles.ts';
+import type { parkedCar } from './parkedCar.ts';
 import { roadVehicle } from './roadMotion.ts';
 import { propMaterial } from './livingFinish.ts';
 import { receiveStreetSun } from './streetLighting.ts';
@@ -68,6 +69,7 @@ export function population(
   audio: GameAudio,
   footing: (x: number, z: number) => Footing,
   streetLevel: (x: number, z: number) => number,
+  parked?: Pick<ReturnType<typeof parkedCar>, 'blocks' | 'root'>,
 ) {
   const seats = [platformSeats[0], platformSeats[2], treeSeats[0]];
   const passengers = [...waitingAtShelter, ...seats];
@@ -372,7 +374,7 @@ export function population(
               break;
             }
           }
-          if (tooClose) continue;
+          if (tooClose || parked?.blocks(pos, kind)) continue;
           create(kind, path, s, direction, side, speed, random(seed));
           count[kind]++;
         }
@@ -537,6 +539,22 @@ export function population(
         bike = kind === 'cycling';
       if (!above && !service.onboard && blocked(p, car ? 3.9 : bike ? 1.7 : 0.72, car ? 1.36 : 0.46)) a.wait = 0.19;
       if (a.walk) {
+        // A parked car can extend across a footpath. Start sidestepping
+        // before reaching its bumper, using the normal swept walk below.
+        const estate = parked?.root.position;
+        if (estate && !a.junction && !turn && Math.hypot(x - estate.x, z - estate.z) < 7) {
+          const across = (estate.x - x) * dz - (estate.z - z) * dx;
+          for (let look = 0.45; look <= 3.6; look += 0.45) {
+            if (!parked.blocks({ x: x + look * dx, z: z + look * dz }, kind)) continue;
+            const away = across > 0 ? 1 : -1;
+            const step = side + dt * away * 1.35;
+            if (nav.positionOpen(path.at(next, step + 0.2 * away, a.direction))) {
+              a.side = step;
+              Object.assign(pos, path.at(next, step, a.direction));
+            }
+            break;
+          }
+        }
         if (!rider && d < 3.6 && !turn && !a.junction && blocked(p, 3.55, 0.72)) {
           const away = (p.x - x) * dz - (p.z - z) * dx > 0 ? 1 : -1;
           const step = side + dt * away * 1.16;
@@ -601,6 +619,7 @@ export function population(
       }
       a.wait = Math.max(0, a.wait - dt);
       const paused = a.walk && thanking?.(root);
+      if (parked?.blocks(pos, kind)) a.wait = 0.19;
       const moving = !atRed && !a.wait && !turn && !paused;
       if (a.walk) {
         if (!moving) {
@@ -713,6 +732,7 @@ export function population(
     update,
     offer,
     service,
+    traffic: () => actors,
     walkers: () =>
       Array.from(actors)
         .filter((a) => a.walk && a.root.visible)

@@ -13,11 +13,11 @@ function halfLength(kind: Vehicle, v: number) {
 }
 export const axleOffset = (kind: Vehicle, v: number) => halfLength(kind, v) - 0.72;
 export const tyreRadius = 0.326;
-export function vehicle(kind: Vehicle, v: number, near: boolean, rolling = false) {
+export function vehicle(kind: Vehicle, v: number, near: boolean, rolling = false, openCab?: string) {
   const m = propModel(near),
     { box, paint, rod } = m;
   const van = kind === 'van';
-  const body = van ? '#dedbc6' : kind === 'taxi' ? '#d5bb78' : ['#eff0eb', '#254767', '#91989c', '#c82c2e'][v];
+  const body = openCab ?? (van ? '#dedbc6' : kind === 'taxi' ? '#d5bb78' : ['#eff0eb', '#254767', '#91989c', '#c82c2e'][v]);
   const L = halfLength(kind, v),
     h = van ? 2.13 : [1.488, 1.622, 1.351, 1.46][v],
     axle = axleOffset(kind, v);
@@ -30,6 +30,9 @@ export function vehicle(kind: Vehicle, v: number, near: boolean, rolling = false
     sections.push(a + 0.39);
   }
   sections.push(L - 0.24, L - 0.09, L);
+  // The driveable estate keeps both wings and lamps, with a clear
+  // footwell and door opening in place of the solid middle section.
+  const gap = openCab ? sections.findIndex((x) => x > 0) : -2;
   const verts: number[] = [],
     indices: number[] = [];
   for (const [i, x] of sections.entries()) {
@@ -59,16 +62,17 @@ export function vehicle(kind: Vehicle, v: number, near: boolean, rolling = false
     const count = outline.length;
     for (const [j, [z, y]] of outline.entries()) {
       verts.push(x, y, z * width);
-      if (i) {
+      if (i && i !== gap) {
         const a = (i - 1) * count + j,
           b = (i - 1) * count + ((j + 1) % count);
         indices.push(a, b, a + count, b, b + count, a + count);
       }
     }
-    if (i === 0 || i === sections.length - 1)
+    if (i === 0 || i === sections.length - 1 || i === gap || i === gap - 1)
       for (let k = 1; k < count - 1; k++) {
         const a = i * count;
-        indices.push(a, a + k + (i ? 0 : 1), a + k + (i ? 1 : 0));
+        const end = i !== 0 && i !== gap;
+        indices.push(a, a + k + (end ? 0 : 1), a + k + (end ? 1 : 0));
       }
   }
   const shell = new T.BufferGeometry();
@@ -76,78 +80,82 @@ export function vehicle(kind: Vehicle, v: number, near: boolean, rolling = false
   shell.setIndex(indices);
   shell.computeVertexNormals();
   paint(shell, body, F.paintwork);
-  box(0, 0.235, 0, 2 * L - 0.25, 0.156, 1.31, rubber, F.rubber);
+  if (!openCab) box(0, 0.235, 0, 2 * L - 0.25, 0.156, 1.31, rubber, F.rubber);
   // Taper both windshields and curve the cabin inward at the roof.
   const back = van ? -2.28 : [-1.838, -2.015, -1.778, -2.128][v],
     front = van ? 1.87 : [1.341, 1.313, 1.489, 1.335][v];
   const rearTop = van ? -2.25 : [-1.408, -1.595, -0.908, -1.81][v],
     frontTop = van ? 1.37 : [0.662, 0.57, 0.539, 0.632][v];
   const mid = (rearTop + frontTop) / 2;
-  const cabin = new T.BoxGeometry(2, 1, 2, 4, 1, 4),
-    p = cabin.getAttribute('position');
-  for (let i = 0; i < p.count; i++) {
-    const t = p.getY(i) + 0.5,
-      q = p.getX(i),
-      z = p.getZ(i);
-    const length = T.MathUtils.lerp(front - back, frontTop - rearTop, t);
-    p.setXYZ(
-      i,
-      T.MathUtils.lerp((front + back) / 2, mid, t) + q * (length * 0.5 - 0.053 * z * z),
-      0.846 + t * (h - 0.866) + 0.032 * t * (1 - z * z),
-      z * (0.828 - t * (van ? 0.04 : 0.134) - 0.028 * q * q),
-    );
-  }
-  cabin.computeVertexNormals();
-  paint(cabin, '#152331', F.glass);
-  if (!van && v !== 2) {
-    paint(panel(0.238, 0.062, 1.348, 0.027).translate(rearTop - 0.068, h + 0.015, 0), body, F.paintwork);
-    box(rearTop - 0.181, h + 0.009, 0, 0.022, 0.031, 0.632, '#c91218', F.tailLight);
-  }
-  paint(
-    panel(frontTop - rearTop + 0.09, 0.098, van ? 1.59 : 1.407, 0.045).translate(mid, h - 0.013, 0),
-    body,
-    F.paintwork,
-  );
-  if (van) box(-0.87, 1.43, 0, 2.88, 1.37, 1.7, body, F.paintwork);
-  if (kind === 'taxi') box(0, h + 0.107, 0, 0.49, 0.15, 0.19, '#ecb839', F.paintwork);
-  for (const side of sides) {
-    const z = side * 0.833,
-      topZ = side * (van ? 0.789 : 0.692);
-    for (const [x, u] of [
-      [back + 0.05, rearTop + 0.04],
-      [front - 0.055, frontTop - 0.045],
-      [van ? 0.57 : -0.24, van ? 0.57 : -0.29],
-    ]) {
-      rod(
-        [x, 0.849, z * 0.963],
-        [u, h - 0.035, topZ * 0.975],
-        x === -0.24 ? 0.071 : 0.057,
-        x === -0.24 ? dark : body,
-        8,
+  if (!openCab) {
+    const cabin = new T.BoxGeometry(2, 1, 2, 4, 1, 4),
+      p = cabin.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const t = p.getY(i) + 0.5,
+        q = p.getX(i),
+        z = p.getZ(i);
+      const length = T.MathUtils.lerp(front - back, frontTop - rearTop, t);
+      p.setXYZ(
+        i,
+        T.MathUtils.lerp((front + back) / 2, mid, t) + q * (length * 0.5 - 0.053 * z * z),
+        0.846 + t * (h - 0.866) + 0.032 * t * (1 - z * z),
+        z * (0.828 - t * (van ? 0.04 : 0.134) - 0.028 * q * q),
       );
     }
-    rod([back, 0.87, z], [front, 0.87, z], 0.024, trim);
-    rod([back + 0.079, 0.933, z * 0.977], [front - 0.101, 0.933, z * 0.977], 0.012, rim);
-    rod([rearTop, h - 0.054, topZ], [frontTop, h - 0.054, topZ], 0.023, dark);
-    if (v % 2 && !van) {
-      for (const x of [-1.17, 0.399]) box(x, h + 0.066, side * 0.546, 0.121, 0.092, 0.065, trim);
-      rod([-1.26, h + 0.117, side * 0.546], [0.46, h + 0.117, side * 0.546], 0.025, rim);
+    cabin.computeVertexNormals();
+    paint(cabin, '#152331', F.glass);
+    if (!van && v !== 2) {
+      paint(panel(0.238, 0.062, 1.348, 0.027).translate(rearTop - 0.068, h + 0.015, 0), body, F.paintwork);
+      box(rearTop - 0.181, h + 0.009, 0, 0.022, 0.031, 0.632, '#c91218', F.tailLight);
     }
-    box(0, 0.251, side * 0.862, 2 * axle - 0.77, 0.084, 0.063, trim, F.rubber);
-    if (v === 1 || van) box(0, 0.335, side * 0.884, 2 * axle - 0.78, 0.031, 0.016, trim);
-    if (near) {
-      for (const x of [-axle + 0.396, -0.229, axle - 0.398]) {
-        rod([x, 0.292, 0.886 * side], [x, 0.79, 0.877 * side], 0.007, dark, 4);
-        rod([x, 0.79, 0.877 * side], [x - 0.026, 0.875, 0.836 * side], 0.007, dark, 4);
+    paint(
+      panel(frontTop - rearTop + 0.09, 0.098, van ? 1.59 : 1.407, 0.045).translate(mid, h - 0.013, 0),
+      body,
+      F.paintwork,
+    );
+    if (van) box(-0.87, 1.43, 0, 2.88, 1.37, 1.7, body, F.paintwork);
+    if (kind === 'taxi') box(0, h + 0.107, 0, 0.49, 0.15, 0.19, '#ecb839', F.paintwork);
+    for (const side of sides) {
+      const z = side * 0.833,
+        topZ = side * (van ? 0.789 : 0.692);
+      for (const [x, u] of [
+        [back + 0.05, rearTop + 0.04],
+        [front - 0.055, frontTop - 0.045],
+        [van ? 0.57 : -0.24, van ? 0.57 : -0.29],
+      ]) {
+        rod(
+          [x, 0.849, z * 0.963],
+          [u, h - 0.035, topZ * 0.975],
+          x === -0.24 ? 0.071 : 0.057,
+          x === -0.24 ? dark : body,
+          8,
+        );
       }
-      for (const x of [-0.84, -0.066]) {
-        box(x, 0.731, side * 0.877, 0.204, 0.062, 0.025, dark);
-        box(x, 0.744, side * 0.898, 0.171, 0.033, 0.036, rim, F.chrome);
+      rod([back, 0.87, z], [front, 0.87, z], 0.024, trim);
+      rod([back + 0.079, 0.933, z * 0.977], [front - 0.101, 0.933, z * 0.977], 0.012, rim);
+      rod([rearTop, h - 0.054, topZ], [frontTop, h - 0.054, topZ], 0.023, dark);
+      if (v % 2 && !van) {
+        for (const x of [-1.17, 0.399]) box(x, h + 0.066, side * 0.546, 0.121, 0.092, 0.065, trim);
+        rod([-1.26, h + 0.117, side * 0.546], [0.46, h + 0.117, side * 0.546], 0.025, rim);
       }
-      rod([0.882, 0.914, z], [0.815, 0.965, 0.949 * side], 0.022, dark);
-      paint(panel(0.174, 0.114, 0.154, 0.04).translate(0.82, 0.98, side * 0.942), body, F.paintwork);
-      box(0.732, 0.979, side * 0.942, 0.011, 0.076, 0.114, rim, F.glass);
+      box(0, 0.251, side * 0.862, 2 * axle - 0.77, 0.084, 0.063, trim, F.rubber);
+      if (v === 1 || van) box(0, 0.335, side * 0.884, 2 * axle - 0.78, 0.031, 0.016, trim);
+      if (near) {
+        for (const x of [-axle + 0.396, -0.229, axle - 0.398]) {
+          rod([x, 0.292, 0.886 * side], [x, 0.79, 0.877 * side], 0.007, dark, 4);
+          rod([x, 0.79, 0.877 * side], [x - 0.026, 0.875, 0.836 * side], 0.007, dark, 4);
+        }
+        for (const x of [-0.84, -0.066]) {
+          box(x, 0.731, side * 0.877, 0.204, 0.062, 0.025, dark);
+          box(x, 0.744, side * 0.898, 0.171, 0.033, 0.036, rim, F.chrome);
+        }
+        rod([0.882, 0.914, z], [0.815, 0.965, 0.949 * side], 0.022, dark);
+        paint(panel(0.174, 0.114, 0.154, 0.04).translate(0.82, 0.98, side * 0.942), body, F.paintwork);
+        box(0.732, 0.979, side * 0.942, 0.011, 0.076, 0.114, rim, F.glass);
+      }
     }
+  }
+  for (const side of sides) {
     for (const x of [-axle, axle]) {
       const y = tyreRadius;
       if (!rolling) wheel(m, x, y, side, near);
@@ -199,7 +207,7 @@ export function vehicle(kind: Vehicle, v: number, near: boolean, rolling = false
             box(x + s * 0.073, 0.446, s * (0.205 - i * 0.018), 0.009, i % 3 ? 0.07 : 0.05, 0.009, '#8d2934');
     }
   }
-  if (near && !van) {
+  if (near && !van && !openCab) {
     for (const s of sides) {
       rod([rearTop - 0.091, h - 0.049, s * 0.655], [back + 0.042, 0.892, s * 0.791], 0.023, trim);
       rod([frontTop + 0.014, h - 0.05, s * 0.659], [front - 0.054, 0.892, s * 0.794], 0.025, dark);

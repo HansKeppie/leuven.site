@@ -45,6 +45,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       obstructed?: (point: T.Vector3) => boolean,
       phase?: number,
       wing?: Wing,
+      carPose = false,
     ) {
       origin.copy(cam.position);
       if (!riding) board.dismount();
@@ -91,6 +92,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       length = Math.min(clear, length + dt * 2.7);
       if (length < 0.31) return;
       cam.position.addScaledVector(boom, length);
+      if (carPose) return;
       model.root.visible = true;
       if (ride) {
         model.update(dt, 0, false, ride);

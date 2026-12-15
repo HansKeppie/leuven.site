@@ -60,13 +60,14 @@ export function canResume(nav: WalkGrid, p: Point) {
   );
 }
 
-export function resumeGround(nav: WalkGrid, p: RoamDrop): RoamDrop {
-  if (canResume(nav, p)) return p;
+export function resumeGround(nav: WalkGrid, p: RoamDrop, occupied?: (q: Point) => boolean): RoamDrop {
+  const free = (q: Point) => !occupied?.(q) && canResume(nav, q);
+  if (free(p)) return p;
   for (let r = 0.5; r <= 6; r += 0.5) {
     for (let i = 0; i < 16; i++) {
       const x = p.x + r * Math.cos((i * Math.PI) / 8);
       const z = p.z + r * Math.sin((i * Math.PI) / 8);
-      if (canResume(nav, { x, z })) return { x, z, yaw: p.yaw };
+      if (free({ x, z })) return { x, z, yaw: p.yaw };
     }
   }
   return { x: 95, z: 73, yaw: 2.22 };

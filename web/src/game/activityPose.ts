@@ -1,3 +1,4 @@
+import type { CarPose } from './carPose.ts';
 import type { TakePose } from './takeBike.ts';
 import { seatedPose, type Seated } from './rideMotion.ts';
 import { driverPose, columnAngle, columnAxis } from './driverPose.ts';
@@ -11,6 +12,7 @@ import type { Wing } from '../../../shared/presence.ts';
 
 export type Activity =
   | TakePose
+  | CarPose
   | MatchPose
   | Seated
   | { kind: 'driver'; steer: number; lean: number; helm?: boolean }
@@ -19,6 +21,7 @@ export type Activity =
   | { kind: 'glide'; wing: Wing };
 function targets(frame: Activity) {
   switch (frame.kind) {
+    case 'car':
     case 'takeBike':
       return frame;
     case 'passenger':
@@ -146,12 +149,12 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
         const point = owner.localToWorld(arm ? hand : foot);
         const pole = arm
           ? v(0.46 * sign, -0.73, -0.51)
-          : frame.kind === 'takeBike'
+          : frame.kind === 'takeBike' || frame.kind === 'car'
             ? frame.knee(sign)
             : v(0.095 * sign, 0, 1);
         pole.applyQuaternion(rotation);
         const seated = frame.kind === 'passenger';
-        if (chain.palm && frame.kind === 'takeBike') chain.palm(point, pole);
+        if (chain.palm && (frame.kind === 'takeBike' || frame.kind === 'car')) chain.palm(point, pole);
         else if (chain.grip && frame.kind !== 'strike' && frame.kind !== 'keeper') chain.grip(point, pole);
         else fitLimb(chain, point, pole);
         if (arm && (frame.kind === 'balloon' || frame.kind === 'driver' || seated)) {
@@ -181,7 +184,7 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
           }
         }
       }
-      const weight = frame.kind === 'takeBike' || frame.kind === 'passenger' ? frame.weight ?? 1 : 1;
+      const weight = 'weight' in frame ? frame.weight ?? 1 : 1;
       if (weight < 1) {
         for (const { j, before, rotation } of bones) {
           j.position.lerp(before, 1 - weight);

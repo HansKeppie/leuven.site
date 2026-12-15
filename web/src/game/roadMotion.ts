@@ -32,14 +32,17 @@ export function roadVehicle(
   let speed = 0,
     lean = 0,
     pitch = 0;
-  function update(x: number, z: number, dt: number) {
+  function update(x: number, z: number, dt: number, driver?: { yaw: number; steer: number; reverse: boolean }) {
     const dx = x - root.position.x,
       dz = z - root.position.z;
     const distance = Math.hypot(dx, dz);
     const previous = speed;
-    if (dt > 0) speed = distance / dt;
+    if (dt > 0) speed = (driver?.reverse ? -distance : distance) / dt;
     let turn = 0;
-    if (distance > 1e-6 && dt > 0) {
+    if (driver) {
+      turn = driver.yaw - root.rotation.y;
+      root.rotation.y = driver.yaw;
+    } else if (distance > 1e-6 && dt > 0) {
       // A bicycle model with the route going through the midpoint
       // between axles. Solve for the rear tyre's no-slip heading at
       // the midpoint of the step, then turn the two front wheels about
@@ -57,11 +60,15 @@ export function roadVehicle(
       const ground = floor(wx, wz);
       if (distance > 1e-6 && dt > 0) {
         const rise = clamp(ground - w.ground, -0.25 * distance, 0.25 * distance);
-        w.mesh.rotation.z -= Math.hypot(wx - w.px, wz - w.pz, rise) / tyreRadius;
-        if (w.x > 0) {
+        w.mesh.rotation.z -= ((driver?.reverse ? -1 : 1) * Math.hypot(wx - w.px, wz - w.pz, rise)) / tyreRadius;
+        if (!driver && w.x > 0) {
           const forward = Math.sqrt(Math.max(0, distance ** 2 - (a * turn) ** 2));
           w.mesh.rotation.y = Math.atan2(2 * a * turn, forward + w.z * turn);
         }
+      }
+      if (driver && w.x > 0) {
+        const tangent = Math.tan(driver.steer);
+        w.mesh.rotation.y = Math.atan2(tangent, 1 + (w.z * tangent) / (2 * a));
       }
       w.ground = ground;
       w.px = wx;
@@ -83,5 +90,5 @@ export function roadVehicle(
       w.mesh.rotation.x = bank;
     }
   }
-  return { root, update };
+  return { root, body, update };
 }
