@@ -1902,6 +1902,7 @@ export function enterStreet(
         return;
       }
       if (card.open) {
+        planner.key(e);
         places.key(e);
         return;
       }

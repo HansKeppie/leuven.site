@@ -1177,6 +1177,66 @@
   font-size: 13px;
   color: #b7dad0;
 }
+.bus-planner input[type='search'] {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 10px 12px;
+  border: 1px solid #fff3;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 16px;
+  background: #082420aa;
+  color: white;
+  user-select: text;
+  color-scheme: dark;
+}
+.bus-planner input[type='search']::placeholder {
+  color: #b4ccc5;
+}
+.bus-results:not(:empty) {
+  margin: 10px 0 6px;
+  color: var(--mint);
+  font-size: 13px;
+}
+.bus-planner [hidden] {
+  display: none;
+}
+.bus-matches {
+  max-height: min(27vh, 214px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.bus-planner .bus-matches label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  margin: 0 0 4px;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #ffffff0b;
+}
+.bus-matches label:has(:checked) {
+  border-color: #9cddc3a6;
+  background: #9cddc31c;
+}
+.bus-matches label:focus-within {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+}
+.bus-matches input {
+  flex: none;
+  accent-color: var(--mint);
+  margin: 0;
+}
+.bus-matches strong {
+  display: block;
+  color: white;
+  font-size: 15px;
+  margin-bottom: 3px;
+}
 .bus-planner select {
   display: block;
   width: 100%;
