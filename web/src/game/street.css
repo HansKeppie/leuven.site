@@ -1246,6 +1246,25 @@
   font-size: 14px;
   text-align: center;
 }
+.postcard-preview:has(.photo-stops:not([hidden])) {
+  width: min(525px, 94vw);
+}
+.photo-stops {
+  display: grid;
+  gap: 8px;
+}
+.street-ui .photo-stops button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  text-align: left;
+}
+.photo-stops span {
+  font-size: 12px;
+  text-align: right;
+}
 @media (max-width: 500px), (max-height: 500px) {
   .postcard-preview {
     padding: 10px;

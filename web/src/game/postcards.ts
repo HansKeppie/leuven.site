@@ -1,6 +1,8 @@
 import type { exhibition } from './exhibition.ts';
 import { h } from '../ui/dom.ts';
 import type { Point, RoamDrop } from '../../../shared/game.ts';
+import { millBank } from '../../../shared/arenberg.ts';
+import type { Translate } from './navigationLanguage.ts';
 
 // Follow Rechtestraat from the Schapenstraat side to the western arm of the Dijle.
 export const photoWalk = [
@@ -10,7 +12,15 @@ export const photoWalk = [
   { id: 'benedenstraat', name: 'Benedenstraat', x: -304.8, z: 882.85, yaw: -1.95, pitch: 0.115 },
   { id: 'spaans-kwartier', name: 'Spaans Kwartier', x: -335.96, z: 882.37, yaw: -2.06, pitch: 0.052 },
 ] as const;
-type Site = (typeof photoWalk)[number];
+type Site = RoamDrop & { id: string; name: string; pitch: number };
+
+// The northern bridge keeps both photo walks independent. The existing
+// Begijnhof stamps are on Rechtestraat and the bridge at Spaans Kwartier.
+export const riverWalk = [
+  { id: 'brusselsestraat', name: 'Brusselsestraat', x: -150.8, z: 4.68, yaw: 2.41, pitch: -0.24 },
+  { id: 'kleine-dijle', name: 'Kleine Dijle', x: -264.4, z: 821.9, yaw: 2.96, pitch: -0.22 },
+  { id: 'banmolen', name: 'Banmolen', ...millBank, pitch: 0.103 },
+] as const;
 
 function savedList(value: string | null): unknown[] {
   if (!value) return [];
@@ -74,6 +84,31 @@ export function viewpoint({ x, z }: Point) {
   return photoWalk.find((site) => Math.hypot(site.x - x, site.z - z) < 4);
 }
 
+export function riverProgress(store?: Pick<Storage, 'getItem' | 'setItem'>) {
+  const key = 'leuven.dijle.v1';
+  const seen = new Set<string>();
+  try {
+    store ??= localStorage;
+    const saved = savedList(store.getItem(key));
+    for (const site of riverWalk) if (saved.includes(site.id)) seen.add(site.id);
+  } catch {
+    /* A private session can still complete the walk. */
+  }
+  return {
+    seen,
+    count: () => seen.size + ' / ' + riverWalk.length,
+    next: () => riverWalk.find((site) => !seen.has(site.id)),
+    capture(site: (typeof riverWalk)[number]) {
+      seen.add(site.id);
+      try {
+        store?.setItem(key, JSON.stringify([...seen]));
+      } catch {
+        /* Keep the marks in memory if the browser is full. */
+      }
+    },
+  };
+}
+
 // Read the finished WebGL frame before the browser discards its drawing buffer.
 // The lettering, paper margin and ink stamp stay separate from the street UI.
 function print(canvas: HTMLCanvasElement, frame: HTMLCanvasElement, name: string) {
@@ -127,8 +162,10 @@ export function postcards(
   walk: (v: RoamDrop & { name: string }) => void,
   gallery: ReturnType<typeof exhibition>,
   visit: () => void,
+  t: Translate,
 ) {
   const { visits, save: saveVisits } = postcardProgress();
+  const river = riverProgress();
   const count = () => visits.size + ' / ' + photoWalk.length;
   const next = () => photoWalk.find((site) => !visits.has(site.name));
   let pending = false;
@@ -138,6 +175,9 @@ export function postcards(
   const hang = h('button');
   const stroll = h('button', {}, 'Walk to next');
   const travel = h('button', {}, 'Next view');
+  const choose = h('button', { hidden: true });
+  const stops = h('div', { class: 'photo-stops', hidden: true });
+  const footer = h('footer', {}, save, hang, stroll, travel, choose);
   const title = h('h2', {}, 'Your postcard');
   const note = h('p', { 'aria-live': 'polite' });
   const preview = h(
@@ -146,7 +186,8 @@ export function postcards(
     h('header', {}, title, close),
     image,
     note,
-    h('footer', {}, save, hang, stroll, travel),
+    stops,
+    footer,
   );
   preview.onclose = () => {
     focus();
@@ -164,8 +205,33 @@ export function postcards(
     'aria-label': 'Begijnhof photo walk',
     onclick: () => go(next() ?? photoWalk[0]),
   });
+  const riverName = 'Dijle photo walk';
+  const dijle = h('button', { class: 'roam-bus', 'aria-label': riverName, onclick: riverMenu });
+  function riverMenu() {
+    stop();
+    title.textContent = t(riverName) + ' · ' + river.count();
+    preview.setAttribute('aria-label', t(riverName));
+    close.textContent = t('Back to game');
+    note.textContent = t('Choose a view. Take a postcard at each stop in any order.');
+    image.hidden = footer.hidden = true;
+    stops.hidden = false;
+    stops.replaceChildren(...riverWalk.map(site => {
+      const done = river.seen.has(site.id);
+      return h('button', {
+        class: done ? '' : 'roam-action',
+        onclick: () => {
+          preview.close();
+          go(site);
+        },
+      }, site.name, h('span', {}, done ? '✓ ' + t('Photographed') : t('Go to view')));
+    }));
+    if (!preview.open) preview.showModal();
+    (stops.querySelector<HTMLButtonElement>('.roam-action') ?? close).focus();
+  }
+  choose.onclick = riverMenu;
   function refresh() {
     start.textContent = 'Begijnhof photo walk · ' + (next() ? count() : 'Replay');
+    dijle.textContent = riverName + ' · ' + river.count();
   }
   refresh();
   let active: Site | undefined;
@@ -177,32 +243,48 @@ export function postcards(
       .toLowerCase();
   function afterFrame(person: Point, label: string, walking: boolean, ready: boolean, scenicRide = false) {
     const site = walking ? viewpoint(person) : undefined;
-    quick.hidden = !scenicRide && (!site || !ready);
+    const bank = walking ? riverWalk.find(p => Math.hypot(p.x - person.x, p.z - person.z) < 3.5) : undefined;
+    quick.hidden = !scenicRide && !bank && (!site || !ready);
     if (!pending) return;
     pending = false;
-    const name = site?.name || label || 'Leuven';
+    const name = bank?.name || site?.name || label || 'Leuven';
+    stops.hidden = true;
+    image.hidden = footer.hidden = false;
+    preview.setAttribute('aria-label', t('Postcard preview'));
+    choose.hidden = !bank;
+    choose.textContent = t('Choose view');
+    close.textContent = t('Back to game');
+    save.textContent = t('Save postcard');
+    stroll.textContent = t('Walk to next');
+    travel.textContent = t('Next view');
     print(image, source, name);
-    image.setAttribute('aria-label', 'View of ' + name);
+    image.setAttribute('aria-label', t('View of') + ' ' + name);
     title.textContent = 'Groeten uit Leuven';
-    if (site) {
+    if (bank) {
+      river.capture(bank);
+      active = river.next();
+      refresh();
+      note.textContent = (active ? t(riverName) : t('Photo walk complete')) + ' · ' + river.count();
+    } else if (site) {
       visits.add(site.name);
       refresh();
       saveVisits();
+      const last = site === photoWalk[photoWalk.length - 1];
+      active = next() ?? (!last ? photoWalk[photoWalk.indexOf(site) + 1] : undefined);
+      note.textContent = (next() ? 'Groot Begijnhof' : t('Photo walk complete')) + ' · ' + count();
+    } else {
+      active = undefined;
+      note.textContent = t('Save this view as a JPEG on your device.');
     }
-    const last = site === photoWalk[photoWalk.length - 1];
-    active = site ? (next() ?? (!last ? photoWalk[photoWalk.indexOf(site) + 1] : undefined)) : undefined;
-    note.textContent = site
-      ? (next() ? 'Groot Begijnhof · ' + count() : 'Photo walk complete · ' + count()) +
-        (active ? '   ·   Next up, ' + active.name : '')
-      : 'Save this view as a JPEG on your device.';
+    if (active) note.textContent += '   ·   ' + t('Next up,') + ' ' + active.name;
     stroll.hidden = travel.hidden = !active;
-    hang.textContent = gallery.full ? 'Replace oldest at M' : 'Hang at M Leuven';
+    hang.textContent = t(gallery.full ? 'Replace oldest at M' : 'Hang at M Leuven');
     hang.onclick = () => {
       const saved = gallery.hang(image, name);
-      note.textContent = saved
+      note.textContent = t(saved
         ? 'On display in your gallery at M Leuven · Saved in this browser.'
-        : 'On display for this visit only. Your browser couldn’t store the print.';
-      hang.textContent = 'Visit my print';
+        : 'On display for this visit only. Your browser couldn’t store the print.');
+      hang.textContent = t('Visit my print');
       hang.onclick = () => {
         preview.close();
         visit();
@@ -212,7 +294,7 @@ export function postcards(
       image.toBlob(
         (blob) => {
           if (!blob) {
-            note.textContent = 'This browser couldn’t save the photo.';
+            note.textContent = t('This browser couldn’t save the photo.');
             return;
           }
           const url = URL.createObjectURL(blob);
@@ -234,5 +316,5 @@ export function postcards(
     preview.close();
     if (active) go(active);
   };
-  return { preview, quick, anywhere, start, afterFrame, request };
+  return { preview, quick, anywhere, start, dijle, afterFrame, request };
 }

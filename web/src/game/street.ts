@@ -1068,6 +1068,7 @@ export function enterStreet(
       go(museumArrival);
       showPrint = true;
     },
+    t,
   );
   const butterflies = butterflyTrail(
     scene,
@@ -1438,6 +1439,7 @@ export function enterStreet(
       ['lichttunnel', endWinter],
       ['waterlelies', butterflies.start],
       ['begijnhof', photos.start],
+      ['begijnhof', photos.dijle, 'dijle river rivier wandeling fotos foto postcard banmolen brusselsestraat'],
       ['salon', photos.anywhere],
     ],
     () => setSail(),

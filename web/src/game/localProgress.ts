@@ -9,6 +9,7 @@ const categories = [
   ['Jacket', 'jacket'],
   ['Organ recording', 'contius'],
   ['Postcard walk', 'postcards.v1', 'postcards'],
+  ['Dijle photo walk', 'dijle.v1'],
   ['Exhibition', 'exhibition'],
   ['Butterflies', 'vlinders'],
   ['Dinner', 'dinner'],

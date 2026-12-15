@@ -131,7 +131,7 @@ export function guide(
   sit?: () => void,
   cycle?: (fromStation: boolean) => void,
   dinner?: HTMLButtonElement,
-  activities: [Cover, HTMLButtonElement][] = [],
+  activities: [Cover, HTMLButtonElement, string?][] = [],
   launchBoat?: () => void,
   announce?: (message: string) => void,
   translate: Translate = (s) => s,
@@ -357,14 +357,14 @@ export function guide(
   const title = h('h3', {}, 'Activities');
   const featured = h('div', { class: 'roam-flights' });
   const list = h('div', { class: 'guide-activities' });
-  const panels: { button: HTMLButtonElement; cover: Cover }[] = [];
-  function add(cover: Cover, button?: HTMLButtonElement, hero = false) {
+  const panels: { button: HTMLButtonElement; terms: string }[] = [];
+  function add(cover: Cover, button?: HTMLButtonElement, hero = false, terms: string = covers[cover]) {
     if (!button) return;
     const i = Object.keys(covers).indexOf(cover);
     button.style.setProperty('--shot-x', (i % 5) * 25 + '%');
     button.style.setProperty('--shot-y', Math.floor(i / 5) * 25 + '%');
     (hero ? featured : list).append(button);
-    panels.push({ button, cover });
+    panels.push({ button, terms });
   }
   add('beiaard', activity('deck', 'Lookout'), true);
   add('soaring', activity('glide', 'Paraglide'), true);
@@ -393,7 +393,7 @@ export function guide(
   add('terrace', cafe);
   add('stadsbus', tour);
   add('margherita', dinner);
-  for (const [cover, button] of activities) add(cover, button);
+  for (const [cover, button, terms] of activities) add(cover, button, false, terms);
   const placesHead = h('h3', { class: 'places-heading' }, h('span', {}, 'Destinations'), choice);
   const empty = h('p', { class: 'guide-empty' }, 'No matches. Try a street name, “fiets” or “paraglide”.');
   const resultCount = h('small', { 'aria-live': 'polite' });
@@ -447,8 +447,8 @@ export function guide(
     for (const [i, t] of tabs.entries()) t.setAttribute('aria-pressed', String(categories[i] === section));
     let n = 0,
       large = 0;
-    for (const { cover, button } of panels) {
-      const ok = show('Activities') && !button.hidden && match(button.textContent + ' ' + covers[cover]);
+    for (const { terms, button } of panels) {
+      const ok = show('Activities') && !button.hidden && match(button.textContent + ' ' + terms);
       button.classList.toggle('filtered', !ok);
       if (ok) {
         n++;

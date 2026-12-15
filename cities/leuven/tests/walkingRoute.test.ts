@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { clearPath, moveRunner, WalkGrid, type Point } from '../../../shared/game.ts';
 import { landmarks } from '../../../web/src/game/guide.ts';
+import { riverWalk } from '../../../web/src/game/postcards.ts';
 import { MINIMAP_RADIUS, walkingLine } from '../../../web/src/game/minimap.ts';
 import { walkingDirections, walkingRoute } from '../../../web/src/game/walkingRoute.ts';
 import { playableGrid } from './playableGrid.ts';
@@ -19,6 +20,18 @@ function plan(grid: WalkGrid, a: Point, b: Point) {
   for (;;) {
     const result = search.next();
     if (result.done) return result.value;
+  }
+}
+
+for (const from of riverWalk) {
+  for (const to of riverWalk) {
+    if (from === to) continue;
+    it('can walk the Dijle from ' + from.name + ' to ' + to.name, () => {
+      const path = plan(nav, from, to)!;
+      expect(path[0]).toEqual(from);
+      expect(path.at(-1)).toEqual(to);
+      for (let i = 1; i < path.length; i++) expect(clearPath(nav, path[i - 1], path[i])).toBe(true);
+    });
   }
 }
 

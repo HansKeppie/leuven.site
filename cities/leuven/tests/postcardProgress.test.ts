@@ -1,9 +1,33 @@
 import { expect, it, vi } from 'vitest';
-import { photoWalk, postcardProgress } from '../../../web/src/game/postcards.ts';
+import { photoWalk, postcardProgress, riverProgress, riverWalk, viewpoint } from '../../../web/src/game/postcards.ts';
 
 const old = 'leuven.postcards';
 const current = 'leuven.postcards.v1';
 const visited = '["Grote Markt", "Station Leuven"]';
+
+it('resumes the Dijle in any order, even after a truncated record, without adding Begijnhof visits', () => {
+  const key = 'leuven.dijle.v1';
+  const store = browser({ [old]: '["Rechtestraat"]', [key]: '["banmolen","unknown","banmolen","klein' });
+  const first = riverProgress(store);
+  expect([...first.seen]).toEqual(['banmolen']);
+  first.capture(riverWalk[1]);
+  first.capture(riverWalk[1]);
+  const next = riverProgress(store);
+  expect(next.count()).toBe('2 / 3');
+  expect(next.next()).toBe(riverWalk[0]);
+  next.capture(riverWalk[0]);
+  expect(riverProgress(store).next()).toBeUndefined();
+  for (const point of riverWalk) expect(viewpoint(point)).toBeUndefined();
+  expect(store.getItem(old)).toBe('["Rechtestraat"]');
+  expect(store.getItem(current)).toBeNull();
+});
+
+it('keeps river stamps in memory when the browser denies storage', () => {
+  const denied = () => { throw Error('Storage disabled'); };
+  const river = riverProgress({ getItem: denied, setItem: denied });
+  for (const site of riverWalk) river.capture(site);
+  expect(river.count()).toBe('3 / 3');
+});
 function browser(entries: Record<string, string>) {
   const values = new Map(Object.entries({ 'leuven.visited': visited, ...entries }));
   return {
