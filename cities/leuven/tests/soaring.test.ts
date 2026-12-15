@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { Scene } from 'three';
 import type { Engine } from '../../../web/src/engine/engine.ts';
 import { excursions, launch } from '../../../web/src/game/excursions.ts';
-import { climbRate, nearestThermal, thermals, ceiling } from '../../../web/src/game/gliderLift.ts';
+import { climbResponse, nearestThermal, thermals, ceiling } from '../../../web/src/game/gliderLift.ts';
 import { ground, riversideLaunch, stadiumRoof } from '../../../shared/denDreef.ts';
 import { WalkGrid } from '../../../shared/game.ts';
 import { buildingTileMargin } from '../../../shared/packedMesh.ts';
@@ -27,22 +27,34 @@ it('tapers thermal lift and lets a pilot descend even in the middle of rising ai
   expect(nearestThermal(first).rise).toBeGreaterThan(6);
   expect(nearestThermal({ ...first, x: first.x + first.r }).rise).toBe(0);
   expect(nearestThermal({ ...first, x: first.x + first.r * 0.7 }).rise).toBeLessThan(4);
-  expect(climbRate(0, 40, 0.34, 0, false, false, 6, 0.1)).toBeGreaterThan(0);
-  expect(climbRate(0, 40, 0.34, 0, false, true, 6, 0.1)).toBeLessThan(0);
-  expect(climbRate(0, 40, 0, 0, false, false, 0, 0.1)).toBeLessThan(0);
+  expect(climbResponse(0, 40, 0.34, 0, false, false, 6, 0.1).rate).toBeGreaterThan(0);
+  expect(climbResponse(0, 40, 0.34, 0, false, true, 6, 0.1).rate).toBeLessThan(0);
+  expect(climbResponse(0, 40, 0, 0, false, false, 0, 0.1).rate).toBeLessThan(0);
+});
+
+it('signals only an actual reduction in lift at the upper limit', () => {
+  const lift = (height: number, assist = true, down = false, rise = 0) =>
+    climbResponse(4, height, 0, 0, assist, down, rise, 1 / 60);
+  expect(lift(290).limited).toBe(false);
+  expect(lift(305).limited).toBe(true);
+  expect(lift(305, false, false, 6.4).limited).toBe(false);
+  expect(lift(315, false, false, 6.4).limited).toBe(true);
+  expect(lift(ceiling)).toEqual({ rate: 0, limited: true });
+  expect(lift(ceiling, false, true, 6.4).limited).toBe(false);
+  expect(lift(ceiling, false).limited).toBe(false);
 });
 
 it.each([20, 60, 120])('keeps lift stable at %i frames per second', (fps) => {
   let h = 54,
     v = -1.72;
   for (let i = 0; i < fps * 10; i++) {
-    v = climbRate(v, h, 0, 0, true, false, 0, 1 / fps);
+    v = climbResponse(v, h, 0, 0, true, false, 0, 1 / fps).rate;
     h += v / fps;
   }
   expect(h).toBeGreaterThan(135);
   expect(h).toBeLessThan(139);
   for (let i = 0; i < fps * 50; i++) {
-    v = climbRate(v, h, 0, 0, true, false, 0, 1 / fps);
+    v = climbResponse(v, h, 0, 0, true, false, 0, 1 / fps).rate;
     h += v / fps;
   }
   expect(h).toBeCloseTo(ceiling, 1);

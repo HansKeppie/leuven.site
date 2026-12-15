@@ -593,7 +593,8 @@ export function enterStreet(
   const air = liftControls();
   const climbInfo = h('span');
   const climbRate = h('strong');
-  const gauge = h('div', { class: 'glide-rate', hidden: true }, climbRate, climbInfo);
+  const limitLabel = h('small', { class: 'glide-limit', hidden: true }, ceiling + ' m limit');
+  const gauge = h('div', { class: 'glide-rate', hidden: true }, climbRate, climbInfo, limitLabel);
   const jump = h('button', {}, 'Jump');
   const action = h('button', { class: 'roam-action', hidden: true });
   const zip = h('button', { class: 'roam-action', hidden: true }, 'Zipline');
@@ -2989,6 +2990,8 @@ export function enterStreet(
       const rate = Math.round(flight.vertical * 10) / 10;
       setText(climbRate, (rate > 0 ? '+' : '') + rate.toFixed(1) + ' m/s');
       gauge.classList.toggle('rising', rate > 0.05);
+      gauge.classList.toggle('limited', flight.limited);
+      if (limitLabel.hidden === flight.limited) limitLabel.hidden = !flight.limited;
       const note = balloon
         ? trip.grounded
           ? 'On the lawn'
@@ -3001,8 +3004,8 @@ export function enterStreet(
                 : 'Balloon'
         : descend
           ? 'Descending'
-          : lift > ceiling - 1 && climb
-            ? 'Ceiling'
+          : flight.limited
+            ? flightLift >= ceiling - 0.5 ? 'Ceiling' : 'Lift easing'
             : climb
               ? 'Lift'
               : thermal && thermal.rise > 1

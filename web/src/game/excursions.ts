@@ -14,7 +14,7 @@ import { launch, balconyWalk, balconyY, belfry, front } from '../../../shared/bi
 import { BalloonTour } from './balloon.ts';
 import { lawn } from '../../../shared/arenberg.ts';
 import { squareRoof } from '../../../shared/martelarenplein.ts';
-import { climbRate, nearestThermal } from './gliderLift.ts';
+import { climbResponse, nearestThermal } from './gliderLift.ts';
 import * as T from 'three';
 import { deck, terraceView, terraceLaunch, roofWalk } from '../../../shared/kunsten.ts';
 import { moveRunner, type Explorer, type GameInput, type Point, type WalkGrid } from '../../../shared/game.ts';
@@ -55,6 +55,7 @@ export function excursions(
   type RoofTile = { mesh?: PackedMesh; cx: number; cz: number; ready: boolean; retryAt?: number };
   const roofs = new Map<string, RoofTile>();
   let waitingForRoofs = false;
+  let limited = false;
   let loading = false;
   const down = { x: 0, y: -1, z: 0 };
   function height(x: number, z: number) {
@@ -215,6 +216,7 @@ export function excursions(
     mode = next;
   }
   function update(p: Explorer, nav: WalkGrid, input: GameInput, dt: number, climb = false, reduced = false) {
+    limited = false;
     const nearby = Math.hypot(p.x - launch.x, p.z - launch.z) < 245;
     if (nearby && !built) structure();
     if (nearby) prepare();
@@ -275,7 +277,9 @@ export function excursions(
       thermal = course.target ? undefined : nearestThermal(p);
       const descending = input.sprint && !climb;
       descent = descending ? descent + dt : 0;
-      vertical = climbRate(vertical, y - ground, bank, input.forward, climb, descending, thermal?.rise ?? 0, dt);
+      const lift = climbResponse(vertical, y - ground, bank, input.forward, climb, descending, thermal?.rise ?? 0, dt);
+      vertical = lift.rate;
+      limited = lift.limited;
       const before = y;
       y += vertical * dt;
       // An updraft ahead of roofs keeps the canopy clear. Touch down only on
@@ -317,6 +321,9 @@ export function excursions(
     },
     get vertical() {
       return vertical;
+    },
+    get limited() {
+      return mode === 'glide' && limited;
     },
     get waitingForRoofs() {
       return waitingForRoofs;

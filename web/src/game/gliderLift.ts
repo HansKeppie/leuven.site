@@ -38,7 +38,7 @@ export function nearestThermal(p: Point) {
 
 // Arcade lift is available everywhere. A canopy takes time to settle on
 // release, and the strength of the lift tapers near the flight ceiling.
-export function climbRate(
+export function climbResponse(
   previous: number,
   height: number,
   bank: number,
@@ -53,7 +53,10 @@ export function climbRate(
   const target = descend ? -sink - 9 : strength - sink;
   const limit = Math.max(0, ceiling - height) * 0.43;
   const desired = Math.min(target, limit);
-  return Math.min(limit, MathUtils.damp(previous, desired, descend ? 4.8 : 3.1, dt));
+  return {
+    rate: Math.min(limit, MathUtils.damp(previous, desired, descend ? 4.8 : 3.1, dt)),
+    limited: target > limit,
+  };
 }
 
 export function liftControls() {

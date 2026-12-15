@@ -1084,6 +1084,17 @@
 .glide-rate.rising strong {
   color: #8bf9dd;
 }
+.glide-rate.limited {
+  box-shadow: inset 0 3px #ffcf77;
+}
+.glide-rate.limited strong,
+.glide-limit {
+  color: #ffda96;
+}
+.glide-limit {
+  font-size: 0.95em;
+  font-weight: 700;
+}
 @media (any-pointer: coarse) {
   .glide-controls kbd {
     display: none;
