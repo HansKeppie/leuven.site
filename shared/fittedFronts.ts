@@ -130,9 +130,20 @@ export const sizoo = {
   right: 4.25,
   sideYaw: 2.264,
 };
+// The club has three separate thresholds within the seven-metre facade.
+export const rumba = {
+  file: 'Rumba',
+  x: -3.89,
+  z: 121.64,
+  yaw: -0.385,
+  left: -3.59,
+  right: 3.58,
+  door: -1.27,
+  pop: 2.38,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba,
 ];
 type Front = (typeof fittedFronts)[number];
 
@@ -185,6 +196,8 @@ export function fittedFrontFixtures() {
   for (let i = 0; i <= 43; i++) post(sizoo, -7.98 + i * 0.284, 0.384, 0.167, 3.75);
   for (let i = 0; i <= 8; i++) post(sizoo, 4.2 + i * 0.184, 0.38 - i * 0.204, 0.165, 3.65);
   for (let i = 0; i <= 18; i++) post(sizoo, 5.654 - i * 0.019, -1.32 - i * 0.282, 0.166, 3.75);
+  // The club doors and poster board stand slightly in front of the tile.
+  for (let i = 0; i <= 44; i++) post(rumba, -8.918 + i * 0.281, 0.249, 0.154, 3.8);
   // The door is behind the mapped wall. Only the two piers stand proud.
   post(goedhuys, -2.849, 0.326, 0.186, 3.46);
   post(goedhuys, 2.803, 0.281, 0.232, 3.46);
