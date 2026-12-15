@@ -1,3 +1,4 @@
+import { engelsCeiling, engelsRoof } from '../../../shared/engelsPlein.ts';
 import { provinceRoof } from '../../../shared/provincieplein.ts';
 import { provinceSquare } from './provincieplein.ts';
 import { lowerSquare } from './benedenplein.ts';
@@ -458,6 +459,7 @@ export function enterStreet(
       arts.height(x, z),
       garden.height(x, z),
       harbour.height(x, z),
+      engelsRoof(x, z),
       winter.height(x, z),
       libraryRoof(x, z),
       stadiumRoof(x, z),
@@ -2308,7 +2310,7 @@ export function enterStreet(
       flight.mode,
       facing,
       cycle,
-      (p) => bus.covers(p) || underpassCeiling(p) || stationCeiling(p),
+      (p) => bus.covers(p) || underpassCeiling(p) || stationCeiling(p) || engelsCeiling(p),
       airborne?.phase,
       flight.wing,
     );

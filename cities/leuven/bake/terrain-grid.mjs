@@ -48,6 +48,8 @@ include(411.64, 133.68, 62);
 include(1145, 264, 52);
 // Both lips of the station ramps and the bicycle racks on Benedenplein.
 for (const [x, z] of [[1032, -227], [1196, -278], [1226, -298]]) include(x, z, 32);
+// The walking and cycling paths underneath the Engels Plein viaduct.
+for (let x = 189; x <= 358; x += 24) include(x, -1109 + x * 0.549, 41);
 // Victor Broosplein, the timber overlook and boarding steps at Vaartkom.
 for (const [x, z] of [[-14, -872], [28, -869], [64, -863], [95, -873]]) include(x, z, 35);
 for (const [, x, z] of oudebaanParking) include(x, z, 28);

@@ -1,3 +1,4 @@
+import { engelsFixtures, engelsObstruction } from '../../../shared/engelsPlein.ts';
 import { provinceFixtures } from '../../../shared/provincieplein.ts';
 import { stationRacks, stationObstacles } from '../../../shared/benedenplein.ts';
 import { hooverFixtures } from '../../../shared/hooverplein.ts';
@@ -54,7 +55,7 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
   return {
     tracks: read(join('game','station-tracks.json')),
     living: squareTraffic(read(livingFile) ?? []).map(rectorFurniture).filter(
-      ([kind, x, z]) => !onStationRoad(x, z, dimensions[kind][1] / 2) && !onChoirPath(kind, x, z),
+      ([kind, x, z]) => !onStationRoad(x, z, dimensions[kind][1] / 2) && !onChoirPath(kind, x, z) && !engelsObstruction(kind, x, z),
     ).concat(campusBikes, sportpleinParking, schoolBikes, denayerBikes),
     terraces: read(marketTerracesPath),
     details,
@@ -64,5 +65,5 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
 
 export function readStreetFixtures(cityStatic: string) {
   const { terraces, details, living } = readStreetLayouts(cityStatic);
-  return [...marketDayFixtures(), ...remyParking.flatMap(footprints), ...oudebaanParking.flatMap(footprints), ...northParking.flatMap(footprints), ...southParking.flatMap(footprints), ...stationRacks.flatMap(footprints), ...jacobParking.flatMap(footprints), ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...stadiumParking.flatMap(footprints), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
+  return [...marketDayFixtures(), ...remyParking.flatMap(footprints), ...oudebaanParking.flatMap(footprints), ...northParking.flatMap(footprints), ...southParking.flatMap(footprints), ...stationRacks.flatMap(footprints), ...jacobParking.flatMap(footprints), ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...engelsFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...stadiumParking.flatMap(footprints), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
 }

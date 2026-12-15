@@ -1,3 +1,4 @@
+import { engelsPoint, engelsAngle } from '../../../shared/engelsPlein.ts';
 import { provinceSites, tower } from '../../../shared/provincieplein.ts';
 import { entrance as eastStation } from '../../../shared/benedenplein.ts';
 import { eastRow } from '../../../shared/ladeuzeRoof.ts';
@@ -166,7 +167,10 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
     { ...eastStation, name: 'Onderdoorgang', rotation: eastStation.yaw, y: 24.8 },
   ]);
   const province = group('Provinciehuis', 'Provincieplein · Vlaams-Brabant', tower, 735, () => provinceSites(floor));
-  const groups = [province, tunnel, ladeuze, hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const viaduct = group('EngelsPlein', 'Engels Plein', engelsPoint(0, 0), 405, () => [
+    { ...engelsPoint(0, 0), name: 'Viaduct', rotation: -engelsAngle, y: 0 },
+  ]);
+  const groups = [viaduct, province, tunnel, ladeuze, hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
     eastRoof(x: number, z: number) {
       return eastDetails && Math.abs(x - 472) < 40 && Math.abs(z - 114) < 37 ? eastDetails(x, z) : -Infinity;

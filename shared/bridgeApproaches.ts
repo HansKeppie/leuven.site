@@ -1,3 +1,4 @@
+import { engelsDecks } from './engelsPlein.ts';
 import { removeGardenDecks } from './vaartkomSpans.ts';
 import { brusselsestraatDeck, dijlePavement } from './brusselsestraat.ts';
 import { cycleBridgeDecks } from './railBridges.ts';
@@ -70,8 +71,9 @@ function landings(
 
 // Apply the same local replacements on the client and the server before
 // looking up the remaining generic approaches by their source vertices.
-export function leuvenDecks(points: Float32Array, ground: Height) {
-  return approachDecks(brusselsestraatDeck(vaartstraatDeck(cycleBridgeDecks(removeGardenDecks(points)))), ground);
+export function leuvenDecks(points: Float32Array, ground: Height, upper?: number[]) {
+  const base = brusselsestraatDeck(vaartstraatDeck(cycleBridgeDecks(removeGardenDecks(points))));
+  return engelsDecks(approachDecks(base, ground), ground, upper);
 }
 
 // In bridge-decks.bin each pair of triangles is ordered B,D,A, A,D,C.
@@ -101,7 +103,9 @@ export function approachDecks(points: Float32Array, ground: Height) {
   return result;
 }
 
-export function approachTile(tile: Sections, cx: number, cz: number, ground: Height) {
+// A refitted road can move the first vertex. Identify the span from
+// its original corner and generate kerbs and coping on the final mesh.
+export function approachTile(tile: Sections, cx: number, cz: number, ground: Height, source = tile.sp) {
   const { sp, sa, si, ssurface } = tile;
   if (!si) return;
   const p: number[] = [],
@@ -138,7 +142,7 @@ export function approachTile(tile: Sections, cx: number, cz: number, ground: Hei
   for (let i = 0; i < base; i++) {
     const k = i * 4;
     if (sp[k + 3] !== 0 || sa[k + 1] !== 0) continue;
-    const row = starts.get(key(cx + sp[k] / 16, cz + sp[k + 2] / 16, sp[k + 1] / 16));
+    const row = starts.get(key(cx + source[k] / 16, cz + source[k + 2] / 16, source[k + 1] / 16));
     if (!row) continue;
     const [, , , n, foot, start, end, soil] = row;
     const under = i - 8 * n;

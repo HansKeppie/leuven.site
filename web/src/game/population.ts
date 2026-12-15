@@ -1,3 +1,4 @@
+import { nearEngels, onEngelsDeck } from '../../../shared/engelsPlein.ts';
 import { onStationDeck } from '../../../shared/benedenplein.ts';
 import { hooverWalk } from '../../../shared/hooverplein.ts';
 import { PhilipsPath } from './philipsTraffic.ts';
@@ -72,11 +73,13 @@ export function population(
   const waiting: ReturnType<typeof pedestrian>[] = [];
   const waitingA: ReturnType<typeof pedestrian>[] = [];
   const passengersA = [rectorSeats[0], rectorSeats[2], rectorSeats[5]];
-  const service = buses(scene, streetLevel, signal, audio);
+  // Both directions of line 2 use the junction below the ring road.
+  const lowerRoad = (x: number, z: number) => nearEngels(x, z) ? floor(x, z) : streetLevel(x, z);
+  const service = buses(scene, lowerRoad, signal, audio);
   const onBridge = new WeakSet<Path>();
   const elevation = (path: Path) => onBridge.has(path) ? streetLevel : floor;
   function open(nav: WalkGrid, path: Path, p: Point) {
-    return (onBridge.has(path) && onStationDeck(p)) || nav.positionOpen(p);
+    return (onBridge.has(path) && (onStationDeck(p) || onEngelsDeck(p))) || nav.positionOpen(p);
   }
   const routes = new Map<number, Set<Route>>();
   let turns = stationTurns([]);
@@ -113,7 +116,7 @@ export function population(
           name === 'Oudebaan' ? new OudebaanPath(points) :
           name === 'Philipslaan' ? new PhilipsPath(points) :
           new Path(mode === 'path' ? hooverWalk(groundPath(points)) : points);
-        if (name === 'Martelarenlaan' || (mode === 'cycle' && points.some(([x, z]) => onStationDeck({ x, z }))))
+        if (name === 'Martelarenlaan' || name === 'Lüdenscheidsingel' || (mode === 'cycle' && points.some(([x, z]) => onStationDeck({ x, z }))))
           onBridge.add(path);
         if (!courtyard(name, path)) index({ mode, oneway: !!oneway, name, path, id });
       }
@@ -149,7 +152,9 @@ export function population(
       const model = slot === 3 ? 'van' : 'car';
       if (!cars.has(slot)) cars.set(slot, vehicle(model, slot, true, true));
       tyres ??= rollingTyre();
-      motor = roadVehicle(slot, cars.get(slot)!, tyres, body, streetLevel);
+      // Use one level for all four wheels, including the two wheels that
+      // have crossed the edge of the viaduct before the rest of the car.
+      motor = roadVehicle(slot, cars.get(slot)!, tyres, body, onBridge.has(path) ? streetLevel : lowerRoad);
       root = motor.root;
       receiveStreetSun(root);
     }
@@ -189,6 +194,7 @@ export function population(
     for (const route of routes.get(cell(edge.x, edge.z)) ?? []) {
       if (
         route.path === a.path ||
+        (nearEngels(edge.x, edge.z) && onBridge.has(a.path) !== onBridge.has(route.path)) ||
         fittedPath(route.path) ||
         (a.walk && roadTraffic(route.name, edge.x, edge.z)) ||
         (car && route.mode !== 'road') ||
@@ -229,7 +235,9 @@ export function population(
     });
     if (!arc.every(([x, z]) => nav.positionOpen({ x, z }))) return false;
     a.junction = selected;
-    a.path = new Path(arc);
+    const arcPath = new Path(arc);
+    if (onBridge.has(selected.path)) onBridge.add(arcPath);
+    a.path = arcPath;
     a.side = 0;
     a.at = 0;
     a.direction = 1;
@@ -268,6 +276,7 @@ export function population(
       const interior = mode === 'plaza' && name === 'Martelarenplein' ? plazaInterior(path) : 0;
       for (const kind of ['walking', 'cycling', 'driving'] as const) {
         if (
+          (kind !== 'driving' && name === 'Lüdenscheidsingel' && nearEngels(nearest.x, nearest.z)) ||
           (kind === 'driving' && mode !== 'road') ||
           (kind === 'cycling' && mode === 'path') ||
           (kind === 'walking' && (mode === 'cycle' || traffic))
@@ -409,7 +418,7 @@ export function population(
       }
       const { path, root, kind, side } = a;
       const level = elevation(path);
-      const above = onBridge.has(path) && onStationDeck(root.position);
+      const above = onBridge.has(path) && (onStationDeck(root.position) || onEngelsDeck(root.position));
       const { x, z } = root.position,
         d = Math.hypot(x - p.x, z - p.z);
       // A walker can step through the space between the shoulder camera

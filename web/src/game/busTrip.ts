@@ -1,3 +1,4 @@
+import { engelsLocal, engelsPoint } from '../../../shared/engelsPlein.ts';
 import { rectorLane } from '../../../shared/rector.ts';
 import type { Point } from '../../../shared/game.ts';
 import { approach, Path, type BusRoute } from './routes.ts';
@@ -55,6 +56,19 @@ export function streetRoute(source: BusRoute): BusRoute {
       99.26,
       72.55,
     );
+  }
+  // The return lane runs north of the two outer piers at Engels Plein.
+  // Leave the stop itself in place and keep the rear clear on both turns.
+  if (source.line === '2') {
+    for (const [x, z, v] of [
+      [376.6, -912.33, -11.9],
+      [367.45, -917.89, -12],
+      [296.37, -956.83, -11.65],
+    ]) {
+      const i = points.findIndex(([a, b]) => a === x && b === z);
+      const next = engelsPoint(engelsLocal(x, z).u, v);
+      move(i, next.x, next.z);
+    }
   }
   return { ...source, points, stops };
 }

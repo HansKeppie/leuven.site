@@ -1,3 +1,4 @@
+import { engelsTile } from '../../../shared/engelsPlein.ts';
 import { removeGardenSpans } from '../../../shared/vaartkomSpans.ts';
 import { ladeuzeRoof } from '../../../shared/ladeuzeRoof.ts';
 import { hooverTrees } from '../../../shared/hooverplein.ts';
@@ -252,7 +253,10 @@ export class City {
           s.sp[i + 1] += 16 * cycleBridgeRise(x, z);
         }
       }
-      if (this.meta.city === 'leuven' && s.sp) approachTile(s, t.cx, t.cz, (x, z) => this.height(x, z));
+      if (this.meta.city === 'leuven' && s.sp) {
+        const original = t.tx === 0 && t.ty === 0 ? engelsTile(s) : undefined;
+        approachTile(s, t.cx, t.cz, (x, z) => this.height(x, z), original);
+      }
       if (s.op || s.sp) t.traffic = new TrafficTile(t.cx, t.cz, s);
       if (s.bp) {
         const bank = this.meta.city === 'leuven' && s.wp ? streetBankIndices(s.bp, s.ba, s.bi, s.wp) : null;

@@ -1,3 +1,4 @@
+import { engelsFixtures } from '../../../shared/engelsPlein.ts';
 import { provinceFixtures, provinceTerrace } from '../../../shared/provincieplein.ts';
 import { stationHeight, stationObstacles } from '../../../shared/benedenplein.ts';
 import { hooverFixtures, onHooverplein } from '../../../shared/hooverplein.ts';
@@ -61,6 +62,7 @@ export class Traversal {
   private labels?: { points: [number, number, string][]; squares: [string, [number, number][]][] };
   private surfaces: ReturnType<typeof decodeFooting>;
   private decks?: SurfaceTriangles;
+  private ring?: SurfaceTriangles;
   heightRevision = 0;
   private grades?: SurfaceTriangles;
   failed = false;
@@ -92,7 +94,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...engelsFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
@@ -115,7 +117,9 @@ export class Traversal {
     void get('bridge-decks.bin')
       .then((r) => r.arrayBuffer())
       .then((buffer) => {
-        this.decks = new SurfaceTriangles(leuvenDecks(new Float32Array(buffer), ground));
+        const upper: number[] = [];
+        this.decks = new SurfaceTriangles(leuvenDecks(new Float32Array(buffer), ground, upper));
+        this.ring = new SurfaceTriangles(Float32Array.from(upper));
         this.heightRevision++;
       })
       .catch(() => {});
@@ -192,10 +196,14 @@ export class Traversal {
   }
 
   height(x: number, z: number, terrain: number) {
-    return quayHeight(x, z, terrain) ?? this.terrace.height(x, z) ?? stationHeight(x, z, terrain) ?? this.streetLevel(x, z, terrain);
+    return quayHeight(x, z, terrain) ?? this.terrace.height(x, z) ?? stationHeight(x, z, terrain) ?? this.streetLevel(x, z, terrain, false);
   }
 
-  streetLevel(x: number, z: number, terrain: number) {
+  streetLevel(x: number, z: number, terrain: number, upper = true) {
+    if (upper) {
+      const road = this.ring?.elevation(x, z);
+      if (road !== undefined) return road;
+    }
     return portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? walkingElevation(x, z, terrain, this.grades, this.decks) + bankHeight(x, z);
   }
 
