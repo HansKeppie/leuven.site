@@ -30,6 +30,7 @@ import {
 } from '../../../shared/kerstmarkt.ts';
 import { christmasMarket } from './kerstmarkt.ts';
 import { butterflyTrail } from './butterflies.ts';
+import { potteryWorkbench } from './pottery.ts';
 import {
   gardenSeats,
   gardenPoint,
@@ -1107,6 +1108,19 @@ export function enterStreet(
     },
   );
   butterflies.observe.addEventListener('click', stop);
+  const pottery = potteryWorkbench(scene, central.find(s => s.id === 'roodhuys'), floor, t, (drop) => {
+    card.close();
+    stop();
+    places.setMarker();
+    go(drop);
+    person.pitch = -.38;
+    shoulder = false;
+    view.textContent = 'Third person';
+  }, () => {
+    stop();
+    options.open = false;
+    if (document.pointerLockElement === look) document.exitPointerLock();
+  }, () => look.focus(), signal);
   let chimePending = false;
   let priorLight = lighting.value;
   function marketLink(enabled: boolean) {
@@ -1451,6 +1465,7 @@ export function enterStreet(
       ['wensmolen', winterWalk],
       ['lichttunnel', endWinter],
       ['waterlelies', butterflies.start],
+      ['diest', pottery.visit, 'parijsstraat pottery pottenbakken keramiek wheel rood huys'],
       ['begijnhof', photos.start],
       ['begijnhof', photos.dijle, 'dijle river rivier wandeling fotos foto postcard banmolen brusselsestraat'],
       ['beiaard', sunset.start, 'sunset zonsondergang uitzicht foto photo postcard dusk'],
@@ -1666,6 +1681,7 @@ export function enterStreet(
       flowers.give,
       chocolates.start,
       butterflies.observe,
+      pottery.start,
       photos.quick,
     ),
     stick.element,
@@ -1678,6 +1694,7 @@ export function enterStreet(
     flyingTips.element,
     card,
     butterflies.field,
+    pottery.panel,
     sunset.panel,
     chocolates.panel,
     photos.preview,
@@ -2319,6 +2336,7 @@ export function enterStreet(
         return;
       }
       if (landingScore.panel.open) return;
+      if (pottery.panel.open) return;
       if (tower.panel.open) {
         tower.key(e);
         return;
@@ -2395,6 +2413,7 @@ export function enterStreet(
         if (e.code === 'KeyF' && !chocolates.start.hidden) chocolates.start.click();
         if (e.code === 'KeyF' && !walk.hidden) walk.click();
         if (e.code === 'KeyF' && !butterflies.observe.hidden) butterflies.observe.click();
+        if (e.code === 'KeyF' && !pottery.start.hidden) pottery.start.click();
         if (e.code === 'KeyF' && !serve.hidden) serve.click();
         if (e.code === 'KeyF' && galleryAction()?.inside) browse.click();
         if (bindings.matches('secondary', e.code) && !zip.hidden) zip.click();
@@ -2490,7 +2509,7 @@ export function enterStreet(
         }
       }
     }
-    if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open || chocolates.panel.open) dt = 0;
+    if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open || chocolates.panel.open || pottery.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -2943,6 +2962,11 @@ export function enterStreet(
     rail.update(person, dt);
     rail.camera(cam, person);
     stadium.camera(cam, person, follow.model, shoulder, dt, speed);
+    if (pottery.panel.open) {
+      pottery.frame(cam, now, reduced);
+      follow.model.root.visible = false;
+      U.uFocusDist.value = .4;
+    }
     if (sunset.view) {
       const { x, y, z, pitch, yaw } = sunset.view;
       cam.position.set(x, y, z);
@@ -3028,6 +3052,7 @@ export function enterStreet(
           : 'Return bike (E)'
         : undefined;
     const standing = onFoot && !football.active && !currentJump && lift < 0.04;
+    pottery.update(x, z, standing);
     remount.hidden = !standing || !nearbyBike();
     const prior = take?.target;
     take = standing && prior ? people.offer(person, nav, prior) : undefined;

@@ -161,6 +161,7 @@ export function roodhuys(s: Shopfront) {
   const a = d + .23, b = h - .23;
   s.model.box((a + b) / 2, .69, .36, b - a, .065, .30, wood);
   for (let i = 0; i < 8; i++) {
+    if (i === 3 || i === 4) continue; // Centre of the shelf holds the throwing wheel.
     const x = a + (b - a) * (i + .5) / 8,
       r = .078 + .02 * (i % 3),
       color = ['#d9d4bf', '#758675', clay, '#ab9d87'][i % 4];
