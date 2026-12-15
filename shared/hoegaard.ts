@@ -1,3 +1,4 @@
+import { southRoofs } from './philipsSouth.ts';
 import type { FrontPart } from './oudebaanApproach.ts';
 import { streetFace } from './streetFace.ts';
 import { fitStreetRoof, rearExtension } from './streetRoof.ts';
@@ -149,6 +150,7 @@ export const cornerPair = [
   },
 ];
 export function westEndRoofs(s: Sections) {
+  southRoofs(s);
   const { p, a, info } = s;
   if (!p || !a) return;
   for (const house of [...cornerPair, shop84]) {

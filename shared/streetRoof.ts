@@ -130,3 +130,98 @@ export function rearExtension(
   s.p = p;
   s.a = a;
 }
+
+type Fold = { j: number; n: number; angle: number; base: number; eaves: number; peak: number; rotate: boolean };
+
+// Split the cap triangles of irregular footprints along their ridge.
+// Keeping the existing triangulation on either side preserves indented
+// courtyards, unlike fitting a rectangular roof over the bounding box.
+export function foldStreetRoofs(tile: Sections, folds: Fold[]) {
+  if (!folds.length) return;
+  const { p, a, i } = tile;
+  const obsolete = new Set<number>();
+  const vertices: number[] = [],
+    attributes: number[] = [],
+    faces: number[] = [];
+  for (const { j, n, angle, base, eaves, peak, rotate } of folds) {
+    const wall = j / 4 + n,
+      cap = wall + n;
+    // Some original flat caps have a second, inset pitched block. It
+    // starts at ground level and can poke through a clipped corner (56).
+    // Remove only this building's supplementary ten-vertex shell.
+    const inset = cap + n;
+    if (
+      p[4 * inset + 3] === 0 &&
+      a[4 * inset + 1] === a[j + 1] &&
+      p[4 * (inset + 3) + 3] === 0 &&
+      p[4 * (inset + 4) + 3] > 0 &&
+      p[4 * (inset + 9) + 3] > p[4 * (inset + 4) + 3]
+    ) {
+      for (let k = 0; k < 10; k++) obsolete.add(inset + k);
+    }
+    const c = rotate ? Math.sin(angle) : Math.cos(angle);
+    const s = rotate ? Math.cos(angle) : -Math.sin(angle);
+    const axis = Array.from({ length: n }, (_, k) => c * p[4 * (cap + k)] + s * p[4 * (cap + k) + 2]);
+    const low = Math.min(...axis),
+      high = Math.max(...axis),
+      middle = (high + low) * 0.5;
+    const offset = (v: number) => axis[v - cap] - middle;
+    for (let k = 0; k < n; k++) {
+      const height = peak - ((peak - eaves) * Math.abs(axis[k] - middle) * 2) / (high - low);
+      for (const v of [wall + k, cap + k]) {
+        p[v * 4 + 1] = Math.round(16 * (base + height));
+        p[v * 4 + 3] = Math.round(8 * height);
+      }
+    }
+    const cut = new Map<number, number>();
+    function ridge(u: number, v: number) {
+      if (u > v) [u, v] = [v, u];
+      const key = (u - cap) * n + v - cap;
+      const prev = cut.get(key);
+      if (prev !== undefined) return prev;
+      const t = offset(u) / (offset(u) - offset(v));
+      const interpolate = (k: number) => Math.round(p[4 * u + k] + t * (p[4 * v + k] - p[4 * u + k]));
+      const index = (p.length + vertices.length) / 4;
+      vertices.push(interpolate(0), Math.round(16 * (base + peak)), interpolate(2), Math.round(8 * peak));
+      attributes.push(...a.subarray(4 * u, 4 * u + 4));
+      cut.set(key, index);
+      return index;
+    }
+    for (let k = 0; k < n; k++) {
+      const u = cap + k,
+        v = cap + ((k + 1) % n);
+      if (offset(u) * offset(v) < 0) faces.push(u - n, v - n, ridge(u, v));
+    }
+    for (let k = 0; k < i.length; k += 3) {
+      if (i[k] < cap || i[k] >= cap + n) continue;
+      const t = [i[k], i[k + 1], i[k + 2]];
+      const halves: number[][] = [[], []];
+      for (let q = 0; q < 3; q++) {
+        const u = t[q],
+          v = t[(q + 1) % 3];
+        if (offset(u) <= 0) halves[0].push(u);
+        if (offset(u) >= 0) halves[1].push(u);
+        if (offset(u) * offset(v) < 0) for (const half of halves) half.push(ridge(u, v));
+      }
+      if (halves.some((h) => h.length < 3)) continue;
+      i.set(halves[0].slice(0, 3), k);
+      for (const [side, h] of halves.entries()) {
+        for (let l = side ? 1 : 2; l + 1 < h.length; l++) faces.push(h[0], h[l], h[l + 1]);
+      }
+    }
+  }
+  tile.p = new Int16Array(p.length + vertices.length);
+  tile.a = new Uint8Array(a.length + attributes.length);
+  let end = 0;
+  for (let k = 0; k < i.length; k += 3) {
+    if (obsolete.has(i[k])) continue;
+    for (let d = 0; d < 3; d++) i[end++] = i[k + d];
+  }
+  tile.i = new Uint32Array(end + faces.length);
+  tile.p.set(p);
+  tile.p.set(vertices, p.length);
+  tile.a.set(a);
+  tile.a.set(attributes, a.length);
+  tile.i.set(i.subarray(0, end));
+  tile.i.set(faces, end);
+}

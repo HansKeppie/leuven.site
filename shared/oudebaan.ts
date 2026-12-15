@@ -1,3 +1,4 @@
+import { southHomes } from './philipsSouth.ts';
 import {
   hx,
   hz,
@@ -218,6 +219,7 @@ const clearWay = [
 export function publicPavement({ x, z }: { x: number; z: number }) {
   // Where a grid cell straddles the front wall, keep the pedestrian
   // on the landing at least 81 cm outside the surveyed façade.
+  if (x > 1719 && x < 1986 && z > 1515 && z < 1658 && southHomes.some((h) => h.pavement(x, z))) return true;
   if (x > 2193 && x < 2315 && z > 1190 && z < 1391 && philipsHomes.some((h) => h.pavement(x, z))) return true;
   if (
     x > 1694 &&
@@ -381,7 +383,7 @@ export function oudebaanFixtures() {
     fixed(philipsX + u, philipsZ + v, 0.1 + h * 0.009, h * 0.72);
   // The simplified tile extends the front walls beyond several recessed
   // entrances. The terrain mask alone leaves holes through those walls.
-  for (const home of philipsHomes) {
+  for (const home of [...philipsHomes, ...southHomes]) {
     const bays = Math.ceil(home.width / 0.91);
     for (let i = 0; i < bays; i++) {
       const p = home.point(((i + 0.5) / bays - 0.5) * home.width, -0.36);

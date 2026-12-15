@@ -5,7 +5,7 @@ import type { Sections } from './tileCodec.ts';
 // The wall runs from left to right when seen from the street. The
 // extra corner identifies the block in both versions of tile 2_-2.
 // Elevations are relative to the pavement midway along each wall.
-function house(
+export function philipsHouse(
   number: number,
   left: number[],
   right: number[],
@@ -40,7 +40,7 @@ const ivory = '#e9e3ce',
   chalk = '#dad9cf';
 export const philipsHomes = [
   // West side. No. 20 has a flat roof with a low parapet.
-  house(
+  philipsHouse(
     20,
     [2201.0625, 1356.1875],
     [2206.4375, 1343.8125],
@@ -55,7 +55,7 @@ export const philipsHomes = [
     '#97553d',
     slate,
   ),
-  house(
+  philipsHouse(
     16,
     [2217.8125, 1332.125],
     [2222.875, 1319.5625],
@@ -70,7 +70,7 @@ export const philipsHomes = [
     '#974930',
     ivory,
   ),
-  house(
+  philipsHouse(
     14,
     [2228.6875, 1311.3125],
     [2234.375, 1297.8125],
@@ -85,7 +85,7 @@ export const philipsHomes = [
     '#c7af86',
     bronze,
   ),
-  house(
+  philipsHouse(
     12,
     [2239.9375, 1293.0625],
     [2245.6875, 1280.375],
@@ -100,7 +100,7 @@ export const philipsHomes = [
     '#99523b',
     slate,
   ),
-  house(
+  philipsHouse(
     4,
     [2260.125, 1250.9375],
     [2266.4375, 1237.6875],
@@ -115,7 +115,7 @@ export const philipsHomes = [
     '#ac6549',
     ivory,
   ),
-  house(
+  philipsHouse(
     2,
     [2272.375, 1230.375],
     [2277.8125, 1219.0625],
@@ -131,7 +131,7 @@ export const philipsHomes = [
     ivory,
   ),
   // East side. The stepped footprints at 1 and 5 retain their flat caps.
-  house(
+  philipsHouse(
     1,
     [2309.625, 1192.8125],
     [2302, 1214.875],
@@ -146,7 +146,7 @@ export const philipsHomes = [
     chalk,
     slate,
   ),
-  house(
+  philipsHouse(
     5,
     [2301.625, 1238.8125],
     [2295.0625, 1252.125],
@@ -161,7 +161,7 @@ export const philipsHomes = [
     '#b6ad98',
     bronze,
   ),
-  house(
+  philipsHouse(
     9,
     [2283, 1267.1875],
     [2276.0625, 1282.3125],
@@ -176,7 +176,7 @@ export const philipsHomes = [
     chalk,
     slate,
   ),
-  house(
+  philipsHouse(
     15,
     [2258.5, 1307.6875],
     [2254.25, 1317.625],
@@ -191,7 +191,7 @@ export const philipsHomes = [
     '#9b5135',
     bronze,
   ),
-  house(
+  philipsHouse(
     17,
     [2250.6875, 1322.875],
     [2245.5625, 1334.875],
@@ -206,7 +206,7 @@ export const philipsHomes = [
     '#c07a50',
     slate,
   ),
-  house(
+  philipsHouse(
     21,
     [2243, 1338.625],
     [2237.0625, 1350.25],
@@ -221,7 +221,7 @@ export const philipsHomes = [
     '#914733',
     ivory,
   ),
-  house(
+  philipsHouse(
     23,
     [2234.4375, 1354.125],
     [2228.8125, 1366.6875],
@@ -236,7 +236,7 @@ export const philipsHomes = [
     '#d0b592',
     slate,
   ),
-  house(
+  philipsHouse(
     25,
     [2226.6875, 1373.25],
     [2219.5, 1388.6875],

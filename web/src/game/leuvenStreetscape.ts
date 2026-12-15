@@ -1,3 +1,4 @@
+import { southHomes } from '../../../shared/philipsSouth.ts';
 import { westEndWall, railPassage } from './hoegaard.ts';
 import { cornerPair, shop84 } from '../../../shared/hoegaard.ts';
 import { philipsHomes } from '../../../shared/philipsHomes.ts';
@@ -65,6 +66,8 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   const houses = [
     streetFronts(root, casters, depth, 'Philipslaan · southern corners', 1714, 1658, () => [shop84,...cornerPair].map(westEndWall)),
     streetFronts(root, casters, depth, 'Norbertijnerweg · underpass', 1690, 1684, () => [railPassage(floor)]),
+    streetFronts(root, casters, depth, 'Philipslaan · Spaanse-Burchtlaan', 1781, 1624, () => southHomes.filter(h=>h.x<1855).map(philipsFront)),
+    streetFronts(root, casters, depth, 'Philipslaan · terraces', 1921, 1557, () => southHomes.filter(h=>h.x>=1855).map(philipsFront)),
     streetFronts(root, casters, depth, 'Philipslaan · villas', 2255, 1290, () => philipsHomes.map(philipsFront)),
     streetFronts(root, casters, depth, 'Oudebaan · Apotheek Spaanse Kroon', 1811, 1246, spanishCrown),
     streetFronts(root, casters, depth, 'Oudebaan · 300 and 308', 2430, 1475, westernShops),

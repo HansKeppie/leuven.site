@@ -166,9 +166,13 @@ export function houseFront(house: SouthFront) {
   return { body: shell.finish(), glass: glass.finish(), bell };
 }
 
-type BuiltHouse = Omit<ReturnType<typeof houseFront>, 'bell'> &
-  { number: number; base: number; x: number; z: number; angle: number } &
-  ({ bell: number } | { signs: () => ReturnType<typeof paintedSign>[] });
+type BuiltHouse = Omit<ReturnType<typeof houseFront>, 'bell'> & {
+  number: number;
+  base: number;
+  x: number;
+  z: number;
+  angle: number;
+} & ({ bell: number; plate?: string } | { signs: () => ReturnType<typeof paintedSign>[] });
 export function easternFronts(parent: T.Group, casters: T.Mesh[], depth: T.Material) {
   return streetFronts(parent, casters, depth, 'Oudebaan · 3–9', 4324, 2019, () =>
     southFronts.map((h) => ({
@@ -216,13 +220,15 @@ export function streetFronts(
         group.add(root);
         continue;
       }
+      const label = built.plate ?? String(built.number);
+      const width = label.length > 3 ? 0.32 : 0.18;
       const plate = paintedSign(
-        0.18,
+        width,
         0.156,
         (c) => {
           c.fillStyle = '#283749';
-          c.fillRect(-0.09, -0.078, 0.18, 0.156);
-          lettering(c, String(built.number), 'bold @ Arial', 0.123, '#fcf7e9', 0.14, 0, 0.005);
+          c.fillRect(-width / 2, -0.078, width, 0.156);
+          lettering(c, label, 'bold @ Arial', 0.123, '#fcf7e9', width - 0.04, 0, 0.005);
         },
         140,
       );
