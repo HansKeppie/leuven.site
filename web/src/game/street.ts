@@ -83,6 +83,7 @@ import { sintMichiel, naveLayer } from './sintMichiel.ts';
 import { athletics } from './athletics.ts';
 import { denDreef } from './denDreef.ts';
 import { railway } from './railway.ts';
+import { fromPlatform, heverleeTransfer, rampJoin } from './heverleeTransfer.ts';
 import { pictureQuiz } from './leeszaal.ts';
 import { university, hallLayer } from './bibliotheek.ts';
 import {
@@ -728,6 +729,12 @@ export function enterStreet(
         look.focus();
         return;
       }
+      const transfer = busConnection();
+      if (transfer) {
+        markPlatform(transfer);
+        look.focus();
+        return;
+      }
       const point = walkFromStop(bus.here);
       if (!point) return;
       const [name, x, z] = point;
@@ -1243,21 +1250,26 @@ export function enterStreet(
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
   let platformMarker: ReturnType<typeof boardingPoint>;
+  function busConnection() {
+    if (rail.station === 1 && !rail.onboard && (!platformMarker || places.marker !== platformMarker))
+      return heverleeTransfer(bus.routes);
+  }
+  function markPlatform(at: Boarding) {
+    const grid = traversal.walkGrid;
+    if (!grid) return false;
+    const marker = boardingPoint(at, (p) => grid.positionOpen(p));
+    if (!marker) return false;
+    platformMarker = marker;
+    places.setMarker(marker);
+    card.close();
+    return true;
+  }
   const planner = busPlanner(
     (at) => {
       card.close();
       board(at);
     },
-    (at) => {
-      const grid = traversal.walkGrid;
-      if (!grid) return false;
-      const marker = boardingPoint(at, (p) => grid.positionOpen(p));
-      if (!marker) return false;
-      platformMarker = marker;
-      places.setMarker(marker);
-      card.close();
-      return true;
-    },
+    markPlatform,
   );
   const cancelWalk = h('button', {
     class: 'bus-cancel',
@@ -2480,7 +2492,9 @@ export function enterStreet(
       setText(serve, order.served ? 'Next table (F)' : 'Order ' + courses[order.table.room.course] + ' (F)');
     }
     const stroll = walkFromStop(bus.here);
-    walk.hidden = !stroll && !balloon;
+    const transfer = busConnection();
+    walk.hidden = !stroll && !balloon && !transfer;
+    if (transfer) setText(walk, 'Walk to bus 2 · Campus Arenberg (F)');
     if (balloon) setText(walk, trip.paused ? 'Resume (F)' : 'Hover (F)');
     if (stroll) setText(walk, 'Walk to ' + stroll[0] + ' (F)');
     const winterInvite = canOpenWinter();
@@ -2748,7 +2762,9 @@ export function enterStreet(
     );
     const pin = boat ? undefined : (round?.pin ?? places.marker);
     const walking = !flight.mode && !bus.onboard && !rail.active && !winter.aboard && !room && pin === places.marker;
-    const route = directions(nav, person, walking ? pin : undefined);
+    const route = rail.station === 1 && !rail.onboard && pin && pin === platformMarker
+      ? fromPlatform(person, directions(nav, rampJoin, pin))
+      : directions(nav, person, walking ? pin : undefined);
     destination.hidden = !!flight.mode || !pin;
     cancelWalk.hidden = destination.hidden || pin !== platformMarker;
     if (pin && !flight.mode) {
