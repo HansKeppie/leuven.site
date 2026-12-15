@@ -154,9 +154,20 @@ export const fietslab = {
   gate: -0.55,
   cycles: [-13.17, -5.38],
 };
+// The three matching bays at number 11 have separate doors. Only the
+// middle entry has an awning, with a chalkboard to its left.
+export const wok = {
+  file: 'WokDynasty',
+  x: -381.8,
+  z: 1871.26,
+  yaw: 1.5596,
+  left: -12.74,
+  right: 6.76,
+  door: -1.01,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, fietslab,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, fietslab, wok,
 ];
 type Front = (typeof fittedFronts)[number];
 
@@ -179,6 +190,8 @@ export function fittedFrontFixtures() {
     post(buurthuis, u, 0.692, 0.386, 0.755);
     for (const side of [-1, 1]) post(buurthuis, u + side * 0.682, 0.692, 0.301, 0.81);
   }
+  // Folding menu stand beside the Wok Dynasty steps.
+  for (const t of [-0.24, 0, 0.24]) post(wok, -3.68 + t * Math.cos(0.38), 1.66 + t * Math.sin(0.38), 0.241, 1.27);
   // The garden is raised. Leave the flight between its two rails clear.
   for (let i = 0; i < 6; i++)
     for (let j = 0; j < 4; j++) {

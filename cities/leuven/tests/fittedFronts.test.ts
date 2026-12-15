@@ -15,6 +15,7 @@ import {
   goedhuys,
   minnepoort,
   minnepoortSteps,
+  wok,
 } from '../../../shared/fittedFronts.ts';
 import { playableGrid } from './playableGrid.ts';
 import { checkBlender } from './checkBlender.ts';
@@ -338,4 +339,70 @@ it('keeps the continuous path outside all four table sets and both Buurthuis app
   }
   for (let u = -8.48; u < -7.86; u += 0.05) expect(clearPath(nav, at(u, 3), at(u, 1.59))).toBe(true);
   for (let d = -1.75; d < -1.1; d += 0.05) expect(clearPath(nav, at(-11.45, d), at(-10.2, d))).toBe(true);
+});
+
+it('fits three projecting bays above Wok Dynasty and a single canopy at the centre entrance', async () => {
+  const { bounds, ray } = await study(
+    wok.file,
+    'Wok',
+    [19.545, 14.544, 3.986],
+    [
+      'Bands',
+      'Brick',
+      'Dining',
+      'Doors',
+      'Fascia',
+      'Fittings',
+      'Glass',
+      'Joinery',
+      'Led',
+      'Menu',
+      'Screen',
+      'Stone',
+      'Tile',
+    ],
+  );
+  expect(bounds('Brick').min.x).toBeCloseTo(wok.left);
+  expect(bounds('Brick').max.x).toBeCloseTo(wok.right);
+  expect(bounds('Bands').max.y).toBeGreaterThan(bounds('Tile').min.y);
+  expect(bounds('Tile').min.z).toBeLessThan(-1.86);
+  for (const x of [-7.51, wok.door, 5.49]) {
+    expect(ray(x, 1.53).object.name).toBe('Wok_Doors');
+    expect(ray(x, 2.935).object.name).toBe(x === wok.door ? 'Wok_Fascia' : 'Wok_Doors');
+    expect(ray(x, 4.48).object.name).toBe(x === wok.door ? 'Wok_Led' : 'Wok_Brick');
+    for (const y of [5.933, 9.006]) {
+      expect(ray(x, y).object.name).toBe('Wok_Glass');
+      expect(ray(x, y + 0.264).object.name).toBe('Wok_Joinery');
+    }
+    const bay = x - 3.013;
+    expect(ray(bay, 5.73).point.z).toBeCloseTo(0.91);
+    for (const side of [-1, 1]) {
+      expect(ray(bay + side * 0.948, 1.75).object.name).toBe('Wok_Screen');
+      for (const y of [5.626, 8.843]) {
+        const pane = ray(bay + side * 1.328, y);
+        expect(pane.object.name).toBe('Wok_Glass');
+        expect(pane.point.z).toBeCloseTo(0.599);
+      }
+    }
+  }
+  expect(ray(-3.68, 0.732).object.name).toBe('Wok_Menu');
+  expect(bounds('Menu').max.z).toBeLessThan(2.04);
+});
+
+it('blocks the menu stand while keeping both approaches to Wok Dynasty and all three doorways clear', () => {
+  const nav = playableGrid();
+  const at = (u: number, d: number) => frontPoint(wok, u, d);
+  const stand = fittedFrontFixtures().filter((p) => Math.hypot(p.x - wok.x, p.z - wok.z) < 8);
+  expect(stand).toHaveLength(3);
+  for (const u of [-4.02, -3.68, -3.34]) expect(nav.positionOpen(at(u, 1.66))).toBe(false);
+  for (let i = 0; i <= 32; i++) {
+    const d = 2.6 + 0.05 * i;
+    expect(clearPath(nav, at(-13.6, d), at(7.61, d)), String(d)).toBe(true);
+  }
+  for (const x of [-7.51, wok.door, 5.49]) {
+    for (let i = -10; i <= 10; i++) {
+      const u = x + i * 0.05;
+      expect(clearPath(nav, at(u, 3.5), at(u, 1.31)), String(u)).toBe(true);
+    }
+  }
 });
