@@ -45,6 +45,15 @@ export function boardingIndex(route: BusRoute, arrival = route.stops.length - 1)
   return station >= 0 ? station : arrival - 1;
 }
 
+// bus_routes.py clips each GTFS shape against a 4.9 km square on each
+// side of the origin. A different place name on the sign alone is common
+// even on complete routes, for example Leuven Engels Plein or the ring bus.
+export function clippedEnd(route: BusRoute) {
+  const edge = 4900;
+  if (!route.points.at(-1)?.some((n) => Math.abs(n) === edge)) return;
+  return route.stops.at(-1)?.[1];
+}
+
 export function busPlanner(board: (at: Boarding) => void, mark: (at: Boarding) => boolean) {
   const search = h('input', {
     type: 'search',
@@ -60,6 +69,7 @@ export function busPlanner(board: (at: Boarding) => void, mark: (at: Boarding) =
   const pickLine = h('label', {}, 'Line and direction', line);
   const stop = h('select', { 'aria-label': 'Boarding stop' });
   const itinerary = h('p');
+  const end = h('div', { class: 'bus-end', hidden: true });
   const ride = h('button', { class: 'roam-bus' }, 'Board at this stop');
   const walk = h('button', { class: 'roam-bus' }, 'Walk to stop');
   const error = h('div', { role: 'status', class: 'bus-results' });
@@ -68,6 +78,7 @@ export function busPlanner(board: (at: Boarding) => void, mark: (at: Boarding) =
     {},
     h('label', {}, 'Board at', stop),
     itinerary,
+    end,
     h('div', { class: 'bus-actions' }, ride, walk),
     error,
   );
@@ -96,6 +107,11 @@ export function busPlanner(board: (at: Boarding) => void, mark: (at: Boarding) =
     function choose(bus: BusRoute, arrival = bus.stops.length - 1) {
       line.selectedIndex = routes.indexOf(bus);
       last = arrival;
+      const terminus = clippedEnd(bus);
+      end.hidden = !terminus;
+      end.replaceChildren();
+      if (terminus)
+        end.append(h('div', {}, 'Bus sign · ' + bus.destination), h('strong', {}, 'Last playable stop · ' + terminus));
       stop.replaceChildren(...bus.stops.slice(0, arrival).map(([, name]) => h('option', {}, name)));
       stop.selectedIndex = boardingIndex(bus, arrival);
       preview();

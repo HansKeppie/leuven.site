@@ -1199,6 +1199,18 @@
   color: var(--mint);
   font-size: 13px;
 }
+.bus-end {
+  margin-top: 12px;
+  padding: 5px 10px;
+  border-left: 3px solid var(--mint);
+  font-size: 13px;
+  color: #c6ddd7;
+}
+.bus-end strong {
+  display: block;
+  margin-top: 3px;
+  color: var(--mint);
+}
 .bus-actions {
   display: flex;
   flex-wrap: wrap;

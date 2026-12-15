@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { arrivingBuses, boardingIndex } from '../../../web/src/game/busPlanner.ts';
+import { arrivingBuses, boardingIndex, clippedEnd } from '../../../web/src/game/busPlanner.ts';
 import { playableGrid } from './playableGrid.ts';
 import { Path } from '../../../web/src/game/routes.ts';
 import { BusTrip, boardingPoint, streetRoute } from '../../../web/src/game/busTrip.ts';
@@ -63,4 +63,12 @@ it('marks a clear spot at the right doors of station platforms 4 and 9 without m
     expect(Math.hypot(at.x - x, at.z - z)).toBeLessThan(8);
     expect(boardingPoint({ route, index }, () => false)).toBeUndefined();
   }
+});
+
+it('identifies only the outbound end of clipped shapes and preserves each bus sign', () => {
+  expect(routes.filter((r) => clippedEnd(r)).map((r) => [r.line, r.destination, clippedEnd(r)])).toEqual([
+    ['3', 'Pellenberg Kliniek', 'Pellenberg Lange Lostraat'],
+    ['4a', 'Bierbeek De Borre', 'Haasrode De Wip'],
+    ['4a', 'Wijgmaal Wijveld', 'Wilsele L.Woutersstraat'],
+  ]);
 });
