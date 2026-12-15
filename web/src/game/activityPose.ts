@@ -1,3 +1,4 @@
+import { coinPose } from './coinPose.ts';
 import type { stroke } from './rowing.ts';
 import type { CarPose } from './carPose.ts';
 import type { TakePose } from './takeBike.ts';
@@ -13,6 +14,7 @@ import type { Wing } from '../../../shared/presence.ts';
 
 export type Activity =
   | { kind: 'protest'; time: number }
+  | { kind: 'coin'; time: number }
   | ReturnType<typeof stroke>['pose']
   | TakePose
   | CarPose
@@ -22,7 +24,7 @@ export type Activity =
   | { kind: 'balloon'; motion: Balance }
   | { kind: 'zip'; motion: ZipMotion }
   | { kind: 'glide'; wing: Wing };
-function targets(frame: Exclude<Activity, { kind: 'protest' }>) {
+function targets(frame: Exclude<Activity, { kind: 'protest' | 'coin' }>) {
   switch (frame.kind) {
     case 'scull':
     case 'car':
@@ -89,6 +91,7 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
     pelvis = bone('pelvis'),
     neck = bone('neck');
   const moved = [waist, pelvis, neck];
+  const fingers = [bone('f2R002'), bone('f2R'), bone('f1R004')];
   const chains = ['L', 'R'].flatMap((side, i) =>
     [false, true].map((arm) => {
       const base = bone((arm ? 'armup' : 'legup') + side),
@@ -109,7 +112,7 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
       };
     }),
   );
-  const bones = moved.map((j) => ({
+  const bones = [...moved, ...fingers].map((j) => ({
     j,
     p: j.position.clone(),
     q: j.quaternion.clone(),
@@ -131,7 +134,8 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
       for (const { j, p, q, before, rotation } of bones) {
         before.copy(j.position);
         rotation.copy(j.quaternion);
-        if (frame.kind === 'protest') continue;
+        if (frame.kind === 'protest' || j.name.startsWith('f')) continue;
+        if (frame.kind === 'coin' && !j.name.startsWith('arm') && !j.name.startsWith('ikhand')) continue;
         j.position.copy(p);
         j.quaternion.copy(q);
       }
@@ -151,6 +155,39 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
           palm(owner.localToWorld(hand), v(0.51 * sign, -0.7, -0.5).applyQuaternion(turn));
         }
         for (const { j, rotation } of bones) if (j.name.startsWith('arm')) j.quaternion.slerp(rotation, 1 - gesture);
+        return;
+      }
+      if (frame.kind === 'coin') {
+        // Keep the planted idle gait. Lead with the shoulder, counterbalance
+        // with the left arm and keep the gaze near the musician's case.
+        const pose = coinPose(frame.time);
+        const turn = owner.getWorldQuaternion(new T.Quaternion());
+        const up = v(0, 1, 0).applyQuaternion(turn);
+        const across = v(1, 0, 0).applyQuaternion(turn);
+        turnJoint(waist, up, pose.turn);
+        turnJoint(waist, across, 0.113 * pose.bend);
+        turnJoint(neck, up, -0.84 * pose.turn);
+        turnJoint(neck, across, 0.126 * pose.bend);
+        for (const { sign, grip, control } of chains) {
+          if (!grip) continue;
+          const wrist = owner.localToWorld(sign < 0 ? pose.wrist : pose.balance);
+          grip(wrist, v(0.46 * sign, -0.73, -0.51).applyQuaternion(turn));
+          worldPosition(control, wrist);
+          if (sign < 0) {
+            const local = control.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(turn);
+            control.quaternion.premultiply(local.clone().multiply(pose.rotation).multiply(local.invert()));
+            // The hand's index, other fingers and thumb have separate joints.
+            // Roll the coin off the tip instead of keeping a fixed fist.
+            const acrossPalm = v(0, 0, 1).applyQuaternion(pose.rotation).applyQuaternion(turn);
+            turnJoint(fingers[0], acrossPalm, -0.65 * pose.open);
+            turnJoint(fingers[1], acrossPalm, -0.51 * pose.open);
+            turnJoint(fingers[2], acrossPalm, 0.18 * pose.open);
+          } else turnJoint(control, across, pose.turn);
+        }
+        for (const { j, before, rotation } of bones) {
+          j.position.lerp(before, 1 - pose.weight);
+          j.quaternion.slerp(rotation, 1 - pose.weight);
+        }
         return;
       }
       const pose = targets(frame);

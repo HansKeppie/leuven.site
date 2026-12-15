@@ -18,7 +18,7 @@ const joints = [
 ];
 type Knot = readonly [phase: number, value: number, tangent: number];
 
-function curve(phase: number, keys: readonly Knot[]) {
+export function curve(phase: number, keys: readonly Knot[]) {
   const end = keys.findIndex(([time]) => time > phase);
   if (end < 1) return keys[keys.length - 1][1];
   const [start, a, slopeA] = keys[end - 1];

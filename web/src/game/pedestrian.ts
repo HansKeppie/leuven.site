@@ -204,6 +204,7 @@ export function pedestrian(
             (playing.kind === 'driver' && !!playing.helm) ||
             playing.kind === 'takeBike' ||
             playing.kind === 'car' ||
+            playing.kind === 'coin' ||
             playing.kind === 'protest') &&
           (!pose || pose === 'board' || pose === 'cycle');
       const run = speed > 4.7;
@@ -281,7 +282,7 @@ export function pedestrian(
       mixer.update(dt);
       if (playing && activityRig) {
         activityRig.apply(playing);
-        if (playing.kind !== 'balloon' && playing.kind !== 'driver' && !seated) settleWrists?.();
+        if (playing.kind !== 'coin' && playing.kind !== 'balloon' && playing.kind !== 'driver' && !seated) settleWrists?.();
       } else if (jump && spring) {
         spring.apply(jump.phase, jump.floor);
         settleWrists?.();

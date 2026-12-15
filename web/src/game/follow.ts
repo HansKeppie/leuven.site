@@ -1,3 +1,4 @@
+import { coinSleeve } from './coinSleeve.ts';
 import { basinZip, cableAt } from './zipMotion.ts';
 import { zipline } from './zipline.ts';
 import { paraglider } from './paraglider.ts';
@@ -15,6 +16,7 @@ import { walkCamera } from './walkCamera.ts';
 export function followCamera(scene: T.Scene, floor: (x: number, z: number) => number) {
   const model = pedestrian(3, undefined, true);
   model.root.name = 'Local player';
+  const sleeve = coinSleeve(scene, model.root);
   const board = electricBoard(floor);
   const glider = paraglider(scene);
   const trolley = zipline(scene, floor);
@@ -52,6 +54,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       stairs?: StairFrame,
       passage?: { length: number; open: (p: T.Vector3) => boolean | undefined },
       still = false,
+      coinTime?: number,
     ) {
       origin.copy(cam.position);
       if (!riding) board.dismount();
@@ -60,7 +63,16 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       const ride = flight === 'zip' ? trolley.update(model.root, origin.x, origin.z) : undefined;
       if (wing) glider.update(model.root, origin.x, floor(origin.x, origin.z) + lift, origin.z, facing, wing);
       if (cycle && !cycle.taken) bike.update(cycle, origin.x, floor(origin.x, origin.z), origin.z, still);
-      if (!enabled || !nav) return;
+      sleeve.hide();
+      if (!enabled || !nav) {
+        if (coinTime !== undefined && nav) {
+          model.root.position.set(origin.x, floor(origin.x, origin.z) + lift, origin.z);
+          model.root.rotation.set(0, facing + Math.PI, 0, 'YXZ');
+          model.update(dt, 0, false, { kind: 'coin', time: coinTime });
+          sleeve.show();
+        }
+        return;
+      }
       const yaw = cam.rotation.y;
       extension += ((cycle ? 0.74 : riding ? -0.2 : 0) - extension) * (1 - Math.exp(-dt * 6));
       // Frame the tail above the help strip and away from the touch stick.
@@ -160,10 +172,13 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
         dt,
         phase === undefined && lift > 0.04 && !stairs && !passage ? 0 : Math.min(7, speed),
         backwards,
-        stairs ? { stairs } : (flight ?? (phase === undefined ? undefined : { phase, floor })),
+        coinTime !== undefined
+          ? { kind: 'coin', time: coinTime }
+          : stairs ? { stairs } : (flight ?? (phase === undefined ? undefined : { phase, floor })),
       );
     },
     dispose() {
+      sleeve.dispose();
       model.dispose();
       bike.dispose();
       board.dispose();
