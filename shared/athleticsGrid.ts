@@ -2,7 +2,7 @@ import { cks, cksLocal, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLoc
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -134,6 +134,12 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(coureur, coureurLocal, 9, (u, d) => {
     if (u > -4.03 && u < -0.47 && d > -coureur.depth && d < 1.77) return true;
     if (u > coureur.left && u < coureur.right && d > 0.04 && d < 1.77) return true;
+  });
+  // The Kouterstraat grid covers the shop floor and up to 2 m
+  // of the approach. Keep the two channels beyond the court intact.
+  patch(louis, louisLocal, 9, (u, d) => {
+    if (u > louis.left - 0.5 && u < louis.right + 0.24 && d > -0.34 && d < 2.37) return true;
+    if (u > 5.84 && u < louis.right + 0.113 * d && d > 2.32 && d < 5.68) return true;
   });
   // Warotstraat 4. Clear the overlapping coarse cells in front of
   // the racks and ramp and between the house and its west neighbour.

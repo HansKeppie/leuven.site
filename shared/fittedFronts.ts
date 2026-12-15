@@ -839,9 +839,24 @@ export function nijvelsePavement(x: number, z: number) {
   return u >= corner && u <= end && d >= 0.68 && d <= 2.38;
 }
 
+// Kouterstraat 29, Herent. The two balconies share the wide
+// entrance beam. The southwest shop windows follow the angled side.
+export const louis = {
+  file: 'LouisHerent',
+  x: -2274.4,
+  z: -2384.21,
+  yaw: 1.0309,
+  left: -4.47,
+  right: 8.06,
+  door: -1.254,
+  west: -Math.atan2(45.36, 24.35),
+  posts: [4.227, 5.719, 7.211],
+  flag: { u: 4.539, d: 9.672 },
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -956,11 +971,30 @@ export function smederijLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function louisLocal(x: number, z: number) {
+  const c = Math.cos(louis.yaw), s = Math.sin(louis.yaw);
+  const a = x - louis.x, b = z - louis.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // Kouterstraat. Follow the three windows around the southwest
+  // corner and the return to the bicycle storage beside number 29.
+  for (let i = 0; i <= 38; i++)
+    post(louis, louis.left + (louis.right - louis.left) * i / 38, -0.058, 0.151, 3.04);
+  for (let i = 1; i <= 39; i++) {
+    const d = -0.34 * i;
+    post(louis, louis.left + d * Math.cos(louis.west), -d * Math.sin(louis.west), 0.159, 6.96);
+  }
+  for (let i = 1; i <= 17; i++)
+    post(louis, louis.right + 0.034 * i, 0.33 * i, 0.162, 6.95);
+  for (const u of louis.posts) post(louis, u, 4.29, 0.071, 0.812);
+  post(louis, -3.72, 0.827, 0.177, 2.48);
+  post(louis, louis.flag.u, louis.flag.d, 0.157, 3.522);
   // Warotstraat. Reserve the complete window line with the two
   // returns, the chalkboard and four low three-place bicycle racks.
   for (let i = 0; i <= 34; i++)

@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, nieuwRoute, nijvelseCorner, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, nieuwRoute, nijvelseCorner, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -242,6 +242,19 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(wall, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, wall.yaw + angle, width]);
+      }
+      continue;
+    }
+    if (shop[3] === louis.x && shop[4] === louis.z) {
+      const { left, right, yaw, west } = louis;
+      shop[6] = right - left;
+      for (const [u, d, width, angle] of [
+        [(left + right) / 2, 0, right - left, yaw],
+        ...[3.29, 9.87].map((t) => [left - t * Math.cos(west), t * Math.sin(west), 6.58, yaw + west]),
+        [8.44, 2.706, 5.61, yaw - 1.465], [11.662, 5.164, 4.529, yaw + 0.288],
+      ]) {
+        const { x, z } = frontPoint(louis, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, angle, width]);
       }
       continue;
     }
