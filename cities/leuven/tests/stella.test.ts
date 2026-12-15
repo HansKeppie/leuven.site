@@ -16,6 +16,7 @@ import {
 import { brewTour, maltParts, maltRig, maltFrame, maltDuration } from '../../../web/src/game/brewing.ts';
 import { kettleFrame, kettleParts, kettleRig, boilDuration, kettleDuration } from '../../../web/src/game/kettle.ts';
 import { tankParts, tankRig, tankFrame, tankDuration, timeLapse } from '../../../web/src/game/breweryTank.ts';
+import { bottleParts, bottleRig, bottleFrame, bottleDuration } from '../../../web/src/game/bottling.ts';
 import { checkBlender } from './checkBlender.ts';
 import { playableGrid } from './playableGrid.ts';
 
@@ -60,7 +61,7 @@ it('keeps the sightline through the Blender entrance and gallery clear in both d
     '',
   );
   checkBlender(scene, {
-    metres: [33.74, 19.2595, 38.423],
+    metres: [33.74, 19.2595, 51.108],
     tolerance: 0.02,
     parts: {
       Silo: 1,
@@ -72,18 +73,21 @@ it('keeps the sightline through the Blender entrance and gallery clear in both d
       Moutzaal: 1,
       Tijdsprong: 1,
       Lagertanks: 1,
+      Bottelarij: 1,
     },
   });
   // The GLB contains the source rotor at its pivot. The game places
   // copies behind the gallery glass on the four kettle covers.
   const parts = new Map(
-    [...maltParts, ...kettleParts, ...tankParts].map((name) => {
+    [...maltParts, ...kettleParts, ...tankParts, ...bottleParts].map((name) => {
       const mesh = scene.getObjectByName(name) as Mesh;
       expect(mesh).toBeInstanceOf(Mesh);
       mesh.removeFromParent();
       return [name, mesh.geometry];
     }),
   );
+  const bottle = bottleRig(parts, scene, new MeshBasicMaterial());
+  bottle.render(12);
   const tank = tankRig(parts, scene, new MeshBasicMaterial());
   tank.render(8.81);
   const kettle = kettleRig(parts, scene, new MeshBasicMaterial());
@@ -144,6 +148,7 @@ it('waits for a visitor to look through the window and resets outdoors', () => {
     },
     { render: kettleFrame, dispose() {} },
     { render: tankFrame, dispose() {} },
+    { render: bottleFrame, dispose() {} },
   );
   const spot = { u: 0, depth: 10.91 };
   tour.visit(1, { u: 0, depth: 7.8 }, stella.yaw);
@@ -179,6 +184,7 @@ it('holds one amber trail between the two brewhouse windows and resumes on arriv
         dispose() {},
       },
       { render: tankFrame, dispose() {} },
+      { render: bottleFrame, dispose() {} },
     );
     const windowAt = (depth: number) => ({ u: 0, depth });
     const step = (depth: number) => tour.visit(1 / fps, windowAt(depth), 0);
@@ -237,5 +243,37 @@ it('makes the illustrated time lapse opt-in and holds the same frame through pau
     show.reset();
     expect(show.action).toBe('Look inside (E)');
     show.dispose();
+  }
+});
+it('carries one bottle through the four stations and leaves it seated in the same slot', () => {
+  for (const fps of [15, 30, 60]) {
+    let depth = 0,
+      fill = 0,
+      wrapped = 0;
+    for (let i = 0; i < Math.ceil(fps * bottleDuration); i++) {
+      const frame = bottleFrame(i / fps);
+      expect(frame.depth).toBeGreaterThanOrEqual(depth);
+      expect(frame.pour).toBeGreaterThanOrEqual(fill);
+      expect(frame.labelled).toBeGreaterThanOrEqual(wrapped);
+      if (frame.pour > 0 && frame.pour < 1) {
+        expect(frame.depth).toBeCloseTo(38.631);
+        expect(frame.nozzle).toBe(1);
+      }
+      if (frame.press) expect(frame.depth).toBeCloseTo(40.261);
+      if (frame.labelled) expect(frame.capped).toBe(true);
+      if (frame.labelled > 0 && frame.labelled < 1) expect(frame.depth).toBeCloseTo(41.946);
+      if (frame.carry > 0 && frame.carry < 1) {
+        expect(frame.height).toBeGreaterThan(0.46);
+        expect(frame.grip).toBe(1);
+      }
+      if (frame.crate > 44.618) {
+        expect(frame.crate - frame.depth).toBeCloseTo(0.464, 6);
+        expect(frame.grip).toBe(0);
+        expect(frame.labelled).toBe(1);
+      }
+      depth = frame.depth;
+      fill = frame.pour;
+      wrapped = frame.labelled;
+    }
   }
 });

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { visitorPoint, stella } from '../../../shared/stella.ts';
+import { bottling, type bottleRig } from './bottling.ts';
 import { timeLapse, type tankRig } from './breweryTank.ts';
 import { kettleDuration, boilDuration, type kettleRig } from './kettle.ts';
 import { BrewerySound, type BreweryCue } from './brewerySound.ts';
@@ -168,8 +169,10 @@ export function brewTour(
   malt: ReturnType<typeof maltRig>,
   kettle: ReturnType<typeof kettleRig>,
   tank: ReturnType<typeof tankRig>,
+  bottle: ReturnType<typeof bottleRig>,
 ) {
-  const lapse = timeLapse(tank);
+  const lapse = timeLapse(tank),
+    line = bottling(bottle);
   let offer = false;
   let t = 0,
     k = 0;
@@ -201,12 +204,14 @@ export function brewTour(
           malt.render(0);
           kettle.render(0);
           lapse.reset();
+          line.reset();
         }
         sound.dispose();
         return;
       }
-      const station = d < 7.7 ? 0 : d < 13.96 ? 1 : d < 17.83 ? 2 : d < 25.65 ? 3 : 4;
-      const centre = station === 1 ? 10.77 : station === 2 ? 15.72 : station === 3 ? 18.9 : 30.41;
+      const station = d < 7.7 ? 0 : d < 13.96 ? 1 : d < 17.83 ? 2 : d < 25.65 ? 3 : d < 35.89 ? 4 : 5;
+      const centre =
+        station === 1 ? 10.77 : station === 2 ? 15.72 : station === 3 ? 18.9 : station === 4 ? 30.41 : 41.41;
       const bearing = stella.yaw + PI / 2 - Math.atan2(centre - d, 3.7 + place.u);
       // A walk along the glass should not start a scene in peripheral vision.
       const looking = Math.sin(yaw - stella.yaw) > 0.42 && Math.cos(yaw - bearing) > 0.57;
@@ -215,6 +220,7 @@ export function brewTour(
         return caption;
       }
       if (station !== 4) lapse.visit(0, false);
+      if (station !== 5) line.visit(0, false);
       if (!station) return watch('Reception · Walk to the brewhouse');
       if (t < maltDuration) {
         if (station !== 1) return watch('Start at the malt mill by reception');
@@ -227,6 +233,9 @@ export function brewTour(
       if (k < boilDuration && station !== 2) return watch('Look back at the kettle under the hop chute');
       if (k >= boilDuration && station === 2) return watch('Follow the pipe to the blue cooler');
       if (k >= kettleDuration) {
+        // The tank cutaway is optional. Continuing past the clock also
+        // reaches the bottling line with the same batch.
+        if (station === 5) return watch(line.visit(dt, looking && Math.abs(d - 41.41) < 3.15, output));
         if (station === 3) return watch('Cooled wort · Follow the pipe to the tanks');
         offer = looking && Math.abs(d - 30.41) < 2.57;
         const caption = lapse.visit(dt, offer, output);
@@ -238,7 +247,7 @@ export function brewTour(
               : 'Stop beside the clock and look left',
         );
       }
-      if (station === 4) return watch('Follow the pipe to the blue cooler');
+      if (station >= 4) return watch('Follow the pipe to the blue cooler');
       if (!looking) return watch(station === 2 ? 'Look towards the hop chute' : 'Look towards the blue cooler');
       k = Math.min(k < boilDuration ? boilDuration : kettleDuration, k + dt);
       const frame = kettle.render(k);
@@ -249,6 +258,7 @@ export function brewTour(
       malt.dispose();
       kettle.dispose();
       lapse.dispose();
+      line.dispose();
       sound.dispose();
       room.dispose();
     },

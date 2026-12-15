@@ -141,8 +141,57 @@ await streetWalk('stella-batch', async ({ page, arrive, walk, aim, position, sho
   const again = await inside();
   assert.ok(again.needle > finished.needle && again.level < finished.level);
   console.log('Tank paused, finished, replayed', paused, finished, again);
-  await walk(point(0, 34.41));
+  await walk(point(0, 41.41));
+  await aim(point(-4.6, 41.41), 0.01);
+  const conveyor = async (name, label, ready) => {
+    await caption(label);
+    await page.waitForFunction(ready);
+    await shot(name);
+    const sample = await page.evaluate(() => {
+      const obj = (name) => window.scene.getObjectByName(name);
+      const bottle = obj('Gouden fles'),
+        cap = obj('Dop'),
+        crate = obj('Krat');
+      return {
+        label: document.querySelector('.street-head span').textContent,
+        id: bottle.id,
+        depth: -bottle.position.z,
+        y: bottle.position.y,
+        crate: -crate.position.z,
+        fill: obj('Bier').scale.y,
+        capped:
+          Math.abs(cap.position.z - bottle.position.z) < 0.001 &&
+          Math.abs(cap.position.y - bottle.position.y - 0.978) < 0.004,
+        paper: obj('Etiket').scale.y,
+        ring: obj('Volglicht').parent === bottle,
+      };
+    });
+    console.log(name, sample);
+    assert.ok(sample.label.includes(label) && sample.ring);
+    return sample;
+  };
+  const filling = await conveyor('filling', 'Filling', () => window.scene.getObjectByName('Bier').scale.y > 0.53);
+  const capped = await conveyor('capped', 'red cap', () => window.scene.getObjectByName('Dop').position.y < 2.148);
+  const label = await conveyor('labelled', 'paper label', () => window.scene.getObjectByName('Etiket').scale.y > 0.64);
+  const carry = await conveyor(
+    'packing',
+    'gripper',
+    () => window.scene.getObjectByName('Gouden fles').position.z < -43.49,
+  );
+  const packed = await conveyor(
+    'packed',
+    'Watch the gold ring',
+    () => window.scene.getObjectByName('Krat').position.z < -44.92,
+  );
+  assert.ok([filling, capped, label, carry, packed].every((x) => x.id === filling.id));
+  assert.ok(filling.fill > 0 && !filling.capped && capped.fill === 1 && capped.capped && label.paper > 0);
+  assert.ok(carry.y > filling.y && packed.capped && packed.y < carry.y && packed.paper === 1);
+  assert.ok(Math.abs(packed.depth - packed.crate + 0.464) < 0.002);
+  await caption('Visit complete');
+  await walk(point(0, 47.26));
+
   await page.keyboard.press('h');
+  await walk(point(0, 23.88));
   await walk(point(0, 2.1));
   await page.waitForTimeout(420);
   const threshold = await page.evaluate(() => window.halls.at(-1).gain.value);
@@ -152,4 +201,63 @@ await streetWalk('stella-batch', async ({ page, arrive, walk, aim, position, sho
   assert.ok(await page.evaluate(() => window.halls.every((x) => x.ended)));
   assert.ok(localBrewery(await position()).depth < -4.1);
   assert.ok(await page.evaluate(() => window.exhibits.every((x) => x.ended)));
+  assert.equal((await inside()).cover, true);
+  assert.equal(await page.evaluate(() => window.scene.getObjectByName('Bier').visible), false);
+  // Repeat with the tank window closed. Measure the same canvas twice
+  // with no screenshots, first facing the entrance and then the moving line.
+  async function frameTimes(name) {
+    const summary = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const times = [];
+          requestAnimationFrame((start) => {
+            let previous = start;
+            function record(t) {
+              times.push(t - previous);
+              previous = t;
+              if (t - start < 3600 || times.length < 40) return requestAnimationFrame(record);
+              times.sort((a, b) => a - b);
+              const { e } = window.lb;
+              resolve({
+                quality: e.quality,
+                render: [e.post.w, e.post.h],
+                samples: times.length,
+                medianMs: times[Math.floor(0.5 * times.length)],
+                p95Ms: times[Math.floor(0.95 * times.length)],
+              });
+            }
+            requestAnimationFrame(record);
+          });
+        }),
+    );
+    console.log(name, summary);
+    return summary;
+  }
+  await aim(point(0, 0), 0.22);
+  await page.waitForTimeout(510);
+  const approach = await frameTimes('Second visit, pavement');
+  await walk(point(0, 10.87));
+  await aim(point(-4, 10.87), -0.024);
+  await caption('Follow the amber pipe');
+  await walk(point(0, 15.59));
+  await aim(point(-4.3, 15.72), 0.079);
+  await caption('Follow the pipe');
+  await walk(point(0, 18.86));
+  await aim(point(-4.2, 18.9), -0.027);
+  await caption('pipe to the tanks');
+  await walk(point(0, 30.41));
+  assert.equal((await inside()).cover, true);
+  await walk(point(0, 41.41));
+  await aim(point(-4.6, 41.41), 0.01);
+  await caption('Filling');
+  const line = await frameTimes('Second visit, moving line');
+  assert.deepEqual(line.render, approach.render);
+  await caption('Visit complete');
+  await shot('second-crate');
+  await walk(point(0, 23.88));
+  await walk(breweryArrival);
+  assert.ok(localBrewery(await position()).depth < -4.1);
+  assert.ok(
+    await page.evaluate(() => window.halls.length === 2 && [...window.halls, ...window.exhibits].every((x) => x.ended)),
+  );
 });

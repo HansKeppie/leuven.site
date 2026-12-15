@@ -16,7 +16,7 @@ from blender_mesh import add, box, move, oval, rod, save, sign, turned, vertices
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 rng = Random(1366)
-end = 35.6
+end = 48.26
 brick, shadow, cocoa, ivory = "ac5239", "2c3034", "512825", "f8edd2"
 steel, silver, dark = "8e999c", "c6cfd0", "24232a"
 red, deep, black, light = "ba2938", "801f31", "141d25", "ffffde"
@@ -166,9 +166,9 @@ box(2.413,1.95,-(end+7.4)/2,.177,4.075,end-7.4,ivory)
 box(2.379,2.967,-(end+7.4)/2,.188,.77,end-7.4,"5a4638")
 box(2.178,.269,-(end+7.4)/2,.396,.565,end-7.4,deep)
 box(-2.362,.194,-(end+7.4)/2,.195,.462,end-7.4,black)
-for i in range(14):
+for i in range(20):
     z=-8.18-i*2.076
-    if i not in (1,2,4,5,10,11,12):box(-2.352,1.94,z,.086,3.48,.059,steel)
+    if i not in (1,2,4,5,10,11,12,14,15,16,17,18):box(-2.352,1.94,z,.086,3.48,.059,steel)
     box(.02,3.773,z,4.864,.076,2.046,shadow)
     for x in [-1.31,1.31]:
         turned(x,3.719,z,[(0,.066),(.033,.066)],light)
@@ -440,6 +440,108 @@ save("Tankinhoud")
 rod((0,0,0),(0,.224,0),.024,deep)
 rod((-.022,0,0),(.03,0,0),.044,gold)
 save("Wijzer")
+
+# Bottling gallery. Exaggerate a single bottle and cut its front away so
+# that the liquid, cap, paper label and the grip at the neck remain legible.
+for x in [-1.34,-.92,-.50]:
+    for s in [-1,1]:
+        rod((x,.013,-41.41+s*.202),(x-.224,.013,-41.41),.022,gold)
+box(-8.212,-.025,-42.341,11.685,.101,13.07,"425049")
+box(-8.213,5.411,-42.341,11.683,.165,13.07,blue)
+box(-8.213,2.724,-48.777,11.683,5.482,.099,black)
+box(-13.978,2.719,-42.341,.14,5.438,13.07,"9fb9bb")
+for i in range(7):
+    z=-36.626-1.859*i
+    box(-8.203,5.238,z,11.396,.074,.117,light)
+    box(-13.83,2.738,z,.24,5.421,.089,dark)
+    for h in [1.32,2.74,4.14]:box(-13.82,h,z,.221,.112,1.816,shadow)
+for x in [-8.161,-10.141,-11.376]:
+    for y in [3.62,4.272,4.661]:
+        rod((x,y,-35.92),(x,y,-48.759),.098,steel)
+    box(x,.869,-42.489,1.081,.281,12.338,blue)
+    for j in range(17):
+        z=-36.803-j*.681
+        if j%5:turned(x,1.011,z,[(0,.111),(.397,.111),(.455,.071),(.603,.043)],"46684c",8)
+        else:box(x,.481,z,.111,.821,.151,steel)
+for z in [-36.348,-46.273]:
+    box(-5.559,2.223,z,.221,4.427,.207,dark)
+    box(-4.014,2.223,z,.105,4.427,.207,dark)
+    for h in [.248,2.78,4.271]:box(-4.778,h,z,1.682,.096,.264,steel)
+box(-4.712,3.396,-41.31,1.044,.269,9.98,steel)
+box(-5.556,.608,-41.31,.151,1.377,9.98,"28484c")
+for i in range(5):box(-5.548,2.074,-37.381-i*2.013,.152,2.518,.086,shadow)
+for h in [1.341,2.836]:
+    box(-5.535,h,-41.31,.184,.076,9.978,steel)
+# Shadow-side casing, paused belt rollers and labelled stations.
+box(-4.742,.866,-41.395,1.339,.229,9.992,black)
+box(-4.015,.827,-41.395,.119,.162,9.991,silver)
+for i in range(33):
+    z=-36.565-i*.302
+    rod((-5.419,.994,z),(-4.045,.994,z),.141,steel,10)
+    rod((-4.093,.994,z),(-3.995,.994,z),.078,dark)
+for z,label in [(-38.631,"VULLEN"),(-40.261,"DOP"),(-41.946,"ETIKET"),(-44.618,"KRAT")]:
+    for x in [-4.159,-5.284]:box(x,.426,z,.131,.816,.143,steel)
+    box(-4.699,3.054,z,.532,.421,1.598,deep)
+    plaque(label,-4.409,3.043,z,1.04,.183,light,q)
+for z in [-38.631,-40.261]:
+    turned(-4.602,2.521,z,[(0,.108),(.098,.108),(.141,.239),(.341,.239)],silver,18)
+    turned(-4.602,2.708,z,[(0,.242),(.064,.242)],mint,18)
+# Paper spool and second roller drive.
+for z in [-41.417,-42.415]:
+    turned(-5.041,1.233,z,[(0,.34),(.456,.34)],ivory,18)
+    for h in [1.216,1.686]:
+        turned(-5.041,h,z,[(0,.364),(.069,.364)],steel,18)
+box(-4.925,2.911,-44.121,.234,.198,2.448,dark)
+for i in range(5):box(-4.419,2.761,-43.254-i*.445,.256,.068,.071,gold)
+save("Bottelarij")
+# Reusable components at their natural pivots.
+bottle="365638"
+profile=[(0,.162),(.04,.188),(.566,.188),(.683,.149),(.747,.082),(.924,.063),(.941,.078),(.983,.078)]
+turned(0,0,0,profile,bottle,22)
+for h,r in [(.063,.192),(.573,.192),(.937,.083)]:
+    turned(0,h,0,[(0,r),(.028,r)],"59805e",22)
+save("Fles")
+turned(0,0,0,[(0,.164),(.05,.178),(.579,.178),(.685,.126),(.766,.058)],"fda327",20)
+save("Bier")
+turned(0,0,0,[(0,.084),(.042,.087),(.058,.079)],red,16)
+for i in range(12):
+    a=2*pi*i/12
+    box(.083*cos(a),.018,.083*sin(a),.018,.041,.018,gold)
+save("Dop")
+turned(0,0,0,[(0,.192),(.311,.192)],ivory,22)
+for h in [.026,.251]:
+    turned(0,h,0,[(0,.195),(.024,.195)],deep,22)
+box(.197,.155,0,.022,.142,.239,red)
+plaque("STELLA",.214,.157,0,.213,.047,light,q)
+save("Etiket")
+turned(0,0,0,[(0,.043),(.073,.051),(.081,.096),(.496,.096)],silver,14)
+save("Vulkop")
+turned(0,0,0,[(0,.117),(.094,.117),(.112,.052),(.493,.052)],"b9c9cd",14)
+save("Dopkop")
+for s in [-1,1]:
+    box(0,.196,s*.113,.133,.306,.054,dark)
+    box(0,.068,s*.096,.134,.066,.049,mint)
+box(0,.366,0,.259,.108,.334,steel)
+box(0,.618,0,.119,.518,.095,steel)
+save("Klem")
+# One empty front slot receives the tracked bottle.
+box(-.221,.044,0,1.067,.086,1.551,red)
+for s in [-1,1]:
+    box(-.221,.239,.746*s,1.066,.378,.087,red)
+    for h in [.13,.399]:box(-.221+.484*s,h,0,.087,.076,1.513,red)
+    for i in [-1,0,1]:
+        box(-.221+.484*s,.254,i*.703,.087,.291,.071,red)
+for u in [-.443,0]:
+    for z in [-.464,0,.464]:
+        if not (u==0 and z==.464):
+            turned(u,.087,z,profile,"395035",12)
+            turned(u,1.06,z,[(0,.088),(.064,.088)],red,12)
+            turned(u,.239,z,[(0,.191),(.291,.191)],ivory,12)
+save("Krat")
+turned(0,0,0,[(0,.264),(.032,.264)],"ffcb55",22)
+save("Volglicht")
+box(0,0,0,.019,.092,.032,ivory)
+save("Bandnok")
 
 for mesh in bpy.data.meshes:
     if mesh.users and mesh.validate():

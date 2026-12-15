@@ -1,8 +1,9 @@
 import * as T from 'three';
-import { stella, galleryEnd } from '../../../shared/stella.ts';
+import { stella, galleryEnd, localBrewery } from '../../../shared/stella.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
+import { bottleParts, bottleRig } from './bottling.ts';
 import { tankParts, tankRig } from './breweryTank.ts';
 import { kettleRig, kettleParts } from './kettle.ts';
 import { brewTour, maltRig, maltParts } from './brewing.ts';
@@ -69,6 +70,8 @@ export function brewery(scene: T.Scene, changed: () => void) {
   root.position.set(stella.x, stella.y, stella.z);
   root.rotation.y = stella.yaw;
   root.visible = false;
+  const interior = new T.Group();
+  root.add(interior);
   scene.add(root);
   const hall = surface('hall'),
     steel = surface('steel'),
@@ -100,7 +103,12 @@ export function brewery(scene: T.Scene, changed: () => void) {
       const parts = new Map<string, T.BufferGeometry>();
       for (const obj of gltf.scene.children) {
         if (!(obj instanceof T.Mesh)) continue;
-        if (maltParts.includes(obj.name) || kettleParts.includes(obj.name) || tankParts.includes(obj.name)) {
+        if (
+          maltParts.includes(obj.name) ||
+          kettleParts.includes(obj.name) ||
+          tankParts.includes(obj.name) ||
+          bottleParts.includes(obj.name)
+        ) {
           parts.set(obj.name, obj.geometry);
           continue;
         }
@@ -112,7 +120,7 @@ export function brewery(scene: T.Scene, changed: () => void) {
               aperture.position.set(x + 1.411, 1.484, z);
               aperture.rotation.order = 'ZXY';
               aperture.rotation.z = 1.088;
-              root.add(aperture);
+              interior.add(aperture);
               windows.push(aperture);
             }
           continue;
@@ -123,18 +131,23 @@ export function brewery(scene: T.Scene, changed: () => void) {
           outside ? street : obj.name === 'Brouwzaal' || obj.name === 'Lagertanks' ? steel : hall,
         );
         mesh.name = obj.name;
-        root.add(mesh);
+        (outside ? root : interior).add(mesh);
         if (outside) {
           mesh.updateWorldMatrix(true, false);
           roof.add(mesh.geometry, mesh.matrixWorld);
           casters.push(mesh);
         }
       }
-      exhibit = brewTour(maltRig(parts, root, hall), kettleRig(parts, root, hall), tankRig(parts, root, hall));
+      exhibit = brewTour(
+        maltRig(parts, interior, hall),
+        kettleRig(parts, interior, hall),
+        tankRig(parts, interior, hall),
+        bottleRig(parts, interior, hall),
+      );
       const pane = new T.Mesh(panel, glass);
       pane.rotation.y = Math.PI / 2;
       pane.position.set(-2.39, 1.84, -(galleryEnd + 7.4) / 2);
-      root.add(pane);
+      interior.add(pane);
       cover = roof.finish();
       receiveStreetSun(root);
       ready = true;
@@ -166,6 +179,11 @@ export function brewery(scene: T.Scene, changed: () => void) {
         if (!busy && performance.now() > after) void load();
         return;
       }
+      // Keep the full visitor route when the doorway is in view. Outside
+      // this approach the street sees only the closed factory shell.
+      const { u, depth } = localBrewery({ x, z });
+      interior.visible = depth > -49 && depth <= galleryEnd + 1 && Math.abs(u) < (depth < 0 ? 24 : 6);
+      if (!interior.visible) return;
       // Open only the two actual shell walls across the lobby. The roof,
       // service yards and the rest of the factory remain closed.
       const { uRooms, uRoomSize, uRoomCount } = shopUniforms;

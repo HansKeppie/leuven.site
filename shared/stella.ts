@@ -5,7 +5,7 @@ import type { Point, WalkGrid } from './game.ts';
 export const stella = { x: 461.167, z: -1064.25, y: 19.465, yaw: -Math.PI / 2 - Math.atan2(0.75, 51.875) };
 const s = Math.sin(stella.yaw),
   c = Math.cos(stella.yaw);
-export const galleryEnd = 35.6;
+export const galleryEnd = 48.26;
 export function visitorPoint(u: number, depth: number, turn = 0) {
   return { x: stella.x + u * c - depth * s, z: stella.z - u * s - depth * c, yaw: stella.yaw + turn };
 }
@@ -36,7 +36,7 @@ export function inBrewery(p: Point) {
 export function visitorCamera(p: Point) {
   if (!byBrewery(p)) return;
   const { u, depth } = localBrewery(p);
-  if (Math.abs(u) > 4.4 || depth < -3 || depth > galleryEnd) return;
+  if (Math.abs(u) > 4.4 || depth < -3 || depth > galleryEnd + 0.52) return;
   return {
     length: 0.82,
     open(q: Point & { y: number }) {
