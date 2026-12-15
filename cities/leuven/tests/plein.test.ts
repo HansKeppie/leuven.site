@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { tilesDir } from '../../../server/src/core/load.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { cityGrid, WalkGrid, type Explorer, type GameInput } from '../../../shared/game.ts';
-import { hotels, squareRoof } from '../../../shared/martelarenplein.ts';
+import { hotels, eaves, ridgeRise, roofDepth, squareRoof } from '../../../shared/martelarenplein.ts';
 import { storefrontPoint } from '../../../shared/streetDetails.ts';
 import { bikeStart, mount, cycleMotion, cycleStep, makeRoom } from '../../../web/src/game/cycling.ts';
 import { squareWalks } from '../../../web/src/game/squareWalks.ts';
@@ -72,6 +72,29 @@ it('matches solid terrace tables, side aisles and the raised hotel roofline', ()
     expect(squareRoof(publicSpace.x, publicSpace.z), site.id).toBe(0);
   }
   expect(squareRoof(1010, -149)).toBe(0);
+});
+
+it('preserves the surveyed hotel ridges and enough room for both lanterns at the street corners', () => {
+  // Door levels in the game and ridge levels from the one-metre DHMV II
+  // surface. Isolated chimney and lantern peaks are excluded here.
+  const survey: Record<string, [number, number]> = {
+    klimop: [29.51, 48], royale: [29.2, 50.3], industrie: [29.07, 47.4],
+    brasserie: [29.03, 47.1], weyer: [28.95, 48.8], guild: [28.87, 47.9],
+    sport: [28.77, 46.1], lace: [28.75, 46.3], gare: [28.7, 47.2],
+  };
+  for (const site of hotels) {
+    if (site.id === 'depot') continue;
+    const [foot, ridge] = survey[site.id];
+    const peak = eaves(site) + ridgeRise(site);
+    expect(Math.abs(foot + peak - ridge), site.id).toBeLessThan(0.23);
+    const p = storefrontPoint(site, 0, -roofDepth(site) * 0.5);
+    expect(squareRoof(p.x, p.z), site.id).toBeGreaterThan(peak);
+    if (site.roof !== 'twin' && site.roof !== 'dome') continue;
+    const royale = site.roof === 'twin';
+    const u = (site.width - site.width / site.bays) * (royale ? 0.5 : -0.5);
+    const corner = storefrontPoint(site, u, -1.459);
+    expect(foot + squareRoof(corner.x, corner.z)).toBeGreaterThan(royale ? 54.5 : 52.12);
+  }
 });
 
 describe.skipIf(!existsSync(join(city, 'game-nav.json')))('plaza navigation with surveyed walls', () => {

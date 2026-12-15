@@ -10,7 +10,7 @@ import sys
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from blender_mesh import add, box, loft, turned, oval, rod, save
+from blender_mesh import add, box, loft, turned, oval, rod, save, vertices, move
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -189,38 +189,146 @@ for kind in ("Royale", "Kolommen", "Nering"):
         orb(0, 3.7, -0.12, 0.19)
     save(kind)
 
-# The slate domes at either side of the Bondgenotenlaan vista.
-box(0, 0.64, -1.728, 3.51, 1.45, 3.61, limestone)
-box(0, 1.388, -1.728, 3.941, 0.219, 3.951, chalk)
-for i in [-1, 0, 1]:
-    box(i * 0.849, 0.694, 0.121, 0.529, 1.039, 0.091, metal)
-    for s in [-1, 1]:
-        box(i * 0.849 + s * 0.289, 0.682, 0.205, 0.099, 1.101, 0.129, chalk)
-    arc(i * 0.849, 1.141, 0.186, 0.292, 0.191, 0.067, chalk)
-rings = [
-    (1.47, 2.099),
-    (1.758, 2.01),
-    (2.237, 1.796),
-    (2.935, 1.479),
-    (3.38, 1.121),
-    (3.672, 0.726),
-    (3.923, 0.576),
-]
-loft([(0, y, -1.725, r, r) for y, r in rings], slate, 16)
-for j in range(16):
-    t = j * pi / 8
-    for (a, r), (b, q) in zip(rings, rings[1:]):
-        rod((r * cos(t), a, r * sin(t) - 1.725), (q * cos(t), b, q * sin(t) - 1.725), 0.036, lead, 5)
-turned(
-    0,
-    3.92,
-    -1.725,
-    [(0, 0.723), (0.109, 0.732), (0.214, 0.461), (0.68, 0.417), (0.735, 0.614), (0.94, 0.46), (1.36, 0.138)],
-    metal,
+# The two towers stand either side of the mouth of Bondgenotenlaan.
+# La Royale has a closed drum, slim weather vane and three lights.
+# Industrie has a square pediment, a vent in each roof face and an
+# open lantern. Local zero on each tower is its own hotel cornice.
+for hotel in ("Royale", "Industrie"):
+    royal = hotel == "Royale"
+    base = 2.64 if royal else 2.73
+    center = -1.771
+    box(0, base / 2, center, 3.65, base + 0.12, 3.7, limestone)
+    for y, w, h, color in [
+        (base - 0.21, 3.98, 0.158, lead),
+        (base - 0.082, 4.14, 0.181, chalk),
+        (base + 0.048, 4.19, 0.124, metal),
+    ]:
+        box(0, y, center, w, h, w, color)
+    for side in range(4):
+        start = len(vertices)
+        for k in (-1, 1):
+            box(k * 1.59, 1.24, 0.146, 0.414, 2.4, 0.182, chalk)
+            for i in range(6):
+                box(k * 1.613, 0.267 + i * 0.367, 0.23, 0.506, 0.052, 0.109, inset)
+            box(k * 1.579, base - 0.377, 0.195, 0.631, 0.183, 0.35, limestone)
+        if royal:
+            for i in (-1, 0, 1):
+                x = 0.861 * i
+                box(x, 1.21, 0.121, 0.68, 1.37, 0.091, pane)
+                for k in (-1, 1):
+                    box(x + k * 0.356, 1.21, 0.205, 0.099, 1.418, 0.129, chalk)
+                box(x, 1.21, 0.187, 0.041, 1.349, 0.073, cream)
+                box(x, 1.47, 0.202, 0.699, 0.055, 0.079, cream)
+                fan(x, 1.88, 0.159, 0.35, 0.32, pane)
+                arc(x, 1.88, 0.186, 0.35, 0.32, 0.073, chalk)
+        else:
+            for k in (-1, 1):
+                box(k * 0.593, 1.12, 0.166, 0.863, 1.82, 0.123, metal)
+                box(k * 0.591, 1.122, 0.234, 0.734, 1.783, 0.127, pane)
+                box(k * 0.6, 1.676, 0.338, 0.763, 0.072, 0.095, cream)
+                box(k * 0.634, 2.426, 0.295, 1.621, 0.139, 0.411, chalk, -k * 0.303)
+            box(0, 1.1, 0.284, 0.256, 2.227, 0.34, chalk)
+            box(0, 2.126, 0.33, 2.994, 0.171, 0.469, limestone)
+        beading(0, base - 0.313, 0.223, 3.4, 21)
+        move(start, 0, 0, center, side * pi / 2)
+        move(start, 1.771 * sin(side * pi / 2), 0, 1.771 * cos(side * pi / 2))
+    rings = (
+        [(0.1, 2.04), (0.38, 2.012), (1.05, 1.846), (1.741, 1.52), (2.193, 1.025), (2.584, 0.73)]
+        if royal
+        else [(0.1, 2.023), (0.6, 2.0), (1.37, 1.877), (2.013, 1.629), (2.655, 1.149), (3.081, 0.711)]
+    )
+    # Twelve sections, three to each side, with a folded lead
+    # seam at each joint. Each tower has its own slate profile.
+    for i in range(12):
+
+        def joint(k, section):
+            y, r = section
+            a = k * pi / 6
+            scale = r / max(abs(cos(a)), abs(sin(a)))
+            return (scale * cos(a), base + y, center + scale * sin(a))
+
+        for a, b in zip(rings, rings[1:]):
+            add(
+                [joint(i, a), joint(i, b), joint(i + 1, b), joint(i + 1, a)],
+                [(0, 1, 2, 3)],
+                slate if i % 2 else "404954",
+            )
+            rod(joint(i, a), joint(i, b), 0.026, lead, 5)
+    for side in range(4):
+        start = len(vertices)
+        if royal:
+            box(0, base + 1.26, 1.844, 0.61, 0.786, 0.36, slate)
+            box(0, base + 1.25, 2.048, 0.394, 0.533, 0.049, metal)
+            for k in (-1, 1):
+                box(k * 0.171, base + 1.768, 1.835, 0.553, 0.116, 0.723, lead, -k * 0.637)
+            box(0, base + 1.242, 2.093, 0.037, 0.5, 0.057, frame)
+        else:
+            box(0, base + 1.017, 1.91, 0.956, 1.172, 0.442, lead)
+            box(0, base + 1.014, 2.171, 0.773, 1.017, 0.086, metal)
+            box(0, base + 0.43, 2.062, 1.13, 0.124, 0.437, limestone)
+        move(start, 0, 0, center, side * pi / 2)
+    top = base + rings[-1][0]
+    turned(0, top - 0.137, center, [(0, 0.906), (0.186, 0.961), (0.353, 0.794)], metal, 8)
+    if royal:
+        turned(0, top + 0.137, center, [(0, 0.695), (0.785, 0.716), (0.924, 0.832)], lead, 8)
+    else:
+        for i in range(8):
+            a = i * pi / 4
+            box(0.681 * cos(a), top + 0.577, center + 0.681 * sin(a), 0.108, 0.818, 0.106, metal)
+    turned(
+        0,
+        top + 0.936,
+        center,
+        [(0, 0.884), (0.107, 0.883), (0.427, 0.738), (0.787, 0.489), (1.002, 0.172)],
+        slate,
+        8,
+    )
+    oval(0, top + 1.979, center, 0.127, 0.144, 0.127, brass)
+    if royal:
+        rod((0, top + 2.0, center), (0, top + 3.683, center), 0.041, metal)
+        rod((-0.684, top + 3.211, center), (0.638, top + 3.211, center), 0.033, metal)
+        add(
+            [(-0.691, top + 3.211, center), (-0.401, top + 3.37, center), (-0.401, top + 3.061, center)],
+            [(0, 1, 2)],
+            brass,
+        )
+        box(0.45, top + 3.209, center, 0.337, 0.318, 0.053, lead)
+    else:
+        orb(0, top + 1.921, center, 0.172)
+    save("Koepel" if royal else "Industriekoepel")
+
+# Lead-capped dormers also turn the corner onto Bondgenotenlaan.
+box(0, 0.847, -0.842, 1.674, 1.695, 1.724, slate)
+box(0, 0.942, 0.084, 1.49, 1.404, 0.069, pane)
+for x in [-0.794, 0, 0.794]:
+    box(x, 0.863, 0.165, 0.123, 1.763, 0.209, chalk)
+box(0, 0.146, 0.099, 1.945, 0.162, 0.329, limestone)
+box(0, 1.619, 0.119, 1.862, 0.117, 0.274, frame)
+fan(0, 1.681, 0.079, 0.81, 0.462, pane)
+for v in (0.074, 0.206):
+    arc(0, 1.689, v, 0.883, 0.521, 0.096, chalk if v > 0.2 else slate)
+for i in range(12):
+
+    def cap(t, z):
+        return (0.916 * cos(t * pi / 12), 1.69 + 0.561 * sin(t * pi / 12), z)
+
+    add([cap(i, 0.12), cap(i, -2.576), cap(i + 1, -2.576), cap(i + 1, 0.12)], [(0, 1, 2, 3)], slate)
+save("Dakkapel")
+
+# Hotel Malon. Low triangular pediment with a round recessed opening.
+# Both cornices turn the corner. Neither projects over the adjoining roof.
+add([(-3.01, 0, 0.064), (3.01, 0, 0.064), (0, 1.714, 0.064)], [(0, 1, 2)], limestone)
+box(0, 0, 0.099, 6.34, 0.173, 0.463, chalk)
+for k in [-1, 1]:
+    box(k * 1.521, 0.847, 0.146, 3.586, 0.216, 0.504, chalk, -k * 0.51)
+    box(k * 1.287, 0.766, 0.169, 2.944, 0.067, 0.201, inset, -k * 0.51)
+arc(0, 0.693, 0.124, 0.324, 0.324, 0.069, chalk, 0, 2 * pi)
+add(
+    [(0.31 * cos(i * pi / 12), 0.693 + 0.31 * sin(i * pi / 12), 0.112) for i in range(24)],
+    [tuple(range(24))],
+    inset,
 )
-turned(0, 5.193, -1.725, [(0, 0.103), (0.81, 0.057), (1.31, 0.013)], lead)
-oval(0, 5.417, -1.725, 0.147, 0.147, 0.147, brass)
-save("Koepel")
+save("Fronton")
 
 # Carved volutes, fruit and laurel leaves on the station pilasters.
 for s in [-1, 1]:

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { hotels, flowerBowls, eaves, roofDepth, type SquareFront } from '../../../shared/martelarenplein.ts';
+import { hotels, flowerBowls, eaves, ridgeRise, roofDepth, type SquareFront } from '../../../shared/martelarenplein.ts';
 import { storefrontPoint } from '../../../shared/streetDetails.ts';
 import { wallFinish, carvedFinish } from './masonry.ts';
 import { modelFile } from './pedestrian.ts';
@@ -15,6 +15,9 @@ type Part =
   | 'Kolommen'
   | 'Nering'
   | 'Koepel'
+  | 'Industriekoepel'
+  | 'Dakkapel'
+  | 'Fronton'
   | 'Kapiteel'
   | 'Bekroning'
   | 'Bloembak';
@@ -68,6 +71,7 @@ function cafeWindows(front: SquareFront, openings: number, atlas?: HTMLImageElem
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
   const print = new T.Mesh(new T.PlaneGeometry(front.width - 0.057, 4.04), windowFinish(map));
+  print.name = 'Martelarenplein · windows · ' + front.id;
   print.position.set(0, 1.96, 0.307);
   return print;
 }
@@ -89,7 +93,8 @@ function inscription(text: string, width: number, level: number) {
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
   const title = new T.Mesh(new T.PlaneGeometry(width, 0.58), new T.MeshStandardMaterial({ map }));
-  title.position.set(0, level, 0.57);
+  title.name = 'Martelarenplein · lettering · ' + text;
+  title.position.set(0, level, 0.613);
   return title;
 }
 
@@ -184,8 +189,33 @@ function elevation(front: SquareFront, root: T.Group, stamp: Stamp, wall: T.Mate
     flat || light ? 0 : 1,
   );
   m.box(0, height, -depth * 0.5 + 0.18, w + 0.074, 0.281, depth + 0.135, slate);
-  if (!flat) {
-    const pitch = 0.69,
+  if (industrial || roof === 'pediment') {
+    // At Industrie the ridge follows the return down Bondgenotenlaan.
+    // The short hip faces the square, with dormers on both visible slopes.
+    const half = w / 2 + 0.046,
+      rise = ridgeRise(front);
+    const points = [
+      [-half, 0, 0],
+      [half, 0, 0],
+      [half, 0, -depth],
+      [-half, 0, -depth],
+      [0, rise, -half],
+      [0, rise, -depth],
+    ];
+    const shell = new T.BufferGeometry();
+    const faces = [0, 1, 4, 1, 2, 5, 1, 5, 4, 3, 0, 4, 3, 4, 5, 2, 3, 5];
+    shell.setAttribute(
+      'position',
+      new T.Float32BufferAttribute(
+        faces.flatMap((i) => points[i]),
+        3,
+      ),
+    );
+    shell.translate(0, height, 0.23);
+    shell.computeVertexNormals();
+    m.paint(shell, slate);
+  } else if (!flat) {
+    const pitch = Math.atan2(ridgeRise(front), depth * 0.5),
       length = depth / 2 / Math.cos(pitch);
     for (const s of [-1, 1]) {
       m.paint(
@@ -207,7 +237,13 @@ function elevation(front: SquareFront, root: T.Group, stamp: Stamp, wall: T.Mate
       );
     }
   }
-  for (const y of [4.23, 7.88, height - 0.53, height - 0.224, height + 0.017]) {
+  // Leave the ground floor, awnings and seating at their original height.
+  // Distribute the two upper rows between the shop and the attic band.
+  const upper = height - (twin || roof === 'pediment' ? 2.58 : 1.11);
+  const storey = (upper - 4.2) / 2;
+  const windows = [4.2 + storey * 0.18, 4.2 + storey * 1.18];
+  const windowScale = storey * 0.283;
+  for (const y of [4.23, 4.2 + storey, height - 0.53, height - 0.224, height + 0.017]) {
     m.box(0, y, 0.292, w + 0.068, 0.168, 0.507, cream);
     m.box(0, y - 0.137, 0.243, w, 0.093, 0.426, grey);
   }
@@ -215,9 +251,9 @@ function elevation(front: SquareFront, root: T.Group, stamp: Stamp, wall: T.Mate
   if (!flat)
     for (let k = 0; k <= bays; k++) {
       const x = ((k - bays / 2) * (w - 0.32)) / bays;
-      m.box(x, 7.987, 0.23, 0.337, 7.644, 0.243, sandstone);
-      for (let j = 0; j < 12; j++) m.box(x, 4.645 + j * 0.586, 0.318, 0.355, 0.037, 0.142, cream);
-      for (const y of [4.45, 7.582, 11.31]) m.box(x, y, 0.321, 0.564, 0.224, 0.361, cream);
+      m.box(x, 4.2 + storey, 0.23, 0.337, 2 * storey, 0.243, sandstone);
+      for (let j = 0; j < 12; j++) m.box(x, 4.545 + (j * storey) / 6, 0.318, 0.355, 0.037, 0.142, cream);
+      for (const y of [4.45, 3.93 + storey, upper - 0.16]) m.box(x, y, 0.321, 0.564, 0.224, 0.361, cream);
     }
   for (let i = 0; i < bays; i++) {
     const x = (i - (bays - 1) / 2) * span;
@@ -226,25 +262,29 @@ function elevation(front: SquareFront, root: T.Group, stamp: Stamp, wall: T.Mate
       m.box(x, 7.093, 0.292, span, 0.957, 0.145, '#282635');
       continue;
     }
-    for (const y of [4.933, 8.578]) {
-      stamp(arched ? 'Boog' : 'Kruisraam', x, y, 0.238, Math.min(span / 2.422, 1.205), 0.982);
-      if (y < 5 || arched || id === 'klimop') stamp('Balustrade', x, y, 0.238, Math.min(span / 2.422, 1.205), 0.791);
+    for (const y of windows) {
+      stamp(arched ? 'Boog' : 'Kruisraam', x, y, 0.238, Math.min(span / 2.422, 1.205), windowScale);
+      if (y === windows[0] || arched || id === 'klimop')
+        stamp('Balustrade', x, y, 0.238, Math.min(span / 2.422, 1.205), windowScale * 0.741);
     }
-    if (twin) for (const side of [-1, 1]) stamp('Kruisraam', x + side * 0.573, 11.797, 0.217, 0.522, 0.55);
+    if (twin) for (const side of [-1, 1]) stamp('Kruisraam', x + side * 0.573, upper + 0.263, 0.217, 0.522, 0.634);
     if (!light)
       for (let i = 0; i < 8; i++)
         m.box(x + ((i - 3.5) * span) / 8, height - 0.428, 0.517, 0.117, 0.128, 0.145, sandstone);
   }
   const sign = fascias[id]?.[2];
-  if (sign && !twin) root.add(inscription(sign, flat ? 7.04 : Math.min(w - 0.37, 10), flat ? 9.47 : 11.332));
+  if (sign && !twin) {
+    if (roof === 'pediment') root.add(inscription(sign, 3.107, 4.27));
+    else root.add(inscription(sign, flat ? 7.04 : Math.min(w - 0.37, 10), flat ? 9.47 : height - 0.863));
+  }
   if (twin || industrial) {
     const side = twin ? 1 : -1;
     const towerX = side * (w * 0.5 - span * 0.5);
-    stamp('Koepel', towerX, height, 0.312);
+    stamp(twin ? 'Koepel' : 'Industriekoepel', towerX, height, 0.312);
     // The corner buildings continue around onto Bondgenotenlaan.
     for (let j = 0; j < 4; j++)
-      for (const y of [4.91, 8.53]) {
-        stamp('Kruisraam', side * (w * 0.5 + 0.04), y, -1.17 - j * 2.452, 0.961, 1.015, (side * Math.PI) / 2);
+      for (const y of windows) {
+        stamp('Kruisraam', side * (w * 0.5 + 0.04), y, -1.17 - j * 2.452, 0.961, windowScale, (side * Math.PI) / 2);
       }
     for (let i = 0; i < 4; i++) {
       const dz = -1.172 - i * 2.452;
@@ -253,24 +293,33 @@ function elevation(front: SquareFront, root: T.Group, stamp: Stamp, wall: T.Mate
       for (const y of [0.491, 2.561, 3.166]) m.box(side * (w * 0.5 + 0.25), y, dz, 0.079, 0.095, 2.088, cream);
       m.box(side * (w * 0.5 + 0.25), 1.801, dz, 0.088, 2.98, 0.081, cream);
       m.box(side * (w * 0.5 + 0.32), 3.637, dz, 0.54, 0.694, 2.438, id === 'industrie' ? '#d8c99f' : '#474441');
-      if (twin) stamp('Kruisraam', side * (w * 0.5 + 0.04), 11.781, dz, 0.656, 0.573, (side * Math.PI) / 2);
+      if (twin) stamp('Kruisraam', side * (w * 0.5 + 0.04), upper + 0.263, dz, 0.656, 0.634, (side * Math.PI) / 2);
     }
-    for (const y of [4.133, 7.836, height - 0.121])
+    for (const y of [4.133, 4.2 + storey, height - 0.121])
       m.box(side * w * 0.5, y, -depth / 2 + 0.198, 0.53, 0.215, depth, cream);
   }
   if (twin) {
     for (const k of [-2, 1]) {
-      stamp('Royale', span * k, height, 0.273);
-      stamp('Boog', span * k, height + 0.257, 0.383, 1.055, 0.758);
+      stamp('Royale', span * k, height, 0.273, 1, 1.157);
+      stamp('Boog', span * k, height + 0.294, 0.383, 1.055, 0.887);
     }
   } else if (industrial) {
-    for (const k of [0, 1]) {
-      m.box(k * span, height + 0.69, -0.309, 2.011, 1.497, 0.941, sandstone);
-      stamp('Boog', k * span, height + 0.04, 0.191, 0.834, 0.56);
-      m.box(k * span, height + 1.559, -0.348, 2.19, 0.176, 1.21, cream);
+    for (const k of [0, 1]) stamp('Dakkapel', k * span, height, -0.318, 1, 0.91);
+    for (const z of [-4.71, -7.03, -9.32]) stamp('Dakkapel', -w / 2 + 0.563, height, z, 0.94, 0.9, -Math.PI / 2);
+  } else if (roof === 'pediment') {
+    stamp('Fronton', 0, upper, 0.451);
+    stamp('Fronton', w / 2 + 0.19, upper, -depth / 2, 0.98, 1, Math.PI / 2);
+    m.box(0, upper, 0.296, w + 0.22, 0.187, 0.496, cream);
+    m.box(w / 2, upper, -depth / 2, 0.54, 0.187, depth, cream);
+    for (const side of [-1, 1]) stamp('Kruisraam', side * 2 * span, upper + 0.271, 0.207, 0.623, 0.601);
+    for (let j = 0; j < 4; j++) {
+      const z = -1.24 - j * 2.554;
+      for (const y of windows) stamp('Kruisraam', w / 2 + 0.018, y, z, 0.867, windowScale, Math.PI / 2);
+      m.box(w / 2 + 0.032, 1.626, z, 0.134, 3.611, 2.349, '#3b4341');
     }
+    for (const y of [4.23, 4.2 + storey, height]) m.box(w / 2, y, -depth / 2 + 0.18, 0.48, 0.189, depth, cream);
   } else if (!flat) {
-    const scale = roof === 'pediment' ? w / 4.15 : Math.min(w / 7, 1.39);
+    const scale = Math.min(w / 7, 1.39);
     stamp(roof === 'arch' ? 'Kolommen' : 'Nering', 0, height, 0.23, scale, 1);
     const count = id === 'klimop' ? 3 : 2;
     for (let i = 0; i < count; i++)

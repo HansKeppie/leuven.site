@@ -190,15 +190,32 @@ export const flowerBowls = [
   [1058.47, -159.62],
 ] as const;
 
-// The packed city contains shorter buildings than the restored street
-// models. Include the raised roofline in the same vertical query the glider
-// uses for the rest of the city.
+// Heights relative to the hotel doors. The DHMV II surface gives the
+// ridges, while the cornices follow the window bands in the square photos.
+// Het Depot sits in front of the older roof in the surface survey.
+const profiles: Record<string, [cornice: number, rise: number]> = {
+  klimop: [14.23, 4.37],
+  royale: [16.4, 4.79],
+  industrie: [14.47, 3.78],
+  brasserie: [13.69, 4.34],
+  weyer: [15.29, 4.61],
+  guild: [14.65, 4.39],
+  depot: [11.46, 0],
+  sport: [13.04, 4.2],
+  lace: [13.53, 4.12],
+  gare: [16.4, 2.27],
+};
 export function eaves(front: SquareFront) {
-  return front.roof === 'flat' ? 11.46 : front.roof === 'twin' ? 13.86 : front.id === 'gare' ? 12.64 : 12.07;
+  return profiles[front.id][0];
+}
+export function ridgeRise(front: SquareFront) {
+  return profiles[front.id][1];
 }
 export function roofDepth(front: SquareFront) {
-  return front.roof === 'flat' ? 6.61 : 10.7;
+  return front.roof === 'flat' ? 6.61 : front.roof === 'twin' ? 11.84 : 10.7;
 }
+// Also cover the metalwork above the slate. The glider samples ground
+// at its own position, which may slope below the level of the front door.
 export function squareRoof(x: number, z: number) {
   if (x < 915 || x > 980 || z < -211 || z > -88) return 0;
   let height = 0;
@@ -208,10 +225,12 @@ export function squareRoof(x: number, z: number) {
       dz = z - front.z;
     const u = -dx * Math.cos(t) - dz * Math.sin(t);
     const depth = dz * Math.cos(t) - dx * Math.sin(t);
-    if (Math.abs(u) > front.width * 0.5 + 0.35 || depth < -0.77 || depth > roofDepth(front) + 0.35) continue;
+    if (Math.abs(u) > front.width * 0.5 + 0.69 || depth < -0.87 || depth > roofDepth(front) + 0.35) continue;
     const cupola =
       (front.roof === 'twin' && u > front.width * 0.5 - 4.1) || (front.roof === 'dome' && u < -front.width * 0.5 + 4.1);
-    height = Math.max(height, eaves(front) + (front.roof === 'flat' ? 0.31 : cupola && depth < 4.2 ? 6.64 : 4.69));
+    const peak = cupola && depth < 4.2 ? (front.roof === 'twin' ? 9.02 : 8.67) : 0;
+    const gable = front.roof === 'twin' ? 5.86 : front.roof === 'arch' || front.roof === 'stepped' ? 5 : 0;
+    height = Math.max(height, eaves(front) + Math.max(ridgeRise(front), peak, gable) + 0.55);
   }
   return height;
 }
