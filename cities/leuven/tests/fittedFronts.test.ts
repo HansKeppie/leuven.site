@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { localQuay } from '../../../shared/vaartkom.ts';
-import { clearPath } from '../../../shared/game.ts';
+import { clearPath, WalkGrid } from '../../../shared/game.ts';
 import {
   brasserie,
   buurthuis,
@@ -13,6 +13,7 @@ import {
   frontPoint,
   frituur,
   goedhuys,
+  lagratcia,
   minnepoort,
   minnepoortSteps,
   wok,
@@ -404,5 +405,81 @@ it('blocks the menu stand while keeping both approaches to Wok Dynasty and all t
       const u = x + i * 0.05;
       expect(clearPath(nav, at(u, 3.5), at(u, 1.31)), String(u)).toBe(true);
     }
+  }
+});
+
+it('sets the salon glazing and number 9 behind three brick arches and four levels of balcony rails', async () => {
+  const { bounds, ray } = await study(
+    lagratcia.file,
+    'Lagratcia',
+    [17.609, 16.914, 8.162],
+    ['Arcade', 'Bronze', 'Display', 'Door', 'Facade', 'Glass', 'Paving', 'Poster', 'Rails', 'Screen', 'Sign', 'Slabs'],
+  );
+  expect(bounds('Arcade').min.x).toBeCloseTo(lagratcia.left);
+  expect(bounds('Arcade').max.x).toBeCloseTo(lagratcia.right);
+  expect(bounds('Glass').max.y).toBeLessThan(bounds('Slabs').max.y);
+  for (const x of [-12.765, lagratcia.plinth, -1.445, 4.185])
+    expect(ray(x, 1.53, 2).object.name).toBe('Lagratcia_Arcade');
+  for (let i = 0; i < 6; i++) {
+    const centre = -11.3525 + i * 2.825;
+    for (let n = 0; n < 4; n++) {
+      const y = 4.185 + n * 3.005;
+      expect(ray(centre, y + 0.658).object.name).toBe('Lagratcia_Rails');
+      expect(ray(centre, y + 1.39).object.name).toBe('Lagratcia_Glass');
+    }
+  }
+  expect(ray(lagratcia.plinth, 0.581, 6).object.name).toBe('Lagratcia_Paving');
+  expect(ray(lagratcia.plinth, 1.91, 6).object.name).toBe('Lagratcia_Bronze');
+  expect(ray(-9.62, 1.53).object.name).toBe('Lagratcia_Poster');
+  expect(ray(-10.95, 3.51).object.name).toBe('Lagratcia_Sign');
+  expect(ray(-1.445, 3.433).object.name).toBe('Lagratcia_Rails');
+  for (const u of [-6.3, -4.2, 2.5]) {
+    const window = ray(u, 1.671);
+    expect(window.object.name).toBe('Lagratcia_Screen');
+    expect(window.point.z).toBeCloseTo(-2.972 - 0.199 * u, 2);
+  }
+  const entrance = ray(lagratcia.door, 1.531);
+  expect(entrance.object.name).toBe('Lagratcia_Door');
+  expect(entrance.point.z).toBeCloseTo(-3.087, 2);
+});
+
+it('passes the Mercator plinth and reaches the salon under the arcade without crossing glass or piers', () => {
+  const nav = playableGrid();
+  const at = (u: number, d: number) => frontPoint(lagratcia, u, d);
+  for (const u of [-12.765, lagratcia.plinth, -1.445, 4.185]) expect(nav.positionOpen(at(u, 0.075))).toBe(false);
+  expect(nav.positionOpen(at(lagratcia.plinth, 3.12))).toBe(false);
+  for (let i = 0; i <= 28; i++) {
+    const d = 0.85 + i * 0.05;
+    expect(clearPath(nav, at(-11.45, d), at(9.29, d)), String(d)).toBe(true);
+    expect(clearPath(nav, at(-9.57, d + 3.46), at(4.44, d + 3.46)), String(d)).toBe(true);
+  }
+  for (let i = -10; i <= 10; i++) {
+    const u = lagratcia.door + i * 0.05;
+    expect(clearPath(nav, at(u, 3.84), at(u, -2.16)), String(u)).toBe(true);
+  }
+  expect(clearPath(nav, at(lagratcia.door, -2.16), at(-3.81, -1.19))).toBe(true);
+  const fixtures = new WalkGrid(nav.grid, new Uint8Array(nav.bits.length).fill(255), fittedFrontFixtures());
+  for (let i = 0; i <= 286; i++) {
+    const u = -11.2 + i * 0.05;
+    expect(fixtures.positionOpen(at(u, -2.985 - 0.199 * u)), String(u)).toBe(false);
+    expect(nav.positionOpen(at(u, -2.985 - 0.199 * u)), String(u)).toBe(false);
+  }
+});
+
+it('reserves the whole arcade for one salon without suppressing the frontage round the corner', async () => {
+  const { shopSites } = await import('../../../web/src/game/shopSites.ts');
+  vi.stubGlobal('__GAME_ASSET_REVISIONS__', {});
+  vi.stubGlobal('fetch', async () => new Response(readFileSync(dir + 'windows.json', 'utf8')));
+  try {
+    const { shops, hasDisplay } = await shopSites(new AbortController().signal);
+    expect(shops.filter(([, street]) => street === 'Mercatorpad').map(([name]) => name)).toEqual(['Lagratcia']);
+    for (const u of [-12.77, -9.61, lagratcia.door, 4.18]) {
+      const p = frontPoint(lagratcia, u, 0.04);
+      expect(hasDisplay(p.x, p.z)).toBe(true);
+    }
+    const next = frontPoint(lagratcia, 7.02, -1.76);
+    expect(hasDisplay(next.x, next.z)).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
   }
 });

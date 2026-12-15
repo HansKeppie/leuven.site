@@ -6,7 +6,7 @@ import { receiveStreetSun } from './streetLighting.ts';
 
 // The façades use the same metre grid on adjoining houses, regardless
 // of their orientation. Filter mortar and lapped roof tiles at grazing angles.
-export function historicSurface(kind: 'clay' | 'joinery' | 'leaf' | 'tile' | 'stone', diagonal = false) {
+export function historicSurface(kind: 'clay' | 'dryClay' | 'joinery' | 'leaf' | 'tile' | 'stone', diagonal = false) {
   const mat = new T.MeshStandardMaterial({
     side: kind === 'joinery' ? T.FrontSide : T.DoubleSide,
     vertexColors: true,
@@ -19,7 +19,7 @@ export function historicSurface(kind: 'clay' | 'joinery' | 'leaf' | 'tile' | 'st
       hofWater: U.uStreetWaterLevel,
       hofMirror: U.uStreetReflPass,
     });
-    const blocks = kind === 'clay' || kind === 'stone' || kind === 'tile';
+    const blocks = kind === 'clay' || kind === 'dryClay' || kind === 'stone' || kind === 'tile';
     shader.fragmentShader =
       `
       uniform float hofEvening, hofWater, hofMirror;
@@ -67,7 +67,7 @@ export function historicSurface(kind: 'clay' | 'joinery' | 'leaf' | 'tile' | 'st
           float mortar=max(joint.x,joint.y);
           float seam=mix(.124,mortar,fine);
           pigment=mix(pigment,${kind === 'stone' ? 'vec3(.17,.13,.09)' : 'vec3(.47,.415,.351)'},seam*${kind === 'stone' ? '.32' : '.5'});
-          float damp=1.-smoothstep(21.86,22.94+.14*grit,st.y);
+          float damp=${kind === 'dryClay' ? '0.' : '1.-smoothstep(21.86,22.94+.14*grit,st.y)'};
           pigment*=mix(vec3(1.),vec3(.42,.52,.33),damp);
         `
         }

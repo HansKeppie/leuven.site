@@ -188,9 +188,21 @@ export const washoek = {
   doorD: -1.3,
   doorYaw: 0.55575,
 };
+// The salon glazing runs obliquely behind the Mercatorpad arcade.
+// Its door sits in the eastern bay beyond the wall lamp.
+export const lagratcia = {
+  file: 'Lagratcia',
+  x: -221.53,
+  z: -297.2,
+  yaw: -0.0471,
+  left: -13.05,
+  right: 4.47,
+  door: 0.63,
+  plinth: -7.095,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, fietslab, wok, alma, washoek,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, fietslab, wok, alma, washoek, lagratcia,
 ];
 type Front = (typeof fittedFronts)[number];
 
@@ -198,6 +210,12 @@ export function frontPoint(site: Front, u: number, d: number) {
   const c = Math.cos(site.yaw),
     s = Math.sin(site.yaw);
   return { x: site.x + c * u + s * d, z: site.z - s * u + c * d };
+}
+
+export function salonLocal(x: number, z: number) {
+  const c = Math.cos(lagratcia.yaw), s = Math.sin(lagratcia.yaw);
+  const a = x - lagratcia.x, b = z - lagratcia.z;
+  return { u: a * c - b * s, v: a * s + b * c };
 }
 
 export function fittedFrontFixtures() {
@@ -224,6 +242,16 @@ export function fittedFrontFixtures() {
   }
   // Folding menu stand beside the Wok Dynasty steps.
   for (const t of [-0.24, 0, 0.24]) post(wok, -3.68 + t * Math.cos(0.38), 1.66 + t * Math.sin(0.38), 0.241, 1.27);
+  // Three open arcade bays beside the Dijle. The statue stands
+  // on a square stone plinth in front of the second pier.
+  for (const u of [-12.765, lagratcia.plinth, -1.445, 4.185]) post(lagratcia, u, 0.075, 0.36, 4.11);
+  post(lagratcia, lagratcia.plinth, 3.12, 0.538, 2.45);
+  // A 1.5 m grid cell can straddle the slanted glass. Keep the panes
+  // solid even when the detailed wall mask is unavailable.
+  for (let i = 0; i <= 30; i++) {
+    const u = -11.48 + i * 0.5;
+    post(lagratcia, u, -3.057 - u * 0.199, 0.23, 3.68);
+  }
   // The garden is raised. Leave the flight between its two rails clear.
   for (let i = 0; i < 6; i++)
     for (let j = 0; j < 4; j++) {

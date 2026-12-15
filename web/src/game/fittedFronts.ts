@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { alma, antonius, biotoop, deVaart, fietslab, frituur, frontPoint, goedhuys, ruimtevaart, washoek } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, deVaart, fietslab, frituur, frontPoint, goedhuys, lagratcia, ruimtevaart, washoek } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -10,6 +10,9 @@ function finish(kind: string) {
   switch (kind) {
     case 'Brick':
       return historicSurface('clay');
+    case 'Arcade':
+      // Dry arches on Mercatorpad lie below the Begijnhof waterline.
+      return historicSurface('dryClay');
     case 'Diagonal':
       return historicSurface('clay', true);
     case 'WestGlass':
@@ -101,6 +104,15 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       uRoomSize.value[i].set(4.93, shop.position.y - 0.41, 54.2, 4.24);
       return;
     }
+    if (file === lagratcia.file) {
+      // The angled salon glazing sits behind the brick arcade. Keep
+      // the original pitched roof above the third balcony slab.
+      const { left, right, yaw } = lagratcia;
+      const { x, z } = frontPoint(lagratcia, (left + right) / 2, 0);
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set((right - left) / 2 - 0.05, shop.position.y - 0.26, shop.position.y + 13.09, 4.375);
+      return;
+    }
     if (file === antonius.file) {
       // The generated hip continues above the low entrance wing. Align
       // the cut with its sloping party line to spare the next house.
@@ -148,7 +160,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file].includes(file))
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

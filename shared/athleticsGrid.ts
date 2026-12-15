@@ -1,6 +1,7 @@
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
+import { lagratcia, salonLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -61,6 +62,12 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(stationPoint(-9, -10), stationLocal, 114, passageOpen);
   patch(kiosk, kioskLocal, 11, (u, v) => {
     if (Math.abs(u) < 6.7 && Math.abs(v) < 6.6) return true;
+  });
+  // Mercatorpad 9. The original wall ran across the brick piers.
+  // Stop short of the diagonal glazing and the canal on the west.
+  patch(lagratcia, salonLocal, 14, (u, d) => {
+    if (u < -11.54 || u > 3.68 || d < -4.31 || d > 1.14) return;
+    return d > (subdivisions === 1 ? -2.91 : -2.54) - u * 0.199;
   });
   patch(campusPoint(-3.7, 74.3), campusLocal, 16, (u, v) => {
     if (u >= passage.left + 0.6 && u <= passage.right + 1.5 && v >= passage.start - 1.6 && v <= passage.end + 1.6)
