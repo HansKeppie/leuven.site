@@ -67,7 +67,10 @@ async function chord() {
     window.tones = [];
     const start = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (...args) {
-      if (this.type === 'custom') {
+      // Passing traffic also uses custom waves, with motor fundamentals
+      // below 110 Hz. Keep listening for all organ notes in the chord's
+      // register, including any unexpected or duplicate notes.
+      if (this.type === 'custom' && this.frequency.value > 150) {
         const voice = { hz: this.frequency.value, ended: false, node: this };
         window.tones.push(voice);
         this.addEventListener('ended', () => { voice.ended = true; });
