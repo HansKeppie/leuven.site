@@ -1,6 +1,7 @@
 import { standInBasket } from './basketMotion.ts';
 import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
 import { valducRoof } from '../../../shared/valduc.ts';
+import { pharmacyRoof } from '../../../shared/spaanseKroon.ts';
 import {
   onSquare,
   arrival as marketArrival,
@@ -443,6 +444,7 @@ export function enterStreet(
       stadiumRoof(x, z),
       churchRoof(x, z),
       valducRoof(x, z),
+      pharmacyRoof(x, z),
     ),
   );
   const people = population(scene, floor, signal, audio, (x, z) => traversal.footing(x, z));

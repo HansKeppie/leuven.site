@@ -9,6 +9,7 @@ import { oudebaanCorner } from './rozenlaan.ts';
 import { bendX, bendZ, bendHouses } from '../../../shared/oudebaanBend.ts';
 import { bendFront } from './oudebaanBend.ts';
 import { easternFronts, streetFronts } from './oudebaanFronts.ts';
+import { spanishCrown } from './spaanseKroon.ts';
 import { bierbeekSignals } from './bierbeekstraat.ts';
 import { modelFile } from './pedestrian.ts';
 import { margaretha, freedomTree, margarethaSeats, platformSeats } from '../../../shared/margarethaplein.ts';
@@ -57,6 +58,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   const casters: THREE.Mesh[] = [];
   const turns = (['Rozenlaan', 'Rondelaan', 'Vengerstraat', 'Vengerhof'] as const).map(name => oudebaanCorner(name, root, floor, casters, depth));
   const houses = [
+    streetFronts(root, casters, depth, 'Oudebaan · Apotheek Spaanse Kroon', 1811, 1246, spanishCrown),
     easternFronts(root, casters, depth),
     streetFronts(root, casters, depth, 'Vengerhof · homes', courtX, courtZ, () => accessHomes.map(accessFront)),
     streetFronts(root, casters, depth, 'Rondelaan · island', loopX, loopZ, () => [islandHouse(), northBungalow()]),

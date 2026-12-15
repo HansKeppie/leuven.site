@@ -166,7 +166,9 @@ export function houseFront(house: SouthFront) {
   return { body: shell.finish(), glass: glass.finish(), bell };
 }
 
-type BuiltHouse = ReturnType<typeof houseFront> & { number: number; base: number; x: number; z: number; angle: number };
+type BuiltHouse = Omit<ReturnType<typeof houseFront>, 'bell'> &
+  { number: number; base: number; x: number; z: number; angle: number } &
+  ({ bell: number } | { signs: () => ReturnType<typeof paintedSign>[] });
 export function easternFronts(parent: T.Group, casters: T.Mesh[], depth: T.Material) {
   return streetFronts(parent, casters, depth, 'Oudebaan · 3–9', 4324, 2019, () =>
     southFronts.map((h) => ({
@@ -206,6 +208,14 @@ export function streetFronts(
       parts.push(built.body, built.glass);
       root.rotation.y = built.angle;
       root.position.set(built.x, built.base, built.z);
+      if ('signs' in built) {
+        for (const sign of built.signs()) {
+          labels.push(sign);
+          root.add(sign);
+        }
+        group.add(root);
+        continue;
+      }
       const plate = paintedSign(
         0.18,
         0.156,

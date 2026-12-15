@@ -1,3 +1,4 @@
+import { pharmacyPavement } from './spaanseKroon.ts';
 import {
   accessLanding,
   courtX,
@@ -164,7 +165,7 @@ const clearWay = [
   11.5, 10, 11.5, -3, 11.6, -3.4, 12, -3.6, 12.2, -11.6, 2.8, -11.6, 2.4, -4.3, -3.7, 11.8, -41.6, -2.4,
 ];
 export function publicPavement({ x, z }: { x: number; z: number }) {
-  if (approachPavement(x, z) || accessLanding(x, z)) return true;
+  if (approachPavement(x, z) || accessLanding(x, z) || pharmacyPavement(x, z)) return true;
   // The navigation grid rounds the two corners of Rondelaan 1 out
   // onto the drive and the front path. Leave room for both door frames.
   if (x >= loopX + 17.25 && x <= loopX + 18.12 && z >= loopZ + 2.85 && z <= loopZ + 7) return true;
