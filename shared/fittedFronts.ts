@@ -486,9 +486,23 @@ export const vleugels = {
   doorD: -0.885,
   doorAngle: Math.atan2(1.39, 1.49),
 };
+// Numbers 3 and 5 share one wall. The tile runs due west, one degree
+// away from the original shop survey along Pakenstraat.
+export const delendeker = {
+  file: 'Delendeker',
+  x: 778.51,
+  z: 1913.28,
+  yaw: 3.1226,
+  wall: { x: 778.53125, z: 1913.1875, yaw: Math.PI },
+  left: -5.65625,
+  right: 5.65625,
+  garage: -3.94,
+  home: -1.85,
+  door: 2.43,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -565,6 +579,12 @@ export function fittedFrontFixtures() {
   }
   post(abdijmolen, -3.656, 1.847, 0.162, 2.37);
   for (const u of [-0.74, -0.317, 0.106, 0.529]) post(abdijmolen, u, 0.272, 0.233, 1.53);
+  // The door is closed just behind a short metal ramp. Keep a clear
+  // approach between the two rails and keep all the glazed bays solid.
+  for (let i = 0; i <= 36; i++)
+    post(delendeker.wall, delendeker.left + 0.159 + i * 0.305, 0.026, 0.172, 2.955);
+  for (const side of [-1, 1])
+    post(delendeker.wall, delendeker.door + side * 0.582, 0.33, 0.072, 1.24);
   // Keep the glazed entrance and two residential doors solid, also
   // on the fallback grid. The three left steps project slightly farther.
   for (let i = 0; i <= 41; i++) {

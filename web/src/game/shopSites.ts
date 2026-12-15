@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, craquele, delendeker, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -93,6 +93,15 @@ export async function shopSites(signal: AbortSignal) {
           index.add(q.x, q.z, [shop[0], shop[1], shop[2], q.x, q.z, yaw + Math.PI / 2, 13.2]);
         }
       }
+      continue;
+    }
+    if (shop[3] === delendeker.x && shop[4] === delendeker.z) {
+      // The window survey omits the garage and steps. The eastern
+      // party wall is exposed in the game and has no separate entrance.
+      const { wall, left, right } = delendeker;
+      index.add(wall.x, wall.z, [shop[0], shop[1], shop[2], wall.x, wall.z, wall.yaw, right - left]);
+      const side = frontPoint(wall, left, -6.4375);
+      index.add(side.x, side.z, [shop[0], shop[1], shop[2], side.x, side.z, wall.yaw - Math.PI / 2, 12.875]);
       continue;
     }
     if (shop[3] === craquele.x && shop[4] === craquele.z) {
