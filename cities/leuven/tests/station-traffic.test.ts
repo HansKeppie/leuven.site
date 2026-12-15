@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import { cityGrid, WalkGrid, type Point } from '../../../shared/game.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { Path, type StreetRoute } from '../../../web/src/game/routes.ts';
+import { bikeGap } from '../bake/stationBikes.ts';
 import { stationTurns, plazaInterior } from '../../../web/src/game/stationTraffic.ts';
 
 const dir = 'cities/leuven/static';
@@ -73,4 +74,38 @@ it('carries both turns and the one-way approach across Martelarenplein with a co
     'Tiensevest → Bondgenotenlaan',
     'Tiensevest → Tiensevest',
   ]);
+});
+
+it('separates opposing front and rear wheels from the station racks and each other', () => {
+  const turns = [...stationTurns(roads, 'cycling').values()];
+  expect(turns).toHaveLength(2);
+  const tracks = turns.map(({ entry, path, exit }) => {
+    const wheels: Point[] = [];
+    let last, parked = Infinity;
+    for (let d = -15; d < path.length + 15; d += 0.1) {
+      const p = d < 0
+        ? entry.path.at(entry.at + d * entry.direction, entry.side, entry.direction)
+        : d > path.length
+          ? exit.path.at(exit.at + (d - path.length) * exit.direction, exit.side, exit.direction)
+          : path.at(d);
+      if (last) {
+        expect(Math.hypot(p.x - last.x, p.z - last.z)).toBeCloseTo(0.1, 3);
+        expect(Math.cos(p.heading - last.heading)).toBeGreaterThan(Math.cos(0.025));
+      }
+      last = p;
+      for (const offset of [-0.55, 0.56]) {
+        const wheel = { x: p.x + offset * Math.sin(p.heading), z: p.z + offset * Math.cos(p.heading) };
+        if (!nav.positionOpen(wheel)) throw Error('Wheel outside lane at ' + JSON.stringify(wheel));
+        parked = Math.min(parked, bikeGap(wheel));
+        wheels.push(wheel);
+      }
+    }
+    expect(parked).toBeGreaterThan(1.4);
+    expect(parked).toBeLessThan(3);
+    return wheels;
+  });
+  let nearest = Infinity;
+  for (const a of tracks[0]) for (const b of tracks[1])
+    nearest = Math.min(nearest, Math.hypot(a.x - b.x, a.z - b.z));
+  expect(nearest).toBeGreaterThan(4.5);
 });

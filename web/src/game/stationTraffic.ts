@@ -5,6 +5,7 @@ export type Lane = { path: Path; direction: number; at: number; side: number };
 type Road = { path: Path; mode: StreetRoute[0]; oneway: boolean; name: string };
 type Crossing = { entry: Lane; path: Path; exit: Lane };
 export const laneOffset = 1.43;
+export const cycleOffset = 2.41;
 
 // Martelarenplein's mapped plaza paths are outlines. A positive offset
 // points inside a counterclockwise ring in the x,z plane.
@@ -51,16 +52,17 @@ function crossing(entry: Lane, exit: Lane, through: boolean): Crossing {
   };
 }
 
-export function stationTurns(roads: Iterable<Road>) {
+export function stationTurns(roads: Iterable<Road>, mode: 'driving' | 'cycling' = 'driving') {
+  const offset = mode === 'cycling' ? cycleOffset : laneOffset;
   const turns = new Map<Path, Crossing>();
   let west: Lane | undefined, south: Lane | undefined, north: Lane | undefined;
-  for (const { path, name, oneway, mode } of roads) {
-    if (mode !== 'road' || (name !== 'Bondgenotenlaan' && name !== 'Tiensevest')) continue;
+  for (const { path, name, oneway, mode: road } of roads) {
+    if (road !== 'road' || (name !== 'Bondgenotenlaan' && name !== 'Tiensevest')) continue;
     const { distance, at } = path.nearest(stationJunction);
     if (distance > 0.25 || (at > 0 && at < path.length)) continue;
     const direction = at === 0 ? -1 : 1;
     if (oneway && direction < 0) continue;
-    const lane = { path, direction, at: at - 7.5 * direction, side: oneway ? 0 : laneOffset };
+    const lane = { path, direction, at: at - 7.5 * direction, side: oneway ? 0 : offset };
     if (name === 'Bondgenotenlaan' && !oneway) west = lane;
     if (name === 'Tiensevest' && !oneway) south = lane;
     if (name === 'Tiensevest' && oneway) north = lane;
@@ -70,6 +72,6 @@ export function stationTurns(roads: Iterable<Road>) {
     turns.set(west.path, crossing(west, away(south), false));
     turns.set(south.path, crossing(south, away(west), false));
   }
-  if (north && south) turns.set(north.path, crossing(north, away(south), true));
+  if (mode === 'driving' && north && south) turns.set(north.path, crossing(north, away(south), true));
   return turns;
 }
