@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, designDistrict, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, designDistrict, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, sunWash, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -83,6 +83,29 @@ export async function shopSites(signal: AbortSignal) {
       // The short brick return had a second, generated green door.
       const { x, z } = frontPoint(rebost, rebost.right, -rebost.returnDepth / 2);
       index.add(x, z, [shop[0], shop[1], shop[2], x, z, rebost.yaw + Math.PI / 2, rebost.returnDepth]);
+    }
+    if (shop[3] === sunWash.x && shop[4] === sunWash.z) {
+      // Suppress procedural doors at both ends of the passage and
+      // between the arches along the lawn and under the glass roof.
+      for (const [a, b, d] of [
+        [-44.5, 6.24, 0], [-24.01, -14.46, 4.6],
+        [-44.5, 6.24, -20.29], [-44.5, 6.24, -31.96],
+      ]) {
+        const sections = Math.ceil((b - a) / 11);
+        const width = (b - a) / sections;
+        for (let i = 0; i < sections; i++) {
+          const { x, z } = frontPoint(sunWash, a + width * (i + 0.5), d);
+          index.add(x, z, [shop[0], shop[1], shop[2], x, z, sunWash.yaw, width]);
+        }
+      }
+      for (const [u, d, width] of [
+        [sunWash.south, sunWash.gallery, 11.84], [sunWash.north, sunWash.gallery, 11.84],
+        [-15.46, sunWash.door, 8.44], [sunWash.front, sunWash.door, 5.76],
+      ]) {
+        const { x, z } = frontPoint(sunWash, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, sunWash.yaw - Math.PI / 2, width]);
+      }
+      continue;
     }
     if (shop[3] === herbrand.x && shop[4] === herbrand.z) {
       // Include the low south wing and the two returns beside the

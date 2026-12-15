@@ -618,9 +618,23 @@ export const colpaert = {
   doorAngle: Math.atan2(0.86, 1.67),
   sideAngle: Math.atan2(6.15, 1.19),
 };
+// Slachthuislaan 1. The original survey picked the east wall of the
+// complex. The laundry faces south inside its east-west passage.
+export const sunWash = {
+  file: 'SunWash',
+  x: -707.03,
+  z: 609.89,
+  yaw: 1.4602,
+  arch: -19.2,
+  door: -7.54,
+  front: -16.88,
+  gallery: -26.12,
+  north: 6.09,
+  south: -44.41,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -684,6 +698,12 @@ export function colpaertLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function sunWashLocal(x: number, z: number) {
+  const c = Math.cos(sunWash.yaw), s = Math.sin(sunWash.yaw);
+  const a = x - sunWash.x, b = z - sunWash.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
@@ -697,6 +717,29 @@ export function fittedFrontFixtures() {
   for (let i = 0; i <= 20; i++) post(colpaert, colpaert.side + i * 0.0595, -0.86 - i * 0.3075, 0.16, 6.87);
   for (let i = 1; i <= 11; i++) post(colpaert, colpaert.end + i * 0.064, -colpaert.depth - i * 0.329, 0.174, i > 6 ? 3.18 : 6.87);
   for (const u of [-2.096, 1.428, 5.394]) post(colpaert, u, 2.492, 0.106, 0.651);
+  // Slachthuislaan. The glass roof and the passage to the laundry
+  // span two public paths. Bound the sides independently of grid size.
+  for (const side of [-1, 1]) {
+    const { arch, front, gallery, south } = sunWash;
+    for (let i = 0; i <= 85; i++) {
+      const u = south + i * 0.594;
+      if (side > 0 && Math.abs(u - arch) < 1.21) continue;
+      post(sunWash, u, gallery + side * 6.09, 0.321, 7.24);
+    }
+    for (let i = 0; i <= 46; i++)
+      post(sunWash, arch + side * (front - arch + 0.203), 5.12 - 0.55 * i, 0.287, 3.2);
+    // Narrow portal opposite the supermarket, then the two runs of
+    // clipped hedge and the bollards towards Kapucijnenvoer.
+    for (let i = 0; i <= 3; i++)
+      post(sunWash, arch + side * (1.163 + 0.47 * i), -20.64, 0.238, 3.27);
+    for (let i = 0; i <= 14; i++)
+      post(sunWash, arch + side * 2.21, 5.75 + i * 0.744, 0.408, i < 3 ? 2.57 : 0.87);
+    for (const u of [1.01, 2.04]) post(sunWash, arch + side * u, 16.97, 0.095, 0.91);
+    for (const u of [south, sunWash.north])
+      for (const d of [1.44, 4.18]) post(sunWash, u, gallery + side * d, 0.082, 0.86);
+  }
+  for (const u of [-15.61, -12.91, -10.21, -7.51, 7.59, 10.29, 12.99, 15.69])
+    for (let i = -2; i <= 2; i++) post(sunWash, sunWash.arch + u + i * 0.26, -21.043, 0.141, 0.76);
   // Pastoor Legrandstraat 45. Two groups of bicycles flank the
   // approach to the arched door. The raised bed stops at the kerb.
   for (let i = 0; i <= 30; i++) post(celis, celis.left + i * 0.346, -0.02, 0.169, 5.96);

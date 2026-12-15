@@ -2,7 +2,7 @@ import { kamina, kaminaLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, salonLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, salonLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -74,6 +74,13 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(abdijmolen, millLocal, 22, (u, d) => {
     if (u > -20.5 && u < -6.33 && Math.abs(d - abdijmolen.gate) < 1.815) return true;
     if (u > -8.53 && u < abdijmolen.right && d > 0 && d < 2.7) return true;
+  });
+  // The former slaughterhouse is mapped as a solid block, including
+  // the glass roof and the corridor from the east arch to the shops.
+  patch(sunWash, sunWashLocal, 48, (u, d) => {
+    if (u > sunWash.south - 1.26 && u < sunWash.north + 1.26 && Math.abs(d - sunWash.gallery) < 5.73)
+      return true;
+    if (Math.abs(u - sunWash.arch) < 2.26 && d > -21.46 && d < 6.44) return true;
   });
   // The coarse wall on Middelweg extends onto the paved forecourt.
   // The shutter and hoops have their own precise collision fixtures.
