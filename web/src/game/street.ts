@@ -46,7 +46,7 @@ import {
 import { botanicalGarden } from './kruidtuin.ts';
 import { atPier, landing, lookoutSeats, quaySeats } from '../../../shared/vaartkom.ts';
 import { vaartkom } from './vaartkom.ts';
-import { launchAt, crossDeck, transferBoat, berthDistance, inReach } from './mooring.ts';
+import { destination as boatBerth, launchAt, crossDeck, transferBoat, dockLabel, inReach } from './mooring.ts';
 import { castOff, boatYaw, cruiseStatus, steer, gates, recoverBoat, type Cruise } from './boating.ts';
 import {
   frames,
@@ -767,7 +767,7 @@ export function enterStreet(
       launchPending = true;
       return;
     }
-    boat = castOff(course);
+    boat = castOff(course, undefined, harbour.marina);
     person.pitch = shoulder ? -0.215 : -0.064;
     person.yaw = boatYaw(boat.heading);
     places.setMarker();
@@ -1807,7 +1807,7 @@ export function enterStreet(
   }
   function boardable() {
     if (!harbour.ready || boat || bus.onboard || flight.mode || seated || cycle || person.riding || currentJump) return;
-    return launchAt(person);
+    return launchAt(person) ?? harbour.marina.board(person);
   }
   function shopAction() {
     if (bus.onboard || flight.mode || seated) return;
@@ -2180,7 +2180,7 @@ export function enterStreet(
     const ship = boardable();
     if (ship) {
       stop();
-      boat = castOff(false, ship);
+      boat = castOff(false, ship, harbour.marina);
       crossDeck(boat, person);
       person.pitch = shoulder ? -0.215 : -0.064;
       places.setMarker();
@@ -3221,13 +3221,7 @@ export function enterStreet(
         (visitGarden
           ? visitGarden.label
           : boat
-            ? boat.vessel
-              ? inReach(boat)
-                ? 'Moor (E)'
-                : berthDistance(boat) <= 2.23
-                  ? 'Slow to moor'
-                  : 'Pier · ' + Math.round(berthDistance(boat)) + ' m'
-              : 'Return to quay (E)'
+            ? dockLabel(boat)
             : atDock
               ? launchPending
                 ? harbour.loading
@@ -3475,7 +3469,7 @@ export function enterStreet(
       person,
       yaw,
       boat
-        ? (gate ?? boat.vessel?.approach ?? landing)
+        ? (gate ?? (boat.vessel ? boatBerth(boat).approach : landing))
         : flight.mode === 'glide'
           ? (target ?? flight.course.target ?? pin)
           : flight.mode

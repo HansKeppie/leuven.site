@@ -688,9 +688,16 @@ for i, colour in enumerate(["223950", "eeeade", "732e22"]):
     for (z, w, h), (v, b, y) in zip(sections, sections[1:]):
         add([(-w, h, z), (w, h, z), (b, y, v), (-b, y, v)], [(3, 2, 1, 0)], ivory)
         for side in (-1, 1):
-            rod((side * w, h, z), (side * w, h + 0.63, z), 0.023, steel)
+            if z == 4.36:
+                rod((side * 1.645, 0.936, 3.64), (side * 1.645, 1.566, 3.64), 0.023, steel)
+            else:
+                rod((side * w, h, z), (side * w, h + 0.63, z), 0.023, steel)
+            # Leave an opening on each quarter for the quay gangway.
             for dy in [0.34, 0.63]:
-                rod((side * w, h + dy, z), (side * b, y + dy, v), 0.016, steel)
+                if z == 1.3:
+                    rod((side * w, h + dy, z), (side * 1.645, 0.936 + dy, 3.64), 0.016, steel)
+                elif z < 1.3:
+                    rod((side * w, h + dy, z), (side * b, y + dy, v), 0.016, steel)
     for side in [-1, 1]:
         for j in range(4):
             z = -2.45 + j * 1.79
@@ -698,19 +705,20 @@ for i, colour in enumerate(["223950", "eeeade", "732e22"]):
             if j < 3:
                 oval(side * 1.772, 0.658, z + 0.693, 0.127, 0.398, 0.129, pale, 8)
                 rod((side * 1.72, 1.6, z + 0.74), (side * 1.772, 0.913, z + 0.693), 0.011, steel)
-        rod((side * 1.39, 1.58, 5.1), (side * 1.62, 1.551, 4.36), 0.022, steel)
+        rod((side * 1.39, 0.97, 5.10), (side * 1.39, 1.58, 5.10), 0.022, steel)
     box(0, 1.21, 0.19, 2.74, 0.679, 6.91, ivory)
     if i == 2:
         box(0, 1.578, -0.36, 2.43, 0.414, 4.08, metal)
         box(0, 1.82, -0.36, 2.53, 0.168, 4.31, ivory)
         turned(0, 1.85, -0.91, [(0, 0.085), (12.47, 0.05)], steel, 8)
-        rod((0, 2.23, -0.88), (0, 2.24, 3.62), 0.169, blue)
+        rod((0, 2.89, -0.88), (-0.88, 2.97, 2.94), 0.169, blue)
         for y in [6.8, 10.48]:
             rod((-1.12, y, -0.9), (1.12, y, -0.9), 0.048, steel)
         for side in [-1, 1]:
             rod((0, 14.31, -0.91), (side * 1.67, 1.13, 0.07), 0.011, steel)
-            rod((0, 14.31, -0.91), (0, 1.37, side * 5.15), 0.011, steel)
-        wheel(0, 1.731, 3.65, 0.344)
+            rod((0, 14.31, -0.91), (side * 1.22, 1.37, 5.1), 0.011, steel)
+        rod((0, 14.31, -0.91), (0, 1.37, -5.15), 0.011, steel)
+
     else:
         z = 0.22 if i else 0.88
         box(0, 1.943, z, 2.59, 0.86, 5.22, glass)
@@ -726,9 +734,35 @@ for i, colour in enumerate(["223950", "eeeade", "732e22"]):
         if i:
             box(0, 2.93, z - 1.144, 2.55, 0.86, 2.67, glass)
             box(0, 3.38, z - 1.144, 2.82, 0.129, 2.93, ivory)
-        rod((0, 2.51, 1.97), (0, 4.18, 2.33), 0.052, steel)
-        rod((-0.73, 3.82, 2.21), (0.73, 3.82, 2.21), 0.068, steel)
-        turned(0, 4.096, 2.32, [(0, 0.081), (0.19, 0.084)], light)
+        rod((0.93, 2.51, 1.97), (0.93, 4.18, 2.33), 0.052, steel)
+        rod((0.37, 3.82, 2.21), (1.49, 3.82, 2.21), 0.068, steel)
+        turned(0.93, 4.096, 2.32, [(0, 0.081), (0.19, 0.084)], light)
+    # Raised aft steering platforms see over the two different cabins.
+    # The sailing yacht keeps an open cockpit below the boom. A separate
+    # instance of Roer turns about each pedestal at runtime.
+    deck = [1.73, 2.55, 1.07][i]
+    chair = [4.57, 4.46, 4.32][i]
+    count = [3, 5, 1][i]
+    box(0, (deck + 0.93) / 2, 4.37, 0.84, deck - 0.93, 1.33, pale)
+    for sign in (-1, 1):
+        for j in range(count):
+            top = 0.962 + (j + 1) * (deck - 0.962) / (count + 1)
+            step = 1.04 / count
+            x = sign * (1.46 - (j + 0.5) * step)
+            box(x, (top + 0.93) / 2, 4.35, step, top - 0.93, 0.91, pale)
+            box(x, top - 0.015, 4.35, step + 0.015, 0.035, 0.94, decks)
+        rod((sign * 0.48, deck, 4.92), (sign * 0.48, deck + 0.69, 4.92), 0.03, steel)
+        rod((sign * 1.375, 1.58, 5.09), (sign * 0.48, deck + 0.69, 4.92), 0.028, steel)
+    for n in range(6):
+        box((n - 2.5) * 0.135, deck - 0.013, 4.37, 0.128, 0.036, 1.32, decks)
+    rod((0, deck, chair), (0, deck + 0.427, chair), 0.104, metal)
+    box(0, deck + 0.451, chair + 0.028, 0.615, 0.1, 0.439, blue if i == 1 else "a95834")
+    box(0, deck + 0.624, chair + 0.34, 0.607, 0.362, 0.085, blue if i == 1 else "a95834")
+    console = chair - 0.779
+    rod((0, deck, console), (0, deck + 0.819, console), 0.064, steel)
+    box(0, deck + 0.771, console, 0.393, 0.276, 0.128, metal)
+    box(0, deck + 0.85, console + 0.07, 0.264, 0.071, 0.016, "a4d5ba")
+    rod((0, deck + 0.976, console), (0, deck + 0.86, chair - 0.572), 0.032, steel)
     part("Jacht" + str(i))
 
 

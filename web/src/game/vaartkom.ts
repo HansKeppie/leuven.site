@@ -2,7 +2,8 @@ import * as T from 'three';
 import { U } from '../engine/env.ts';
 import { canalAngle, moorings, waterline, slip, quay, north, tubs, localQuay } from '../../../shared/vaartkom.ts';
 import { dijle, boardingTime } from './mooring.ts';
-import { crossLaunch } from './deck.ts';
+import { Marina, berths } from './marina.ts';
+import { crossLaunch, crossYacht } from './deck.ts';
 import { gates, halfGate, type Cruise } from './boating.ts';
 import { Wake, foamCount, foamDuration, LaunchMotion } from './boatMotion.ts';
 import { helmAxis, launchSeat } from './driverPose.ts';
@@ -160,11 +161,11 @@ function foam() {
           const side = j < 2 ? -1 : 1;
           const across =
             side *
-            (0.78 +
+            ((boat?.vessel?.style?.spread ?? 0.78) +
               (2.37 + 0.95 * power) * k +
               Math.sin(3 * u + 5 * d) * 0.06 +
               ((j % 2) - 0.5) * (0.11 + power * (0.64 + 0.81 * k)));
-          const forward = -direction * (i === 0 ? 1.31 : 1.71);
+          const forward = -direction * ((boat?.vessel?.style?.wash ?? 1.71) - (i === 0 ? 0.4 : 0));
           pos.setXYZ(4 * i + j, u + c * forward - s * across, 0.054, d + s * forward + c * across);
           col.setXYZW(4 * i + j, 0.87, 1, 1, power * (1 - k) * (0.91 + 0.25 * Math.sin(6 * u - 4 * d)));
         }
@@ -211,7 +212,15 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     moving: T.InstancedMesh[] = [];
   const scratch = new T.Object3D();
   const owned = new Set<T.BufferGeometry>([flags.geometry, wake.mesh.geometry]);
-  const rigs = [0, 1, 2].map((v) => moorings.filter((_, i) => [0, 2, 1, 0, 1, 2, 1][i % 7] === v));
+  const marina = new Marina();
+  const rigs = marina.groups;
+  // Follow the active instance with a transform only. Its original batch
+  // draws both the moored and the underway hull.
+  const yacht = new T.Object3D();
+  yacht.name = 'Stuurplaats';
+  shore.add(yacht);
+  const column = new T.Object3D();
+  let helms: T.InstancedMesh;
   let dead = false,
     loading = false,
     after = 0,
@@ -332,6 +341,32 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     label('S I L O S    V A N    O R S H O V E N', 213.42, 40.86, 52.23, 30.2, 1.32, true);
     // Cleats, floating wood staging and regularly spaced shore connections.
     const dock = streetModel();
+    helms = new T.InstancedMesh(wheel.geometry, shade, marina.fleet.length);
+    helms.name = 'Stuurwielen';
+    shore.add(helms);
+    casters.push(helms);
+    mirrors.push(helms);
+    for (const { step, berth } of berths) {
+      const { u, d } = localQuay(step.x, step.z);
+      const bank = berth.d < 10 ? 1 : -1;
+      const length = (berth.d - d) * bank - 1.85;
+      for (let j = 0; j < 18; j++) {
+        const t = (j + 0.5) / 18;
+        dock.box(
+          u,
+          T.MathUtils.lerp(step.height - waterline, 0.947, t) - 0.04,
+          d + bank * t * length,
+          1.02,
+          0.08,
+          length / 18 - 0.008,
+          j % 2 ? '#ab7653' : '#b6815a',
+        );
+      }
+      for (const s of [-1, 1]) {
+        dock.disk(u + s * 0.51, 1.03, d + length * bank, 0.037, 0.039, 0.41, '#18485d');
+        dock.disk(u + s * 0.51, 1.23, d + length * bank, 0.041, 0.045, 0.086, '#ffb32e');
+      }
+    }
     for (let i = 0; i < 10; i++) {
       const u = moorings[i].u;
       dock.box(u, 0.18, north(u) + 0.85, 13.43, 0.46, 1.67, '#664d3c');
@@ -389,23 +424,44 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     const gate = trip && gates[trip.gate];
     flags.visible = !!gate;
     if (gate) flags.position.set(gate.u, tide, gate.d);
+    let index = 0;
     for (const [k, batch] of moving.entries()) {
-      for (const [i, p] of rigs[k].entries()) {
-        const wave = still ? { lift: 0, roll: 0 } : wake.wave(p.u, p.d);
-        const facing = i % 2 === 0 ? 1 : -1;
+      for (const [i, ship] of rigs[k].entries()) {
+        const active = trip?.vessel === ship;
+        const p = active ? trip : ship.berth;
+        const wave = still || active ? { lift: 0, roll: 0 } : wake.wave(p.u, p.d);
         const phase = clock * 0.83 + p.u * 0.19 + p.d * 0.067;
-        scratch.position.set(p.u, still ? 0 : 0.027 * Math.sin(phase) + wave.lift, p.d);
+        scratch.position.set(
+          p.u,
+          still ? 0 : 0.027 * Math.sin(phase) + wave.lift + (active ? motionFrame.lift : 0),
+          p.d,
+        );
         scratch.rotation.set(
-          still ? 0 : 0.004 * Math.sin(phase * 0.77),
-          (facing * Math.PI) / 2,
-          still ? 0 : 0.011 * Math.cos(phase) - facing * wave.roll,
+          (active ? motionFrame.pitch * 0.53 : 0) + (still ? 0 : 0.004 * Math.sin(phase * 0.77)),
+          -Math.PI / 2 - p.heading,
+          still
+            ? 0
+            : 0.011 * Math.cos(phase) + Math.cos(p.heading) * wave.roll + (active ? motionFrame.roll * 0.62 : 0),
           'YXZ',
         );
         scratch.updateMatrix();
+        if (active) {
+          yacht.position.copy(scratch.position);
+          yacht.rotation.copy(scratch.rotation);
+        }
         batch.setMatrixAt(i, scratch.matrix);
+        column.position.copy(ship.style!.seat);
+        column.position.y += 0.861;
+        column.position.z -= 0.572;
+        column.quaternion.setFromAxisAngle(helmAxis, active ? -0.61 * trip.turn : 0);
+        column.updateMatrix();
+        helms.setMatrixAt(index++, column.matrix.premultiply(scratch.matrix));
       }
       batch.instanceMatrix.needsUpdate = true;
+      batch.computeBoundingSphere();
     }
+    helms.instanceMatrix.needsUpdate = true;
+    helms.computeBoundingSphere();
     shore.updateMatrixWorld(true);
   }
   const reverse = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI);
@@ -419,23 +475,31 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     trip: Cruise,
   ) {
     const base = quay(trip.u, trip.d);
-    const hull = trip.vessel === dijle ? second : slipway;
-    const crossing = trip.transfer && boardingTime(trip.transfer) < 2.3;
-    if (crossing) crossLaunch(model, hull, trip.vessel!, trip.transfer!, dt);
+    const style = trip.vessel?.style;
+    const chair = style?.seat ?? launchSeat;
+    const hull = style ? yacht : trip.vessel === dijle ? second : slipway;
+    const crossing = trip.transfer && boardingTime(trip.transfer) < trip.transfer.aboard;
+    if (crossing) (style ? crossYacht : crossLaunch)(model, hull, trip.vessel!, trip.transfer!, dt);
     else if (third) {
-      model.root.position.copy(launchSeat).applyMatrix4(hull.matrixWorld);
+      model.root.position.copy(chair).applyMatrix4(hull.matrixWorld);
       hull.getWorldQuaternion(model.root.quaternion).multiply(reverse);
       model.update(dt, 0, false, { kind: 'driver', helm: true, steer: -0.61 * trip.turn, lean: -hull.rotation.x });
     }
-    const progress = crossing ? T.MathUtils.smoothstep(boardingTime(trip.transfer!), 1.52, 2.3) : 1;
+    const progress = crossing
+      ? T.MathUtils.smoothstep(boardingTime(trip.transfer!), trip.transfer!.aboard - 0.78, trip.transfer!.aboard)
+      : 1;
     model.root.visible = third;
     if (crossing) seat.copy(model.root.position);
-    else seat.copy(launchSeat).applyMatrix4(hull.matrixWorld);
+    else seat.copy(chair).applyMatrix4(hull.matrixWorld);
     cam.position.copy(seat);
     cam.position.y += T.MathUtils.lerp(1.72, 1.17, progress);
     if (third) {
       boom
-        .set(0.41, T.MathUtils.lerp(0.64, 1.24, progress), T.MathUtils.lerp(3.94, 7.48, progress))
+        .set(
+          style ? T.MathUtils.lerp(0.41, 1.85, progress) : 0.41,
+          T.MathUtils.lerp(0.64, style ? 3.35 : 1.24, progress),
+          T.MathUtils.lerp(3.94, style ? 9.8 : 7.48, progress),
+        )
         .applyQuaternion(cam.quaternion);
       cam.position.add(boom);
       cam.position.y = Math.max(cam.position.y, waterline + 2.5);
@@ -444,7 +508,9 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
         b = cam.position.z - base.z;
       const du = a * Math.cos(canalAngle) + b * Math.sin(canalAngle);
       const dd = b * Math.cos(canalAngle) - a * Math.sin(canalAngle);
-      for (const moored of moorings) {
+      for (const ship of marina.fleet) {
+        if (ship === trip.vessel) continue;
+        const moored = ship.berth;
         const dz = Math.abs(moored.d - trip.d - dd),
           dx = Math.abs(moored.u - trip.u - du);
         if (dz < 4.1 && dx < 8.1)
@@ -463,6 +529,7 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
       return loading;
     },
     update,
+    marina,
     helm,
     get casters() {
       return shore.visible ? casters : [];

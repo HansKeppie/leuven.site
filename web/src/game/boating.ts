@@ -1,3 +1,4 @@
+import type { Marina } from './marina.ts';
 import { dijle, type Transfer, type Vessel } from './mooring.ts';
 import { MathUtils } from 'three';
 import type { Explorer, GameInput } from '../../../shared/game.ts';
@@ -14,10 +15,11 @@ export const gates = [
 ].map(([u, d]) => ({ u, d, ...quay(u, d) }));
 export const halfGate = 3.45;
 export const boatYaw = (phi: number) => -Math.PI / 2 - canalAngle - phi;
-export function castOff(racing = false, vessel?: Vessel) {
+export function castOff(racing = false, vessel?: Vessel, marina: Marina | undefined = vessel?.marina) {
   return {
     ...(vessel?.berth ?? slip),
     vessel,
+    marina,
     transfer: undefined as Transfer | undefined,
     speed: 0,
     turn: 0,
@@ -33,10 +35,10 @@ export type Cruise = ReturnType<typeof castOff>;
 
 // Keep the same stretch of the basin, with room to turn in either
 // direction. A fresh trip also clears the wake, bank and race clock.
-export function recoverBoat({ u, vessel }: Cruise, p: Explorer) {
+export function recoverBoat({ u, vessel, marina }: Cruise, p: Explorer) {
   const centre = MathUtils.clamp(u, 20, 275);
   const d = (north(centre) + south(centre)) / 2;
-  const fresh = { ...castOff(false, vessel), u: centre, d, heading: 0 };
+  const fresh = { ...castOff(false, vessel, marina), u: centre, d, heading: 0 };
   Object.assign(p, quay(centre, d), { yaw: boatYaw(0), velocity: 0 });
   return fresh;
 }
@@ -53,19 +55,32 @@ export function cruiseStatus(boat: Cruise, bestRun: number) {
   return `Gate ${boat.gate + 1} / ${gates.length} · ${distance} m · ${boat.time.toFixed(1)} s`;
 }
 
-// Sweep three overlapping discs along the keel. A margin leaves the rubbing
+// Sweep overlapping discs along the keel. A margin leaves the rubbing
 // strip outside the timber deck, concrete banks and hulls of moored cruisers.
-export function afloat(u: number, d: number, phi: number, vessel?: Vessel) {
-  const neighbour = vessel === dijle ? slip : dijle.berth;
+const launchKeel = [-1.52, 0, 1.52];
+const yachtKeel = [-3.4, -1.73, 0, 1.92, 3.87];
+const launches = [slip, dijle.berth];
+export function afloat(
+  u: number,
+  d: number,
+  phi: number,
+  vessel?: Vessel,
+  marina: Marina | undefined = vessel?.marina,
+) {
+  const large = !!vessel?.style;
+  const margin = large ? 0.87 : 0;
   const c = Math.cos(phi),
     s = Math.sin(phi);
-  for (const a of [-1.52, 0, 1.52]) {
+  for (const a of large ? yachtKeel : launchKeel) {
     const x = u + c * a,
       z = d + s * a;
-    if (x < 7.72 || x > 293 || z < north(x) + 2.26 || z > south(x) - 1.44) return false;
-    if (x > 10.9 && x < 29.1 && z < 4.46) return false;
+    if (x < 7.72 + margin || x > 293 - margin || z < north(x) + (large ? 3.7 : 2.26) || z > south(x) - 1.44 - margin)
+      return false;
+    if (x > 10.9 - margin && x < 29.1 + margin && z < 4.46 + margin) return false;
     // Sweep against the other launch, leaving the active berth empty.
-    if (Math.abs(x - neighbour.u) < 3.85 && Math.abs(z - neighbour.d) < 3.85) {
+    for (const neighbour of launches) {
+      if ((!vessel && neighbour === slip) || vessel?.berth === neighbour) continue;
+      if (Math.abs(x - neighbour.u) > 3.85 + margin || Math.abs(z - neighbour.d) > 3.85 + margin) continue;
       const along = MathUtils.clamp(
         (x - neighbour.u) * Math.cos(neighbour.heading) + (z - neighbour.d) * Math.sin(neighbour.heading),
         -1.52,
@@ -73,13 +88,15 @@ export function afloat(u: number, d: number, phi: number, vessel?: Vessel) {
       );
       const dx = x - neighbour.u - along * Math.cos(neighbour.heading),
         dz = z - neighbour.d - along * Math.sin(neighbour.heading);
-      if (dx * dx + dz * dz < 2.26 ** 2) return false;
+      if (dx * dx + dz * dz < (2.26 + margin) ** 2) return false;
     }
-    for (const boat of moorings) {
+    for (const other of marina?.fleet ?? moorings) {
+      if (other === vessel) continue;
+      const boat = 'berth' in other ? other.berth : other;
       const cross = Math.abs(z - boat.d);
-      if (cross > 3.32) continue;
+      if (cross > 3.32 + margin) continue;
       const along = Math.max(Math.abs(x - boat.u) - 4.21, 0);
-      if (along * along + cross * cross < 3.32 ** 2) return false;
+      if (along * along + cross * cross < (3.32 + margin) ** 2) return false;
     }
   }
   return true;
@@ -99,23 +116,24 @@ export function steer(boat: Cruise, p: Explorer, input: GameInput, dt: number) {
     boat.look = Math.max(0, boat.look - h);
     boat.blocked = Math.max(0, boat.blocked - h);
     boat.throttle = MathUtils.damp(boat.throttle, input.forward, 5, h);
-    const target = boat.throttle * (boat.throttle < 0 ? 3.5 : input.sprint ? 10.3 : 6.25);
+    const style = boat.vessel?.style;
+    const target = (style?.speed ?? 1) * boat.throttle * (boat.throttle < 0 ? 3.5 : input.sprint ? 10.3 : 6.25);
     boat.speed = MathUtils.damp(boat.speed, target, boat.speed * target < 0 ? 2.45 : input.forward ? 1.35 : 0.87, h);
     boat.turn = MathUtils.damp(boat.turn, input.strafe, 6.6, h);
-    const phi = heading + boat.turn * h * (1.64 - 0.065 * Math.abs(boat.speed));
-    if (afloat(u, d, phi, boat.vessel)) boat.heading = phi;
+    const phi = heading + (style?.rudder ?? 1) * boat.turn * h * (1.64 - 0.065 * Math.abs(boat.speed));
+    if (afloat(u, d, phi, boat.vessel, boat.marina)) boat.heading = phi;
     const dx = Math.cos(boat.heading) * h * boat.speed,
       dz = Math.sin(boat.heading) * h * boat.speed;
-    if (afloat(u + dx, d + dz, boat.heading, boat.vessel)) {
+    if (afloat(u + dx, d + dz, boat.heading, boat.vessel, boat.marina)) {
       boat.u += dx;
       boat.d += dz;
     } else {
       // Slide parallel to the quay on a glancing contact. A direct approach
       // loses propulsion, leaving enough room to reverse or pivot on the spot.
-      if (afloat(u + dx, d, boat.heading, boat.vessel)) {
+      if (afloat(u + dx, d, boat.heading, boat.vessel, boat.marina)) {
         boat.u += dx;
         boat.speed *= Math.cos(boat.heading) ** 2;
-      } else if (afloat(u, d + dz, boat.heading, boat.vessel)) {
+      } else if (afloat(u, d + dz, boat.heading, boat.vessel, boat.marina)) {
         boat.d += dz;
         boat.speed *= Math.sin(boat.heading) ** 2;
       } else boat.speed = 0;

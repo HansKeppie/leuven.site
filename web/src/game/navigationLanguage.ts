@@ -13,6 +13,7 @@ const prefixes: [string, string][] = [
   ['Arrived at ', 'Aangekomen bij '],
   ['Boarded train to ', 'Ingestapt op de trein naar '],
   ['Board bus ', 'Neem bus '],
+  ['Board ', 'Ga aan boord van '],
   ['Platform ', 'Perron '],
   ['Enter ', 'Ga naar binnen bij '],
   ['Dine at ', 'Eet bij '],

@@ -64,3 +64,79 @@ export function crossLaunch(
   };
   model.update(dt, 0, false, { kind: 'driver', helm: true, lean: 0, steer: 0, pose, weight: ramp(0.68, 0.81) });
 }
+
+// Cross the stern gangway and the steps specific to this steering platform.
+// Walking the same path backwards puts the player back on the correct bank.
+export function crossYacht(
+  model: ReturnType<typeof pedestrian>,
+  hull: Object3D,
+  ship: Vessel,
+  transfer: Transfer,
+  dt: number,
+) {
+  const t = boardingTime(transfer),
+    { shore, destination, aboard } = transfer;
+  const { seat, steps } = ship.style!;
+  const root = model.root;
+  const { step, berth } = destination;
+  const edge = new Vector3(step.x, step.height, step.z);
+  const start = new Vector3(shore.x, shore.height, shore.z);
+  const deck = hull.getWorldQuaternion(new Quaternion());
+  const sign = (berth.d < 10 ? -1 : 1) * Math.cos(berth.heading);
+  const onto = deck.clone().multiply(new Quaternion().setFromAxisAngle(up, (-sign * Math.PI) / 2));
+  const stern = hull.localToWorld(new Vector3(sign * 1.52, 0.958, 4.33));
+  const ramp = (a: number, b: number) => smoothstep(t, a, b);
+  if (t < 3.18) {
+    const from = t < 0.86 ? start : edge;
+    const to = t < 0.86 ? edge : stern;
+    const phase = t < 0.86 ? ramp(0, 0.86) : (t - 0.86) / 2.32;
+    root.position.copy(from).lerp(to, phase);
+    root.quaternion.setFromAxisAngle(up, shore.yaw + Math.PI).slerp(onto, ramp(0, 0.81));
+    model.update(dt, from.distanceTo(to) / (t < 0.86 ? 0.86 : 2.32), !transfer.boarding);
+    return;
+  }
+  const stand = aboard - 0.77;
+  const sit = ramp(stand, aboard);
+  const chair = hull.localToWorld(seat.clone());
+  const landing = hull.localToWorld(new Vector3(sign * 0.32, seat.y, 4.2));
+  root.position
+    .copy(stern)
+    .lerp(landing, Math.min(1, (t - 3.18) / (stand - 3.18)))
+    .lerp(chair, sit);
+  root.quaternion
+    .copy(onto)
+    .slerp(deck.multiply(new Quaternion().setFromAxisAngle(up, Math.PI)), ramp(stand - 0.16, aboard - 0.26));
+  const drive = driverPose(0, -hull.rotation.x, true);
+  const relative = (v: Vector3) => v.sub(root.position).applyQuaternion(root.quaternion.clone().invert());
+  const pose = {
+    hip: new Vector3(0, -0.04, 0).lerp(drive.hip, sit),
+    pitch: lerp(0.22, drive.pitch, sit),
+    twist: 0,
+    goal(side: number) {
+      const target = drive.goal(side);
+      const tread = (index: number) => {
+        const x = index <= 0 ? 1.52 : index > steps ? 0.32 : 1.46 - ((index - 0.5) * 1.04) / steps;
+        return new Vector3(
+          x * sign,
+          lerp(0.96, seat.y, MathUtils.clamp(index / (steps + 1), 0, 1)) + 0.036,
+          4.3 + side * sign * 0.108,
+        );
+      };
+      const phase = Math.max(0, ((t - 3.18) / (stand - 3.18)) * (steps + 1));
+      const prev = Math.floor((phase + (side > 0 ? 1 : 0)) / 2) * 2 - (side > 0 ? 1 : 0);
+      const active = prev <= steps ? smoothstep(phase, prev + 1, prev + 2) : 0;
+      const foot = tread(prev).lerp(tread(prev + 2), active);
+      foot.y += Math.sin(Math.PI * active) * 0.177;
+      const end = seat.clone().add(new Vector3(-target.foot.x, target.foot.y, -target.foot.z));
+      const settle = ramp(stand + (side > 0 ? 0 : 0.18), aboard - (side > 0 ? 0.18 : 0));
+      foot.lerp(end, settle);
+      foot.y += Math.sin(Math.PI * settle) * 0.19;
+      const hand = new Vector3(0.35 * side, 1.05, 0.24 + 0.11 * side * Math.sin(phase * Math.PI)).lerp(
+        target.hand,
+        sit,
+      );
+      return { hand, foot: relative(hull.localToWorld(foot)), tilt: 0 };
+    },
+  };
+  model.update(dt, 0, false, { kind: 'driver', helm: true, lean: 0, steer: 0, pose, weight: ramp(3.18, 3.32) });
+}
