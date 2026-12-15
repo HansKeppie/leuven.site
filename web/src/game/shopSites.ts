@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, biotoop, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, biotoop, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { diestDisplays, junctionDisplays } from '../../../shared/diestWest.ts';
@@ -126,7 +126,7 @@ export async function shopSites(signal: AbortSignal) {
     }
     // The survey points cover only part of these fronts. Keep generic
     // doors off the full walls, including the two showroom returns.
-    const wall = [ruimtevaart, antonius, lagratcia, lucien, mamaye, rawette, vanDeMoer, designDistrict, weldadigheid].find((site) => shop[3] === site.x && shop[4] === site.z);
+    const wall = [ruimtevaart, antonius, lagratcia, lucien, mamaye, parkpoort, rawette, vanDeMoer, designDistrict, weldadigheid].find((site) => shop[3] === site.x && shop[4] === site.z);
     if (wall) {
       if (wall === antonius) shop[0] = 'Sint-Antoniusschool';
       const { left, right, yaw } = wall;

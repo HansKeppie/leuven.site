@@ -421,9 +421,22 @@ export const weldadigheid = {
   depth: 3.38,
   house: 2.98,
 };
+// The window survey identifies the modern apartment at 193. The
+// pharmacy is one building farther west, below the balcony at 191.
+export const parkpoort = {
+  file: 'Parkpoort',
+  x: 516.86,
+  z: 1218.36,
+  yaw: -2.6519,
+  left: -2.76,
+  join: 2.745,
+  right: 9.16,
+  steps: 4.13,
+  door: 6.99,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -477,6 +490,12 @@ export function fittedFrontFixtures() {
   }
   post(abdijmolen, -3.656, 1.847, 0.162, 2.37);
   for (const u of [-0.74, -0.317, 0.106, 0.529]) post(abdijmolen, u, 0.272, 0.233, 1.53);
+  // Keep the glazed entrance and two residential doors solid, also
+  // on the fallback grid. The three left steps project slightly farther.
+  for (let i = 0; i <= 41; i++) {
+    const u = parkpoort.left + 0.118 + i * 0.285;
+    post(parkpoort, u, Math.abs(u - parkpoort.steps) < 0.815 ? 0.17 : 0.063, 0.163, 3.27);
+  }
   // The supermarket's outer opening leads to the sliding doors.
   // Keep the trolley rack to the left and the poster stand to the right.
   for (let i = 0; i <= 14; i++)
