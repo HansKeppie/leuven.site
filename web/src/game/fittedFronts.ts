@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { deVaart, frituur, frontPoint, goedhuys } from '../../../shared/fittedFronts.ts';
+import { deVaart, frituur, frontPoint, goedhuys, ruimtevaart } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -56,8 +56,8 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   const materials = new Map<string, T.Material>();
   let disposed = false;
   // Wait for the replacement geometry before clipping a city tile.
-  // The kiosk takes the entire shell, the pharmacy just the old roof
-  // and Goedhuys only the recess below its lintel.
+  // The kiosk takes the entire shell, Goedhuys only the recess
+  // below its lintel. Both brick rows only replace the old roof.
   function opening() {
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
@@ -67,10 +67,13 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       uRoomSize.value[i].set(2.708, shop.position.y - 0.13, shop.position.y + 3.65, 1.071);
       return;
     }
-    if (file === deVaart.file) {
-      const centre = frontPoint(deVaart, (deVaart.left + deVaart.right) / 2, 0);
-      uRooms.value[i].set(centre.x, centre.z, Math.sin(deVaart.yaw), Math.cos(deVaart.yaw));
-      uRoomSize.value[i].set((deVaart.right - deVaart.left) / 2 + 0.03, shop.position.y + 11.84, 36.3, 5.12);
+    if (file === deVaart.file || file === ruimtevaart.file) {
+      const site = file === deVaart.file ? deVaart : ruimtevaart;
+      const { left, right, yaw } = site;
+      const centre = frontPoint(site, (left + right) / 2, 0);
+      uRooms.value[i].set(centre.x, centre.z, Math.sin(yaw), Math.cos(yaw));
+      const [eaves, ridge, depth] = file === deVaart.file ? [11.84, 36.3, 5.12] : [7.23, 31.7, 2.32];
+      uRoomSize.value[i].set((right - left) / 2 + 0.03, shop.position.y + eaves, ridge, depth);
       return;
     }
     uRooms.value[i].set(frituur.x, frituur.z, Math.sin(frituur.yaw), Math.cos(frituur.yaw));
@@ -92,7 +95,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if (file === frituur.file || file === deVaart.file || file === goedhuys.file) openings.add(opening);
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file].includes(file)) openings.add(opening);
     })
     .catch((e) => {
       if (!disposed) console.warn(file + ' unavailable', e);

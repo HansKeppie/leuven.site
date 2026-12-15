@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { frontPoint, trente } from '../../../shared/fittedFronts.ts';
+import { frontPoint, ruimtevaart, trente } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
@@ -16,6 +16,14 @@ export async function shopSites(signal: AbortSignal) {
   }
   const index = new Neighbourhood<Shop>();
   for (const shop of shops) {
+    // The survey point misses both the courtyard gate and the left
+    // window. Suppress the generic doors across the full brick wall.
+    if (shop[3] === ruimtevaart.x && shop[4] === ruimtevaart.z) {
+      const { left, right, yaw } = ruimtevaart;
+      const { x, z } = frontPoint(ruimtevaart, (left + right) / 2, 0);
+      index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, right - left]);
+      continue;
+    }
     // Keep a single display on the corner. Index its second elevation
     // so the generic mailbox and number plate stay off the glass bricks.
     if (shop[3] === trente.x && shop[4] === trente.z) {

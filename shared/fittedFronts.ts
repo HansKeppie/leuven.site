@@ -81,7 +81,17 @@ export const paus = {
 export const werf = {
   file: 'DeWerf', x: 73.14, z: 297.17, yaw: 2.481, left: -9.4, right: 7.44,
 };
-export const fittedFronts = [brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf];
+// De RuimteVaart marks the courtyard gate beside the tall window.
+export const ruimtevaart = {
+  file: 'RuimteVaart',
+  x: -199.02,
+  z: -771.65,
+  yaw: 0.4104,
+  left: -5.62,
+  right: 4.65,
+  gate: 3.12,
+};
+export const fittedFronts = [brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf, ruimtevaart];
 type Front = (typeof fittedFronts)[number];
 
 export function frontPoint(site: Front, u: number, d: number) {
