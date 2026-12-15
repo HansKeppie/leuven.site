@@ -1,4 +1,4 @@
-import { nijvelsePavement } from './fittedFronts.ts';
+import { nijvelsePavement, nobelbergPavement } from './fittedFronts.ts';
 import { contains } from './polygon.ts';
 import {
   endWay,
@@ -270,7 +270,7 @@ export function publicPavement({ x, z }: { x: number; z: number }) {
     (shop84.pavement(x, z) || cornerPair.some((h) => h.pavement(x, z)))
   )
     return true;
-  if (nijvelsePavement(x, z)) return true;
+  if (nijvelsePavement(x, z) || nobelbergPavement(x, z)) return true;
   if (approachPavement(x, z) || accessLanding(x, z) || pharmacyPavement(x, z) || shopPavement(x, z)) return true;
   // The navigation grid rounds the two corners of Rondelaan 1 out
   // onto the drive and the front path. Leave room for both door frames.

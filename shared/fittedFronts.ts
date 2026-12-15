@@ -938,9 +938,35 @@ export const hermansSide = {
   span: Math.hypot(hermans.rear[1] - hermans.corner[1], hermans.rear[0] - hermans.corner[0]),
 };
 
+// Nobelberg 4. Frituur J&S and the night shop point to a shared
+// doorway in the inset frontage between the two projecting corners.
+export const nobelberg = {
+  file: 'Nobelberg',
+  x: 4057.43,
+  z: -4495.91,
+  yaw: 1.958,
+  left: -2.47,
+  right: 2.43,
+  door: -1.087,
+  notice: 1.355,
+  bollards: [[-13.86, 5.19], [-9.543, 8.78], [-5.491, 6.552], [-2.149, 5.042], [-0.979, 4.549], [3.427, 0.989]],
+};
+
+// An outer grid cell covers the walk up to the shared entrance and
+// the rack. Only open pavement in front of those two measured walls.
+export function nobelbergPavement(x: number, z: number) {
+  const { yaw, left, right } = nobelberg;
+  const dx = x - nobelberg.x, dz = z - nobelberg.z;
+  if (Math.abs(dx) > 8 || Math.abs(dz) > 8) return false;
+  const u = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+  const d = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+  if (u >= left + 0.53 && u <= -0.164 && d >= 0.641 && d <= 2.67) return true;
+  return u >= -5.24 && u <= right && d >= 1.316 && d <= 2.677;
+}
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1112,15 +1138,35 @@ export function fittedFrontFixtures() {
   // wall on the left and the angled window line on the right.
   for (let i = 1; i <= 2; i++) post(flyBikes, flyBikes.left - i * 0.304, -0.05, 0.163, 5.86);
   for (let i = 1; i <= 5; i++) post(flyBikes, flyBikes.right + i * 0.303, -0.05 - i * 0.057, 0.163, 5.86);
+  function row(site: Front, u: number, d: number, x: number, z: number, radius: number, top: number) {
+    const n = Math.ceil(Math.hypot(u - x, d - z) / (radius * 1.94));
+    for (let i = 0; i <= n; i++)
+      post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
+  }
+  // The concrete cylinders line the edge of the cycle path at Nobelberg.
+  // Leave the entrance, rack approach and side path unobstructed.
+  {
+    const site = nobelberg;
+    for (const [u, d] of site.bollards) post(site, u, d, 0.302, 0.51);
+    post(site, -2.135, 0.487, 0.224, 1.056);
+    row(site, 0.143, 0.373, 2.273, 0.373, 0.18, 0.433);
+    row(site, -13.49, 3.933, -5.944, 3.995, 0.153, 6.32);
+    row(site, -5.968, 3.995, -5.968, 0.443, 0.154, 6.32);
+    row(site, -5.968, 0.443, site.left, 0.518, 0.144, 6.32);
+    row(site, site.left, 0.518, site.left, -0.104, 0.146, 6.32);
+    row(site, site.left, -0.104, 2.812, -0.104, 0.142, 6.32);
+    row(site, 2.523, 0.479, 2.819, 0.479, 0.157, 6.32);
+    row(site, 2.819, 0.479, 2.809, -3.612, 0.157, 6.32);
+    row(site, 2.809, -3.612, 6.405, -3.612, 0.158, 6.32);
+    row(site, 6.405, -3.612, 6.403, -9.529, 0.151, 6.32);
+    row(site, 6.403, -9.529, 11.098, -9.494, 0.151, 6.32);
+    post(site, -13.8, 4.43, 0.092, 2.873);
+    row(site, 8.372, -9.103, 9.813, -9.095, 0.262, 0.923);
+  }
   // Karrestraat. Keep the two open sides of the machine shelter
   // accessible. The cabinet fronts turn across the back of the left bay.
   {
     const hut = halveShelter;
-    function row(site: Front, u: number, d: number, x: number, z: number, radius: number, top: number) {
-      const n = Math.ceil(Math.hypot(u - x, d - z) / (radius * 1.94));
-      for (let i = 0; i <= n; i++)
-        post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
-    }
     const { left, right, board } = tenHalve;
     row(tenHalve, left, 0.294, right, 0.258, 0.162, 5.41);
     row(tenHalve, left, 0.294, left - 0.078, -15.54, 0.156, 5.41);

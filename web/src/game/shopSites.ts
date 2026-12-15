@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -84,6 +84,21 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === nobelberg.x && shop[4] === nobelberg.z) {
+      // Keep the glazed office, night shop and the two side doors on
+      // the same stepped brick façade free of automatic windows.
+      shop[6] = nobelberg.right - nobelberg.left;
+      for (const [u, d, width, angle] of [
+        [-9.705, 4.048, 7.688, 0], [-5.867, 2.298, 3.578, Math.PI / 2],
+        [-1.482, 0.283, 8.806, 0], [2.928, -1.462, 4.112, Math.PI / 2],
+        [4.71, -3.526, 3.61, 0], [6.5, -6.502, 5.94, Math.PI / 2],
+        [8.856, -9.438, 4.72, 0], [11.214, -11.435, 4.07, Math.PI / 2],
+      ]) {
+        const { x, z } = frontPoint(nobelberg, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, nobelberg.yaw + angle, width]);
+      }
+      continue;
     }
     if (shop[3] === tenHalve.x && shop[4] === tenHalve.z) {
       // The business name is fixed above a garage. Reserve both sides
