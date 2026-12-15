@@ -555,13 +555,14 @@ def cook(i, w, H, grade):
     blade(0.53, 3.348, 0.727, 0.797, ink, "&", "f7792e")
 
 
-for i, (_, _, a, b, u, d, grade, eave) in enumerate(plan["fronts"]):
-    with elevation(plan, (a, b), (u, d), grade) as w:
-        H = eave - grade
-        if i < 6:
-            [deauville, vacant, mavico, health, stijlhuis, formen][i](w, H)
-        elif i < 10:
-            rocher(i, w, H, grade)
-        else:
-            cook(i, w, H, grade)
-export("DiestJunction")
+if __name__ == "__main__":
+    for i, (_, _, a, b, u, d, grade, eave) in enumerate(plan["fronts"]):
+        with elevation(plan, (a, b), (u, d), grade) as w:
+            H = eave - grade
+            if i < 6:
+                [deauville, vacant, mavico, health, stijlhuis, formen][i](w, H)
+            elif i < 10:
+                rocher(i, w, H, grade)
+            else:
+                cook(i, w, H, grade)
+    export("DiestJunction")

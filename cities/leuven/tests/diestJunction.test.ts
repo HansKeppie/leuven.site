@@ -37,7 +37,12 @@ it('covers the eight pins, the buried party wall and the Vanderkelenstraat retur
   try {
     const { shops, hasDisplay } = await shopSites(new AbortController().signal);
     expect(shops.some(junctionWindow)).toBe(false);
-    for (const n of ['Promod', 'Vivantia Vaartstraat', 'Multipharma', 'KIKO Milano', 'Etam'])
+    for (const [x, z] of [
+      [165.09, -2.8],
+      [208.48, -23.95],
+    ])
+      expect(hasDisplay(x, z)).toBe(true);
+    for (const n of ['Vivantia Vaartstraat', 'Multipharma', 'Etam'])
       expect(
         shops.some(([name]) => name === n),
         n,

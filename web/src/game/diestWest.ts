@@ -59,3 +59,39 @@ const junctionWalls = new Map([
 export function junctionUpper(x: number, z: number) {
   return junctionWalls.get(x) === z;
 }
+
+// These are the eight original survey records. The Maison and Pull & Bear
+// entrances occupy the neighbouring bay, while Torfs shares a stone façade.
+const fashionPins = new Map([
+  [165.09, -2.8],
+  [208.48, -23.95],
+  [218.33, -29.39],
+  [226.32, -32.69],
+  [235.49, -37.06],
+  [246.07, -41.79],
+  [236.48, -50.62],
+  [242.82, -53.41],
+]);
+export function fashionWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && fashionPins.get(x) === z;
+}
+const fashionWalls = new Map([
+  [166.0625, -3.28125],
+  [209.625, -24.53125],
+  [206.46875, -16.375],
+  [216.53125, -28.53125],
+  [220.25, -30.3125],
+  [227.6875, -33.34375],
+  [246.125, -41.84375],
+  [236.5, -50.625],
+  [249.84375, -56.53125],
+]);
+export function fashionUpper(x: number, z: number) {
+  return fashionWalls.get(x) === z;
+}
+export function diestReplaced(shop: Shop) {
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop);
+}
+export function upperReplaced(x: number, z: number) {
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z);
+}

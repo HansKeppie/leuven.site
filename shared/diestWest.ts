@@ -1,5 +1,6 @@
-import junction from './diestJunction.json';
-import survey from './diestWest.json';
+import fashion from './diestFashion.json' with { type: 'json' };
+import junction from './diestJunction.json' with { type: 'json' };
+import survey from './diestWest.json' with { type: 'json' };
 import type { Site } from './livingCity.ts';
 import type { Fixture } from './game.ts';
 
@@ -37,15 +38,21 @@ export const diestDisplays = survey.fronts.map(([name, trade], i) => {
 const crossing = street(junction);
 export const junctionSpot = crossing.point;
 export const junctionCentre = junctionSpot(junction.centre);
-export const junctionDisplays = junction.fronts.map(([name, trade, a, b, u, d]) =>
-  crossing.display(name, trade, Number(a), Number(b), Number(u), Number(d)),
-);
+function spans(fronts: typeof junction.fronts) {
+  return fronts.map(([name, trade, a, b, u, d]) =>
+    crossing.display(name, trade, Number(a), Number(b), Number(u), Number(d)),
+  );
+}
+export const junctionDisplays = spans(junction.fronts);
+export const fashionCentre = junctionSpot(fashion.centre);
+export const fashionDisplays = spans(fashion.fronts);
+export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays];
 
-// Keep both wall masks solid at the closed doors and display panes. A
+// Keep the fitted walls solid at the closed doors and display panes. A
 // shorter second line follows the trestle bench outside number 23.
 export function diestWestFixtures() {
   const fixtures: Fixture[] = [];
-  for (const { name, x, z, yaw, width } of [...diestDisplays, ...junctionDisplays]) {
+  for (const { name, x, z, yaw, width } of allDiestDisplays) {
     function line(mid: number, span: number, depth: number, radius: number, top: number) {
       const n = Math.ceil(span / 0.435);
       for (let i = 0; i < n; i++) {
@@ -65,6 +72,15 @@ export function diestWestFixtures() {
       for (const mid of junction.palms) line(mid, 0.54, 3.55, 0.292, 1.14);
     }
     if (name === 'LagoMkind') line(-0.769, 2.43, 0.723, 0.224, 0.482);
+  }
+  for (const [i, u, d, radius, top] of fashion.stands) {
+    const { x, z, yaw } = fashionDisplays[i];
+    fixtures.push({
+      x: x + u * Math.cos(yaw) + d * Math.sin(yaw),
+      z: z - u * Math.sin(yaw) + d * Math.cos(yaw),
+      radius,
+      parts: [{ radius, bottom: 0, top }],
+    });
   }
   return fixtures;
 }

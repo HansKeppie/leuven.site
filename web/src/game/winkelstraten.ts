@@ -1,6 +1,6 @@
 import junction from '../../../shared/diestJunction.json';
-import { diestCentre, diestWidth, junctionCentre } from '../../../shared/diestWest.ts';
-import { diestUpper, junctionUpper } from './diestWest.ts';
+import { diestCentre, diestWidth, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
+import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
 import { valduc } from '../../../shared/valduc.ts';
 import { alaboneur } from '../../../shared/alaboneur.ts';
@@ -47,6 +47,10 @@ export const diestWall: StreetWall = [
 const junctionWall: StreetWall = [
   junctionCentre.x, junctionCentre.z, junction.yaw, 109.45, 43.1875, 'DiestJunction', 0,
 ];
+const fashionWall: StreetWall = [
+  fashionCentre.x, fashionCentre.z, junction.yaw, 109.03, 41.56, 'DiestFashion', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall]);
 type Piece = (
   name: string,
   u: number,
@@ -62,7 +66,7 @@ const modern = [0x9b8270, 0x764d3f, 0xbdb7a9, 0x8e5a44, 0xc0ad95];
 
 export function elevation(row: StreetWall, grade: number, put: Piece) {
   const [x, z, , w, eave, style, ground] = row;
-  if (diestUpper(x, z) || junctionUpper(x, z)) return;
+  if (upperReplaced(x, z)) return;
   // The fitted salon includes the full upper elevation on Lepelstraat.
   // Its bevel cuts through the old loft's corner lintel and window sill.
   if (x === 583.03125 && z === -113) return;
@@ -342,7 +346,7 @@ export function winkelstraten(
           });
       }
       walls = Object.values(groups).flat();
-      walls.push(valducWall, soigneurWall, alaboneurWall, diestWall, junctionWall);
+      walls.push(valducWall, soigneurWall, alaboneurWall, ...surveyed);
       scene.add(root);
     } catch (error) {
       if (!signal.aborted) console.warn('Shopping streets unavailable', error);
@@ -385,7 +389,7 @@ export function winkelstraten(
       (batch.matrices[i] ??= new T.Matrix4()).copy(stamp.matrix);
       batch.colours[i] = colour;
     };
-    if (wall === diestWall || wall === junctionWall) {
+    if (surveyed.has(wall)) {
       const names = fitted.get(wall[5]);
       if (!names) void loadFront(wall[5]);
       else for (const name of names) put(name, 0, 0);
