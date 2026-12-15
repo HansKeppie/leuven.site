@@ -215,6 +215,27 @@ export const bouleWall = {
   ...frontPoint(boule, -5.66, -1.35),
   yaw: boule.yaw - Math.atan2(5.386, 3.43),
 };
+// Number 2 and its lower meeting hall face Groenveldstraat. The narrow
+// corner window separates them from the long Tervuursesteenweg frontage.
+export const groenveld = {
+  file: 'Groenveld',
+  x: -1211.76,
+  z: 340.73,
+  yaw: 1.989,
+  left: -9.87,
+  right: 6.75,
+  door: 1.418,
+  depth: 12.116,
+  screen: 6.328,
+};
+export const groenveldSide = {
+  ...frontPoint(groenveld, 8.01, -1.15),
+  yaw: groenveld.yaw + Math.atan2(12.09, 0.79),
+};
+export const groenveldCorner = {
+  ...frontPoint(groenveld, groenveld.right, 0),
+  yaw: groenveld.yaw + Math.atan2(1.15, 1.26),
+};
 // Sint-Janspoort spans the public path beside the three restaurant arches.
 // U increases towards the millstone. The address marker is inside the mill.
 export const abdijmolen = {
@@ -530,7 +551,7 @@ export const lembrechts = {
 };
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -598,6 +619,15 @@ export function fittedFrontFixtures() {
   }
   for (let i = 0; i <= 13; i++) post(giraffe, -13.1 + 0.33 * i, -1.437, 0.188, 0.831);
   for (const d of [-7.67, -2.181]) post(giraffe, -8.61, d, 0.209, 2.687);
+  // Groenveld. The bench sits beneath the front window. Keep the low
+  // windbreak on the right, with a clear way around its outside end.
+  for (let i = 0; i <= 39; i++) post(groenveld, groenveld.left + i * 0.426, 0.012, 0.211, 3.48);
+  for (let i = 0; i <= 28; i++) post(groenveldSide, i * groenveld.depth / 28, 0.026, 0.214, 3.48);
+  for (let i = 1; i < 4; i++) post(groenveldCorner, i * 0.426, 0.015, 0.209, 3.48);
+  for (let i = 0; i <= 4; i++) post(groenveld, -9.879, 0.144 + i * 0.356, 0.171, 4.12);
+  for (const u of [-7.558, -7.131, -6.706]) post(groenveld, u, 0.274, 0.277, 1.56);
+  for (let i = 0; i <= 12; i++) post(groenveld, -5.634 + i * 0.441, 0.422, 0.279, 1.19);
+  for (let i = 0; i <= 7; i++) post(groenveld, groenveld.screen, 0.156 + i * 0.317, 0.152, 1.59);
   // Follow the shallow splay on Vaartstraat, the bevel with the painted
   // barrel and the much lower wall around the bend in Augustijnenstraat.
   for (let i = 0; i <= 21; i++) post(boule, boule.left + i * 0.443, 0.074, 0.224, 3.29);

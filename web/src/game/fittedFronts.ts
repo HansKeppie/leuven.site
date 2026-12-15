@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, alma, antonius, biotoop, boule, coureur, craquele, deVaart, delendeker, designDistrict, fietslab, frituur, frontPoint, giraffe, goedhuys, lagratcia, lembrechts, lucien, mamaye, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, seinhuis, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, biotoop, boule, coureur, craquele, deVaart, delendeker, designDistrict, fietslab, frituur, frontPoint, giraffe, goedhuys, groenveld, lagratcia, lembrechts, lucien, mamaye, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, seinhuis, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -66,6 +66,24 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   function opening() {
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
+    if (file === groenveld.file) {
+      // The meeting hall extends deeper than the café. Follow the
+      // skew of each party wall, then trim the overhanging generated
+      // ridge above the adjoining roof, clear of the street elevation.
+      if (uRoomCount.value + 3 > uRooms.value.length) return;
+      const floor = shop.position.y - 0.39;
+      for (const [angle, left, right, back, front, bottom] of [
+        [-Math.atan2(2.16, 19.63), -9.871, -2.274, -18.708, 0.733, floor],
+        [-Math.atan2(0.79, 12.09), -4.69, 7.958, -13.869, 0.113, floor],
+        [0, -7.491, 7.866, -18.293, -12.98, 48.108],
+      ]) {
+        const j = uRoomCount.value++, yaw = groenveld.yaw + angle;
+        const { x, z } = frontPoint({ ...groenveld, yaw }, (left + right) / 2, front);
+        uRooms.value[j].set(x, z, Math.sin(yaw), Math.cos(yaw));
+        uRoomSize.value[j].set((right - left) / 2, bottom, 50.63, front - back);
+      }
+      return;
+    }
     if (file === abdijmolen.file) {
       // Two generated roofs meet over the mill and block the gate.
       // Stop short of the adjoining blocks at d=-13.40 and d=13.08.
@@ -341,7 +359,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

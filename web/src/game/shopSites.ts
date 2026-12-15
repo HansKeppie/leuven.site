@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, craquele, delendeker, designDistrict, frontPoint, giraffe, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, craquele, delendeker, designDistrict, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -66,6 +66,20 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === groenveld.x && shop[4] === groenveld.z) {
+      // Split the 16.62 m front at the hall to stay within the 7 m
+      // display search. Also suppress the fan and mailbox on the side.
+      for (const [site, a, b] of [
+        [groenveld, groenveld.left, -5.35],
+        [groenveld, -5.35, groenveld.right],
+        [groenveldCorner, 0, 1.706],
+        [groenveldSide, 0, groenveld.depth],
+      ] as const) {
+        const { x, z } = frontPoint(site, (a + b) / 2, 0);
+        index.add(x, z, [shop[0], site === groenveldSide ? 'Tervuursesteenweg' : shop[1], shop[2], x, z, site.yaw, b - a]);
+      }
+      continue;
     }
     if (shop[3] === boule.x && shop[4] === boule.z) {
       // The pub occupies both street elevations. Leave the taller
