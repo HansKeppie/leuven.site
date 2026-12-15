@@ -49,7 +49,7 @@ it('replaces precisely eight pins and twelve upper sections up to the INNO and M
     const { shops, hasDisplay } = await shopSites(new AbortController().signal);
     expect(shops.some(eastWindow)).toBe(false);
     expect(shops.some(([name, , , x, z]) => name === 'Neckermann' && x === 542.55 && z === -142.67)).toBe(true);
-    expect(shops.some(([name]) => name === 'Taverne Memling')).toBe(true);
+    expect(hasDisplay(271.5, -50.13)).toBe(true);
     for (const shop of raw.filter(eastWindow)) expect(hasDisplay(shop[3], shop[4]), shop[0]).toBe(true);
     for (const [i, { width }] of rows.entries()) {
       for (let u = -width / 2; u <= width / 2; u += 0.22) {

@@ -121,9 +121,36 @@ const eastWalls = new Map([
 export function eastUpper(x: number, z: number) {
   return eastWalls.get(x) === z;
 }
+// INNO retains its three measured sections and working fitting room.
+// The former Sac d'Anvers pin marks the second half of Veritas.
+const arcadePins = new Map([
+  [271.5, -50.13],
+  [308.27, -55.51],
+  [343.42, -68.09],
+  [349.53, -69.33],
+  [356.05, -70.65],
+  [362.96, -72.05],
+  [368.11, -73.1],
+]);
+export function arcadeWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && arcadePins.get(x) === z;
+}
+const arcadeWalls = new Map([
+  [272.125, -50.28125],
+  [308.71875, -55.53125],
+  [336.90625, -75.8125], // Vital Decosterstraat
+  [343.4375, -68.09375],
+  [349.5625, -69.3125],
+  [356.09375, -70.65625],
+  [363, -72.0625],
+  [368.125, -73.09375],
+]);
+export function arcadeUpper(x: number, z: number) {
+  return arcadeWalls.get(x) === z;
+}
 export function diestReplaced(shop: Shop) {
-  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop);
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop);
 }
 export function upperReplaced(x: number, z: number) {
-  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z);
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z);
 }

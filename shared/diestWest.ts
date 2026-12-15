@@ -1,3 +1,4 @@
+import arcade from './diestArcade.json' with { type: 'json' };
 import east from './diestEast.json' with { type: 'json' };
 import fashion from './diestFashion.json' with { type: 'json' };
 import junction from './diestJunction.json' with { type: 'json' };
@@ -5,7 +6,7 @@ import survey from './diestWest.json' with { type: 'json' };
 import type { Site } from './livingCity.ts';
 import type { Fixture } from './game.ts';
 
-function street(plan: typeof survey | typeof junction) {
+function street(plan: Pick<typeof survey, 'x' | 'z' | 'yaw'>) {
   const c = Math.cos(plan.yaw),
     s = Math.sin(plan.yaw);
   // Stationwards along the odd numbers, then out into the street.
@@ -39,9 +40,9 @@ export const diestDisplays = survey.fronts.map(([name, trade], i) => {
 const crossing = street(junction);
 export const junctionSpot = crossing.point;
 export const junctionCentre = junctionSpot(junction.centre);
-function spans(fronts: typeof junction.fronts) {
+function spans(fronts: typeof junction.fronts, line = crossing) {
   return fronts.map(([name, trade, a, b, u, d]) =>
-    crossing.display(name, trade, Number(a), Number(b), Number(u), Number(d)),
+    line.display(name, trade, Number(a), Number(b), Number(u), Number(d)),
   );
 }
 export const junctionDisplays = spans(junction.fronts);
@@ -49,7 +50,18 @@ export const fashionCentre = junctionSpot(fashion.centre);
 export const fashionDisplays = spans(fashion.fronts);
 export const eastCentre = junctionSpot(east.centre);
 export const eastDisplays = spans(east.fronts);
-export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays];
+// The corner at Vital Decosterstraat is fitted to the map axes.
+// Split the long side at the change of grade and roofline.
+const arcadeStreet = street(arcade);
+export const arcadeCentre = arcadeStreet.point(arcade.centre);
+export const arcadeDisplays = spans(arcade.fronts, arcadeStreet);
+export const kamina = arcadeDisplays[4];
+export function kaminaLocal(x: number, z: number) {
+  const dx = x - kamina.x, dz = z - kamina.z;
+  const c = Math.cos(kamina.yaw), s = Math.sin(kamina.yaw);
+  return { u: dx * c - dz * s, v: dx * s + dz * c };
+}
+export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays];
 
 // The tile placed the tree in the centre of MANO’s doorway. In the
 // station-side view it stands out by the first flag and the passage.
@@ -90,6 +102,9 @@ export function diestWestFixtures() {
       for (const depth of junction.aisles) for (const mid of junction.tables) line(mid, 1.58, depth, 0.355, 0.92);
       for (const mid of junction.palms) line(mid, 0.54, 3.55, 0.292, 1.14);
     }
+    if (name === 'Taverne Memling') {
+      for (const depth of arcade.aisles) for (const mid of arcade.tables) line(mid, 1.49, depth, 0.31, 0.92);
+    }
     if (name === 'LagoMkind') line(-0.769, 2.43, 0.723, 0.224, 0.482);
   }
   function addStands(stands: number[][], displays: typeof eastDisplays) {
@@ -105,6 +120,7 @@ export function diestWestFixtures() {
   }
   addStands(fashion.stands, fashionDisplays);
   addStands(east.stands, eastDisplays);
+  addStands(arcade.stands, arcadeDisplays);
   fixtures.push({ ...manoTree, radius: 0.194, parts: [{ radius: 0.194, bottom: 0, top: 2.6 }] });
   return fixtures;
 }

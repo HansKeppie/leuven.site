@@ -246,12 +246,29 @@ for name, width, count in [("InnoWest", 7.62, 1), ("InnoEntrance", 13.417, 2), (
                         0.061,
                         ["c2c7c7", "aeb5b6", "cbd1d2"][(u + v + j + 3) % 3],
                     )
-    cases = 2 if count == 2 else 1
+    # Two shop bays below the single broad bank of west-facing windows.
+    cases = 2
     for j in range(cases):
         w = width / cases - 1.14
         x = (j - (cases - 1) / 2) * width / cases
         entry = name == "InnoEntrance" and j == 0
         box(x, 2.088, 0.131, w + 0.199, 3.937, 0.154, iron)
+        if name == "InnoEast" and j == 1:
+            # The last bay before Pearle serves the building. A dark
+            # recessed pair of leaves under three frosted transoms.
+            box(x, 1.98, 0.226, w, 3.98, 0.059, "191d21")
+            for u in (-1, 0, 1):
+                box(x + u * w / 3, 3.49, 0.266, w / 3 - 0.087, 0.829, 0.055, "869194")
+                box(x + u * w / 3, 1.51, 0.267, w / 3 - 0.041, 2.905, 0.063, "303238")
+            for s in (-1, 1):
+                box(x + s * (w / 2 - 0.025), 1.98, 0.441, 0.093, 4.003, 0.474, iron)
+                u = x + w / 6 + s * 0.103
+                box(u, 1.227, 0.397, 0.035, 0.514, 0.035, brass)
+                for y in (0.984, 1.471):
+                    box(u, y, 0.349, 0.035, 0.035, 0.112, brass)
+            box(x - w / 3, 1.71, 0.311, 0.395, 0.228, 0.022, "19795d")
+            sign("→", x - w / 3, 1.71, 0.325, 0.236, 0.106, light)
+            continue
         box(x, 2.092, 0.228, w, 3.773, 0.059, "745441")
         for u in range(9):
             off = x + (u - 4) * w * 0.106
@@ -264,10 +281,20 @@ for name, width, count in [("InnoWest", 7.62, 1), ("InnoEntrance", 13.417, 2), (
                     col = ["f6db95", "cd996f", "eac18a", "e2bdb2", "ac5540"][(q + u + j) % 5]
                     box(off + 0.129 * (q - 1), y + 0.192, 0.313, 0.104, 0.291, 0.124, col)
         if entry:
-            for u in [-1, 0, 1]:
-                sash(x + u * w / 3, 0.008, 0.308, w * 0.324, 3.115, iron)
-                for s in [-1, 1]:
-                    box(x + u * w / 3 + s * 0.1, 1.28, 0.439, 0.04, 1.099, 0.04, brass)
+            box(x, 0.056, 0.405, w, 0.112, 0.593, ash)
+            box(x, 2.874, 0.267, w, 0.576, 0.033, "e8c794")
+            for s in (-1, 1):
+                rack = x + s * w * 0.361
+                box(rack, 1.316, 0.286, 1.156, 2.349, 0.046, "3d322c")
+                for row in range(4):
+                    y = 0.357 + row * 0.554
+                    box(rack, y, 0.364, 1.155, 0.054, 0.154, "daa573")
+                    for k in range(6):
+                        col = ("aca29c", "802d40", "fbe6c7", "bb9159")[(row + k) % 4]
+                        box(rack + (k - 2.5) * 0.176, y + 0.149, 0.347, 0.134, 0.22, 0.067, col)
+                box(x + s * w / 8, 1.158, 0.714, w / 4 - 0.192, 0.044, 0.046, brass)
+                for k in (0.115, w / 4 - 0.115):
+                    box(x + s * k, 1.158, 0.681, 0.037, 0.045, 0.085, brass)
             box(x, 4.413, 0.519, w + 0.621, 1.173, 0.484, "2f2c30")
             sign("INNO", x, 4.518, 0.77, 2.11, 0.531, "fffae8")
             sign("LEUVEN", x, 4.021, 0.77, 1.065, 0.117, "f3dbb6")
@@ -302,7 +329,12 @@ for name, width, count in [("InnoWest", 7.62, 1), ("InnoEntrance", 13.417, 2), (
                         xx, 2.601, 0.443, [(0, 0.21), (0.03, 0.213), (0.055, 0.122), (0.14, 0.099)], "b4814c", 12
                     )
             box(x, 0.183, 0.433, w, 0.247, 0.454, iron)
-        for u in range(5):
+            if name != "InnoEast":
+                box(x, 2.112, 0.554, 1.147, 1.616, 0.037, "d82934")
+                sign("LAST DEALS", x, 2.656, 0.579, 1.014, 0.165, "ffe97b")
+                oval(x, 1.973, 0.581, 0.499, 0.499, 0.024, "c4e79a", 16)
+                sign("-50%" if j else "-40%", x, 1.976, 0.611, 0.833, 0.244, iron)
+        for u in (range(5) if entry else (0, 4)):
             box(x + (u - 2) * w * 0.25, 2.037, 0.569, 0.061, 4.084, 0.144, iron)
         box(x, 3.237, 0.595, w, 0.091, 0.151, iron)
     if name != "InnoEntrance":
@@ -321,7 +353,7 @@ for name, width, count in [("InnoWest", 7.62, 1), ("InnoEntrance", 13.417, 2), (
             move(first, x + s * 0.071, 6.608, 0.847, s * pi * 0.5)
     save(name)
     for j in range(cases):
-        if name == "InnoEntrance" and j == 0:
+        if name == "InnoEast" and j == 1:
             continue
         w = width / cases - 1.14
         x = (j - (cases - 1) / 2) * width / cases

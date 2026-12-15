@@ -1,11 +1,11 @@
 import junction from '../../../shared/diestJunction.json';
-import { diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
+import { arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
 import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
 import { valduc } from '../../../shared/valduc.ts';
 import { alaboneur } from '../../../shared/alaboneur.ts';
 import * as T from 'three';
-import { U } from '../engine/env.ts';
+import { U, shopUniforms } from '../engine/env.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { gameAsset } from './assets.ts';
@@ -53,7 +53,22 @@ const fashionWall: StreetWall = [
 const eastWall: StreetWall = [
   eastCentre.x, eastCentre.z, junction.yaw, 76.02, 41.31, 'DiestEast', 0,
 ];
-const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall]);
+const arcadeWall: StreetWall = [
+  arcadeCentre.x, arcadeCentre.z, 0, 103.1, 41.9375, 'DiestArcade', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall]);
+
+// The block tile comes to a sharp point. Clip only the projecting wedge
+// behind the chamfered shop door, and only while its replacement is drawn.
+function kaminaCorner() {
+  const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
+  if (uRoomCount.value >= uRooms.value.length) return;
+  const { x, z, yaw, width } = kamina;
+  const s = Math.sin(yaw), c = Math.cos(yaw);
+  const i = uRoomCount.value++;
+  uRooms.value[i].set(x + s * 0.95, z + c * 0.95, s, c);
+  uRoomSize.value[i].set(width / 2 + 0.24, 25, 42, 1.1);
+}
 type Piece = (
   name: string,
   u: number,
@@ -453,19 +468,21 @@ export function winkelstraten(
         if (!loading && performance.now() > retry && Math.abs(x) < 1450 && Math.abs(z) < 1400) void load();
         return;
       }
-      if (revision === grade && Math.hypot(x - lastX, z - lastZ) < 8) return;
-      lastX = x;
-      lastZ = z;
-      revision = grade;
-      for (const b of batches.values()) b.size = 0;
-      // Keep neighbouring blocks ready for corners and overhead travel.
-      for (const wall of walls) {
-        const dx = x - wall[0],
-          dz = z - wall[1];
-        if (dx * dx + dz * dz > 116 * 116) continue;
-        fit(wall);
+      if (revision !== grade || Math.hypot(x - lastX, z - lastZ) >= 8) {
+        lastX = x;
+        lastZ = z;
+        revision = grade;
+        for (const b of batches.values()) b.size = 0;
+        // Keep neighbouring blocks ready for corners and overhead travel.
+        for (const wall of walls) {
+          const dx = x - wall[0],
+            dz = z - wall[1];
+          if (dx * dx + dz * dz > 116 * 116) continue;
+          fit(wall);
+        }
+        submit();
       }
-      submit();
+      if (batches.get('DiestArcade_Frame')?.mesh?.visible) kaminaCorner();
     },
     dispose() {
       root.removeFromParent();

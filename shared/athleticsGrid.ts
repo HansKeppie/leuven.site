@@ -1,3 +1,4 @@
+import { kamina, kaminaLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
@@ -60,6 +61,11 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   }
   patch(provincePoint(20, 13), provinceLocal, 34, provinceOpen);
   patch(stationPoint(-9, -10), stationLocal, 114, passageOpen);
+  // The simplified tile comes to a point in front of the diagonal
+  // Kamina entrance. A fitted wall still closes the doorway itself.
+  patch(kamina, kaminaLocal, 3, (u, d) => {
+    if (Math.abs(u) < kamina.width / 2 && d > 0 && d < 1.83) return true;
+  });
   patch(kiosk, kioskLocal, 11, (u, v) => {
     if (Math.abs(u) < 6.7 && Math.abs(v) < 6.6) return true;
   });
