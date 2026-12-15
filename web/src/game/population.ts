@@ -11,7 +11,7 @@ import {
 } from './oudebaanTraffic.ts';
 import { crossingRoom, inBierbeekJunction } from '../../../shared/bierbeekstraat.ts';
 import { makeRoom, type Cycle } from './cycling.ts';
-import { squareWalks } from './squareWalks.ts';
+import { oudeMarktWay, squareWalks } from './squareWalks.ts';
 import * as T from 'three';
 import { clearPath, type Point, type WalkGrid } from '../../../shared/game.ts';
 import { gameAsset } from './assets.ts';
@@ -31,7 +31,7 @@ import { stationJunction } from '../../../shared/martelarenplein.ts';
 import { stationTurns, laneOffset, plazaInterior, type Lane } from './stationTraffic.ts';
 
 type Kind = 'walking' | 'cycling' | 'driving';
-type Route = { path: Path; mode: StreetRoute[0]; oneway: boolean; name: string; id: number };
+type Route = { path: Path; mode: StreetRoute[0]; oneway: boolean; name: string; id: number; market?: boolean };
 type Traveller = {
   kind: Kind;
   path: Path;
@@ -91,6 +91,11 @@ export function population(
     .then((streets: StreetRoute[]) => {
       if (signal.aborted) return;
       for (const [id, [mode, oneway, name, points]] of streets.entries()) {
+        const market = mode === 'plaza' && name === 'Oude Markt' && oudeMarktWay(points);
+        if (market) {
+          index({ ...market, oneway: !!oneway, name, id, market: true });
+          continue;
+        }
         const path =
           name === 'Oudebaan' ? new OudebaanPath(points) : new Path(mode === 'path' ? groundPath(points) : points);
         if (!courtyard(name, path)) index({ mode, oneway: !!oneway, name, path, id });
@@ -234,7 +239,7 @@ export function population(
       .map((r) => ({ ...r, ...r.path.nearest(p) }))
       .filter((r) => r.distance < 140)
       .sort((a, b) => a.distance - b.distance);
-    for (const { path, mode, oneway, name, id, at, distance } of candidates) {
+    for (const { path, mode, oneway, name, id, at, distance, market } of candidates) {
       const nearest = path.at(at);
       const traffic = roadTraffic(name, nearest.x, nearest.z);
       const onFoot = fittedWalk(path),
@@ -242,7 +247,7 @@ export function population(
       const shopping =
         mode === 'plaza' &&
         (name === 'Diestsestraat' || name === 'Brusselsestraat' || name === 'Leopold Vanderkelenstraat');
-      const bustling = mode === 'plaza' || name === 'Bondgenotenlaan';
+      const bustling = market || mode === 'plaza' || name === 'Bondgenotenlaan';
       const interior = mode === 'plaza' && name === 'Martelarenplein' ? plazaInterior(path) : 0;
       for (const kind of ['walking', 'cycling', 'driving'] as const) {
         if (
@@ -294,6 +299,10 @@ export function population(
                   ? 0.27 + random(seed + 3) * 0.17
                   : (shopping && kind === 'walking' ? 0.76 : 0.25) + random(seed + 3) * 1.72
                 : 0.39;
+          if (market) {
+            // Leave pedestrians room to pass behind the seats on the perimeter.
+            side = mode === 'path' ? 1.55 + random(seed + 3) * 0.32 : 0.53 + random(seed + 3) * 0.42;
+          }
           if (onFoot) side = 0.13;
           if (localBike) side = 0;
           if (interior) side = (0.65 + side) * interior * direction;

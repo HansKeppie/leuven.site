@@ -33,17 +33,24 @@ const strips: Strip[] = [
   [[-12.5, 58.8], [23.9, 67.1], .22],
   [[28.1, 68.2], [63.1, 75.1], .22],
   [[-47.6, 135.0], [-106.3, 254.7], .20],
-  [[-35.9, 141.2], [-95.0, 259.9], .20],
+  [[-56.62, 166.45], [-95.0, 259.9], .20],
   [[-66.0, 78.9], [-94.3, 127.9], .12],
   [[-68.9, 77.3], [-97.2, 126.3], .12],
   [[-99.0, 133.6], [-115.2, 165.1], .12],
+];
+
+// The paired gutters leave Kortestraat together. The west side bends
+// towards the pump while the east side skirts the café tables.
+export const entranceChannels: Point[][] = [
+  [[-22.0, 90], [-28.15, 112.3], [-30.58, 115.5], [-33, 117.7], [-38.55, 120.4], [-41, 126.45], [-47.6, 135]],
+  [[-18.65, 90], [-23.91, 111.65], [-26.65, 116], [-31.94, 120.53], [-46.74, 148.2], [-56.62, 166.45]],
 ];
 
 export function leuvenPaving(parent: THREE.Group, floor: Floor, material: THREE.Material) {
   const pos: number[] = [], colors: number[] = [], faces: number[] = [];
   function rectangle(x: number, z: number, dx: number, dz: number, length: number, width: number, color: THREE.Color) {
     const start = pos.length / 3;
-    const lift = color === dark ? .035 : .032;
+    const lift = color === dark ? .035 : color === slot ? .041 : color === iron ? .038 : .032;
     for (const [a, u] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]) {
       pos.push(x + a * length * dx + u * width * dz, lift, z + a * length * dz - u * width * dx);
       colors.push(color.r, color.g, color.b);
@@ -52,6 +59,29 @@ export function leuvenPaving(parent: THREE.Group, floor: Floor, material: THREE.
   }
   const colours = ['#7f7b70', '#817f73', '#888479', '#8e897e'].map(c => new THREE.Color(c));
   const dark = new THREE.Color('#515450');
+  const slot = new THREE.Color('#303432'), iron = new THREE.Color('#5b605e');
+  // Keep the bevel, intake and slotted covers in the existing paving mesh.
+  // All corners follow the street grade again when elevation data arrives.
+  for (const line of entranceChannels) {
+    for (let i = 1; i < line.length; i++) {
+      const [x, z] = line[i - 1], [u, v] = line[i];
+      const length = Math.hypot(u - x, v - z);
+      const dx = (u - x) / length, dz = (v - z) / length;
+      const count = Math.ceil(length / .62), step = length / count;
+      for (let k = 0; k < count; k++) {
+        const d = (k + .5) * step;
+        const a = x + d * dx, b = z + d * dz;
+        rectangle(a, b, dx, dz, step - .011, .245, colours[(k + i) % 4]);
+        if (k % 16 !== Math.min(7, count - 2)) {
+          rectangle(a, b, dx, dz, step, .028, dark);
+          continue;
+        }
+        rectangle(a, b, dx, dz, .39, .203, iron);
+        for (let j = -4; j <= 4; j++)
+          rectangle(a + j * dx * .038, b + j * dz * .038, dx, dz, .02, .152, slot);
+      }
+    }
+  }
   strips.forEach(([[ax, az], [bx, bz], width], strip) => {
     const length = Math.hypot(ax - bx, az - bz);
     const count = Math.ceil(length / .78);

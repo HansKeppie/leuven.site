@@ -98,6 +98,9 @@ export const brusselsestraat = {
 // North wing between the two side streets at the end of Oude Markt.
 export const college = { x: -108.75, z: 273.65625, bearing: 21.76, width: 48.05 };
 
+// Keep the aisle between the window benches and the first tables open.
+export const rectorScreen = { inset: .18, start: 2.3, end: 3.46, height: 1.48 };
+
 export const shelterBack = { bottom: 0.16, top: 2.48 };
 export const streetDetailsFile = 'street-details.json';
 export const binRadius = 0.31;
@@ -175,6 +178,19 @@ export function streetFixtures(details?: StreetDetails): Fixture[] {
     if (shop.id === 'rubens' && 'corner' in shop && shop.corner) {
       for (const wall of [shop, shop.corner])
         facingRail({ ...storefrontPoint(wall, 0, .35), facing: wall.bearing }, wall.width, .315, 0, 3.72);
+    }
+    if (shop.id === 'rector') {
+      const {inset, start, end, height} = rectorScreen;
+      for (const sign of [-1, 1]) {
+        const u = sign * (shop.width / 2 - inset);
+        const a = storefrontPoint(shop, u, start), b = storefrontPoint(shop, u, end);
+        rail(a.x, a.z, b.x, b.z, .09, 0, height);
+      }
+      const bay = (shop.width - .05) / 3;
+      for (const i of [-1, 0, 1]) {
+        const centre = storefrontPoint(shop, (i - .14) * bay, .76);
+        facingRail({ ...centre, facing: shop.bearing }, bay * .47 - .42, .25, 0, .87);
+      }
     }
     if (!shop.terrace) continue;
     for (const [along, outward, parasol] of shop.terrace.tables) {

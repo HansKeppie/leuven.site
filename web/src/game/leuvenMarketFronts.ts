@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { rectorScreen } from '../../../shared/streetDetails.ts';
 import { streetModel } from './streetModel.ts';
 import { lettering, paintedSign } from './mechelsestraatSignArt.ts';
 import { buildMarketSide } from './leuvenMarketReturns.ts';
@@ -11,6 +12,11 @@ import { marketRoom } from './leuvenMarketRooms.ts';
 const cream = '#ded1b5', stone = '#c1af90', slate = '#677073', ink = '#292a2b';
 const serif = '600 @ Georgia,serif', roman = '@ Georgia,serif', sans = '600 @ Arial,sans-serif';
 const gold = '#c9aa65';
+// Projection from the wall and heights above the centre of each threshold.
+export const northAwnings = {
+  ambiorix: { front: 2.97, mount: 3.08, edge: 2.69 },
+  rector: { front: 3.56, mount: 3.19, edge: 2.78 },
+};
 type Setting = 'wine' | 'beer' | 'coffee';
 type Venue = [name: string, windowTables: number[], tabletop: string, setting: Setting];
 const venues: Record<string, Venue> = {
@@ -167,9 +173,9 @@ export function buildLeuvenMarketFront(id: string, width: number, side = false):
     box(0, 3.035, .31, w + .044, .073, .60, trim);
     box(0, 3.11, .33, w + .06, .078, .66, base);
   }
-  function awning(x: number, span: number, depth: number, canvas: string, edge: string, name?: string,
-    family = serif, size = .19) {
-    const drop = .26, y = 2.94, start = .46;
+  function awning(x: number, span: number, depth: number, canvas: string, edge: string,
+    title?: string, profile?: {mount: number; edge: number}) {
+    const start = .46, y = profile?.mount ?? 2.94, drop = profile ? y - profile.edge : .26;
     const length = Math.hypot(depth, drop);
     mesh.paint(new THREE.BoxGeometry(span, .048, length).rotateX(Math.atan2(drop, depth))
       .translate(x, y - drop / 2, start + depth / 2), canvas);
@@ -180,7 +186,22 @@ export function buildLeuvenMarketFront(id: string, width: number, side = false):
       rod([dx, y - .30, start - .04], [dx, y - drop - .028, start + depth - .09], .024, '#5e6057');
       rod([dx, y - .53, start - .04], [dx, y - drop - .04, start + depth * .65], .017, '#66665d');
     }
-    if (name) text(x, y - drop - .092, start + depth + .025, span * .9, .188, name, family, size, '#ece7d9');
+    if (title) text(x, y - drop - .092, start + depth + .025, span * .9, .188, title, serif, .19, '#ece7d9');
+  }
+  function terraceShade(shop: keyof typeof northAwnings, x: number, span: number) {
+    const {front, mount, edge} = northAwnings[shop];
+    const canvas = shop === 'rector' ? '#42454a' : '#383b3c';
+    awning(x, span, front - .46, canvas, '#313535', undefined, northAwnings[shop]);
+    box(x, mount, .5, span, .14, .22, '#303537');
+    for (const side of [-1, 1]) {
+      const end = x + side * (span / 2 - .07);
+      rod([end, mount, .51], [end, edge, front], .035, '#635d51');
+      rod([end, edge, front], [end - side * .56, edge - .05, front * .57], .029, '#a39982');
+    }
+    box(x, edge - .105, front + .025, span, .246, .042, '#303438');
+    box(x, edge - .218, front + .05, span, .015, .015, '#bbab85');
+    const sign = text(x, edge - .108, front + .053, span * .76, .219, name, serif, .21, '#f3eddd');
+    sign.name = name + ' · valance';
   }
   function banner(x: number, y: number, span: number, background: string, title: string,
     family: string, size: number, color: string, tracking = 0) {
@@ -188,8 +209,14 @@ export function buildLeuvenMarketFront(id: string, width: number, side = false):
     text(x, y, .737, span - .055, size * 1.30, title, family, size, color, tracking);
   }
   function lamp(x: number, y: number, z: number, shade: number, color: string) {
-    rod([x, 2.72, z], [x, y + shade * .65, z], .008, '#47433c');
+    const { mount, edge, front } = northAwnings.rector;
+    const top = mount - (mount - edge) * (z - .46) / (front - .46);
+    rod([x, top, z], [x, y + shade * .4, z], .008, '#47433c');
     disk(x, y, z, shade * .28, shade, shade * .85, color, 12);
+    for (let i = 0; i < 5; i++) {
+      const t = (i + .5) / 5, r = (.305 + t * .72) * shade;
+      disk(x, y + (.5 - t) * .85 * shade, z, r - .005, r + .005, .012, '#755738');
+    }
     disk(x, y - shade * .435, z, shade * .84, shade * .78, .016, '#efd399');
   }
   function setTable(x: number, cloth: string, setting: Setting, y = .77) {
@@ -351,31 +378,40 @@ export function buildLeuvenMarketFront(id: string, width: number, side = false):
       leaf(w * .335, w * .27, '#4b443d');
       fanlight(0, w - .54, 2.09, .55, '#9f9784');
       for (const s of [-1, 1]) pilaster(s * (half - .13), .24, slate, '#98988b');
-      cornice('#6d6c61', '#989588'); awning(0, w - .12, 1.09, '#35393b', '#313535', 'Ambiorix', serif, .17);
+      cornice('#6d6c61', '#989588');
+      terraceShade('ambiorix', 0, w - .12);
       break;
     case 'rector': {
-      const n = w >= 11 ? 3 : 2, bay = w / n, brown = '#524840';
+      const n = 3, bay = w / n, brown = '#524840';
       for (let i = 0; i < n; i++) {
         const x = (i + .5) * bay - half;
         windowBay(x - bay * .14, bay * .65, .24, brown, 2);
         leaf(x + bay * .355, bay * .25, brown);
         if (i) pilaster(x - bay / 2, .21, slate, '#aaa596');
-        lamp(x - .18 * bay, 2.24, .81, .175, '#b29163');
+        lamp(x - .18 * bay, 2.32, .91, .21, '#b29163');
         // Cushioned benches sit tight under the continuous canopy.
         const span = bay * .47;
-        box(x - .14 * bay, .30, .76, span, .27, .47, '#594a3b');
-        box(x - .14 * bay, .465, .76, span + .035, .11, .50, '#355565');
-        box(x - .14 * bay, .68, .557, span, .36, .075, '#395e75');
+        box(x - .14 * bay, .10, .76, span, .67, .47, '#594a3b');
+        box(x - .14 * bay, .465, .76, span + .035, .11, .50, '#315580');
+        box(x - .14 * bay, .68, .557, span, .36, .075, '#2d4d7b');
+        terraceShade('rector', x, bay - .051);
       }
       cornice('#6d6c65', slate);
-      awning(0, w, 1.38, '#49494a', '#38393a');
-      // The deep charcoal valance carries large white lettering, legible from across the square.
-      box(0, 2.55, 1.84, w, .29, .046, '#38393a');
-      text(0, 2.55, 1.867, w * .68, .285, 'De Rector', serif, .29, '#f2eee3');
+      const {inset, start, end, height} = rectorScreen;
+      for (const side of [-1, 1]) {
+        const x = side * (width / 2 - inset), z = (start + end) / 2;
+        for (const d of [start, end]) box(x, height / 2 - .14, d, .06, height + .33, .06, ink);
+        box(x, .12, z, .068, .72, end - start, '#4f443c');
+        for (const y of [.48, 1.14, height]) box(x, y, z, .054, .038, end - start, ink);
+        // The screens are visible from either aisle. The shop windows remain single sided.
+        for (const face of [-1, 1])
+          glassPanes.push(new THREE.PlaneGeometry(end - start, height - .48)
+            .rotateY(face * Math.PI / 2).translate(x, (height + .48) / 2, z));
+      }
       for (const f of [-.39, .39]) {
         const x = f * w;
         disk(x, 2.30, 1.18, .07, .19, .12, '#3f403d', 14);
-        rod([x, 2.37, 1.18], [x, 2.78, 1.18], .016, '#484744');
+        rod([x, 2.35, 1.18], [x, 3.09, 1.18], .016, '#484744');
       }
 
       const x = -half + .46;
@@ -411,7 +447,7 @@ export function buildLeuvenMarketFront(id: string, width: number, side = false):
           lettering(c, ch, serif, .27, '#d6ae6e', step * 1.03); c.restore();
         }
       });
-      awning(0, w - .26, .64, '#4b4d51', '#393e44', 'De Weerelt', serif);
+      awning(0, w - .26, .64, '#4b4d51', '#393e44', 'De Weerelt');
       // The second-storey balcony's balustrade sits immediately over the sign.
       const bal = Math.min(w * .39, 2.21);
       box(0, 3.23, .42, bal + .22, .18, .69, '#a39982');
@@ -457,7 +493,7 @@ export function buildLeuvenMarketFront(id: string, width: number, side = false):
       windowBay(-w * .175, w * .61, .44, oak, 2); leaf(w * .33, .29 * w, oak);
       cornice('#50443a', '#8a7863');
       banner(0, 3.19, w * .69, '#583e35', 'Den Belge', 'bold italic @ Georgia,serif', .34, '#dfc6a9');
-      awning(0, w, .81, '#413f3e', '#383938', 'Den Belge', serif);
+      awning(0, w, .81, '#413f3e', '#383938', 'Den Belge');
       for (const side of [-1, 1]) {
         const x = side * w * .35;
         disk(x, .38, .96, .255, .26, .70, '#765942', 14);
@@ -475,7 +511,7 @@ export function buildLeuvenMarketFront(id: string, width: number, side = false):
       cornice('#7d6a53', '#776954');
       banner(w * .06, 3.08, w * .66, '#90775c', 'DE KROEG', sans, .302, '#282723', .012);
       banner(-w * .354, 3.08, w * .18, '#ab4236', 'Cristal', 'italic @ Georgia,serif', .20, '#ece2c5');
-      awning(0, w, .74, '#414b48', '#343d39', 'De Kroeg', serif);
+      awning(0, w, .74, '#414b48', '#343d39', 'De Kroeg');
       break;
     }
     case 'bar-nine': {

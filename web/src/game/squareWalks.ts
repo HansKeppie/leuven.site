@@ -1,6 +1,27 @@
 import { stadiumPoint } from '../../../shared/denDreef.ts';
 import { Path } from './routes.ts';
 
+// The outline runs under the awnings. Keep through traffic in the
+// space between the pump and planters, including at the former dogleg.
+export function oudeMarktWay(points: [number, number][]) {
+  const [x, z] = points[0];
+  const last = points[points.length - 1];
+  if (x === last[0] && z === last[1]) return { mode: 'path', path: new Path(points) } as const;
+  if (Math.hypot(last[0] + 28.43, last[1] - 117.79) > 1) return;
+  const through = new Path([
+    points[0],
+    [-60.5, 163.44],
+    [-56.12, 154.6],
+    [-52.6, 151],
+    [-49, 147],
+    [-43.3, 136.5],
+    [-40.1, 130],
+    [-36, 123.82],
+    last,
+  ]);
+  return { mode: 'plaza', path: through } as const;
+}
+
 // Routes through the interiors of squares. The pedestrian areas in the
 // street extract are closed outlines following building walls. Inside the
 // station square route people either side of the memorial and through the
