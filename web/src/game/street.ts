@@ -471,6 +471,7 @@ export function enterStreet(
       jacobRoof(x, z),
       hallRoof(x, z),
       provinceRoof(x, z),
+      rail.heightAt(x, z),
       tracks.eastRoof(x, z),
       tracks.abbeyRoof(x, z),
       valducRoof(x, z),
@@ -2117,6 +2118,8 @@ export function enterStreet(
         input,
         dt,
       );
+    if (!rail.active && !person.riding && !bus.onboard && !boat && !flight.mode && !seated && (input.forward || input.strafe))
+      rail.joinRamp(person);
     // Enter by walking through the middle door, even without the action button.
     if (
       sanctuary.ready &&

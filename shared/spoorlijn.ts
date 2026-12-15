@@ -58,7 +58,7 @@ export function aisleStep(u: number, yaw: number, forward: number, strafe: numbe
   const step = Math.min(1, Math.max(-1, -Math.sin(yaw) * forward + Math.cos(yaw) * strafe));
   return Math.max(-11.29, Math.min(11.29, u + step * 1.654 * dt));
 }
-export function platformWalk(i: number, p: Point, dx: number, dz: number) {
+export function platformWalk(i: number, p: Point, dx: number, dz: number, rampOpen = false) {
   const { side } = stops[i];
   let { u, d } = localRail(i, p);
   d *= side;
@@ -67,6 +67,7 @@ export function platformWalk(i: number, p: Point, dx: number, dz: number) {
     du = (goal.u - u) / steps,
     dd = (goal.d * side - d) / steps;
   function open(x: number, w: number) {
+    if (i===1 && rampOpen && x< -39.25) return x>= -43 && w>=3.22 && w<=5.44;
     if (w < 2.31 || w > (i === 0 ? 6.86 : 5.94)) return false;
     if (x < (i === 0 ? -79.63 : -39.25) || x > (i === 0 ? 69.18 : 18.5)) return false;
     if (

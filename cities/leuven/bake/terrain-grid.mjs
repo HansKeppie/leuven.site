@@ -50,6 +50,8 @@ include(1145, 264, 52);
 for (const [x, z] of [[1032, -227], [1196, -278], [1226, -298]]) include(x, z, 32);
 // The walking and cycling paths underneath the Engels Plein viaduct.
 for (let x = 189; x <= 358; x += 24) include(x, -1109 + x * 0.549, 41);
+// All three zebra crossings and the approach to Heverlee platform 2.
+include(-327, 1927, 57);
 // Two spans over the sluice and the path fork by the fish pass.
 include(-95, -730, 41);
 // Victor Broosplein, the timber overlook and boarding steps at Vaartkom.

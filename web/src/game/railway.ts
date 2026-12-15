@@ -1,3 +1,6 @@
+import { heverleeCrossing } from './heverlee.ts';
+import { roofClearance } from './roofClearance.ts';
+import { heverleeGrade, rampTop, rampMiddle } from '../../../shared/heverlee.ts';
 import { trainMotion } from './trainMotion.ts';
 import { RideMotion } from './rideMotion.ts';
 import * as T from 'three';
@@ -13,6 +16,7 @@ import {
   approach,
   stops,
   railPoint,
+  localRail,
   platformWalk,
   motion,
   rideDuration,
@@ -159,8 +163,10 @@ function rails(profile: Profile, root: T.Group) {
         add(0.5, 5.668, 0, len + 0.036, 0.031, 0.029, '#3c434b');
         add(0.5, 6.331, 0.066, len + 0.036, 0.026, 0.026, '#475353');
         if (i % 15 === 0) {
-          add(0, 2.262, -3.3, 0.201, 8.851, 0.218, '#586162');
-          add(0, 6.31, -1.147, 0.111, 0.14, 4.418, '#727b7a');
+          // Carry the wire from the track side of the ramp railing.
+          const post = Math.abs(m - (journeyLength - 44.53)) < 1 ? -2.046 : -3.3;
+          add(0, 2.262, post, 0.201, 8.851, 0.218, '#586162');
+          add(0, 6.31, (post + 1.006) / 2, 0.111, 0.14, 1.118 - post, '#727b7a');
           add(0, 5.98, 0, 0.058, 0.686, 0.054, '#666765');
         }
       }
@@ -238,6 +244,8 @@ export function railway(
     disposed = false,
     retry = 0,
     profile: Profile;
+  const grade = heverleeGrade(terrain);
+  let crossing: ReturnType<typeof heverleeCrossing> | undefined;
   let freeRails: (() => void) | undefined;
   let station = -1,
     onboard = false,
@@ -320,6 +328,7 @@ export function railway(
       line.add(verge);
     }
   }
+  let cornerRoof: ((x: number, z: number) => number) | undefined;
   function build(file: Awaited<ReturnType<typeof modelFile>>) {
     if (disposed) return;
     const source = (id: string) => file.scene.getObjectByName(id)!;
@@ -331,6 +340,10 @@ export function railway(
         if (k !== 1) passengers(g, k + 34 + 9 * i, x - 1.14, 0.742, i ? -5.521 : 5.937, i ? 0 : Math.PI, true);
       }
     }
+    locations[1].updateMatrixWorld(true);
+    const roof = roofClearance();
+    roof.add((source('Naamsesteenweg') as T.Mesh).geometry, locations[1].matrixWorld);
+    cornerRoof = roof.finish();
     for (const x of [-30, 30])
       for (const side of [-1, 1])
         for (const period of [1, 12]) {
@@ -407,6 +420,9 @@ export function railway(
     train = trainMotion(groups, profile, 0, part);
     opposite = trainMotion(passing.children, profile, 3.825, part);
     freeRails = rails(profile, line);
+    crossing = heverleeCrossing(grade);
+    root.add(crossing.surface, crossing.railings);
+    shade[1].push(crossing.railings);
     verges((source('Berm') as T.Mesh).geometry);
     receiveStreetSun(root);
     scene.add(root);
@@ -422,7 +438,7 @@ export function railway(
     p.yaw = facing;
     p.pitch = view === 0 ? -0.098 : view === 1 ? -0.169 : -0.086;
   }
-  function wait(p: Explorer, next: number, arriving = false) {
+  function stand(next: number) {
     station = next;
     aisle = undefined;
     onboard = false;
@@ -430,6 +446,10 @@ export function railway(
     state = motion(station, 0);
     sway.reset();
     view = 0;
+    y = stops[station].y + 0.742;
+  }
+  function wait(p: Explorer, next: number, arriving = false) {
+    stand(next);
     const s = stops[station];
     Object.assign(p, railPoint(station, arriving ? -7.318 : station ? 14 : -53, 4.212 * s.side), {
       yaw: arriving ? s.yaw + (s.side < 0 ? Math.PI : 0) : s.yaw - (s.side * Math.PI) / 2 + (station ? 0.24 : 0.199),
@@ -437,7 +457,6 @@ export function railway(
       riding: false,
       velocity: 0,
     });
-    y = s.y + 0.742;
     audio.streetSound('platform', p.x, y + 1, p.z);
   }
   function board(p: Explorer) {
@@ -454,9 +473,24 @@ export function railway(
     pose(p);
     audio.bell();
   }
+  // Switch on the overlap between the walk grid and the platform. Keep
+  // position and heading intact so walking back up works the same way.
+  function joinRamp(p: Explorer) {
+    if (!crossing || p.x < -345 || p.x > -342 || Math.abs(p.z - 1942) > 2) return;
+    const { u, d } = localRail(1, p);
+    if (u > -42.2 && u < rampTop && Math.abs(d - rampMiddle) < 1.12) {
+      stand(1);
+      y = grade.ramp(u, d);
+    }
+  }
   function follow(p: Explorer, input: GameInput, dt: number) {
     if (!onboard) {
-      moveRunner({ move: (target, dx, dz) => platformWalk(station, target, dx, dz) }, p, input, dt);
+      moveRunner({ move: (target, dx, dz) => platformWalk(station, target, dx, dz, !!crossing) }, p, input, dt);
+      if (station === 1) {
+        const { u, d } = localRail(1, p);
+        y = u < rampTop ? grade.ramp(u, d) : stops[1].y + 0.742;
+        if (u < -42.36) station = -1;
+      }
       return;
     }
     time += dt;
@@ -531,8 +565,9 @@ export function railway(
     }
     locations[0].visible = distances[0] < 495;
     locations[1].visible = distances[1] < 332;
+    if (crossing) crossing.railings.visible = crossing.surface.visible = locations[1].visible;
     if (shed) shed.visible = !locations[0].visible;
-    // Remove only the two survey shells beneath the authored roofs.
+    // Remove the survey shells beneath the station roofs and the frituur.
     if (locations[0].visible) {
       opening(0, -2, 110, 9.033, 74.55, 24.5, 41.55);
       for (const { hand, side, period } of clocks)
@@ -541,6 +576,7 @@ export function railway(
     if (locations[1].visible) {
       opening(1, -19, 20.72, 17.598, 12.407, 31, 42.937);
       opening(1, -25, 15.59, -5.631, 9.662, 32.214, 39.12);
+      opening(1, -48.26, 4.35, 16.97, 5.2, 36.1, 41);
     }
     moving.visible = station !== -1;
     trainCut.uByTrain.value = onboard;
@@ -579,6 +615,10 @@ export function railway(
     }
   }
   return {
+    heightAt(x: number, z: number) {
+      return locations[1].visible && cornerRoof ? cornerRoof(x, z) : -Infinity;
+    },
+    joinRamp,
     wait,
     board,
     follow,
@@ -652,6 +692,7 @@ export function railway(
       trainCut.uByTrain.value = false;
       root.removeFromParent();
       freeRails?.();
+      crossing?.dispose();
       train?.dispose();
       opposite?.dispose();
       for (const actor of [...riders, ...engineers]) actor.dispose();

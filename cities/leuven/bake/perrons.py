@@ -10,6 +10,7 @@ import bpy
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
+from heverlee import build_approach
 from blender_mesh import add, box, rod, turned, oval, loft, move, vertices, save, sign
 
 bpy.ops.object.select_all(action="SELECT")
@@ -441,6 +442,7 @@ for x in [-34, -4, 36]:
     box(x, 4.658, -6.421, 1.806, 0.331, 0.312, cool)
     box(x, 4.477, -6.421, 1.669, 0.057, 0.253, cream)
 link("Fietskap")
+build_approach(link)
 
 
 parent = building("Motorstel")

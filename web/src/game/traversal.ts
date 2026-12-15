@@ -1,3 +1,4 @@
+import { heverleeGrade, approachFixtures, rampPath } from '../../../shared/heverlee.ts';
 import { pondFooting, pondFixtures } from '../../../shared/parkabdij.ts';
 import { sluisPaving } from '../../../shared/sluispark.ts';
 import { engelsFixtures } from '../../../shared/engelsPlein.ts';
@@ -59,6 +60,7 @@ import { setStreetSurface } from './materials.ts';
 
 import { gameAsset } from './assets.ts';
 export class Traversal {
+  readonly heverlee: ReturnType<typeof heverleeGrade>;
   readonly terrace: ReturnType<typeof provinceTerrace>;
   private nav?: WalkGrid;
   private labels?: { points: [number, number, string][]; squares: [string, [number, number][]][] };
@@ -69,6 +71,7 @@ export class Traversal {
   private grades?: SurfaceTriangles;
   failed = false;
   constructor(version: string, signal: AbortSignal, layouts: StreetLayouts, ground: (x: number, z: number) => number, hasGrades = false) {
+    this.heverlee = heverleeGrade(ground);
     this.terrace = provinceTerrace(ground);
     const get = (name: string) =>
       fetch('/city/' + name + '?v=' + encodeURIComponent(version), { signal }).then((r) => {
@@ -96,7 +99,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...pondFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...engelsFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...pondFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...engelsFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...approachFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
@@ -104,7 +107,7 @@ export class Traversal {
         const clearance = walls && new Uint8Array(walls);
         athleticsGrid(grid, bits);
         if (clearance) athleticsGrid(centre, clearance, WALK_CLEARANCE_SUBDIVISIONS);
-        this.nav = new WalkGrid(grid, bits, obstacles, clearance, centre, (p) => publicPavement(p) || bridgePath(p) || pierPath(p));
+        this.nav = new WalkGrid(grid, bits, obstacles, clearance, centre, (p) => publicPavement(p) || bridgePath(p) || pierPath(p) || rampPath(p));
       })
       .catch(() => {
         this.failed = true;
@@ -209,7 +212,7 @@ export class Traversal {
       const road = this.ring?.elevation(x, z);
       if (road !== undefined) return road;
     }
-    return portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? walkingElevation(x, z, terrain, this.grades, this.decks) + bankHeight(x, z);
+    return this.heverlee.height(x,z) ?? portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? walkingElevation(x, z, terrain, this.grades, this.decks) + bankHeight(x, z);
   }
 
   soundOccluded(x: number, z: number, sourceX: number, sourceZ: number) {
