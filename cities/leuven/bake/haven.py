@@ -484,7 +484,7 @@ def hull(stations, col, lining, rim):
         box(0, h, z, w * 2, 0.084, 0.162, rim)
 
 
-def wheel(x, y, z, r):
+def wheel(x, y, z, r, fixed=True):
     for j in range(24):
         a, b = j * pi / 12, (j + 1) * pi / 12
 
@@ -494,8 +494,12 @@ def wheel(x, y, z, r):
         rod(spoke(a), spoke(b), r * 0.092, "613820")
         if j % 6 == 0:
             rod((x, y, z), spoke(a), 0.014, steel)
-    rod((x, y - 0.043, z + 0.09), (x, y + 0.118, z - 0.29), 0.045, steel)
-    rod((x, y - 0.047, z + 0.098), (x, y - 0.049, z + 0.106), 0.033, bronze)
+    if fixed:
+        rod((x, y - 0.043, z + 0.09), (x, y + 0.118, z - 0.29), 0.045, steel)
+        rod((x, y - 0.047, z + 0.098), (x, y - 0.049, z + 0.106), 0.033, bronze)
+    else:
+        rod((0, -0.02, -0.034), (0, 0.02, 0.034), 0.04, steel)
+        rod((0, 0.02, 0.034), (0, 0.023, 0.039), 0.033, bronze)
 
 
 # Passenger launch. The spoke and bench locations match the player's seated rig.
@@ -542,7 +546,7 @@ for s in [-1, 1]:
     turned(s * 0.157, 0.915, 0.009, [(0, 0.069), (0.039, 0.071)], metal)
     turned(s * 0.157, 0.951, 0.009, [(0, 0.059), (0.013, 0.059)], ivory)
     box(s * 0.157, 0.967, 0.009, 0.009, 0.01, 0.095, "c54018")
-wheel(0, 0.975, 0.375, 0.172)
+rod((0, 0.821, 0.115), (0, 0.975, 0.375), 0.036, steel)
 rod((0.255, 0.903, 0.114), (0.287, 1.061, 0.193), 0.011, steel)
 oval(0.287, 1.061, 0.193, 0.029, 0.028, 0.034, metal)
 for z in [1.681, 2.053]:
@@ -563,6 +567,9 @@ for i, col in enumerate([iron, "f1c929", "d3331b"]):
         col,
     )
 part("Sloep")
+wheel(0, 0, 0, 0.172, fixed=False)
+part("Roer")
+bpy.data.objects["Roer"].location = (0, -0.375, 0.975)
 
 # Two cabin cruisers and an open sailing yacht. Each is instanced along the quays.
 for i, colour in enumerate(["223950", "eeeade", "732e22"]):

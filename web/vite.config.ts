@@ -96,7 +96,10 @@ export default defineConfig({
     // to the passengers, cab or street scene.
     rolldownOptions: {
       output: {
-        codeSplitting: { groups: [{ name: 'rail-profile', test: /\/shared\/spoor(lijn|bed)\.(ts|json)$/ }] },
+        codeSplitting: { groups: [
+          { name: 'rail-profile', test: /\/shared\/spoor(lijn|bed)\.(ts|json)$/ },
+          { name: 'basin', includeDependenciesRecursively: false, test: /\/(shared\/vaartkom|game\/boat(ing|Motion))\.ts$/ },
+        ] },
       },
     },
   },

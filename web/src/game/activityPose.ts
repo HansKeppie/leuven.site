@@ -1,5 +1,5 @@
 import { seatedPose, type Seated } from './rideMotion.ts';
-import { driverPose } from './driverPose.ts';
+import { driverPose, columnAngle, columnAxis } from './driverPose.ts';
 import { basketPose, type Balance } from './basketMotion.ts';
 import * as T from 'three';
 import { fitLimb, limb, turnJoint, worldPosition } from './survivorRun.ts';
@@ -11,7 +11,7 @@ import type { Wing } from '../../../shared/presence.ts';
 export type Activity =
   | MatchPose
   | Seated
-  | { kind: 'driver'; steer: number; lean: number }
+  | { kind: 'driver'; steer: number; lean: number; helm?: boolean }
   | { kind: 'balloon'; motion: Balance }
   | { kind: 'zip'; motion: ZipMotion }
   | { kind: 'glide'; wing: Wing };
@@ -20,7 +20,7 @@ function targets(frame: Activity) {
     case 'passenger':
       return seatedPose(frame);
     case 'driver':
-      return driverPose(frame.steer, frame.lean);
+      return driverPose(frame.steer, frame.lean, frame.helm);
     case 'zip':
       return hangingPose(frame.motion);
     case 'balloon':
@@ -151,8 +151,8 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
             // thumbs at the spokes. The two hands are sculpted differently.
             turnJoint(chain.control, v(0, 0, 1).applyQuaternion(rotation), sign > 0 ? -0.0915 : 0.0972);
             turnJoint(chain.control, up, sign > 0 ? 0.756 : -0.8643);
-            turnJoint(chain.control, axis, (sign > 0 ? 0.07915 : -0.10077) - Math.atan2(0.6, 0.8));
-            turnJoint(chain.control, v(0, 0.8, -0.6).applyQuaternion(rotation), frame.steer);
+            turnJoint(chain.control, axis, (sign > 0 ? 0.07915 : -0.10077) - columnAngle(frame.helm));
+            turnJoint(chain.control, columnAxis(frame.helm).applyQuaternion(rotation), frame.steer);
           }
         }
         if (!arm) {

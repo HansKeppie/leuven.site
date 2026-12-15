@@ -1,5 +1,5 @@
 import { RideMotion } from '../../../web/src/game/rideMotion.ts';
-import { driverSeat, turnLimit, wheelAxis } from '../../../web/src/game/driverPose.ts';
+import { driverSeat, turnLimit, wheelAxis, launchSeat, helmAxis } from '../../../web/src/game/driverPose.ts';
 import { basketFloor, basketPose, standInBasket } from '../../../web/src/game/basketMotion.ts';
 import { cablePoint, zipDuration, zipGrip, zipMotion, zipProgress } from '../../../web/src/game/zipMotion.ts';
 import { brakeTarget, wingMotion } from '../../../web/src/game/wingMotion.ts';
@@ -688,59 +688,72 @@ it('keeps the balloon rider braced on both feet with wrists at the padded rail a
   }
 });
 
-it('turns the wheel of the exported Stadsbus under both palms with the driver seated and shoes planted', async () => {
-  const { scene: bus } = await loader.parseAsync(
-    Uint8Array.from(readFileSync('cities/leuven/static/game/Stadsbus.glb')).buffer,
-    '',
-  );
-  const wheel = bus.getObjectByName('Stuur') as T.Mesh;
-  const rig = activityRig(0);
-  rig.root.position.copy(driverSeat);
-  rig.root.rotation.y = Math.PI;
-  bus.add(rig.root);
-  const hands = joint('Hands') as T.SkinnedMesh,
-    shoes = joint('CanvasCourtShoes') as T.SkinnedMesh,
-    trousers = joint('manpants') as T.SkinnedMesh;
-  const onRim = (i: number) => {
-    const a = (i * Math.PI) / 16;
-    return wheel.localToWorld(new T.Vector3(0.222 * Math.cos(a), 0.1332 * Math.sin(a), -0.1776 * Math.sin(a)));
-  };
-  const nearest = new T.Vector3();
-  try {
-    for (let i = -12; i <= 12; i++) {
-      const steer = (turnLimit * i) / 12;
-      wheel.quaternion.setFromAxisAngle(wheelAxis, steer);
-      bus.rotation.set(i * 0.006, i * 0.69, 0, 'YXZ');
-      bus.position.set(937 - i, 26 + i, -142);
-      bus.updateMatrixWorld(true);
-      rig.pose({ kind: 'driver', steer, lean: i % 2 === 0 ? -0.108 : 0.108 });
-      // Check the 32 individual straight sections, including the angled
-      // edges next to each spoke, rather than a circle through the rim.
-      for (const side of [-1, 1]) {
-        const mid = side === 1 ? 16 : 0;
-        const sections = Array.from({ length: 6 }, (_, j) => new T.Line3(onRim(mid + j - 3), onRim(mid + j - 2)));
-        const grip = vertexDistance(hands, (p) => {
-          let d = Infinity;
-          for (const line of sections) d = Math.min(d, line.closestPointToPoint(p, true, nearest).distanceTo(p));
-          return d - 0.018;
-        });
-        expect(Math.abs(grip)).toBeLessThan(0.002);
-        const heel = vertexDistance(shoes, (p) => {
-          rig.root.worldToLocal(p);
-          return p.x * side > 0 ? p.y + 0.001 : Infinity;
-        });
-        expect(Math.abs(heel)).toBeLessThan(0.002);
-        const seat = vertexDistance(trousers, (p) => {
-          rig.root.worldToLocal(p);
-          return p.x * side > 0 && p.z > 0 && p.z < 0.17 ? p.y - 0.4515 : Infinity;
-        });
-        expect(Math.abs(seat)).toBeLessThan(0.005);
+it.each(['Stadsbus', 'Haven'])(
+  'holds the wheel of %s under both palms with the driver seated and shoes planted',
+  async (file) => {
+    const helm = file === 'Haven',
+      half = helm ? 12 : 16,
+      radius = helm ? 0.172 : 0.222;
+    const { scene: model } = await loader.parseAsync(
+      Uint8Array.from(readFileSync('cities/leuven/static/game/' + file + '.glb')).buffer,
+      '',
+    );
+    const wheel = model.getObjectByName(helm ? 'Roer' : 'Stuur') as T.Mesh;
+    const rig = activityRig(helm ? 3 : 0);
+    rig.root.position.copy(helm ? launchSeat : driverSeat);
+    rig.root.rotation.y = Math.PI;
+    model.add(rig.root);
+    const hands = joint('Hands') as T.SkinnedMesh,
+      shoes = joint('CanvasCourtShoes') as T.SkinnedMesh,
+      trousers = joint('manpants') as T.SkinnedMesh;
+    const onRim = (i: number) => {
+      const a = (i * Math.PI) / half;
+      return wheel.localToWorld(
+        new T.Vector3(
+          radius * Math.cos(a),
+          radius * (helm ? 0.86 : 0.6) * Math.sin(a),
+          -radius * (helm ? 0.51 : 0.8) * Math.sin(a),
+        ),
+      );
+    };
+    const nearest = new T.Vector3();
+    try {
+      for (let i = -12; i <= 12; i++) {
+        const steer = ((helm ? 0.61 : turnLimit) * i) / 12;
+        wheel.quaternion.setFromAxisAngle(helm ? helmAxis : wheelAxis, steer);
+        model.rotation.set(i * (helm ? 0.004 : 0.006), i * 0.69, helm ? i * 0.009 : 0, 'YXZ');
+        model.position.set(937 - i, 26 + i, -142);
+        model.updateMatrixWorld(true);
+        rig.pose({ kind: 'driver', helm, steer, lean: i % 2 === 0 ? -0.108 : 0.108 });
+        // Measure grip against the individual straight sections near each spoke.
+        for (const side of [-1, 1]) {
+          const mid = side === 1 ? half : 0;
+          const sections = Array.from({ length: 6 }, (_, j) => new T.Line3(onRim(mid + j - 3), onRim(mid + j - 2)));
+          const grip = vertexDistance(hands, (p) => {
+            let d = Infinity;
+            for (const line of sections) d = Math.min(d, line.closestPointToPoint(p, true, nearest).distanceTo(p));
+            return d - (helm ? 0.172 * 0.092 : 0.018);
+          });
+          expect(Math.abs(grip)).toBeLessThan(0.002);
+          const heel = vertexDistance(shoes, (p) => {
+            rig.root.worldToLocal(p);
+            return p.x * side > 0 ? p.y + 0.001 : Infinity;
+          });
+          expect(Math.abs(heel)).toBeLessThan(0.002);
+          const seat = vertexDistance(trousers, (p) => {
+            rig.root.worldToLocal(p);
+            if (p.x * side <= 0) return Infinity;
+            if (helm) return p.z > -0.4 && p.z < 0.181 ? p.y - 0.499 : Infinity;
+            return p.z > 0 && p.z < 0.17 ? p.y - 0.4515 : Infinity;
+          });
+          expect(Math.abs(seat)).toBeLessThan(0.005);
+        }
       }
+    } finally {
+      rig.finish();
     }
-  } finally {
-    rig.finish();
-  }
-});
+  },
+);
 
 it.each([30, 60, 120])(
   'responds to speed changes in both directions and settles in a stopped vehicle at %i Hz',

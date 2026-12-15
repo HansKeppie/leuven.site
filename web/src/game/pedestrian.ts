@@ -230,7 +230,7 @@ export function pedestrian(
       mixer.update(dt);
       if (playing && activityRig) {
         activityRig.apply(playing);
-        if (playing.kind !== 'balloon' && !seated) settleWrists?.();
+        if (playing.kind !== 'balloon' && playing.kind !== 'driver' && !seated) settleWrists?.();
       } else if (jump && spring) {
         spring.apply(jump.phase, jump.floor);
         settleWrists?.();

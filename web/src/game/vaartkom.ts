@@ -1,7 +1,9 @@
 import * as T from 'three';
 import { U } from '../engine/env.ts';
 import { canalAngle, moorings, waterline, slip, quay, north, tubs } from '../../../shared/vaartkom.ts';
-import { boatYaw, gates, halfGate, type Cruise } from './boating.ts';
+import { gates, halfGate, type Cruise } from './boating.ts';
+import { Wake, foamCount, foamDuration, LaunchMotion } from './boatMotion.ts';
+import { helmAxis, launchSeat } from './driverPose.ts';
 import { modelFile, type pedestrian } from './pedestrian.ts';
 import { streetModel } from './streetModel.ts';
 import { receiveStreetSun } from './streetLighting.ts';
@@ -91,7 +93,7 @@ function lettering(text: string, w: number, h: number, tone: string) {
 // Leave a ribbon in world space so the wake trails turns at the helm.
 // Each pair of foam lines spreads out, breaks up and fades as it ages.
 function foam() {
-  const count = 54,
+  const count = foamCount,
     geo = new T.BufferGeometry();
   const pos = new T.BufferAttribute(new Float32Array(count * 4 * 3), 3).setUsage(T.DynamicDrawUsage);
   const col = new T.BufferAttribute(new Float32Array(count * 4 * 4), 4).setUsage(T.DynamicDrawUsage);
@@ -129,40 +131,38 @@ function foam() {
   };
   mesh.frustumCulled = false;
   mesh.name = 'Hekgolf';
-  let tick = 0,
-    last: Cruise | undefined;
-  const samples: { u: number; d: number; phi: number; power: number }[] = [];
+  const wake = new Wake();
+  const samples = wake.trail;
   return {
     mesh,
+    wave: (u: number, d: number) => wake.wave(u, d),
     update(boat: Cruise | undefined, dt: number) {
-      if (last !== boat) {
-        samples.length = 0;
-        last = boat;
-        tick = 0;
-      }
-      mesh.visible = !!boat;
-      if (!boat) return;
-      tick += dt;
-      if (tick > 1 / 28 || !samples.length) {
-        tick %= 1 / 28;
-        const { u, d, heading: phi, speed } = boat;
-        samples.unshift({ u, d, phi, power: Math.min(1, Math.max(0, speed / 6)) });
-        if (samples.length > count) samples.pop();
-      }
-      const width = samples.length;
+      wake.update(boat, dt);
+      const width = Math.min(count, samples.length);
+      mesh.visible = width > 1 && samples.some((p, i) => i < width && p.power > 0.001);
+      if (!mesh.visible) return;
       for (let i = 0; i < width; i++) {
-        const { u, d, phi, power } = samples[i];
+        const { u, d, phi, direction } = samples[i];
+        // Leave a break between reverse wash and forward wash.
+        const power =
+          (samples[i - 1]?.direction ?? direction) !== direction ||
+          (samples[i + 1]?.direction ?? direction) !== direction
+            ? 0
+            : samples[i].power;
         const c = Math.cos(phi),
           s = Math.sin(phi),
-          k = i / count;
+          k = Math.min(1, wake.age(i) / foamDuration);
         for (let j = 0; j < 4; j++) {
           const side = j < 2 ? -1 : 1;
           const across =
             side *
-            (0.78 + 0.046 * i + Math.sin(i * 12 + u) * 0.06 + ((j % 2) - 0.5) * (0.11 + power * (0.64 + 0.81 * k)));
-          const forward = i === 0 ? -1.31 : -1.71;
+            (0.78 +
+              (2.37 + 0.95 * power) * k +
+              Math.sin(3 * u + 5 * d) * 0.06 +
+              ((j % 2) - 0.5) * (0.11 + power * (0.64 + 0.81 * k)));
+          const forward = -direction * (i === 0 ? 1.31 : 1.71);
           pos.setXYZ(4 * i + j, u + c * forward - s * across, 0.054, d + s * forward + c * across);
-          col.setXYZW(4 * i + j, 0.87, 1, 1, power * (1 - k) * (0.91 + 0.25 * Math.sin(i * 2.5 + u)));
+          col.setXYZW(4 * i + j, 0.87, 1, 1, power * (1 - k) * (0.91 + 0.25 * Math.sin(6 * u - 4 * d)));
         }
       }
       geo.setDrawRange(0, Math.max(0, width - 1) * 12);
@@ -193,10 +193,12 @@ export function vaartkom(scene: T.Scene, changed: () => void, still: boolean) {
   shore.rotation.y = -canalAngle;
   scene.add(shore);
   const shade = waterfront(),
+    motion = new LaunchMotion(),
     wake = foam(),
     flags = gatePair();
   const slipway = new T.Group();
   slipway.name = 'Vaarplezier';
+  let wheel: T.Mesh;
   shore.add(slipway, wake.mesh, flags);
   const casters: T.Mesh[] = [],
     mirrors: T.Mesh[] = [],
@@ -241,8 +243,12 @@ export function vaartkom(scene: T.Scene, changed: () => void, still: boolean) {
         moving[key] = batch;
         mesh = batch;
         shore.add(mesh);
-      } else if (name === 'Sloep') {
+      } else if (name === 'Sloep' || name === 'Roer') {
         mesh = new T.Mesh(geo, shade);
+        if (name === 'Roer') {
+          wheel = mesh;
+          mesh.position.copy(obj.position);
+        }
         slipway.add(mesh);
       } else {
         const poses: number[] | undefined =
@@ -317,24 +323,29 @@ export function vaartkom(scene: T.Scene, changed: () => void, still: boolean) {
     if (!still) clock += dt;
     const tide = still ? 0 : 0.031 * Math.sin(clock * 1.22);
     const { u, d, heading } = trip ?? slip;
-    slipway.position.set(u, tide, d);
+    const { pitch, roll, lift } = motion.update(trip, dt);
+    slipway.position.set(u, tide + lift, d);
     slipway.rotation.set(
-      trip ? Math.max(trip.speed, 0) * 0.005 : 0,
+      pitch + (still ? 0 : 0.006 * Math.sin(clock * 1.41)),
       -Math.PI / 2 - heading,
-      still ? 0 : 0.012 * Math.sin(clock * 0.91) - (trip ? trip.turn * trip.speed * 0.009 : 0),
+      still ? 0 : roll + 0.012 * Math.sin(clock * 0.91),
       'YXZ',
     );
+    wheel.quaternion.setFromAxisAngle(helmAxis, -0.61 * (trip?.turn ?? 0));
     wake.update(trip, dt);
     const gate = trip && gates[trip.gate];
     flags.visible = !!gate;
     if (gate) flags.position.set(gate.u, tide, gate.d);
     for (const [k, batch] of moving.entries()) {
       for (const [i, p] of rigs[k].entries()) {
-        scratch.position.set(p.u, still ? 0 : 0.043 * Math.sin(clock * 0.82 + p.u), p.d);
+        const wave = still ? { lift: 0, roll: 0 } : wake.wave(p.u, p.d);
+        const facing = i % 2 === 0 ? 1 : -1;
+        const phase = clock * 0.83 + p.u * 0.19 + p.d * 0.067;
+        scratch.position.set(p.u, still ? 0 : 0.027 * Math.sin(phase) + wave.lift, p.d);
         scratch.rotation.set(
-          0,
-          ((i % 2 === 0 ? 1 : -1) * Math.PI) / 2,
-          still ? 0 : 0.015 * Math.cos(clock * 0.8 + p.d),
+          still ? 0 : 0.004 * Math.sin(phase * 0.77),
+          (facing * Math.PI) / 2,
+          still ? 0 : 0.011 * Math.cos(phase) - facing * wave.roll,
           'YXZ',
         );
         scratch.updateMatrix();
@@ -344,6 +355,7 @@ export function vaartkom(scene: T.Scene, changed: () => void, still: boolean) {
     }
     shore.updateMatrixWorld(true);
   }
+  const reverse = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI);
   const seat = new T.Vector3(),
     boom = new T.Vector3();
   function helm(
@@ -353,16 +365,15 @@ export function vaartkom(scene: T.Scene, changed: () => void, still: boolean) {
     dt: number,
     trip: Cruise,
   ) {
-    const yaw = boatYaw(trip.heading);
     const base = quay(trip.u, trip.d);
-    seat.set(base.x + 0.91 * Math.sin(yaw), waterline + 0.127 + slipway.position.y, base.z + 0.91 * Math.cos(yaw));
+    seat.copy(launchSeat).applyMatrix4(slipway.matrixWorld);
     model.root.visible = third;
     cam.position.copy(seat);
     cam.position.y += 1.17;
     if (third) {
       model.root.position.copy(seat);
-      model.root.rotation.set(0, yaw + Math.PI, 0, 'YXZ');
-      model.update(dt, 0, false, 'seated');
+      slipway.getWorldQuaternion(model.root.quaternion).multiply(reverse);
+      model.update(dt, 0, false, { kind: 'driver', helm: true, steer: -0.61 * trip.turn, lean: -slipway.rotation.x });
       boom.set(0.41, 1.24, 7.48).applyQuaternion(cam.quaternion);
       cam.position.add(boom);
       cam.position.y = Math.max(cam.position.y, waterline + 2.5);
