@@ -8,17 +8,19 @@ import { watchOccupant } from './watch-occupant.mjs';
 import { film } from './motionFilm.mjs';
 
 // Start in the lane, wait for an actual approaching rider to plant a
-// foot, then sidestep just far enough for the occupied-vehicle action.
+// foot, then deliberately choose which side to approach from.
 // Use the ordinary engine clock, controls, traffic and collision grid.
 const [base = 'http://127.0.0.1:8799', out = 'shots/take-bike', filter = ''] = process.argv.slice(2);
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL ?? 'chrome' });
 const errors = [];
+// Follow the middle of the same lane for different crowd layouts.
+const avenue = (xs) => xs.map((x) => [x, (-127.31 - 0.254 * (x - 912)).toFixed(3), -1.318].join(','));
 const routes = [
-  ['station', '974,-141.75,-1.318', 3],
-  ['ramberg', '-149.85,440.82,1.36', 1],
-  ['bondgenoten', '902,-124.77,-1.318', 0],
-  ['child-seat', '912,-127.31,-1.318', 2],
+  ['station', ['967,-139.944,-1.318', '963,-138.912,-1.318', '961,-138.396,-1.318', '965,-139.428,-1.318'], 3],
+  ['ramberg', ['-149.85,440.82,1.36'], 1],
+  ['bondgenoten', avenue([912, 911, 915, 918, 902, 914, 908, 906, 919, 921]), 0],
+  ['child-seat', avenue([918, 912, 915, 921, 911, 914, 902, 908, 906, 919]), 2],
 ];
 async function run(label, drop, style, side, touch) {
   const page = await browser.newPage({ viewport: { width: 540, height: 600 }, hasTouch: touch, isMobile: touch });
@@ -29,21 +31,24 @@ async function run(label, drop, style, side, touch) {
     page.on('console', (m) => {
       if (/shader error|webgl.*invalid|unavailable/i.test(m.text())) errors.push(m.text());
     });
-    await page.addInitScript(({ limit, quality }) => {
-      sessionStorage.setItem('lb.force', '1');
-      localStorage.setItem('lb.quality', JSON.stringify(quality));
-      localStorage.setItem('leuven.multiplayer', 'off');
-      // Thin the browser refresh callbacks on the slower pass. Leave
-      // elapsed time, the engine loop and the draw calls untouched.
-      if (limit) {
-        const raf = requestAnimationFrame.bind(window);
-        window.requestAnimationFrame = (cb) => {
-          const start = performance.now();
-          const frame = (now) => (now - start < 59 ? raf(frame) : cb(now));
-          return raf(frame);
-        };
-      }
-    }, { limit: touch, quality: process.env.LB_QUALITY || 'mini' });
+    await page.addInitScript(
+      ({ limit, quality }) => {
+        sessionStorage.setItem('lb.force', '1');
+        localStorage.setItem('lb.quality', JSON.stringify(quality));
+        localStorage.setItem('leuven.multiplayer', 'off');
+        // Thin the browser refresh callbacks on the slower pass. Leave
+        // elapsed time, the engine loop and the draw calls untouched.
+        if (limit) {
+          const raf = requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            const start = performance.now();
+            const frame = (now) => (now - start < 59 ? raf(frame) : cb(now));
+            return raf(frame);
+          };
+        }
+      },
+      { limit: touch, quality: process.env.LB_QUALITY || 'mini' },
+    );
     peer = await witness(page, base, drop, true, touch, errors);
     await page.goto(base + '/?roam=' + drop, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.street-head span:text("Free roam")');
@@ -58,9 +63,14 @@ async function run(label, drop, style, side, touch) {
     const request = {
       style,
       side,
+      source: label.startsWith('station-')
+        ? 'cycling:3700:1'
+        : label.startsWith('ramberg-')
+          ? 'cycling:4277:1'
+          : 'cycling:3700:3',
       stationReturn: label.startsWith('station-') && (process.argv.includes('--return') || !!peer),
     };
-    await page.evaluate(({ style, side, stationReturn }) => {
+    await page.evaluate(({ style, side, stationReturn, source }) => {
       const t = (window.take = { rows: [] });
       const part = (name) => t.bike.getObjectByName(name);
       const project = (node) => node.getWorldPosition(node.position.clone());
@@ -78,15 +88,19 @@ async function run(label, drop, style, side, touch) {
               z = player.position.z - b.position.z;
             const a = b.rotation.y;
             return (
-              (stationReturn ? b.userData.trafficId === 'cycling:3700:1' : b.getObjectByName('Cyclist ' + style)) &&
+              b.userData.trafficId === source &&
               x * Math.cos(a) - z * Math.sin(a) > 0 &&
               Math.abs(x * Math.sin(a) + z * Math.cos(a)) < 0.6 &&
               Math.hypot(x, z) < 33
             );
           });
           if (!rider) return;
-          t.bike = rider;
           t.style = Number(rider.children[0].name.split(' ')[1]);
+          if (!stationReturn && t.style !== style) {
+            t.mismatch = true;
+            return;
+          }
+          t.bike = rider;
           t.geometry = rider.geometry;
           t.bones = ['Frame', 'Front wheel', 'Rear wheel', 'Cranks', 'Torso', 'Head'].map(part);
           t.origin = player.clone(false);
@@ -126,10 +140,15 @@ async function run(label, drop, style, side, touch) {
       };
     }, request);
     await page.waitForFunction(
-      () => (window.take.rows.at(-1)?.stop < -0.91 && window.take.clear) || window.lb.e.time > 30,
+      () =>
+        window.take.mismatch || (window.take.rows.at(-1)?.stop < -0.91 && window.take.clear) || window.lb.e.time > 30,
     );
     const stop = await page.evaluate(() => window.take.rows.at(-1));
     style = await page.evaluate(() => window.take.style);
+    if (await page.evaluate(() => window.take.mismatch)) {
+      console.log(drop, 'has style', style);
+      return false;
+    }
     assert.ok(stop?.stop < -0.91, label + ' did not meet the expected rider ' + JSON.stringify(stop));
     const watch = process.argv.includes('--watch') && (await watchOccupant(page));
     const pad = await page.locator('.street-pad').boundingBox();
@@ -145,14 +164,23 @@ async function run(label, drop, style, side, touch) {
       await finger('touchStart');
       await finger('touchMove', side * 16);
     } else await page.keyboard.down(strafe);
+    // The prompt is already available in front of the bicycle. Wait
+    // for the sidestep itself before checking the lean and foot plants.
+    await page.waitForFunction(
+      (side) => {
+        const { bike, rows } = window.take;
+        const [x, , z] = rows.at(-1).player;
+        const angle = bike.rotation.y;
+        return side * ((x - bike.position.x) * Math.sin(angle) + (z - bike.position.z) * Math.cos(angle)) > 0.43;
+      },
+      side,
+      { timeout: 3500 },
+    );
+    if (touch) await finger('touchEnd');
+    else await page.keyboard.up(strafe);
     await button('Take vehicle (E)').waitFor({ timeout: 5000 });
-    if (touch) {
-      await finger('touchEnd');
-      await button('Take vehicle (E)').tap();
-    } else {
-      await page.keyboard.up(strafe);
-      await page.keyboard.press('e');
-    }
+    if (touch) await button('Take vehicle (E)').tap();
+    else await page.keyboard.press('e');
     await peer?.enter();
     await page.waitForFunction(() => window.take.rows.at(-1).taken, null, { timeout: 5000 });
     await page.waitForSelector('.street-head span:text("Cycling")');
@@ -219,6 +247,7 @@ async function run(label, drop, style, side, touch) {
     if (label.startsWith('ramberg')) assert.ok(Math.abs(first.grade) > 0.07);
     await peer?.review(out, label);
     if (process.argv.includes('--return')) await returnToVehicle(page, out, label, touch, finger);
+    return true;
   } finally {
     await peer?.close();
     await page.close();
@@ -226,14 +255,22 @@ async function run(label, drop, style, side, touch) {
 }
 
 try {
-  for (const [site, drop, style] of routes) {
+  for (const [site, drops, style] of routes) {
     for (const side of [-1, 1]) {
       const touch = (side === 1) === (style % 2 === 0);
       const label = site + (side === 1 ? '-right' : '-left') + (touch ? '-touch' : '-keys');
       if (filter && !new RegExp(filter).test(label)) continue;
       console.log('Checking', label);
       try {
-        await run(label, drop, style, side, touch);
+        // Model assignment depends on spawn order. Sample nearby
+        // positions only if the expected model was absent on arrival.
+        // Never retry a failed interaction or skip a model.
+        let recorded = false;
+        for (const drop of drops) {
+          recorded = await run(label, drop, style, side, touch);
+          if (recorded) break;
+        }
+        assert.ok(recorded, 'No cyclist with style ' + style + ' on ' + site);
       } catch (e) {
         errors.push(label + ' ' + e.message);
         console.error(label, e);

@@ -1078,12 +1078,33 @@
 .roam-shops button.stamped span:last-child {
   color: var(--mint);
 }
+.rider-hint {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  color: #91ffcf;
+  background: var(--glass);
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.rider-pin,
 .landing-pin {
   position: absolute;
   top: 0;
   left: 0;
   pointer-events: none;
   filter: drop-shadow(0 1px 2px #062e29);
+}
+.rider-pin::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: -12px;
+  width: 18px;
+  height: 12px;
+  background: #91ffcf;
+  clip-path: polygon(0 0, 50% 40%, 100% 0, 100% 46%, 50% 100%, 0 46%);
 }
 .landing-pin::before {
   content: '';

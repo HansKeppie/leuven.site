@@ -6,7 +6,7 @@ import { type Explorer, WalkGrid } from '../../../shared/game.ts';
 import { activityPose } from '../../../web/src/game/activityPose.ts';
 import { cyclist, cyclistShape } from '../../../web/src/game/cyclist.ts';
 import { fitWrists } from '../../../web/src/game/survivorRun.ts';
-import { bikeApproach, takeBike } from '../../../web/src/game/takeBike.ts';
+import { bikeApproach, takeBike, yieldToPlayer } from '../../../web/src/game/takeBike.ts';
 
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const world = (node: T.Object3D) => node.getWorldPosition(new T.Vector3());
@@ -181,5 +181,52 @@ it('offers only a visible, reachable local rider on the same level', () => {
   expect(bikeApproach(bike, p, barrier, () => 0)).toBeUndefined();
   bike.root.visible = false;
   expect(bikeApproach(bike, p, nav, () => 0)).toBeUndefined();
+  bike.root.skeleton.dispose();
+});
+
+it.each([-1, 0, 1])('offers an approaching rider early, including from the front on side %i', (side) => {
+  const bike = cyclist(shape[2], material, 1);
+  const p = { ...player(side), x: 3.8, z: 2.2 * side, yaw: Math.PI / 2 };
+  bike.update(0.1, 0.41, 0);
+  const floor = (x: number) => 0.14 * x;
+  const path = bikeApproach(bike, p, nav, floor)!;
+  expect(path.distance).toBeGreaterThan(3.7);
+  expect(Math.abs(path.side)).toBe(1);
+  expect(path.roll).toBeCloseTo(0.779);
+  expect(bikeApproach(bike, { ...p, yaw: -p.yaw }, nav, floor)).toBeUndefined();
+  expect(bikeApproach(bike, { ...p, x: 5.2 }, nav, floor, true)).toBeUndefined();
+  expect(bikeApproach(bike, { ...p, x: -0.5 }, nav, floor, true)).toBeUndefined();
+  const wall = nav.withFixtures([{ x: (p.x + path.reach.x) / 2, z: (p.z + path.reach.z) / 2, radius: 0.23, parts: [] }]);
+  expect(bikeApproach(bike, p, wall, floor, true)).toBeUndefined();
+  bike.root.skeleton.dispose();
+});
+
+it('keeps the selected rider through a short side step without extending the wait forever', () => {
+  const bike = cyclist(shape[1], material, 1);
+  const p = { ...player(1), x: 1.6, z: 2.8 };
+  expect(bikeApproach(bike, p, nav, () => 0)).toBeUndefined();
+  expect(bikeApproach(bike, p, nav, () => 0, true)).toBeDefined();
+  expect(yieldToPlayer(1, 1, 0.1)).toBeLessThan(0.1);
+  expect(yieldToPlayer(1.7, 0, 2.5)).toBe(0);
+  expect(yieldToPlayer(1, 1, 2.81)).toBe(1);
+  bike.root.skeleton.dispose();
+});
+
+it.each([-1, 1])('steps off on side %i when the other side is in the path of a bus', (side) => {
+  const bike = cyclist(shape[2], material, 1);
+  const p = player(side);
+  const floor = () => 0;
+  const path = bikeApproach(bike, p, nav, floor)!;
+  const ride = takeBike(bike, path, p, p.yaw, floor, {
+    clear: () => true,
+    resume() {},
+    stepClearance: (step) => side * step.z < 0 ? 0.5 : 1.9,
+  }).taken!;
+  const input = { forward: 0, strafe: 0, sprint: false, yaw: p.yaw, pitch: 0 };
+  for (let i = 0; i < 240; i++) ride.step(nav, p, input, 1 / 60);
+  ride.dismount();
+  for (let i = 0; i < 120; i++) ride.step(nav, p, input, 1 / 60);
+  expect(ride.parked).toBe(true);
+  expect(side * (p.z - bike.root.position.z)).toBeGreaterThan(0.45);
   bike.root.skeleton.dispose();
 });

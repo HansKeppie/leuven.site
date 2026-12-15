@@ -619,6 +619,9 @@ export function enterStreet(
   const air = liftControls();
   const landingPin = h('div', { class: 'landing-pin', hidden: true, 'aria-hidden': 'true' });
   const landingScreen = new THREE.Vector3();
+  const riderPin = h('div', { class: 'rider-pin', hidden: true, 'aria-hidden': 'true' });
+  const riderHint = h('span', { class: 'rider-hint', hidden: true });
+  const riderScreen = new THREE.Vector3();
   const climbInfo = h('span');
   const climbRate = h('strong');
   const limitLabel = h('small', { class: 'glide-limit', hidden: true }, ceiling + ' m limit');
@@ -1691,6 +1694,7 @@ export function enterStreet(
     h(
       'div',
       { class: 'roam-interact' },
+      riderHint,
       action,
       remount,
       zip,
@@ -1714,6 +1718,7 @@ export function enterStreet(
     air.element,
     gauge,
     landingPin,
+    riderPin,
     jump,
     help,
     tips.element,
@@ -3121,6 +3126,24 @@ export function enterStreet(
     take = standing && prior ? people.offer(person, nav, prior) : undefined;
     carOffer = (standing && !take) || car.active ? car.prompt(person, nav, people) : undefined;
     if (!take && standing && !carOffer) take = people.offer(person, nav);
+    // At crossings several riders can be in reach. Mark only the one
+    // the button will actually select, and only while in camera view.
+    riderPin.hidden = riderHint.hidden = true;
+    if (take) {
+      take.target.head.getWorldPosition(riderScreen);
+      riderScreen.y += 0.34;
+      riderScreen.project(cam);
+      const { x, y, z } = riderScreen;
+      if (Math.abs(z) < 1 && Math.abs(x) < 1 && Math.abs(y) < 1) {
+        riderPin.hidden = false;
+        riderPin.style.transform = `translate(${(1 + x) * innerWidth / 2}px,${(1 - y) * innerHeight / 2}px)`;
+      } else {
+        const pos = take.target.root.position;
+        const behind = (pos.x - person.x) * forwards.x + (pos.z - person.z) * forwards.z < 0;
+        riderHint.hidden = false;
+        setText(riderHint, behind ? 'Bicycle behind you' : x < 0 ? 'Bicycle on your left' : 'Bicycle on your right');
+      }
+    }
     action.hidden = rail.onboard
       ? !rail.arrived
       : round
@@ -3827,6 +3850,7 @@ export function enterStreet(
       cam.position,
       flowers.thanking,
       U.uShower.value,
+      take?.target,
     );
     if (car.driving) audio.vehicle(car.root.id, car.kind, parked, Math.abs(person.velocity));
     audio.playRoad(soundWall, !!nave);

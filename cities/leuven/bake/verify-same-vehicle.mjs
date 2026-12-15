@@ -42,6 +42,7 @@ async function enter() {
           one: bikes.length,
           x: where.x,
           z: where.z,
+          z: where.z,
           stop: npc?.rotation.z,
           status: document.querySelector('.street-head span').textContent,
         });
@@ -57,17 +58,18 @@ try {
   await both((p) =>
     p.waitForFunction(() => {
       const r = window.race.rows.at(-1);
-      return r?.id && r.clear && r.target === 'cycling' && Math.abs(r.x) < 1.9 && r.stop < -0.91;
+      return r?.id && r.clear && r.target === 'cycling' && r.x > 0 && r.x < 4.5 && r.stop < -0.91;
     }),
   );
   await both(async (p, i) => {
     const key = i ? 'a' : 'd';
     await p.keyboard.down(key);
     try {
-      await p.getByRole('button', { name: 'Take vehicle (E)', exact: true }).waitFor({ timeout: 3500 });
+      await p.waitForFunction((side) => window.race.rows.at(-1).z * side > 0.43, i ? -1 : 1, { timeout: 3500 });
     } finally {
       await p.keyboard.up(key);
     }
+    await p.getByRole('button', { name: 'Take vehicle (E)', exact: true }).waitFor({ timeout: 3500 });
   });
   await both((p) => p.keyboard.press('e'));
   await both((p) =>

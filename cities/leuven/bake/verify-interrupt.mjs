@@ -15,7 +15,7 @@ async function trial(label, kind, touch, mode) {
   const drop = bike
     ? touch
       ? '-149.85,440.82,1.36'
-      : '974,-141.75,-1.318'
+      : '963,-138.912,-1.318'
     : kind === 'van'
       ? '840,-111.48,-1.318'
       : '832.04,-109.45,.35';
@@ -128,12 +128,11 @@ async function trial(label, kind, touch, mode) {
         await finger('touchStart');
         await finger('touchMove', -16);
       } else await page.keyboard.down('d');
-    } else await page.waitForFunction(() => window.trial.rows.at(-1)?.pose[0] < 0.46);
-    await button('Take vehicle (E)').waitFor({ timeout: 4200 });
-    if (bike) {
+      await page.waitForFunction((side) => window.trial.rows.at(-1).pose[2] * side > 0.43, options.side);
       if (touch) await finger('touchEnd');
       else await page.keyboard.up('d');
-    }
+    } else await page.waitForFunction(() => window.trial.rows.at(-1)?.pose[0] < 0.46);
+    await button('Take vehicle (E)').waitFor({ timeout: 4200 });
     await click('Take vehicle (E)', 'e');
     if (!touch) await page.keyboard.press('e');
     await page.waitForFunction(() => window.trial.claim, null, { timeout: 2100 });
@@ -147,7 +146,7 @@ async function trial(label, kind, touch, mode) {
       await page.waitForSelector('.street-head span:text("Cycling")');
       await page.waitForFunction(() => window.trial.returned !== undefined, null, { timeout: 3000 });
     } else {
-      if (bike) await page.waitForFunction(() => window.trial.reach, null, { timeout: 1600 });
+      if (bike) await page.waitForFunction(() => window.trial.reach, null, { timeout: 3200 });
       else await page.waitForFunction(() => window.trial.rows.at(-1)?.door < -0.008, null, { timeout: 1600 });
       await click('Cancel (E)', 'e');
       await page.waitForFunction(() => window.trial.returned, null, { timeout: 2400 });

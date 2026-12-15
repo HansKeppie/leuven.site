@@ -254,7 +254,12 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
           f = Math.sin(heading),
           g = Math.cos(heading);
         const d = Math.hypot(dx, dz);
-        yielding = !passenger && dx * f + dz * g > 0 && d < 8 && Math.abs(dx * g - dz * f) < 1.76;
+        // Keep the same gap through braking, stepping off and walking
+        // away. Starting again as soon as the rider puts a foot down
+        // would push the shoulder camera into the player. Allow a full
+        // frame of forward travel even on a slow device.
+        const along = dx * f + dz * g;
+        yielding = !passenger && along > 0 && along < 9 + bus.speed * dt && Math.abs(dx * g - dz * f) < 1.76;
         // Leave the rear of a newly taken car clear. Stopping at the
         // seated player's feet would put the bus through its bumper.
         if (occupied && d < 16)
@@ -311,6 +316,19 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
   return {
     update,
     covers,
+    // Include a bus approaching during the time it takes to step off.
+    stepClearance(p: Point) {
+      let room = 3;
+      for (const bus of visible) {
+        const { x, z, heading } = bus.position;
+        const dx = p.x - x, dz = p.z - z;
+        const along = dx * Math.sin(heading) + dz * Math.cos(heading);
+        if (along < -6.5 || along > 8 + bus.speed * 1.6) continue;
+        if (bus.covers(p)) return 0;
+        room = Math.min(room, Math.abs(dx * Math.cos(heading) - dz * Math.sin(heading)));
+      }
+      return room;
+    },
     board,
     follow,
     cancel,

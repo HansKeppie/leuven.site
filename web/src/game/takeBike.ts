@@ -16,21 +16,29 @@ const finish = 2.64;
 
 // Cyclists face +X, with +Z to their right. Measure the stop, the
 // player's approach and the space for the recovery in that frame.
-export function bikeApproach(bike: StreetBike, p: Explorer, nav: WalkGrid, floor: Floor) {
+export function bikeApproach(bike: StreetBike, p: Explorer, nav: WalkGrid, floor: Floor, selected = false) {
   const { root, speed } = bike;
   const start = root.position;
   const distance = Math.hypot(p.x - start.x, p.z - start.z);
-  if (!root.visible || distance > 2.06 || Math.abs(floor(p.x, p.z) - start.y) > 0.32) return;
+  if (!root.visible || distance > (selected ? 4.9 : 4.5)) return;
+  // The shoulder camera also shows nearby riders coming from behind.
+  // Don't select an unseen bicycle at the far end of the approach.
+  const forward = (p.x - start.x) * Math.sin(p.yaw) + (p.z - start.z) * Math.cos(p.yaw);
+  if (!selected && distance > 3.65 && forward < -0.08 * distance) return;
+  if (
+    Math.abs(floor(start.x, start.z) - start.y) > 0.32 ||
+    Math.abs(floor(p.x, p.z) - start.y) > Math.max(0.32, distance * 0.19)
+  ) return;
   const yaw = root.rotation.y;
   const dx = Math.cos(yaw),
     dz = -Math.sin(yaw);
   const x = (p.x - start.x) * dx + (p.z - start.z) * dz;
   const z = (p.z - start.z) * dx - (p.x - start.x) * dz;
-  const side = Math.sign(z);
-  // A fast rider already going away cannot be caught. Give an
-  // approaching one room to brake, with no change of track.
+  const side = z < 0 ? -1 : 1;
   const roll = speed * 0.19;
-  if (Math.abs(z) < 0.31 || Math.abs(z) > 1.42 || x - roll < -0.85 || x - roll > 1.82) return;
+  // Let the player step around the front wheel when meeting head-on.
+  // Never reach backwards for a bicycle that has already gone by.
+  if (Math.abs(z) > (selected ? 2.95 : 2.65) || x - roll < -0.85 || (Math.abs(z) < 0.31 && x - roll < 1.22)) return;
   const at = (u: number, w: number) => ({
     x: start.x + (u + roll) * dx - w * side * dz,
     z: start.z + (u + roll) * dz + w * side * dx,
@@ -47,6 +55,14 @@ export function bikeApproach(bike: StreetBike, p: Explorer, nav: WalkGrid, floor
   )
     return;
   return { distance, yaw, side, reach, roll, stop };
+}
+
+// Slow only the selected cyclist for a few seconds. A rider on an
+// unobstructed line then resumes even if the player hasn't moved.
+export function yieldToPlayer(along: number, across: number, elapsed: number) {
+  if (elapsed >= 2.8) return 1;
+  const stop = Math.abs(across) < 0.6 ? 1.75 : 0.78;
+  return M.smoothstep(along - stop, 0.16, 2.55);
 }
 
 type Approach = NonNullable<ReturnType<typeof bikeApproach>>;
@@ -72,7 +88,12 @@ export function bikeSpace(path: Approach, p: Point, kind: string, facing = path.
   );
 }
 
-type Reservation = { clear: () => boolean; resume: () => void; depart?: (side: number) => void };
+type Reservation = {
+  clear: () => boolean;
+  resume: () => void;
+  depart?: (side: number) => void;
+  stepClearance?: (step: Point) => number;
+};
 export type TakePose = {
   kind: 'takeBike';
   weight: number;
@@ -406,14 +427,19 @@ export function takeBike(
         root.position.set(person.x, floor(person.x, person.z) + 0.003, person.z);
         root.rotation.set(reduced ? 0 : state.bank, state.yaw + half, state.grade, 'YZX');
         if (braking && person.velocity === 0 && Math.abs(state.bank) < 0.02) {
-          const room = (s: number) =>
-            clearPath(nav, person, {
+          const room = (s: number) => {
+            const step = {
               x: person.x + Math.sin(root.rotation.y) * s * 0.92,
               z: person.z + Math.cos(root.rotation.y) * s * 0.92,
-            });
-          if (room(-side)) side *= -1;
+            };
+            return clearPath(nav, person, step) ? (reservation?.stepClearance?.(step) ?? 3) : 0;
+          };
+          // Prefer the side farther from a bus. Leave the opposite
+          // step available when the bus is waiting behind the bike.
+          const same = room(side), other = room(-side);
+          if (other >= same) side *= -1;
           entrance = blocksEntrance(person, state.yaw + half, 0.93, 0.245);
-          leaving = !entrance && room(side);
+          leaving = !entrance && Math.max(same, other) > 0;
           braking = false;
         }
       } else {

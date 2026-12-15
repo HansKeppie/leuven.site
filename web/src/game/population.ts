@@ -27,7 +27,7 @@ import { chooseWalker, type Walker } from './crowd.ts';
 import { modelFile, pedestrian } from './pedestrian.ts';
 import { prepareCyclists } from './riderSkin.ts';
 import { prepareCourier } from './koerier.ts';
-import { bikeApproach, bikeSpace, takeBike } from './takeBike.ts';
+import { bikeApproach, bikeSpace, takeBike, yieldToPlayer } from './takeBike.ts';
 import { cyclistWalk } from './cyclistWalk.ts';
 import { pavement } from './rejoin.ts';
 import { cyclist, cyclistShape } from './cyclist.ts';
@@ -73,6 +73,8 @@ type Traveller = {
   turning: boolean;
   junction?: Lane;
   passing?: boolean;
+  offeredAt?: number;
+  yieldingAt?: number;
   platformUntil?: number;
 };
 const random = (i: number) => T.MathUtils.euclideanModulo(Math.sin(i * 42.92 + 91.721) * 38974.31, 1);
@@ -256,13 +258,30 @@ export function population(
     actor.passing = true;
     actors.add(actor);
   }
+  let waitingBike: Traveller | undefined;
   function offer(p: Explorer, nav: WalkGrid, preferred?: ReturnType<typeof cyclist>) {
     let choice: Traveller | undefined,
-      distance = Infinity;
+      distance = Infinity,
+      nearestBlocked = Infinity;
     function openSpace(bike: ReturnType<typeof cyclist>, path: NonNullable<typeof boarding>) {
+      // Sweep the longer walk to the bicycle too, not just the space
+      // used by the handover. Recheck the remaining steps as we walk.
+      const dx = path.reach.x - p.x, dz = path.reach.z - p.z;
+      const steps = Math.ceil(Math.hypot(dx, dz) / 0.34);
+      for (let i = 1; i < steps; i++) {
+        const point = { x: p.x + dx * i / steps, z: p.z + dz * i / steps };
+        if (service.covers(point) || parked?.blocks(point, 'walking') || blocksBike(point) || occupiedByPeer(point, 'walking')) return false;
+      }
       for (const actor of actors) {
-        if (actor.bike === bike || Math.abs(actor.root.position.y - bike.root.position.y) > 0.95) continue;
-        if (bikeSpace(path, actor.root.position, actor.kind, actor.root.rotation.y, actor.slot)) return false;
+        const at = actor.root.position;
+        if (actor.bike === bike || Math.abs(at.y - bike.root.position.y) > 0.95) continue;
+        if (bikeSpace(path, at, actor.kind, actor.root.rotation.y, actor.slot)) return false;
+        if (steps < 2 || Math.abs(at.x - p.x) > 7 || Math.abs(at.z - p.z) > 7) continue;
+        const t = T.MathUtils.clamp(((at.x - p.x) * dx + (at.z - p.z) * dz) / (dx * dx + dz * dz), 0, 1);
+        const point = { x: p.x + dx * t, z: p.z + dz * t };
+        if (actor.kind === 'driving'
+          ? overlaps(actor.slot, at, actor.root.rotation.y, point, 'walking')
+          : Math.hypot(point.x - at.x, point.z - at.z) < (actor.bike ? 1.08 : 0.48)) return false;
       }
       for (const other of taken.keys()) {
         if (other !== bike && bikeSpace(path, other.root.position, 'cycling', other.root.rotation.y)) return false;
@@ -278,8 +297,17 @@ export function population(
     }
     for (const actor of actors) {
       if (!actor.bike || actor.passing) continue;
-      const path = bikeApproach(actor.bike, p, nav, floor);
-      if (!path || (actor.bike !== preferred && path.distance >= distance) || !openSpace(actor.bike, path)) continue;
+      const path = bikeApproach(actor.bike, p, nav, floor, actor.bike === preferred);
+      if (!path || (actor.bike !== preferred && path.distance >= distance)) continue;
+      if (!openSpace(actor.bike, path)) {
+        // Let a pedestrian clear the space before offering a moving
+        // target. Don't claim a bicycle or show an unusable button.
+        if (path.distance < nearestBlocked) {
+          nearestBlocked = path.distance;
+          waitingBike = actor;
+        }
+        continue;
+      }
       choice = actor;
       distance = path.distance;
       if (actor.bike === preferred) break;
@@ -288,11 +316,12 @@ export function population(
     if (!selected?.bike) return;
     const bike = selected.bike;
     const accept = (facing: number) => {
-      const path = bikeApproach(bike, p, nav, floor);
+      const path = bikeApproach(bike, p, nav, floor, true);
       if (!path || !openSpace(bike, path) || !claim(selected)) return;
       boarding = path;
       const ride = takeBike(bike, path, p, facing, floor, {
         clear: () => openSpace(bike, path),
+        stepClearance: service.stepClearance,
         depart: (side) => depart(cyclistWalk(bike, side, floor), nav, bike.root, bike),
         resume() {
           boarding = undefined;
@@ -695,8 +724,11 @@ export function population(
     camera?: T.Vector3,
     thanking?: (obj: T.Object3D) => boolean,
     rain = 0,
+    offered?: Traveller['bike'],
   ) {
     time += dt;
+    const waitingNow = waitingBike;
+    waitingBike = undefined;
     function atStop(group: typeof waiting, people: typeof passengers, standing: number, seed: number, near: Point, letter: string) {
       if (Math.hypot(p.x - near.x, p.z - near.z) >= 64) {
         while (group.length) group.pop()!.dispose();
@@ -812,9 +844,21 @@ export function population(
         // Roll away progressively and ease off on a tight approach.
         let target = a.wait ? 0 : a.turning ? 0.3 : 0.48 + 0.52 * T.MathUtils.smoothstep(bend, 0.4, 1);
         // Brake before the hard stop line when a player blocks the lane.
-        if (!above && !service.onboard && d < 4.8) {
+        if (d > 6) a.offeredAt = a.yieldingAt = undefined;
+        if (!above && !service.onboard && d < 5) {
           const along = (p.x - x) * Math.sin(facing) + (p.z - z) * Math.cos(facing);
           const across = (p.x - x) * Math.cos(facing) - (p.z - z) * Math.sin(facing);
+          if (!offered && a === waitingNow && a.offeredAt === undefined) {
+            a.yieldingAt ??= time;
+            if (time - a.yieldingAt < 2.4) target = 0;
+          }
+          if (a.bike === offered && !a.passing) {
+            a.offeredAt ??= time;
+            // Once stopped for a walker, stay there. Accelerating into
+            // the same walker would make the prompt flicker each frame.
+            const gap = a.yieldingAt === undefined ? along : 0;
+            target = Math.min(target, yieldToPlayer(gap, across, time - a.offeredAt));
+          }
           if (along > 0 && Math.abs(across) < 0.55)
             target = Math.min(target, 0.12 + 0.88 * T.MathUtils.smoothstep(along, 1.7, 4.8));
         }
