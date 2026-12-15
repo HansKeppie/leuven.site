@@ -2024,6 +2024,37 @@
   top: -6%;
   padding: 1px 5px;
 }
+.mast .walk-target:not([hidden]) {
+  display: block;
+  pointer-events: auto;
+  margin-top: 5px;
+  padding: 10px 15px;
+  border: 1px solid #ffda9080;
+  border-radius: 22px;
+  background: #102c29f0;
+  color: #ffda90;
+  font: 600 14px var(--ui);
+  max-width: min(310px, 85vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ui > .walk-pin {
+  position: absolute;
+  pointer-events: none;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #133732;
+  border-radius: 3px;
+  background: #ffda90;
+  box-shadow: 0 0 0 2px #fff3bd, 0 3px 8px #081e1ba8;
+}
+.walk-pin.outside {
+  clip-path: polygon(0 0, 100% 50%, 0 100%, 22% 50%);
+}
+.ambient .walk-pin, .ambient .mast .walk-target:not([hidden]) { display: none; }
 #ui > .city-players {
   position: absolute;
   inset: 0;

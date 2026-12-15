@@ -78,7 +78,7 @@ export const landmarks = [
   ],
 ] as const;
 
-interface Marker extends Point {
+export interface Marker extends Point {
   name: string;
   radius?: number;
   entrance?: { venue: Venue; approach: Point };
@@ -86,6 +86,16 @@ interface Marker extends Point {
 
 export function shopMarker(v: Venue): Marker {
   return { name: v.name, ...shopWorld(v, v.door, 0), entrance: { venue: v, approach: doorstep(v, 1.6) } };
+}
+
+export function mapMarker(nav: WalkGrid, pin: Point & { name: string }): Marker {
+  const shop = venues.find((v) => v.name === pin.name && Math.hypot(pin.x - v.x, pin.z - v.z) < 20);
+  if (shop) return shopMarker(shop);
+  // The aerial picker reports the centre of a building, often behind walls.
+  const landmark = landmarks.find(([name, x, z]) => name === pin.name && Math.hypot(pin.x - x, pin.z - z) < 75);
+  const target = landmark ? { x: landmark[1], z: landmark[2] } : pin;
+  const point = nav.positionOpen(target) ? target : nav.nearest(target);
+  return { name: pin.name, x: point.x, z: point.z, radius: 5 };
 }
 
 // The street grid ends outside the façade. Come straight in from the

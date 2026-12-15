@@ -200,7 +200,7 @@ import { streetMinimap } from './minimap.ts';
 import { createStreetProp } from './art.ts';
 import { excursions, entrance, type Flight } from './excursions.ts';
 import { jumpFrom, jumpShadow } from './jump.ts';
-import { guide, guideDirections } from './guide.ts';
+import { guide, guideDirections, mapMarker, type Marker } from './guide.ts';
 import { pavementTrail } from './pavement.ts';
 import { canResume, resumeGround, type returnPoints } from './returnPoint.ts';
 import {
@@ -220,6 +220,7 @@ export function enterStreet(
   link: (drop: RoamDrop) => void,
   memory: ReturnType<typeof returnPoints>,
   resuming: boolean,
+  mapPin?: Marker,
 ) {
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(72, 1, 0.06, 2300);
@@ -1262,6 +1263,7 @@ export function enterStreet(
     () => setSail(),
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
+  let fromMap: Marker | undefined;
   const occupied = (p: { x: number; z: number }) => bus.covers(p) || car.blocks(p, 'walking');
   const pavement = pavementTrail((p) =>
     en.city.groundLoaded(p.x, p.z) && traversal.footing(p.x, p.z) !== 'grass' && !occupied(p),
@@ -2121,6 +2123,7 @@ export function enterStreet(
         link(drop);
       }
       placed = true;
+      if (mapPin) places.setMarker((fromMap = mapMarker(nav, mapPin)));
       explore.disabled = false;
     }
     if (startBus && bus.ready) {
@@ -3335,5 +3338,10 @@ export function enterStreet(
 
     document.body.classList.remove('street-active');
   }
-  return { dispose, get playerId() { return players.id; } };
+  return {
+    dispose,
+    get playerId() { return players.id; },
+    get keptMapPin() { return !placed || (!!fromMap && fromMap === places.marker); },
+    get lastOutdoor() { return outdoor; },
+  };
 }
