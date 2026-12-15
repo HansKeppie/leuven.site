@@ -141,9 +141,22 @@ export const rumba = {
   door: -1.27,
   pop: 2.38,
 };
+// The survey point sits on the low workshop. The shop is next door
+// under the projecting bay, with a bicycle parked to each side.
+export const fietslab = {
+  file: 'Fietslab',
+  x: 239.52,
+  z: -421.08,
+  yaw: 0.5291,
+  left: -28.04,
+  right: 4.45,
+  door: -9.6,
+  gate: -0.55,
+  cycles: [-13.17, -5.38],
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, fietslab,
 ];
 type Front = (typeof fittedFronts)[number];
 
@@ -203,6 +216,8 @@ export function fittedFrontFixtures() {
   post(goedhuys, 2.803, 0.281, 0.232, 3.46);
   // Street cabinet at the junction of the hall and the low entrance wing.
   for (const u of [-2.734, -2.441, -2.148]) post(antonius, u, 0.264, 0.18, 1.02);
+  for (const centre of fietslab.cycles)
+    for (let i = -2; i <= 2; i++) post(fietslab, centre + i * 0.35, 0.402, 0.188, 1.1);
   return obstacles;
 }
 

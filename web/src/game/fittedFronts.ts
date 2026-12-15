@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { antonius, biotoop, deVaart, frituur, frontPoint, goedhuys, ruimtevaart } from '../../../shared/fittedFronts.ts';
+import { antonius, biotoop, deVaart, fietslab, frituur, frontPoint, goedhuys, ruimtevaart } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -63,6 +63,21 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   function opening() {
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
+    if (file === fietslab.file) {
+      // The apartment roof abuts a taller block behind it. The lower
+      // workshop meets a different party wall at the bend in the road.
+      // Align each cut separately so the adjoining roofs stay intact.
+      if (uRoomCount.value + 2 > uRooms.value.length) return;
+      const rear = Math.atan2(12.5625, 20.3125), s = Math.sin(rear), c = Math.cos(rear);
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(209.25 + 13.4 * c + 12.06 * s, -416.625 - 13.4 * s + 12.06 * c, s, c);
+      uRoomSize.value[i].set(13.45, shop.position.y + 8.15, 33, 12.055);
+      const party = Math.atan2(5.0625, 7.1875), j = uRoomCount.value++;
+      uRooms.value[j].set(243.375 - 4.5 * Math.cos(party), -423.3125 + 4.5 * Math.sin(party),
+        Math.sin(party), Math.cos(party));
+      uRoomSize.value[j].set(4.504, shop.position.y + 5.19, 33, 12.89);
+      return;
+    }
     const i = uRoomCount.value++;
     if (file === antonius.file) {
       // The generated hip continues above the low entrance wing. Align
@@ -111,7 +126,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file].includes(file))
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {
