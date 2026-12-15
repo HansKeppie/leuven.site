@@ -80,6 +80,7 @@ import {
   naveWalk,
   church,
 } from '../../../shared/sintMichiel.ts';
+import { carillon } from './carillon.ts';
 import { organConsole } from './organ.ts';
 import { sintMichiel, naveLayer } from './sintMichiel.ts';
 import { athletics } from './athletics.ts';
@@ -1084,6 +1085,21 @@ export function enterStreet(
     winter.open();
     go(back ? boarding : marketArrival);
   }
+  const tower = carillon(audio, t, () => {
+    stop();
+    look.focus();
+  });
+  const playBells = h('button', {
+    class: 'roam-action', hidden: true,
+    onclick: () => {
+      if (flight.mode !== 'deck') return;
+      stop();
+      if (document.pointerLockElement === look) document.exitPointerLock();
+      options.open = false;
+      unlock();
+      tower.open();
+    },
+  }, 'Carillon');
   const piano = parkPiano(audio, musicPark.strike, () => {
     root.classList.remove('playing-piano');
     stop();
@@ -1599,6 +1615,7 @@ export function enterStreet(
       stand,
       switchPlay,
       fromTower,
+      playBells,
       flowers.give,
       butterflies.observe,
       photos.quick,
@@ -1615,6 +1632,7 @@ export function enterStreet(
     butterflies.field,
     photos.preview,
     piano.panel,
+    tower.panel,
     organ.panel,
     book.panel,
     wardrobe.panel,
@@ -1626,7 +1644,7 @@ export function enterStreet(
     showBindings();
     language.refresh(
       look, explore, ride, view, back, options, tips.element, flyingTips.element,
-      limitLabel, cancelWalk, balloonStops, remount, readBook, fromTower, photos.quick, hallGuide.button,
+      limitLabel, cancelWalk, balloonStops, remount, readBook, fromTower, playBells, photos.quick, hallGuide.button,
     );
     propTick = -Infinity;
   }
@@ -2230,6 +2248,10 @@ export function enterStreet(
       if (!e.repeat) heldBeforeDialog.delete(e.code);
       if (heldBeforeDialog.has(e.code)) {
         e.preventDefault();
+        return;
+      }
+      if (tower.panel.open) {
+        tower.key(e);
         return;
       }
       if (organ.panel.open) {
@@ -2865,6 +2887,7 @@ export function enterStreet(
     hallGuide.update(person, reading);
     nextView.hidden = !nave;
     if (nave) setText(nextView, churchViews[(nave.view + 1) % churchViews.length].title + ' (F)');
+    playBells.hidden = flight.mode !== 'deck';
     fromTower.hidden = flight.mode !== 'deck' || !library.ready;
     browse.hidden = !gallery?.inside;
     removePrint.hidden = !gallery?.inside || gallery.index < 0 || gallery.index >= arts.art.count;
@@ -3017,7 +3040,7 @@ export function enterStreet(
     if (waitingForChurch) action.disabled = !sanctuary.failed;
     root.classList.toggle(
       'compact-actions',
-      !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
+      !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
     );
     view.hidden = football.challenge || (rail.active && !rail.onboard) || !!room || onDeck || !!seated;
     jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
@@ -3661,6 +3684,7 @@ export function enterStreet(
     sanctuary.dispose();
     forecourt.dispose();
     lane.dispose();
+    tower.dispose();
     piano.dispose();
     organ.dispose();
     park.dispose();

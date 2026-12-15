@@ -1,7 +1,7 @@
 // Keys are filenames of in-game views in cities/leuven/bake/explore. Keep the order in sync
 // with the small contact sheet by building it from this same list.
 export const covers = {
-  beiaard: 'tower uitzicht uitkijk uitkijktoren bibliotheek library ladeuzeplein',
+  beiaard: 'beiaard carillon bells klokken tower uitzicht uitkijk uitkijktoren bibliotheek library ladeuzeplein',
   soaring: 'glide glider parapente paraglide paragliding vliegen lift library',
   zipline: 'zip line tirolien tyrolienne kabelbaan library',
   flight: 'glider paragliding parapente rings ringen course race',

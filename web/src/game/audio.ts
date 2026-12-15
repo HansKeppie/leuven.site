@@ -235,6 +235,37 @@ export class GameAudio {
     return this.instrument(note, stops);
   }
 
+  carillon(hz: number) {
+    const ctx = this.ctx, output = this.effects;
+    if (!ctx || !output || this.disposed || this.muted || !this.levels.effects) return;
+    // The hum outlasts the prime. A minor third and a slightly split
+    // nominal give the bronze a beat as the hammer noise dies away.
+    const t = ctx.currentTime;
+    for (const [ratio, peak, tail] of [
+      [0.5, 0.045, 3.72],
+      [1, 0.091, 3.04],
+      [1.194, 0.034, 2.34],
+      [1.505, 0.019, 1.36],
+      [2, 0.04, 1.94],
+      [2.006, 0.029, 1.7],
+      [2.712, 0.023, 0.77],
+      [4.127, 0.019, 0.14],
+    ]) {
+      const mode = ctx.createOscillator(), envelope = ctx.createGain();
+      mode.frequency.value = hz * ratio;
+      envelope.gain.setValueAtTime(0, t);
+      envelope.gain.linearRampToValueAtTime(peak, t + 0.003);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, t + tail);
+      mode.connect(envelope).connect(output);
+      mode.onended = () => {
+        mode.disconnect();
+        envelope.disconnect();
+      };
+      mode.start(t);
+      mode.stop(t + tail + 0.02);
+    }
+  }
+
   piano(note: number) {
     const ctx = this.ctx,
       output = this.effects;
