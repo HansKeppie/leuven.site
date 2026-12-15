@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { alma, antonius, biotoop, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, rawette, rawetteSide, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, rawette, rawetteSide, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { diestDisplays } from '../../../shared/diestWest.ts';
@@ -97,12 +97,17 @@ export async function shopSites(signal: AbortSignal) {
     }
     // The survey points cover only part of these fronts. Keep generic
     // doors off the full walls, including the two showroom returns.
-    const wall = [ruimtevaart, antonius, lagratcia, lucien, rawette, vanDeMoer, designDistrict].find((site) => shop[3] === site.x && shop[4] === site.z);
+    const wall = [ruimtevaart, antonius, lagratcia, lucien, mamaye, rawette, vanDeMoer, designDistrict].find((site) => shop[3] === site.x && shop[4] === site.z);
     if (wall) {
       if (wall === antonius) shop[0] = 'Sint-Antoniusschool';
       const { left, right, yaw } = wall;
       const { x, z } = frontPoint(wall, (left + right) / 2, 0);
       index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, right - left]);
+      if (wall === mamaye) {
+        // Remove the extra door, market awning and shelf on the abbey side.
+        const side = frontPoint(mamayeGable, -mamaye.depth / 2, 0);
+        index.add(side.x, side.z, [shop[0], 'Sint-Geertruiabdij', shop[2], side.x, side.z, mamayeGable.yaw, mamaye.depth]);
+      }
       if (wall === rawette) {
         // Cover the return including the narrow door and the garage.
         // Each half has its own entry in the local wall index.

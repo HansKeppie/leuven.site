@@ -190,6 +190,23 @@ export const lamaParijs = {
   left: -lama.depth,
   right: 0,
 };
+// The restaurant occupies all four bays of Onder den Toren. Its
+// entrance is in the third, on a timber deck shared with the gable end.
+export const mamaye = {
+  file: 'Mamaye',
+  x: -133.33,
+  z: -477.21,
+  yaw: -3.011,
+  left: -4.5,
+  right: 5.78,
+  depth: 7.24,
+  door: 1.683,
+  base: 20.265,
+};
+export const mamayeGable = {
+  ...frontPoint(mamaye, mamaye.left, 0),
+  yaw: mamaye.yaw - Math.PI / 2,
+};
 // Den Tempst 13 shares its building with Sint-Barbarastraat 10. The
 // window survey is centred on the three panes to the right of the door.
 export const rawette = {
@@ -367,7 +384,7 @@ export const designDistrict = {
 };
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -428,6 +445,19 @@ export function fittedFrontFixtures() {
   for (let i = 0; i <= 6; i++) post(alma, -6.68 + i * 0.49, 3.53, 0.28, 1.04);
   for (let i = 0; i <= 16; i++) post(alma, -3.64, 6.94 + i * 0.147, 0.115, 0.93);
   for (let i = 0; i <= 20; i++) post(alma, -15.79 + i * 0.45, -2.24, 0.173, 0.83);
+  // The terrace at Halfmaartstraat 2 wraps around a guarded tree.
+  // Leave the two treads and the passage to the arched door clear.
+  for (const [a, b] of [[-6.734, 0.673], [2.693, 5.713]]) {
+    const n = Math.ceil((b - a) / 0.415);
+    for (let i = 0; i < n; i++)
+      post(mamaye, a + (i + 0.5) * (b - a) / n, 2.731, 0.214, 1.33);
+    const m = Math.ceil((b - a) / 0.84);
+    for (let i = 0; i < m; i++)
+      for (const d of [0.535, 1.391, 2.245]) post(mamaye, a + (i + 0.5) * (b - a) / m, d, 0.486, 1.22);
+  }
+  for (let i = 0; i < 10; i++)
+    for (const d of [0.423, 1.127, 1.834]) post(mamayeGable, -0.288 - i * 0.674, d, 0.503, 1.22);
+  for (let i = -3; i <= 3; i++) post(mamaye, mamaye.door + i * 0.296, 0.072, 0.167, 3.17);
   // The plants flank the recessed shop door. Keep access clear
   // between them while protecting both banks of low display glass.
   for (const sign of [-1, 1]) post(rawette, rawette.door + sign * 1.139, 0.304, 0.291, 0.92);
@@ -535,6 +565,16 @@ export function fittedFrontFixtures() {
 }
 
 export function fittedFrontSteps(x: number, z: number, terrain?: number) {
+  // The passage through the terrace runs from the timber steps
+  // to the door between the two rows of tables. The geometry samples
+  // street level at (0, 1), to the left of the raised passage.
+  if (Math.abs(x - mamaye.x) < 4 && Math.abs(z - mamaye.z) < 4) {
+    const c = Math.cos(mamaye.yaw), s = Math.sin(mamaye.yaw);
+    const u = (x - mamaye.x) * c - (z - mamaye.z) * s;
+    const d = (x - mamaye.x) * s + (z - mamaye.z) * c;
+    if (Math.abs(u - mamaye.door) < 1.036 && d > 0 && d < 3.366)
+      return Math.max(terrain ?? -Infinity, mamaye.base + 0.24 - Math.max(0, d - 2.726) * 0.375);
+  }
   const dx = x - lucien.x, dz = z - lucien.z;
   if (Math.abs(dx) > 31 || Math.abs(dz) > 23) return minnepoortSteps(x, z);
   const c = Math.cos(lucien.yaw), s = Math.sin(lucien.yaw);
