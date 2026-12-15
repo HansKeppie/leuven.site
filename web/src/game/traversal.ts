@@ -23,7 +23,9 @@ import { parkFixtures } from '../../../shared/stadspark.ts';
 import { castleFixtures } from '../../../shared/arenberg.ts';
 import { onSportkotTrack, sportkotFixtures } from '../../../shared/sportkot.ts';
 import { gardenFixtures } from '../../../shared/kruidtuin.ts';
+import { vaartstraatFixtures } from '../../../shared/vaartstraatBridge.ts';
 import { quayFixtures } from '../../../shared/vaartkom.ts';
+import { vaartstraatDeck } from '../../../shared/vaartstraatBridge.ts';
 import { cycleBridgeDecks } from '../../../shared/railBridges.ts';
 import { stadiumFixtures } from '../../../shared/denDreef.ts';
 import { churchFixtures } from '../../../shared/sintMichiel.ts';
@@ -83,7 +85,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
@@ -106,7 +108,7 @@ export class Traversal {
     void get('bridge-decks.bin')
       .then((r) => r.arrayBuffer())
       .then((buffer) => {
-        this.decks = new SurfaceTriangles(cycleBridgeDecks(new Float32Array(buffer)));
+        this.decks = new SurfaceTriangles(vaartstraatDeck(cycleBridgeDecks(new Float32Array(buffer))));
         this.heightRevision++;
       })
       .catch(() => {});

@@ -43,7 +43,7 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
   const glider = paraglider(scene);
   const trolley = zipline(scene, floor);
   const board = electricBoard(floor),
-    bike = playerBike(scene),
+    bike = playerBike(scene, floor),
     cycle = cycleMotion(start.yaw);
   model.root.name = 'Player ' + id;
   board.root.name = 'Board ' + id;

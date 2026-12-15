@@ -5,7 +5,7 @@ positive Z faces Havenkant. Buildings stand on the quay, hulls on the waterline.
 """
 
 import sys
-from math import cos, pi, sin
+from math import atan2, cos, hypot, pi, sin
 from pathlib import Path
 from random import Random
 
@@ -203,10 +203,38 @@ part("H_Balustrade", balconies)
 
 # Havenkant. Look south over the marina towards the former Artois works.
 # The waterfront elevation runs in the opposite direction to Hungaria.
+# The rectangular rear of the old model crossed Vaartstraat's left
+# pavement. Run the return parallel to the bridge, behind the channel.
+def artois_shell(bottom, top, finish, overhang=0.0):
+    width = 45.645 + overhang
+    ring = [
+        (-34.35, -16 - overhang),
+        (width, -16 - overhang),
+        (width, overhang),
+        (-width, overhang),
+        (-width, -3.50),
+    ]
+    ends = [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5)]
+    sides = [(i, i + 5, (i + 1) % 5 + 5, (i + 1) % 5) for i in range(5)]
+    add([(x, y, z) for y in (bottom, top) for x, z in ring], ends + sides, finish)
+
+
 start = len(vertices)
-box(0, 8.52, -8, 91.29, 18.19, 16, brick)
+artois_shell(-1.6, 0.48, "645e55")
+artois_shell(0.48, 17.615, brick)
+# Windows and pilasters along the angled brick return above the water.
+wing = len(vertices)
+length = hypot(11.295, 12.5)
+for bay in range(5):
+    u = (bay - 2) * length / 5
+    for level in [2.91, 6.91, 10.91, 14.91]:
+        pane(u, level, 0.07, 2.03, 2.48, 3, iron)
+        box(u, level - 1.31, 0.14, 2.38, 0.13, 0.26, limestone)
+    if bay < 4:
+        box(u + length / 10, 8.95, 0.052, 0.34, 17.32, 0.19, umber)
+rotate(wing, -39.9975, -9.75, atan2(-12.5, -11.295))
 box(0, 1.56, -0.1, 91.42, 4.87, 0.71, "b4aa94")
-box(0, 17.92, -7.2, 91.89, 0.42, 15.4, limestone)
+artois_shell(17.615, 18.13, limestone, 0.30)
 box(8.5, 19.61, -6.84, 73.94, 3.54, 12.36, metal)
 box(8.5, 21.41, -6.71, 74.29, 0.29, 13.12, "aa6043")
 for j in range(16):

@@ -15,7 +15,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
   const board = electricBoard(floor);
   const glider = paraglider(scene);
   const trolley = zipline(scene, floor);
-  const bike = playerBike(scene);
+  const bike = playerBike(scene, floor);
   scene.add(model.root, board.root);
   const origin = new T.Vector3(),
     boom = new T.Vector3(),

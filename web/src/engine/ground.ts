@@ -154,7 +154,7 @@ void main(){
   }
   vec3 geometryNormal=N;
   float quayAO=1.;
-  if(uStreet>.5 && m==21){
+  if(uStreet>.5 && m==21 && abs(N.y)<.99){
     vec3 tangent=normalize(vec3(N.z,0.,-N.x));
     vec3 up=cross(N,tangent);
     vec2 wall=vec2(dot(vW,tangent),vW.y);
@@ -348,6 +348,8 @@ void main(){
       alb=mix(vec3(.38,.38,.34),vec3(.21,.29,.15),holes)*(.90+.16*rough+.12*grain);
     }else alb=vec3(.37,.35,.32)*(.76+.30*rough+.22*grain);
   }
+  // The river crossing uses the deck material for its dark iron balustrades.
+  if(m==38 && vInfo==254.) alb=vec3(.051,.083,.086)*(.9+.13*noise(vW.xz*4.));
   if(feature>=30 && feature<=32 && vW8>0.){
     float hw=vW8*.5, d=vAcross*hw, aa=px*.9;
     float n=floor(mod(vInfo,16.)+.5), one=step(15.5,mod(vInfo,32.));

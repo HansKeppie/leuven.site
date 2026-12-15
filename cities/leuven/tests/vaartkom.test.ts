@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tilesDir, tilesCity } from '../../../server/src/core/load.ts';
 import { decodeTile } from '../../../shared/tileCodec.ts';
 import { packedMesh, tracePackedMesh } from '../../../shared/packedMesh.ts';
+import { vaartstraatPoint } from '../../../shared/vaartstraatBridge.ts';
 import { inBasin, atPier, landing, localQuay, moorings, quay, slip, waterline } from '../../../shared/vaartkom.ts';
 import { afloat, boatYaw, castOff, steer, gates } from '../../../web/src/game/boating.ts';
 import * as loader from '../../../web/src/game/pedestrian.ts';
@@ -105,6 +106,19 @@ it('loads the Blender marina once, floats all 21 boats and the launch, and relea
     await vi.waitFor(() => expect(harbour.ready).toBe(true));
     refresh();
     expect(load).toHaveBeenCalledTimes(1);
+    // Check the whole return, including roof trim, in rendered world space.
+    // The former rectangular mill stuck more than 3 m past the railing.
+    const origin = vaartstraatPoint(0), normal = vaartstraatPoint(0, 1);
+    const mill = scene.getObjectByName('H_Artois') as import('three').Mesh;
+    const corners = mill.geometry.getAttribute('position');
+    const vertex = new Vector3();
+    mill.updateWorldMatrix(true, false);
+    let nearest = -Infinity;
+    for (let i = 0; i < corners.count; i++) {
+      vertex.fromBufferAttribute(corners, i).applyMatrix4(mill.matrixWorld);
+      nearest = Math.max(nearest, (vertex.x - origin.x) * (normal.x - origin.x) + (vertex.z - origin.z) * (normal.z - origin.z));
+    }
+    expect(nearest).toBeLessThan(-10.5);
     const left = new Set(moorings);
     for (const name of ['Jacht0', 'Jacht1', 'Jacht2']) {
       const batch = scene.getObjectByName(name) as InstancedMesh;
