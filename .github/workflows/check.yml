@@ -35,6 +35,33 @@ jobs:
           grep -Fq "<title>$title</title>" dist/index.html
           ! grep -q '%CITY_' dist/index.html
 
+  touch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install verified Leuven map
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download leuven-demo-v1 --pattern leuven-city.tar --dir release
+          sh tools/get-city.sh release/leuven-city.tar
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run build
+      - name: Check walking, organ chords and flight on touch
+        run: sh tools/check-touch.sh
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: leuven-touch-${{ github.sha }}
+          path: shots/touch-regression/
+          retention-days: 7
+
   scripts:
     runs-on: ubuntu-latest
     steps:
