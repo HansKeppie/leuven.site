@@ -1992,15 +1992,15 @@
       "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.87924%2C4.70040&heading=281"
     },
     {
-      "id": "nachtuil",
+      "id": "devalck",
       "street": "Tiensestraat",
       "address": "10",
-      "name": "De Nachtuil",
+      "name": "De Valck",
       "x": 186.02,
       "z": 132.3,
       "width": 6.69,
       "bearing": 56.53,
-      "source": "https://www.vrt.be/vrtnws/nl/2021/11/28/de-nachtuil-in-leuven-moet-dicht-om-23-uur-we-staan-er-net-om-b/",
+      "source": "https://www.visitleuven.be/lijst-met-parels-van-de-commerce-2026",
       "panorama": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=50.878637%2C4.703207&heading=236"
     },
     {

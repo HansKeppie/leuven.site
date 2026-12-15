@@ -141,6 +141,17 @@ export const rumba = {
   door: -1.27,
   pop: 2.38,
 };
+// Krakenstraat 8. The awning continues over the grid window next door.
+export const nachtuil = {
+  file: 'Nachtuil',
+  x: -40.61,
+  z: 227.7,
+  yaw: -0.3194,
+  left: -2.84,
+  right: 2.85,
+  door: -2.132,
+  side: -3.69,
+};
 // The survey point sits on the low workshop. The shop is next door
 // under the projecting bay, with a bicycle parked to each side.
 export const fietslab = {
@@ -202,7 +213,7 @@ export const lagratcia = {
 };
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, fietslab, wok, alma, washoek, lagratcia,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, fietslab, wok, alma, washoek, lagratcia,
 ];
 type Front = (typeof fittedFronts)[number];
 
@@ -284,6 +295,12 @@ export function fittedFrontFixtures() {
   for (let i = 0; i <= 18; i++) post(sizoo, 5.654 - i * 0.019, -1.32 - i * 0.282, 0.166, 3.75);
   // The club doors and poster board stand slightly in front of the tile.
   for (let i = 0; i <= 44; i++) post(rumba, -8.918 + i * 0.281, 0.249, 0.154, 3.8);
+  // The two doors are recessed behind the stonework. Keep both approaches clear.
+  for (let i = 0; i <= 40; i++) {
+    const u = -8.446 + i * 0.279;
+    const inset = Math.min(Math.abs(u - nachtuil.door), Math.abs(u - nachtuil.side)) < 0.466;
+    post(nachtuil, u, inset ? 0.089 : 0.361, 0.155, 3.79);
+  }
   // The door is behind the mapped wall. Only the two piers stand proud.
   post(goedhuys, -2.849, 0.326, 0.186, 3.46);
   post(goedhuys, 2.803, 0.281, 0.232, 3.46);

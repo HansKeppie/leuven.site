@@ -4,11 +4,11 @@ import { luz, metafoor, onan, sax } from './leuvenParijsstraat.ts';
 import { anticyclone, cajephi, julius, yuzies } from './leuvenBondgenotenlaan.ts';
 
 import {
+  devalck,
   fritboutique,
   huisderrechten,
   kyoto,
   lemustache,
-  nachtuil,
   smullerke,
   tienspoort,
   verhulst,
@@ -17,8 +17,8 @@ import { barleuv, besloten, kalypta, roodhuys, sintjan, varinder } from './leuve
 import { angelus, corfou, debond, eyewear, fatayer, giraffe } from './leuvenBondSurvey.ts';
 
 const businesses = {
-  nachtuil,
   huisderrechten,
+  devalck,
   fritboutique,
   lemustache,
   smullerke,

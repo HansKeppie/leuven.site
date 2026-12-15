@@ -7,51 +7,56 @@ import {
   cafeTables,
   charcoal,
   counterWall,
-  letteringBackdrop,
   pendants,
   pier,
   stock,
   valance,
 } from './leuvenSurveyJoinery.ts';
 
-export function nachtuil(s: Shopfront) {
-  const h = s.width / 2, d = -h + 1.24, stone = '#969084';
+// Tiensestraat 10. De Valck has a pale door on the right, with a
+// separate inscription above the roller and white lettering on the valance.
+export function devalck(s: Shopfront) {
+  const h = s.width / 2, d = h - 1.47, stone = '#999993';
   s.room('#987452', '#71644f', (c) => {
-    shelves(c, 372, 705, ['#856532', '#925744', '#aa9862', '#556248'], 'bottles');
-    cafeTables(c, '#957655');
-  }, 3.73);
-  s.arch(-h + .07, d - .08, 2.77, .43, 3.69, stone, '#b1aa9c');
-  s.door(-h + .10, d - .09, 2.65, charcoal);
-  bay(s, d + .12, h - .12, .62, 2.50, '#504b40');
-  s.arch(d + .10, h - .08, 2.75, .51, 3.69, stone, '#b1aa9c');
-  pier(s, d, .17, 3.67, stone);
-  s.moulding(-h, h, 3.68, '#b6afa0');
-  const w = h - d - .24, x = (d + h) / 2;
-  letteringBackdrop(s, x, 2.83, w, .64, '#dfc99e', (c) => {
-    c.save();
-    c.translate(-w * .36, 0);
-    c.scale(.009, .009);
-    c.strokeStyle = '#413e31';
-    c.lineWidth = 2;
-    c.stroke(new Path2D('M-14 -14 L-13 -2 Q-15 17 0 25 Q16 17 14 -1 L13 -14 L4 -9 L-5 -9Z'));
-    for (const eye of [-6, 6]) {
-      c.beginPath();
-      c.arc(eye, 0, 6, 0, Math.PI * 2);
-      c.stroke();
-      c.fillStyle = '#413e31';
-      c.beginPath();
-      c.arc(eye, 0, 2, 0, Math.PI * 2);
-      c.fill();
+    c.fillStyle = '#533c33';
+    c.fillRect(0, 187, 800, 116);
+    c.fillRect(335, 65, 231, 154);
+    shelves(c, 345, 559, ['#856532', '#925744', '#aa9862', '#556248'], 'bottles');
+    for (const x of [140, 223]) {
+      c.fillStyle = '#4c392b';
+      c.fillRect(x, 109, 72, 53);
+      c.fillStyle = '#b49169';
+      c.fillRect(x + 5, 114, 62, 43);
     }
-    c.restore();
-    lettering(c, 'DE', bold, .14, '#413e31', w * .45, .13, -.13);
-    lettering(c, 'NACHTUIL', bold, .267, '#413e31', w * .58, .13, .087);
-  });
-  pendants(s, [x - w * .25, x + w * .25], 2.65, '#8e7753');
-  for (const cx of [x - w * .25, x + w * .25]) {
-    s.model.box(cx, .43, 1.04, w * .37, .10, .34, '#7d6346');
-    for (const j of [-.32, .32]) s.model.box(cx + j * w * .37, .22, 1.04, .063, .41, .30, charcoal);
+    cafeTables(c, '#493128', '#eee2cf');
+  }, 3.73);
+  bay(s, -h + .18, d - .045, .43, 2.64, charcoal);
+  s.door(d + .08, h - .21, 2.54, chalk, .235);
+  s.block(-h, h, -.21, .064, '#7b7771', .58);
+  s.block(d + .08, h - .21, 2.54, 2.77, chalk, .42);
+  for (const x of [-2.27, -.68, .87]) {
+    s.model.box(x, .798, .331, 1.078, .067, .313, '#b48f63');
+    for (const u of [-.361,.361]) {
+      s.model.box(x + u, .417, .331, .057, .764, .068, '#604437');
+      s.model.box(x + u, .986, .165, .312, .485, .079, '#47372e');
+      s.model.disk(x + u, .843, .339, .117, .117, .024, chalk, 16);
+    }
   }
+  s.model.box(h - .73, 1.44, .33, .45, .23, .026, '#343536');
+  for (const x of [-h + .09, d, h - .09]) pier(s, x, .18, 3.67, stone);
+  s.block(-h, h, 2.68, 3.69, stone, .56);
+  s.moulding(-h, h, 3.68, '#888783');
+  for (const x of [-h + .23, 0, h - .23]) {
+    s.model.box(x, 3.526, .605, .15, .252, .124, '#bdbdb0');
+    s.model.box(x, 3.619, .685, .20, .063, .064, '#d4cfc5');
+  }
+  s.text('DE VALCK', 0, 3.22, .584, 2.34, .391, '#302d29');
+  s.model.box(0, 2.922, .683, s.width - .13, .135, .30, '#c2bfb2');
+  s.model.box(0, 2.744, .797, s.width - .19, .23, .06, '#222931');
+  s.text('RESTAURANT DE VALCK', 0, 2.742, .832, 2.71, .184, chalk);
+  for (const side of [-1, 1])
+    s.text('Duvel', side * (h - .73), 2.743, .832, .56, .172, '#de564c', 'italic bold @ Georgia, serif');
+  pendants(s, [-2.38, -.85, .79], 2.69, '#b59a6b');
 }
 export function fritboutique(s: Shopfront) {
   const h = s.width / 2, stone = '#898d89', d = .54;
