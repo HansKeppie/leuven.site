@@ -147,6 +147,8 @@ it('matches both treads, the level entrance and the gap around the existing tree
     }
   for (const p of [front(0, 1), front(mamaye.door, 3.54), end(-3.76, 3.81)])
     expect(fittedFrontSteps(p.x, p.z)).toBeUndefined();
+  expect(above(-3.99, 2.49)[0].point.y).toBeCloseTo(0.24, 3);
+  expect(above(-3.99, 2.72)).toHaveLength(0);
   for (const x of [-4.308, -3.83, -3.348]) for (const d of [1.357, 1.85, 2.338]) expect(above(x, d)).toHaveLength(0);
 });
 
@@ -181,6 +183,11 @@ it('passes both sides of the raised terrace and reaches the doorway through the 
   for (const x of [-6.312, -3.86, -1.815, 0.483, 2.841, 4.223, 5.458])
     for (const d of [1.388, 2.812]) expect(nav.positionOpen(front(x, d))).toBe(false);
   for (let u = -6.581; u < 2.8; u += 0.172) expect(nav.positionOpen(end(u, 2.239))).toBe(false);
+  // Walk up to the recessed bay without crossing the guard or rail.
+  for (let u = -4.27; u <= -3.65; u += 0.03) {
+    expect(clearPath(nav, front(u, 4.5), front(u, 3.02))).toBe(true);
+    expect(nav.positionOpen(front(u, 2.651))).toBe(false);
+  }
   const path = [front(-3.471, 4.433), front(-9.784, 5.122), end(-3.61, 7.823), end(-8.48, 4.863)];
   for (let i = 1; i < path.length; i++) {
     expect(clearPath(nav, path[i - 1], path[i])).toBe(true);

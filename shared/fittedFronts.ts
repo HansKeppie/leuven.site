@@ -507,11 +507,16 @@ export function fittedFrontFixtures() {
   // Leave the two treads and the passage to the arched door clear.
   for (const [a, b] of [[-6.734, 0.673], [2.693, 5.713]]) {
     const n = Math.ceil((b - a) / 0.415);
-    for (let i = 0; i < n; i++)
-      post(mamaye, a + (i + 0.5) * (b - a) / n, 2.731, 0.214, 1.33);
+    const atTree = (u: number) => u > -4.882 && u < -3.03;
+    for (let i = 0; i < n; i++) {
+      const u = a + (i + 0.5) * (b - a) / n;
+      post(mamaye, u, atTree(u) ? 2.431 : 2.731, 0.214, 1.33);
+    }
     const m = Math.ceil((b - a) / 0.84);
-    for (let i = 0; i < m; i++)
-      for (const d of [0.535, 1.391, 2.245]) post(mamaye, a + (i + 0.5) * (b - a) / m, d, 0.486, 1.22);
+    for (let i = 0; i < m; i++) {
+      const u = a + (i + 0.5) * (b - a) / m;
+      for (const d of [0.535, 1.391, atTree(u) ? 1.945 : 2.245]) post(mamaye, u, d, 0.486, 1.22);
+    }
   }
   for (let i = 0; i < 10; i++)
     for (const d of [0.423, 1.127, 1.834]) post(mamayeGable, -0.288 - i * 0.674, d, 0.503, 1.22);

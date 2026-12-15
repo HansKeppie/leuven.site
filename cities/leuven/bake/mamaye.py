@@ -371,12 +371,18 @@ deck(-6.734, -4.455, -6.715, -0.007, 44)
 deck(-6.734, 5.713, -0.007, 1.261, 8)
 deck(-6.734, -4.435, 1.261, 2.447, 8)
 deck(-3.241, 5.713, 1.261, 2.447, 8)
-deck(-6.734, 5.713, 2.447, 2.814, 3)
+# Return the middle bay around the tree guard. Bring both the deck
+# edge and the railing in 30 cm where the pavement passes the tree.
+tree_left, tree_right = -4.882, -3.03
+deck(-6.734, tree_left, 2.447, 2.814, 3)
+deck(tree_left, tree_right, 2.447, 2.514, 1)
+deck(tree_right, 5.713, 2.447, 2.814, 3)
 for y, start, stop in [(0.12, 2.863, 3.206), (0.24, 2.774, 2.886)]:
     slab(door - 0.992, door + 0.992, -0.093, y, start, stop, "96745b")
     slab(door - 0.983, door + 0.983, y - 0.034, y, stop - 0.03, stop + 0.011, "bd9271")
-for a, b in [(-6.734, 0.673), (2.693, 5.713)]:
+for a, b in [(-6.734, tree_left), (tree_right, 0.673), (2.693, 5.713)]:
     box((a + b) / 2, 0.137, 2.791, b - a, 0.189, 0.067, wood)
+box((tree_left + tree_right) / 2, 0.137, 2.491, tree_right - tree_left, 0.189, 0.067, wood)
 save("Mamaye_Deck")
 
 
@@ -400,14 +406,27 @@ def fence(a, b, n, planters):
             oval(p, h - 0.084, q, 0.062, 0.098, 0.064, "63834a" if i % 2 else "48723d", 5)
             if i % 3:
                 turned(
-                    p, h - 0.047, q, [(0, 0.031), (0.082, 0.029), (0.143, 0.012)], "a986bd" if i % 2 else "785683", 6
+                    p,
+                    h - 0.047,
+                    q,
+                    [(0, 0.031), (0.082, 0.029), (0.143, 0.012)],
+                    "a986bd" if i % 2 else "785683",
+                    6,
                 )
 
 
-for a, b, n, baskets in [(-6.734, 0.673, 4, [0, 2, 3]), (2.693, 5.713, 2, [0, 1])]:
+for a, b, n, baskets, d in [
+    (-6.734, tree_left, 1, [0], 2.781),
+    (tree_left, tree_right, 1, [], 2.481),
+    (tree_right, 0.673, 2, [0, 1], 2.781),
+    (2.693, 5.713, 2, [0, 1], 2.781),
+]:
     start = len(vertices)
     fence(a, b, n, baskets)
-    move(start, 0, 0, 2.781)
+    move(start, 0, 0, d)
+for u in (tree_left, tree_right):
+    for y, h in ((0.137, 0.189), (0.42, 0.158), (0.786, 0.11), (1.174, 0.116)):
+        box(u, y, 2.638, 0.076, h, 0.302, oak)
 for u, base, top, angle, posts in [(-6.704, -6.7, 2.78, -pi / 2, 5), (5.679, -2.78, -0.206, pi / 2, 2)]:
     start = len(vertices)
     fence(base, top, posts, [1, 3] if posts == 5 else [])
