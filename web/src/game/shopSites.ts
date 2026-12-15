@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { alma, antonius, biotoop, craquele, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, rawette, rawetteSide, ruimtevaart, sizoo, tajMahal, tajPassage, trente, washoek } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, craquele, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, rawette, rawetteSide, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
@@ -90,7 +90,7 @@ export async function shopSites(signal: AbortSignal) {
     }
     // The survey points cover only part of these fronts. Keep generic
     // doors off the full walls, including the two showroom returns.
-    const wall = [ruimtevaart, antonius, lagratcia, lucien, rawette].find((site) => shop[3] === site.x && shop[4] === site.z);
+    const wall = [ruimtevaart, antonius, lagratcia, lucien, rawette, vanDeMoer].find((site) => shop[3] === site.x && shop[4] === site.z);
     if (wall) {
       if (wall === antonius) shop[0] = 'Sint-Antoniusschool';
       const { left, right, yaw } = wall;

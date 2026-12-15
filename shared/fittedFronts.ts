@@ -341,9 +341,21 @@ export const lucien = {
   plazaDoor: 3.82,
   base: 28.947,
 };
+// The right unit of this glass wall meets the station passage.
+// The separate door to the left is beside the stairs to Martelarenlaan.
+export const vanDeMoer = {
+  file: 'VanDeMoer',
+  x: 1148.55,
+  z: -252.52,
+  yaw: -3.018,
+  left: -10.33,
+  right: 4.82,
+  join: -3.64,
+  door: 3.35,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -364,6 +376,8 @@ export function fittedFrontFixtures() {
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // The instrument display projects from the station retaining wall.
+  for (let i = 0; i <= 26; i++) post(vanDeMoer, -3.53 + i * 0.295, 0.392, 0.314, 5.81);
   // The folding sign stands to the left of the studio entrance.
   for (const u of [-0.16, 0.16]) post(craquele.end, craquele.board + u, 0.856, 0.238, 0.97);
   for (let i = 0; i <= 16; i++) post(craquele.end, -3.27 + i * 0.409, 0.025, 0.238, 4.16);
