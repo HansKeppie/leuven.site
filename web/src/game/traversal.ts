@@ -1,3 +1,4 @@
+import { rectorPaving } from '../../../shared/rector.ts';
 import { approachDecks, bridgePath } from '../../../shared/bridgeApproaches.ts';
 import { neighbourhoodName } from './oudebaanStreets.ts';
 import { publicPavement, oudebaanFixtures, oudebaanSurface } from '../../../shared/oudebaan.ts';
@@ -124,6 +125,8 @@ export class Traversal {
   }
 
   footing(x: number, z: number): Footing {
+    const platform = rectorPaving(x, z);
+    if (platform) return platform;
     const garden = oudebaanSurface(x, z);
     if (garden) return garden;
     if (onSportkotTrack(x, z) || onArenaTrack(x, z)) return 'street';

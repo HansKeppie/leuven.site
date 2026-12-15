@@ -1,3 +1,4 @@
+import { rectorSeats, rectorShelter, windbreak } from './rector.ts';
 import { diningTables, outside } from './muntstraat.ts';
 import { flowerBowls, hotels } from './martelarenplein.ts';
 import type { MechelsestraatLayout } from './mechelsestraat.ts';
@@ -209,6 +210,11 @@ export function streetFixtures(details?: StreetDetails): Fixture[] {
   for (const s of details.shelters) {
     for (const [x, z] of s.supports)
       fixtures.push({ x, z, radius: 0.07, parts: [{ radius: 0.07, bottom: 0, top: 2.65 }] });
+    if (s.way === rectorShelter) {
+      for (let i=1;i<windbreak.length;i++) rail(...windbreak[i-1],...windbreak[i],.069,0,2.58);
+      for (const seat of rectorSeats)
+        facingRail({...seat,facing:180-seat.yaw*180/Math.PI},1.6,.24,0,.93);
+    }
     const b = s.bench;
     if (b) {
       facingRail(b, b.width - 0.2, 0.22, 0.04, 0.81);

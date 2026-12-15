@@ -128,6 +128,9 @@ export function livingCity(
     .then(([items, sites]) => {
       if (signal.aborted) return;
       for (const item of items) {
+        // OSM crossing 3100609086 has no road markings. The landing stones
+        // on either side of the bend belong to the graded paving mesh.
+        if (item[0] === 'crossing' && item[1] === 117.95 && item[2] === 62.3) continue;
         // Canal walls, ironwork and street doors are built into the Begijnhof model.
         if (
           item[1] > -395 && item[1] < -177 && item[2] > 808 && item[2] < 974 &&

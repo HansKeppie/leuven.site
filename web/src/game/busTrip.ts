@@ -1,3 +1,4 @@
+import { rectorLane } from '../../../shared/rector.ts';
 import type { Point } from '../../../shared/game.ts';
 import { approach, Path, type BusRoute } from './routes.ts';
 
@@ -27,20 +28,33 @@ export function streetRoute(source: BusRoute): BusRoute {
   // onto the north pavement. Move the bend 1.32 m towards the wide side
   // of Margarethaplein and preserve each call's fraction along its segment.
   const bend = points.findIndex(([x, z]) => x === 90.16 && z === 22.14);
-  if (bend > 0 && bend < points.length - 1) {
+  // Keep the relative location of every call when moving an interior
+  // vertex. Line 2 used to run through the tables outside Tafelrond.
+  function move(index: number, x: number, z: number) {
+    if (index <= 0 || index >= points.length - 1) return;
     const before = new Path(points).distances;
-    points[bend] = [89.39, 23.21];
+    points[index] = [x, z];
     const after = new Path(points).distances;
     for (const call of stops) {
-      if (call[0] <= before[bend - 1]) continue;
-      if (call[0] >= before[bend + 1]) {
-        call[0] += after[bend + 1] - before[bend + 1];
+      if (call[0] <= before[index - 1]) continue;
+      if (call[0] >= before[index + 1]) {
+        call[0] += after[index + 1] - before[index + 1];
         continue;
       }
-      const i = call[0] <= before[bend] ? bend : bend + 1;
+      const i = call[0] <= before[index] ? index : index + 1;
       const t = (call[0] - before[i - 1]) / (before[i] - before[i - 1]);
       call[0] = after[i - 1] + t * (after[i] - after[i - 1]);
     }
+  }
+  move(bend, 89.39, 23.21);
+  const corner = points.findIndex(([x, z]) => x === 91.63 && z === 92.11);
+  if (corner > 0) {
+    move(corner, 87.6, 75.63);
+    move(
+      points.findIndex(([x, z]) => x === 98.6 && z === 75.54),
+      99.26,
+      72.55,
+    );
   }
   return { ...source, points, stops };
 }
@@ -74,17 +88,29 @@ export class BusTrip {
     this.stop = route.stops.filter((_, i) => platformDistance(route, i) < start).length;
     this.position = this.pose();
   }
+  private lane(distance: number) {
+    const p = this.path.at(distance, 1.42);
+    p.z += rectorLane(p.x, p.z, p.heading);
+    return p;
+  }
+  steeringHeading() {
+    const p = this.path.at(this.s + 4.8, 1.42);
+    if (!rectorLane(p.x, p.z, p.heading)) return p.heading;
+    const a = this.lane(this.s + 2.2),
+      b = this.lane(this.s + 7.4);
+    return Math.atan2(b.x - a.x, b.z - a.z);
+  }
   private pose() {
     // Look along the wheelbase so that a corner is one turn instead of
     // a series of jolts at each sample in the route shape.
-    const a = this.path.at(this.s - 4.8, 1.42),
-      b = this.path.at(this.s + 4.8, 1.42);
+    const a = this.lane(this.s - 4.8),
+      b = this.lane(this.s + 4.8);
     // Centre the chassis between the same two samples. Pivoting at the
     // vertex instead swings the tail across the cycle lane at the station.
     // Taper the correction near a terminus where at() clips one sample.
     const span = Math.min(4.8, this.s, this.path.length - this.s);
-    const rear = span < 4.8 ? this.path.at(this.s - span, 1.42) : a;
-    const front = span < 4.8 ? this.path.at(this.s + span, 1.42) : b;
+    const rear = span < 4.8 ? this.lane(this.s - span) : a;
+    const front = span < 4.8 ? this.lane(this.s + span) : b;
     return { x: (rear.x + front.x) / 2, z: (rear.z + front.z) / 2, heading: Math.atan2(b.x - a.x, b.z - a.z) };
   }
   get next() {

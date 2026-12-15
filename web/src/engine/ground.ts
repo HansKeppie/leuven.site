@@ -1,3 +1,4 @@
+import { rectorPaint } from './rectorPaint.ts';
 import { dreefTrack } from './denDreef.ts';
 import { southernPaint } from './southernGrounds.ts';
 import { kapelPaint } from './kapel.ts';
@@ -49,6 +50,7 @@ float trackLine(float d, float halfSize) {
   float pixel=max(.001,fwidth(d));
   return (1.-smoothstep(halfSize-.5*pixel,halfSize+.5*pixel,abs(d))) * min(1.,2.*halfSize/pixel);
 }
+${CITY.id === 'leuven' ? rectorPaint : 'vec2 rectorSection(float x){return vec2(0.);}'}
 ${sportkotPaint}
 ${arenaPaint}
 ${fieldPaint}
@@ -107,6 +109,17 @@ void main(){
     else if(finish==3)m=17;  // Setts and cobblestones
     else if(finish==7)m=3;   // Grass
     else m=0;
+  }
+  vec2 rector=vec2(0.);
+  bool platform=false;
+  if(${CITY.id === 'leuven'} && uPedestrianGrade<.5 && vW.x>=115.18 && vW.x<=208.43 &&
+      vW.z>50. && vW.z<94. && (baseSurface || m==17 || (m>=27 && m<=32))){
+    rector=rectorSection(vW.x)-vW.z;
+    if(rector.x<=.15 && rector.y>=-6.6){
+      platform=true;
+      m=rector.x<=0. && rector.y>=0. ? 30 : 28;
+      feature=m; baseSurface=false;
+    }
   }
   // The mapped indoor pool overlaps the open drive under the Gymnasium link.
   if(${CITY.id === 'leuven'} && all(lessThan(abs(vW.xz-vec2(-565.,1167.)),vec2(62.,66.)))){
@@ -350,7 +363,20 @@ void main(){
   }
   // The river crossing uses the deck material for its dark iron balustrades.
   if(m==38 && vInfo==254.) alb=vec3(.051,.083,.086)*(.9+.13*noise(vW.xz*4.));
-  if(feature>=30 && feature<=32 && vW8>0.){
+  if(platform){
+    float edge=min(abs(rector.x),abs(rector.y))*.968;
+    float join=abs(fract(vW.x*1.1+.5)-.5);
+    float line=1.-smoothstep(.078,.106+min(.06,px),edge);
+    float g=noise(vW.xz*4.8)-.5;
+    if(m==28) alb=mix(alb,vec3(dot(alb,vec3(.2126,.7152,.0722))),.72)*.67;
+    else if(vW.x>122.){
+      // A broken centre stripe ends before the unmarked pedestrian crossing.
+      float mark=band((rector.x+rector.y)*.5,0.,.065,px)*step(.48,fract((vW.x-121.)/6.));
+      alb=mix(alb,vec3(.84,.80,.71),mark*.79*(1.-smoothstep(.12,1.,px)));
+    }
+    alb=mix(alb,vec3(.52,.51,.46)*(.91+.16*g-.29*(1.-smoothstep(.0,.023+px,join))),line);
+  }
+  if(!platform && feature>=30 && feature<=32 && vW8>0.){
     float hw=vW8*.5, d=vAcross*hw, aa=px*.9;
     float n=floor(mod(vInfo,16.)+.5), one=step(15.5,mod(vInfo,32.));
       float vis=smoothstep(1.3,.25,px), dash=step(.6,fract(vAlong/12.)); vec3 wl=vec3(.93,.91,.86), yl=vec3(.86,.66,.2);

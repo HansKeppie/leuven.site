@@ -1,3 +1,4 @@
+import { rectorSeats } from '../../../shared/rector.ts';
 import {
   courtyard,
   groundPath,
@@ -65,6 +66,8 @@ export function population(
   const seats = [platformSeats[0], platformSeats[2], treeSeats[0]];
   const passengers = [...waitingAtShelter, ...seats];
   const waiting: ReturnType<typeof pedestrian>[] = [];
+  const waitingA: ReturnType<typeof pedestrian>[] = [];
+  const passengersA = [rectorSeats[0], rectorSeats[2], rectorSeats[5]];
   const service = buses(scene, floor, signal, audio);
   const routes = new Map<number, Set<Route>>();
   let turns = stationTurns([]);
@@ -346,18 +349,22 @@ export function population(
     thanking?: (obj: T.Object3D) => boolean,
   ) {
     time += dt;
-    if (Math.hypot(p.x - margaretha.x, p.z - margaretha.z) < 64) {
-      for (const [i, spot] of passengers.entries()) {
-        const seated = i >= waitingAtShelter.length;
-        if (!waiting[i]) {
-          const actor = pedestrian(176 + i, seated ? 'bench' : 'bystander');
-          actor.root.name = seated ? 'Bench visitor' : 'Platform B · Waiting';
+    function atStop(group: typeof waiting, people: typeof passengers, standing: number, seed: number, near: Point, letter: string) {
+      if (Math.hypot(p.x - near.x, p.z - near.z) >= 64) {
+        while (group.length) group.pop()!.dispose();
+        return;
+      }
+      for (const [i, spot] of people.entries()) {
+        const seated = i >= standing;
+        if (!group[i]) {
+          const actor = pedestrian(seed + i, seated ? 'bench' : 'bystander');
+          actor.root.name = seated && letter === 'B' ? 'Bench visitor' : 'Platform ' + letter + ' · Waiting';
           actor.root.rotation.y = spot.yaw;
           scene.add(actor.root);
-          waiting.push(actor);
+          group.push(actor);
         }
         const { x, z, yaw } = spot;
-        const actor = waiting[i],
+        const actor = group[i],
           y = floor(x, z) + (seated ? 0 : 0.015);
         actor.root.position.set(x, y, z);
         actor.update(dt, 0, false, seated ? 'seated' : undefined);
@@ -366,9 +373,9 @@ export function population(
         if (Math.hypot(x - p.x, z - p.z) < 26) casters.push(actor.root);
         contacts.add(x, y - 0.015, z, yaw, false);
       }
-    } else if (waiting.length) {
-      for (const actor of waiting.splice(0)) actor.dispose();
     }
+    atStop(waiting, passengers, waitingAtShelter.length, 176, margaretha, 'B');
+    atStop(waitingA, passengersA, 0, 248, rectorSeats[2], 'A');
     const visible = service.update(p, dt, contacts, casters);
     if ((interval -= dt) <= 0 || Math.hypot(lastX - p.x, lastZ - p.z) > 26) {
       refresh(p, nav, night);
@@ -647,7 +654,7 @@ export function population(
         .map((a) => a.root),
     dispose() {
       service.dispose();
-      for (const actor of waiting) actor.dispose();
+      for (const actor of [...waiting,...waitingA]) actor.dispose();
       for (const a of actors) retire(a);
       tyres?.dispose();
       for (const geom of cars.values()) geom.dispose();

@@ -48,7 +48,7 @@ export function busChassis(model: Object3D, floor: Elevation) {
     const continuous = last !== undefined && trip.s >= last && trip.s - last < 2;
     const moving = continuous && trip.s !== last;
     last = trip.s;
-    const delta = trip.path.at(trip.s + 4.8, 1.42).heading - heading;
+    const delta = trip.steeringHeading() - heading;
     const bend = trip.wait ? 0 : clamp(Math.atan2(Math.sin(delta), Math.cos(delta)) / 4.8, -0.109, 0.109);
     // Limit the steering rate even at a tight bend between map segments.
     const change = damp(curvature, bend, 6, dt) - curvature;

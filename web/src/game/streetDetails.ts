@@ -1,3 +1,5 @@
+import { rectorSeats, rectorShelter } from '../../../shared/rector.ts';
+import { platformBench, rectorCanopy } from './rectorShelter.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shelterBack, type Poster, type Shelter, type StreetLayouts } from '../../../shared/streetDetails.ts';
@@ -154,8 +156,8 @@ function shelter(s: Shelter) {
     const nearest = [...edge].sort((a, b) => Math.hypot(a.x - x, a.y - z) - Math.hypot(b.x - x, b.y - z))[0];
     m.rod([x, 2.38, z], [nearest.x, h(nearest.x, nearest.y), nearest.y], 0.034, alloy);
   }
-  // Sagging, striped tape tied to the shelter uprights.
-  for (let i = 1; i < s.supports.length; i++) {
+  // The smaller shelters have tape between their uprights.
+  if (s.way !== rectorShelter) for (let i = 1; i < s.supports.length; i++) {
     const [ax, az] = s.supports[i - 1], [bx, bz] = s.supports[i];
     const n = Math.ceil(Math.hypot(ax - bx, az - bz) * 7);
     for (const side of [-1, 1]) {
@@ -171,7 +173,7 @@ function shelter(s: Shelter) {
       }
     }
   }
-  let back: THREE.BufferGeometry | undefined;
+  let back = s.way === rectorShelter ? rectorCanopy(m, s, h) : undefined;
   if (s.bench) {
     const b = s.bench,
       yaw = (180 - b.facing) * rad;
@@ -333,8 +335,11 @@ export function addStreetDetails(
       for (const s of layout.shelters) {
         const model = shelter(s),
           [x, z] = s.supports[0];
+        if (s.way === rectorShelter) {
+          batch('Platform A · benches', platformBench(), finish, rectorSeats.map(({x,z,yaw})=>[x,z,yaw]));
+        }
         batch('Shelter ' + s.way, model.frame, finish, [[x, z, 0]]);
-        batch('Shelter glazing ' + s.way, model.glass, glazing, [[x, z, 0]], !!s.bench);
+        batch('Shelter glazing ' + s.way, model.glass, glazing, [[x, z, 0]], !!s.bench || s.way === rectorShelter);
         // A unit column stretches between each footing and the common roof level.
         const post = streetModel();
         post.disk(0, 0.5, 0, 0.047, 0.061, 1, alloy);

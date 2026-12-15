@@ -2369,7 +2369,8 @@
     {"id":"303146","name":"Leuven Campus Vesalius","x":532.04,"z":479.76,"bearing":220,"line":"4a","destination":"Bierbeek De Borre"},
     {"id":"303147","name":"Leuven Campus Vesalius","x":496.96,"z":535.58,"bearing":40,"line":"4a","destination":"Leuven Station"},
     {"id":"303193","name":"Wilsele Kapellelaan","x":-121.29,"z":-1411.94,"bearing":204,"line":"4b","destination":"Vaalbeek Gemeentehuis"},
-    {"id":"305442","name":"Leuven Rector De Somerplein perron A","x":177.03,"z":71.11,"bearing":73,"line":"41","destination":"Aarschot Station"}
+    {"id":"305442","name":"Leuven Rector De Somerplein perron A","x":177.03,"z":71.11,"bearing":73,"line":"41","destination":"Aarschot Station"},
+    {"id":"305444","name":"Leuven Rector De Somerplein perron C","x":104.16,"z":65.64,"bearing":238,"line":"2","destination":"Heverlee Campus Arenberg III"}
   ],
   "boards": [
     {"x":-946.07,"z":585.49,"facing":180,"poster":"beausi","node":13686751657},

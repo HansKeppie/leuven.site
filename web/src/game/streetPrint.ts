@@ -30,7 +30,7 @@ export function stopPrint(stop: StopPole) {
     c.font = '25px Arial';
     c.fillText(city, 20, 104);
     c.font = 'bold 40px Arial';
-    c.fillText(name.join(' ').replace(' perron A', ' · A'), 18, 156, 348);
+    c.fillText(name.join(' ').replace(/ perron ([A-Z])$/, ' · $1'), 18, 156, 348);
     c.fillStyle = '#fff9e9';
     c.fillRect(0, 191, 384, 161);
     c.fillStyle = '#303d48';

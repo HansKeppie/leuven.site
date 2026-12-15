@@ -126,7 +126,12 @@ export async function streetWalk(name, check) {
       await page.waitForTimeout(670);
       await shot('overhead');
     }
-    await check({ page, arrive, walk, aim, position, shot, look, overhead });
+    // Disembarking aligns the camera with the bus. Read the new bearing
+    // before applying mouse input for the rest of the walk.
+    async function syncAim() {
+      [yaw, pitch] = await page.evaluate(() => [window.cam.rotation.y, window.cam.rotation.x]);
+    }
+    await check({ page, arrive, walk, aim, position, shot, look, overhead, syncAim });
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

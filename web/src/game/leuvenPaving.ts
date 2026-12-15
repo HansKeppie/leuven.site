@@ -50,7 +50,7 @@ export function leuvenPaving(parent: THREE.Group, floor: Floor, material: THREE.
   const pos: number[] = [], colors: number[] = [], faces: number[] = [];
   function rectangle(x: number, z: number, dx: number, dz: number, length: number, width: number, color: THREE.Color) {
     const start = pos.length / 3;
-    const lift = color === dark ? .035 : color === slot ? .041 : color === iron ? .038 : .032;
+    const lift = color === dark ? .035 : color === slot || color === rib ? .041 : color === iron ? .038 : .032;
     for (const [a, u] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]) {
       pos.push(x + a * length * dx + u * width * dz, lift, z + a * length * dz - u * width * dx);
       colors.push(color.r, color.g, color.b);
@@ -58,6 +58,7 @@ export function leuvenPaving(parent: THREE.Group, floor: Floor, material: THREE.
     faces.push(start, start + 1, start + 2, start + 1, start + 3, start + 2);
   }
   const colours = ['#7f7b70', '#817f73', '#888479', '#8e897e'].map(c => new THREE.Color(c));
+  const tactile = new THREE.Color('#d4c197'), rib = new THREE.Color('#f4e3bf');
   const dark = new THREE.Color('#515450');
   const slot = new THREE.Color('#303432'), iron = new THREE.Color('#5b605e');
   // Keep the bevel, intake and slotted covers in the existing paving mesh.
@@ -98,6 +99,21 @@ export function leuvenPaving(parent: THREE.Group, floor: Floor, material: THREE.
       }
     }
   });
+  // Ribbed landing stones mark the doors and both ends of the
+  // unmarked crossing to Fonske. Leave the bus lane clear of paint.
+  for (const [x, z, angle, count] of [
+    [178.46, 69.86, -.254, 7], [173.55, 71.14, -.254, 5],
+    [101.28, 66.64, -.544, 5], [114.01, 64.68, .88, 6], [122.67, 59.83, .78, 6],
+  ]) {
+    const dx = Math.cos(angle), dz = Math.sin(angle);
+    for (let i = 0; i < count; i++) {
+      const along = (i - (count - 1) / 2) * .34;
+      const a = x + dx * along, b = z + dz * along;
+      rectangle(a, b, dx, dz, .331, .61, tactile);
+      for (const d of [-.114, -.038, .038, .114])
+        rectangle(a + d * dx, b + d * dz, dx, dz, .033, .52, rib);
+    }
+  }
   // The concentric stone courses around Totem follow the slope of the square.
   for (const radius of [10, 12, 14, 16]) {
     const count = Math.ceil(2 * Math.PI * radius / .72);

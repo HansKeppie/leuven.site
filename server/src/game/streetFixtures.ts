@@ -1,3 +1,4 @@
+import { rectorFurniture } from '../../../shared/rector.ts';
 import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
 import { oudebaanFixtures } from '../../../shared/oudebaan.ts';
 import { onChoirPath } from '../../../shared/margarethaplein.ts';
@@ -44,7 +45,7 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
   const details = read(join('game', streetDetailsFile));
   return {
     tracks: read(join('game','station-tracks.json')),
-    living: squareTraffic(read(livingFile) ?? []).filter(
+    living: squareTraffic(read(livingFile) ?? []).map(rectorFurniture).filter(
       ([kind, x, z]) => !onStationRoad(x, z, dimensions[kind][1] / 2) && !onChoirPath(kind, x, z),
     ).concat(campusBikes, sportpleinParking, schoolBikes, denayerBikes),
     terraces: read(marketTerracesPath),
