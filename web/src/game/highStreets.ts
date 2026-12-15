@@ -299,6 +299,7 @@ export function highStreets(
           !(street === 'Vaartkom' && name === 'Entrepot') &&
           !(street === 'Naamsestraat' && name === 'Bar Bao') &&
           !(street === 'Tiensestraat' && name === 'Pureto') &&
+          !(street === 'Leopold Vanderkelenstraat' && name === 'Think Chocolate') &&
           !(street === 'Diestsestraat' && name === 'Galeria Inno') &&
           street !== 'Vismarkt' &&
           !(street === 'Sluisstraat' && name === 'Grand Café De Hoorn') &&

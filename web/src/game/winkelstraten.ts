@@ -254,6 +254,7 @@ type Batch = {
 // at both ends. Fit the top to the baked roof as the paving grade resolves.
 export function shopElevation([x, z]: StreetWall) {
   if (x === 215.96875 && z === 167.09375) return { file: 'Pureto', width: 5.89, eave: 16.9 };
+  if (x === 342.96875 && z === 122.28125) return { file: 'ThinkChocolate', width: 7.45, eave: 8.92 };
 }
 
 export function winkelstraten(
