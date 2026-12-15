@@ -82,6 +82,10 @@ function platformDistance(route: BusRoute, index: number) {
     if (name === 'Kessel-Lo L.Ruelensstraat') return s - 21;
     if (name === 'Kessel-Lo Kerkstraat') return s - 14;
   }
+  // The door fits here but the parked bus cuts off the only way out.
+  // Stop a few metres earlier on the same lane, clear of the pinch point.
+  if (route.destination === 'Kessel-Lo Sparrenboslaan' && name === 'Kessel-Lo L.Ruelensstraat') return s - 3.5;
+  if (route.destination === 'Wijgmaal Wijveld' && name === 'Wilsele Sint-Martinuskerk') return s - 3;
   if (!name.startsWith('Station perron') || index === route.stops.length - 1) return s;
   if (route.line === '10') return s + 13;
   return s + (/perron (4|6|8)$/.test(name) ? 24 : 14);
@@ -195,14 +199,37 @@ export class BusTrip {
     const { x, z, heading } = this.position;
     const sin = Math.sin(heading),
       cos = Math.cos(heading);
-    // Try the front door, then the middle one. Stay outside the body
-    // even on curves, where the street bends away from the chassis.
-    for (const forward of [4.49, -0.47, 2, -3, 6, -6])
-      for (const side of [2.95, 2.4, 3.8, 1.92, 4.7, 5.6]) {
-        const p = { x: x + sin * forward - cos * side, z: z + cos * forward + sin * side, yaw: heading + Math.PI };
+    // A landing can be open behind a wall or a tree. Trace the full
+    // step from each door before offering it to the walker.
+    function at(forward: number, side: number) {
+      return { x: x + sin * forward - cos * side, z: z + cos * forward + sin * side, yaw: heading + Math.PI };
+    }
+    const offsets = [2.95, 2.4, 3.8, 1.92, 4.7, 5.6];
+    let fallback;
+    for (const forward of [4.49, -0.47]) {
+      for (const side of offsets) {
+        const p = at(forward, side);
+        if (!open(p)) continue;
+        fallback ??= p;
+        let clear = true;
+        for (let d = 1.236; d < side; d += 0.05) {
+          if (!open(at(forward, d))) {
+            clear = false;
+            break;
+          }
+        }
+        if (clear) return p;
+      }
+    }
+    // Preserve the ability to get off between stops on narrow roads.
+    if (fallback) return fallback;
+    for (const forward of [2, -3, 6, -6]) {
+      for (const side of offsets) {
+        const p = at(forward, side);
         if (open(p)) return p;
       }
-    return { x: x - 3 * cos, z: z + 3 * sin, yaw: heading + Math.PI };
+    }
+    return at(0, 3);
   }
 }
 

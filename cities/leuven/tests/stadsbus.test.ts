@@ -1,12 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { tilesDir, tilesCity } from '../../../server/src/core/load.ts';
-import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { lightPosts, squarePlantings } from '../../../shared/beckerRemy.ts';
 import { footprints } from '../../../shared/livingCity.ts';
-import { cityGrid, WalkGrid } from '../../../shared/game.ts';
+import { playableGrid } from './playableGrid.ts';
+import { inspectCalls } from '../bake/busClearance.ts';
 import { Path, type BusRoute } from '../../../web/src/game/routes.ts';
 import { BusTrip, streetRoute } from '../../../web/src/game/busTrip.ts';
 import { walkFromStop } from '../../../web/src/game/busPlanner.ts';
@@ -60,16 +57,9 @@ it('removes short platform spurs while retaining calls and arc lengths on the th
 });
 
 it('offers a clear landing to the right of the bus at every stop in both directions', () => {
-  const { grid, bits } = cityGrid(Uint8Array.from(gunzipSync(readFileSync(base + '/game/leuven.bin.gz'))).buffer);
-  const walls = join(tilesDir(), 'walk-clearance.bin.gz');
-  const live = tilesCity() === 'leuven' && existsSync(walls);
-  const nav = new WalkGrid(
-    grid,
-    bits,
-    [...lightPosts, ...squarePlantings.flatMap(footprints), ...readStreetFixtures(base)],
-    live ? gunzipSync(readFileSync(walls)) : undefined,
-    live ? JSON.parse(readFileSync(join(tilesDir(), 'game-nav.json'), 'utf8')) : grid,
-  );
+  const nav = playableGrid().withFixtures([...lightPosts, ...squarePlantings.flatMap(footprints)]);
+  const failed = inspectCalls(routes, nav).filter((call) => call.issues.length);
+  expect(failed.map(({ line, direction, name, issues }) => [line, direction, name, ...issues])).toEqual([]);
   let count = 0;
   const markers = new Set<string>();
   for (const route of routes) {
