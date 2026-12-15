@@ -54,6 +54,7 @@ it.each([10, 30, 60])('rides the complete delivery loop at %i fps with the live 
       cycleStep(bike, nav, () => 20, p, { yaw: p.yaw, strafe: 0, forward: 0, pitch: 0, sprint: false }, 1 / fps);
     }
     expect(round.assist).toBe(false);
+    expect(round.pausedDestination).toBeUndefined();
     expect(round.near(p), stop.target.name).toBe(true);
     expect(round.handOver(p)).toBe(true);
     expect(round.handOver(p)).toBe(false);
@@ -77,6 +78,8 @@ it('returns control on manual input and checks clearance ahead of the cargo box'
     1 / 30,
   );
   expect(round.assist).toBe(false);
+  expect(round.status).toBe('Assist paused · 3 bags left');
+  expect(round.pausedDestination).toBe('Next · De Optimist');
   expect(p.velocity).toBe(0);
   expect(p.x).toBe(departure.x);
 });
@@ -88,7 +91,33 @@ it('lets mouse or arrow-key steering override route assistance before the next b
   p.yaw += 0.021;
   cycleStep(bike, nav, () => 20, p, { yaw: p.yaw, strafe: 0, forward: 0, pitch: 0, sprint: false }, 1 / 60);
   expect(round.assist).toBe(false);
+  expect(round.pausedDestination).toBe('Next · De Optimist');
   expect(p.yaw).toBeCloseTo(departure.yaw + 0.021, 4);
+});
+it('keeps the active stop, bends and remaining order through pause, resume and manual handoff', () => {
+  const round = new BakeryRound();
+  expect(round.pausedDestination).toBeUndefined();
+  for (const [i, stop] of deliveries.entries()) {
+    round.assist = true;
+    for (const bend of stop.via) {
+      const p = { ...bend, velocity: 2, pitch: 0, riding: false };
+      round.guide(p, { yaw: p.yaw, strafe: 0, forward: 0, pitch: 0, sprint: false }, 0.1, p.yaw);
+    }
+    round.assist = false;
+    expect(round.status).toBe('Assist paused · ' + ['3 bags left', '2 bags left', '1 bag left', 'All delivered'][i]);
+    expect(round.pausedDestination).toBe((i === 3 ? 'Return bike · ' : 'Next · ') + stop.target.name);
+    expect(round.handOver(vismarktView)).toBe(false);
+    expect(round.pin).toBe(stop.target);
+    round.assist = true;
+    expect(round.pausedDestination).toBeUndefined();
+    expect(round.waypoint).toBe(stop.via.length);
+    expect(round.bags).toBe(3 - i);
+    round.assist = false;
+    expect(round.handOver(stop.target)).toBe(true);
+    expect(round.pausedDestination).toBeUndefined();
+  }
+  expect(round.finished).toBe(true);
+  expect(round.status).toBe('All 3 orders delivered!');
 });
 it('exports both wheels, orders and façades at bicycle scale', async () => {
   const { scene } = await new GLTFLoader().parseAsync(

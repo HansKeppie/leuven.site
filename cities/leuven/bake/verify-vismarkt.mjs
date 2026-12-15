@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 
 import { vismarktView, terraceView } from '../../../shared/vismarkt.ts';
+import { deliveries } from '../../../web/src/game/deliveries.ts';
 
 const [origin = 'http://localhost:8787', output = '/tmp/leuven-vismarkt'] = process.argv.slice(2);
 await mkdir(output, { recursive: true });
@@ -74,6 +75,14 @@ const orderState = (p, index) =>
     );
   }, index);
 const press = (p, key) => p.keyboard.press(key);
+async function paused(p, index) {
+  await button(p, follow).waitFor();
+  await orderState(p, index);
+  const remaining = ['3 bags left', '2 bags left', '1 bag left', 'All delivered'][index];
+  assert.equal(await p.locator('.street-head span').textContent(), 'Assist paused · ' + remaining);
+  const pin = await p.locator('.roam-marker').textContent();
+  assert.ok(pin.startsWith((index === 3 ? 'Return bike · ' : 'Next · ') + deliveries[index].target.name), pin);
+}
 try {
   const p = await setup();
   await press(p, 'v');
@@ -108,9 +117,31 @@ try {
       await p.waitForTimeout(3050);
       await shot(p, 'delivery');
     }
-    await button(p, i < 3 ? deliver : 'Return bike (E)').waitFor();
-    await button(p, 'Pause ride (Z)').waitFor({ state: 'hidden' });
-    await shot(p, 'stop-' + i);
+    if (i < 2) {
+      // Take over by pedalling, then by pausing explicitly on the second leg.
+      if (!i) await p.keyboard.down('w');
+      else await press(p, 'z');
+      await paused(p, i);
+      if (!i) await p.keyboard.up('w');
+      await press(p, 'z');
+      await button(p, 'Pause ride (Z)').waitFor();
+      await button(p, deliver).waitFor();
+      await button(p, 'Pause ride (Z)').waitFor({ state: 'hidden' });
+      await shot(p, 'stop-' + i);
+    } else {
+      // Finish the final customer and bakery approaches by pedalling.
+      await p.waitForFunction(({ target, distance }) => {
+        const q = window.lb.U.uTorch.value;
+        return Math.hypot(target.x - q.x, target.z - q.z) < distance;
+      }, { target: deliveries[i].target, distance: i === 2 ? 17 : 10 });
+      await press(p, 'z');
+      await paused(p, i);
+      await shot(p, 'paused-' + i);
+      await p.keyboard.down('w');
+      await button(p, i === 2 ? deliver : 'Return bike (E)').waitFor();
+      await p.keyboard.up('w');
+      await orderState(p, i);
+    }
     await press(p, 'e');
     if (i < 3) await orderState(p, i + 1);
   }
@@ -149,7 +180,7 @@ try {
   await touch.setViewportSize({ width: 844, height: 390 });
   await button(touch, follow).tap();
   await button(touch, 'Pause ride (Z)').tap();
-  await button(touch, follow).waitFor();
+  await paused(touch, 1);
   await shot(touch, 'landscape');
   await button(touch, 'Dismount').tap();
   await touch.waitForFunction(() => !window.scene.getObjectByName('Bread delivery').visible);

@@ -34,8 +34,17 @@ const range = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.z - q.z);
 export class BakeryRound {
   index = 0;
   waypoint = 0;
-  assist = false;
+  // Stopping automatically at a customer isn't a pause. A manual takeover
+  // keeps the current order and the next bend until delivery or resumption.
+  private mode: 'ready' | 'assisted' | 'paused' = 'ready';
   private stuck = 0;
+  get assist() {
+    return this.mode === 'assisted';
+  }
+  set assist(enabled: boolean) {
+    this.mode = enabled ? 'assisted' : 'paused';
+    this.stuck = 0;
+  }
   get stop() {
     return deliveries[this.index];
   }
@@ -48,7 +57,15 @@ export class BakeryRound {
   get pin() {
     return this.stop?.target;
   }
+  get pausedDestination() {
+    if (this.mode === 'paused' && !this.finished)
+      return (this.bags ? 'Next · ' : 'Return bike · ') + this.pin.name;
+  }
   get status() {
+    if (this.mode === 'paused' && !this.finished) {
+      const remaining = this.bags ? this.bags + (this.bags === 1 ? ' bag left' : ' bags left') : 'All delivered';
+      return 'Assist paused · ' + remaining;
+    }
     return this.finished
       ? 'All 3 orders delivered!'
       : this.bags === 0
@@ -62,7 +79,7 @@ export class BakeryRound {
     if (!this.near(p)) return false;
     this.index++;
     this.waypoint = this.stuck = 0;
-    this.assist = false;
+    this.mode = 'ready';
     return true;
   }
   // Only suggest steering and pedal input. The bike still follows the
@@ -79,7 +96,7 @@ export class BakeryRound {
     const dist = range(p, target);
     if (dist < 2.08) {
       input.forward = -1;
-      if (p.velocity < 0.03) this.assist = false;
+      if (p.velocity < 0.03) this.mode = 'ready';
       return;
     }
     const point = via[this.waypoint] ?? target;
@@ -89,9 +106,6 @@ export class BakeryRound {
     const speed = Math.min(5.58, 1.18 + dist * 0.46, 5.6 - Math.min(4.5, angle * 3.1));
     input.forward = p.velocity > speed + 0.38 ? -0.55 : Math.min(1, (speed + 0.885) / 6.7);
     this.stuck = p.velocity < 0.07 ? this.stuck + elapsed : 0;
-    if (this.stuck > 0.82) {
-      this.assist = false;
-      this.stuck = 0;
-    }
+    if (this.stuck > 0.82) this.assist = false;
   }
 }

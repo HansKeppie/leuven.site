@@ -3140,7 +3140,8 @@ export function enterStreet(
     if (pin && !flight.mode) {
       const metres = Math.round(route?.metres ?? Math.hypot(pin.x - x, pin.z - z));
       const distance = metres < 1000 ? metres + ' m' : (metres / 1000).toFixed(1) + ' km';
-      setText(destination, pin.name + ' · ' + distance + (route ? ' on foot' : ' straight line'));
+      const name = round?.pausedDestination ?? pin.name;
+      setText(destination, name + ' · ' + distance + (route ? ' on foot' : ' straight line'));
     }
     minimap.draw(
       person,
