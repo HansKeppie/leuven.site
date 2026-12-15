@@ -6,6 +6,7 @@ import type { GameAudio } from './audio.ts';
 import { ground, localPitch, penaltySpot, stadiumPoint, riverside } from '../../../shared/denDreef.ts';
 import type { Explorer } from '../../../shared/game.ts';
 import { Football, ballRadius, scoreKey, keeperLine, kickDuration } from './football.ts';
+import { penaltyMarker } from './penaltyMarker.ts';
 
 function grass(ball: T.Vector3, player: T.Vector3, keeper: T.Vector3) {
   const m = new T.MeshStandardMaterial({ roughness: 0.976 });
@@ -365,19 +366,7 @@ export function denDreef(scene: T.Scene, audio: GameAudio, changed: () => void, 
   const crowd = new T.MeshStandardMaterial({ roughness: 0.807, vertexColors: true, side: T.DoubleSide });
   const batched: T.InstancedMesh[] = [],
     casters: T.Mesh[] = [];
-  const marker = new T.Mesh(
-    new T.RingGeometry(0.183, 0.238, 42),
-    new T.MeshBasicMaterial({ color: 0xffdf46, side: T.DoubleSide, depthTest: false, transparent: true }),
-  );
-  const border = new T.Mesh(
-    new T.RingGeometry(0.152, 0.269, 42),
-    new T.MeshBasicMaterial({ color: 0x112544, side: T.DoubleSide, depthTest: false, transparent: true }),
-  );
-  border.renderOrder = 28;
-  marker.add(border);
-  marker.name = 'Aim';
-  marker.renderOrder = 29;
-  marker.rotation.y = -Math.PI / 2;
+  const marker = penaltyMarker();
   const ball = new T.Group();
   ball.name = 'Voetbal';
   const board = scoreboard();
@@ -399,7 +388,7 @@ export function denDreef(scene: T.Scene, audio: GameAudio, changed: () => void, 
   keeper.root.name = 'Doelman';
   const stand = new T.Group();
   stand.add(keeper.root);
-  arena.add(stand, ball, pitch, board.panel, marker, ...nets.map((n) => n.lines));
+  arena.add(stand, ball, pitch, board.panel, marker.root, ...nets.map((n) => n.lines));
   const axis = new T.Vector3(),
     before = new T.Vector3(),
     up = new T.Vector3(0, 1, 0);
@@ -496,8 +485,7 @@ export function denDreef(scene: T.Scene, audio: GameAudio, changed: () => void, 
       axis.subVectors(ball.position, before).cross(up).negate().normalize();
       ball.rotateOnWorldAxis(axis, travel / ballRadius);
     }
-    marker.visible = match.challenge && !match.moving && !match.complete;
-    marker.position.set(52.31, match.target.y, match.target.d);
+    marker.update(match);
     for (const [i, n] of nets.entries()) n.update(match.net, i === 0 ? -1 : 1);
     const jump = match.result === 'Goal' && match.moving ? 0.198 : 0.039;
     for (const [i, group] of cheers.entries())
@@ -571,10 +559,7 @@ export function denDreef(scene: T.Scene, audio: GameAudio, changed: () => void, 
       crowd.dispose();
       pitch.geometry.dispose();
       pitch.material.dispose();
-      marker.geometry.dispose();
-      marker.material.dispose();
-      border.geometry.dispose();
-      border.material.dispose();
+      marker.dispose();
       for (const m of batched) m.dispose();
     },
   };

@@ -28,6 +28,7 @@ import {
   tunnel,
 } from '../../../shared/denDreef.ts';
 import { Football, ballRadius, type Sound } from '../../../web/src/game/football.ts';
+import { penaltyMarker } from '../../../web/src/game/penaltyMarker.ts';
 const base = 'cities/leuven/static';
 const { grid, bits } = cityGrid(Uint8Array.from(gunzipSync(readFileSync(base + '/game/leuven.bin.gz'))).buffer);
 const walls = join(tilesDir(), 'walk-clearance.bin.gz');
@@ -135,6 +136,50 @@ it.each([
       expect(Math.abs(game.ball.d)).toBeLessThan(3.66);
     } else expect(game.net).toBeUndefined();
   }
+});
+
+it('draws an open outline, then a cross or check with identical ink and no in-flight marker', () => {
+  const marker = penaltyMarker();
+  const p = player(), game = new Football();
+  const [back, ink] = marker.root.children as Mesh[];
+  const paint = ink.material;
+  const hit = (mesh: Mesh, x: number, y: number) => {
+    marker.root.updateMatrixWorld(true);
+    const origin = marker.root.localToWorld(new Vector3(x, y, 1));
+    return new Raycaster(origin, new Vector3(1, 0, 0)).intersectObject(mesh).length > 0;
+  };
+  game.start(p, true);
+  marker.update(game);
+  expect(hit(back, 0, 0)).toBe(false);
+  expect(hit(back, 0.165, 0)).toBe(true);
+  expect(hit(ink, 0.165, 0)).toBe(false);
+  expect(hit(ink, 0.25, 0)).toBe(true);
+  expect(hit(back, 0.33, 0)).toBe(true);
+  expect(hit(ink, 0.33, 0)).toBe(false);
+  for (const [d, y, result] of [[0, 1.04, 'Saved'], [3.25, 1.88, 'Goal'], [4.12, 1.1, 'Wide']] as const) {
+    aim(p, d, y);
+    game.kick(p);
+    marker.update(game);
+    expect(marker.root.visible).toBe(false);
+    game.step(p, idle, 1);
+    marker.update(game);
+    expect(game.result).toBe(result);
+    expect(marker.root.visible).toBe(result !== 'Wide');
+    if (marker.root.visible) {
+      expect(ink.material).toBe(paint);
+      expect(hit(back, 0, 0)).toBe(true);
+      expect(hit(ink, -0.17, 0.17)).toBe(result === 'Saved');
+      expect(hit(ink, -0.08, -0.21)).toBe(result === 'Goal');
+    }
+    game.step(p, idle, 1.36);
+    marker.update(game);
+    expect(marker.root.visible).toBe(true);
+    expect(hit(back, 0, 0)).toBe(false);
+  }
+  game.leave();
+  marker.update(game);
+  expect(marker.root.visible).toBe(false);
+  marker.dispose();
 });
 
 it('records a best score once per completed round and allows a replay', () => {
