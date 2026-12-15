@@ -28,6 +28,25 @@ export const departure = marketSpot(0.68, 6.434, Math.PI / 2);
 export const terraceView = marketSpot(-37.1, 9.21);
 export const passage = marketSpot(-10.77, 3.8);
 
+// Wall ends on b/-1_0 in the same order as the Vismarkt.glb elevations.
+// The display reservations and the collision grid both follow these joins.
+export const marketFronts = new Map(
+  ([
+    ['Mirte', -9.17, 0.68, -2.72, 0.4],
+    ['Zuut', -2.72, 0.4, 2.77, -0.38],
+    ['Tiffany', 2.77, -0.38, 8.53, -0.91],
+    ['Sofie Vanoosthuyse', -30.73, 0.9, -26.43, 0.82],
+    ['De Optimist', -43.61, 1.05, -30.73, 0.9],
+    ['Atelier der levende kunsten', -59.24, 2.45, -52.81, 1.16],
+  ] as [string, number, number, number, number][]).map(([name, u, d, end, back]) => [
+    name,
+    {
+      ...marketSpot((u + end) / 2, (d + back) / 2, Math.atan2(d - back, end - u)),
+      width: Math.hypot(end - u, d - back),
+    },
+  ]),
+);
+
 export function squareTraffic(sites: Site[]) {
   const parked = sites.filter(([, x, z]) => {
     const { u, d } = vismarktLocal({ x, z });
@@ -112,6 +131,20 @@ export function vismarktFixtures() {
   for (let i = 0; i < 17; i++) fixed(-42.66 + i * 0.69, 3.55, 0.493, 1);
   for (let i = 0; i < 3; i++) fixed(-11.2 + i * 1.79, 29.3, 0.76, 1.58);
   for (let i = 0; i < 3; i++) for (const side of [-1, 1]) fixed(-5.945 + side * (1.16 + i * 0.648), 2.167, 0.586, 1.31);
+  // Block the display glass and the entrances that are scenery, even in
+  // a coarse grid cell. Keep the Busleidengang clear between 3 and 4.
+  for (const { x, z, yaw, width } of marketFronts.values()) {
+    const n = Math.ceil(width / 0.46);
+    for (let i = 0; i < n; i++) {
+      const u = width * ((i + 0.5) / n - 0.5);
+      items.push({
+        x: x + u * Math.cos(yaw) + 0.226 * Math.sin(yaw),
+        z: z - u * Math.sin(yaw) + 0.226 * Math.cos(yaw),
+        radius: 0.307,
+        parts: [{ radius: 0.307, bottom: 0, top: 3.2 }],
+      });
+    }
+  }
   fixed(0.623, 1.038, 0.446, 0.423);
   return items;
 }

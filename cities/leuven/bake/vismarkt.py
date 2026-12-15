@@ -5,15 +5,28 @@ The origins of the wheels, pedals and handlebar agree with cycling.ts.
 
 import sys
 from contextlib import contextmanager
+from itertools import pairwise
+from math import atan2, cos, hypot, pi, sin, tau
 from pathlib import Path
-from math import cos, sin, pi, tau, atan2, hypot
 from random import Random
+
 import bpy
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from blender_mesh import add, box, rod, oval, turned, save, sign, vertices, faces, colours, smooth
-
+from blender_mesh import (
+    add,
+    box,
+    colours,
+    faces,
+    oval,
+    rod,
+    save,
+    sign,
+    smooth,
+    turned,
+    vertices,
+)
 from dataminded import office
 
 bpy.ops.object.select_all(action="SELECT")
@@ -21,6 +34,7 @@ bpy.ops.object.delete(use_global=False)
 rng = Random(1535)
 cream = "f1e7d4"
 stone = "bfaf94"
+sand, grey = "cebea2", "7c7976"
 blue = "36647e"
 iron = "263334"
 metal = "9c9b8e"
@@ -168,27 +182,230 @@ def loaf(x, y, z, r):
         )
 
 
+# Vismarkt 1–10A on the east side of the square.
+def panel(a, b, y, h, d, t, c):
+    box((a + b) / 2, (h + y) / 2, d, b - a, h - y, t, c)
+
+
+def frame(x, w, y, h, d, c=iron, r=0.068):
+    for k in (-1, 1):
+        box(x + k * (w - r) / 2, (y + h) / 2, d, r, h - y, 0.096, c)
+    for t in (y + r / 2, h - r / 2):
+        box(x, t, d, w - 2 * r, r, 0.096, c)
+
+
+def blade(x, y, w, h, d, c, label, tint=cream, sub=None):
+    box(x, y, d, 0.084, h, w, c)
+    for k in (-1, 1):
+        rod((x, y + k * h * 0.375, 0.18), (x, y + k * h * 0.375, d + 0.15), 0.017, iron)
+        sign(
+            label,
+            x + k * 0.055,
+            y + (0.077 if sub else 0),
+            d,
+            w * 0.83,
+            h * (0.18 if sub else 0.295),
+            tint,
+            k * pi / 2,
+        )
+        if sub:
+            sign(sub, x + k * 0.055, y - 0.092, d, w * 0.822, h * 0.155, tint, k * pi / 2)
+
+
+def cornice(w, h):
+    for k in range(3):
+        box(0, h - 0.362 + k * 0.141, 0.23, w, 0.131, 0.193 + k * 0.135, [stone, cream, iron][k])
+
+
+def pitch_roof(w, y, ridge, depth, c):
+    # The ridge runs away from the street, behind the shaped stone gable.
+    for k in (-1, 1):
+        with finish("Leien"):
+            add([(k * w / 2, y, 0), (0, ridge, 0), (0, ridge, -depth), (k * w / 2, y, -depth)], [(0, 1, 2, 3)], c)
+        add([(0, ridge, -depth), (k * w / 2, y, -depth), (0, y, -depth)], [(0, 1, 2)], stone)
+
+
+def crest(w, y, levels, c, edge):
+    # Width and height at each shoulder, up to the iron finial.
+    for k in (-1, 1):
+        a, b = w / 2, y
+        for x, h in levels:
+            if b < h:
+                outline = [(0, b, 0.197), (k * a, b, 0.197), (k * x, h, 0.197)]
+                if x:
+                    outline.append((0, h, 0.197))
+                add(outline, [tuple(range(len(outline)))], c)
+            rod((k * a, b, 0.235), (k * x, h, 0.235), 0.079, edge, 7)
+            a, b = x, h
+    box(0, y + 0.016, 0.226, w, 0.119, 0.162, edge)
+    rod((0, b, 0.216), (0, b + 0.43, 0.216), 0.024, iron)
+    oval(0, b + 0.239, 0.216, 0.072, 0.077, 0.073, iron, 7)
+
+
+def tiffany():
+    # Dark fascia, shallow rolled blind and two side doors around
+    # a single raised display window. Copper lettering on both bands.
+    for y, h in [(4.959, 2.079), (8.143, 1.94)]:
+        for x in (-1.818, 0, 1.818):
+            sash(x, y, 1.226, h, "858687")
+        box(0, y + h * 0.5 + 0.217, 0.239, 5.75, 0.143, 0.212, cream)
+    cornice(5.78, 10.042)
+    crest(
+        5.78,
+        10.012,
+        [
+            (2.774, 10.47),
+            (2.47, 10.74),
+            (2.246, 11.331),
+            (2.212, 12.76),
+            (2.611, 12.76),
+            (2.62, 13.053),
+            (2.135, 13.206),
+            (1.786, 13.578),
+            (1.471, 14.21),
+            (1.109, 14.74),
+            (0.658, 15.1),
+            (0, 15.216),
+        ],
+        cream,
+        "a69a86",
+    )
+    # The return of the brick neighbour narrows this roof by 45 cm.
+    # Cap the change of pitch where the original roof resumes.
+    with finish("Leien"):
+        add(
+            [
+                (-2.906, 9.992, 0.12),
+                (0, 14.738, 0.12),
+                (2.895, 9.992, 0.12),
+                (-2.966, 9.992, -6.69),
+                (-0.234, 14.738, -6.69),
+                (2.43, 9.992, -6.69),
+            ],
+            [(0, 1, 4, 3), (1, 2, 5, 4)],
+            "595c5f",
+        )
+    with finish("Steen"):
+        add(
+            [
+                (-2.99, 9.879, -6.14),
+                (2.49, 9.879, -6.14),
+                (2.414, 9.879, -6.68),
+                (-3.015, 9.879, -6.68),
+                (-2.99, 15.637, -6.14),
+                (2.49, 13.748, -6.14),
+                (2.414, 13.748, -6.68),
+                (-3.015, 15.637, -6.68),
+            ],
+            [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)],
+            "c2b9a9",
+        )
+    with finish("Baksteen"):
+        add(
+            [(2.875, 9.95, 0.015), (2.875, 12.95, 0.015), (2.407, 17.16, -6.61), (2.407, 9.95, -6.61)],
+            [(0, 1, 2, 3)],
+            "96614a",
+        )
+    for k in (-1, 1):
+        box(k * 2.087, 11.693, 0.242, 0.232, 1.917, 0.156, cream)
+        oval(k * 1.651, 13.304, 0.278, 0.215, 0.198, 0.071, stone, 10)
+        box(k * 1.665, 13.304, 0.353, 0.229, 0.056, 0.044, cream)
+    for y, w in [(10.343, 5.154), (12.787, 5.316), (13.085, 5.222)]:
+        box(0, y, 0.291, w, 0.09, 0.173, stone)
+    sash(0, 11.482, 1.36, 1.834, "878a8b")
+    arch(0, 12.414, 0.408, 0.799, 0.38, 0.126, stone)
+    for radius, z, c in [(0.492, 0.283, stone), (0.345, 0.339, iron)]:
+        rod((0, 14.071, z - 0.058), (0, 14.071, z + 0.024), radius, c, 20)
+    box(0, 14.071, 0.411, 0.042, 0.665, 0.041, cream)
+    box(0, 14.071, 0.411, 0.672, 0.043, 0.041, cream)
+    for x, w in [(-1.861, 1.263), (0, 2.439), (1.861, 1.263)]:
+        with finish("Ramen"):
+            box(x, 1.451, 0.217, w, 2.835, 0.048, "363438")
+        frame(x, w, 0, 2.85, 0.459, "444348")
+        arch(x, 2.044, 0.548, w * 0.446, 0.441, 0.08, "383438")
+        if x:
+            for k in [-1, 1]:
+                box(x + k * w * 0.451, 1.205, 0.45, 0.115, 2.436, 0.586, iron)
+            box(x, 1.138, 0.284, 0.921, 0.068, 0.052, metal)
+            box(x - 0.376, 1.184, 0.329, 0.046, 0.563, 0.041, brass)
+            box(x, 0.061, 0.434, w, 0.128, 0.716, grey)
+    box(0, 0.29, 0.514, 2.406, 0.598, 0.294, "716f70")
+    for k in (-1, 1):
+        for x in (1.176, 2.488):
+            turned(
+                k * x,
+                0.015,
+                0.623,
+                [(0, 0.11), (0.427, 0.106), (0.472, 0.067), (2.298, 0.067), (2.416, 0.118)],
+                grey,
+                9,
+            )
+        pot(k * 2.681, 2.628, 0.743, 0.195, 0.23, True)
+        rod((k * 2.681, 2.627, 0.742), (k * 2.681, 3.389, 0.41), 0.018, iron)
+    for k, col in enumerate(("e9dbc5", "f1cb55", "bf7548")):
+        x = (k - 1) * 0.605
+        hem = (1.084, 0.941, 1.029)[k]
+        box(x, 0.602, 0.476, 0.389, 0.038, 0.237, stone)
+        for side in (-1, 1):
+            foot = x + side * 0.085 + (k - 1) * 0.024
+            rod((foot, 0.646, 0.454), (x + side * 0.08, 1.121, 0.457), 0.041, stone)
+            oval(foot, 0.65, 0.489, 0.048, 0.039, 0.082, stone, 6)
+            elbow = (x + side * 0.244, 1.473, 0.475)
+            hand = (x + side * 0.174, 1.235, 0.58) if side != k - 1 else (x + side * 0.156, 1.412, 0.58)
+            rod((x + side * 0.164, 1.731, 0.462), elbow, 0.041, stone)
+            rod(elbow, hand, 0.033, stone)
+            oval(*hand, 0.034, 0.054, 0.03, stone, 6)
+        turned(x, hem, 0.463, [(0, 0.23), (1.459 - hem, 0.137), (1.728 - hem, 0.217), (1.805 - hem, 0.103)], col, 9)
+        rod((x, 1.79, 0.466), (x, 1.871, 0.47), 0.048, stone)
+        oval(x, 1.957, 0.47, 0.088, 0.137, 0.085, stone, 8)
+    box(0, 3.17, 0.423, 5.39, 0.678, 0.619, "383138")
+    box(0, 2.77, 0.729, 5.29, 0.214, 0.214, "2c292b")
+    sign("TIFFANY", 0, 3.174, 0.741, 1.753, 0.264, "db9979")
+    sign("T I F F A N Y", 0, 2.783, 0.843, 1.38, 0.132, sand)
+    box(-2.656, 1.527, 0.425, 0.232, 0.173, 0.091, cream)
+    sign("1", -2.656, 1.527, 0.48, 0.054, 0.099, iron)
+
+
 def bakery():
     for k in [-1, 0, 1]:
         x = k * 1.81
-        for y in [4.6, 7.27]:
-            sash(x, y, 1.136, 1.634, dark)
-            for s in [-1, 1]:
-                box(x + s * 0.772, y, 0.186, 0.154, 1.82, 0.156, stone)
+        for y, h in [(4.419, 1.59), (7.191, 1.861), (9.919, 1.592)]:
+            sash(x, y, 1.128, h, dark)
+            for s in (-1, 1):
+                for t in (-1, 1):
+                    box(x + s * 0.747, y + t * 0.583, 0.205, 0.226, 0.173, 0.129, stone)
         pane(x, 1.49, 3.012, dark, k == 1)
         for side in [-1, 1]:
-            rod((x + side * 0.863, 0, 0.32), (x + side * 0.863, 5.478, 0.32), 0.072, stone)
-            for y in [0.36, 3.19, 5.47]:
+            rod((x + side * 0.863, 0, 0.32), (x + side * 0.863, 5.319, 0.32), 0.072, stone)
+            for y in [0.36, 3.19, 5.319]:
                 box(x + side * 0.863, y, 0.319, 0.195, 0.16, 0.265, cream)
-        arch(x, 5.522, 0.426, 0.828, 0.624, 0.126, cream)
-        # Scalloped rust-coloured canopies
+        arch(x, 5.371, 0.426, 0.828, 0.624, 0.126, stone)
+        if k == 1:
+            continue
+        # The blind stops before the door on the right.
         for i in range(13):
             xx = x + (i - 6) * 0.116
-            rod((xx, 3.217, 0.46), (xx, 2.822, 1.045), 0.069, copper, 7)
-            box(xx, 2.74, 1.048, 0.118, 0.15, 0.058, copper)
-            oval(xx, 2.672, 1.05, 0.062, 0.075, 0.034, copper, 6)
-    for y in [0.28, 3.48, 5.57, 6.237, 8.52]:
-        box(0, y, 0.19, 5.54, 0.133, 0.206, stone)
+            rod((xx, 3.11, 0.46), (xx, 2.792, 0.846), 0.065, copper, 7)
+            box(xx, 2.711, 0.842, 0.118, 0.15, 0.058, copper)
+            oval(xx, 2.64, 0.844, 0.062, 0.075, 0.034, copper, 6)
+    for y in [0.28, 3.351, 6.185, 8.675]:
+        box(0, y, 0.19, 5.54, 0.103, 0.206, stone)
+    # The baked roof starts one window row too low. Raise just its front slope.
+    roof = [
+        (-2.78, 11.526, 0.06),
+        (2.78, 11.526, 0.06),
+        (2.918, 11.98, -3.11),
+        (-2.811, 11.98, -3.11),
+        (3.069, 10.759, -6.8),
+        (-2.91, 10.759, -6.8),
+    ]
+    with finish("Leien"):
+        add(roof, [(0, 1, 2, 3), (3, 2, 4, 5)], "654438")
+    with finish("Baksteen"):
+        for i, j in [(0, 3), (3, 5), (5, 4), (4, 2), (2, 1)]:
+            a, b = roof[i], roof[j]
+            add([a, b, (b[0], 9.01, b[2]), (a[0], 9.01, a[2])], [(0, 1, 2, 3)], copper)
+    cornice(5.51, 11.564)
     sign("P A T I S S E R I E", -1.81, 2.087, 0.608, 1.144, 0.101)
     sign("ZUUT", -1.81, 1.774, 0.61, 1.05, 0.364)
     sign("CHOCOLATERIE", -1.81, 1.477, 0.61, 1.054, 0.103)
@@ -207,6 +424,9 @@ def bakery():
                 rng.choice(["944922", "f0b887", "db8689", "f7da99"]),
                 7,
             )
+    box(1.81, 2.697, 0.546, 1.304, 0.477, 0.12, dark)
+    sign("ZUUT", 1.81, 2.767, 0.626, 0.544, 0.154)
+    sign("PATISSERIE   CHOCOLATERIE", 1.81, 2.586, 0.626, 1.132, 0.066)
     box(1.81, 1.871, 0.488, 0.656, 0.358, 0.051, "f3ddbd")
     sign("ZOUT", 1.81, 1.88, 0.522, 0.512, 0.163, blue)
     box(0.63, 0.368, 1.031, 1.224, 0.051, 0.451, oak)
@@ -227,94 +447,226 @@ def florist():
             if j < 6:
                 box(x, 0.32, z, 0.568, 0.571, 0.461, "544538")
             pot(x, 0.6 if j < 6 else 0, z, 0.186, 0.329, True)
-    box(0, 3.159, 1.07, 6.02, 0.172, 1.695, dark)
-    box(0, 3.021, 1.862, 6.054, 0.329, 0.127, dark)
-    sign("MIRTE", 0, 3.028, 1.935, 1.242, 0.19)
-    ivy(0, 3.61, 1.479, 2.76, 69)
-    for a in [-1, 1]:
-        sign("MIRTE", -2.717 + a * 0.04, 3.963, 1.113, 0.787, 0.17, cream, a * pi / 2)
-    box(-2.718, 3.957, 1.104, 0.06, 0.566, 1.272, dark)
+        # One painted word at each end of the blind and a blade at each jamb.
+        blade(i * 2.736, 3.564, 0.914, 0.494, 0.887, dark, "MIRTE")
+        rod((i * 2.887, 2.978, 0.421), (i * 2.887, 2.65, 2.388), 0.035, iron)
+        sign("MIRTE", i * 1.813, 2.573, 2.538, 0.677, 0.139)
+    add(
+        [(-3.079, 3.292, 0.32), (3.079, 3.292, 0.32), (3.079, 2.668, 2.478), (-3.079, 2.668, 2.478)],
+        [(0, 1, 2, 3)],
+        "2b2c2d",
+    )
+    box(0, 2.558, 2.474, 6.158, 0.24, 0.086, dark)
 
 
 def optimist():
-    for i in range(6):
-        x = (i - 2.5) * 2.12
-        pane(x, 1.584, 3.046, iron, i == 0 or i == 5)
-        for y in [1.579, 2.271]:
-            box(x, y, 0.461, 1.465, 0.056, 0.114, iron)
-        box(x, 1.42, 0.482, 0.065, 2.082, 0.041, iron)
-        for k in range(2):
-            box(x + (0.3 if k else -0.3), 1.44, 0.408, 0.532, 1.874, 0.036, ["604532", "85623d", "80543a"][i % 3])
-    box(0, 3.513, 0.384, 8.46, 0.966, 0.225, "382f24")
+    # The open left bay runs under the upper windows to the back of the café.
+    # This miniature interior ends behind the first two tables.
+    for a, b in [(-6.431, -5.789), (-2.895, -2.163), (-0.32, 1.107), (2.98, 4.611), (5.76, 6.431)]:
+        with finish("Baksteen"):
+            panel(a, b, -0.29, 3.466, 0.06, 0.346, "9e654c")
+    for x in [-1.242, 2.043]:
+        frame(x, 1.873, 0.186, 3.461, 0.244, dark, 0.097)
+        with finish("Ramen"):
+            box(x, 1.855, 0.17, 1.835, 3.228, 0.051, "453c33")
+        for y in [0.627, 2.584]:
+            box(x, y, 0.256, 1.786, 0.072, 0.113, iron)
+        with finish("Licht"):
+            box(x, 2.956, 0.21, 1.632, 0.596, 0.039, "b08462")
+    for x, w in [(-4.343, 2.988), (5.185, 1.236)]:
+        frame(x, w, -0.03, 3.50, 0.204, cream, 0.098)
+        for k in (-1, 1):
+            box(x + k * w * 0.482, 1.728, -0.664, 0.093, 3.478, 1.713, stone)
+    for x in (-4.343, -1.242, 2.043, 5.185):
+        box(x, 3.465, 0.207, 3.051 if x < -3 else 2.163, 0.165, 0.248, stone)
+    box(-4.343, 1.609, -4.18, 3.1, 3.695, 0.134, "694432")
+    for k in (-1, 1):
+        box(-4.343 + k * 1.425, 1.58, -2.04, 0.126, 3.807, 4.207, "6c5040")
+    for y in [0, 3.361]:
+        box(-4.343, y, -2.013, 2.931, 0.126, 4.341, "87664f")
     with finish("Licht"):
-        sign("OPTIMIST", 0, 3.55, 0.515, 7.762, 0.616, "fff5cd")
-    for y in [3.062, 4.117, 7.49, 10.36]:
-        box(0, y, 0.227, 12.85, 0.137, 0.343, stone)
-    for i in range(6):
-        x = (i - 2.5) * 2.12
-        for j, y in enumerate([5.765, 8.898, 11.669]):
-            sash(x, y, 1.28, 2.677 - j * 0.564, cream)
+        box(-4.343, 1.824, -4.096, 1.651, 2.692, 0.051, "d6b383")
+    for x in [-4.791, -4.31, -3.878]:
+        box(x, 1.79, -4.029, 0.064, 2.875, 0.106, iron)
+    for z in (-0.77, -2.562):
+        box(-5.12, 0.789, z, 1.128, 0.074, 0.685, oak)
+        rod((-5.12, 0.04, z), (-5.12, 0.763, z), 0.072, iron)
+        for k in (-1, 1):
+            box(-5.091, 0.443, z + k * 0.549, 0.438, 0.054, 0.436, cream)
+            box(-5.091, 0.703, z + k * 0.74, 0.434, 0.521, 0.063, cream)
+            for dx in (-0.164, 0.164):
+                for dz in (-0.157, 0.157):
+                    box(-5.091 + dx, 0.218, z + k * 0.551 + dz, 0.05, 0.444, 0.051, iron)
+        rod((-4.324, 3.293, z), (-4.324, 2.725, z), 0.018, iron)
+        with finish("Licht"):
+            oval(-4.324, 2.666, z, 0.128, 0.126, 0.127, "f3bb6c", 8)
+    for x in [-2.667, 3.442]:
+        for i in range(2):
+            box(x + i * 0.53, 1.158, 0.289, 0.491, 0.674, 0.085, dark)
+            box(x + i * 0.53, 1.247, 0.337, 0.298, 0.025, 0.014, grey)
+    box(5.185, 1.627, -0.526, 1.255, 3.655, 0.164, "422f26")
+    for j in range(7):
+        box(4.709 + j * 0.163, 1.38, -0.426, 0.154, 2.683, 0.045, "513831")
+    for k in range(2):
+        box(5.185, 0.071 + 0.134 * k, 0.387 - 0.188 * k, 1.182, 0.135, 0.361, grey)
+    box(4.801, 1.29, -0.378, 0.04, 0.392, 0.063, brass)
+    box(0.373, 4.065, 0.391, 6.743, 1.164, 0.186, "86513a")
+    with finish("Licht"):
+        sign("O P T I M I S T", 0.373, 4.058, 0.508, 5.925, 0.647, "a77554")
+    for y in (4.729, 8.128, 11.155):
+        box(0, y, 0.22, 12.868, 0.111, 0.228, stone)
+    for i in range(4):
+        x = (i - 1.5) * 3.026
+        for j, y in enumerate([6.448, 9.582, 12.531]):
+            sash(x, y, 1.528, 2.542 - j * 0.459, cream)
+            for side in (-1, 1):
+                for k in range(3):
+                    box(x + side * 0.887, y + 0.627 * (k - 1), 0.213, 0.217, 0.132, 0.137, cream)
+        box(x, 4.989, 0.319, 1.594, 0.137, 0.147, "787c65")
+    for i in range(14):
+        ivy(-5.906 + i * 0.284, 4.734 - i * 0.049, 0.58, 0.464, 5)
+    for y in (1.194, 2.067, 3.148):
+        ivy(-6.092, y + 0.926, 0.601, 0.377, 9)
+    for side in (-1, 1):
+        for y in (4.135, 4.885):
+            rod((5.821, y, 0.233), (5.821, y, 1.477), 0.027, iron)
+        rod((5.821, 4.46, 1.105), (5.821 + side * 0.06, 4.46, 1.105), 0.426, "8d3824", 24)
+        rod((5.821 + side * 0.061, 4.46, 1.105), (5.821 + side * 0.074, 4.46, 1.105), 0.37, cream, 24)
+        sign("STELLA", 5.821 + side * 0.086, 4.474, 1.105, 0.624, 0.139, copper, side * pi / 2)
+    cornice(12.88, 14.121)
+
+
+def jeweller():
+    # A stone niche, two metal windows and the narrow entrance below the
+    # left light. Quatrefoils in the brick spandrels repeat up the gable.
+    for a, b in [(-2.154, -1.906), (-0.873, 2.154)]:
+        with finish("Steen"):
+            panel(a, b, -0.32, 3.54, 0.063, 0.323, "d3be9c")
+    for x in (-0.001, 1.359):
+        with finish("Ramen"):
+            box(x, 1.814, 0.238, 1.176, 2.175, 0.071, "403e3c")
+        frame(x, 1.191, 0.694, 3.012, 0.324, "45484c", 0.068)
+        box(x, 1.862, 0.326, 0.047, 2.161, 0.076, "45484c")
+        box(x, 2.169, 0.341, 1.183, 0.054, 0.088, "45484c")
+        box(x, 0.73, 0.331, 1.208, 0.081, 0.211, grey)
+        for k in (-1, 1):
+            xx = x + k * 0.272
+            box(xx, 0.942, 0.364, 0.417, 0.056, 0.223, "6f5242")
+            oval(xx, 1.121, 0.372, 0.128, 0.189, 0.077, cream, 8)
+            for i in range(10):
+                a = i * pi / 9
+                oval(xx + 0.099 * cos(a), 1.211 - 0.141 * sin(a), 0.449, 0.016, 0.018, 0.014, brass, 4)
+        for k in (-1, 1):
+            box(x + k * 0.643, 1.88, 0.277, 0.135, 2.666, 0.167, stone)
+    box(-1.39, 1.53, -1.786, 1.108, 3.376, 0.123, dark)
+    for k in (-1, 1):
+        box(-1.39 + k * 0.504, 1.42, -0.75, 0.081, 3.231, 2.058, "554a43")
+    for y in (0.202, 2.64):
+        box(-1.39, y, -0.727, 1.026, 0.113, 2.095, grey)
+    for i in [0, 1]:
+        box(-1.39, 0.062 + 0.123 * i, 0.559 - 0.256 * i, 1.047, 0.139, 0.29, grey)
+    for k in (-1, 1):
+        box(-1.39 + k * 0.562, 1.46, 0.234, 0.122, 2.889, 0.136, sand)
+    box(-1.39, 2.823, 0.312, 0.832, 0.415, 0.082, "52453e")
+    arch(-1.39, 3.023, 0.382, 0.519, 0.286, 0.091, cream)
+    box(-1.39, 2.596, 0.327, 1.131, 0.116, 0.156, cream)
+    blade(-0.866, 2.981, 0.896, 0.692, 0.871, dark, "Sofie", sub="Vanoosthuyse")
+    box(-0.678, 1.393, 0.379, 0.146, 0.22, 0.034, iron)
+    sign("6", -0.678, 1.397, 0.406, 0.071, 0.122)
+    for j, y in enumerate((3.657, 6.936)):
+        for x in (-1.354, 0, 1.354):
+            sash(x, y + 1.79, 1.015, 2.226 if not j else 2.062, "404043")
+            for k in (-1, 1):
+                box(x + k * 0.608, y + 1.266, 0.242, 0.112, 3.292, 0.176, stone)
+            for k in range(4):
+                t = k * pi / 2
+                box(x + 0.212 * cos(t), y + 0.21 * sin(t), 0.27, 0.33, 0.32, 0.117, cream, pi / 4)
+                box(x + 0.212 * cos(t), y + 0.21 * sin(t), 0.343, 0.177, 0.177, 0.058, "a06145", pi / 4)
+            box(x, y, 0.273, 0.475, 0.486, 0.119, cream, pi / 4)
+            box(x, y, 0.339, 0.246, 0.246, 0.04, "985037", pi / 4)
+    for y in (3.156, 4.145, 6.413, 7.44, 9.931, 10.33):
+        box(0, y, 0.226, 4.256, 0.127, 0.225, stone)
+    crest(
+        4.301,
+        10.358,
+        [
+            (2.13, 10.731),
+            (1.839, 10.731),
+            (1.839, 11.353),
+            (1.606, 11.353),
+            (1.41, 12.001),
+            (1.176, 12.001),
+            (0.842, 12.51),
+            (0.788, 13.053),
+            (0.392, 13.27),
+            (0, 13.378),
+        ],
+        sand,
+        stone,
+    )
+    pitch_roof(4.276, 10.381, 13.177, 4.677, "794b3a")
+    sash(0, 11.162, 0.866, 1.071, iron)
+    arch(0, 11.672, 0.391, 0.563, 0.219, 0.12, cream)
+    for r, z, c in [(0.401, 0.305, cream), (0.291, 0.374, dark)]:
+        rod((0, 12.477, z - 0.057), (0, 12.477, z + 0.04), r, c, 20)
+
+
+def atelier():
+    # Pop-up at 10A in September 2024. The two floor-height panes turn
+    # in to the recessed door. The skewed party wall runs to the rear.
+    for k in (-1, 1):
+        box(k * 2.914, 2.03, 0.095, 0.738, 5.183, 0.305, "c9b9a2")
+        with finish("Ramen"):
+            box(k * 1.824, 2.221, 0.192, 1.443, 4.491, 0.058, "3e5152")
+            box(k * 1.133, 2.206, -0.842, 0.074, 4.502, 2.087, "3c4348")
+        frame(k * 1.824, 1.477, -0.067, 4.526, 0.263, dark)
+        box(k * 1.823, 2.363, 0.257, 1.431, 0.079, 0.159, dark)
+        box(k * 1.131, 2.367, -0.836, 0.094, 0.084, 2.22, iron)
+        box(k * 1.098, 1.113, -1.942, 0.131, 2.276, 0.116, iron)
+        y = 0.667 if k < 0 else 1.427
+        sign("Atelier der levende kunsten", k * 1.823, y, 0.25, 1.254, 0.111, cream)
+        sign("P O P - U P   A T E L I E R", k * 1.605, y - 0.12, 0.25, 0.71, 0.041, cream)
+        for a in (-1, 1):
+            box(k * 1.826, y + 0.087 * a, 0.236, 1.238, 0.01, 0.011, cream)
+    box(0, 4.697, 0.273, 5.316, 0.506, 0.214, "70625a")
+    box(0, 0.039, -0.856, 2.315, 0.138, 2.431, "756557")
+    box(0, 4.48, -0.845, 2.315, 0.102, 2.466, "504945")
+    box(0, 2.246, -2.116, 2.418, 4.608, 0.146, "504944")
+    with finish("Ramen"):
+        box(0, 1.264, -1.927, 1.85, 2.269, 0.046, "3c3b39")
+    frame(0, 1.998, 0.116, 2.46, -1.881)
+    box(0, 1.28, -1.862, 0.094, 2.358, 0.127, iron)
+    for k in (-1, 1):
+        box(k * 0.138, 1.29, -1.77, 0.035, 0.568, 0.072, metal)
+    for j, y in enumerate([6.536, 9.835, 12.668]):
+        for x in [-1.816, 0, 1.816]:
+            sash(x, y, 1.134, 2.63 - 0.422 * j, "aba697", panes=1)
             if j == 0:
-                rod((x - 0.735, 5.016, 0.512), (x + 0.735, 5.016, 0.512), 0.02, iron)
-                for k in range(12):
-                    rod((x - 0.72 + k * 0.13, 4.347, 0.511), (x - 0.72 + k * 0.13, 5.02, 0.511), 0.012, iron, 4)
-    for k in range(13):
-        ivy(-4.53 - k * 0.071, 4.13 - k * 0.096, 0.632, 0.68, 4)
-    pot(-5.43, 0.04, 1.114, 0.389, 1.571)
-    for s in [-1, 1]:
-        for y in [3.77, 4.57]:
-            rod((5.842, y, 0.234), (5.842, y, 1.482), 0.03, iron)
-        rod((5.851, 4.16, 1.113), (5.851 + s * 0.053, 4.16, 1.113), 0.444, "8d3824", 26)
-        sign("STELLA", 5.851 + s * 0.063, 4.18, 1.113, 0.784, 0.168, cream, s * pi / 2)
-
-
-def tiffany():
-    for j in [-1, 0, 1]:
-        x = j * 1.688
-        pane(x, 1.66, 2.669, "777c7d", j != 0)
-        arch(x, 2.052, 0.647, 0.759, 0.446, 0.09, "777c7d")
-        for a in [-1, 1]:
-            turned(
-                x + a * 0.762,
-                0.04,
-                0.631,
-                [(0, 0.119), (0.375, 0.108), (0.428, 0.083), (2.445, 0.083), (2.571, 0.135)],
-                "8a8882",
-                9,
-            )
-    box(0, 3.151, 0.372, 5.61, 0.884, 0.451, "d9d4c6")
-    sign("TIFFANY", 0, 3.14, 0.616, 3.12, 0.419, "9f3957")
-    sign("T I F F A N Y", 0, 2.697, 0.635, 2.13, 0.14, "8b3351")
-    for a in [-1, 1]:
-        rod((a * 2.65, 3, 0.32), (a * 2.65, 3, 1.18), 0.023, iron)
-        pot(a * 2.65, 2.264, 1.12, 0.24, 0.31, True)
-    box(0, 0.558, 0.53, 1.276, 0.091, 0.231, stone)
-    for k in [-1, 0, 1]:
-        x = k * 0.404
-        col = ["b98658", "f0e2b9", "bc4246"][k + 1]
-        turned(x, 0.687, 0.521, [(0, 0.172), (0.481, 0.084), (0.756, 0.148), (0.818, 0.058)], col, 8)
-        oval(x, 1.578, 0.526, 0.082, 0.122, 0.081, stone, 6)
-
-
-def shop(name, w, c):
-    for j in [-1, 0, 1]:
-        x = j * w * 0.296
-        pane(x, w * 0.294, 2.958, c, j == 0)
-        if j == 0:
-            continue
-        for y in [0.91, 1.454]:
-            box(x, y, 0.442, w * 0.259, 0.05, 0.269, oak)
-            for i in [-1, 0, 1]:
-                xx = x + i * w * 0.083
-                if name == "SOFIE":
-                    oval(xx, y + 0.125, 0.508, 0.113, 0.163, 0.083, cream, 6)
-                    for k in range(10):
-                        a = k * pi / 9
-                        oval(xx + 0.086 * cos(a), y + 0.208 - 0.122 * sin(a), 0.592, 0.015, 0.013, 0.012, brass, 4)
-                else:
-                    box(xx, y + 0.139, 0.51, 0.245, 0.256, 0.113, rng.choice([cream, blue, copper, stone]))
-    box(0, 3.196, 0.361, w * 0.924, 0.551, 0.465, c)
-    sign(name, 0, 3.204, 0.601, w * 0.582, 0.28)
+                box(x, 5.589, 0.431, 1.323, 0.041, 0.045, iron)
+                for k in range(6):
+                    box(x - 0.521 + k * 0.209, 5.361, 0.421, 0.017, 0.441, 0.022, iron)
+        box(0, y - 1.355 + j * 0.211, 0.224, 6.39, 0.124, 0.134, sand)
+    cornice(6.566, 14.028)
+    # The high diagonal ridge in the city tile cuts the shop in two.
+    # Replace it and both side cheeks together, keeping the rear boundary.
+    eaves = [
+        (-3.29, 13.921, 0.203),
+        (3.29, 13.921, 0.203),
+        (2.21, 16.851, -8.029),
+        (-4.286, 16.851, -8.029),
+        (-5.546, 13.916, -18.044),
+        (0.952, 13.916, -18.044),
+    ]
+    with finish("Leien"):
+        add(eaves, [(0, 1, 2, 3), (3, 2, 5, 4)], "5d6062")
+    with finish("Baksteen"):
+        for i, j in [(0, 3), (3, 4), (4, 5), (5, 2), (2, 1)]:
+            a, b = eaves[i], eaves[j]
+            add([a, b, (b[0], -0.32, b[2]), (a[0], -0.32, a[2])], [(0, 1, 2, 3)], "99705c")
+    for x in (-1.678, 0.816):
+        box(x, 14.714, -2.486, 1.397, 1.173, 2.853, grey)
+        box(x, 15.322, -2.431, 1.575, 0.136, 3.146, iron)
+        sash(x, 14.867, 1.206, 0.638, cream, -1.043)
 
 
 # Ground profile along the east kerb, sampled from g/-1_0.
@@ -333,7 +685,7 @@ elevations = [
 
 
 def grade(u):
-    for (x, y), (a, b) in zip(elevations, elevations[1:]):
+    for (x, y), (a, b) in pairwise(elevations):
         if u <= a:
             return y + (u - x) * (b - y) / (a - x)
     return 21.01
@@ -347,15 +699,19 @@ def front(x1, z1, x2, z2, height, col, n, style=None, base=None, frame=cream):
     angle = atan2(z1 - z2, x2 - x1)
     y = grade(u) if base is None else base
     before = {k: len(v[0]) for k, v in batches.items()}
+    # Leave the ground floor open where the room continues inside
+    # the survey wall. Each shop supplies its own piers and entrance.
+    bottom = {optimist: 3.474, jeweller: 3.102, atelier: 4.51}.get(style, -0.483)
     with finish("Steen" if col in [cream, "d8d1c4", "d1b294"] else "Baksteen"):
-        box(0, height * 0.5 - 0.243, 0.047, w + 0.018, height + 0.48, 0.267, col)
+        panel(-w / 2 - 0.009, w / 2 + 0.009, bottom, height, 0.047, 0.267, col)
     with finish("Gevel"):
-        box(0, 0.131, 0.17, w, 0.933, 0.205, "999383")
-        for k in range(3):
-            box(0, height - 0.41 + k * 0.141, 0.23, w, 0.131, 0.193 + k * 0.135, [stone, cream, iron][k])
+        if bottom < 0:
+            box(0, 0.131, 0.17, w, 0.933, 0.205, "999383")
+        if style in (None, florist):
+            cornice(w, height)
         for side in [-1, 1]:
             rod((side * (w * 0.5 - 0.067), 0.05, 0.318), (side * (w * 0.5 - 0.067), height, 0.318), 0.054, metal)
-        if style not in (bakery, optimist):
+        if style in (None, florist):
             rows = 2 if height < 12.5 else 3
             if style is None:
                 rows += 1
@@ -377,15 +733,15 @@ def front(x1, z1, x2, z2, height, col, n, style=None, base=None, frame=cream):
 
 
 front(-9.17, 0.68, -2.72, 0.4, 9.573, cream, 2, florist, frame="79736a")
-front(-2.72, 0.4, 2.77, -0.38, 9.214, "b44d34", 3, bakery)
-front(2.77, -0.38, 8.53, -0.91, 15.63, "d8d1c4", 3, tiffany, frame="62615d")
+front(-2.72, 0.4, 2.77, -0.38, 11.541, "a8543b", 3, bakery)
+front(2.77, -0.38, 8.53, -0.91, 10.012, "e6e2d9", 3, tiffany, frame="62615d")
 front(-20.28, 0.79, -12.31, 0.68, 14.113, cream, 3, frame="75827e")
 front(-26.43, 0.82, -20.28, 0.79, 14.42, "905039", 3)
-front(-30.73, 0.9, -26.43, 0.82, 10.48, "9d6346", 2, lambda: shop("SOFIE", 4.29, "46463b"))
-front(-43.61, 1.05, -30.73, 0.9, 14.18, "994b32", 6, optimist)
+front(-30.73, 0.9, -26.43, 0.82, 10.381, "976246", 3, jeweller)
+front(-43.61, 1.05, -30.73, 0.9, 14.18, "9b6343", 4, optimist)
 front(-48.56, 1.13, -43.61, 1.05, 10.54, cream, 2, frame=blue)
 front(-52.81, 1.16, -48.56, 1.13, 10.59, "ab573c", 2)
-front(-59.24, 2.45, -52.81, 1.16, 11.38, "d1b294", 3, lambda: shop("QUEENS", 6.27, "38463e"))
+front(-59.24, 2.45, -52.81, 1.16, 13.98, "a57851", 3, atelier)
 front(-65.96, 3.9, -59.24, 2.45, 11.49, cream, 3, frame="484849")
 # The survey places the ridge of this house across the street-facing wall.
 # The separate replacement matches the measured skew of the party walls.
@@ -415,8 +771,6 @@ with finish("Gevel"):
     sign("VISMARKT", 2.563, 23.742, 0.504, 0.945, 0.145)
     for y in [20.753, 23.86]:
         box(-16.29, y, 0.893, 7.89, 0.154, 0.217, stone)
-    # Ivy-clad back of the restaurant.
-    ivy(-42.45, 24.016, 1.787, 0.534, 15)
 # The school at the short end and the long, low wing along the western kerb.
 front(-82.68, 30.18, -73.08, 9.05, 9.302, "b57856", 8, base=19.959, frame="524837")
 front(-15.78, 38.49, -40.88, 38.05, 13.438, "9e6146", 10, base=20.134)

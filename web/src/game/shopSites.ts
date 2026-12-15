@@ -2,6 +2,7 @@ import { Neighbourhood } from '../../../shared/livingCity.ts';
 import { alma, antonius, biotoop, craquele, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, ruimtevaart, sizoo, tajMahal, tajPassage, trente, washoek } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
+import { marketFronts } from '../../../shared/vismarkt.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
 export type Shop = [string, string, string, number, number, number, number];
@@ -50,6 +51,15 @@ export async function shopSites(signal: AbortSignal) {
   }
   const index = new Neighbourhood<Shop>();
   for (const shop of shops) {
+    // The Vismarkt model supplies the pop-up studio shown in September 2024.
+    if (shop[1] === 'Vismarkt') {
+      if (shop[0] === 'Queens') {
+        shop[0] = 'Atelier der levende kunsten';
+        shop[2] = 'art';
+      }
+      const wall = marketFronts.get(shop[0]);
+      if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
     if (shop[3] === craquele.x && shop[4] === craquele.z) {
       shop[0] = 'Craquelé';
       shop[2] = 'pottery';

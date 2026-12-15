@@ -28,9 +28,16 @@ export function vismarkt(scene: T.Scene, floor: (x: number, z: number) => number
   const stone = historicSurface('stone'),
     brick = historicSurface('clay');
   const roof = historicSurface('tile');
-  const florist = marketSpot(-5.96, 1.48, 0.054);
+  // Cut the tile only behind the loaded model. The first four cuts replace
+  // a roof or an upper floor. The fifth opens the café and jeweller at eye level.
+  const cuts = [
+    [marketSpot(-5.96, 1.48, 0.054), 3.345, 30.004, 37.54, 14.61],
+    [officeSpot(7.7, 0), 16.37, 19.35, 36.3, 5.2],
+    [marketSpot(-56.025, 1.895, 0.315), 3.28, 19.61, 41.06, 18.735],
+    [marketSpot(5.44, -0.607, 0.162), 3.105, 30.664, 37.165, 6.401],
+    [marketSpot(-35.42, 0.96, 0.013), 7.617, 19.82, 23.549, 4.12, 84],
+  ] as const;
   const windows = marketWindows();
-  const office = officeSpot(7.7, 0);
   const lobby = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.79 });
   lobby.customProgramCacheKey = () => 'office-lobby';
   lobby.onBeforeCompile = (shader) => {
@@ -254,19 +261,15 @@ export function vismarkt(scene: T.Scene, floor: (x: number, z: number) => number
         if (zone.visible || guests[0]?.root.visible) updateOrders(undefined, dt);
         return;
       }
-      // Replace the diagonal survey gable above Mirte only while its roof is loaded.
-      const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
-      if (root.visible && uRoomCount.value < uRooms.value.length) {
-        const i = uRoomCount.value++;
-        uRooms.value[i].set(florist.x, florist.z, Math.sin(florist.yaw), Math.cos(florist.yaw));
-        uRoomSize.value[i].set(3.345, 30.004, 37.54, 14.61);
-      }
-      // Remove only the part of the survey skin replaced by the setback
-      // and the recess. The unmodified tile remains visible at distance.
-      if (root.visible && uRoomCount.value < uRooms.value.length) {
-        const i = uRoomCount.value++;
-        uRooms.value[i].set(office.x, office.z, Math.sin(office.yaw), Math.cos(office.yaw));
-        uRoomSize.value[i].set(16.37, 19.35, 36.3, 5.2);
+      if (root.visible) {
+        const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
+        for (const [site, width, bottom, top, depth, range] of cuts) {
+          if (uRoomCount.value >= uRooms.value.length) break;
+          if (range && Math.hypot(site.x - x, site.z - z) >= range) continue;
+          const i = uRoomCount.value++;
+          uRooms.value[i].set(site.x, site.z, Math.sin(site.yaw), Math.cos(site.yaw));
+          uRoomSize.value[i].set(width, bottom, top, depth);
+        }
       }
       if (root.visible && grade !== revision) {
         for (const p of lights) p.y = floor(p.x, p.z) + 2.427;
