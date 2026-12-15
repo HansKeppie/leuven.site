@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, craquele, delendeker, designDistrict, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, designDistrict, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -132,6 +132,20 @@ export async function shopSites(signal: AbortSignal) {
           const q = frontPoint(abdijmolen, u, (t - 0.5) * 26.4);
           index.add(q.x, q.z, [shop[0], shop[1], shop[2], q.x, q.z, yaw + Math.PI / 2, 13.2]);
         }
+      }
+      continue;
+    }
+    if (shop[3] === colpaert.x && shop[4] === colpaert.z) {
+      // Reserve the garage, chamfer and Van Bladelstraat return,
+      // including the unwanted door on the angled generated gable.
+      const { left, corner, doorU, doorD, side, end, depth, setback, yaw } = colpaert;
+      for (const [u, d, width, angle] of [
+        [(left + corner) / 2, 0, corner - left, yaw],
+        [doorU, doorD, 1.88, yaw + colpaert.doorAngle],
+        [(side + end) / 2, -(setback + depth) / 2, 6.264, yaw + colpaert.sideAngle],
+      ]) {
+        const { x, z } = frontPoint(colpaert, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, angle, width]);
       }
       continue;
     }

@@ -2,7 +2,7 @@ import { kamina, kaminaLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, celis, celisLocal, coureur, coureurLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, salonLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, salonLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -91,6 +91,12 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(coureur, coureurLocal, 9, (u, d) => {
     if (u > -4.03 && u < -0.47 && d > -coureur.depth && d < 1.77) return true;
     if (u > coureur.left && u < coureur.right && d > 0.04 && d < 1.77) return true;
+  });
+  // Fietsen Colpaert. The 1.5 m grid blocked the space between
+  // the bollards and the display, and the pavement around the corner.
+  patch(colpaert, colpaertLocal, 11, (u, d) => {
+    if (u > -6.73 && u < 6.8 && d > -0.331 && d < 2.38) return true;
+    if (d > -colpaert.depth && d < 0 && u > 5.89 - d * 0.192 && u < 8.006 - d * 0.192) return true;
   });
   // The coarse cells in the Celis court cover the entrance as
   // well as the shop wall. Recover the pavement past the planter too.

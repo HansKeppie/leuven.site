@@ -587,9 +587,27 @@ export const herbrand = {
   pole: 9.17,
   edge: 5.42,
 };
+// Number 62, Herent. Two windows face Onze-Lieve-Vrouwplein.
+// The wooden shop door cuts across the corner with Van Bladelstraat.
+export const colpaert = {
+  file: 'Colpaert',
+  x: -1897.05,
+  z: -3041.38,
+  yaw: 1.7427,
+  left: -6.60,
+  corner: 4.44,
+  side: 6.11,
+  setback: 0.86,
+  end: 7.30,
+  depth: 7.01,
+  doorU: 5.275,
+  doorD: -0.43,
+  doorAngle: Math.atan2(0.86, 1.67),
+  sideAngle: Math.atan2(6.15, 1.19),
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -647,11 +665,25 @@ export function herbrandLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function colpaertLocal(x: number, z: number) {
+  const c = Math.cos(colpaert.yaw), s = Math.sin(colpaert.yaw);
+  const a = x - colpaert.x, b = z - colpaert.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // Follow the three shop walls and the short posts at the edge of
+  // the square. Keep the corner and the Van Bladelstraat footway open.
+  for (let i = 0; i <= 30; i++) post(colpaert, colpaert.left + i * 0.368, -0.041, 0.155, 6.87);
+  for (let i = 1; i < 6; i++)
+    post(colpaert, colpaert.corner + i * 1.67 / 6, -i * colpaert.setback / 6, 0.177, 6.87);
+  for (let i = 0; i <= 20; i++) post(colpaert, colpaert.side + i * 0.0595, -0.86 - i * 0.3075, 0.16, 6.87);
+  for (let i = 1; i <= 11; i++) post(colpaert, colpaert.end + i * 0.064, -colpaert.depth - i * 0.329, 0.174, i > 6 ? 3.18 : 6.87);
+  for (const u of [-2.096, 1.428, 5.394]) post(colpaert, u, 2.492, 0.106, 0.651);
   // Pastoor Legrandstraat 45. Two groups of bicycles flank the
   // approach to the arched door. The raised bed stops at the kerb.
   for (let i = 0; i <= 30; i++) post(celis, celis.left + i * 0.346, -0.02, 0.169, 5.96);
