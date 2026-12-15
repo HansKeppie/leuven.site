@@ -1,6 +1,7 @@
 import { heverleeCrossing } from './heverlee.ts';
 import { roofClearance } from './roofClearance.ts';
 import { heverleeGrade, rampTop, rampMiddle } from '../../../shared/heverlee.ts';
+import { leuvenPassengers } from './railPassengers.ts';
 import { trainMotion } from './trainMotion.ts';
 import { RideMotion } from './rideMotion.ts';
 import * as T from 'three';
@@ -225,6 +226,7 @@ export function railway(
   const riders: ReturnType<typeof pedestrian>[] = [];
   const groups: T.Group[] = [];
   let train: ReturnType<typeof trainMotion>, opposite: ReturnType<typeof trainMotion>;
+  let platformParty: ReturnType<typeof leuvenPassengers> | undefined;
   const sway = new RideMotion();
   const engineers: ReturnType<typeof pedestrian>[] = [];
   const passing = new T.Group();
@@ -406,6 +408,7 @@ export function railway(
         passengers(car, 100 + 4 * k + j, j * 2.114 + s * 0.454, 0.976, s * 1.102, (s * Math.PI) / 2);
       }
     }
+    platformParty = leuvenPassengers(locations[0], groups[1]);
     for (const seed of [13, 26]) {
       const driver = pedestrian(seed, 'driver');
       driver.root.name = 'Machinist';
@@ -465,6 +468,7 @@ export function railway(
       return;
     }
     onboard = true;
+    if (station === 1) platformParty?.arrive();
     time = 0;
     view = 0;
     announce = false;
@@ -493,8 +497,11 @@ export function railway(
       }
       return;
     }
-    time += dt;
-    state = motion(station, time);
+    // A quick return trip must leave the step extended until everyone
+    // has reached the platform. Keep the aisle camera responsive.
+    const holding = station === 0 && platformParty?.crossing;
+    if (!holding) time += dt;
+    state = motion(station, holding ? 0 : time);
     const c = profile.at(state.metres);
     p.x = c.x;
     p.z = c.z;
@@ -602,6 +609,7 @@ export function railway(
         });
       }
     }
+    platformParty?.update(dt, moving.visible && station === 1 && state.arrived);
     for (const r of riders) {
       if (!r.root.parent?.visible || (!moving.visible && r.root.parent.parent === moving)) continue;
       if (r.root.parent.parent !== moving) r.update(dt, 0, false, 'seated');
@@ -663,6 +671,7 @@ export function railway(
       if (!onboard) return 'Platform ' + stops[station].track + ' · Simulated train';
       if (state.arrived) return 'Arrived · Platform ' + stops[1 - station].track;
       if (state.remaining < 0.1) return 'Doors opening';
+      if (station === 0 && platformParty?.crossing) return 'Passengers stepping off';
       if (!state.speed) return 'Doors closing';
       return Math.round(3.6 * state.speed) + ' km/h · ' + Math.ceil(state.remaining) + ' m to go';
     },
@@ -683,6 +692,7 @@ export function railway(
       pose(p);
     },
     leave() {
+      platformParty?.reset();
       aisle = undefined;
       station = -1;
       onboard = false;
@@ -693,6 +703,7 @@ export function railway(
       root.removeFromParent();
       freeRails?.();
       crossing?.dispose();
+      platformParty?.dispose();
       train?.dispose();
       opposite?.dispose();
       for (const actor of [...riders, ...engineers]) actor.dispose();
