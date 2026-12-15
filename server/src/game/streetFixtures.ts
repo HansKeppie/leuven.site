@@ -1,3 +1,4 @@
+import { southParking } from '../../../shared/philipsGardens.ts';
 import { northParking } from '../../../shared/philipsNorth.ts';
 import { rectorFurniture } from '../../../shared/rector.ts';
 import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
@@ -57,5 +58,5 @@ export function readStreetLayouts(cityStatic: string): StreetLayouts {
 
 export function readStreetFixtures(cityStatic: string) {
   const { terraces, details, living } = readStreetLayouts(cityStatic);
-  return [...marketDayFixtures(), ...remyParking.flatMap(footprints), ...oudebaanParking.flatMap(footprints), ...northParking.flatMap(footprints), ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...stadiumParking.flatMap(footprints), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
+  return [...marketDayFixtures(), ...remyParking.flatMap(footprints), ...oudebaanParking.flatMap(footprints), ...northParking.flatMap(footprints), ...southParking.flatMap(footprints), ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...stadiumParking.flatMap(footprints), ...porticoFixtures(), ...begijnhofFixtures(), ...marketFixtures(terraces), ...streetFixtures(details), ...(living ?? []).flatMap(footprints)];
 }

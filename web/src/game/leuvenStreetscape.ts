@@ -62,7 +62,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   const geometries = new Set<THREE.BufferGeometry>();
   const items: { mesh: THREE.Mesh; heightAt: Point; lift: number }[] = [];
   const casters: THREE.Mesh[] = [];
-  const turns = (['Rozenlaan', 'Rondelaan', 'Vengerstraat', 'Vengerhof', 'Philipslaan', 'Hoegaardsestraat'] as const).map(name => oudebaanCorner(name, root, floor, casters, depth));
+  const turns = (['Rozenlaan', 'Rondelaan', 'Vengerstraat', 'Vengerhof', 'Philipslaan', 'Hoegaardsestraat', 'Spaanse-Burchtlaan'] as const).map(name => oudebaanCorner(name, root, floor, casters, depth));
   const houses = [
     streetFronts(root, casters, depth, 'Philipslaan · southern corners', 1714, 1658, () => [shop84,...cornerPair].map(westEndWall)),
     streetFronts(root, casters, depth, 'Norbertijnerweg · underpass', 1690, 1684, () => [railPassage(floor)]),

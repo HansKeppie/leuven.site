@@ -1,3 +1,13 @@
+import {
+  southLawns,
+  southDrives,
+  cornerDrives,
+  burchtRoad,
+  burchtWay,
+  southPlanting,
+  southTrees,
+  burchtPole,
+} from './philipsGardens.ts';
 import { southHomes } from './philipsSouth.ts';
 import {
   hx,
@@ -171,14 +181,13 @@ export function gardenTrees(data: Int16Array, cx: number, cz: number, floor: (x:
         z = (cx === 1500 ? hz : philipsZ) + v;
       return [Math.round((x - cx) * 16), Math.round(floor(x, z) * 16), Math.round((z - cz) * 16), Math.round(h * 10)];
     });
-    if (cx === 2500)
-      for (const { x, z, h } of northTrees)
-        points.push(
-          Math.round((x - cx) * 16),
-          Math.round(floor(x, z) * 16),
-          Math.round((z - cz) * 16),
-          Math.round(h * 10),
-        );
+    for (const { x, z, h } of cx === 2500 ? northTrees : southTrees)
+      points.push(
+        Math.round((x - cx) * 16),
+        Math.round(floor(x, z) * 16),
+        Math.round((z - cz) * 16),
+        Math.round(h * 10),
+      );
     const combined = new Int16Array(data.length + points.length);
     combined.set(data);
     combined.set(points, data.length);
@@ -259,8 +268,8 @@ export function publicPavement({ x, z }: { x: number; z: number }) {
 const strips = new Map<number, { ring: number[]; surface: 'grass' | 'path' }[]>();
 for (const surface of ['path', 'grass'] as const) {
   for (const ring of surface === 'path'
-    ? [...northDrives, ...gardens.paving, ...entrancePaths, ...approachPaving]
-    : [...northLawns, ...gardens.lawns, ...approachLawns]) {
+    ? [...southDrives, ...northDrives, ...gardens.paving, ...entrancePaths, ...approachPaving]
+    : [...southLawns, ...northLawns, ...gardens.lawns, ...approachLawns]) {
     const xs = ring.filter((_, j) => j % 2 === 0);
     for (let k = Math.floor(Math.min(...xs) / 10); k <= Math.floor(Math.max(...xs) / 10); k++) {
       if (!strips.has(k)) strips.set(k, []);
@@ -275,7 +284,10 @@ export function oudebaanSurface(x: number, z: number) {
       v = z - hz;
     if (contains(westEndWay, u, v)) return contains(westEndRoad, u, v) ? 'street' : 'path';
     if (contains(tunnelWay, u, v) || westEndPaths.some((r) => contains(r, u, v))) return 'path';
-    if (westEndLawns.some((r) => contains(r, u, v))) return 'grass';
+    if (westEndLawns.some((r) => contains(r, u, v))) {
+      // The approach to 82 straddles the earlier corner planting.
+      return cornerDrives.some((r) => contains(r, x, z)) ? 'path' : 'grass';
+    }
   }
   if (Math.abs(x - philipsX) < 40 && Math.abs(z - philipsZ) < 34) {
     const u = x - philipsX,
@@ -344,6 +356,8 @@ export function oudebaanSurface(x: number, z: number) {
   }
   if (x >= 2170 && x < 2344 && z > 1165 && z < 1404) {
     if (contains(northWay, x, z)) return contains(northRoad, x, z) ? 'street' : 'path';
+  } else if (x >= 1705 && x < 2000 && z > 1470 && z < 1690) {
+    if (contains(burchtWay, x, z)) return contains(burchtRoad, x, z) ? 'street' : 'path';
   } else if (x < 3810 || x > 4530 || z < 1780 || z > 2380) return;
   const strip = strips.get(Math.floor(x / 10));
   if (strip) for (const { ring, surface } of strip) if (contains(ring, x, z)) return surface;
@@ -354,6 +368,7 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  fixed(burchtPole.x, burchtPole.z, 0.085, 3.04);
   fixed(westEndPole.x, westEndPole.z, 0.085, 3.04);
   for (const [u, v, h] of westEndTrees) fixed(hx + u, hz + v, 0.1 + h * 0.009, h * 0.72);
   for (const side of [-1, 1])
@@ -390,7 +405,7 @@ export function oudebaanFixtures() {
       fixed(p.x, p.z, 0.87, home.eaves);
     }
   }
-  for (const { x, z, h } of northTrees) fixed(x, z, 0.1 + h * 0.009, h * 0.72);
+  for (const { x, z, h } of [...southTrees, ...northTrees]) fixed(x, z, 0.1 + h * 0.009, h * 0.72);
   for (const [u, v] of accessLamps) fixed(courtX + u, courtZ + v, 0.075, 4.52);
   for (const [u, v] of loopLamps) fixed(loopX + u, loopZ + v, 0.075, 4.52);
   for (const [u, v] of roseLamps) fixed(roseX + u, roseZ + v, 0.075, 4.52);
@@ -405,6 +420,7 @@ export function oudebaanFixtures() {
     ...approachParts,
     ...philipsPlanting,
     ...northPlanting,
+    ...southPlanting,
     ...westEndPlanting,
   ]) {
     const r = d / 2;

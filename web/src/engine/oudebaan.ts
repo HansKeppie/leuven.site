@@ -1,4 +1,12 @@
 import {
+  southLawns,
+  southDrives,
+  burchtRoad,
+  burchtWay,
+  burchtKerbs,
+  southPlanting,
+} from '../../../shared/philipsGardens.ts';
+import {
   hx,
   hz,
   westEndWay,
@@ -170,7 +178,10 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
   }
   if (cx === 1500 && cz === 1500) {
     const world = (ring: number[]) => ring.map((v, i) => v + (i % 2 ? hz : hx));
+    for (const [i, lawn] of southLawns.entries()) paint(lawn, 3, 155 + i);
     for (const [i, lawn] of westEndLawns.entries()) paint(world(lawn), 3, 167 + i);
+    for (const [i, path] of southDrives.entries()) paint(path, 28, 247 + (i % 3));
+    junction(0, 0, burchtWay, burchtRoad, burchtKerbs);
     for (const path of westEndPaths) paint(world(path), 28, 245);
     paint(world(tunnelWay), 28, 245);
     junction(hx, hz, westEndWay, westEndRoad, westEndKerbs);
@@ -349,7 +360,7 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
     }
   }
   for (const { kind, x, z, w, h, d, angle } of cx === 1500
-    ? westEndPlanting
+    ? [...westEndPlanting, ...southPlanting]
     : cx === 2500
       ? [...philipsPlanting, ...northPlanting]
       : approachParts) {

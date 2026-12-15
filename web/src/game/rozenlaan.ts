@@ -1,3 +1,4 @@
+import { burchtPole } from '../../../shared/philipsGardens.ts';
 import { westEndPole } from '../../../shared/hoegaard.ts';
 import { philipsPole, philipsX, philipsZ, philipsYields } from '../../../shared/philipslaan.ts';
 import { hofWalls, hofFront } from './vengerhof.ts';
@@ -160,6 +161,7 @@ export function cornerFront(house: (typeof cornerHouses)[number]) {
 }
 
 const corners = {
+  'Spaanse-Burchtlaan': { site: burchtPole, main: 0.448, side: -1.16, make: () => [] },
   Hoegaardsestraat: { site: westEndPole, main: 0.448, side: -0.991, make: () => [] },
   Philipslaan: { site: philipsPole, main: -0.411, side: 1.115, make: () => [] },
 
@@ -193,7 +195,7 @@ export function oudebaanCorner(
 ) {
   const root = new T.Group();
   const { site, main, side, make } = corners[name];
-  const through = name === 'Hoegaardsestraat' ? 'Philipslaan' : 'Oudebaan';
+  const through = name === 'Hoegaardsestraat' || name === 'Spaanse-Burchtlaan' ? 'Philipslaan' : 'Oudebaan';
   root.name = name + ' · ' + through;
   parent.add(root);
   const walls = wallFinish(),
