@@ -1,4 +1,5 @@
-import { brewerySeats } from '../../../shared/deHoorn.ts';
+import { cafeSeat, cafeLift, grandCafe, hoornWalk, inCafe, nearHoorn, cafeOpening } from '../../../shared/hoornVisit.ts';
+import { brewerySeats, breweryLocal } from '../../../shared/deHoorn.ts';
 import { abbeySeats } from '../../../shared/parkabdij.ts';
 import { sluiceSeats } from '../../../shared/sluispark.ts';
 import { engelsCeiling, engelsRoof } from '../../../shared/engelsPlein.ts';
@@ -473,7 +474,7 @@ export function enterStreet(
     en.sDirty = true;
     propTick = -Infinity;
   });
-  let lastRoom: typeof stella | Venue | Glasshouse | typeof museum | LibraryVisit | typeof church | undefined;
+  let lastRoom: typeof grandCafe | typeof stella | Venue | Glasshouse | typeof museum | LibraryVisit | typeof church | undefined;
   let showPrint = false;
   const windows = highStreets(scene, floor, signal, storefronts);
   const areas = districts(scene, floor);
@@ -2343,8 +2344,15 @@ export function enterStreet(
       look.focus();
       return;
     }
-    const seat = cafes.nearby(person);
-    if (seated) {
+    const seat = lastRoom === grandCafe ? cafeSeat(person) : cafes.nearby(person);
+    if (seated && lastRoom === grandCafe) {
+      // Restore the standing point beside the bench. Outdoor placement
+      // would move the player out through the nearest building wall.
+      Object.assign(person, seated, { pitch: -0.084 });
+      seated = undefined;
+      propTick = -Infinity;
+      look.focus();
+    } else if (seated) {
       const next = order?.served && !places.marker ? dinner.next() : undefined;
       if (next) places.setMarker({ name: next.table.room.name, x: next.x, z: next.z, radius: 2 });
       go(next ? { ...seated, yaw: towardNextTable(seated, next) } : seated);
@@ -2837,6 +2845,7 @@ export function enterStreet(
                 }
                 if (garden.ready && Math.abs(p.x + 721.5) < 42 && Math.abs(p.z - 169.6) < 22)
                   return gardenWalk(nav, p, dx, dz);
+                if (hoorn.ready && nearHoorn(p)) return hoornWalk(nav, p, dx, dz, hoorn.opening);
                 if (factory.ready && byBrewery(p)) return visitorWalk(nav, p, dx, dz);
                 if (arts.nearby(p.x, p.z)) return galleryWalk(nav, p, dx, dz);
                 if (arts.ready && foyer.nearby(p)) return foyer.walk(nav, p, dx, dz);
@@ -2913,7 +2922,7 @@ export function enterStreet(
     const shop = shopAction();
     arts.update(viewpoint.x, viewpoint.z, dt);
     garden.update(x, z, dt, traversal.heightRevision);
-    hoorn.update(x, z, traversal.heightRevision);
+    hoorn.update(x, z, traversal.heightRevision, dt, reduced);
     musicPark.update(x, z, dt, traversal.heightRevision);
     park.update(x, z, dt, traversal.heightRevision, balloon, balloon && flight.vertical > 0.6);
     if (balloon) {
@@ -2946,7 +2955,10 @@ export function enterStreet(
       byBrewery(person) ? localBrewery(person) : undefined;
     const visiting = !!breweryPosition && inBrewery(person);
     const breweryCaption = factory.exhibit?.visit(dt, visiting ? breweryPosition : undefined, yaw, audio.ambienceOutput);
-    const room = visiting ? stella : nave
+    const hoornPosition = hoorn.ready && nearHoorn(person) && !flight.mode && !car.active && !bus.onboard &&
+      !cycle && !person.riding ? breweryLocal(person) : undefined;
+    const cafe = hoornPosition && inCafe(hoornPosition.u, hoornPosition.d);
+    const room = cafe ? grandCafe : visiting ? stella : nave
       ? church
       : (reading ?? indoors?.site ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom));
     if (
@@ -3010,6 +3022,7 @@ export function enterStreet(
                 stageHeight +
                 passage +
                 visitorLift +
+                (hoornPosition ? cafeLift(hoornPosition.u, hoornPosition.d, floor(x, z)) : 0) +
                 greenhouseLift +
                 flightLift +
                 (airborne?.lift ?? 0) +
@@ -3192,7 +3205,7 @@ export function enterStreet(
     const ship = boardable();
     const atDock = ship || pierAction();
     const gate = boat && gates[boat.gate];
-    const seat = !boat && !flight.mode && !bus.onboard && cafes.nearby(person);
+    const seat: CafeSeat | false | undefined = !boat && !flight.mode && !bus.onboard && (cafe ? cafeSeat(person) : cafes.nearby(person));
     action.disabled = football.busy;
 
     stand.hidden = !rail.seated;
@@ -3519,6 +3532,8 @@ export function enterStreet(
         (reading ? (reading.upper ? 'Upper gallery' : 'Reading room') : undefined) ??
         (nave ? churchViews[nave.view].title : undefined) ??
         indoors?.detail ??
+        (cafe ? (seated ? 'Grand Café · At the table' : 'Grand Café De Hoorn') : undefined) ??
+        (hoornPosition && cafeOpening(hoornPosition.u, hoornPosition.d) ? 'Grand Café · Walk through the door' : undefined) ??
         breweryCaption ??
         (breweryPosition && breweryPosition.depth < 0 && Math.abs(breweryPosition.u) < 2.85 ? 'Brewery tour · Walk through the door' : undefined) ??
         round?.status ??
@@ -3576,6 +3591,7 @@ export function enterStreet(
     );
     setText(
       help,
+      cafe ? 'WASD walk   ·   Drag to look   ·   E sit or stand   ·   Leave through the glass doors' :
       indoors ? indoors.help : car.active
         ? 'W / S drive or reverse   ·   A / D steer   ·   Space brake   ·   E exit at rest   ·   V camera'
         : nave
@@ -3777,6 +3793,7 @@ export function enterStreet(
         excursion?.here ||
         (flight.mode === 'glide' && Math.hypot(x - field.x, z - field.z) < 123 && 'Den Dreef') ||
         (winter.here(person) && !flight.mode && !bus.onboard && 'Leuvense Kerstmarkt') ||
+        (cafe && 'Grand Café De Hoorn') ||
         (visiting && 'Stella Artois') ||
         (greenhouse?.inside && 'Kruidtuin · ' + greenhouse.house.name) ||
         (inPark && 'Kruidtuin') ||

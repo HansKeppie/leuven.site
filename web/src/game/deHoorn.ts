@@ -1,5 +1,6 @@
+import { cafeOpening } from '../../../shared/hoornVisit.ts';
 import * as T from 'three';
-import { deHoorn, breweryPoint, breweryTerrace } from '../../../shared/deHoorn.ts';
+import { deHoorn, breweryPoint, breweryTerrace, breweryLocal } from '../../../shared/deHoorn.ts';
 import { shopUniforms, U } from '../engine/env.ts';
 import { modelFile } from './pedestrian.ts';
 import { historicSurface } from './begijnhof.ts';
@@ -39,6 +40,65 @@ function extensionWindows() {
   return mat;
 }
 
+// The street shadow map covers the room. Keep diffuse light from the
+// windows, with local pools from the pendants even after dark.
+function cafeSurface() {
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.65 });
+  mat.customProgramCacheKey = () => 'Grand Café';
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uLitCafe = U.uLamps;
+    shader.fragmentShader =
+      'uniform float uLitCafe;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      vec2 local=mat2(.99358,.11317,.11317,-.99358)*(vStreetWorld.xz-vec2(-31.07,-806.34));
+      vec3 tint=diffuseColor.rgb;
+      float falloff=exp(-.216*min(-local.x,local.y))*(1.-uLitCafe);
+      float lights=1.-smoothstep(.2,2.4,length(vec2(mod(local.x,3.)-1.5,mod(local.y-.17,3.54)-1.77)));
+      float grainFloor=fract(37.83*sin(dot(floor(local*126.),vec2(37.1,14.2))));
+      float wood=step(tint.g*1.52,tint.r);
+      float grain=sin(local.x*376.+1.78*sin(local.x*87.+vStreetWorld.y*12.));
+      vec3 shade=vec3(.535,.445,.366)+vec3(.35,.47,.617)*falloff+vec3(.51,.369,.221)*lights;
+      float amber=smoothstep(3.,4.82,local.y)*(1.-smoothstep(8.9,10.6,local.y));
+      shade+=vec3(.286,.202,.103)*amber;
+      vec3 eye=transformDirectionByInverseViewMatrix(normalize(vViewPosition),viewMatrix);
+      float shine=pow(max(0.,dot(reflect(-eye,transformDirectionByInverseViewMatrix(normal,viewMatrix)),vec3(.09,.76,.64))),11.);
+      outgoingLight=outgoingLight*.158+tint*shade*(.91+.058*wood*grain)+vec3(.22,.156,.095)*shine*(.4+wood);
+      if (vStreetWorld.y<19.502 && local.y>0.){
+        vec2 tile=fract(local/.96);
+        vec2 bevel=smoothstep(vec2(0.),fwidth(local)+.004,min(tile,1.-tile));
+        outgoingLight*=(.829+.121*grainFloor)*(.82+.18*min(bevel.x,bevel.y));
+      }
+      #include <opaque_fragment>
+    `,
+      );
+  };
+  return mat;
+}
+
+function copper() {
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.31, metalness: 0.61 });
+  mat.customProgramCacheKey = () => 'De Hoorn copper';
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+    vec3 ray=transformDirectionByInverseViewMatrix(reflect(-normalize(vViewPosition),normal),viewMatrix);
+    float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+    float strip=pow(max(0.,cos(ray.y*3.4-.76)),9.);
+    float window=pow(max(0.,cos(ray.x*15.3+ray.z*2.7)),13.)*strip;
+    float band=pow(abs(cos(ray.y*7.41-.94)),7.);
+    vec3 copper=diffuseColor.rgb*(.43+.32*ray.y+.81*strip+.39*band);
+    copper+=vec3(.69,.51,.28)*window +vec3(.23,.18,.11)*rim;
+    outgoingLight=outgoingLight*.21+copper*(.94+.026*sin(vStreetWorld.y*183.));
+    #include <opaque_fragment>
+   `,
+    );
+  };
+  return mat;
+}
+
 export function brewery(
   scene: T.Scene,
   changed: () => void,
@@ -70,7 +130,27 @@ export function brewery(
     `,
     );
   };
+  const pane = new T.MeshStandardMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+    transparent: true,
+    opacity: 0.18,
+    depthWrite: false,
+    roughness: 0.19,
+  });
+  const bulbs = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
+  const doors: Array<{ mesh: T.Mesh; side: number }> = [];
+  let opening = 0;
   const materials = {
+    CafeKoper: copper(),
+    CafeSchaduw: new T.MeshBasicMaterial({ color: 0x241914, transparent: true, opacity: 0.32, depthWrite: false }),
+    CafeGlas: pane,
+    Cafe: cafeSurface(),
+    CafeLicht: bulbs,
+    DeurLinks: fixtures,
+    DeurRechts: fixtures,
+    GlasLinks: pane,
+    GlasRechts: pane,
     Artois: historicSurface('clay'),
     Torensteen: historicSurface('clay'),
     Torenramen: extensionWindows(),
@@ -118,7 +198,9 @@ export function brewery(
       mesh.name = name;
       root.add(mesh);
       if (name === 'Dak') roof.add(geometry, root.matrixWorld);
-      casters.push(mesh);
+      if (name.endsWith('Links') || name.endsWith('Rechts'))
+        doors.push({ mesh, side: name.endsWith('Links') ? -1 : 1 });
+      else if (!material.transparent && material !== bulbs) casters.push(mesh);
     }
     for (const name of new Set(breweryTerrace.map((p) => p.name))) {
       const sites = breweryTerrace.filter((p) => p.name === name);
@@ -136,13 +218,19 @@ export function brewery(
     changed();
   }
   return {
+    get ready() {
+      return !!root.parent;
+    },
+    get opening() {
+      return opening;
+    },
     height(x: number, z: number) {
       return root.visible ? height(x, z) : -Infinity;
     },
     get casters() {
       return root.visible ? casters : [];
     },
-    update(x: number, z: number, revision = 0) {
+    update(x: number, z: number, revision = 0, dt = 0, reduced = false) {
       root.visible = Math.hypot(x - centre.x, z - centre.z) < 280;
       if (!root.visible) return;
       if (!loading && performance.now() > retry) {
@@ -160,6 +248,12 @@ export function brewery(
         terrainRevision = revision;
         placeTerrace();
       }
+      const { u, d } = breweryLocal({ x, z });
+      const target = cafeOpening(u, d) ? 1 : 0;
+      if (opening !== target) {
+        opening = reduced ? target : T.MathUtils.clamp(opening + dt * (target ? 2.45 : -1.67), 0, 1);
+        for (const { mesh, side } of doors) mesh.position.x = side * opening * 0.953;
+      }
       const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
       // The deep masonry reveals and the glazed corner replace the entire
       // street skin of the rectangular tile only after the new mesh loads.
@@ -174,6 +268,8 @@ export function brewery(
         uRooms.value[i].set(p.x, p.z, s, c);
         uRoomSize.value[i].set(w, 18.3, 40.5, d);
       }
+      bulbs.color.setScalar(1.35 + U.uLamps.value * 1.1);
+      pane.opacity = 0.18 - 0.094 * U.uLamps.value;
       light.emissiveIntensity = 0.07 + U.uLamps.value * 1.14;
     },
     dispose() {

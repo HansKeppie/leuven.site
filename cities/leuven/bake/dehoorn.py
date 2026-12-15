@@ -14,7 +14,7 @@ import bpy
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from blender_mesh import add, box, rod, turned, sign, save, vertices, faces, colours, smooth
+from blender_mesh import add, box, rod, turned, oval, sign, save, vertices, faces, colours, smooth
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -190,8 +190,8 @@ def historic_walls():
                 box(8.484, y, -0.034, 17.014, 0.137, 0.095, STEEL)
             box(10.726, 3.386, 0.114, 7.955, 0.509, 0.319, BLACK)
             sign("GRAND CAFÉ   DE HOORN", 10.726, 3.398, 0.28, 6.717, 0.293)
-        with finish("Ramen"):
-            glass(8.521, 1.738, -0.125, 17.056, 3.868, "394345")
+        with finish("CafeGlas"):
+            glass(8.521, 1.779, -0.125, 17.056, 3.138, "9fbbbe")
     with side(0, 18.09, pi / 2):
         artois(17.61, 3, True)
     with side(0, 35.7, pi - atan(0.29 / 31.27)):
@@ -209,17 +209,13 @@ def curtain():
     with finish("Ramen"):
         glass(-12.505, 14.016, -0.263, 25.01, 21.346, "667988")
         glass(-29.368, 14.016, -0.244, 8.686, 21.346, "475a61")
-        glass(-16.855, 1.54, -0.113, 33.71, 3.969, "34434a")
     with finish("Metaal"):
         for j in range(18):
             x = -j * 33.71 / 17
             box(x, 1.58, -0.052, 0.132, 3.951, 0.226, "393a37")
-        for y in [0.118, 3.312]:
-            box(-16.855, y, -0.012, 33.71, 0.146, 0.168, BLACK)
-        for x in [-19.831, -19.638]:
-            box(x, 1.28, 0.117, 0.042, 0.86, 0.054, SILVER)
+        box(-16.855, 3.312, -0.012, 33.71, 0.146, 0.168, BLACK)
         box(-16.855, 3.534, 0.222, 33.71, 0.161, 0.977, "adb2af")
-        box(-16.855, -0.233, -0.041, 33.71, 0.642, 0.141, "554e43")
+        box(-16.855, -0.281, -0.041, 33.71, 0.554, 0.141, "554e43")
         for k in range(2):
             right, width, count, roof = (0, 25.01, 15, 24.8) if not k else (-25.01, 8.7, 6, 24.8)
             for i in range(count + 1):
@@ -540,11 +536,228 @@ def terrace():
                 [(0,1,2,4),(2,3,4)],rng.choice(["6e743d","8e813d","b8ae68","73824a"]))
 
 
+def cafe():
+    # Thermal break between the masonry line and two sliding leaves.
+    door, width = -18.84, 1.852
+    with finish("CafeGlas"):
+        for l,r in [(-30.4,door-width/2),(door+width/2,-0.01)]:
+            glass((l+r)/2,1.81,-0.113,r-l,3.126,"9fbbbe")
+        glass(door,3.073,-0.113,width,0.572,"82979c")
+    with finish("Ramen"):
+        glass(-32.052,1.732,-0.113,3.299,3.647,"3d4c50")
+    with finish("Metaal"):
+        box(door,2.771,-0.059,width,0.093,0.133,STEEL)
+        box(door,3.018,0.033,1.769,0.316,0.102,BLACK)
+        sign("DE HOORN",door,3.018,0.088,1.302,0.147,"deba72")
+        for a,b in [(-33.71,door-width/2),(door+width/2,0)]:
+            box((a+b)/2,0.09,-0.022,b-a,0.342,0.171,BLACK)
+    for k,name in [(-1,"Links"),(1,"Rechts")]:
+        x=door+k*width/4
+        with finish("Deur"+name):
+            for h in [0.307,2.698]:
+                box(x,h,0.044,width/2,0.091,0.089,BLACK)
+            for offset in [-1,1]:
+                box(x+offset*0.437,1.497,0.044,0.053,2.322,0.083,BLACK)
+            for side_z in [-1,1]:
+                u=x-k*0.332
+                for h in [0.974,1.778]:
+                    rod((u,h,0.044),(u,h,0.044+side_z*0.122),0.017,SILVER)
+                rod((u,0.949,0.044+side_z*0.122),(u,1.802,0.044+side_z*0.122),0.026,"bf9b64")
+        with finish("Glas"+name):
+            glass(x,1.502,0.044,0.872,2.301,"8eacac")
+    # Rise into the level room from the actual ground at the park door.
+    with finish("Cafe"):
+        add([(door+u,h,d) for d,h in [(-0.109,0.25),(1.777,0.045)] for u in [-0.936,0.936]],
+            [(0,2,3,1)],"908780")
+        for side_x in [-1,1]:
+            x=door+side_x*0.936
+            add([(x,0.041,-0.109),(x,0.25,-0.109),(x,0.045,1.777)],[(0,1,2)],"615953")
+        box(-15.27,0.153,-9.077,30.398,0.194,17.902,"827e77")
+        box(-15.21,3.411,-9.07,30.302,0.119,18.028,"403d37")
+        box(-15.21,1.726,-17.983,30.385,3.328,0.194,"544638")
+        box(-30.397,1.798,-9.009,0.154,3.411,18.028,"503629")
+        # Service wall, folded curtains and exposed concrete columns.
+        box(-19.597,1.818,-11.009,21.413,3.312,0.234,"4c382f")
+        box(-9.037,1.818,-14.442,0.241,3.312,6.927,"70483b")
+        for i in range(39):
+            box(-30.166+i*0.238,1.872,-10.761,0.239,3.052,0.15+sin(i*1.35)*0.111,
+                ["766454","715f50","6a594d"][i%3])
+        for x in [-26,-15,-9,-3]:
+            for z in [-3.48,-9.86]:
+                box(x,1.797,z,0.396,3.24,0.416,"b3ae9f")
+                box(x,0.397,z,0.425,0.283,0.436,"655d4d")
+            for z in [-2.22,-8.25]:
+                box(x,3.201,z,0.295,0.338,4.228,"484843")
+        for z in [-2.04,-5.75,-9.66]:
+            box(-15,3.177,z,29.291,0.045,0.069,BLACK)
+            for i in range(10):
+                x=-28.5+i*3
+                turned(x,3.17,z,[(-0.198,0.084),(-0.059,0.084),(0,0.021)],BLACK,10)
+        rod((-29.8,3.069,-7.77),(-0.26,3.069,-7.77),0.215,STEEL,14)
+        for i in range(17):
+            x=-29.3+i*1.74
+            rod((x,3.069,-7.77),(x+0.026,3.069,-7.77),0.23,"91938e",14)
+        # Ribbed oak counter, green stools and overhead stemware.
+        box(-9.92,0.791,-6.47,11.38,1.11,1.043,"70422e")
+        for i in range(130):
+            box(-15.54+i*0.0875,0.844,-5.936,0.079,0.923,0.052,
+                rng.choice(["683921","5f2d18","835032","79432b"]))
+        box(-9.92,1.328,-6.469,11.59,0.091,1.359,"64351f")
+        box(-9.92,0.432,-5.826,11.354,0.041,0.051,"c29759")
+        box(-9.92,2.709,-6.301,11.283,0.051,0.673,BLACK)
+        for i in range(10):
+            x=-15.024+i*1.147
+            for b in [-1,1]:
+                for a in [-1,1]:
+                    rod((x+a*0.181,0.254,-5.384+b*0.181),(x+a*0.119,0.977,-5.384+b*0.119),0.018,BLACK,6)
+            for a in [-1,1]:
+                rod((x-0.158,0.566,-5.384+a*0.158),(x+0.158,0.566,-5.384+a*0.158),0.011,BLACK,6)
+            turned(x,1.0,-5.384,[(-0.045,0.162),(0.023,0.213),(0.068,0.201),(0.083,0.118)],"64745f")
+        for j in range(4):
+            x=-14.311+j*2.965
+            rod((x,2.321,-5.914),(x,3.331,-5.914),0.009,BLACK)
+            rod((x,2.716,-6.463),(x,3.339,-6.463),0.022,BLACK)
+            turned(x,2.381,-5.914,[(0,0.041),(0.114,0.041)],"bd8440",8)
+            box(x,2.657,-6.411,1.813,0.045,0.178,"bf906a")
+            for i in range(9):
+                turned(x+(i-4)*0.194,2.647,-6.411,[(-0.251,0.045),(-0.196,0.067),(-0.132,0.041),
+                       (-0.118,0.009),(-0.023,0.008),(-0.018,0.043),(0,0.043)],"b4b1a2",8)
+        box(-9.988,1.768,-9.214,11.933,3.183,0.172,"493325")
+        for level in range(3):
+            y=1.114+0.495*level
+            box(-9.988,y,-8.919,11.453,0.061,0.454,"99633d")
+            for i in range(35):
+                if rng.random()<0.17: continue
+                x=-15.277+i*0.311+rng.uniform(-.041,.041)
+                h=rng.uniform(0.221,0.343)
+                turned(x,y+0.026,-8.905,[(0,0.067),(0.67*h,0.067),(0.776*h,0.03),(h,0.03)],
+                       rng.choice(["75442d","a36d31","4c6639","304034","843a32"]),7)
+                turned(x,y+0.026,-8.905,[(0.043,0.068),(0.126,0.068)],
+                       rng.choice(["ded1aa","c3ae89","a65736","b78645"]),7)
+        # Felt armchairs by the glass, little round tops and rust pouffes.
+        for x in [-27.07,-23.36,-14.06,-10.65,-7.13,-3.86]:
+            turned(x,0.247,-1.603,[(0,0.307),(0.039,0.294),(0.073,0.061),(0.592,0.053),
+                   (0.636,0.331)],"352720")
+            turned(x,0.881,-1.603,[(0,0.418),(0.049,0.418)],"7b492d",20)
+            turned(x+0.766,0.249,-1.603,[(0,0.173),(0.034,0.224),(0.429,0.235),(0.46,0.202)],"b96e5c")
+            box(x,0.943,-1.603,0.178,0.019,0.244,"a66340",.011)
+            turned(x-0.759,0.25,-1.603,[(0,0.211),(0.119,0.233),(0.294,0.343),(0.416,0.329),
+                   (0.461,0.292)],"176263")
+            for j in range(14):
+                pts=[]
+                for k in [j,j+1]:
+                    a=pi*(k/14+0.5)
+                    for h,r in [(0.549,0.311),(1.143,0.374),(1.143,0.278),(0.717,0.27)]:
+                        pts.append((x-0.759+r*cos(a),h-0.211*abs(sin(a)),r*sin(a)-1.603))
+                add(pts,[(0,1,5,4),(1,2,6,5),(2,3,7,6)],"246160")
+        # A low banquette and paired tables facing Sluispark.
+        for x in [-27.49,-24.39,-21.29]:
+            for dx in [-0.644,-0.182,0.28,0.742]:
+                box(x+dx,0.498,-6.088,0.457,0.423,0.547,"886657")
+                box(x+dx,0.864,-6.327,0.453,0.714,0.227,"ab846b")
+            box(x,0.35,-6.088,1.971,0.185,0.573,"61433a")
+            turned(x,0.249,-5.271,[(0,0.312),(0.037,0.292),(0.059,0.046),(0.706,0.046)],BLACK)
+            box(x,0.983,-5.271,1.205,0.054,0.737,"6c3e28")
+            for dx in [-0.295,0.295]:
+                turned(x+dx,1.011,-5.241,[(0,0.129),(0.021,0.147)],"e5dfcb",14)
+                box(x+dx,1.036,-5.241,0.087,0.012,0.177,"836040")
+            rod((x,2.079,-5.271),(x,3.396,-5.271),0.012,BLACK)
+            turned(x,2.041,-5.271,[(0,0.186),(0.045,0.17),(0.177,0.055)],"8d6741")
+        # Horizontal copper tanks in the partition behind the tables.
+    with finish("CafeKoper"):
+        for h in [1.029,2.151]:
+            rod((-26.843,h,-9.991),(-21.627,h,-9.991),0.519,"a25532",22)
+            for x in [-26.843,-21.627]:
+                oval(x,h,-9.991,0.211,0.514,0.514,"c1714b")
+            for x in [-26.652,-25.332,-23.018,-21.821]:
+                rod((x,h,-9.991),(x+0.048,h,-9.991),0.529,"d18c56",18)
+    with finish("Cafe"):
+        for h in [1.029,2.151]:
+            sign("STELLA   ARTOIS",-24.219,h,-9.467,1.409,0.154,"26211f")
+    with finish("CafeLicht"):
+        for z in [-2.04,-5.75,-9.66]:
+            for i in range(10):
+                turned(-28.5+i*3,2.961,z,[(0,0.077),(0.019,0.077)],"ffe8ae",10)
+        for j in range(4):
+            oval(-14.311+j*2.965,2.298,-5.914,0.105,0.107,0.105,"ffb140")
+        for x in [-27.49,-24.39,-21.29]:
+            oval(x,2.051,-5.271,0.084,0.088,0.084,"ffc55c")
+        for level in range(3):
+            box(-9.988,1.108+0.495*level,-8.712,11.291,0.022,0.027,"f9b251")
+
+
+def bar_details():
+    for x in [-12.44,-7.85]:
+        with finish("Cafe"):
+            # Drip tray and brass neck carrying six taps.
+            box(x,1.389,-6.461,1.375,0.038,0.454,"383633")
+            for j in range(18):
+                box(x-0.64+j*0.075,1.409,-6.461,0.047,0.01,0.418,"a59f8b")
+            for dx in [-0.498,0.498]:
+                turned(x+dx,1.396,-6.397,[(0,0.091),(0.06,0.091),(0.068,0.057),(0.39,0.047)],"bd8647")
+            rod((x-.681,1.783,-6.397),(x+.681,1.783,-6.397),.088,"7c512c",14)
+            for i in range(6):
+                u=x-0.527+i*0.211
+                rod((u,1.777,-6.371),(u,1.777,-6.296),.098,"a26d37",14)
+                rod((u,1.809,-6.372),(u,2.067,-6.462),.021,"b3925a")
+                rod((u,1.935,-6.42),(u,2.154,-6.502),.039,BLACK)
+                rod((u,1.746,-6.407),(u,1.636,-6.567),.022,SILVER)
+                rod((u,1.637,-6.567),(u,1.592,-6.567),.017,STEEL)
+        with finish("CafeLicht"):
+            for i in range(6):
+                u=x-0.527+i*0.211
+                rod((u,1.777,-6.302),(u,1.777,-6.282),.078,["d08733","e8d1a3","a43124"][i%3],18)
+    with finish("Cafe"):
+        for x in [-27.49,-24.39,-21.29]:
+            for dx in [-0.295,0.295]:
+                for sign_x in [-1,1]:
+                    box(x+dx+sign_x*0.18,1.019,-5.27,0.016,0.016,0.22,"aa9e8d")
+                    box(x+dx+sign_x*0.18,1.021,-5.216,0.031,0.018,0.084,"c8c0b4")
+                turned(x+dx+0.153,1.012,-5.038,[(0,0.043),(0.085,0.044),(0.101,0.048)],"7f9788",10)
+            turned(x,1.011,-5.363,[(0,0.055),(0.103,0.056)],"952c13")
+        for u in [-14.905,-10.51,-5.139]:
+            # Small bud vases above the polished wooden ledge.
+            box(u,1.397,-6.118,.21,.057,.183,"744123")
+            turned(u,1.431,-6.118,[(0,.047),(.083,.064),(.134,.021),(.19,.019)],"527761",10)
+            for i in range(7):
+                a=i*2.39
+                x,y,z=u+.129*cos(a),1.714+rng.random()*.151,-6.118+.083*sin(a)
+                rod((u,1.55,-6.118),(x,y,z),.004,"475134",5)
+                oval(x,y,z,.031,.023,.032,rng.choice(["d78b37","ca5228","efdebc"]),6)
+        # Hanging service boards beside the counter.
+        for u in [-19.299,-16.683]:
+            box(u,1.982,-10.862,2.324,1.674,0.098,"573723")
+            box(u,1.982,-10.801,2.242,1.603,0.062,"262626")
+            sign("GRAND CAFÉ" if u<-18 else "DE HOORN",u,2.508,-10.761,1.412,0.173,"e0d6b8")
+            for i in range(6):
+                box(u-0.218,2.215-i*0.171,-10.756,rng.uniform(.91,1.25),.027,.023,"bfb29a")
+                box(u+.72,2.215-i*0.171,-10.756,.241,.027,.023,"bfb29a")
+    with finish("CafeLicht"):
+        for x in [-27.49,-24.39,-21.29]:
+            turned(x,1.041,-5.363,[(.063,.041),(.071,.041)],"ffc66e")
+    # Soft pools below furniture should remain visible without dynamic shadows.
+    with finish("CafeSchaduw"):
+        for x in [-27.07,-23.36,-14.06,-10.65,-7.13,-3.86]:
+            for dx in [-0.76,0,0.76]:
+                oval(x+dx,.251,-1.603,.399,.002,.398,BLACK,8)
+        for x in [-27.49,-24.39,-21.29]:
+            oval(x,.251,-5.271,.476,.002,.471,BLACK,8)
+            box(x,.253,-6.088,2.127,.003,.848,BLACK)
+        for x in [-26,-15,-9,-3]:
+            for z in [-3.48,-9.86]:
+                box(x,.253,z,.678,.004,.673,BLACK)
+        for i in range(10):
+            oval(-15.024+i*1.147,.251,-5.384,.273,.002,.253,BLACK,8)
+        box(-9.92,.253,-6.47,11.798,.004,1.416,BLACK)
+
+
 historic_walls()
 curtain()
 skyline()
 extension()
 terrace()
+cafe()
+bar_details()
 
 for name, (vs, fs, cs, ss) in parts.items():
     vertices.extend(vs)

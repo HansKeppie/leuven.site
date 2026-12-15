@@ -1,10 +1,18 @@
+import { cafeAccess, cafeLift, cafeSeat, hoornWalk, inCafe } from '../../../shared/hoornVisit.ts';
 import { sluisPaving } from '../../../shared/sluispark.ts';
 import { clearPath } from '../../../shared/game.ts';
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { Raycaster, Scene, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { breweryLocal, breweryPoint, breweryTerrace, brewerySeats, cafeDoor } from '../../../shared/deHoorn.ts';
+import {
+  breweryLocal,
+  breweryPoint,
+  breweryTerrace,
+  brewerySeats,
+  cafeDoor,
+  deHoorn,
+} from '../../../shared/deHoorn.ts';
 import { brewery } from '../../../web/src/game/deHoorn.ts';
 import { shopUniforms } from '../../../web/src/engine/env.ts';
 import * as loader from '../../../web/src/game/pedestrian.ts';
@@ -136,4 +144,46 @@ it('keeps the Sluispark lane and doorway open beside the chairs, planters and po
       true,
     );
   }
+});
+
+it('matches the walkable threshold to the Blender ramp and keeps the fixed panes solid', () => {
+  const cafe = file.scene.getObjectByName('Cafe')!;
+  for (let d = -1.73; d < 0.1; d += 0.025) {
+    const ray = new Raycaster(new Vector3(cafeDoor, 1.58, -d), new Vector3(0, -1, 0));
+    const hit = ray.intersectObject(cafe)[0];
+    expect(deHoorn.y + hit.point.y).toBeCloseTo(19.29 + cafeLift(cafeDoor, d, 19.29), 5);
+  }
+  expect(cafeAccess(cafeDoor, 0, 0)).toBe(false);
+  expect(cafeAccess(cafeDoor, 0, 0.26)).toBe(false);
+  expect(cafeAccess(cafeDoor, 0, 1)).toBe(true);
+  for (const u of [-19.77, -17.91, -8.51]) expect(cafeAccess(u, 0, 1)).toBe(false);
+});
+
+it('can walk to the bar and all three banquettes and back outside, without crossing the furniture', () => {
+  const nav = playableGrid();
+  const p = breweryPoint(cafeDoor, -4.75);
+  const reach = (u: number, d: number) => {
+    const goal = breweryPoint(u, d);
+    hoornWalk(nav, p, goal.x - p.x, goal.z - p.z, 1);
+    expect(Math.hypot(goal.x - p.x, goal.z - p.z), u + ',' + d).toBeLessThan(0.001);
+  };
+  reach(cafeDoor, 3.8);
+  expect(inCafe(cafeDoor, 3.8)).toBe(true);
+  reach(-12.15, 4.27);
+  expect(cafeAccess(-12.15, 5.41)).toBe(false);
+  expect(cafeAccess(-15, 3.48)).toBe(false);
+  expect(cafeAccess(-11.4, 1.6)).toBe(false);
+  reach(cafeDoor, 3.8);
+  for (const u of [-21.29, -24.39, -27.49]) {
+    reach(u + 1.53, 3.995);
+    reach(u + 1.53, 6.042);
+    const seat = cafeSeat(p)!;
+    expect(breweryLocal(seat).u).toBeCloseTo(u);
+    expect(cafeAccess(u, 6.042)).toBe(false);
+    expect(cafeSeat(breweryPoint(u, 4.45))).toBeUndefined();
+    reach(u + 1.53, 3.995);
+    reach(cafeDoor, 3.995);
+  }
+  reach(cafeDoor, -4.75);
+  expect(inCafe(cafeDoor, -4.75)).toBe(false);
 });
