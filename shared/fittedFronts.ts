@@ -672,9 +672,26 @@ export const openBakker = {
   door: 2.365,
 };
 
+// Belle-Vue Shop. The window pin faces the square, but the shutter
+// and fascia run diagonally across the corner with Karel Schurmansstraat.
+export const belleVue = {
+  file: 'BelleVue',
+  x: 1274.97,
+  z: -64.71,
+  yaw: -0.948,
+  left: -3.27,
+  turn: -1.94,
+  doorU: -2.605,
+  doorD: -0.735,
+  doorAngle: -Math.atan2(1.47, 1.33),
+  corner: 8.01,
+  right: 9.88,
+  depth: 9.16,
+  pole: 5.518,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -683,6 +700,8 @@ export function frontPoint(site: Front, u: number, d: number) {
     s = Math.sin(site.yaw);
   return { x: site.x + c * u + s * d, z: site.z - s * u + c * d };
 }
+
+export const belleVueLamp = frontPoint(belleVue, belleVue.pole, 2.273);
 
 export function millLocal(x: number, z: number) {
   const c = Math.cos(abdijmolen.yaw), s = Math.sin(abdijmolen.yaw);
@@ -738,6 +757,12 @@ export function colpaertLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function belleVueLocal(x: number, z: number) {
+  const c = Math.cos(belleVue.yaw), s = Math.sin(belleVue.yaw);
+  const a = x - belleVue.x, b = z - belleVue.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function sarLocal(x: number, z: number) {
   const c = Math.cos(sar.yaw), s = Math.sin(sar.yaw);
   const a = x - sar.x, b = z - sar.z;
@@ -761,6 +786,21 @@ export function fittedFrontFixtures() {
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // The door is on the short diagonal between the two rolling
+  // shutters. The street name is mounted on the lamp by the gate.
+  for (const [a, b, x, z] of [
+    [belleVue.left, -9.1, belleVue.left, -1.47],
+    [belleVue.left, -1.47, belleVue.turn, 0],
+    [belleVue.corner, 0, belleVue.right, -1.03],
+  ]) {
+    const n = Math.ceil(Math.hypot(x - a, z - b) / 0.317);
+    for (let i = 0; i <= n; i++) post(belleVue, a + (x - a) * i / n, b + (z - b) * i / n, 0.148, 9.12);
+  }
+  // Deeper along the long wall to fill the coarse cells behind it.
+  for (let i = 0; i <= 16; i++)
+    post(belleVue, belleVue.turn + 0.214 + i * 0.597, -0.643, 0.782, 9.12);
+  post(belleVue, belleVue.pole, 2.273, 0.103, 4.21);
+  post(belleVue, -3.584, -6.367, 0.187, 0.749);
   // The door mat is clear. A small advertising board leans against
   // the right-hand window beside the shutter on Gemeenteplein.
   for (let i = 0; i <= 10; i++) post(sar, sar.left + 0.42 + 0.405 * i, -0.417, 0.514, 6.84);

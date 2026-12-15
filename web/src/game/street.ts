@@ -216,6 +216,7 @@ import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { streetActorShadows } from './streetLighting.ts';
+import { belleVueLamp } from '../../../shared/fittedFronts.ts';
 import { streetSky } from './streetSky.ts';
 import { addShopfronts } from './shopfronts.ts';
 import { addCentralStorefronts } from './leuvenCentralFronts.ts';
@@ -3943,6 +3944,13 @@ export function enterStreet(
           if (distance < 35 ** 2) lamps.push({ x: p.x, y: floor(p.x, p.z) + 5.04, z: p.z, distance, strength: 2.5 });
         }
       props.forEach(([kind, px, pz, angle], i) => {
+        // The fitted pole carries the Willem Coosemansstraat plate.
+        // Keep the street light at the new kerb position.
+        const fittedLamp = kind === 'lamp' && px === 1276.94 && pz === -59.55;
+        if (fittedLamp) {
+          px = belleVueLamp.x;
+          pz = belleVueLamp.z;
+        }
         if (kind === 'lamp' && replacesPost(px, pz)) return;
         if (kind === 'lamp' && (mechelsestraat.replacesLamp(px, pz) || leuvenStreetscape.replacesLamp(px, pz))) return;
         if (Math.abs(px - x) > 85 || Math.abs(pz - z) > 85) return;
@@ -3954,7 +3962,7 @@ export function enterStreet(
           distance < 45 ** 2
         ) {
           const heading = (angle * Math.PI) / 180;
-          const reach = kind === 'column' ? 0 : kind === 'lamp' ? 0.46 : 0.65;
+          const reach = kind === 'column' || fittedLamp ? 0 : kind === 'lamp' ? 0.46 : 0.65;
           lamps.push({
             x: px + reach * Math.cos(heading),
             y: floor(px, pz) + (kind === 'lamp' ? 3.58 : 4.07),
@@ -3963,7 +3971,7 @@ export function enterStreet(
             strength: 1.65,
           });
         }
-        if (visibleProps.has(i)) return;
+        if (fittedLamp || visibleProps.has(i)) return;
         let base = propTemplates.get(kind);
         if (!base) {
           base = createStreetProp(kind);

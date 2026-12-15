@@ -2,7 +2,7 @@ import { kamina, kaminaLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, openBakker, openBakkerLocal, salonLocal, sar, sarLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, openBakker, openBakkerLocal, salonLocal, sar, sarLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -74,6 +74,14 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(abdijmolen, millLocal, 22, (u, d) => {
     if (u > -20.5 && u < -6.33 && Math.abs(d - abdijmolen.gate) < 1.815) return true;
     if (u > -8.53 && u < abdijmolen.right && d > 0 && d < 2.7) return true;
+  });
+  // Follow the chamfer onto Karel Schurmansstraat. Both street
+  // edges and the diagonal are bounded by the fitted wall fixtures.
+  patch(belleVue, belleVueLocal, 11, (u, d) => {
+    if (u > -4.98 && u < 9.43 && d > 0 && d < 1.77) return true;
+    if (u > belleVue.turn && u < belleVue.corner && d > -0.293 && d <= 0) return true;
+    if (u > -4.98 && u < -3.27 && d > -8.97 && d <= 0) return true;
+    if (u >= -3.27 && u < -1.94 && d <= 0 && d > (u + 1.94) * 1.47 / 1.33) return true;
   });
   // Number 10 has two separate thresholds on a paved strip.
   // The nearest occupied coarse cell extends 1.9 m into the path.
