@@ -49,6 +49,7 @@ export const U = {
   uStreetMaterials: f(0), uSetts: map(), uSettsRelief: map(), uPavers: map(), uBrick: map(), uBrickNormal: map(), uPlaster: map(), uRoofTile: map(), uAsphalt: map(),
   uPaversRelief: map(), uAsphaltRelief: map(),
   uTurfReady: f(0), uTurf: map(), uTurfRelief: map(),
+  uReceptionFloor: { value: new THREE.Vector4(0, 0, 0, 0) },
   uStreetReflOn: f(0), uStreetWaterLevel: f(0),
   uStreetReflProjection: { value: new THREE.Matrix4() },
   uStreetReflPass: f(0),

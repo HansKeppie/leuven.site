@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
-import { Mesh } from 'three';
+import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tilesDir, tilesCity } from '../../../server/src/core/load.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
@@ -11,6 +11,9 @@ import { cityGrid, WalkGrid, clearPath } from '../../../shared/game.ts';
 import {
   atWall,
   canopies,
+  entranceHall,
+  fanlightView,
+  inspectingFanlight,
   hotelApproach,
   hotelSeats,
   planters,
@@ -19,6 +22,7 @@ import {
   tafelrondView,
   marketWalls,
 } from '../../../shared/groteMarkt.ts';
+import plan from '../../../shared/onthaal.json' with { type: 'json' };
 
 const base = 'cities/leuven/static';
 const { grid, bits } = cityGrid(Uint8Array.from(gunzipSync(readFileSync(base + '/game/leuven.bin.gz'))).buffer);
@@ -62,6 +66,58 @@ it('faces every chair towards its own table and reserves a seat overlooking the 
   expect(dist(nearest)).toBeLessThan(2.1);
   expect(nearest.reserved).toBe(true);
   expect(nearest.yaw).toBe(marketWalls.Tafelrond.yaw);
+});
+
+it('walks from Grote Markt to the reception desk and back without crossing the furniture', () => {
+  const hall = entranceHall;
+  expect(clearPath(nav, { x: 95, z: 73 }, hall.approach)).toBe(true);
+  expect(clearPath(nav, hall.exit, tafelrondView)).toBe(true);
+  for (const u of [-0.37, 0, 0.37]) {
+    const p = hall.point(u, 4.2);
+    for (const d of [-8, 3.4]) {
+      const target = hall.point(u, d);
+      hall.walk(nav, p, target.x - p.x, target.z - p.z);
+      expect(hall.local(p).d).toBeCloseTo(d, 4);
+      expect(hall.visit(p)?.inside).toBe(d < 0);
+    }
+  }
+  for (const [x, z] of [plan.reception, ...plan.benches]) expect(hall.access(x, z)).toBe(false);
+  const view = hall.local(fanlightView);
+  expect(hall.access(view.u, view.d)).toBe(true);
+  expect(inspectingFanlight(fanlightView)).toBe(true);
+  expect(inspectingFanlight({ ...fanlightView, pitch: 0 })).toBe(false);
+  const [x, y, z] = plan.fanlight;
+  expect(view.u).toBeCloseTo(x, 4);
+  expect(1.66 + plan.floor + Math.tan(fanlightView.pitch) * (z - view.d)).toBeCloseTo(y, 4);
+  for (const u of [-2.8, -0.75, 0.75, 2.8]) expect(hall.access(u, 0.1)).toBe(false);
+});
+
+it('keeps the exported threshold clear, slopes the apron and frames a real fanlight', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync(base + '/game/GroteMarkt.glb')).buffer, '',
+  );
+  const wing = scene.getObjectByName('Onthaal')!;
+  const material = new MeshBasicMaterial({ side: DoubleSide });
+  wing.traverse(obj => { if (obj instanceof Mesh) obj.material = material; });
+  wing.updateMatrixWorld(true);
+  const straight = new Vector3(0, 0, -1);
+  for (const x of [-0.61, 0, 0.61]) {
+    for (const y of [0.19, 1.66]) {
+      const ray = new Raycaster(new Vector3(x, y, 3), straight, 0, 10.1);
+      expect(ray.intersectObject(wing).map(h => h.object.name)).toEqual([]);
+    }
+    let last = plan.floor;
+    for (let d = 0.483; d < plan.pavement; d += 0.025) {
+      const ray = new Raycaster(new Vector3(x, 0.41, d), new Vector3(0, -1, 0), 0, 0.7);
+      const y = ray.intersectObject(wing)[0]?.point.y;
+      expect(Math.abs(y - last)).toBeLessThan(0.002);
+      last = y;
+    }
+    expect(last).toBeLessThan(0);
+  }
+  const [x, y] = plan.fanlight;
+  const pane = new Raycaster(new Vector3(x, y, -3.7), new Vector3(0, 0, 1), 0, 3.3);
+  expect(pane.intersectObject(wing)[0]?.object.name).toMatch(/^Inkom_Bovenlicht/);
 });
 it('ships the linked stonework, arches and dormers at street scale', async () => {
   const { scene } = await new GLTFLoader().parseAsync(

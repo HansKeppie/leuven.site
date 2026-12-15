@@ -3,6 +3,7 @@ Local +Z faces the street. Repeated tracery, bays and dormers are linked
 Blender meshes, exported once and drawn as instances by the street renderer.
 """
 
+import json
 import sys
 from pathlib import Path
 from math import sin, cos, pi, tau, atan2, hypot
@@ -11,6 +12,7 @@ import bpy
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from blender_mesh import add, box, rod, turned, oval, move, vertices, save, sign
+from onthaal import entrance_hall
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -307,6 +309,8 @@ copies("Pinnacle", [(x, 0, d, 0) for x in [-end, end] for d in [0, -depth]])
 
 
 parent = building("Onthaal")
+plan = json.loads((here.parents[2] / "shared/onthaal.json").read_text())
+gap = plan["opening"]
 # Polished timber and limestone, five lunettes across the old police office.
 for w, x, z, a in [
     (14.68, 0, 0, 0),
@@ -316,12 +320,21 @@ for w, x, z, a in [
     (2.84, 8.69, -2.62, 0),
 ]:
     first = len(vertices)
-    box(0, 4.281, -0.085, w + 0.18, 11.156, 0.485, stone)
+    if x == 0:
+        # A flush double door in the central bay. Keep the four other arches
+        # and both short street returns in their original positions.
+        width = (w + 0.18) / 2 - gap
+        for side in (-1, 1):
+            box(side * (gap + width / 2), 4.281, -0.085, width, 11.156, 0.485, stone)
+            for y, h, depth, col in [(0.413, 1.346, 0.058, sill), (1.16, 0.183, 0.16, shell)]:
+                box(side * (gap + width / 2 + 0.035), y, 0.15 + depth / 2, width + 0.07, h, depth, col)
+        box(0, 6.712, -0.085, 2 * gap, 6.294, 0.485, stone)
+    else:
+        box(0, 4.281, -0.085, w + 0.18, 11.156, 0.485, stone)
+        courses(w + 0.32, [(0.413, 1.346, 0.058, sill), (1.16, 0.183, 0.16, shell)])
     courses(
         w + 0.32,
         [
-            (0.413, 1.346, 0.058, sill),
-            (1.16, 0.183, 0.16, shell),
             (4.572, 0.153, 0.127, shell),
             (6.341, 0.271, 0.194, shell),
             (6.566, 0.187, 0.33, ivory),
@@ -332,8 +345,6 @@ for w, x, z, a in [
     )
     move(first, x, 0, z, a)
 box(0.825, 9.812, -7.11, 13.22, 0.364, 14.182, "585a5c")
-for i in range(4):
-    box(0, 0.021 + i * 0.131, 1.067 - i * 0.311, 3.514, 0.212, 0.741, sill if i != 3 else zinc)
 link("StoneOffice")
 
 bay_centers = [(x, 0, 0, 0) for x in [-5.59, -2.8, 0, 2.8, 5.59]]
@@ -350,20 +361,17 @@ for s in [-1, 1]:
     box(s * 0.967, 2.88, 0.313, 0.138, 3.289, 0.233, shell)
     box(s * 0.993, 4.474, 0.379, 0.383, 0.252, 0.232, ivory)
     line(0, 4.453, s * 0.549, 5.105, 0.298, 0.061, 0.092, walnut)
-box(0, 2.853, 0.284, 0.083, 3.18, 0.076, walnut)
 for y in [4.433, 3.59]:
     box(0, y, 0.307, 1.683, 0.103, 0.08, walnut)
 box(0, 5.47, 0.431, 0.273, 0.427, 0.207, ivory)
 copies("OfficeSashes", bay_centers + side_centers)
-box(0, 2.022, 0.239, 1.742, 3.174, 0.112, walnut)
-for s in [-1, 1]:
-    box(0.412 * s, 2.573, 0.311, 0.67, 1.727, 0.084, glass)
-    box(0.412 * s, 1.118, 0.316, 0.67, 0.871, 0.087, bronze)
-    post(s * 0.127, 1.412, 0.443, 0.631, 0.035, gold)
+box(0, 2.853, 0.284, 0.083, 3.18, 0.076, walnut)
+copies("OfficeMullion", bay_centers[:2] + bay_centers[3:] + side_centers)
 box(0, 3.977, 0.212, 1.689, 0.677, 0.06, glass)
 box(0, 5.992, 0.341, 0.762, 0.652, 0.116, "215880")
 sign("i", 0, 5.99, 0.407, 0.105, 0.463)
 link("Welcome")
+entrance_hall(plan, link, copies, line, fan, band)
 # Draped flag strips on pitched poles. Leave the formal entrance clear.
 for j, (x, cols) in enumerate(
     [

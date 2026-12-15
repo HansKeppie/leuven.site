@@ -65,7 +65,10 @@ import { theatreProgramme } from './foyer.ts';
 import { postcards } from './postcards.ts';
 import { sunsetOuting } from './sunset.ts';
 import { BakeryRound } from './deliveries.ts';
-import { fountainView, fonskeSite, hotelApproach, hotelSeats, tafelrondView } from '../../../shared/groteMarkt.ts';
+import {
+  entranceHall, fanlightView, fountainView, fonskeSite, hotelApproach, hotelSeats, inspectingFanlight, tafelrondView,
+} from '../../../shared/groteMarkt.ts';
+import hallPlan from '../../../shared/onthaal.json' with { type: 'json' };
 import { atStation, stationDoor, stops as stations } from '../../../shared/spoorlijn.ts';
 import {
   forecourt as stadiumGate,
@@ -1104,6 +1107,15 @@ export function enterStreet(
   }
   const chocolates = chocolateCounter(t, pauseAtCounter, () => look.focus());
   const programme = theatreProgramme(pauseAtCounter, () => look.focus());
+  let inspecting = false;
+  const fanlight = h('button', { hidden: true, onclick() {
+    if (fanlight.hidden) return;
+    stop();
+    inspecting = !inspecting;
+    const view = inspecting ? fanlightView : { ...entranceHall.entry, pitch: 0.21 };
+    Object.assign(person, view, { velocity: 0 });
+    look.focus();
+  } });
   const sunset = sunsetOuting(t, lighting, () => {
     card.close();
     stop();
@@ -1416,15 +1428,17 @@ export function enterStreet(
       go(openSquare);
     },
   }, 'Ordinary square · Kessel-Lo');
-  const visitFoyer = h('button', {
-    class: 'roam-bus',
-    onclick() {
-      card.close();
-      stop();
-      places.setMarker();
-      go(foyer.approach);
-    },
-  }, 'Stadsschouwburg foyer');
+  function visitRoom(name: string, room: typeof foyer) {
+    return h('button', {
+      class: 'roam-bus',
+      onclick() {
+        card.close();
+        stop();
+        places.setMarker();
+        go(room.approach);
+      },
+    }, name);
+  }
   const breadRide = h(
     'button',
     {
@@ -1493,6 +1507,8 @@ export function enterStreet(
     dine,
     [
       ['tafelrond', visitFountain],
+      ['tafelrond', visitRoom('Stadhuis entrance hall', entranceHall),
+        'stadhuis antichambre ontvangsthal inkomhal onthaal town hall city hall grote markt bovenlicht fanlight'],
       ['leeszaal', visitLibrary],
       ['trein', visitTrain],
       ['dreef', visitStadium],
@@ -1508,7 +1524,7 @@ export function enterStreet(
       ['wensmolen', winterWalk],
       ['lichttunnel', endWinter],
       ['waterlelies', butterflies.start],
-      ['salon', visitFoyer, 'foyer theatre theater 30cc schouwburg programma programme bondgenotenlaan 21'],
+      ['salon', visitRoom('Stadsschouwburg foyer', foyer), 'foyer theatre theater 30cc schouwburg programma programme bondgenotenlaan 21'],
       ['diest', pottery.visit, 'parijsstraat pottery pottenbakken keramiek wheel rood huys'],
       ['begijnhof', photos.start],
       ['begijnhof', photos.dijle, 'dijle river rivier wandeling fotos foto postcard banmolen brusselsestraat'],
@@ -1726,6 +1742,7 @@ export function enterStreet(
       flowers.give,
       chocolates.start,
       programme.start,
+      fanlight,
       butterflies.observe,
       pottery.start,
       photos.quick,
@@ -1869,9 +1886,19 @@ export function enterStreet(
   }
   function publicVisit() {
     if (bus.onboard || seated || flight.mode || boat || car.active || rail.active) return;
+    const wing = mainSquare.entrance;
+    const reception = wing && entranceHall.visit(person);
+    if (wing && reception) return {
+      ...reception, room: entranceHall, site: wing, name: 'Stadhuis · Antichambre',
+      height: wing.y + entranceHall.y, pavement: hallPlan.pavement,
+      detail: inspecting ? 'Oak and brass fanlight' : 'Entrance hall',
+      action: reception.inside ? 'Back to Grote Markt (E)' : 'Enter Stadhuis (E)',
+      help: 'WASD move   ·   Drag to look   ·   F fanlight   ·   P postcard   ·   E exit',
+    };
     const here = arts.ready && foyer.visit(person);
     if (here) return {
       ...here, room: foyer, site: theatre, name: 'Stadsschouwburg · Foyer',
+      height: foyer.y, pavement: 1.57, detail: 'Theatre programme',
       action: here.inside ? 'Back to Bondgenotenlaan (E)' : 'Enter foyer (E)',
       help: 'WASD move   ·   Drag to look   ·   F programme   ·   P postcard   ·   E exit',
     };
@@ -2517,6 +2544,7 @@ export function enterStreet(
         if (e.code === 'KeyF' && !flowers.give.hidden) flowers.give.click();
         if (e.code === 'KeyF' && !chocolates.start.hidden) chocolates.start.click();
         if (e.code === 'KeyF' && !programme.start.hidden) programme.start.click();
+        if (e.code === 'KeyF' && !fanlight.hidden) fanlight.click();
         if (e.code === 'KeyF' && !walk.hidden) walk.click();
         if (e.code === 'KeyF' && !butterflies.observe.hidden) butterflies.observe.click();
         if (e.code === 'KeyF' && !pottery.start.hidden) pottery.start.click();
@@ -2791,6 +2819,7 @@ export function enterStreet(
                   return gardenWalk(nav, p, dx, dz);
                 if (arts.nearby(p.x, p.z)) return galleryWalk(nav, p, dx, dz);
                 if (arts.ready && foyer.nearby(p)) return foyer.walk(nav, p, dx, dz);
+                if (mainSquare.entrance && entranceHall.nearby(p)) return entranceHall.walk(nav, p, dx, dz);
                 return shopWalk(nav, p, dx, dz);
               },
             },
@@ -2880,6 +2909,9 @@ export function enterStreet(
     const publicRoom = publicVisit();
     const indoors = publicRoom?.inside ? publicRoom : undefined;
     programme.start.hidden = indoors?.room !== foyer;
+    fanlight.hidden = indoors?.room !== entranceHall;
+    if (inspecting && (fanlight.hidden || !inspectingFanlight(person))) inspecting = false;
+    if (!fanlight.hidden) setText(fanlight, inspecting ? 'See whole hall (F)' : 'Inspect fanlight (F)');
     const greenhouse = visitGarden && 'house' in visitGarden ? visitGarden : undefined;
     const gallery = galleryAction();
     const onRoof = flight.mode === 'terrace';
@@ -2922,7 +2954,7 @@ export function enterStreet(
         : 0;
     const shopLift = shop && step ? (rooms.elevation(shop.v) - floor(x, z)) * step : 0;
     const climbSteps = publicRoom
-      ? (publicRoom.room.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(publicRoom.d, 0.46, 1.57))
+      ? (publicRoom.height - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(publicRoom.d, 0.46, publicRoom.pavement))
       : gallery && (gallery.inside || Math.abs(gallery.u) < 1.132)
         ? (museum.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(gallery.d, 0.32, 2.638))
         : 0;
@@ -2975,7 +3007,9 @@ export function enterStreet(
       if (!atChurch(person) || Math.cos(yaw - church.yaw) < 0.86 || bus.onboard || flight.mode) framingChurch = false;
       else person.pitch = 0.045 + (facadePitch - 0.045) * THREE.MathUtils.smoothstep(churchLocal(person).d, 2.2, 13.35);
     }
-    const goalFov = framingChurch
+    const goalFov = inspecting
+      ? THREE.MathUtils.clamp(2 * THREE.MathUtils.radToDeg(Math.atan(0.315 / aspect)), 26, 83)
+      : framingChurch
       ? aspect < 0.82
         ? 86
         : 78
@@ -3449,7 +3483,7 @@ export function enterStreet(
         (rail.active ? rail.status : undefined) ??
         (reading ? (reading.upper ? 'Upper gallery' : 'Reading room') : undefined) ??
         (nave ? churchViews[nave.view].title : undefined) ??
-        (indoors ? 'Theatre programme' : undefined) ??
+        indoors?.detail ??
         round?.status ??
         lap?.status ??
         (onFoot ? flowers.label : undefined) ??

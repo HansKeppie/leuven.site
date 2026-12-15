@@ -3,8 +3,8 @@ import type { Point, WalkGrid } from './game.ts';
 // Walk through a real opening in a replacement façade. The outer pavement
 // stays on the city grid, which still treats the building as solid.
 export function publicRoom(
-  site: Point & { yaw: number; y: number },
-  plan: { halfWidth: number; depth: number; floor: number; opening: number },
+  site: Point & { yaw: number; y?: number },
+  plan: { halfWidth: number; depth: number; floor: number; opening: number; pavement?: number },
   blocked: (u: number, d: number) => boolean,
 ) {
   const c = Math.cos(site.yaw), s = Math.sin(site.yaw);
@@ -24,7 +24,8 @@ export function publicRoom(
     if (inside || (d >= 0.46 && d < 5.3 && Math.abs(u) < plan.opening + 1.2)) return { u, d, inside };
   }
   function access(u: number, d: number) {
-    if (d > 1.25 || d < -plan.depth - 0.25 || Math.abs(u) > plan.halfWidth + 0.25) return;
+    if (d > (plan.pavement ?? 1.25) || d < -plan.depth - 0.25 || Math.abs(u) > plan.halfWidth + 0.25) return;
+    if (d > 1.25 && Math.abs(u) >= plan.opening - 0.39) return;
     if (d > -1.32) return Math.abs(u) < plan.opening - 0.39;
     return Math.abs(u) < plan.halfWidth - 0.66 && d > -plan.depth + 0.71 && !blocked(u, d);
   }
@@ -46,7 +47,7 @@ export function publicRoom(
   }
   return {
     nearby, visit, point, local, walk, access,
-    y: site.y + plan.floor,
+    y: (site.y ?? 0) + plan.floor,
     approach: point(0, 4.2),
     entry: point(0, -1.84),
     exit: point(0, 3.4, Math.PI),

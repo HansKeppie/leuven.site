@@ -1,10 +1,56 @@
 import * as T from 'three';
 import { atWall, canopies, marketWalls, planters, terraceDepth } from '../../../shared/groteMarkt.ts';
-import { shopUniforms } from '../engine/env.ts';
+import { U, shopUniforms } from '../engine/env.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
+import plan from '../../../shared/onthaal.json' with { type: 'json' };
+
+// Diffuse light under the circular skylight, with a speckled terrazzo floor.
+function receptionFinish() {
+  const mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
+  mat.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 hallPoint;\n' + shader.vertexShader.replace(
+      '#include <project_vertex>', `
+      #include <project_vertex>
+      hallPoint=(instanceMatrix*vec4(transformed,1.)).xyz;
+    `);
+    shader.fragmentShader = `
+      varying vec3 hallPoint;
+      float chip(vec2 st) {
+        vec3 p=fract(st.xyx*vec3(.1031,.1030,.0973));
+        p+=dot(p,p.yzx+33.33);
+        return fract((p.x+p.y)*p.z);
+      }
+    ` + shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      vec3 p=hallPoint;
+      vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+      float side=.47+.61*abs(dot(n,normalize(vec3(.71,.81,.41))));
+      float lamp=length(p.xz-vec2(0.,-5.8));
+      float light=.89+.56*exp(-lamp*lamp*.096);
+      vec2 uv=vec2(p.x+p.z,p.y);
+      if(p.y<.14 && vColor.r>.61) {
+        float grit=chip(floor(p.xz*73.));
+        diffuseColor.rgb*=1.-.33*step(.977,grit);
+        float edge=min(6.-abs(p.x),5.58-abs(p.z+5.88));
+        light*=.69+.31*smoothstep(.04,1.31,edge);
+        float bench=length(vec2(p.x-3.71,abs(p.z+6.165)-2.155));
+        light*=.48+.52*smoothstep(.71,1.18,bench);
+        vec2 counter=abs(p.xz-vec2(-4.26,-6.3))-vec2(.51,2.3);
+        light*=.49+.51*smoothstep(0.,.75,length(max(counter,vec2(0.))));
+      } else {
+        diffuseColor.rgb*=1.+.139*(chip(floor(uv*83.))-.5);
+        light*=.77+.23*smoothstep(.13,.96,p.y);
+      }
+      diffuseColor.rgb*=side*light;
+      if(vColor.b>vColor.r+.16 && vColor.r>.19) diffuseColor.rgb+=vec3(.35,.47,.54);
+      if(vColor.r>.98 && vColor.g>.76) diffuseColor.rgb+=vec3(1.3,1.07,.71);
+    `);
+  };
+  return mat;
+}
 
 type Wall = keyof typeof marketWalls;
 export function groteMarkt(
@@ -20,6 +66,9 @@ export function groteMarkt(
     slate = historicSurface('tile'),
     glass = marketWindows();
   const brick = historicSurface('clay');
+  const reception = receptionFinish();
+  const entrance = { ...marketWalls.Onthaal, y: 0 };
+  const interior: T.InstancedMesh[] = [];
   const trim = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.771, vertexColors: true });
   const casters: T.Mesh[] = [],
     lamps: T.Vector3[] = [];
@@ -53,7 +102,9 @@ export function groteMarkt(
       }
       for (const [geometry, parts] of linked) {
         const name = parts[0].name;
-        const material = name.startsWith('Brick')
+        const material = name.startsWith('Inkom_')
+          ? reception
+          : name.startsWith('Brick')
           ? brick
           : name.startsWith('Glass')
             ? glass
@@ -69,7 +120,8 @@ export function groteMarkt(
         }
         mesh.name = name;
         building.add(mesh);
-        casters.push(mesh);
+        if (material === reception) interior.push(mesh);
+        else casters.push(mesh);
       }
       place(building, wall, 0, 0);
     }
@@ -98,6 +150,9 @@ export function groteMarkt(
     changed();
   }
   return {
+    get entrance() {
+      return root.parent && interior.length ? entrance : undefined;
+    },
     get casters() {
       return root.visible ? casters : [];
     },
@@ -105,6 +160,7 @@ export function groteMarkt(
       return root.visible ? lamps : [];
     },
     update(x: number, z: number, grade: number) {
+      U.uReceptionFloor.value.set(0, 0, 0, 0);
       root.visible = Math.hypot(x - 98, z - 75) < 284;
       if (!root.visible) return;
       if (!root.parent) {
@@ -129,16 +185,31 @@ export function groteMarkt(
         uRooms.value[i].set(wall.x, wall.z, Math.sin(wall.yaw), Math.cos(wall.yaw));
         uRoomSize.value[i].set(15.27, 45.68, 55.03, 15.13);
       }
-      if (grade === revision) return;
-      for (const { node, x, z } of grades) node.position.y = floor(x, z);
-      for (const light of lamps) light.y = floor(light.x, light.z) + 4.52;
-      revision = grade;
+      if (grade !== revision) {
+        for (const { node, x, z } of grades) {
+          node.position.y = floor(x, z);
+          if (node.name === 'Onthaal') entrance.y = node.position.y;
+        }
+        for (const light of lamps) light.y = floor(light.x, light.z) + 4.52;
+        revision = grade;
+      }
+      const close = Math.hypot(x - entrance.x, z - entrance.z) < 52;
+      for (const mesh of interior) mesh.visible = close;
+      if (close && interior.length && uRoomCount.value < uRooms.value.length) {
+        const i = uRoomCount.value++;
+        uRooms.value[i].set(entrance.x, entrance.z, Math.sin(entrance.yaw), Math.cos(entrance.yaw));
+        U.uReceptionFloor.value.copy(uRooms.value[i]);
+        uRoomSize.value[i].set(plan.halfWidth, entrance.y - 0.41, entrance.y + 8.53, plan.depth);
+      }
     },
     dispose() {
       disposed = true;
+      U.uReceptionFloor.value.set(0, 0, 0, 0);
       inscription?.removeFromParent();
       root.removeFromParent();
       for (const mesh of casters) if (mesh instanceof T.InstancedMesh) mesh.dispose();
+      for (const mesh of interior) mesh.dispose();
+      reception.dispose();
       for (const material of [stone, slate, glass, trim, brick]) material.dispose();
     },
   };

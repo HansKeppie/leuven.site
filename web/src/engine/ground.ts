@@ -19,6 +19,7 @@ import { entrancePaint } from './sportpleinpad.ts';
 import { fieldPaint } from './arenaField.ts';
 import { arenaPaint } from './roelants.ts';
 import { sportkotPaint } from './sportkot.ts';
+import hallPlan from '../../../shared/onthaal.json' with { type: 'json' };
 
 // index order must match MAT in tools/bake/bake.py  [day colour]
 const PAL: [string, string][] = [
@@ -42,6 +43,7 @@ const FRAG = COMMON_FRAG + /* glsl */ `
 varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying float vCourse; varying vec2 vL;
 uniform vec3 uPal[41]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo;
 uniform float uStreetMaterials,uGroundOverlay,uPedestrianGrade;
+uniform vec4 uReceptionFloor;
 uniform sampler2D uSetts,uSettsRelief,uPavers,uPaversRelief,uAsphalt,uAsphaltRelief,uStreetSurface; uniform vec4 uStreetSurfaceBox;
 uniform sampler2D uTurf,uTurfRelief;
 uniform float uTurfReady;
@@ -85,6 +87,13 @@ void main(){
   // Ribbons include their full width on both sides of tile seams.
   if(uGroundOverlay>.5 && max(abs(vL.x),abs(vL.y))>(uMode>1.5?2000.:500.)) discard;
   if(uMode>1.5&&farMasked(vL,uMaskLo)) discard;
+  // The scanned paving rises through the back of the level entrance hall.
+  // Only cut the footprint inside the walls while the replacement floor is present.
+  if(uStreet>.5 && uReceptionFloor.w!=0.){
+    vec2 p=vW.xz-uReceptionFloor.xy;
+    float d=dot(p,uReceptionFloor.zw);
+    if(d<-.45 && d>-${hallPlan.depth} && abs(dot(p,vec2(uReceptionFloor.w,-uReceptionFloor.z)))<${hallPlan.halfWidth})discard;
+  }
   float px=max(length(dFdx(vW)),length(dFdy(vW)));
   bool streetTexture=uStreet>.5 && uStreetMaterials>.5;
   // The two nibbles describe the left and right sides in OSM way direction.

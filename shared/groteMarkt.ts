@@ -1,7 +1,9 @@
 import { margarethaFixtures } from './margarethaplein.ts';
 import { portalFixtures } from './pieterskerk.ts';
 import { westFixtures } from './stadhuis.ts';
-import type { Fixture } from './game.ts';
+import type { Fixture, Point } from './game.ts';
+import { publicRoom } from './publicRoom.ts';
+import plan from './onthaal.json' with { type: 'json' };
 
 // Poses measured at the middle of the street-facing wall. Local +Z points
 // out onto the square. Keep the two pairs of canopies clear of the portals.
@@ -19,6 +21,20 @@ export function atWall(wall: keyof typeof marketWalls, u: number, d: number) {
 }
 export const fonskeSite = { x: 126.77, z: 55.59, yaw: (56 * Math.PI) / 180 };
 export const fountainView = { x: 129.735, z: 57.223, yaw: 1.322 };
+// The low wing faces Grote Markt. Its floor follows the local paving grade.
+export const entranceHall = publicRoom(marketWalls.Onthaal, plan, (u, d) =>
+  (u < plan.reception[0] + 1.03 && Math.abs(d - plan.reception[1]) < 2.78) ||
+  plan.benches.some(([x, z]) => Math.hypot(u - x, d - z) < 1.22),
+);
+const [fanX, fanY, fanZ] = plan.fanlight;
+export const fanlightView = {
+  ...entranceHall.point(fanX, fanZ - 3.06, Math.PI),
+  pitch: Math.atan2(fanY - plan.floor - 1.66, 3.06),
+};
+export function inspectingFanlight(p: Point & { yaw: number; pitch: number }) {
+  return Math.hypot(p.x - fanlightView.x, p.z - fanlightView.z) < 0.39 &&
+    Math.cos(p.yaw - fanlightView.yaw) > 0.96 && Math.abs(p.pitch - fanlightView.pitch) < 0.22;
+}
 export const tafelrondView = { x: 71.63, z: 80.25, yaw: -1.993 };
 export const hotelApproach = { ...atWall('Tafelrond', -3.177, 2.25), yaw: marketWalls.Tafelrond.yaw + Math.PI * 0.5 };
 
