@@ -35,6 +35,38 @@ export function mount(nav: Paths, position: Point, yaw: number) {
   }
 }
 
+// A short walk alongside the bike must stay on the same surface, including
+// between the two endpoints (e.g. at the edge of a bridge).
+function connected(nav: Paths, floor: Height, from: Point, to: Point) {
+  const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.06);
+  let y = floor(from.x, from.z);
+  for (let i = 1; i <= steps; i++) {
+    const x = from.x + (to.x - from.x) * i / steps;
+    const z = from.z + (to.z - from.z) * i / steps;
+    const next = floor(x, z);
+    if (!nav.positionOpen({ x, z }) || Math.abs(next - y) > 0.09) return false;
+    y = next;
+  }
+  return true;
+}
+
+export function dismount(nav: Paths, floor: Height, p: Point, yaw: number) {
+  const s = Math.sin(yaw), c = Math.cos(yaw);
+  // Try the rider's right first. Check heels and toes on both sides of
+  // the stance as well as the space needed to start riding again.
+  for (const side of [0.78, -0.78]) {
+    const stop = { x: p.x + side * c, z: p.z - side * s };
+    if (!connected(nav, floor, p, stop) || !fits(nav, stop.x, stop.z, yaw)) continue;
+    const y = floor(stop.x, stop.z);
+    const clear = [-0.16, 0.16].every(across => [-0.14, 0.21].every(along => {
+      const x = stop.x + across * c - along * s;
+      const z = stop.z - across * s - along * c;
+      return nav.positionOpen({ x, z }) && Math.abs(floor(x, z) - y) < 0.08;
+    }));
+    if (clear) return stop;
+  }
+}
+
 export function cycleMotion(yaw: number, round?: BakeryRound, taken?: TakenBike) {
   return { round, taken, yaw, crank: 0, wheel: 0, frontWheel: 0, turn: 0, grade: 0, bank: 0 };
 }

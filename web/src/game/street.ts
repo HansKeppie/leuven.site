@@ -141,7 +141,7 @@ import {
 } from '../../../shared/muntstraat.ts';
 import { restaurantStreet } from './muntstraat.ts';
 import { chairs, dinnerTrail, towardNextTable } from './dining.ts';
-import { bikeStart, cycleMotion, cycleStep, mount, type Cycle } from './cycling.ts';
+import { bikeStart, cycleMotion, cycleStep, dismount, mount, type Cycle } from './cycling.ts';
 import { stationHotels } from './stationHotels.ts';
 import { shopSites } from './shopSites.ts';
 import { liftControls, ceiling } from './gliderLift.ts';
@@ -209,6 +209,7 @@ import {
   moveRunner,
   STREET_EYE_HEIGHT,
   type Explorer,
+  type Point,
   type RoamDrop,
   type StreetLightMode,
 } from '../../../shared/game.ts';
@@ -816,8 +817,20 @@ export function enterStreet(
     const heading = mount(nav, person, person.yaw);
     if (cycle?.taken) cycle.taken.dismount();
     else if (cycle) {
-      cycle = undefined;
       person.velocity = 0;
+      if (!cycle.round) {
+        const paths = { positionOpen: (p: Point) => nav.positionOpen(p) && !occupied(p) };
+        const stop = dismount(paths, floor, person, cycle.yaw);
+        if (!stop) {
+          bikeHint = performance.now() + 2400;
+          look.focus();
+          return;
+        }
+        Object.assign(person, stop);
+        strideYaw = person.yaw = cycle.yaw;
+      }
+      bikeHint = 0;
+      cycle = undefined;
     } else if (heading !== undefined) {
       person.riding = false;
       currentJump = undefined;
@@ -2834,7 +2847,9 @@ export function enterStreet(
                                 : person.riding
                                   ? Math.round(speed * 3.6) + ' km/h'
                                   : cycle
-                                    ? cycle.taken?.label ?? ('Cycling · ' + Math.round(person.velocity * 3.6) + ' km/h')
+                                    ? now < bikeHint
+                                      ? 'Move to clear space to dismount'
+                                      : cycle.taken?.label ?? ('Cycling · ' + Math.round(person.velocity * 3.6) + ' km/h')
                                     : now < bikeHint
                                       ? 'Move into an open space to cycle'
                                       : 'Free roam'),
