@@ -1,3 +1,4 @@
+import { onStationDeck } from '../../../shared/benedenplein.ts';
 import { hooverWalk } from '../../../shared/hooverplein.ts';
 import { PhilipsPath } from './philipsTraffic.ts';
 import { rectorSeats } from '../../../shared/rector.ts';
@@ -64,13 +65,19 @@ export function population(
   signal: AbortSignal,
   audio: GameAudio,
   footing: (x: number, z: number) => Footing,
+  streetLevel: (x: number, z: number) => number,
 ) {
   const seats = [platformSeats[0], platformSeats[2], treeSeats[0]];
   const passengers = [...waitingAtShelter, ...seats];
   const waiting: ReturnType<typeof pedestrian>[] = [];
   const waitingA: ReturnType<typeof pedestrian>[] = [];
   const passengersA = [rectorSeats[0], rectorSeats[2], rectorSeats[5]];
-  const service = buses(scene, floor, signal, audio);
+  const service = buses(scene, streetLevel, signal, audio);
+  const onBridge = new WeakSet<Path>();
+  const elevation = (path: Path) => onBridge.has(path) ? streetLevel : floor;
+  function open(nav: WalkGrid, path: Path, p: Point) {
+    return (onBridge.has(path) && onStationDeck(p)) || nav.positionOpen(p);
+  }
   const routes = new Map<number, Set<Route>>();
   let turns = stationTurns([]);
   const actors = new Set<Traveller>();
@@ -105,6 +112,8 @@ export function population(
           name === 'Oudebaan' ? new OudebaanPath(points) :
           name === 'Philipslaan' ? new PhilipsPath(points) :
           new Path(mode === 'path' ? hooverWalk(groundPath(points)) : points);
+        if (name === 'Martelarenlaan' || (mode === 'cycle' && points.some(([x, z]) => onStationDeck({ x, z }))))
+          onBridge.add(path);
         if (!courtyard(name, path)) index({ mode, oneway: !!oneway, name, path, id });
       }
       turns = stationTurns(routes.get(cell(stationJunction.x, stationJunction.z)) ?? []);
@@ -139,13 +148,13 @@ export function population(
       const model = slot === 3 ? 'van' : 'car';
       if (!cars.has(slot)) cars.set(slot, vehicle(model, slot, true, true));
       tyres ??= rollingTyre();
-      motor = roadVehicle(slot, cars.get(slot)!, tyres, body, floor);
+      motor = roadVehicle(slot, cars.get(slot)!, tyres, body, streetLevel);
       root = motor.root;
       receiveStreetSun(root);
     }
     const p = path.at(at, side, direction);
     root.name = kind;
-    root.position.set(p.x, floor(p.x, p.z) + (bike ? 0.003 : 0.018), p.z);
+    root.position.set(p.x, elevation(path)(p.x, p.z) + (bike ? 0.003 : 0.018), p.z);
     root.rotation.y = p.heading + (walk ? 0 : -Math.PI / 2);
     motor?.update(p.x, p.z, 0);
     scene.add(root);
@@ -319,7 +328,7 @@ export function population(
           // enter under a green light and never appear across the zebras.
           if (inBierbeekJunction(pos.x, pos.z)) continue;
           if (d > (bustling ? radius : radius * 0.89) || d < (jumped ? 4 : Math.min(32, path.length * 0.32))) continue;
-          if (!nav.positionOpen(pos) || !nav.positionOpen(path.at(s + direction * 2, side, direction))) continue;
+          if (!open(nav, path, pos) || !open(nav, path, path.at(s + direction * 2, side, direction))) continue;
           let tooClose = false;
           for (const a of actors) {
             const min =
@@ -398,6 +407,8 @@ export function population(
         }
       }
       const { path, root, kind, side } = a;
+      const level = elevation(path);
+      const above = onBridge.has(path) && onStationDeck(root.position);
       const { x, z } = root.position,
         d = Math.hypot(x - p.x, z - p.z);
       // A walker can step through the space between the shoulder camera
@@ -417,7 +428,7 @@ export function population(
           : 1;
       if (a.walk) {
         const ahead = path.at(a.at + a.direction * 0.48, side, a.direction);
-        const clear = a.junction || nav.positionOpen(ahead);
+        const clear = a.junction || open(nav, path, ahead);
         // Shorten the stride before a wall, then build speed over the next step.
         a.pace = T.MathUtils.damp(a.pace, clear ? 1 : 0.35, 7, dt);
       }
@@ -429,7 +440,7 @@ export function population(
         // Roll away progressively and ease off on a tight approach.
         let target = a.wait ? 0 : a.turning ? 0.3 : 0.48 + 0.52 * T.MathUtils.smoothstep(bend, 0.4, 1);
         // Brake before the hard stop line when a player blocks the lane.
-        if (!service.onboard && d < 4.8) {
+        if (!above && !service.onboard && d < 4.8) {
           const along = (p.x - x) * Math.sin(facing) + (p.z - z) * Math.cos(facing);
           const across = (p.x - x) * Math.cos(facing) - (p.z - z) * Math.sin(facing);
           if (along > 0 && Math.abs(across) < 0.55)
@@ -444,7 +455,7 @@ export function population(
         const yaw = root.rotation.y;
         const ahead = (p.x - x) * Math.cos(yaw) - (p.z - z) * Math.sin(yaw);
         const across = (p.x - x) * Math.sin(yaw) + (p.z - z) * Math.cos(yaw);
-        const clear = service.onboard || ahead < 0 || Math.abs(across) >= 1.36;
+        const clear = above || service.onboard || ahead < 0 || Math.abs(across) >= 1.36;
         const target = clear ? pace : Math.min(pace, Math.sqrt(Math.max(0, 7 * (ahead - 3.85))) / a.speed);
         a.pace = Math.min(target, a.pace + (dt * 2.8) / a.speed);
       }
@@ -466,7 +477,7 @@ export function population(
       const pos = exit ? exit.path.at(next, exit.side, exit.direction) : path.at(next, side, a.direction);
       const edge = !a.junction && (next < 0.1 || next > path.length - 0.1);
       if (edge && connect(a, nav)) continue;
-      const turn = edge || !nav.positionOpen(pos);
+      const turn = edge || !open(nav, path, pos);
       if (turn) {
         if (kind === 'driving' || a.turning) {
           if (d > 20) retire(a);
@@ -493,7 +504,7 @@ export function population(
       };
       const car = kind === 'driving',
         bike = kind === 'cycling';
-      if (!service.onboard && blocked(p, car ? 3.9 : bike ? 1.7 : 0.72, car ? 1.36 : 0.46)) a.wait = 0.19;
+      if (!above && !service.onboard && blocked(p, car ? 3.9 : bike ? 1.7 : 0.72, car ? 1.36 : 0.46)) a.wait = 0.19;
       if (a.walk) {
         if (!rider && d < 3.6 && !turn && !a.junction && blocked(p, 3.55, 0.72)) {
           const away = (p.x - x) * dz - (p.z - z) * dx > 0 ? 1 : -1;
@@ -552,6 +563,7 @@ export function population(
         for (const other of actors)
           if (
             other !== a &&
+            Math.abs(other.root.position.y - root.position.y) < 2.5 &&
             blocked(other.root.position, other.kind === 'driving' ? 5.4 : car ? 3 : 1.41, car ? 1.28 : 0.5)
           )
             a.wait = 0.23;
@@ -588,7 +600,7 @@ export function population(
         }
         a.turning = false;
         a.at = next;
-        if (!car) root.position.set(pos.x, floor(pos.x, pos.z) + (bike ? 0.003 : 0.015), pos.z);
+        if (!car) root.position.set(pos.x, level(pos.x, pos.z) + (bike ? 0.003 : 0.015), pos.z);
       }
       if (a.vehicle) {
         if (!moving) a.pace = 0;
@@ -610,7 +622,7 @@ export function population(
       if (!car) root.rotation.y += T.MathUtils.clamp(change, -turnLimit, turnLimit);
       if (bike) {
         const span = 0.55;
-        const slope = (floor(x + dx * span, z + dz * span) - floor(x - dx * span, z - dz * span)) / (span * 2);
+        const slope = (level(x + dx * span, z + dz * span) - level(x - dx * span, z - dz * span)) / (span * 2);
         root.rotation.z = T.MathUtils.clamp(Math.atan(slope), -0.21, 0.21);
       }
       if (a.walk) {

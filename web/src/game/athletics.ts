@@ -1,3 +1,4 @@
+import { entrance as eastStation } from '../../../shared/benedenplein.ts';
 import { eastRow } from '../../../shared/ladeuzeRoof.ts';
 import { roofClearance } from './roofClearance.ts';
 import { hooverSites, fountainCentre } from '../../../shared/hooverplein.ts';
@@ -159,7 +160,10 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const ladeuze = group('Ladeuze', 'Ladeuzeplein · east roof', eastRow, 335, () => [
     { ...eastRow, name: 'LadeuzeDaken', rotation: eastRow.yaw },
   ]);
-  const groups = [ladeuze, hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const tunnel = group('Benedenplein', 'Station Leuven · Benedenplein', eastStation, 430, () => [
+    { ...eastStation, name: 'Onderdoorgang', rotation: eastStation.yaw, y: 24.8 },
+  ]);
+  const groups = [tunnel, ladeuze, hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
     eastRoof(x: number, z: number) {
       return eastDetails && Math.abs(x - 472) < 40 && Math.abs(z - 114) < 37 ? eastDetails(x, z) : -Infinity;

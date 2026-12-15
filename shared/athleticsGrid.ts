@@ -1,3 +1,4 @@
+import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -33,6 +34,7 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
       }
     }
   }
+  patch(stationPoint(-9, -10), stationLocal, 114, passageOpen);
   patch(kiosk, kioskLocal, 11, (u, v) => {
     if (Math.abs(u) < 6.7 && Math.abs(v) < 6.6) return true;
   });

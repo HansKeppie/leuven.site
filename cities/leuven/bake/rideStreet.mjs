@@ -8,6 +8,7 @@ export async function rideStreet(
   surface,
   mini = false,
   finish = 'street',
+  pavement,
 ) {
   await arrive(points[0], points[1], ready, mini);
   await page.keyboard.press('v');
@@ -92,7 +93,9 @@ export async function rideStreet(
   assert.equal(index, points.length, name + ': ' + rows.at(-1));
   assert.equal(rows[0].length, 2);
   const off = rows.flat().filter(([x, z]) => surface(x, z) !== finish);
-  const heights = rows.flat().map((r) => r[2]);
+  const heights = rows.flat().map(([x, z, aboveTerrain, y]) =>
+    pavement ? y - pavement.elevation(x, z) : aboveTerrain,
+  );
   console.log(
     name,
     rows.length,

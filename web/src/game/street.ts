@@ -1,3 +1,5 @@
+import { lowerSquare } from './benedenplein.ts';
+import { stationRacks, stationCeiling } from '../../../shared/benedenplein.ts';
 import { hooverSeats } from '../../../shared/hooverplein.ts';
 import { hooverFountain } from './hooverplein.ts';
 import { schoolSeats } from '../../../shared/hogeschoolplein.ts';
@@ -239,7 +241,7 @@ export function enterStreet(
   U.uFocusDist.value = 20;
   const audio = new GameAudio();
   const source = __STREET_LAYOUTS__;
-  const layouts = { ...source, living: source.living?.concat(squarePlantings, remyParking, stadiumParking, oudebaanParking, northParking, southParking, jacobParking) };
+  const layouts = { ...source, living: source.living?.concat(squarePlantings, remyParking, stadiumParking, oudebaanParking, northParking, southParking, jacobParking, stationRacks) };
   const traversal = new Traversal(en.city.version, signal, layouts, (x, z) => en.city.height(x, z), en.city.meta.pedestrianGrades);
   const floor = (x: number, z: number) => traversal.height(x, z, en.city.height(x, z));
   const follow = followCamera(scene, floor),
@@ -269,6 +271,7 @@ export function enterStreet(
   });
   const football = stadium.match;
   let pendingMatch: 'free' | 'penalties' | undefined;
+  const clearLowerSquare = lowerSquare(scene, (x, z) => en.city.height(x, z));
   const rail = railway(
     scene,
     (x, z) => en.city.height(x, z),
@@ -462,7 +465,10 @@ export function enterStreet(
       pharmacyRoof(x, z),
     ),
   );
-  const people = population(scene, floor, signal, audio, (x, z) => traversal.footing(x, z));
+  const people = population(
+    scene, floor, signal, audio, (x, z) => traversal.footing(x, z),
+    (x, z) => traversal.streetLevel(x, z, en.city.height(x, z)),
+  );
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r);
   const shadowCasters: THREE.Object3D[] = [];
@@ -2297,7 +2303,7 @@ export function enterStreet(
       flight.mode,
       facing,
       cycle,
-      (p) => bus.covers(p) || underpassCeiling(p),
+      (p) => bus.covers(p) || underpassCeiling(p) || stationCeiling(p),
       airborne?.phase,
       flight.wing,
     );
@@ -3046,6 +3052,7 @@ export function enterStreet(
     shoppingStreets.dispose();
     book.panel.close();
     stadium.dispose();
+    clearLowerSquare();
     tracks.dispose();
     playFountain.dispose();
     rail.dispose();

@@ -534,7 +534,7 @@ export function railway(
     if (shed) shed.visible = !locations[0].visible;
     // Remove only the two survey shells beneath the authored roofs.
     if (locations[0].visible) {
-      opening(0, -2, 110, 9.033, 74.55, 26, 41.55);
+      opening(0, -2, 110, 9.033, 74.55, 24.5, 41.55);
       for (const { hand, side, period } of clocks)
         hand.rotation.set(0, (side * Math.PI) / 2, (-U.uHour.value * Math.PI * 2) / period, 'YXZ');
     }

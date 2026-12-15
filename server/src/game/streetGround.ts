@@ -1,3 +1,4 @@
+import { stationHeight } from '../../../shared/benedenplein.ts';
 import { leuvenDecks } from '../../../shared/bridgeApproaches.ts';
 import { portalHeight } from '../../../shared/pieterskerk.ts';
 import { readFileSync } from 'node:fs';
@@ -51,8 +52,9 @@ export function readStreetGround(root: string) {
   const decks = readTriangles(root, 'bridge-decks.bin', meta.city === 'leuven' ? terrain : undefined);
   const grades = meta.pedestrianGrades ? readTriangles(root, PEDESTRIAN_GRADES_FILE) : undefined;
   return (x: number, z: number) => {
-    const floor = walkingElevation(x, z, terrain(x, z), grades, decks);
+    const soil = terrain(x, z);
+    const floor = walkingElevation(x, z, soil, grades, decks);
     if (meta.city !== 'leuven') return floor;
-    return portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? floor + bankHeight(x, z);
+    return stationHeight(x, z, soil) ?? portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? floor + bankHeight(x, z);
   };
 }

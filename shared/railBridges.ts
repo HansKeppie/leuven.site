@@ -1,3 +1,4 @@
+import { stationDeckRise } from './benedenplein.ts';
 import { campusBridge } from './sportcampus.ts';
 
 // The generic road bake arches each individual OSM way relative to the
@@ -12,7 +13,7 @@ export function cycleBridgeRise(x: number, z: number) {
     // Cycle crossing above Leuven station. Follow the bend to the west.
     return Math.round(114 * Math.max(0, Math.min(1, (x - 1051) / 34, (1154 - x) / 17, (-z - 90) / 23))) / 16;
   }
-  return 0;
+  return stationDeckRise(x,z);
 }
 export function cycleBridgeDecks(points: Float32Array) {
   for (let i = 0; i < points.length; i += 3) {
