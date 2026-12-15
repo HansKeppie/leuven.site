@@ -9,6 +9,7 @@ import type { WalkGrid } from '../../../shared/game.ts';
 import { pedestrian } from './pedestrian.ts';
 import { electricBoard } from './longboard.ts';
 import type { StairFrame } from './churchStairs.ts';
+import { walkCamera } from './walkCamera.ts';
 
 export function followCamera(scene: T.Scene, floor: (x: number, z: number) => number) {
   const model = pedestrian(3, undefined, true);
@@ -17,6 +18,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
   const glider = paraglider(scene);
   const trolley = zipline(scene, floor);
   const bike = playerBike(scene, floor);
+  const walking = walkCamera();
   scene.add(model.root, board.root);
   const origin = new T.Vector3(),
     boom = new T.Vector3(),
@@ -76,24 +78,35 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
           flight ? distance : 3.94 + extension,
         )
         .applyQuaternion(cam.quaternion);
+      const onFoot = !flight && !riding && !cycle && !carPose;
       let clear = 1;
-      for (let i = 1; i <= 19; i++) {
-        target.copy(origin).addScaledVector(boom, i / 19);
-        if (
-          (!flight && (!nav.positionOpen(target) || obstructed?.(target))) ||
-          floor(target.x, target.z) + 0.32 > target.y
-        ) {
-          clear = Math.max(0, (i - 2) / 19);
-          break;
+      if (onFoot) {
+        const radius = Math.max(0.1, cam.near * Math.tan((cam.fov * Math.PI) / 360) * Math.hypot(1, cam.aspect));
+        clear = walking.clearance(
+          origin,
+          boom,
+          radius,
+          (p) => !nav.positionOpen(p) || !!obstructed?.(p) || floor(p.x, p.z) + 0.32 > p.y,
+        );
+      } else
+        for (let i = 1; i <= 19; i++) {
+          target.copy(origin).addScaledVector(boom, i / 19);
+          if (
+            (!flight && (!nav.positionOpen(target) || obstructed?.(target))) ||
+            floor(target.x, target.z) + 0.32 > target.y
+          ) {
+            clear = Math.max(0, (i - 2) / 19);
+            break;
+          }
         }
-      }
       if (flight) {
         const travelled = Math.hypot(origin.x - launch.x, origin.z - launch.z);
         clear = Math.min(clear, (3.8 + travelled * (wing ? 0.98 : 0.76)) / distance);
       }
       length = Math.min(clear, length + dt * 2.7);
-      if (length < 0.31) return;
+      if (!onFoot && length < 0.31) return;
       cam.position.addScaledVector(boom, length);
+      if (onFoot && !walking.showBody(length * boom.length())) return;
       if (carPose) return;
       model.root.visible = true;
       if (ride) {
@@ -139,7 +152,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
         dt,
         phase === undefined && lift > 0.04 && !stairs ? 0 : Math.min(7, speed),
         backwards,
-        stairs ? { stairs } : flight ?? (phase === undefined ? undefined : { phase, floor }),
+        stairs ? { stairs } : (flight ?? (phase === undefined ? undefined : { phase, floor })),
       );
     },
     dispose() {
