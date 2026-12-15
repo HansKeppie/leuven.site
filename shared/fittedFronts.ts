@@ -215,6 +215,21 @@ export const bouleWall = {
   ...frontPoint(boule, -5.66, -1.35),
   yaw: boule.yaw - Math.atan2(5.386, 3.43),
 };
+// Janseniusstraat 10. Only the sectional door carries the name.
+// Number 10 and the pedestrian entrance belong to the recess on its left.
+export const nectar = {
+  file: 'Nectar',
+  x: -459.63,
+  z: 502.25,
+  yaw: -0.1293,
+  left: -3.056,
+  right: 3.066,
+  door: -1.894,
+  garage: 1.207,
+  west: -8.563, // adjoining grey brick house, no. 12
+  east: 9.751, // paired garage and entrance, no. 8
+  eastDoor: 8.561,
+};
 // Tessenstraat 1A. The survey spans the apartment lobby on the left
 // and part of the next shop. The barber occupies the central 4.55 m.
 export const artBarber = {
@@ -659,7 +674,7 @@ export const openBakker = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -838,6 +853,18 @@ export function fittedFrontFixtures() {
   }
   for (let i = 0; i <= 13; i++) post(giraffe, -13.1 + 0.33 * i, -1.437, 0.188, 0.831);
   for (const d of [-7.67, -2.181]) post(giraffe, -8.61, d, 0.209, 2.687);
+  // The missing house on the left of Nectar is 5.51 m wide and
+  // widens to 5.69 m at the skewed back wall. Interpolate three
+  // columns along the party walls so the old gap cannot admit a spawn.
+  for (let row = 0; row <= 10; row++) {
+    for (let i = 0; i < 3; i++) {
+      const t = row / 10;
+      const d = 0.902 + t * (15.56 + i * 0.08);
+      const west = nectar.west - d * 0.0595, east = nectar.left - d * 0.048;
+      post(nectar, west + 0.91 + (east - west - 1.82) * i / 2, -d, 1.08, 9.626);
+    }
+  }
+  for (let i = 0; i <= 43; i++) post(nectar, nectar.west + 0.424 * i, -0.042, 0.181, 2.805);
   // Art Barber Shop. Follow the bench beneath the display, leaving
   // both the apartment entrance and the left-hand shop door clear.
   for (let i = 0; i <= 15; i++) post(artBarber, -4.08 + i * 0.422, -0.057, 0.213, 2.687);
