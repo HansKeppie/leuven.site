@@ -1710,6 +1710,33 @@
   }
 }
 
+.bouquet-cue {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: #102a27;
+  border: 2px solid #fff9eb;
+  border-radius: 50%;
+  filter: drop-shadow(0 1px 3px #071816);
+}
+.bouquet-cue svg {
+  fill: var(--mint);
+  fill-rule: evenodd;
+  stroke: none;
+}
+.bouquet-cue::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  border: 6px solid transparent;
+  border-top: 9px solid #fff9eb;
+  transform-origin: 50% -12px;
+  transform: rotate(var(--bearing));
+}
 .street-ui.making-flowers > :not(.flower-bar) {
   visibility: hidden;
 }

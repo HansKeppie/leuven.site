@@ -2,13 +2,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
-import { Mesh } from 'three';
+import { Group, Mesh } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tilesDir, tilesCity } from '../../../server/src/core/load.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
 import { cityGrid, WalkGrid } from '../../../shared/game.ts';
 
-import { Arrangement, capacity, blooms } from '../../../web/src/game/florist.ts';
+import { Arrangement, bouquetRecipient, capacity, blooms } from '../../../web/src/game/florist.ts';
 import {
   remy,
   localRemy,
@@ -93,6 +93,40 @@ it('spaces the chosen cut flowers without duplicating angles or exceeding seven'
   expect(slots[0].tilt).toBe(0);
   expect(new Set(slots.slice(1).map((s) => s.turn)).size).toBe(6);
 });
+it('marks only the closest reachable, visible passer-by ahead without a bouquet', () => {
+  const square = new Group();
+  const p = remy(-7.65, -2.667);
+  function shopper(u: number, d: number) {
+    const root = new Group();
+    const q = remy(u, d);
+    root.position.set(q.x, 0, q.z);
+    square.add(root);
+    return root;
+  }
+  const near = shopper(-7.65, -3.4);
+  const farther = shopper(-6.2, -4.1);
+  const given = new Map<Group, Group>();
+  const candidates = [
+    shopper(-7.65, -2), // behind
+    shopper(-7.65, -5.9), // blocked by flower stall
+    shopper(-3.2, -4), // too far
+    farther,
+    near,
+  ];
+  const marked = () => bouquetRecipient(candidates, given, nav, p, p.yaw);
+  expect(marked()).toBe(near);
+  near.visible = false;
+  expect(marked()).toBe(farther);
+  near.removeFromParent();
+  near.visible = true;
+  expect(marked()).toBe(farther);
+  square.visible = false;
+  expect(marked()).toBeUndefined();
+  square.visible = true;
+  given.set(farther, new Group());
+  expect(marked()).toBeUndefined();
+});
+
 it('ships the workbench, all stall types and five bouquet meshes at the correct scale', async () => {
   const { scene } = await new GLTFLoader().parseAsync(
     Uint8Array.from(readFileSync(base + '/game/Woensdag.glb')).buffer,

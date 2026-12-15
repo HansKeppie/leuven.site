@@ -1557,6 +1557,7 @@ export function enterStreet(
     organ.panel,
     book.panel,
     wardrobe.panel,
+    flowers.cue,
     flowers.panel,
   );
   jump.className = 'roam-jump';

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { clearPath, type Point, type WalkGrid } from '../../../shared/game.ts';
 import { flowerTable, remy } from '../../../shared/beckerRemy.ts';
-import { h } from '../ui/dom.ts';
+import { h, svg } from '../ui/dom.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 
 export const blooms = [
@@ -27,6 +27,27 @@ export class Arrangement {
     return { turn: ((i - 1) * Math.PI * 2) / count + 0.227, tilt: i === 0 ? 0 : 0.485 };
   }
 }
+export function bouquetRecipient(
+  neighbours: T.Object3D[],
+  given: ReadonlyMap<T.Object3D, T.Group>,
+  nav: WalkGrid,
+  p: Point,
+  yaw: number,
+) {
+  let nearest: T.Object3D | undefined;
+  let limit = 3.59;
+  for (const candidate of neighbours) {
+    if (!candidate.visible || !candidate.parent?.visible || given.has(candidate)) continue;
+    const q = candidate.position;
+    const d = Math.hypot(p.x - q.x, p.z - q.z);
+    const ahead = -(q.x - p.x) * Math.sin(yaw) - (q.z - p.z) * Math.cos(yaw);
+    if (ahead < 0.27 || d >= limit || !clearPath(nav, p, q)) continue;
+    limit = d;
+    nearest = candidate;
+  }
+  return nearest;
+}
+
 export function florist(scene: T.Scene, leave: () => void) {
   const material = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.65 });
   const stems: T.Mesh[] = [];
@@ -64,6 +85,25 @@ export function florist(scene: T.Scene, leave: () => void) {
     h('div', {}, ...choices),
     h('footer', {}, undo, wrap),
   );
+  const cue = h('div', { class: 'bouquet-cue', hidden: true, 'aria-hidden': 'true' },
+    svg('M12 6C17 -4 25 6 17 9C27 7 27 17 17 15C25 18 17 28 12 18C7 28 -1 18 7 15C-3 17 -3 7 7 9C-1 6 7 -4 12 6ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0', 20),
+  );
+  const target = new T.Vector3();
+  function pointTo(who: T.Object3D, cam: T.PerspectiveCamera) {
+    target.copy(who.position);
+    target.y += 1.96;
+    target.applyMatrix4(cam.matrixWorldInverse);
+    target.z = Math.min(-cam.near, target.z);
+    target.applyMatrix4(cam.projectionMatrix);
+    // Keep the tip on the same shopper even in a narrow portrait view.
+    // A clipped marker turns toward the edge instead of identifying someone else.
+    const x = (1 + target.x) * innerWidth / 2;
+    const y = (1 - target.y) * innerHeight / 2;
+    const left = T.MathUtils.clamp(x, 24, innerWidth - 24);
+    const top = T.MathUtils.clamp(y - 23, 24, innerHeight - 24);
+    cue.style.transform = 'translate(' + left + 'px,' + top + 'px)';
+    cue.style.setProperty('--bearing', Math.atan2(left - x, y - top) + 'rad');
+  }
   const give = h(
     'button',
     {
@@ -76,7 +116,7 @@ export function florist(scene: T.Scene, leave: () => void) {
         thanks = neighbour;
         greeting = 3.25;
         held = neighbour = undefined;
-        give.hidden = true;
+        give.hidden = cue.hidden = true;
         give.blur();
       },
     },
@@ -130,6 +170,7 @@ export function florist(scene: T.Scene, leave: () => void) {
   return {
     panel,
     give,
+    cue,
     get carrying() {
       return !!held;
     },
@@ -222,21 +263,11 @@ export function florist(scene: T.Scene, leave: () => void) {
             held.rotateX(0.42);
             held.rotateZ(0.18);
           }
-          if (allow) {
-            let limit = 3.59;
-            for (const candidate of neighbours()) {
-              const q = candidate.position;
-              const d = Math.hypot(p.x - q.x, p.z - q.z);
-              const inView = -(q.x - p.x) * Math.sin(cam.rotation.y) - (q.z - p.z) * Math.cos(cam.rotation.y);
-              if (inView < 0.27 || d >= limit || !candidate.visible || given.has(candidate) || !clearPath(nav, p, q))
-                continue;
-              limit = d;
-              neighbour = candidate;
-            }
-          }
+          if (allow) neighbour = bouquetRecipient(neighbours(), given, nav, p, cam.rotation.y);
         } else held.visible = false;
       }
-      give.hidden = !neighbour;
+      give.hidden = cue.hidden = !neighbour;
+      if (neighbour) pointTo(neighbour, cam);
     },
     dispose() {
       panel.onclose = null;
