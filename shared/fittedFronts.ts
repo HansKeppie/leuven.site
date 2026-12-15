@@ -802,9 +802,46 @@ export function shiftDelvauxTree(data: Int16Array, cx: number, cz: number, groun
     break;
   }
 }
+// The tile squares two attached houses to the road. Use the GRB join
+// beneath the change in roof height as the origin on the real wall.
+export const nieuwRoute = {
+  file: 'NieuwRoute',
+  x: -4226.92,
+  z: 4162,
+  yaw: 0.6282,
+  wall: {
+    x: -4229.93934,
+    z: 4164.15605,
+    yaw: 0.76643124,
+  },
+  corner: -9.41,
+  shopLeft: -5.62,
+  door: -4.18,
+  sign: -0.31,
+  shopRight: 3.78,
+  garage: 5.37,
+  end: 7.33,
+};
+export const nijvelseCorner = {
+  ...frontPoint(nieuwRoute.wall, nieuwRoute.corner, 0),
+  yaw: nieuwRoute.wall.yaw - Math.atan2(2.42, 1.723),
+  width: Math.hypot(2.42, 1.723),
+};
+
+// This corner is outside the detailed wall grid. Recover only the strip
+// of paving in front of the two measured faces in the coarse grid.
+export function nijvelsePavement(x: number, z: number) {
+  const { wall, corner, end } = nieuwRoute;
+  if (Math.abs(x - wall.x) > 12 || Math.abs(z - wall.z) > 12) return false;
+  const c = Math.cos(wall.yaw), s = Math.sin(wall.yaw);
+  const u = (x - wall.x) * c - (z - wall.z) * s;
+  const d = (x - wall.x) * s + (z - wall.z) * c;
+  return u >= corner && u <= end && d >= 0.68 && d <= 2.38;
+}
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -934,6 +971,15 @@ export function fittedFrontFixtures() {
   for (const d of [0.779, 1.091, 1.403]) post(smederij, -4.388, d, 0.225, 1.09);
   for (let i = 0; i < 16; i++)
     for (const d of [0.264, 0.62]) post(smederij, -0.59 + i * 0.353, d, 0.183, 0.372);
+  // Frituur De Nieuw Route, including the corner house and the short
+  // garden wall. The two high signs are both above pedestrian height.
+  const { wall, corner, door, end } = nieuwRoute;
+  for (let i = 0; i < 48; i++) post(wall, corner + ((i + 0.5) * (end - corner)) / 48, 0, 0.181, 4.93);
+  for (let i = 0; i < 9; i++) post(nijvelseCorner, -0.164 - i * 0.329, 0, 0.176, 5.86);
+  for (let i = 0; i < 4; i++) post(wall, door - 0.412 + 0.275 * i, 0.183, 0.147, 0.164);
+  for (let i = 0; i < 15; i++) post(wall, 7.534 + 0.357 * i, -0.117, 0.189, 0.886);
+  post(wall, 7.529, 1.845, 0.177, 8.183);
+  post(wall, 7.147, 0.19, 0.179, 0.741);
   // Follow the three sides of the night shop and the two separate steps.
   for (const [site, u, width] of [
     [delvaux, delvaux.left, delvaux.right - delvaux.left],

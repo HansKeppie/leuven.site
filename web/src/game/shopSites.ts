@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, nieuwRoute, nijvelseCorner, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -66,6 +66,21 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === nieuwRoute.x && shop[4] === nieuwRoute.z) {
+      // Reserve both the tiled and fitted wall lines. Number 120 has
+      // its own angled entrance. The garage is separate from the shop.
+      const { corner, shopLeft, shopRight, end, wall } = nieuwRoute;
+      shop[6] = shopRight - shopLeft;
+      for (const [site, a, b, d] of [
+        [wall, corner, shopLeft, 0], [wall, shopLeft, shopRight, 0], [wall, shopRight, end, 0],
+        [nijvelseCorner, -nijvelseCorner.width, 0, 0],
+        [nieuwRoute, -15.07, -3.71, 1.25], [nieuwRoute, -3.71, 4.46, 0],
+      ] as const) {
+        const { x, z } = frontPoint(site, (a + b) / 2, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, site.yaw, b - a]);
+      }
+      continue;
     }
     if (shop[3] === superClean.x && shop[4] === superClean.z) {
       // Reserve each house separately so both joins are within the 7 m
