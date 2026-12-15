@@ -132,6 +132,7 @@ export function guide(
   dinner?: HTMLButtonElement,
   activities: [Cover, HTMLButtonElement][] = [],
   launchBoat?: () => void,
+  announce?: (message: string) => void,
 ) {
   const card = h('dialog', { class: 'roam-guide', 'aria-label': 'Explore Leuven' });
   const close = h(
@@ -158,7 +159,14 @@ export function guide(
   function setMarker(next?: typeof marker) {
     marker = next;
     clear.hidden = !marker;
-    if (marker) clear.textContent = 'Clear marker · ' + marker.name;
+    if (marker) {
+      clear.textContent = 'Clear marker · ' + marker.name;
+      announce?.('Destination · ' + marker.name);
+    }
+  }
+  function arrive() {
+    if (marker) announce?.('Arrived at ' + marker.name);
+    setMarker();
   }
   function select(name: string, drop: RoamDrop, venue?: Venue) {
     card.close();
@@ -166,6 +174,7 @@ export function guide(
     else {
       setMarker();
       go(drop);
+      announce?.('Arrived at ' + name);
     }
     choice.value = 'jump';
   }
@@ -222,6 +231,7 @@ export function guide(
   function collect(v: Venue) {
     stamps.add(v.name);
     refreshTrail();
+    announce?.('Stamp collected · ' + v.name + ' · ' + progress());
     try {
       localStorage.setItem('leuven.stamps', JSON.stringify([...stamps]));
     } catch {
@@ -242,7 +252,7 @@ export function guide(
       Math.hypot(x - marker.x, z - marker.z) < (marker.radius ?? 15) &&
       clearPath(nav, { x, z }, marker)
     )
-      setMarker();
+      arrive();
     for (const place of entries)
       if (!visited.has(place.name) && Math.hypot(x - place.x, z - place.z) < 22) {
         visited.add(place.name);
@@ -516,6 +526,7 @@ export function guide(
     visit,
     tour,
     setMarker,
+    arrive,
     nearby,
     collect,
     stamped,

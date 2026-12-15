@@ -183,7 +183,7 @@
   font-size: 12px;
   color: #ffe5ac;
 }
-.bus-announcement {
+.street-speech {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -847,7 +847,7 @@
 .street-ui.clean-view {
   background: none;
 }
-.clean-view > :not(.street-look, .roam-guide, .postcard-preview, .field-journal, .fitting-room, .picture-quiz) {
+.clean-view > :not(.street-speech, .street-look, .roam-guide, .postcard-preview, .field-journal, .fitting-room, .picture-quiz) {
   visibility: hidden;
 }
 @media (any-pointer: coarse) {

@@ -47,6 +47,9 @@ export function gliderCourse(scene: T.Scene, launch: Point, heading: number) {
     ring.getWorldPosition(target);
   }
   return {
+    get finished() {
+      return group.visible && passed === rings.length;
+    },
     get status() {
       if (!group.visible) return '';
       return (

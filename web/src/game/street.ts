@@ -208,6 +208,7 @@ import { walkTips } from './walkTips.ts';
 import { keyboardLayout } from './keyboardLayout.ts';
 import { actionKeys } from './actionKeys.ts';
 import { gamepad, navigateGuide } from './gamepad.ts';
+import { streetSpeech } from './streetSpeech.ts';
 import { localProgress } from './localProgress.ts';
 import { lookSettings } from './cameraLook.ts';
 import { travelMotion } from './travelMotion.ts';
@@ -573,8 +574,8 @@ export function enterStreet(
   const modeName = 'Leuven';
   const locationLabel = h('strong', {}, 'Leuven');
   const detail = h('span', {}, 'Loading streets…');
-  const announcement = h('div', { class: 'bus-announcement', role: 'status', 'aria-atomic': 'true' });
-  const transitNotice = h('div', { class: 'street-transit', role: 'status', hidden: true });
+  const speech = streetSpeech();
+  const transitNotice = h('div', { class: 'street-transit', hidden: true });
   const weatherNotice = h('div', { class: 'street-weather', role: 'status' });
   const transit = streetTransit(
     layouts.tracks ?? {},
@@ -826,6 +827,7 @@ export function enterStreet(
     order = undefined;
     flight.place(person, traversal.walkGrid, entrance);
     bus.board(person, tour);
+    if (bus.onboard) speech.call(bus.announcement, true);
     places.setMarker();
     currentJump = undefined;
     propTick = -Infinity;
@@ -930,6 +932,7 @@ export function enterStreet(
         return;
       }
       dinner.taste(order.table.room.course);
+      if (!dinner.next()) speech.announce('Tasting complete · ' + dinner.progress());
       order.served = true;
       person.pitch = -0.694;
       person.yaw = order.table.yaw - (order.side * Math.PI) / 2 - Math.PI;
@@ -1115,6 +1118,14 @@ export function enterStreet(
     },
   );
   const flowers = square.florist;
+  flowers.give.addEventListener('click', () => {
+    if (!flowers.carrying) speech.announce('Bouquet delivered · Dank je wel!');
+  });
+  function startDelivery() {
+    const delivery = new BakeryRound();
+    cycle = cycleMotion(person.yaw, delivery);
+    if (delivery.pin) speech.announce('Destination · ' + delivery.pin.name);
+  }
   const wardrobe = fittingRoom(scene, follow.model, () => {
     root.classList.remove('fitting');
     propTick = -Infinity;
@@ -1339,6 +1350,7 @@ export function enterStreet(
       ['salon', photos.anywhere],
     ],
     () => setSail(),
+    speech.announce,
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
   function showBindings() {
@@ -1502,7 +1514,8 @@ export function enterStreet(
   root.append(
     look,
     players.speech.layer,
-    h('div', { class: 'street-head' }, locationLabel, detail, announcement, players.badge, players.chat.toggle, destination, cancelWalk, transitNotice, weatherNotice),
+    speech.element,
+    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, destination, cancelWalk, transitNotice, weatherNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     players.chat.panel,
     minimap.element,
@@ -1864,6 +1877,8 @@ export function enterStreet(
         return;
       }
       if (round.handOver(person)) {
+        if (round.finished) speech.announce(round.status);
+        else if (round.pin) speech.announce('Destination · ' + round.pin.name);
         stop();
         person.velocity = 0;
         audio.bell();
@@ -1876,7 +1891,7 @@ export function enterStreet(
       stop();
       go(departure);
       unlock();
-      cycle = cycleMotion(person.yaw, new BakeryRound());
+      startDelivery();
       person.pitch = -0.112;
       audio.bell();
       look.focus();
@@ -2026,7 +2041,7 @@ export function enterStreet(
       stop();
       if (round.finished) {
         go(departure);
-        cycle = cycleMotion(person.yaw, new BakeryRound());
+        startDelivery();
         person.pitch = -0.112;
       } else {
         round.assist = !round.assist;
@@ -2373,7 +2388,7 @@ export function enterStreet(
         showPrint = false;
       }
     }
-    const wasAirborne = !!flight.mode;
+    const wasAirborne = flight.mode;
     if (boat && down('ArrowLeft', 'ArrowRight')) boat.look = 2.1;
     input.yaw = person.yaw +=
       dt *
@@ -2392,6 +2407,7 @@ export function enterStreet(
       steer(boat, person, input, dt);
       if (boat.gate !== prior) {
         audio.bell();
+        if (boat.gate === gates.length) speech.announce('Boat course complete · ' + boat.time.toFixed(1) + ' seconds');
         if (boat.gate === gates.length && (!bestRun || boat.time < bestRun)) {
           bestRun = boat.time;
           try {
@@ -2401,8 +2417,11 @@ export function enterStreet(
           }
         }
       }
-    } else if (football.active) football.step(person, input, dt);
-    else if (rail.active) rail.follow(person, input, dt);
+    } else if (football.active) {
+      const wasComplete = football.complete;
+      football.step(person, input, dt);
+      if (!wasComplete && football.complete) speech.announce('Penalties complete · ' + football.status);
+    } else if (rail.active) rail.follow(person, input, dt);
     else if (bus.onboard) bus.follow(person, dt);
     else if (cycle?.taken) {
       cycle.taken.step(nav, person, input, dt, reduced);
@@ -2477,7 +2496,9 @@ export function enterStreet(
       person.z = oz;
       person.velocity = 0;
     }
+    const completed = flight.course.finished;
     const flightLift = flight.update(person, nav, input, dt, climb, reduced);
+    if (!completed && flight.course.finished) speech.announce('Glider rings · ' + flight.course.status);
     const { x, z, yaw } = person;
     harbour.update(x, z, boat, dt, reduced);
     car.refresh(traversal.heightRevision, dt);
@@ -2508,7 +2529,7 @@ export function enterStreet(
     const onRoof = flight.mode === 'terrace';
     const onDeck = flight.mode === 'deck' || onRoof;
     const shopRoom = shop?.inside ? shop.v : undefined;
-    if (shopRoom && places.marker?.entrance?.venue === shopRoom) places.setMarker();
+    if (shopRoom && places.marker?.entrance?.venue === shopRoom) places.arrive();
     const room = nave
       ? church
       : (reading ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom));
@@ -2848,7 +2869,9 @@ export function enterStreet(
     );
     root.classList.toggle('on-wheel', winter.aboard);
     // Announce the name once, without the changing distance counter.
-    setText(announcement, bus.announcement);
+    speech.call(rail.onboard
+      ? (rail.arrived ? 'Arrived at ' : 'Boarded train to ') + rail.destination.name
+      : bus.announcement);
     detail.classList.toggle('bus-stop', bus.onboard);
     root.classList.toggle('on-bus', bus.onboard || (rail.onboard && !rail.walking));
     root.classList.toggle('on-balloon', balloon);
@@ -2948,6 +2971,7 @@ export function enterStreet(
     setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');
     setText(jump, car.active ? 'Brake' : boat ? 'Horn' : cycle ? 'Bell' : 'Jump');
     if (!flight.mode && wasAirborne) {
+      speech.announce(wasAirborne === 'zip' ? 'Zipline complete' : 'Landed');
       propTick = -Infinity;
       link({ x: +x.toFixed(2), z: +z.toFixed(2), yaw: +yaw.toFixed(4) });
     }
@@ -3127,6 +3151,7 @@ export function enterStreet(
     if (traversal.groundReady && rhythm) living?.activity.update(x, z, Date.now() / 1000, rhythm, nav);
     if (traversal.groundReady) living?.update(x, z, traversal.heightRevision, rhythm?.day);
     if (traversal.groundReady) transit?.update(x, z, Date.now(), rail.active, bus.onboard);
+    setText(speech.service, bus.onboard ? '' : transitNotice.textContent ?? '');
     streetDetails.update(x, z, traversal.heightRevision);
     centralStorefronts.update(x, z, traversal.heightRevision);
     leuvenStreetscape.update(x, z, traversal.heightRevision);

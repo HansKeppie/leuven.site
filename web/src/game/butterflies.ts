@@ -176,7 +176,7 @@ export function butterflyTrail(
   const title = h('h2'),
     latin = h('em'),
     caption = h('p'),
-    number = h('strong'),
+    number = h('strong', { role: 'status' }),
     art = h('div', { class: 'field-plate' });
   const close = () => field.close();
   const petals = new T.InstancedMesh(
