@@ -10,7 +10,19 @@ export const brasserie = {
   left: -7.75,
   right: 9.15,
 };
-export const fittedFronts = [brasserie];
+// The survey point sits on the end wall. The signed entrance
+// faces the forecourt, 6.32 m around the right-hand corner.
+export const minnepoort = {
+  file: 'Minnepoort',
+  x: -219.87,
+  z: -214.61,
+  yaw: -2.0526,
+  left: -9.54,
+  right: 4.49,
+  base: 20.282,
+  door: 6.32,
+};
+export const fittedFronts = [brasserie, minnepoort];
 type Front = (typeof fittedFronts)[number];
 
 export function frontPoint(site: Front, u: number, d: number) {
@@ -27,5 +39,34 @@ export function fittedFrontFixtures() {
   // The screens end to the left of the door. Include the four tubs.
   for (let i = 0; i <= 24; i++) post(brasserie, -7.51 + i * 0.345, 1.56, 0.082, 1.52);
   for (const u of [-7.14, -4.72, -2.36, -0.04]) post(brasserie, u, 1.97, 0.336, 1.54);
+  // The garden is raised. Leave the flight between its two rails clear.
+  for (let i = 0; i < 6; i++)
+    for (let j = 0; j < 4; j++) {
+      post(minnepoort, 5.044 + i * 0.826, -0.472 - j * 0.846, 0.49, 1.28);
+    }
+  for (const hand of [-1, 1])
+    for (let i = 0; i <= 14; i++) {
+      const t = 0.32 + 0.364 * i;
+      post(
+        minnepoort,
+        minnepoort.right + t,
+        -minnepoort.door + hand * 2.766,
+        0.069,
+        3.13 - Math.max(0, t - 1.84) * 0.533,
+      );
+    }
   return obstacles;
+}
+
+// Smooth the eye line between the twelve 16 cm risers. The centre
+// of each tread meets the same height as the Blender staircase.
+export function minnepoortSteps(x: number, z: number) {
+  const dx = x - minnepoort.x,
+    dz = z - minnepoort.z;
+  if (Math.abs(dx) > 16 || Math.abs(dz) > 16) return;
+  const c = Math.cos(minnepoort.yaw),
+    s = Math.sin(minnepoort.yaw);
+  const t = dx * c - dz * s - minnepoort.right;
+  if (t < 0 || t > 5.42 || Math.abs(dx * s + dz * c + minnepoort.door) > 2.766) return;
+  return minnepoort.base + 2.16 - Math.max(0, t - 1.82) * (1.92 / 3.6);
 }

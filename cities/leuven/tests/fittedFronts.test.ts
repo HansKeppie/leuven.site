@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clearPath } from '../../../shared/game.ts';
-import { brasserie, fittedFronts, frontPoint } from '../../../shared/fittedFronts.ts';
+import { brasserie, fittedFronts, frontPoint, minnepoort, minnepoortSteps } from '../../../shared/fittedFronts.ts';
 import { playableGrid } from './playableGrid.ts';
 import { checkBlender } from './checkBlender.ts';
 
@@ -39,7 +39,7 @@ async function study(file: string, prefix: string, metres: [number, number, numb
   const bounds = (name: string) => new Box3().setFromObject(scene.getObjectByName(prefix + '_' + name)!);
   const ray = (u: number, y: number, d = 3) =>
     new Raycaster(new Vector3(u, y, d), new Vector3(0, 0, -1)).intersectObject(scene)[0];
-  return { bounds, ray };
+  return { bounds, ray, scene };
 }
 it('covers the Naamsesteenweg wall, with a glazed door under dormer four and its terrace to the left', async () => {
   const { bounds, ray } = await study(
@@ -66,4 +66,58 @@ it('keeps the steps clear while the screen and all four tubs block passage', () 
   for (let u = 1.6; u < 2.5; u += 0.05) expect(clearPath(nav, at(u, 4), at(u, 1.19))).toBe(true);
   for (let u = -7.5; u < 0.78; u += 0.05) expect(nav.positionOpen(at(u, 1.56))).toBe(false);
   for (const u of [-7.14, -4.72, -2.36, -0.04]) expect(nav.positionOpen(at(u, 2.3))).toBe(false);
+});
+
+it('turns the Minnepoort entrance onto the long side and aligns its doors with the steps', async () => {
+  const { bounds, ray, scene } = await study(
+    minnepoort.file,
+    'Minnepoort',
+    [20.48, 24.13, 38.45],
+    [
+      'Ashlar',
+      'Coping',
+      'Masks',
+      'Mullions',
+      'WestGlass',
+      'Brick',
+      'Glass',
+      'Sign',
+      'Frames',
+      'Rail',
+      'Garden',
+      'Flight',
+    ],
+  );
+  expect(bounds('Masks').min.x).toBeLessThan(minnepoort.left);
+  expect(bounds('Masks').max.x).toBeGreaterThan(minnepoort.right);
+  expect(bounds('Masks').max.y).toBeGreaterThan(bounds('Coping').min.y);
+  for (const height of [4.622, 8.232, 10.97, 14.416])
+    expect(ray(-3.59, height).object.name).toBe('Minnepoort_WestGlass');
+  expect(ray(-3.59, 1.52).object.name).toBe('Minnepoort_Ashlar');
+  expect(bounds('Brick').max.z - bounds('Brick').min.z).toBeCloseTo(37.055, 2);
+  expect(bounds('Sign').min.x).toBeGreaterThan(minnepoort.right);
+  for (let k = 0; k < 6; k++) {
+    const origin = new Vector3(12, 3.8, -minnepoort.door + (k - 2.5) * 0.803);
+    const hit = new Raycaster(origin, new Vector3(-1, 0, 0)).intersectObject(scene)[0];
+    expect(hit.object.name).toBe('Minnepoort_Glass');
+  }
+  for (let k = 0; k < 12; k++) {
+    const u = minnepoort.right + 1.82 + k * 0.3,
+      d = -minnepoort.door;
+    const point = frontPoint(minnepoort, u, d);
+    const hit = new Raycaster(new Vector3(u, 3, d), new Vector3(0, -1, 0)).intersectObject(scene)[0];
+    expect(hit.object.name).toBe('Minnepoort_Flight');
+    expect(minnepoortSteps(point.x, point.z)).toBeCloseTo(minnepoort.base + hit.point.y, 2);
+  }
+});
+it('keeps the mural pavement, stair centre and approach from Dirk Boutslaan clear', () => {
+  const nav = playableGrid();
+  const at = (u: number, d: number) => frontPoint(minnepoort, u, d);
+  for (let d = 2; d <= 3.35; d += 0.05) expect(clearPath(nav, at(-11, d), at(13, d))).toBe(true);
+  for (let u = 10.4; u <= 12; u += 0.05) expect(clearPath(nav, at(u, 4), at(u, -14))).toBe(true);
+  for (let w = -1.9; w <= 1.9; w += 0.1)
+    expect(clearPath(nav, at(12, w - minnepoort.door), at(5.83, w - minnepoort.door))).toBe(true);
+  for (let u = 5; u < 9.9; u += 0.1) for (const d of [-3.554, -9.086]) expect(nav.positionOpen(at(u, d))).toBe(false);
+  const outside = at(10.24, -minnepoort.door);
+  expect(minnepoortSteps(outside.x, outside.z)).toBeUndefined();
 });

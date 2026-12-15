@@ -6,6 +6,9 @@ import { receiveStreetSun } from './streetLighting.ts';
 
 function finish(kind: string) {
   switch (kind) {
+    case 'Brick':
+      return historicSurface('clay');
+    case 'WestGlass':
     case 'Glass':
       return marketWindows();
     case 'Lime': {
