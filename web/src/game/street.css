@@ -316,8 +316,13 @@
   outline: 2px solid var(--mint);
   outline-offset: 3px;
 }
-.touch-handedness {
-  display: none;
+.layout-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  cursor: pointer;
+  accent-color: var(--mint);
 }
 .street-audio-panel {
   position: static;
@@ -1089,13 +1094,8 @@
 }
 
 @media (any-pointer: coarse) {
-  .touch-handedness {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  .layout-option {
     min-height: 44px;
-    cursor: pointer;
-    accent-color: var(--mint);
   }
   .left-handed .street-pad {
     left: auto;
@@ -2267,4 +2267,103 @@
 /* Don't let the empty space beside the collapsed activity feed eat map taps. */
 .leuven .feedbox:has(.feedhead[aria-expanded='false']) {
   width: max-content;
+}
+
+/* Larger street text. Keep the centre of the view clear when zoom narrows the viewport. */
+.street-ui.large-text .street-help {
+  font-size: 16px;
+  max-width: min(940px, calc(100vw - 380px));
+  width: max-content;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+  bottom: 12px;
+}
+.street-ui.large-text .street-head .bus-stop,
+.street-ui.large-text .walk-tips p {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.street-ui.large-text :is(.walk-tips strong, .roam-marker, .street-head > span:not(.bus-stop), .glide-rate span, .guide-tip, .bus-planner label, .bus-planner p) {
+  font-size: 16px;
+}
+.street-ui.large-text .roam-interact button,
+.street-ui.large-text .street-actions :is(button, summary, select),
+.street-ui.large-text .walk-tips button,
+.street-ui.large-text :is(.roam-jump, .glide-controls button, .layout-option, .bus-planner button) {
+  font-size: 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.street-ui.large-text .roam-interact {
+  width: max-content;
+  gap: 6px;
+}
+.street-ui.large-text .roam-options > div {
+  width: min(260px, 94vw);
+}
+.street-ui.large-text.on-bus .street-minimap {
+  bottom: calc(132px + env(safe-area-inset-bottom));
+}
+@media (max-width: 1000px) {
+  .large-text .street-head {
+    max-width: 40vw;
+    overflow-wrap: anywhere;
+  }
+  .street-ui.large-text .street-actions > button,
+  .street-ui.large-text .street-actions > details > summary {
+    font-size: 15px;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 720px) {
+  .street-ui.large-text .street-head {
+    max-width: calc(100vw - 32px);
+  }
+  /* Leave the vehicle's overhead destination board visible. */
+  .street-ui.large-text.on-bus .bus-stop {
+    position: fixed;
+    bottom: calc(132px + env(safe-area-inset-bottom));
+    right: calc(12px + env(safe-area-inset-right));
+    max-width: calc(100vw - 158px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  }
+  .street-ui.large-text .roam-interact button { padding: 8px 10px; }
+  .street-ui.large-text .roam-options > div {
+    max-height: min(70dvh, calc(100dvh - 138px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
+}
+@media (any-pointer: coarse) and (max-width: 720px) and (min-height: 501px) {
+  .street-ui.large-text.on-bus .bus-stop {
+    max-width: calc(100vw - 134px);
+  }
+  .street-ui.large-text.left-handed.on-bus .bus-stop {
+    left: 12px;
+    right: auto;
+  }
+}
+@media (any-pointer: coarse) and (max-width: 720px) and (max-height: 500px) {
+  .street-ui.large-text.on-bus:not(.left-handed) .bus-stop {
+    left: calc(12px + env(safe-area-inset-left));
+    right: auto;
+  }
+}
+@media (max-width: 460px) {
+  .street-ui.large-text .street-head {
+    top: calc(112px + env(safe-area-inset-top));
+  }
+  .street-ui.large-text .walk-tips {
+    top: calc(212px + env(safe-area-inset-top));
+    padding: 10px;
+    gap: 2px;
+  }
+  .street-ui.large-text .walk-tips button { padding-inline: 7px; }
+  .street-ui.large-text .walk-tips p { font-size: 17px; }
+  .street-ui.large-text .street-actions > button,
+  .street-ui.large-text .street-actions > details > summary {
+    padding-inline: 9px;
+  }
+}
+@media (max-height: 500px) and (min-width: 461px) {
+  .street-ui.large-text .street-head { max-width: 49vw; }
+  .street-ui.large-text .walk-tips { width: 43vw; }
 }

@@ -623,18 +623,21 @@ export function enterStreet(
     look.focus();
   };
   const options = h('details', { class: 'roam-options' });
-  const leftHanded = h('input', { type: 'checkbox' });
-  try {
-    leftHanded.checked = localStorage.getItem('leuven.leftHanded') === '1';
-  } catch { /* Use the original layout. */ }
-  root.classList.toggle('left-handed', leftHanded.checked);
-  leftHanded.onchange = () => {
-    stop();
-    root.classList.toggle('left-handed', leftHanded.checked);
+  function layoutOption(key: string, style: string, label: string) {
+    const box = h('input', { type: 'checkbox' });
     try {
-      localStorage.setItem('leuven.leftHanded', leftHanded.checked ? '1' : '0');
-    } catch { /* Keep this layout until the player leaves free roam. */ }
-  };
+      box.checked = localStorage.getItem(key) === '1';
+    } catch { /* Use the original layout. */ }
+    root.classList.toggle(style, box.checked);
+    box.onchange = () => {
+      stop();
+      root.classList.toggle(style, box.checked);
+      try {
+        localStorage.setItem(key, box.checked ? '1' : '0');
+      } catch { /* Keep this layout until the player leaves free roam. */ }
+    };
+    return h('label', { class: 'layout-option' }, box, label);
+  }
   const tips = walkTips(look, options, action);
   options.append(
     h('summary', {}, 'Settings'),
@@ -648,7 +651,8 @@ export function enterStreet(
       quality,
       sound,
       sensitivity.element,
-      h('label', { class: 'touch-handedness' }, leftHanded, 'Left-handed controls'),
+      layoutOption('leuven.largeText', 'large-text', 'Larger text'),
+      matchMedia('(any-pointer:coarse)').matches && layoutOption('leuven.leftHanded', 'left-handed', 'Left-handed controls'),
       tips.replay,
       h(
         'button',
