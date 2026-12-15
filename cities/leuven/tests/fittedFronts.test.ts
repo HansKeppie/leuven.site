@@ -16,6 +16,8 @@ import {
   lagratcia,
   minnepoort,
   minnepoortSteps,
+  seinhuis,
+  seinhuisSteps,
   wiering,
   wok,
 } from '../../../shared/fittedFronts.ts';
@@ -517,4 +519,55 @@ it('reserves the whole arcade for one salon without suppressing the frontage rou
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it('faces the Seinhuis door towards the station between the oriel and the narrow street wing', async () => {
+  const { ray, scene, bounds } = await study(
+    seinhuis.file,
+    'Seinhuis',
+    [13.5, 9.757, 25.142],
+    ['Arch', 'Brick', 'Frames', 'Glass', 'Led', 'Lime', 'Planting', 'Screen', 'Sign', 'Stone', 'Tile', 'Zinc'],
+  );
+  expect(seinhuis.right - seinhuis.left).toBeCloseTo(4.52);
+  for (const x of [-0.75, 0, 0.75]) {
+    expect(ray(x, 1.81).object.name).toBe('Seinhuis_Screen');
+    for (const y of [2.91, 5.21, 7.77]) expect(ray(x, y).object.name).toBe('Seinhuis_Glass');
+  }
+  expect(ray(-1.7, 5.18).object.name).toBe('Seinhuis_Sign');
+  expect(bounds('Sign').max.z).toBeGreaterThan(1);
+  const a = Math.SQRT1_2;
+  const door = (u: number, y: number) => {
+    const start = new Vector3(seinhuis.doorU + (u - 3) * a, y, seinhuis.doorD + (u + 3) * a);
+    return new Raycaster(start, new Vector3(a, 0, -a)).intersectObject(scene)[0];
+  };
+  expect(door(0, 0.235).object.name).toBe('Seinhuis_Stone');
+  expect(door(0, 1.778).distance).toBeCloseTo(3.35);
+  expect(door(0, 2.994).object.name).toBe('Seinhuis_Glass');
+  for (const x of [-0.56, 0.56]) expect(door(x, 2.994).object.name).toBe('Seinhuis_Arch');
+  expect(door(0, 3.588).object.name).toBe('Seinhuis_Sign');
+  for (const x of [-0.64, 0, 0.64]) expect(door(x, 4.62).object.name).toBe('Seinhuis_Glass');
+  const bay = (z: number) =>
+    new Raycaster(new Vector3(-10, 1.91, z), new Vector3(1, 0, 0)).intersectObject(scene)[0];
+  for (const z of [-10.03, -9.04, -7.33]) expect(bay(z).object.name).toBe('Seinhuis_Glass');
+  expect(bay(-10.03).point.x).toBeLessThan(bay(-9.04).point.x);
+  expect(bay(-9.04).point.x).toBeLessThan(bay(-7.33).point.x);
+});
+
+it('keeps a walking strip on Sint-Lambertusstraat and a turn around the planting bed to the diagonal steps', () => {
+  const nav = playableGrid();
+  const p = (u: number, d: number) => frontPoint(seinhuis, u, d);
+  for (let i = 0; i <= 30; i++) {
+    const d = 2.15 + i * 0.05;
+    expect(clearPath(nav, p(-11, d), p(8, d)), String(d)).toBe(true);
+  }
+  expect(clearPath(nav, p(-8.37, 2.7), p(-7.87, -1.81))).toBe(true);
+  expect(clearPath(nav, p(-7.87, -1.81), seinhuisSteps(0, 3.98))).toBe(true);
+  for (let i = -8; i <= 12; i++) {
+    const u = i * 0.05;
+    expect(clearPath(nav, seinhuisSteps(u, 4.16), seinhuisSteps(u, 1.88)), String(u)).toBe(true);
+    expect(nav.positionOpen(seinhuisSteps(u, 0.6))).toBe(false);
+  }
+  expect(nav.positionOpen(p(-2.71, -0.935))).toBe(false);
+  for (let i = 0; i <= 20; i++) expect(nav.positionOpen(p(-10.82 + i * 0.1, -1.032))).toBe(false);
+  expect(nav.positionOpen(p(-7.1, -10.03))).toBe(false);
 });

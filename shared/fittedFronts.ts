@@ -221,9 +221,26 @@ export const wiering = {
   right: 4.44,
   door: -0.63,
 };
+// The 4.52 m elevation on Sint-Lambertusstraat carries the blade sign.
+// The restaurant entrance faces Heverlee station across the corner.
+export const seinhuis = {
+  file: 'Seinhuis',
+  x: -399.81,
+  z: 1905.34,
+  yaw: 2.924,
+  left: -2.25,
+  right: 2.27,
+  doorU: -3.96,
+  doorD: -4.01,
+};
+
+export function seinhuisSteps(across: number, out: number) {
+  return frontPoint(seinhuis, seinhuis.doorU + (across - out) / Math.SQRT2, seinhuis.doorD + (across + out) / Math.SQRT2);
+}
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, fietslab, wok, alma, washoek, lagratcia, wiering,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis,
 ];
 type Front = (typeof fittedFronts)[number];
 
@@ -244,6 +261,14 @@ export function fittedFrontFixtures() {
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // Two short flights and the edge of the planting bed outside
+  // Het Seinhuis. The diagonal flight is wider than the service steps.
+  for (const u of [-0.85, -0.43, 0, 0.43, 0.85]) {
+    const { x, z } = seinhuisSteps(u, 0.602);
+    obstacles.push({ x, z, radius: 0.441, parts: [{ radius: 0.441, top: 0.47, bottom: 0 }] });
+  }
+  for (const d of [-1.31, -0.935, -0.56]) post(seinhuis, -2.709, d, 0.406, 0.46);
+  for (let i = 0; i < 6; i++) post(seinhuis, -10.747 + i * 0.371, -1.032, 0.329, 0.536);
   // The ramp at Alma 2 bends towards the doors between two beds.
   // Leave the path from Edward Van Evenstraat open beside the lobby.
   for (let i = 0; i <= 12; i++)
