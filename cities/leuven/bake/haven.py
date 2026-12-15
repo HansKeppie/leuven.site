@@ -16,6 +16,7 @@ sys.path.insert(0, str(here))
 from blender_mesh import add, box, oval, rod, save, turned, vertices
 
 from entrepot import entrepot
+from quay_shops import madmum, florida
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -58,16 +59,24 @@ def pane(x, y, z, w, h, bays=2, finish=ivory):
     box(x, y - h / 2 - 0.078, z + 0.098, w + 0.31, 0.11, 0.41, finish)
 
 
-def retail(mid, width, d, bays):
+def retail(mid, width, d, bays, omit=()):
     w = width / bays
     for i in range(bays):
         u = mid - width / 2 + (i + 0.5) * w
+        if i in omit:
+            rng.randrange(4)  # Keep the pane colours on the rest of the quay stable.
+            continue
         pane(u, 1.63, d, w - 0.35, 3.28, 3, metal)
         box(u, 2.52, d + 0.2, w - 0.31, 0.071, 0.074, metal)
         box(u, 3.43, d + 0.17, w, 0.38, 0.42, metal)
         box(u, 3.22, d + 0.207, w * 0.62, 0.028, 0.058, light)
         box(u - w * 0.5, 1.75, d, 0.31, 4, 0.65, ivory)
-    box(mid, 3.76, d, width + 0.38, 0.31, 0.98, pale)
+    if not omit:
+        box(mid, 3.76, d, width + 0.38, 0.31, 0.98, pale)
+    else:
+        for a,b in [(mid-width/2-0.19, mid-width/2+w*min(omit)),
+                    (mid-width/2+w*(max(omit)+1), mid+width/2+0.19)]:
+            box((a+b)/2, 3.76, d, b-a, 0.31, 0.98, pale)
 
 
 def rail(x, y, z, w):
@@ -86,10 +95,14 @@ for j in range(13):
     rail(111.15 + j * 4.05, 24.53, -16.19, 4.05)
 for h, z in [(22.22, -15.86), (24.65, -16.23), (27.3, -18.34)]:
     box(135.4, h, z, 54.24, 0.25, 1.06, metal)
-retail(135.42, 52.92, -15.59, 13)
+retail(135.42, 52.92, -15.59, 13, range(4, 10))
+madmum()
 for i in range(9):
     u = 111.29 + i * 4.36
     for j in range(6):
+        if j == 0 and i in range(4, 9):
+            rng.randrange(4)
+            continue
         pane(u, 5.57 + j * 2.85, -15.61, 3.63, 1.82, 3)
     for side in (-1, 1):
         box(u + side * 2.09, 12.85, -15.39, 0.26, 17.77, 0.72, ivory)
@@ -112,11 +125,10 @@ part("H_Hungaria")
 
 # Pale Vaes tower, crown and the loading gallery over the north promenade.
 box(173.16, 11.54, -21.0, 8.42, 24.65, 11.81, chalk)
-for i in range(4):
-    y = 4.88 + i * 3.91
+for i in range(3):
+    y = 5.83 + i * 3.04
     for depth, r, col in [(-15.03, 0.86, pale), (-14.97, 0.741, metal), (-14.92, 0.616, glass)]:
         rod((174.94, y, depth - 0.08), (174.94, y, depth), r, col, 24)
-box(171.58, 12.32, -15.05, 0.46, 7.26, 0.127, metal)
 for h, f, w, col in [
     (20.3, 0.57, 9.4, metal),
     (21, 0.18, 9.48, metal),
@@ -131,11 +143,9 @@ for h, f, w, col in [
     box(173.16, h, -20.3, w, f, w + 1.44, col)
 for i in range(8):
     box(170.39 + i * 0.78, 25.98, -16.27, 0.54, 0.79, 0.07, metal)
-box(188.38, 8.74, -20.77, 22.04, 18.05, 8.76, brick)
-retail(188.38, 21.98, -16.27, 5)
-for j in range(5):
-    pane(188.41, 5.23 + 2.56 * j, -16.28, 21.55, 1.25, 22, pale)
-box(188.38, 18.04, -17, 22.55, 0.59, 2.87, ivory)
+florida()
+for _ in range(10):
+    rng.randrange(4)  # Former generic ground and upper panes.
 # Gantry, cantilever and hoist
 for side in [-1, 1]:
     u = 217.36 + 1.89 * side
@@ -164,7 +174,7 @@ for left, right, d, height, bays, colour in [
     (-3.88, 27.54, -16.53, 7, 6, brick),
     (35.07, 63.4, -16.31, 6, 6, "93412f"),
     (63.42, 95.74, -16.17, 8, 7, "813d2f"),
-    (199.44, 221.75, -16.86, 8, 5, chalk),
+    (195.83, 221.75, -16.86, 8, 5, chalk),
     (229.45, 248.78, -16.44, 6, 4, brick),
 ]:
     w = right - left

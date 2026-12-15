@@ -1,4 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
+import { canalAngle, quay } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
@@ -13,7 +14,16 @@ export async function shopSites(signal: AbortSignal) {
     if (!signal.aborted) console.warn('Shop windows unavailable', e);
   }
   const index = new Neighbourhood<Shop>();
-  for (const shop of shops) index.add(shop[3], shop[4], shop);
+  for (const shop of shops) {
+    // The survey point for Florida projects onto the next block. Match
+    // the two modelled windows so street posters stay off the glass.
+    if (shop[1] === 'Vaartkom' && (shop[0] === 'Florida Food Bar' || shop[0] === 'Madmum')) {
+      const florida = shop[0] === 'Florida Food Bar';
+      const { x, z } = florida ? quay(188.903, -16.17) : quay(137.45, -15.556);
+      shop.splice(3, 4, x, z, -canalAngle, florida ? 13.854 : 13.08);
+    }
+    index.add(shop[3], shop[4], shop);
+  }
   return {
     shops,
     hasDisplay(x: number, z: number) {

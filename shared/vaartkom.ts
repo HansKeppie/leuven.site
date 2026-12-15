@@ -70,12 +70,22 @@ export const tubs = [-25, -11, 34, 52, 66, 84, 108, 124, 141, 171, 193, 234, 265
   d: north(u) - 1.21,
 }));
 export const benches = [-38, -30, -22];
+const coffeeBenches = [133.09, 141.81];
+const floridaTables = [186.91, 190.41, 193.91];
 export function quaySeats() {
   return benches.flatMap((u) =>
     [-1, 1].flatMap((sign) =>
       [-1.28, 0, 1.28].map((offset) => ({
         ...quay(u + offset, 13.46 + sign * 0.75),
         yaw: -canalAngle + (sign > 0 ? 0 : Math.PI),
+        occupied: false,
+      })),
+    ),
+  ).concat(
+    coffeeBenches.flatMap((u) =>
+      [-1, 0, 1].map((offset) => ({
+        ...quay(u + offset, -14.77),
+        yaw: -canalAngle,
         occupied: false,
       })),
     ),
@@ -97,6 +107,16 @@ export function lookoutSeats() {
 }
 export function quayFixtures() {
   const fixtures: Fixture[] = [];
+  for (const u of coffeeBenches)
+    for (let i = -3; i <= 3; i++)
+      fixtures.push({ ...quay(u + i * 0.423, -14.77), radius: 0.31, parts: [{ radius: 0.29, bottom: 0, top: 0.54 }] });
+  for (const u of floridaTables)
+    for (const du of [-0.764, 0, 0.764]) {
+      const radius = du === 0 ? 0.47 : 0.33;
+      const parts = [{ radius, bottom: 0, top: du === 0 ? 0.84 : 1.04 }];
+      if (du === 0) parts.push({ radius: 0.03, bottom: 0.84, top: 2.73 }, { radius: 1.56, bottom: 2.24, top: 3.08 });
+      fixtures.push({ ...quay(u + du, -5.466), radius, parts });
+    }
   for (const sign of [-1, 1]) {
     for (let i = 0; i <= 7; i++) {
       const { x, z } = quay(steps + sign * 1.05, -0.16 + 0.22 * i);

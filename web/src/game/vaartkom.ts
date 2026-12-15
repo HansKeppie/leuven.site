@@ -18,14 +18,15 @@ import { roofClearance } from './roofClearance.ts';
 
 // The water surface is a flat survey in tile 0_0. Keep scenery in one
 // quay-local frame, even when crossing tile or reflection boundaries.
-function waterfront() {
+function waterfront(glassBase = 20) {
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: T.DoubleSide });
   mat.customProgramCacheKey = () => 'Vaartkom';
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.evening = U.uLamps;
+    shader.uniforms.glassBase = { value: glassBase };
     shader.fragmentShader =
       `
-      uniform float evening;
+      uniform float evening, glassBase;
       float havenHash(vec2 q){
         vec3 p=fract(q.xyx*vec3(.1031,.103,.0973));
         p+=dot(p,p.yzx+33.33);
@@ -58,7 +59,7 @@ function waterfront() {
         .replace(
           '#include <opaque_fragment>',
           `
-      if(vColor.b>vColor.r+.048 && vColor.g>vColor.r+.027 && pos.y>20.){
+      if(vColor.b>vColor.r+.048 && vColor.g>vColor.r+.027 && pos.y>glassBase){
         vec3 ray=normalize(vStreetWorld-cameraPosition);
         vec2 ref=uv+vec2(dot(ray.xz,along),ray.y)*18.;
         vec2 cells=abs(fract(ref/vec2(2.84,3.54))-.5);
@@ -201,7 +202,10 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
   shore.position.set(origin.x, waterline, origin.z);
   shore.rotation.y = -canalAngle;
   scene.add(shore);
-  const shade = waterfront(),
+  // Floor-to-ceiling shop windows reflect the street down to the sill.
+  // Keep the higher cutoff on the boats so their hulls stay unlit.
+  const shopGlass = waterfront(waterline + 1),
+    shade = waterfront(),
     motion = new LaunchMotion(),
     wake = foam(),
     flags = gatePair();
@@ -351,7 +355,10 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
           scratch.scale.setScalar(1);
           batch.computeBoundingSphere();
           mesh = batch;
-        } else mesh = new T.Mesh(geo, shade);
+        } else {
+          const shop = name === 'H_Hungaria' || name === 'H_Vaes' || name === 'H_Noord';
+          mesh = new T.Mesh(geo, shop ? shopGlass : shade);
+        }
         mesh.position.y = name.startsWith('H_') ? 1.23 : 0;
         shore.add(mesh);
         if (name === 'H_Entrepot') warehouse(mesh);
@@ -369,7 +376,6 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     cover = roofs.finish();
     label('A R T O I S', 44.65, 19.28, 46.47, 6.83, 1.49, true);
     label('H U N G A R I A', 154.1, 19.37, -15.58, 11.44, 1.9);
-    label('V A E S', 173.32, 18.96, -15.02, 6.56, 1.15, false, '#544641');
     label('M A A K L E E R P L E K', 207.1, 10.43, 49.29, 14.61, 0.91, true);
     label('S I L O S    V A N    O R S H O V E N', 213.42, 40.86, 52.23, 30.2, 1.32, true);
     // Cleats, floating wood staging and regularly spaced shore connections.
@@ -623,6 +629,7 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
       pair.dispose();
       trail.mesh.material.dispose();
       shore.removeFromParent();
+      shopGlass.dispose();
       shade.dispose();
       flags.material.dispose();
       wake.mesh.material.dispose();
