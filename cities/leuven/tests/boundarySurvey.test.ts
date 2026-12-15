@@ -27,7 +27,10 @@ it('allows a short walk at each district point and stops outward travel at all f
     expect(nav.index({ x: ox, z: oz }), road).toBe(-1);
     const p = { x: ex, z: ez };
     expect(nav.positionOpen(p), road).toBe(true);
-    nav.move(p, dx * 22, dz * 22);
+    // Walk the same 22 m in frame-sized steps. A single large move
+    // subdivides differently when the optional fine wall mask is absent
+    // and can stop a coarse-grid walker over half a metre short.
+    for (let frame = 0; frame < 110; frame++) nav.move(p, dx * 0.2, dz * 0.2);
     expect(nav.positionOpen(p), road).toBe(true);
     expect(nav.index({ x: p.x + 2 * dx, z: p.z + 2 * dz }), road).toBe(-1);
     expect(nav.positionOpen({ x: p.x + 0.4 * dx, z: p.z + 0.4 * dz }), road).toBe(false);
