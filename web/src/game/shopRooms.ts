@@ -47,9 +47,10 @@ function frame(v: Venue, m: Fabric, label: Label, glass: Fabric, lit: Fabric) {
   const book = trade === 'books',
     comic = trade === 'comics',
     baker = trade === 'bakery',
+    city = v.name === 'Panos City',
     choc = trade === 'chocolate',
     coffee = trade === 'coffee';
-  const stone = book ? '#b8a892' : comic ? '#ae906b' : baker ? '#77797a' : coffee ? '#efeee7' : '#ddd1bd';
+  const stone = book ? '#b8a892' : comic ? '#ae906b' : city ? white : baker ? '#77797a' : coffee ? '#efeee7' : '#ddd1bd';
   const frame = book || coffee ? white : ink;
   const top = book || comic ? 3 : 2.72;
   const wall = (a: number, b: number, y: number, h: number, d: number, z: number, c: string) =>
@@ -167,6 +168,18 @@ function frame(v: Venue, m: Fabric, label: Label, glass: Fabric, lit: Fabric) {
           '900 79px Arial',
           (s * Math.PI) / 2,
         );
+  } else if (city) {
+    // At 58 the ribbed oak lintel spans a pair of parked sliding doors.
+    for (let i = -22; i <= 22; i++)
+      m.box(i * 0.098, 3.127, 0.324, 0.081, 0.832, 0.094, i % 3 ? '#d2ab74' : '#cda36b');
+    for (const side of [-1, 1]) {
+      glass.box(side * 1.149, 1.246, 0.328, 0.696, 2.45, 0.022, '#94b0ac');
+      m.box(side * 1.508, 1.251, 0.331, 0.047, 2.489, 0.053, ink);
+      m.box(side * 1.147, 1.091, 0.347, 0.707, 0.034, 0.014, white);
+    }
+    m.box(0, 2.636, 0.315, 4.491, 0.162, 0.437, ink);
+    m.paint(new T.CircleGeometry(0.836, 48, 0, Math.PI).translate(0, 2.77, 0.39), '#ffc20d');
+    label('PANOS', 0, 3.052, 0.418, 1.346, 0.423, '#39261f', undefined, 'italic 900 106px Arial');
   } else if (baker) {
     for (let i = 0; i < 7; i++) m.box(0, 2.81 + i * 0.128, 0.301, w - 0.27, 0.01, 0.014, '#34393b');
     const yellow = '#ffbd13';
@@ -335,7 +348,19 @@ function fittings(v: Venue, m: Fabric, lights: Fabric, glass: Fabric, place: Pla
     const mid = (a + b) / 2;
     m.box(mid, 0.28, -0.255, b - a, 0.547, 0.53, trim);
     m.box(mid, 0.564, -0.255, b - a, 0.033, 0.552, cream);
-    if (book || fashion) {
+    if (v.name === 'Panos City' && mid < 0) {
+      m.box(mid, 1.415, -0.371, 1.145, 1.681, 0.248, ink);
+      for (let j = 0; j < 4; j++) {
+        const y = 0.61 + j * 0.367;
+        m.box(mid, y, -0.194, 1.107, 0.036, 0.302, white);
+        for (let k = -2; k <= 2; k++) {
+          const x = mid + k * 0.193;
+          m.disk(x, y + 0.132, -0.141, 0.062, 0.062, 0.212, ['#c04131', '#4b98c4', '#e59735', '#69863f'][j]);
+          m.disk(x, y + 0.25, -0.141, 0.032, 0.034, 0.041, cream);
+        }
+      }
+      lights.box(mid, 2.131, -0.219, 1.023, 0.111, 0.121, '#fffada');
+    } else if (book || fashion) {
       if (fashion) place('Kleding', mid, 0.591, -0.281, 0, 1.2, 0.95, 0.81);
       else
         for (let j = 0; j < Math.floor((b - a) / 0.228); j++) {
@@ -347,6 +372,11 @@ function fittings(v: Venue, m: Fabric, lights: Fabric, glass: Fabric, place: Pla
           }
         }
     } else {
+      if (v.name === 'Panos City') {
+        m.box(mid, 1.081, -0.254, 1.041, 0.046, 0.474, wood);
+        for (const s of [-1, 1]) m.box(mid + s * 0.451, 0.941, -0.38, 0.021, 0.247, 0.021, brass);
+        place('Espresso', mid, 1.104, -0.258, 0, 0.9, 0.9, 0.68);
+      }
       const item = coffee ? 'Koffie' : choc ? 'Pralines' : 'Patisserie';
       const count = Math.max(1, Math.floor(b - a));
       for (let j = 0; j < count; j++) {

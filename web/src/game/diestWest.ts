@@ -148,9 +148,32 @@ const arcadeWalls = new Map([
 export function arcadeUpper(x: number, z: number) {
   return arcadeWalls.get(x) === z;
 }
+// Retain the playable Panos City pin and the six surveyed upper walls
+// from Vital Decosterstraat to the alley. Number 66 has no generic upper.
+const terracePins = new Map([
+  [346.31, -57.72],
+  [356.8, -59.98],
+  [372.99, -61.6],
+  [380.79, -63.63],
+  [386.2, -65.04],
+  [386.39, -76.81],
+  [392.74, -78.1],
+]);
+export function terraceWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && terracePins.get(x) === z;
+}
+const terraceWalls = new Map([
+  [371.875, -61.3125],
+  [386.1875, -65.0625],
+  [386.40625, -76.8125],
+  [392.75, -78.125],
+]);
+export function terraceUpper(x: number, z: number) {
+  return terraceWalls.get(x) === z;
+}
 export function diestReplaced(shop: Shop) {
-  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop);
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop);
 }
 export function upperReplaced(x: number, z: number) {
-  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z);
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z);
 }

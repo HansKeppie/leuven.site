@@ -1,5 +1,5 @@
 import junction from '../../../shared/diestJunction.json';
-import { arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
+import { terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
 import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
 import { valduc } from '../../../shared/valduc.ts';
@@ -56,7 +56,10 @@ const eastWall: StreetWall = [
 const arcadeWall: StreetWall = [
   arcadeCentre.x, arcadeCentre.z, 0, 103.1, 41.9375, 'DiestArcade', 0,
 ];
-const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall]);
+const terraceWall: StreetWall = [
+  terraceCentre.x, terraceCentre.z, 0, 58.2, 41.5625, 'DiestTerrace', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall]);
 
 // The block tile comes to a sharp point. Clip only the projecting wedge
 // behind the chamfered shop door, and only while its replacement is drawn.
@@ -94,10 +97,10 @@ export function elevation(row: StreetWall, grade: number, put: Piece) {
   if (height < 5.68) return;
   if (style.startsWith('Diest') || style === 'Vital24' || style === 'Steeg62') {
     // All six pieces share their origin with the absolute front eave.
-    // The existing displays at Marengo, Panos and Versato stay in place.
+    // The bakery room and DiestTerrace meet these walls below the sills.
     if (style !== 'Steeg62') {
       const cafe = style === 'Diest56';
-      const base = style === 'Vital24' || style === 'Diest62' ? -0.5 : 3.49;
+      const base = 3.49;
       const tint = cafe ? 0xb69b72 : style === 'Diest58' ? 0xe6ddca : 0xf0ebdc;
       put(cafe ? 'Baksteen' : 'Pleisterwerk', 0, base, w + 0.011, height - base, tint);
     }

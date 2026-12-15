@@ -31,7 +31,12 @@ it('joins the four eaves and wraps both corners while leaving the pavement open'
         b = at(w, start, 0);
       expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(0.001);
     }
-    expect(clearPath(nav, at(w, start + 0.24, -1.5), at(w, end - 0.24, -1.5)), w.name).toBe(true);
+    // Follow the outer edge of the two terraces, sail flags and palms.
+    // The tight alley still needs the original line 1.5 m from the wall.
+    const d = ({ Diest56: 3.92, Vital24: 2.92, Diest58: 2.82, Diest60: 2.24 } as Record<string, number>)[w.name] ?? 1.5;
+    for (const distance of [d - 0.09, d, d + 0.09]) {
+      expect(clearPath(nav, at(w, start + 0.24, -distance), at(w, end - 0.24, -distance)), w.name).toBe(true);
+    }
   }
 });
 it('fits one Blender elevation per wall without reusing the generic upper floors', async () => {

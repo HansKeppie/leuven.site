@@ -1,3 +1,4 @@
+import terrace from './diestTerrace.json' with { type: 'json' };
 import arcade from './diestArcade.json' with { type: 'json' };
 import east from './diestEast.json' with { type: 'json' };
 import fashion from './diestFashion.json' with { type: 'json' };
@@ -61,7 +62,13 @@ export function kaminaLocal(x: number, z: number) {
   const c = Math.cos(kamina.yaw), s = Math.sin(kamina.yaw);
   return { u: dx * c - dz * s, v: dx * s + dz * c };
 }
-export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays];
+// The Panos room supplies the bakery frontage and passable threshold.
+// Only its pavement flags and chairs use the same frame as the surrounding shops.
+const terraceStreet = street(terrace);
+export const terraceCentre = terraceStreet.point(terrace.centre);
+export const terraceDisplays = spans(terrace.fronts, terraceStreet);
+const terraceSites = [...terraceDisplays, ...spans([terrace.bakery], terraceStreet)];
+export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays];
 
 // The tile placed the tree in the centre of MANO’s doorway. In the
 // station-side view it stands out by the first flag and the passage.
@@ -105,6 +112,19 @@ export function diestWestFixtures() {
     if (name === 'Taverne Memling') {
       for (const depth of arcade.aisles) for (const mid of arcade.tables) line(mid, 1.49, depth, 0.31, 0.92);
     }
+    if (name === 'Marengo') {
+      for (const d of terrace.aisles) for (const u of terrace.tables) line(u, 1.53, d, 0.317, 0.93);
+      for (const u of [-2.856, 2.854]) for (const d of [0.94, 1.44, 1.94, 2.44]) line(u, 0.24, d, 0.142, 1.38);
+    }
+    if (name === 'Marengo side') {
+      line(0, width - 0.51, 0.624, 0.269, 0.99);
+      for (const u of terrace.side) {
+        line(u, 0.694, 1.291, 0.319, 0.76);
+        line(u, 0.46, 1.888, 0.256, 0.92);
+      }
+    }
+    if (name === 'Kebab side') for (const u of [-1.6, 1.38]) line(u, 1.72, 0.772, 0.302, 0.79);
+    if (name === 'Plenty') line(2.653, 1.811, 2.024, 0.312, 0.895);
     if (name === 'LagoMkind') line(-0.769, 2.43, 0.723, 0.224, 0.482);
   }
   function addStands(stands: number[][], displays: typeof eastDisplays) {
@@ -121,6 +141,7 @@ export function diestWestFixtures() {
   addStands(fashion.stands, fashionDisplays);
   addStands(east.stands, eastDisplays);
   addStands(arcade.stands, arcadeDisplays);
+  addStands(terrace.stands, terraceSites);
   fixtures.push({ ...manoTree, radius: 0.194, parts: [{ radius: 0.194, bottom: 0, top: 2.6 }] });
   return fixtures;
 }

@@ -52,21 +52,17 @@ def pipe(x, foot):
 
 
 def diest_row():
-    # The asymmetric corner above Marengo has a ribbon of four lights,
-    # narrow vertical lights and a recessed panel above the shop fascia.
+    # The 2024 views show two rows of four lights and a tall window
+    # to the right of each ribbon. A thin dark tiled joint abuts Panos.
     w = 6.081
-    for y in [-0.18, -3.93, -5.7]:
+    for y in [-0.18, -3.09, -5.59]:
         box(0, y, 0.128, w, 0.108, 0.13, white)
-    sash(-0.73, -1.215, 3.43, 0.843, walnut, 4, False)
-    for y in [-1.98, -4.86]:
-        sash(1.575, y, 0.94, 1.56, walnut, 1)
-    box(1.577, -0.91, 0.158, 1.055, 0.61, 0.104, walnut)
-    box(1.577, -0.91, 0.221, 0.92, 0.50, 0.037, blue)
-    box(-0.73, -4.51, 0.118, 4.52, 0.984, 0.089, "623627")
-    for j in range(10):
-        box(-2.87 + 0.456 * j, -4.51, 0.17, 0.025, 0.96, 0.04, "874630")
-    for y in [-1.71, -2.89, -4.02, -5.73]:
-        box(1.568, y, 0.193, 1.178, 0.074, 0.201, lead)
+    for y in [-1.52, -4.25]:
+        sash(-0.74, y, 3.64, 1.24, walnut, 4, False)
+        sash(1.946, y - 0.254, 1.038, 1.918, walnut, 1)
+    box(-2.898, -2.876, 0.123, 0.262, 5.377, 0.109, black)
+    for i in range(25):
+        box(-2.898, -0.371 - i * 0.21, 0.182, 0.145, 0.145, 0.015, lead, 0.785)
     # A red tiled dormer sits just behind the clipped end of the roof.
     box(0.036, 1.411, -1.146, 2.218, 0.99, 1.14, "8e4733")
     for i in range(15):
@@ -83,15 +79,14 @@ def diest_row():
         box(0, -0.67 - j * 0.432, 0.096, w, 0.015, 0.022, "cec4af")
     for y in [-4.84, -5.14]:
         box(0, y, 0.134, w, 0.092, 0.146, ivory)
-    box(0, -9.41, 0.148, w, 1.07, 0.16, grey)
-    for x in [-3.16, -0.33, 2.5, 5.33]:
-        for y in [-2.46, -6.88]:
-            sash(x, y, 1.21, 2.152, walnut if y < -4 else white)
-            box(x, y + 1.244, 0.166, 1.564, 0.184, 0.236, ivory)
-    for x in [-6.31, -5.19]:
-        sash(x, -2.46, 0.75, 2.12, walnut, 1)
-    sash(-5.71, -7.43, 1.99, 3.4, walnut, 2)
-    pipe(6.76, -9.18)
+    box(-5.365, -2.891, 0.117, 3.128, 5.601, 0.077, "ab8b5a")
+    for y in [-1.52, -4.25]:
+        box(-5.36, y + 1.279, 0.173, 3.154, 0.084, 0.094, white)
+        sash(-5.42, y, 1.967, 1.235, walnut, 2, False)
+    for x in [-2.49, 0.06, 2.61, 5.16]:
+        sash(x, -2.59, 1.276, 2.152, white)
+        box(x, -1.346, 0.166, 1.564, 0.184, 0.236, ivory)
+    pipe(6.76, -5.61)
     save("Vital24")
 
     for name, w, colour in [("Diest58", 5.234, white), ("Diest60", 4.928, "57584c"), ("Diest62", 2.746, white)]:
@@ -119,12 +114,7 @@ def diest_row():
                         box(x + d, y0 + 0.074, 0.174, 0.156, 0.142, 0.133, white, 0.42 if d > 0 else -0.42)
                     box(x, y0 + 0.041, 0.231, 0.182, 0.296, 0.137, ivory)
         if name != "Diest60":
-            pipe(-w / 2 + 0.097, -10.50)
-        if name == "Diest62":
-            # Narrow shop and the two separate panes on the alley.
-            sash(-0.627, -8.746, 1.02, 3.31, black, 1)
-            sash(0.586, -8.746, 1.03, 3.31, black, 1)
-            box(0.193, -8.886, 0.259, 0.041, 0.53, 0.083, "b99352")
+            pipe(-w / 2 + 0.097, -6.73)
         save(name)
 
     w = 9.935
@@ -144,9 +134,5 @@ def diest_row():
             b -= 0.044
             v -= slope * 0.044
         box((a + b) / 2, (y + v) / 2, 0.155, hypot(b - a, v - y), 0.141, 0.245, white, atan2(v - y, b - a))
-    for x in [-0.04, 2.46]:
-        sash(x, -8.416, 1.33, 2.596, walnut)
-        box(x, -6.965, 0.167, 1.646, 0.114, 0.231, ivory)
     sash(2.46, -5.06, 1.232, 1.702)
-    box(0, -10.56, 0.156, w, 1.091, 0.166, grey)
     save("Steeg62")

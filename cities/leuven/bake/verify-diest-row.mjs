@@ -18,15 +18,15 @@ await streetWalk('diest-row', async ({ page, arrive, look, walk, shot, overhead 
     await look(name, { x: X, z: Z }, pitch);
   }
   await overhead({ x: 351, z: -53 }, 67);
-  const cross = { x: 340.5, z: -57.7 };
+  const cross = { x: 339.62, z: -58.7 };
   const along = [
-    [364.2, -62.12],
-    [360, -62.7],
-    [355, -61.7],
-    [350, -60.45],
-    [343, -59.2],
-    [340.5, -57.7],
-    [345.6, -47.6],
+    [364.2, -63.13],
+    [360, -63.74],
+    [355, -62.97],
+    [350, -62.85],
+    [343, -61.35],
+    [339.62, -58.7],
+    [344.32, -47.6],
   ].map(([x, z]) => ({ x, z }));
   for (const small of [true, false]) {
     const way = small ? [...along].reverse() : along;

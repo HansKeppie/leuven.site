@@ -37,7 +37,7 @@ it('preserves INNO and replaces seven windows and eight upper sections, includin
     const { shops, hasDisplay } = await shopSites(new AbortController().signal);
     expect(shops.some(arcadeWindow)).toBe(false);
     expect(shops.filter(([name]) => name === 'Galeria Inno')).toHaveLength(1);
-    expect(shops.some(([name]) => name === 'Marengo')).toBe(true);
+    expect(hasDisplay(346.31, -57.72)).toBe(true);
     expect(rows.filter(({ name }) => name.startsWith('Veritas'))).toHaveLength(2);
     for (const shop of raw.filter(arcadeWindow)) expect(hasDisplay(shop[3], shop[4]), shop[0]).toBe(true);
     for (const [i, { width }] of rows.entries()) {
