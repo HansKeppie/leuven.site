@@ -11,11 +11,12 @@ import { parkView } from '../../../shared/stadspark.ts';
 import { castleArrival } from '../../../shared/arenberg.ts';
 import { landing } from '../../../shared/vaartkom.ts';
 import { museumArrival, theatreArrival } from '../../../shared/kunsten.ts';
-import { doorstep, venues, type Venue } from './venues.ts';
+import { doorstep, shopWalk, shopWorld, venues, type Venue } from './venues.ts';
+import { walkingDirections, type Directions } from './walkingRoute.ts';
 import { h, svg } from '../ui/dom.ts';
 import { gameAsset } from './assets.ts';
 import { covers, searchTerms, type Cover } from './discover.ts';
-import { clearPath, type RoamDrop, type WalkGrid } from '../../../shared/game.ts';
+import { clearPath, type Point, type RoamDrop, type WalkGrid } from '../../../shared/game.ts';
 import type { Flight } from './excursions.ts';
 
 export const landmarks = [
@@ -77,6 +78,41 @@ export const landmarks = [
   ],
 ] as const;
 
+interface Marker extends Point {
+  name: string;
+  radius?: number;
+  entrance?: { venue: Venue; approach: Point };
+}
+
+export function shopMarker(v: Venue): Marker {
+  return { name: v.name, ...shopWorld(v, v.door, 0), entrance: { venue: v, approach: doorstep(v, 1.6) } };
+}
+
+// The street grid ends outside the façade. Come straight in from the
+// pavement, then use the same narrow opening as a player walking inside.
+export function guideDirections() {
+  const directions = walkingDirections();
+  return (nav: WalkGrid, player: Point, target?: Marker): Directions | undefined => {
+    if (!target?.entrance) return directions(nav, player, target);
+    const { approach } = target.entrance;
+    const dx = target.x - player.x,
+      dz = target.z - player.z;
+    const metres = Math.hypot(dx, dz);
+    if (metres < 2.5) {
+      const end = { x: player.x, z: player.z };
+      shopWalk(nav, end, dx, dz);
+      if (Math.hypot(end.x - target.x, end.z - target.z) < 0.001) return { path: [target], next: 0, metres };
+    }
+    const street = directions(nav, player, approach);
+    if (!street) return;
+    return {
+      path: [...street.path, target],
+      next: street.next,
+      metres: street.metres + Math.hypot(approach.x - target.x, approach.z - target.z),
+    };
+  };
+}
+
 export function guide(
   go: (d: RoamDrop) => void,
   fly: (mode: Flight, challenge?: boolean) => void,
@@ -107,16 +143,16 @@ export function guide(
     h('option', { value: 'jump' }, 'Jump to a place'),
     h('option', { value: 'mark' }, 'Set a marker'),
   );
-  let marker: { name: string; x: number; z: number; radius?: number } | undefined;
+  let marker: Marker | undefined;
   const clear = h('button', { class: 'roam-clear', hidden: true, onclick: () => setMarker() }, 'Clear marker');
   function setMarker(next?: typeof marker) {
     marker = next;
     clear.hidden = !marker;
     if (marker) clear.textContent = 'Clear marker · ' + marker.name;
   }
-  function select(name: string, drop: RoamDrop, radius = 15) {
+  function select(name: string, drop: RoamDrop, venue?: Venue) {
     card.close();
-    if (choice.value === 'mark') setMarker({ name, x: drop.x, z: drop.z, radius });
+    if (choice.value === 'mark') setMarker(venue ? shopMarker(venue) : { name, x: drop.x, z: drop.z });
     else {
       setMarker();
       go(drop);
@@ -149,7 +185,7 @@ export function guide(
     const token = h('span');
     const button = h(
       'button',
-      { 'aria-label': v.name, onclick: () => select(v.name, doorstep(v), 3.7) },
+      { 'aria-label': v.name, onclick: () => select(v.name, doorstep(v), v) },
       h('span', {}, v.name, h('small', {}, v.street)),
       token,
     );
@@ -190,7 +226,12 @@ export function guide(
   };
   refresh();
   function visit(x: number, z: number, nav: WalkGrid) {
-    if (marker && Math.hypot(x - marker.x, z - marker.z) < (marker.radius ?? 15) && clearPath(nav, { x, z }, marker))
+    if (
+      marker &&
+      !marker.entrance &&
+      Math.hypot(x - marker.x, z - marker.z) < (marker.radius ?? 15) &&
+      clearPath(nav, { x, z }, marker)
+    )
       setMarker();
     for (const place of entries)
       if (!visited.has(place.name) && Math.hypot(x - place.x, z - place.z) < 22) {

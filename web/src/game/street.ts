@@ -196,11 +196,10 @@ import { addStreetDetails } from './streetDetails.ts';
 import type { StreetLayouts } from '../../../shared/streetDetails.ts';
 import { addMarketTerraces } from './streetPropsFinish.ts';
 import { streetMinimap } from './minimap.ts';
-import { walkingDirections } from './walkingRoute.ts';
 import { createStreetProp } from './art.ts';
 import { excursions, entrance, type Flight } from './excursions.ts';
 import { jumpFrom, jumpShadow } from './jump.ts';
-import { guide } from './guide.ts';
+import { guide, guideDirections } from './guide.ts';
 import {
   moveRunner,
   STREET_EYE_HEIGHT,
@@ -542,7 +541,7 @@ export function enterStreet(
   });
   const players = multiplayer(scene, floor, stop, look, signal);
   const minimap = streetMinimap(traversal);
-  const directions = walkingDirections();
+  const directions = guideDirections();
   const modeName = 'Leuven';
   const locationLabel = h('strong', {}, 'Leuven');
   const detail = h('span', {}, 'Loading streets…');
@@ -2235,6 +2234,7 @@ export function enterStreet(
     const onRoof = flight.mode === 'terrace';
     const onDeck = flight.mode === 'deck' || onRoof;
     const shopRoom = shop?.inside ? shop.v : undefined;
+    if (shopRoom && places.marker?.entrance?.venue === shopRoom) places.setMarker();
     const room = nave
       ? church
       : (reading ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom));
