@@ -141,7 +141,7 @@ import {
 } from '../../../shared/muntstraat.ts';
 import { restaurantStreet } from './muntstraat.ts';
 import { chairs, dinnerTrail, towardNextTable } from './dining.ts';
-import { bikeStart, cycleMotion, cycleStep, dismount, mount, type Cycle } from './cycling.ts';
+import { bikeStart, canRemount, cycleMotion, cycleStep, dismount, mount, parkBike, type Cycle } from './cycling.ts';
 import { stationHotels } from './stationHotels.ts';
 import { shopSites } from './shopSites.ts';
 import { liftControls, ceiling } from './gliderLift.ts';
@@ -381,6 +381,7 @@ export function enterStreet(
   let seated: RoamDrop | undefined;
   let seatFacing = 0;
   let cycle: Cycle | undefined;
+  let parkedBike: ReturnType<typeof parkBike> | undefined;
   let take: ReturnType<typeof people.offer>;
   let bikeHint = 0,
     bellAt = -Infinity;
@@ -802,6 +803,11 @@ export function enterStreet(
     propTick = -Infinity;
     look.focus();
   }
+  const bikePaths = {
+    positionOpen: (p: Point) => !!(winter.grid ?? traversal.walkGrid)?.positionOpen(p) && !occupied(p),
+  };
+  const nearbyBike = () => parkedBike && canRemount(bikePaths, floor, person, parkedBike) ? parkedBike : undefined;
+  const remount = h('button', { class: 'roam-action', hidden: true, onclick: () => cycleRide() }, 'Remount bike (C)');
   function cycleRide(fromStation = false) {
     const nav = winter.grid ?? traversal.walkGrid;
     if (!nav) return;
@@ -811,31 +817,39 @@ export function enterStreet(
       (car.active || football.active || rail.active || lastRoom || flight.mode || seated || bus.onboard || boat || winter.aboard)
     )
       return;
-    const heading = mount(nav, person, person.yaw);
     if (cycle?.taken) cycle.taken.dismount();
     else if (cycle) {
       person.velocity = 0;
       if (!cycle.round) {
-        const paths = { positionOpen: (p: Point) => nav.positionOpen(p) && !occupied(p) };
-        const stop = dismount(paths, floor, person, cycle.yaw);
+        const stop = dismount(bikePaths, floor, person, cycle.yaw);
         if (!stop) {
           bikeHint = performance.now() + 2400;
           look.focus();
           return;
         }
+        parkedBike = parkBike(person, cycle);
         Object.assign(person, stop);
         strideYaw = person.yaw = cycle.yaw;
       }
       bikeHint = 0;
       cycle = undefined;
-    } else if (heading !== undefined) {
-      person.riding = false;
-      currentJump = undefined;
-      bikeHint = 0;
-      person.velocity = 0;
-      person.yaw = heading;
-      cycle = cycleMotion(heading);
-    } else bikeHint = performance.now() + 2400;
+    } else {
+      const pickup = fromStation ? undefined : nearbyBike();
+      const heading = pickup?.bike.yaw ?? mount(nav, person, person.yaw);
+      if (heading !== undefined) {
+        if (pickup) {
+          person.x = pickup.x;
+          person.z = pickup.z;
+        }
+        person.riding = false;
+        currentJump = undefined;
+        bikeHint = 0;
+        person.velocity = 0;
+        person.yaw = heading;
+        cycle = pickup?.bike ?? cycleMotion(heading);
+        parkedBike = undefined;
+      } else bikeHint = performance.now() + 2400;
+    }
     look.focus();
   }
   const dine = h('button', {
@@ -1394,7 +1408,7 @@ export function enterStreet(
           winter.aboard
         );
         planner.walk.hidden = places.localBike.hidden || !!cycle?.round;
-        places.localBike.textContent = cycle ? 'Dismount bike' : 'Ride a bike here';
+        places.localBike.textContent = cycle ? 'Dismount bike' : remount.hidden ? 'Ride a bike here' : 'Remount bike';
         winterWalk.textContent = winter.active ? 'Back to Ferris wheel' : 'Leuvense Kerstmarkt · Ferris wheel';
         endWinter.hidden = !winter.active;
         const nav = winter.grid ?? traversal.walkGrid;
@@ -1427,6 +1441,7 @@ export function enterStreet(
       'div',
       { class: 'roam-interact' },
       action,
+      remount,
       zip,
       walk,
       serve,
@@ -2518,6 +2533,12 @@ export function enterStreet(
       if (!trip.inside) follow.model.update(dt, 0, false, { kind: 'balloon', motion: trip.motion.balance });
     }
     fishMarket.update(x, z, traversal.heightRevision, dt, cycle, follow.bike.root);
+    // The cargo bike copies the rider transform above. The same city bike
+    // mesh can then stay parked while we walk, shop or use another vehicle.
+    if (parkedBike && Math.hypot(parkedBike.x - x, parkedBike.z - z) < 100) {
+      const { bike, x: bx, z: bz } = parkedBike;
+      follow.bike.update(bike, bx, floor(bx, bz), bz, reduced);
+    }
     square.update(person, traversal.heightRevision, dt);
     if (flowers.panel.open) {
       follow.model.root.visible = false;
@@ -2608,6 +2629,7 @@ export function enterStreet(
           : 'Return bike (E)'
         : undefined;
     const standing = onFoot && !football.active && !currentJump && lift < 0.04;
+    remount.hidden = !standing || !nearbyBike();
     carOffer = standing || car.active ? car.prompt(person, nav, people) : undefined;
     take = standing && !carOffer ? people.offer(person, nav) : undefined;
     action.hidden = rail.onboard
@@ -3208,7 +3230,13 @@ export function enterStreet(
       shadowCasters.push(car.root);
       contacts.add(parked.x, parked.y, parked.z, car.root.rotation.y + Math.PI / 2, false, 2, 2.45, 5.5);
     }
-    if (follow.bike.root.visible) shadowCasters.push(follow.bike.root);
+    if (follow.bike.root.visible) {
+      shadowCasters.push(follow.bike.root);
+      if (parkedBike) {
+        const { x, y, z } = follow.bike.root.position;
+        contacts.add(x, y, z, parkedBike.bike.yaw, false, 1, 0.6, 1.9);
+      }
+    }
     if (follow.board.root.visible) shadowCasters.push(follow.board.root);
     if (follow.model.root.visible) {
       shadowCasters.push(follow.model.root);

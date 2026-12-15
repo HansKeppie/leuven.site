@@ -97,9 +97,11 @@ try {
   assert.ok(travel(stop, await pos(p)) < 0.1);
   await p.keyboard.press('c');
   await p.waitForSelector('.street-head span:text("Free roam")');
-  assert.equal(await p.evaluate(() => window.squareTest.getObjectByName('Leuven · city bike').visible), false);
+  await button(p, 'Remount bike (C)').waitFor();
+  const parked = await p.evaluate(() => window.squareTest.getObjectByName('Leuven · city bike').position.toArray());
+  assert.ok(travel(parked, stop) < 0.05);
   await p.keyboard.press('c');
-  await cycling(p);
+  assert.ok(travel(await cycling(p), stop) < 0.05);
   await p.keyboard.press('m');
   await button(p, 'Station Leuven').click();
   await p.waitForSelector('.street-head span:text("Free roam")');
@@ -151,6 +153,8 @@ try {
   await snap(p, 'landscape');
   await button(p, 'Dismount').tap();
   await p.waitForSelector('.street-head span:text("Free roam")');
+  await button(p, 'Remount bike (C)').tap();
+  await cycling(p);
   assert.deepEqual(errors, []);
   console.log('Touch ride, steering, braking, bell and dismount passed.');
 } catch (err) {

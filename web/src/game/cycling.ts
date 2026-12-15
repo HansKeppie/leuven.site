@@ -72,6 +72,17 @@ export function cycleMotion(yaw: number, round?: BakeryRound, taken?: TakenBike)
 }
 
 export type Cycle = ReturnType<typeof cycleMotion>;
+
+export function parkBike({ x, z }: Point, bike: Cycle) {
+  // Retain pedal and wheel angles, but straighten the fork and frame.
+  return { x, z, bike: { ...bike, turn: 0, bank: 0 } };
+}
+
+export function canRemount(nav: Paths, floor: Height, p: Point, parked: ReturnType<typeof parkBike>) {
+  return Math.hypot(p.x - parked.x, p.z - parked.z) < 1.6 &&
+    connected(nav, floor, p, parked) && fits(nav, parked.x, parked.z, parked.bike.yaw);
+}
+
 export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, input: GameInput, elapsed: number) {
   if (elapsed <= 0) return;
   // Mouse movement supplies a desired bearing. A/D steer the same fork
