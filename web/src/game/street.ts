@@ -2346,7 +2346,7 @@ export function enterStreet(
     const flightLift = flight.update(person, nav, input, dt, climb);
     const { x, z, yaw } = person;
     harbour.update(x, z, boat, dt);
-    car.refresh(traversal.heightRevision);
+    car.refresh(traversal.heightRevision, dt);
     rooms.update(x, z, dt, traversal.heightRevision);
     stadium.update(person, dt);
     tracks.update(x, z);
@@ -2529,7 +2529,7 @@ export function enterStreet(
       stairs,
       park.ready ? gateCamera(person) : undefined,
     );
-    if (car.posed) car.camera(cam, follow.model, shoulder, dt, nav);
+    if (car.posed) car.camera(cam, follow.model, shoulder, dt, nav, people);
     if (balloon) {
       trip.camera(cam, person);
       follow.model.root.visible = !trip.inside;
@@ -2797,7 +2797,7 @@ export function enterStreet(
       }
     }
     if (cycle?.taken?.busy) action.hidden = zip.hidden = jump.hidden = ride.hidden = true;
-    const subject = carOffer ? car.root : (take?.target ?? shop?.v ?? bus.actionBus ?? seated ?? seat);
+    const subject = carOffer?.target ?? take?.target ?? shop?.v ?? bus.actionBus ?? seated ?? seat;
     primaryPress(subject, bus.here);
     secondaryPress(subject, bus.next);
     transferPress(bus.actionBus, bus.here);
@@ -3231,9 +3231,17 @@ export function enterStreet(
     flight.showCable(players.onZip);
     if (fishMarket.bike.visible) shadowCasters.push(fishMarket.bike);
     const parked = car.root.position;
-    if (Math.hypot(parked.x - x, parked.z - z) < 45) {
-      shadowCasters.push(car.root);
-      contacts.add(parked.x, parked.y, parked.z, car.root.rotation.y + Math.PI / 2, false, 2, 2.45, 5.5);
+    for (const { root } of car.parked) {
+      const p = root.position;
+      if (Math.hypot(p.x - x, p.z - z) >= 45) continue;
+      shadowCasters.push(root);
+      contacts.add(p.x, p.y, p.z, root.rotation.y + Math.PI / 2, false, 2, 2.45, 5.5);
+    }
+    for (const { root } of car.drivers) {
+      const p = root.position;
+      if (Math.hypot(p.x - x, p.z - z) >= 45) continue;
+      shadowCasters.push(root);
+      contacts.add(p.x, floor(p.x, p.z), p.z, root.rotation.y, false);
     }
     if (follow.bike.root.visible) {
       shadowCasters.push(follow.bike.root);

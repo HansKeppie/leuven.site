@@ -32,7 +32,12 @@ export function roadVehicle(
   let speed = 0,
     lean = 0,
     pitch = 0;
-  function update(x: number, z: number, dt: number, driver?: { yaw: number; steer: number; reverse: boolean }) {
+  function update(
+    x: number,
+    z: number,
+    dt: number,
+    driver?: { yaw: number; steer: number; reverse: boolean; floor?: RoadHeight },
+  ) {
     const dx = x - root.position.x,
       dz = z - root.position.z;
     const distance = Math.hypot(dx, dz);
@@ -57,7 +62,7 @@ export function roadVehicle(
     for (const w of wheels) {
       const wx = x + c * w.x + s * w.z,
         wz = z - s * w.x + c * w.z;
-      const ground = floor(wx, wz);
+      const ground = (driver?.floor ?? floor)(wx, wz);
       if (distance > 1e-6 && dt > 0) {
         const rise = clamp(ground - w.ground, -0.25 * distance, 0.25 * distance);
         w.mesh.rotation.z -= ((driver?.reverse ? -1 : 1) * Math.hypot(wx - w.px, wz - w.pz, rise)) / tyreRadius;
@@ -90,5 +95,13 @@ export function roadVehicle(
       w.mesh.rotation.x = bank;
     }
   }
-  return { root, body, update };
+  return {
+    root,
+    body,
+    update,
+    motion() {
+      const t = Math.tan(wheels[0].mesh.rotation.y);
+      return { speed, steer: Math.atan2(t, 1 + (halfTrack * t) / (2 * a)) };
+    },
+  };
 }

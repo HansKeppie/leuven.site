@@ -231,7 +231,13 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
   function covers(p: Point) {
     return visible.some((bus) => bus.covers(p));
   }
-  function update(p: Point, dt: number, contacts: ReturnType<typeof contactShadows>, casters: T.Object3D[]) {
+  function update(
+    p: Point,
+    dt: number,
+    contacts: ReturnType<typeof contactShadows>,
+    casters: T.Object3D[],
+    occupied?: (p: Point, kind: string) => boolean,
+  ) {
     visible.length = 0;
     platform = undefined;
     let nearest = 11;
@@ -247,6 +253,12 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
           g = Math.cos(heading);
         const d = Math.hypot(dx, dz);
         yielding = !passenger && dx * f + dz * g > 0 && d < 8 && Math.abs(dx * g - dz * f) < 1.76;
+        // Leave the rear of a newly taken car clear. Stopping at the
+        // seated player's feet would put the bus through its bumper.
+        if (occupied && d < 16)
+          for (const side of [-1.23, 0, 1.23]) {
+            if (occupied({ x: x + f * 7.24 + g * side, z: z + g * 7.24 - f * side }, 'walking')) yielding = true;
+          }
         if (bus.step(dt, false, yielding) && d < 35) chime(bus);
       }
       const pos = bus.position,

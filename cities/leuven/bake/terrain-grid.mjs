@@ -48,6 +48,8 @@ include(411.64, 133.68, 62);
 include(1145, 264, 52);
 // Match the tyres and doorstep to the paved slope south of the station.
 include(1044, -66, 32);
+// Keep the compact's wheels and both drivers on the paved grade at Brusselsesteenweg.
+include(-1878, -602, 32);
 // Both lips of the station ramps and the bicycle racks on Benedenplein.
 for (const [x, z] of [[1032, -227], [1196, -278], [1226, -298]]) include(x, z, 32);
 // The walking and cycling paths underneath the Engels Plein viaduct.

@@ -58,7 +58,7 @@ const chairs = new Map<string, T.AnimationClip>();
 
 export function pedestrian(
   seed: number,
-  role?: 'bystander' | 'keeper' | 'driver' | 'passenger' | 'boarding' | Seat,
+  role?: 'bystander' | 'keeper' | 'driver' | 'passenger' | 'boarding' | 'motorist' | Seat,
   player = false,
 ) {
   const seated = role === 'driver' || role === 'passenger' || role === 'boarding';
@@ -66,7 +66,9 @@ export function pedestrian(
     slot = seed % 4;
   let outfit = role === 'driver' ? 0 : seed % runnerWear.length;
   const coats: { mesh: T.Mesh; source: T.MeshStandardMaterial }[] = [];
-  const size = runnerWear[outfit].size;
+  // Drivers and the player use the same seat and pedal travel.
+  const motorist = role === 'motorist';
+  const size = runnerWear[motorist ? 3 : outfit].size;
   let disposed = false,
     mixer: T.AnimationMixer | undefined,
     skeleton: T.Skeleton | undefined;
@@ -109,7 +111,7 @@ export function pedestrian(
         if (!seated || clip.name === 'Idle' || (role === 'boarding' && clip.name === 'Walk')) actions.set(clip.name, mixer.clipAction(clip));
       }
       const idle = actions.get('Idle');
-      if (idle && role && role !== 'bystander' && role !== 'keeper' && !seated) {
+      if (idle && role && role !== 'bystander' && role !== 'keeper' && role !== 'motorist' && !seated) {
         const key = role + ':' + size;
         let clip = chairs.get(key);
         if (!clip) {
@@ -122,7 +124,7 @@ export function pedestrian(
       mixer.update(0);
       figure.updateMatrixWorld(true);
       settleWrists = fitWrists(figure);
-      if (player || role === 'keeper' || seated) activityRig = activityPose(figure, root);
+      if (player || role === 'keeper' || seated || motorist) activityRig = activityPose(figure, root);
       if (player) spring = jumpPose(figure, root);
       if (role === 'bystander') standing = standingMotion(figure, seed);
       bag = accessorise(figure, seed, size);

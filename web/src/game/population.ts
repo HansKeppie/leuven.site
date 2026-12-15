@@ -25,6 +25,7 @@ import { bikeApproach, takeBike } from './takeBike.ts';
 import { cyclist, cyclistShape } from './cyclist.ts';
 import { Path, type StreetRoute } from './routes.ts';
 import { vehicle, rollingTyre } from './livingVehicles.ts';
+import { trafficCar, type Occupied } from './trafficCar.ts';
 import type { parkedCar } from './parkedCar.ts';
 import { roadVehicle } from './roadMotion.ts';
 import { propMaterial } from './livingFinish.ts';
@@ -53,6 +54,7 @@ type Traveller = {
   walk?: ReturnType<typeof pedestrian>;
   bike?: ReturnType<typeof cyclist>;
   vehicle?: ReturnType<typeof roadVehicle>;
+  occupied?: Occupied;
   wait: number;
   turning: boolean;
   junction?: Lane;
@@ -69,7 +71,7 @@ export function population(
   audio: GameAudio,
   footing: (x: number, z: number) => Footing,
   streetLevel: (x: number, z: number) => number,
-  parked?: Pick<ReturnType<typeof parkedCar>, 'blocks' | 'root'>,
+  parked?: Pick<ReturnType<typeof parkedCar>, 'blocks' | 'root' | 'active'>,
 ) {
   const seats = [platformSeats[0], platformSeats[2], treeSeats[0]];
   const passengers = [...waitingAtShelter, ...seats];
@@ -157,12 +159,14 @@ export function population(
 
   function retire(a: Traveller) {
     a.walk?.dispose();
+    a.occupied?.dispose();
     a.bike?.root.skeleton.dispose();
     a.root.removeFromParent();
     actors.delete(a);
   }
   function create(kind: Kind, path: Path, at: number, direction: number, side: number, speed: number, seed: number) {
     const slot = serial++ % 4;
+    let occupied: Occupied | undefined;
     let walk: Traveller['walk'], bike: Traveller['bike'], motor: Traveller['vehicle'], root: T.Object3D;
     if (kind === 'walking') {
       walk = pedestrian(serial, 'bystander');
@@ -173,14 +177,18 @@ export function population(
       root = bike.root;
       root.rotation.order = 'YZX';
     } else {
-      const model = slot === 3 ? 'van' : 'car';
-      if (!cars.has(slot)) cars.set(slot, vehicle(model, slot, true, true));
-      tyres ??= rollingTyre();
-      // Use one level for all four wheels, including the two wheels that
-      // have crossed the edge of the viaduct before the rest of the car.
-      motor = roadVehicle(slot, cars.get(slot)!, tyres, body, onBridge.has(path) ? streetLevel : lowerRoad);
+      // Sample all four wheels on the same level at a viaduct.
+      const level = onBridge.has(path) ? streetLevel : lowerRoad;
+      if (slot === 3) {
+        if (!cars.has(slot)) cars.set(slot, vehicle('van', slot, true, true));
+        tyres ??= rollingTyre();
+        motor = roadVehicle(slot, cars.get(slot)!, tyres, body, level);
+        receiveStreetSun(motor.root);
+      } else {
+        occupied = trafficCar(slot, level, () => actors.delete(actor));
+        motor = occupied.car;
+      }
       root = motor.root;
-      receiveStreetSun(root);
     }
     const p = path.at(at, side, direction);
     root.name = kind;
@@ -188,7 +196,8 @@ export function population(
     root.rotation.y = p.heading + (walk ? 0 : -Math.PI / 2);
     motor?.update(p.x, p.z, 0);
     scene.add(root);
-    actors.add({
+    const actor: Traveller = {
+      occupied,
       kind,
       path,
       direction,
@@ -204,7 +213,8 @@ export function population(
       lateral: 0,
       wait: 0,
       turning: false,
-    });
+    };
+    actors.add(actor);
   }
   // OSM ways often end at the next intersection. Retain the traveller across
   // a connected junction and ease from one lane centre to the next.
@@ -375,7 +385,7 @@ export function population(
               break;
             }
           }
-          if (tooClose || parked?.blocks(pos, kind)) continue;
+          if (tooClose || parked?.blocks(pos, kind, pos.heading - Math.PI / 2)) continue;
           create(kind, path, s, direction, side, speed, random(seed));
           count[kind]++;
         }
@@ -423,7 +433,7 @@ export function population(
     }
     atStop(waiting, passengers, waitingAtShelter.length, 176, margaretha, 'B');
     atStop(waitingA, passengersA, 0, 248, rectorSeats[2], 'A');
-    const visible = service.update(p, dt, contacts, casters);
+    const visible = service.update(p, dt, contacts, casters, parked?.active ? parked.blocks : undefined);
     if ((interval -= dt) <= 0 || Math.hypot(lastX - p.x, lastZ - p.z) > 26) {
       refresh(p, nav, night);
       interval = 1.5;
@@ -490,7 +500,11 @@ export function population(
         const ahead = (p.x - x) * Math.cos(yaw) - (p.z - z) * Math.sin(yaw);
         const across = (p.x - x) * Math.sin(yaw) + (p.z - z) * Math.cos(yaw);
         const clear = above || service.onboard || ahead < 0 || Math.abs(across) >= 1.36;
-        const target = clear ? pace : Math.min(pace, Math.sqrt(Math.max(0, 7 * (ahead - 3.85))) / a.speed);
+        // A driver passing close on the left eases to a stop beside
+        // the player. Keep yielding until the player steps away.
+        const alongside = a.occupied && !above && !service.onboard && across < -1.35 && across > -2.05 && ahead > -1.42;
+        const stopping = alongside ? -0.34 : 3.85;
+        const target = clear && !alongside ? pace : Math.min(pace, Math.sqrt(Math.max(0, 7 * (ahead - stopping))) / a.speed);
         a.pace = Math.min(target, a.pace + (dt * 2.8) / a.speed);
       }
       let travel = dt * a.speed * a.pace;
@@ -620,7 +634,7 @@ export function population(
       }
       a.wait = Math.max(0, a.wait - dt);
       const paused = a.walk && thanking?.(root);
-      if (parked?.blocks(pos, kind)) a.wait = 0.19;
+      if (parked?.blocks(pos, kind, pos.heading - Math.PI / 2)) a.wait = 0.19;
       const moving = !atRed && !a.wait && !turn && !paused;
       if (a.walk) {
         if (!moving) {
@@ -710,6 +724,7 @@ export function population(
           car ? 5.5 : bike ? 2.35 : 0.94,
         );
     }
+    for (const a of actors) a.occupied?.seat(dt);
     for (const bike of taken) {
       const { root, torso } = bike;
       const { x, y, z } = root.position;

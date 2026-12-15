@@ -8,7 +8,7 @@ export const stance = v(-0.54, 0, -1.36);
 
 // Use one reversible action, including the hand-off from the exterior
 // latch to the inner loop. Contacts are in metres in the sprung cabin.
-export function carPose(time: number, steer: number, ground: (x: number, z: number) => number) {
+export function carPose(time: number, steer: number, ground: (x: number, z: number) => number, drop = 0) {
   const step = (a: number, b: number) => M.smoothstep(time, a, b);
   const reach = step(0.06, 0.55),
     swing = step(0.54, 1.42),
@@ -28,7 +28,7 @@ export function carPose(time: number, steer: number, ground: (x: number, z: numb
     stance.z - 0.21 * back + 0.297 * through + 0.448 * slide + 0.293 * sit + 0.1 * shut,
   );
   const centre = place.clone();
-  centre.y = 0.768 - 0.055 * reach + 0.016 * through - 0.08 * duck - 0.074 * sit - 0.045 * shut;
+  centre.y = 0.768 - 0.055 * reach + 0.016 * through - 0.08 * duck - 0.074 * sit - 0.045 * shut - drop * slide;
   const pitch = 0.28 * reach - 0.13 * release + 0.487 * duck - 0.175 * sit - 0.339 * shut;
   const twist = -0.26 * reach + 0.701 * back - 0.547 * through + 0.57 * slide - 0.464 * shut + steer * 0.08;
   const turn = new Quaternion().setFromAxisAngle(up, Math.PI / 2);
