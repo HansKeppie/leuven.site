@@ -2,7 +2,7 @@
 // with the small contact sheet by building it from this same list.
 export const covers = {
   beiaard: 'tower uitzicht uitkijk uitkijktoren bibliotheek library ladeuzeplein',
-  soaring: 'glide glider parapente paragliding vliegen lift library',
+  soaring: 'glide glider parapente paraglide paragliding vliegen lift library',
   zipline: 'zip line tirolien tyrolienne kabelbaan library',
   flight: 'glider paragliding parapente rings ringen course race',
   vaartkom: 'haven boot varen schipper canal harbour buoy race',

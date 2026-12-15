@@ -3,7 +3,7 @@ import { h } from '../ui/dom.ts';
 const key = 'leuven.flightTips.v1';
 let seen = false;
 
-export function flightTips(look: HTMLElement, settings: HTMLDetailsElement) {
+export function flightTips(look: HTMLElement, settings: HTMLDetailsElement, t = (s: string) => s) {
   try {
     seen ||= localStorage.getItem(key) === 'seen';
   } catch {
@@ -62,7 +62,7 @@ export function flightTips(look: HTMLElement, settings: HTMLDetailsElement) {
     }
     const up = pad ? 'X' : touch ? 'Lift' : liftKey;
     const down = pad ? 'LB' : touch ? 'Descend' : 'Shift';
-    const text = 'Hold ' + up + ' to climb or ' + down + ' to land. The double arrow on the map marks rising air.';
+    const text = t('Hold ' + up + ' to climb or ' + down + ' to land. The double arrow on the map marks rising air.');
     if (message.textContent !== text) message.textContent = text;
   }
   return { element, replay, update };

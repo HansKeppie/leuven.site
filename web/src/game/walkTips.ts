@@ -18,6 +18,7 @@ export function walkTips(
   options: HTMLDetailsElement,
   action: HTMLButtonElement,
   movement: () => string,
+  t = (s: string) => s,
 ) {
   const touch = matchMedia('(pointer:coarse)').matches;
   let step = firstVisit() ? 0 : 3;
@@ -92,10 +93,11 @@ export function walkTips(
           : !action.hidden && !action.disabled
             ? 'Choose “' + action.textContent + '” below.'
             : 'Open Explore and choose “Ride a bike here”.';
-    const label = step + 1 + ' / 3  ·  ' + name;
+    const label = step + 1 + ' / 3  ·  ' + t(name);
     if (title.textContent !== label) title.textContent = label;
-    if (description.textContent !== text) description.textContent = text;
-    const button = step === 2 ? 'Done' : 'Next';
+    const translated = t(text);
+    if (description.textContent !== translated) description.textContent = translated;
+    const button = t(step === 2 ? 'Done' : 'Next');
     if (next.textContent !== button) next.textContent = button;
   }
   return { element, replay, update, close };

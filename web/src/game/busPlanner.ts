@@ -54,7 +54,11 @@ export function clippedEnd(route: BusRoute) {
   return route.stops.at(-1)?.[1];
 }
 
-export function busPlanner(board: (at: Boarding) => void, mark: (at: Boarding) => boolean) {
+export function busPlanner(
+  board: (at: Boarding) => void,
+  mark: (at: Boarding) => boolean,
+  refresh: (...controls: HTMLElement[]) => void,
+) {
   const search = h('input', {
     type: 'search',
     placeholder: 'Search by stop name',
@@ -110,8 +114,10 @@ export function busPlanner(board: (at: Boarding) => void, mark: (at: Boarding) =
       const terminus = clippedEnd(bus);
       end.hidden = !terminus;
       end.replaceChildren();
-      if (terminus)
+      if (terminus) {
         end.append(h('div', {}, 'Bus sign · ' + bus.destination), h('strong', {}, 'Last playable stop · ' + terminus));
+        refresh(end);
+      }
       stop.replaceChildren(...bus.stops.slice(0, arrival).map(([, name]) => h('option', {}, name)));
       stop.selectedIndex = boardingIndex(bus, arrival);
       preview();
@@ -130,9 +136,11 @@ export function busPlanner(board: (at: Boarding) => void, mark: (at: Boarding) =
       }
       if (!results.length) {
         status.textContent = 'No buses to this stop. Try another name.';
+        refresh(status);
         return;
       }
       status.textContent = results.length === 1 ? '1 journey' : results.length + ' journeys';
+      refresh(status);
       for (const [i, { route: bus, arrival, name }] of results.entries()) {
         const option = h('input', {
           type: 'radio',
@@ -158,7 +166,10 @@ export function busPlanner(board: (at: Boarding) => void, mark: (at: Boarding) =
     const selection = () => ({ route: route(), index: stop.selectedIndex });
     ride.onclick = () => board(selection());
     walk.onclick = () => {
-      if (!mark(selection())) error.textContent = 'No clear spot at this stop. Try a nearby one.';
+      if (!mark(selection())) {
+        error.textContent = 'No clear spot at this stop. Try a nearby one.';
+        refresh(error);
+      }
     };
     filter();
     element.hidden = false;

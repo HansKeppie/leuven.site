@@ -16,6 +16,7 @@ import { underpassCeiling } from '../../../shared/hoegaard.ts';
 import { northParking } from '../../../shared/philipsNorth.ts';
 import { standInBasket } from './basketMotion.ts';
 import { views as balloonViews } from './balloon.ts';
+import { navigationLanguage } from './navigationLanguage.ts';
 import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
 import { valducRoof } from '../../../shared/valduc.ts';
 import { pharmacyRoof } from '../../../shared/spaanseKroon.ts';
@@ -568,6 +569,8 @@ export function enterStreet(
   let usingPad = false;
   const heldBeforeDialog = new Set<string>();
   const root = h('div', { class: 'street-ui' });
+  const language = navigationLanguage(root, stop);
+  const t = language.text;
   const look = h('div', {
     class: 'street-look',
     tabIndex: 0,
@@ -579,7 +582,7 @@ export function enterStreet(
   const modeName = 'Leuven';
   const locationLabel = h('strong', {}, 'Leuven');
   const detail = h('span', {}, 'Loading streets…');
-  const speech = streetSpeech();
+  const speech = streetSpeech(t);
   const transitNotice = h('div', { class: 'street-transit', hidden: true });
   const weatherNotice = h('div', { class: 'street-weather', role: 'status' });
   const transit = streetTransit(
@@ -661,8 +664,8 @@ export function enterStreet(
   }
   const keyboard = keyboardLayout(stop);
   const bindings = actionKeys(stop, keyboard.selector);
-  const flyingTips = flightTips(look, options);
-  const tips = walkTips(look, options, action, () => keyboard.labels.movement);
+  const flyingTips = flightTips(look, options, t);
+  const tips = walkTips(look, options, action, () => keyboard.labels.movement, t);
   options.append(
     h('summary', {}, 'Settings'),
     h(
@@ -670,6 +673,7 @@ export function enterStreet(
       {},
       players.setting,
       players.chat.setting,
+      language.selector,
       lighting,
       copy,
       weather,
@@ -1392,12 +1396,14 @@ export function enterStreet(
     ],
     () => setSail(),
     speech.announce,
+    t,
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
   function showBindings() {
-    view.title = 'Change camera (' + bindings.label('camera') + ')';
+    view.title = t('Change camera') + ' (' + bindings.label('camera') + ')';
     const key = bindings.label('jump');
     air.liftKey(key);
+    language.refresh(air.element);
     card.querySelector('.guide-tip kbd')!.textContent = key;
   }
   showBindings();
@@ -1484,6 +1490,7 @@ export function enterStreet(
       board(at);
     },
     markPlatform,
+    language.refresh,
   );
   const cancelWalk = h('button', {
     class: 'bus-cancel',
@@ -1544,6 +1551,8 @@ export function enterStreet(
         returnPoint = nav && pavement.previous(nav, person);
         recover.textContent = returnPoint ? 'Return to clear pavement' : 'Stuck? Go to Grote Markt';
         updateReturn();
+        places.refreshLabels();
+        language.refresh(card);
         places.open();
       },
     },
@@ -1613,6 +1622,16 @@ export function enterStreet(
     flowers.panel,
   );
   jump.className = 'roam-jump';
+  function showLanguage() {
+    showBindings();
+    language.refresh(
+      look, explore, ride, view, back, options, tips.element, flyingTips.element,
+      limitLabel, cancelWalk, balloonStops, remount, readBook, fromTower, photos.quick, hallGuide.button,
+    );
+    propTick = -Infinity;
+  }
+  language.selector.addEventListener('change', showLanguage);
+  showLanguage();
   document.body.append(root);
   document.body.classList.add('street-active');
   look.focus();
@@ -2311,9 +2330,10 @@ export function enterStreet(
   );
   const down = (a: string, b?: string) => Number(keys.has(a) || (!!b && keys.has(b)));
   const setText = (node: HTMLElement, value: string) => {
-    if (node === help) value = usingPad
-      ? 'Left stick move   ·   Right stick look   ·   A interact   ·   B secondary   ·   X jump   ·   Y camera   ·   Menu explore   ·   View map'
-      : bindings.labels.help(value);
+    if (node === help && usingPad) value =
+      'Left stick move   ·   Right stick look   ·   A interact   ·   B secondary   ·   X jump   ·   Y camera   ·   Menu explore   ·   View map';
+    value = t(value);
+    if (node === help && !usingPad) value = bindings.labels.help(value);
     if (node === zip || node === action) value = usingPad
       ? value.replace(/\([EZ]\)$/, node === action ? '(A)' : '(B)')
       : bindings.labels.prompt(value);
@@ -3344,7 +3364,7 @@ export function enterStreet(
       }
       if (!flight.mode && !bus.onboard) visit(x, z, nav);
       locationLabel.textContent =
-        (balloon && trip.title) ||
+        (balloon && t(trip.title)) ||
         excursion?.here ||
         (flight.mode === 'glide' && Math.hypot(x - field.x, z - field.z) < 123 && 'Den Dreef') ||
         (winter.here(person) && !flight.mode && !bus.onboard && 'Leuvense Kerstmarkt') ||

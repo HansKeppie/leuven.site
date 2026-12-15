@@ -18,6 +18,7 @@ import { gameAsset } from './assets.ts';
 import { covers, searchTerms, type Cover } from './discover.ts';
 import { clearPath, type Point, type RoamDrop, type WalkGrid } from '../../../shared/game.ts';
 import type { Flight } from './excursions.ts';
+import type { Translate } from './navigationLanguage.ts';
 
 export const landmarks = [
   ['Grote Markt', 95, 73, 2.22],
@@ -133,6 +134,7 @@ export function guide(
   activities: [Cover, HTMLButtonElement][] = [],
   launchBoat?: () => void,
   announce?: (message: string) => void,
+  translate: Translate = (s) => s,
 ) {
   const card = h('dialog', { class: 'roam-guide', 'aria-label': 'Explore Leuven' });
   const close = h(
@@ -479,7 +481,7 @@ export function guide(
     placesHead.hidden = !locations && !stores;
     stops.hidden = !locations;
     const count = n + stores + locations;
-    resultCount.textContent = searching || section !== 'All' ? count + (count === 1 ? ' match' : ' matches') : '';
+    resultCount.textContent = searching || section !== 'All' ? translate(count + (count === 1 ? ' match' : ' matches')) : '';
     empty.hidden = !!count;
     results.scrollTop = 0;
   }
@@ -523,6 +525,11 @@ export function guide(
     open,
     key,
     localBike,
+    refreshLabels() {
+      refresh();
+      refreshTrail();
+      if (marker) clear.textContent = 'Clear marker · ' + marker.name;
+    },
     visit,
     tour,
     setMarker,
