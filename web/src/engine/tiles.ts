@@ -21,6 +21,7 @@ import { esplanadeRoofs } from '../../../shared/esplanade.ts';
 import { westEndRoofs } from '../../../shared/hoegaard.ts';
 import { philipsRoofs } from '../../../shared/philipsHomes.ts';
 import { shopRoofs } from '../../../shared/oudebaanShops.ts';
+import { wilseleTile } from '../../../shared/wilsele.ts';
 import { approachTile } from '../../../shared/bridgeApproaches.ts';
 import { neighbourhoodRoofs } from '../../../shared/neighbourhoodRoofs.ts';
 import { oudebaanRoofs } from '../../../shared/oudebaanFronts.ts';
@@ -275,6 +276,7 @@ export class City {
         const original = t.tx === 0 && t.ty === 0 ? engelsTile(s) : undefined;
         approachTile(s, t.cx, t.cz, (x, z) => this.height(x, z), original);
         if (t.tx === -1 && t.ty === 0) sluisTile(s);
+        if (t.tx === 1 && t.ty === 3) wilseleTile(s);
       }
       if (s.op || s.sp) t.traffic = new TrafficTile(t.cx, t.cz, s);
       if (s.bp) {

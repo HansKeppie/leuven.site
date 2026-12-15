@@ -5,6 +5,7 @@ import { tilesDir } from '../../../server/src/core/load.ts';
 import { SurfaceTriangles, sampleStreetTerrain } from '../../../shared/streetGround.ts';
 import { decodeHeight, decodeTile } from '../../../shared/tileCodec.ts';
 import { approachTile, leuvenDecks } from '../../../shared/bridgeApproaches.ts';
+import { wilseleTile } from '../../../shared/wilsele.ts';
 import { drapeOverlay } from '../../../web/src/engine/drapeOverlay.ts';
 import { TrafficTile } from '../../../web/src/engine/trafficRoads.ts';
 import { streetRoute } from '../../../web/src/game/busTrip.ts';
@@ -63,6 +64,7 @@ for (const route of source.map(streetRoute)) {
       const { s } = decodeTile(read('g/' + key));
       const cx = (tx + 0.5) * meta.tile, cz = -(ty + 0.5) * meta.tile;
       approachTile(s, cx, cz, terrain);
+      if (tx === 1 && ty === 3) wilseleTile(s);
       const points = [];
       for (const i of s.wi ?? []) points.push(cx + s.wp[i * 4] / 16, cz + s.wp[i * 4 + 2] / 16, s.wp[i * 4 + 1] / 16);
       crossings.set(key, {

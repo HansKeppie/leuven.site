@@ -70,6 +70,16 @@ export function streetRoute(source: BusRoute): BusRoute {
       move(i, next.x, next.z);
     }
   }
+  // Kolonel Begaultlaan splits over two decks. Put the line 4a lane
+  // through the centre of its own bridge, allowing for Path.at's offset.
+  if (source.line === '4a') {
+    const index = points.findIndex(([x, z]) => x === 558.17 && z === -2673.35);
+    const [x, z, u, v] = source.destination === 'Bierbeek De Borre'
+      ? [568.65625, -2683.8125, 541.09375, -2667.90625]
+      : [545.15625, -2660.59375, 571.96875, -2676.375];
+    const scale = 1.42 / Math.hypot(u - x, v - z);
+    move(index, (x + u) / 2 + scale * (v - z), (z + v) / 2 - scale * (u - x));
+  }
   // Line 11 ends under the solid station canopy. End service at the
   // open end of perron 1, including the empty bus after alighting.
   if (source.line === '11' && stops.at(-1)?.[1] === 'Station perron 1') {
