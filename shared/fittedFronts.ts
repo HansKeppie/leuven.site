@@ -561,9 +561,22 @@ export const lembrechts = {
   depth: 2.47,
   base: 23.269,
 };
+// Wilsele, Pastoor Legrandstraat 45. The entrance faces the
+// bicycle court. Its west wing projects towards the pavement.
+export const celis = {
+  file: 'Celis',
+  x: 190.94,
+  z: -1857.97,
+  yaw: 2.946,
+  left: -5.67,
+  right: 4.72,
+  door: 1.91,
+  wing: 5.55,
+  end: 10.91,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -609,10 +622,32 @@ export function lembrechtsLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+export function celisLocal(x: number, z: number) {
+  const c = Math.cos(celis.yaw), s = Math.sin(celis.yaw);
+  const a = x - celis.x, b = z - celis.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
+  }
+  // Pastoor Legrandstraat 45. Two groups of bicycles flank the
+  // approach to the arched door. The raised bed stops at the kerb.
+  for (let i = 0; i <= 30; i++) post(celis, celis.left + i * 0.346, -0.02, 0.169, 5.96);
+  for (let i = -1; i <= 1; i++) post(celis, celis.door + i * 0.35, 0.212, 0.171, 0.23);
+  for (let i = 0; i <= 15; i++) post(celis, 4.68, i * 0.365, 0.148, 5.96 - i * 0.18);
+  for (let i = 0; i <= 17; i++) post(celis, 4.68 + i * 0.357, 5.477, 0.149, 3.13);
+  for (const [u, d, angle] of [
+    [-1.662, 2.955, -0.047], [-1.308, 3.78, 0.061], [-1.491, 4.484, 0.297], [-0.742, 5.234, -0.107],
+    [3.092, 1.497, -1.323], [3.818, 1.395, 1.654], [3.547, 3.432, 1.598], [4.219, 3.514, 1.437],
+  ]) {
+    for (let i = -2; i <= 2; i++)
+      post(celis, u + i * 0.34 * Math.cos(angle), d - i * 0.34 * Math.sin(angle), 0.187, 1.06);
+  }
+  for (let i = 0; i <= 5; i++) {
+    for (const d of [5.826, 6.412]) post(celis, 3.56 + i * 0.562, d, 0.3, 1.36);
   }
   // Under the pavilion, stop at the two real walls and leave both
   // covered strips open. The shelter glass wraps around the corner.

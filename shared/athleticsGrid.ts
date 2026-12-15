@@ -1,7 +1,7 @@
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, millLocal, coureur, coureurLocal, giraffe, giraffeLocal, lagratcia, salonLocal, lembrechts, lembrechtsLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, millLocal, celis, celisLocal, coureur, coureurLocal, giraffe, giraffeLocal, lagratcia, salonLocal, lembrechts, lembrechtsLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -80,6 +80,13 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(coureur, coureurLocal, 9, (u, d) => {
     if (u > -4.03 && u < -0.47 && d > -coureur.depth && d < 1.77) return true;
     if (u > coureur.left && u < coureur.right && d > 0.04 && d < 1.77) return true;
+  });
+  // The coarse cells in the Celis court cover the entrance as
+  // well as the shop wall. Recover the pavement past the planter too.
+  // Fixtures stop the walk at the threshold, bicycles and brickwork.
+  patch(celis, celisLocal, 14, (u, d) => {
+    if (u > -5.24 && u < 3.16 && d > -0.44 && d < 2.37) return true;
+    if (u > 2.76 && u < 10.83 && d > 5.57 && d < 10.13) return true;
   });
   // Eénmeilaan 24. The 1.5 m grid blocks the pavement by the tree.
   // Leave the steps and covered entry clear up to the solid fixtures.
