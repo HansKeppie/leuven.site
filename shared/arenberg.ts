@@ -84,6 +84,27 @@ export function gateLift(p: Point, floor: number) {
   if (!passageOpen(u, d)) return 0;
   return Math.max(0, castle.y + 0.352 - floor) * Math.min(1, (d + 14.32) / 1.41, (12.39 - d) / 0.825);
 }
+// The ordinary building mask fills the whole castle. Only the loaded
+// gate model has an open passage, bounded by the lanterns and vault ribs.
+export function gateCameraOpen(p: Point & { y: number }) {
+  const { u, d } = localCastle(p);
+  const through = passageOpen(u, d);
+  if (!through || d > 3.64) return through;
+  const offset = Math.abs(u - 7.2);
+  const vault = 4.831 - 0.271 / 2 - 0.184 * (offset + 0.176) ** 2;
+  const arch = 4.045 + 0.631 * Math.sqrt(1 - ((offset + 0.13) / 2.134) ** 2);
+  return p.y > castle.y + 0.58 && p.y < castle.y + Math.min(vault, arch) - 0.19;
+}
+
+export function gateCamera(p: Point) {
+  if (Math.abs(p.x - castle.x) > 30 || Math.abs(p.z - castle.z) > 30) return;
+  const { u, d } = localCastle(p);
+  if (Math.abs(u - 7.2) > 4.35 || d < -19.5 || d > 13) return;
+  // Begin shortening on the approach, with zero rate at both ends.
+  const gap = Math.max(0, d - 3.64, -13.6 - d);
+  const t = Math.min(1, gap / 5.6);
+  return { length: 0.56 + 0.44 * t * t * (3 - 2 * t), open: gateCameraOpen };
+}
 export function castleWalk(nav: WalkGrid, p: Point, dx: number, dz: number) {
   const count = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.086));
   const du = (dx * c - dz * s) / count,

@@ -123,6 +123,7 @@ import {
   parkStop,
   castleWalk,
   atGate as nearCastleGate,
+  gateCamera,
   gateLift,
   boardingLawn,
   millBank,
@@ -2484,6 +2485,7 @@ export function enterStreet(
       flight.wing,
       car.posed,
       stairs,
+      park.ready ? gateCamera(person) : undefined,
     );
     if (car.posed) car.camera(cam, follow.model, shoulder, dt, nav);
     if (balloon) {

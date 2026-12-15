@@ -15,6 +15,8 @@ import {
   castlePoint,
   castleWalk,
   court,
+  gateCamera,
+  gateCameraOpen,
   gateLift,
   gateway,
   lawn,
@@ -72,6 +74,29 @@ it('walks through the arch both ways without leaking into the castle walls', () 
   expect(gateLift(inside, 23.8)).toBeCloseTo(0.352, 3);
   castleWalk(nav, inside, Math.cos(inside.yaw) * 6, -Math.sin(inside.yaw) * 6);
   expect(localCastle(inside).u).toBeLessThan(8.6);
+});
+it('shortens the follow camera on either approach and keeps its lens clear of both arches', () => {
+  const at = (u: number, d: number, height: number) => ({ ...castlePoint(u, d), y: castle.y + height });
+  for (const d of [-12.8, -7, 2.1]) {
+    expect(gateCameraOpen(at(7.2, d, 2))).toBe(true);
+    expect(gateCameraOpen(at(7.2, d, 4.6))).toBe(false);
+    expect(gateCameraOpen(at(8.7, d, 2.6))).toBe(false);
+    expect(gateCameraOpen(at(5.7, d, 2.6))).toBe(false);
+    expect(gateCameraOpen(at(7.2, d, 0.3))).toBe(false);
+  }
+  expect(gateCameraOpen(at(7.2, 15, 2.6))).toBeUndefined();
+  for (const sign of [-1, 1]) {
+    let length = 1, peak = 0, shortest = 1;
+    for (let n = -220; n <= 220; n++) {
+      const current = gateCamera(castlePoint(7.2, sign * n / 10))?.length ?? 1;
+      peak = Math.max(peak, Math.abs(length - current));
+      shortest = Math.min(shortest, current);
+      length = current;
+    }
+    expect(length).toBe(1);
+    expect(shortest).toBeCloseTo(0.56);
+    expect(peak).toBeLessThan(0.012);
+  }
 });
 it('exports both wheels, the masonry, and a basket and envelope at the same scale', async () => {
   const { scene } = await new GLTFLoader().parseAsync(

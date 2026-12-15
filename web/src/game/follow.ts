@@ -50,6 +50,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       wing?: Wing,
       carPose = false,
       stairs?: StairFrame,
+      passage?: { length: number; open: (p: T.Vector3) => boolean | undefined },
     ) {
       origin.copy(cam.position);
       if (!riding) board.dismount();
@@ -86,8 +87,9 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
           origin,
           boom,
           radius,
-          (p) => !nav.positionOpen(p) || !!obstructed?.(p) || floor(p.x, p.z) + 0.32 > p.y,
+          (p) => !(passage?.open(p) ?? nav.positionOpen(p)) || !!obstructed?.(p) || floor(p.x, p.z) + 0.32 > p.y,
         );
+        if (passage) clear = Math.min(clear, passage.length);
       } else
         for (let i = 1; i <= 19; i++) {
           target.copy(origin).addScaledVector(boom, i / 19);
@@ -150,7 +152,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       model.root.rotation.set(0, facing + Math.PI, 0, 'YXZ');
       model.update(
         dt,
-        phase === undefined && lift > 0.04 && !stairs ? 0 : Math.min(7, speed),
+        phase === undefined && lift > 0.04 && !stairs && !passage ? 0 : Math.min(7, speed),
         backwards,
         stairs ? { stairs } : (flight ?? (phase === undefined ? undefined : { phase, floor })),
       );
