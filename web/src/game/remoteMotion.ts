@@ -7,6 +7,32 @@ const reserve = interval + 0.02;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const turn = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
+function blendVehicle(a: Pose['vehicle'], b: Pose['vehicle'], u: number): Pose['vehicle'] {
+  const pose = u < 0.5 ? a : b;
+  if (!a || !b || !pose || a.key !== b.key || a.slot !== b.slot) return pose;
+  const mix = (l: number, r: number) => l + (r - l) * u;
+  const angle = (l: number, r: number) => l + turn(r - l) * u;
+  const h = a.walker,
+    k = b.walker;
+  return {
+    ...pose,
+    x: mix(a.x, b.x),
+    y: mix(a.y, b.y),
+    z: mix(a.z, b.z),
+    yaw: angle(a.yaw, b.yaw),
+    time: a.phase === b.phase ? mix(a.time, b.time) : pose.time,
+    bank: mix(a.bank, b.bank),
+    grade: mix(a.grade, b.grade),
+    weight: mix(a.weight, b.weight),
+    steer: mix(a.steer, b.steer),
+    wheel: angle(a.wheel, b.wheel),
+    crank: angle(a.crank, b.crank),
+    support: mix(a.support ?? 0, b.support ?? 0),
+    walker:
+      h && k ? [mix(h[0], k[0]), mix(h[1], k[1]), angle(h[2], k[2]), mix(h[3], k[3]), mix(h[4], k[4])] : pose.walker,
+  };
+}
+
 // Replay short segments at the sender's cadence. A little spare time absorbs
 // jitter without accelerating to every new snapshot or predicting through walls.
 export function remoteMotion(start: Pose) {
@@ -32,6 +58,8 @@ export function remoteMotion(start: Pose) {
         gap ||
         next.yaw !== prev.yaw ||
         next.mode !== prev.mode ||
+        ((next.vehicle || prev.vehicle) && next.tick !== prev.tick) ||
+        next.vehicle?.key !== prev.vehicle?.key ||
         next.speed !== prev.speed ||
         next.jacket !== prev.jacket ||
         next.jump !== prev.jump ||
@@ -41,9 +69,12 @@ export function remoteMotion(start: Pose) {
         (!next.bike && !!prev.bike)
       ) {
         const delta = next.tick !== undefined && prev.tick !== undefined ? (next.tick - prev.tick) / 1000 : interval;
-        const duration = delta >= 0.03 && delta <= 0.32 ? delta : interval;
+        // Preserve contact through a short rendering stall instead of
+        // skipping the middle of a reach as the snapshots catch up.
+        const paired = next.vehicle && next.vehicle.key === prev.vehicle?.key;
+        const duration = delta >= 0.03 && delta <= (paired ? 0.48 : 0.32) ? delta : interval;
         const maxStep = Math.max(2, Math.max(Math.abs(prev.speed), Math.abs(next.speed)) * duration * 1.6 + 0.5);
-        if (gap > Math.min(8, maxStep) || remaining > 0.4 || queue.length >= 6) {
+        if (gap > Math.min(8, maxStep) || remaining > (paired ? 0.83 : 0.4) || queue.length >= (paired ? 10 : 6)) {
           queue.length = 0;
           elapsed = remaining = 0;
           from = next;
@@ -55,7 +86,7 @@ export function remoteMotion(start: Pose) {
           }
           queue.push({ to: next, duration });
           remaining += duration;
-          rate = clamp(1 + (remaining - reserve - interval) * 1.4, 0.9, 1.25);
+          rate = clamp(1 + (remaining - reserve - interval) * 1.4, 0.9, paired ? 1.52 : 1.25);
         }
       }
     }
@@ -69,6 +100,7 @@ export function remoteMotion(start: Pose) {
     }
     if (!queue.length) {
       Object.assign(pose, from);
+      pose.vehicle = from.vehicle;
       pose.bike = from.bike;
       pose.jump = from.jump;
       pose.wing = from.wing;
@@ -83,6 +115,7 @@ export function remoteMotion(start: Pose) {
       pose.speed = from.speed + (to.speed - from.speed) * u;
       pose.mode = u < 0.5 ? from.mode : to.mode;
       pose.jacket = to.jacket;
+      pose.vehicle = blendVehicle(from.vehicle, to.vehicle, u);
       // Blend into takeoff and out of recovery, but never play a landing
       // backwards if the player jumps again on the first frame of contact.
       const begin = from.jump ?? 0,

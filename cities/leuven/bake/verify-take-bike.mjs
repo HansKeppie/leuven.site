@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { witness } from './verify-shared-ride.mjs';
 import { returnToVehicle } from './verify-return.mjs';
 import { watchOccupant } from './watch-occupant.mjs';
 import { film } from './motionFilm.mjs';
@@ -21,6 +22,7 @@ const routes = [
 ];
 async function run(label, drop, style, side, touch) {
   const page = await browser.newPage({ viewport: { width: 540, height: 600 }, hasTouch: touch, isMobile: touch });
+  let peer;
   try {
     page.setDefaultTimeout(75000);
     page.on('pageerror', (e) => errors.push(e.message));
@@ -42,6 +44,7 @@ async function run(label, drop, style, side, touch) {
         };
       }
     }, touch);
+    peer = await witness(page, base, drop, true, touch, errors);
     await page.goto(base + '/?roam=' + drop, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.street-head span:text("Free roam")');
     // Stand inside the narrow street on Ramberg. Leave the game
@@ -52,7 +55,11 @@ async function run(label, drop, style, side, touch) {
       distance: style === 1 ? 2.46 : 4.12,
       fov: style === 1 ? 68 : 40,
     });
-    const request = { style, side, stationReturn: label.startsWith('station-') && process.argv.includes('--return') };
+    const request = {
+      style,
+      side,
+      stationReturn: label.startsWith('station-') && (process.argv.includes('--return') || !!peer),
+    };
     await page.evaluate(({ style, side, stationReturn }) => {
       const t = (window.take = { rows: [] });
       const part = (name) => t.bike.getObjectByName(name);
@@ -146,6 +153,7 @@ async function run(label, drop, style, side, touch) {
       await page.keyboard.up(strafe);
       await page.keyboard.press('e');
     }
+    await peer?.enter();
     await page.waitForFunction(() => window.take.rows.at(-1).taken, null, { timeout: 5000 });
     await page.waitForSelector('.street-head span:text("Cycling")');
     if (touch) {
@@ -209,8 +217,10 @@ async function run(label, drop, style, side, touch) {
     assert.ok(steady.some((r) => Math.abs(r.crank - first.crank) > 0.5));
     assert.ok(Math.hypot(last.player[0] - last.x, last.player[2] - last.z) > 0.45);
     if (label.startsWith('ramberg')) assert.ok(Math.abs(first.grade) > 0.07);
+    await peer?.review(out, label);
     if (process.argv.includes('--return')) await returnToVehicle(page, out, label, touch, finger);
   } finally {
+    await peer?.close();
     await page.close();
   }
 }

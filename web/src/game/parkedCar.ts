@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clearPath, type Point, type Explorer, type WalkGrid, type GameInput } from '../../../shared/game.ts';
+import type { SharedVehicle } from '../../../shared/presence.ts';
 import { blocksEntrance } from './vehicleParking.ts';
 import { van } from './van.ts';
 import { takeVanPose, vanPose } from './vanPose.ts';
@@ -19,7 +20,7 @@ type Car = ReturnType<typeof estate>;
 type Traffic = { kind: string; root: T.Object3D; occupied?: Occupied; passing?: boolean };
 type Road = {
   blocksBike?: (p: Point, kind: string, facing: number) => boolean;
-  depart?: (driver: Occupied['driver'], nav: WalkGrid) => void;
+  depart?: (driver: Occupied['driver'], nav: WalkGrid, source: T.Object3D) => void;
   traffic: () => Iterable<Traffic>;
   service: { covers(p: Point): boolean };
 };
@@ -34,7 +35,7 @@ function local(p: Point, yaw: number, other: Point) {
 }
 // Oriented bounds for the car and, during entry, the doorway and
 // recovery step. Use the same test for oncoming traffic and the driver.
-function overlaps(
+export function overlaps(
   slot: number,
   p: Point,
   yaw: number,
@@ -74,6 +75,45 @@ function overlaps(
       z < 0 &&
       z > (tall ? (recovery ? -3.4 : -2.54) : recovery ? -3.18 : -2.04) - across)
   );
+}
+
+export function placeOccupant(
+  { root, body }: Car,
+  motorist: Occupied['driver'],
+  pose: ReturnType<typeof takeCarPose>,
+  floor: Floor,
+  dt: number,
+) {
+  const { driver, recover } = pose;
+  const actor = motorist.root;
+  actor.position.copy(body.localToWorld(driver.place.clone()));
+  actor.quaternion.copy(body.getWorldQuaternion(new T.Quaternion())).multiply(driver.turn);
+  if (recover > 0) {
+    actor.quaternion.slerp(root.quaternion.clone().multiply(driver.turn), recover);
+    actor.position.y = lerp(actor.position.y, floor(actor.position.x, actor.position.z), recover);
+  }
+  motorist.update(dt, 0, false, driver.pose);
+}
+export function placePlayer(
+  { root, body }: Car,
+  model: ReturnType<typeof pedestrian>,
+  frame: ReturnType<typeof carPose>,
+  floor: Floor,
+  dt: number,
+) {
+  model.root.position.copy(body.localToWorld(frame.place.clone()));
+  // Blend in the suspension pitch and camber with the reach. On
+  // sloping ground the normal walk starts with an upright torso.
+  const weight = frame.pose.weight;
+  if (weight < 1) {
+    const p = model.root.position;
+    p.y = lerp(floor(p.x, p.z), p.y, weight);
+  }
+  model.root.quaternion
+    .copy(root.quaternion)
+    .slerp(body.getWorldQuaternion(new T.Quaternion()), weight)
+    .multiply(frame.turn);
+  model.update(dt, 0, false, frame.pose);
 }
 export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   let car = estate(floor);
@@ -284,16 +324,8 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   }
   function placeDriver(pose: ReturnType<typeof takeCarPose>, dt: number) {
     if (!motorist) return;
-    const { driver, recover } = pose;
-    const actor = motorist.root;
-    actor.position.copy(body.localToWorld(driver.place.clone()));
-    actor.quaternion.copy(body.getWorldQuaternion(new T.Quaternion())).multiply(driver.turn);
-    if (recover > 0) {
-      actor.quaternion.slerp(root.quaternion.clone().multiply(driver.turn), recover);
-      actor.position.y = lerp(actor.position.y, floor(actor.position.x, actor.position.z), recover);
-    }
-    motorist.update(dt, 0, false, driver.pose);
-    if (recover === 1) motorist = undefined;
+    placeOccupant(car, motorist, pose, floor, dt);
+    if (pose.recover === 1) motorist = undefined;
   }
   function takeover(t: number, wheel: number) {
     return tall ? takeVanPose(t, wheel, ground) : takeCarPose(t, wheel, ground, car.drop);
@@ -404,7 +436,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       // travel action can still return this driver to the same seat.
       if (road.depart) {
         drivers.delete(borrowed.driver);
-        road.depart(borrowed.driver, nav);
+        road.depart(borrowed.driver, nav, root);
       }
       borrowed = undefined;
     }
@@ -443,19 +475,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     const blend = smoothstep(time, 0, third ? 0.82 : 0.28),
       follow = smoothstep(time, 3.06, seated);
     model.root.visible = third || blend === 1;
-    model.root.position.copy(body.localToWorld(frame.place.clone()));
-    // Blend in the suspension pitch and camber with the reach. On
-    // sloping ground the normal walk starts with an upright torso.
-    const weight = frame.pose.weight;
-    if (weight < 1) {
-      const p = model.root.position;
-      p.y = lerp(floor(p.x, p.z), p.y, weight);
-    }
-    model.root.quaternion
-      .copy(root.quaternion)
-      .slerp(body.getWorldQuaternion(new T.Quaternion()), weight)
-      .multiply(frame.turn);
-    model.update(dt, 0, false, frame.pose);
+    placePlayer(car, model, frame, floor, dt);
     const target = new T.Vector3();
     const view = new T.Vector3();
     const rotation = new T.Quaternion();
@@ -512,6 +532,31 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     cam.quaternion.slerp(rotation, blend);
   }
   return {
+    get exchanging() {
+      return !!borrowed;
+    },
+    snapshot(): SharedVehicle | undefined {
+      const key = root.userData.trafficId;
+      if (!key) return;
+      return {
+        key,
+        slot: car.slot,
+        phase: borrowed ? 'exchange' : active ? 'ride' : 'park',
+        time: borrowed ? (motorist ? elapsed : time + transfer) : time,
+        side: -1,
+        x: root.position.x,
+        y: root.position.y,
+        z: root.position.z,
+        yaw: root.rotation.y,
+        bank: body.rotation.x,
+        grade: body.rotation.z,
+        steer,
+        wheel: car.wheelAngle(),
+        crank: 0,
+        weight: frame?.pose.weight ?? 0,
+        backwards: !!(active && time < 0 && local(state, state.yaw, from).x > stance.x),
+      };
+    },
     get kind(): 'van' | 'car' {
       return tall ? 'van' : 'car';
     },

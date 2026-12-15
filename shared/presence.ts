@@ -14,6 +14,8 @@ export type Pose = {
   tick?: number;
   /** 0 at takeoff, 1 at touchdown, then recovery. */
   jump?: number;
+  /** Optional for peers that only understand the original travel modes. */
+  vehicle?: SharedVehicle;
   wing?: Wing;
   /** Radians. Wheel travel alone cannot distinguish pedalling from coasting. */
   bike?: [crank: number, turn: number, bank: number, grade: number];
@@ -78,5 +80,91 @@ export function readPose(value: unknown): Pose | undefined {
     const limit = (v: number, max: number) => cm(Math.max(-max, Math.min(v, max)));
     pose.bike = [cm(bike[0] % (2 * Math.PI)), limit(bike[1], 1.57), limit(bike[2], 0.32), limit(bike[3], 0.35)];
   }
+  const vehicle = readVehicle(pose, (value as Pose).vehicle);
+  if (vehicle) pose.vehicle = vehicle;
   return pose;
+}
+// A snapshot of one nearby vehicle, in the existing player packet.
+// Time is the animation clock in seconds. No start message is required
+// for a late arrival, or when walking back into rendering range.
+export type Occupant = [x: number, z: number, yaw: number, age: number, stride: number];
+export type SharedVehicle = {
+  key: string;
+  slot: number;
+  phase: 'exchange' | 'ride' | 'park';
+  time: number;
+  side: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  bank: number;
+  grade: number;
+  steer: number;
+  wheel: number;
+  crank: number;
+  support?: number;
+  weight: number;
+  backwards: boolean;
+  // The character who left this vehicle lives in the sender's population.
+  walker?: Occupant;
+};
+
+function readVehicle(p: Pose, v?: SharedVehicle): SharedVehicle | undefined {
+  if (
+    !v ||
+    typeof v.key !== 'string' ||
+    !/^(cycling|driving):-?\d{1,8}:-?\d{1,6}$/.test(v.key) ||
+    !Number.isInteger(v.slot) ||
+    v.slot < 0 ||
+    v.slot > 3 ||
+    !['exchange', 'ride', 'park'].includes(v.phase) ||
+    (v.phase === 'park' ? p.mode !== 'walk' : p.mode !== (v.key.startsWith('cycling:') ? 'cycle' : 'ride')) ||
+    ![v.x, v.y, v.z, v.yaw, v.bank, v.grade, v.steer, v.wheel, v.crank, v.weight, v.time, v.side].every(
+      Number.isFinite,
+    ) ||
+    Math.hypot(v.x - p.x, v.y - p.y, v.z - p.z) > (v.phase === 'park' ? 85 : 5) ||
+    Math.abs(v.side) !== 1 ||
+    v.time < -3 ||
+    v.time > 9 ||
+    Math.abs(v.bank) > 0.8 ||
+    Math.abs(v.grade) > 0.8 ||
+    Math.abs(v.steer) > 1.57 ||
+    v.weight < 0 ||
+    v.weight > 1
+  )
+    return;
+  const q = (n: number) => Math.round(n * 1000) / 1000;
+  const angle = (a: number) => q(a % (2 * Math.PI));
+  const result: SharedVehicle = {
+    key: v.key,
+    slot: v.slot,
+    phase: v.phase,
+    time: q(v.time),
+    side: v.side,
+    x: q(v.x),
+    y: q(v.y),
+    z: q(v.z),
+    yaw: angle(v.yaw),
+    bank: q(v.bank),
+    grade: q(v.grade),
+    steer: q(v.steer),
+    wheel: angle(v.wheel),
+    crank: angle(v.crank),
+    weight: q(v.weight),
+    backwards: v.backwards === true,
+  };
+  if (typeof v.support === 'number' && v.support >= 0 && v.support <= 1) result.support = q(v.support);
+  const w = v.walker;
+  if (
+    Array.isArray(w) &&
+    w.length === 5 &&
+    w.every(Number.isFinite) &&
+    Math.hypot(w[0] - v.x, w[1] - v.z) < 140 &&
+    w[3] >= 0 &&
+    w[3] <= 86400 &&
+    Math.abs(w[4]) <= 8
+  )
+    result.walker = [q(w[0]), q(w[1]), angle(w[2]), q(w[3]), q(w[4])];
+  return result;
 }

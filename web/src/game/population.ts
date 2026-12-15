@@ -28,7 +28,8 @@ import { pavement } from './rejoin.ts';
 import { cyclist, cyclistShape } from './cyclist.ts';
 import { Path, type StreetRoute } from './routes.ts';
 import { trafficCar, type Occupied } from './trafficCar.ts';
-import type { parkedCar } from './parkedCar.ts';
+import { overlaps, type parkedCar } from './parkedCar.ts';
+import type { SharedVehicle } from '../../../shared/presence.ts';
 import { propMaterial } from './livingFinish.ts';
 import type { Footing } from '../../../shared/streetGround.ts';
 import type { GameAudio } from './audio.ts';
@@ -97,6 +98,46 @@ export function population(
   // Spawn positions move over time. Reserve the actual route slot, even
   // if the vehicle turns onto another street before the exchange.
   const claimed = new Set<string>();
+  const walkers = new WeakMap<T.Object3D, Traveller>();
+  // The travelling avatar owns its draw. Only remove matching local
+  // traffic. Neither replica can become a target for Take vehicle.
+  let shared: SharedVehicle[] = [];
+  function occupiedByPeer(p: Point, kind: string, yaw?: number, key?: string) {
+    return shared.some((v) => {
+      if (v.key === key) return true;
+      if (v.key.startsWith('driving:'))
+        return overlaps(v.slot, v, v.yaw, p, kind, {
+          door: v.phase === 'exchange',
+          recovery: v.phase === 'exchange',
+          facing: yaw,
+        });
+      const dx = p.x - v.x,
+        dz = p.z - v.z;
+      if (Math.abs(dx) > 5 || Math.abs(dz) > 5) return false;
+      if (kind === 'driving') return overlaps(3, p, yaw ?? 0, v, 'cycling', { facing: v.yaw });
+      const x = dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw);
+      const z = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw);
+      return (
+        Math.abs(x) < (kind === 'cycling' ? 1.72 : 1.12) &&
+        (Math.abs(z) < 0.57 || (v.phase === 'exchange' && v.side * z > 0 && v.side * z < 1.6))
+      );
+    });
+  }
+  function observe(vehicles: SharedVehicle[]) {
+    shared = vehicles;
+    if (!shared.length) return;
+    for (const a of actors)
+      if (a.kind !== 'walking' && occupiedByPeer(a.root.position, a.kind, a.root.rotation.y, a.root.userData.trafficId))
+        retire(a);
+  }
+  function describe(root: T.Object3D, vehicle: SharedVehicle | undefined) {
+    const actor = walkers.get(root);
+    if (vehicle && actor?.departure && actors.has(actor)) {
+      const { position, rotation } = actor.root;
+      vehicle.walker = [position.x, position.z, rotation.y, actor.departure.age, actor.pace * actor.speed];
+    }
+    return vehicle;
+  }
   function claim(a: Traveller) {
     if (!actors.delete(a)) return false;
     claimed.add(a.root.userData.trafficId);
@@ -139,11 +180,17 @@ export function population(
     return !!(
       parked?.blocks(p, kind, facing) ||
       blocksBike(p, kind, facing) ||
+      occupiedByPeer(p, kind, facing) ||
       (boarding && bikeSpace(boarding, p, kind, facing, slot))
     );
   }
 
-  function depart(walk: NonNullable<Traveller['walk']>, nav: WalkGrid, cycle?: ReturnType<typeof cyclist>) {
+  function depart(
+    walk: NonNullable<Traveller['walk']>,
+    nav: WalkGrid,
+    source: T.Object3D,
+    cycle?: ReturnType<typeof cyclist>,
+  ) {
     const { root } = walk;
     const { x, z } = root.position;
     const candidates = new Set<Route>();
@@ -178,6 +225,7 @@ export function population(
       departure: { age: 0, cycle },
     };
     actors.add(actor);
+    walkers.set(source, actor);
   }
   function resume(actor: Traveller) {
     claimed.delete(actor.root.userData.trafficId);
@@ -231,7 +279,7 @@ export function population(
       boarding = path;
       const ride = takeBike(bike, path, p, facing, floor, {
         clear: () => openSpace(bike, path),
-        depart: (side) => depart(cyclistWalk(bike, side, floor), nav, bike),
+        depart: (side) => depart(cyclistWalk(bike, side, floor), nav, bike.root, bike),
         resume() {
           boarding = undefined;
           taken.delete(bike);
@@ -534,7 +582,12 @@ export function population(
           }
           if (tooClose || blockedSpace(pos, kind, pos.heading - Math.PI / 2)) continue;
           const source = kind === 'walking' ? '' : kind + ':' + id + ':' + i;
-          if (source && (claimed.has(source) || Array.from(actors).some((a) => a.root.userData.trafficId === source)))
+          if (
+            source &&
+            (claimed.has(source) ||
+              shared.some((v) => v.key === source) ||
+              Array.from(actors).some((a) => a.root.userData.trafficId === source))
+          )
             continue;
           create(kind, path, s, direction, side, speed, random(seed), source);
           count[kind]++;
@@ -973,6 +1026,8 @@ export function population(
     update,
     offer,
     pickup,
+    observe,
+    describe,
     blocksBike,
     depart,
     service,

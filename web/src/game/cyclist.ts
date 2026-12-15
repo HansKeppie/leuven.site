@@ -173,6 +173,10 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     const coasting = speed > 0.05 && (braking || Math.abs(rate) > 0.86 || (speed > 3.1 && travel < 4.2));
     if (!coasting) phase = (phase + distance * 1.39) % (2 * Math.PI);
     drive(roll, phase, steer);
+    seat(steer, support);
+    return coasting;
+  }
+  function seat(steer: number, support: number) {
     for (const { sign, arm, forearm, upper, lower, shoe, pedal } of limbs) {
       // Keep the grip anchored to the rotating bars, solving the elbow
       // backwards and out from the shoulder to clear the rider's ribs.
@@ -210,13 +214,16 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
       lower.position.copy(upper.position).addScaledVector(span.copy(down).applyQuaternion(upper.quaternion), 0.423);
       lower.rotation.z = theta - bend;
     }
-    return coasting;
   }
   update(0, 0, 0);
   return {
     root,
     update,
     drive,
+    seat,
+    get support() {
+      return support;
+    },
     rider,
     torso,
     head,

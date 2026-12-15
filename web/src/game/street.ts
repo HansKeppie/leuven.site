@@ -394,6 +394,7 @@ export function enterStreet(
   let seated: RoamDrop | undefined;
   let seatFacing = 0;
   let cycle: Cycle | undefined;
+  let lastRide: Cycle['taken'];
   let parkedBike: ReturnType<typeof parkBike> | undefined;
   let take: ReturnType<typeof people.offer>;
   let bikeHint = 0,
@@ -2463,6 +2464,17 @@ export function enterStreet(
       (reduced && (!flight.mode || flight.mode === 'zip') && !car.active ? 1.05 : 1.57);
     const ox = person.x,
       oz = person.z;
+    // A competing local reach can only be cancelled before it has
+    // become a ride. Never take control from an established driver.
+    const attempt = car.exchanging ? car.root : cycle?.taken?.exchanging ? cycle.taken.bike.root : undefined;
+    if (attempt && Array.from(players.others.values()).some((p) => p.vehicle?.key === attempt.userData.trafficId)) {
+      if (car.exchanging) car.park();
+      else if (cycle?.taken) {
+        cycle.taken.interrupt();
+        cycle = undefined;
+      }
+      person.velocity = 0;
+    }
     if (car.active) {
       input.strafe = THREE.MathUtils.clamp(input.strafe + down('ArrowRight') - down('ArrowLeft'), -1, 1);
       if (bindings.jumpHeld(keys) || pad?.lift) car.brake();
@@ -2490,7 +2502,10 @@ export function enterStreet(
     else if (bus.onboard) bus.follow(person, dt);
     else if (cycle?.taken) {
       cycle.taken.step(nav, person, input, dt, reduced);
-      if (cycle.taken.parked) cycle = undefined;
+      if (cycle.taken.parked) {
+        if (!cycle.taken.exchanging) lastRide = cycle.taken;
+        cycle = undefined;
+      }
     } else if (cycle) cycleStep(cycle, nav, floor, person, input, dt);
     else if (nave) moveRunner({ move: naveWalk }, person, input, dt);
     else if (reading) {
@@ -3464,8 +3479,16 @@ export function enterStreet(
     contacts.start();
 
     shadowCasters.length = 0;
-    players.update(
+    if (car.active) lastRide = undefined;
+    const riding = cycle?.taken ?? (!cycle ? lastRide : undefined);
+    const vehicle = players.id
+      ? riding
+        ? people.describe(riding.bike.root, riding.snapshot())
+        : people.describe(car.root, car.snapshot())
+      : undefined;
+    const nearbyVehicles = players.update(
       {
+        vehicle,
         x,
         // The seated camera is already lowered. Send the floor to other players.
         y: seated ? floor(x, z) : feetY,
@@ -3485,6 +3508,7 @@ export function enterStreet(
       },
       follow.model.root, nav, dt, cam, !root.classList.contains('clean-view'), shadowCasters, contacts,
     );
+    people.observe(nearbyVehicles);
     flight.showCable(players.onZip);
     if (fishMarket.bike.visible) shadowCasters.push(fishMarket.bike);
     const parked = car.root.position;

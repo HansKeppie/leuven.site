@@ -1,5 +1,6 @@
 import { MathUtils as M, Quaternion, Vector3 } from 'three';
 import { clearPath, type Explorer, type Point, type GameInput, type WalkGrid } from '../../../shared/game.ts';
+import type { SharedVehicle } from '../../../shared/presence.ts';
 import { blocksEntrance } from './vehicleParking.ts';
 import { steerAngle } from './cycleFit.ts';
 import { cycleMotion, cycleStep, mount } from './cycling.ts';
@@ -86,7 +87,7 @@ export type TakePose = {
 
 // Express all contacts in the plane of the road before solving the
 // survivor's arms and legs. Both hands follow the actual moving fork.
-function board(bike: StreetBike, time: number, side: number, ground: Plant, shoulder?: Vector3) {
+export function board(bike: StreetBike, time: number, side: number, ground: Plant, shoulder?: Vector3) {
   const ease = (a: number, b: number) => M.smoothstep(time, a, b);
   const load = ease(-0.14, 0.28),
     brace = ease(0.27, 0.75),
@@ -207,6 +208,8 @@ export type TakenBike = {
   position: Vector3;
   rotation: Quaternion;
   readonly pose?: TakePose;
+  snapshot(): SharedVehicle;
+  readonly exchanging: boolean;
   readonly busy: boolean;
   readonly parked: boolean;
   readonly label?: string;
@@ -279,6 +282,30 @@ export function takeBike(
     bike,
     position,
     rotation,
+    get exchanging() {
+      return !leftBehind;
+    },
+    snapshot() {
+      return {
+        key: root.userData.trafficId,
+        slot: bike.style,
+        phase: parked ? 'park' : leftBehind ? 'ride' : 'exchange',
+        time,
+        side,
+        x: root.position.x,
+        y: root.position.y,
+        z: root.position.z,
+        yaw: root.rotation.y,
+        bank: root.rotation.x,
+        grade: root.rotation.z,
+        steer: bike.fork.rotation.y,
+        wheel: bike.rear.rotation.z,
+        crank: -bike.cranks.rotation.z,
+        support: bike.support,
+        weight: pose?.weight ?? 0,
+        backwards: !!pose?.backwards,
+      };
+    },
     get pose() {
       return pose;
     },

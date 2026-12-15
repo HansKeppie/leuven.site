@@ -13,6 +13,7 @@ import { pedestrian } from './pedestrian.ts';
 import { playerBike } from './playerBike.ts';
 import { roamChat } from './roamChat.ts';
 import { playerColor, roamConnection } from './roamConnection.ts';
+import { sharedRide } from './sharedRide.ts';
 import { remoteMotion } from './remoteMotion.ts';
 import { speechBubbles } from './speech.ts';
 
@@ -52,6 +53,7 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
   glider.root.name = 'Paraglider ' + id;
   scene.add(model.root, tag, board.root);
   const advance = remoteMotion(start);
+  const ride = sharedRide(scene, floor, id);
   return {
     root: model.root,
     get onZip() {
@@ -70,8 +72,27 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
       const height = T.MathUtils.clamp(distance * 0.045, 0.13, 1);
       tag.scale.set(2.4 * height, height, 1);
       model.root.visible = distance > 0.7;
-      if (!model.root.visible) return;
       model.setJacket(p.jacket);
+      const riding = ride.draw(p, model, dt, stride, shadows);
+      if (p.vehicle) {
+        const v = p.vehicle;
+        const twoWheels = v.key.startsWith('cycling:');
+        contacts.add(
+          v.x,
+          v.y,
+          v.z,
+          v.yaw + Math.PI / 2,
+          false,
+          twoWheels ? 1 : 2,
+          twoWheels ? 0.84 : 2.45,
+          twoWheels ? 2.35 : 5.5,
+        );
+        if (riding) {
+          if (model.root.visible) shadows.push(model.root);
+          return v;
+        }
+      }
+      if (!model.root.visible) return p.vehicle;
       if (p.mode === 'zip') {
         model.update(dt, 0, false, trolley.update(model.root, x, z));
       } else if (p.mode === 'glide') {
@@ -121,8 +142,10 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
       shadows.push(model.root);
       if (p.jump !== undefined) contacts.add(x, floor(x, z), z, yaw, false, jumpShadow(p.jump));
       else if (Math.abs(y - floor(x, z)) < 0.35) contacts.add(x, y, z, yaw, false);
+      return p.vehicle;
     },
     dispose() {
+      ride.dispose();
       model.dispose();
       board.dispose();
       glider.dispose();
@@ -182,10 +205,11 @@ export function multiplayer(scene: T.Scene, floor: Floor, stop: () => void, look
       contacts: Contacts,
     ) {
       connection.publish(self, dt);
+      const rides: NonNullable<Pose['vehicle']>[] = [];
       if (actors.size || connection.others.size) {
         const distance = (p: Pose) => Math.hypot(self.x - p.x, self.y - p.y, self.z - p.z);
         const nearby = [...connection.others]
-          .filter(([, p]) => p.mode !== 'ride' && distance(p) < 90)
+          .filter(([, p]) => (p.mode !== 'ride' || p.vehicle) && distance(p) < 90)
           .sort((a, b) => distance(a[1]) - distance(b[1]))
           .slice(0, 12);
         for (const [id, actor] of actors)
@@ -196,10 +220,12 @@ export function multiplayer(scene: T.Scene, floor: Floor, stop: () => void, look
         for (const [id, p] of nearby) {
           const actor = actors.get(id) ?? avatar(scene, floor, id, p);
           actors.set(id, actor);
-          actor.draw(p, dt, cam, labels, shadows, contacts);
+          const v = actor.draw(p, dt, cam, labels, shadows, contacts);
+          if (v) rides.push(v);
         }
       }
       speech.draw(cam, nav, labels, connection.id, { root: local }, actors);
+      return rides;
     },
     dispose() {
       connection.dispose();

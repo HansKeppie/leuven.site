@@ -99,6 +99,7 @@ export function roadVehicle(
     root,
     body,
     update,
+    wheelAngle: () => wheels[2].mesh.rotation.z,
     motion() {
       const t = Math.tan(wheels[0].mesh.rotation.y);
       return { speed, steer: Math.atan2(t, 1 + (halfTrack * t) / (2 * a)) };

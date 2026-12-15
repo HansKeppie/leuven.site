@@ -60,6 +60,41 @@ it('relays only current game poses under server-issued numbers across the whole 
   await vi.waitFor(() => expect(b.peers().has(a.id)).toBe(false));
 });
 
+it('relays one occupied vehicle, preserves a legacy walker and releases the claim on disconnect', async () => {
+  const vehicle = {
+    key: 'driving:3700:2',
+    slot: 3,
+    time: 1.027,
+    phase: 'exchange',
+    side: -1,
+    x: start.x,
+    y: start.y,
+    z: start.z,
+    yaw: 0.22,
+    grade: 0,
+    bank: 0,
+    steer: 0,
+    wheel: -1.5,
+    crank: 0,
+    weight: 1,
+    backwards: false,
+  };
+  const packet = { ...start, mode: 'ride', vehicle };
+  const legacy = await player();
+  const winner = await player(packet);
+  await vi.waitFor(() => expect(legacy.peers().get(winner.id)).toEqual(packet));
+  const other = await player(packet);
+  await vi.waitFor(() => {
+    expect(winner.peers().get(other.id)).toEqual(start);
+    expect(other.peers().get(winner.id)).toEqual(packet);
+    expect(other.peers().get(legacy.id)).toEqual(start);
+  });
+  winner.ws.close();
+  await vi.waitFor(() => expect(legacy.peers().has(winner.id)).toBe(false));
+  other.ws.send(JSON.stringify(packet));
+  await vi.waitFor(() => expect(legacy.peers().get(other.id)).toEqual(packet));
+});
+
 it('expires stale connections even when a close frame never arrives', async () => {
   const a = await player();
   await vi.waitFor(() => expect(a.peers().has(a.id)).toBe(true));

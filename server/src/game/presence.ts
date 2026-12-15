@@ -70,6 +70,19 @@ export function attachRoam(server: Server, publicUrl: string, trust: string, onM
         }
         const pose = readPose(data);
         if (!pose) return ws.terminate();
+        // A complete room snapshot names one owner of a route slot. A
+        // losing reach unwinds on that client when it sees the winner.
+        // Closing the socket or leaving the vehicle releases the slot.
+        const vehicle = pose.vehicle;
+        if (vehicle) {
+          for (const other of peers.values()) {
+            if (other === peer || other.pose?.vehicle?.key !== vehicle.key) continue;
+            delete pose.vehicle;
+            delete pose.bike;
+            pose.mode = 'walk';
+            break;
+          }
+        }
         // Older open tabs understand only pose arrays.
         peer.chat = (data as { chat?: unknown }).chat === true;
         peer.seen = Date.now();

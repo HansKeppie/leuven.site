@@ -3,6 +3,7 @@ import { Euler, Vector3 } from 'three';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { witness } from './verify-shared-ride.mjs';
 import { returnToVehicle } from './verify-return.mjs';
 import { watchOccupant } from './watch-occupant.mjs';
 import { film } from './motionFilm.mjs';
@@ -43,6 +44,7 @@ async function run(label, touch, rolling, drop) {
   const cameras = label.startsWith('cameras');
   const windscreen = cameras && touch;
   const page = await browser.newPage({ viewport: { width: 540, height: 600 }, hasTouch: touch, isMobile: touch });
+  let peer;
   try {
     page.setDefaultTimeout(75000);
     page.on('pageerror', (e) => errors.push(e.message));
@@ -62,6 +64,7 @@ async function run(label, touch, rolling, drop) {
         };
       }
     }, touch);
+    peer = await witness(page, base, drop, false, touch, errors);
     await page.goto(base + '/?roam=' + drop, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.street-head span:text("Free roam")');
     const save =
@@ -202,6 +205,7 @@ async function run(label, touch, rolling, drop) {
         { timeout: 3500 },
       );
     await click('Take vehicle (E)', 'e');
+    await peer?.enter();
     await page.waitForSelector('.street-head span:text("Driving")', { timeout: 14000 });
     if (windscreen) await click('First person', 'v');
     await move(1);
@@ -297,12 +301,19 @@ async function run(label, touch, rolling, drop) {
     assert.ok(touch ? fps < 19 : fps > 40, 'Repeat once the real-time refresh rate is stable');
     if (label.startsWith('kerb')) assert.ok(Math.abs(stop.grade) > 0.03);
     coverage.add(first.model + (rolling ? ' rolling' : ' stopped'));
+    if (peer && !high) {
+      await button('Park and exit (E)').waitFor({ timeout: 26000 });
+      await click('Park and exit (E)', 'e');
+      await page.waitForSelector('.street-head span:text("Free roam")');
+    }
+    await peer?.review(out, label);
     if (process.argv.includes('--return')) await returnToVehicle(page, out, label, touch, finger);
   } catch (e) {
     await page.screenshot({ path: join(out, label + '-error.jpg') }).catch(() => {});
     console.error(label, e, await page.evaluate(() => window.carTrial?.rows.at(-1)).catch(() => {}));
     errors.push(label + ' ' + e.message);
   } finally {
+    await peer?.close();
     await page.close();
   }
 }
