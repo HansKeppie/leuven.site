@@ -51,7 +51,8 @@ async function visit(browser, mobile) {
     if (/shader error|webgl.*invalid|unavailable/i.test(m.text())) errors.push(m.text());
   });
   page.on('response', (r) => {
-    if (/\/(Straatmuzikant\.glb|GroteMarkt\.mp3)(\?|$)/.test(r.url())) responses.push([r.status(), r.url()]);
+    if (/\/(Straatmuzikant\.glb|GitaarKoffer\.glb|GroteMarkt\.mp3)(\?|$)/.test(r.url()))
+      responses.push([r.status(), r.url()]);
   });
   await page.addInitScript((small) => {
     sessionStorage.setItem('lb.force', '1');
@@ -127,7 +128,10 @@ async function visit(browser, mobile) {
     await page.waitForFunction(() => window.scene?.getObjectByName('Musician')?.visible);
     assert.ok(!responses.some(([, url]) => url.includes('.mp3')), 'song should not load outside earshot');
     await find(mobile ? 'gitaar' : 'Ridouani', guitarist);
-    await page.waitForFunction(() => window.songs.length && window.lb.e.city.pending === 0);
+    await page.waitForFunction(
+      () =>
+        window.songs.length && window.scene?.getObjectByName('Guitar case')?.visible && window.lb.e.city.pending === 0,
+    );
     await page.waitForFunction(() => {
       const { probe } = window.songs.at(-1),
         samples = new Float32Array(probe.fftSize);
@@ -138,15 +142,14 @@ async function visit(browser, mobile) {
       const { pan, gain, bus, duration } = window.songs.at(-1);
       const project = (name) => {
         const mesh = window.scene.getObjectByName(name);
-        mesh.geometry.computeBoundingBox();
-        const { min, max } = mesh.geometry.boundingBox;
+        // A rectangular box extends into empty space at the narrow end
+        // of the open lid. Project the actual posed vertices of each mesh.
+        const p = mesh.position.clone();
         let edge = 0;
-        for (const x of [min.x, max.x])
-          for (const y of [min.y, max.y])
-            for (const z of [min.z, max.z]) {
-              const p = mesh.localToWorld(min.clone().set(x, y, z)).project(window.cam);
-              edge = Math.max(edge, Math.abs(p.x), Math.abs(p.y));
-            }
+        for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+          mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld).project(window.cam);
+          edge = Math.max(edge, Math.abs(p.x), Math.abs(p.y));
+        }
         return edge;
       };
       return {
@@ -155,7 +158,7 @@ async function visit(browser, mobile) {
         bus: bus.gain.value,
         source: [pan.positionX.value, pan.positionZ.value],
         player: [window.cam.position.x, window.cam.position.z],
-        framing: ['Portret', 'Schildersezel', 'Gitaar'].map(project),
+        framing: ['Portret', 'Schildersezel', 'Gitaar', 'Guitar case'].map(project),
       };
     });
     console.log(mobile ? 'Touch' : 'Desktop', check);
@@ -216,7 +219,7 @@ async function visit(browser, mobile) {
     console.log(responses);
     assert.deepEqual(
       responses.map(([status]) => status),
-      [200, 200],
+      [200, 200, 200],
     );
   } catch (e) {
     await shot('problem');
