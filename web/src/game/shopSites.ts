@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { alma, antonius, biotoop, craquele, frontPoint, lagratcia, lama, lamaParijs, maakleerplek, ruimtevaart, sizoo, tajMahal, tajPassage, trente, washoek } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, craquele, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, ruimtevaart, sizoo, tajMahal, tajPassage, trente, washoek } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
@@ -78,14 +78,20 @@ export async function shopSites(signal: AbortSignal) {
       const { x, z } = frontPoint(biotoop, biotoop.passage, 0);
       index.add(x, z, [shop[0], shop[1], shop[2], x, z, biotoop.yaw, 12.93]);
     }
-    // These survey points miss the windows on the left. Suppress the
-    // generic doors across the full brick wall.
-    const wall = [ruimtevaart, antonius, lagratcia].find((site) => shop[3] === site.x && shop[4] === site.z);
+    // The survey points cover only part of these fronts. Keep generic
+    // doors off the full walls, including the two showroom returns.
+    const wall = [ruimtevaart, antonius, lagratcia, lucien].find((site) => shop[3] === site.x && shop[4] === site.z);
     if (wall) {
       if (wall === antonius) shop[0] = 'Sint-Antoniusschool';
       const { left, right, yaw } = wall;
       const { x, z } = frontPoint(wall, (left + right) / 2, 0);
       index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, right - left]);
+      if (wall === lucien) {
+        const q = frontPoint(wall, left, -9);
+        index.add(q.x, q.z, [shop[0], 'Diestsesteenweg', shop[2], q.x, q.z, yaw - Math.PI / 2, 18]);
+        const east = frontPoint(wall, (left + right) / 2, -17.86);
+        index.add(east.x, east.z, [shop[0], 'Blauwputplein', shop[2], east.x, east.z, yaw + Math.PI, right - left]);
+      }
       continue;
     }
     // Keep a single display on the corner. Index its second elevation

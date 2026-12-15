@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { alma, antonius, biotoop, craquele, deVaart, fietslab, frituur, frontPoint, goedhuys, lagratcia, ruimtevaart, seinhuis, tajPassage, washoek, wiering } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, craquele, deVaart, fietslab, frituur, frontPoint, goedhuys, lagratcia, lucien, ruimtevaart, seinhuis, tajPassage, washoek, wiering } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -110,6 +110,15 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       return;
     }
     const i = uRoomCount.value++;
+    if (file === lucien.file) {
+      // Reveal the bicycles through both glass walls without touching
+      // the flats above the canopy or the rest of the 106 m block.
+      const { x, z } = frontPoint(lucien, (lucien.left + lucien.right) / 2, 0);
+      uRooms.value[i].set(x, z, Math.sin(lucien.yaw), Math.cos(lucien.yaw));
+      uRoomSize.value[i].set((lucien.right - lucien.left) / 2 + 0.12, shop.position.y - 0.56,
+        shop.position.y + 5.26, 18.06);
+      return;
+    }
     if (file === wiering.file) {
       // Only the steps behind the gate pass through the generated wall.
       const { x, z } = frontPoint(wiering, wiering.door, 0);
@@ -196,7 +205,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file].includes(file))
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

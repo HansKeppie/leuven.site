@@ -312,9 +312,22 @@ export const voltaire = {
   door: -5.13,
   portal: 4.52,
 };
+// The corner showroom is addressed on Werkhuizenstraat. The doors
+// face Diestsesteenweg and Blauwputplein.
+export const lucien = {
+  file: 'LucienKing',
+  x: 1382.99,
+  z: -426.04,
+  yaw: -1.4396,
+  left: -4.81,
+  right: 15.44,
+  door: -2.16,
+  plazaDoor: 3.82,
+  base: 28.947,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -448,7 +461,36 @@ export function fittedFrontFixtures() {
   for (const u of [-2.734, -2.441, -2.148]) post(antonius, u, 0.264, 0.18, 1.02);
   for (const centre of fietslab.cycles)
     for (let i = -2; i <= 2; i++) post(fietslab, centre + i * 0.35, 0.402, 0.188, 1.1);
+  // The concrete return and railing run down Werkhuizenstraat.
+  for (let i = 0; i < 29; i++) post(lucien, -3.985 + i * 0.664, 0.883, 0.921, 1.98);
+  // Along Diestsesteenweg the stairs and ramp share a landing. Leave
+  // the top open between them but block the three exposed railings.
+  for (let i = 0; i <= 12; i++) post(lucien, -8.898 + i * 0.33, 0.167, 0.095, 1.74);
+  for (let i = 0; i <= 5; i++) post(lucien, -8.898 + i * 0.341, -4.028, 0.095, 1.74);
+  for (let i = 0; i <= 42; i++) post(lucien, -7.11, -4.028 - i * 0.332, 0.09, 1.74);
   return obstacles;
+}
+
+export function fittedFrontSteps(x: number, z: number, terrain?: number) {
+  const dx = x - lucien.x, dz = z - lucien.z;
+  if (Math.abs(dx) > 31 || Math.abs(dz) > 23) return minnepoortSteps(x, z);
+  const c = Math.cos(lucien.yaw), s = Math.sin(lucien.yaw);
+  const u = dx * c - dz * s, d = dx * s + dz * c;
+  const top = lucien.base + 0.67;
+  // The mapped square is flat. Blend the raised threshold back into
+  // its pavement along the three exposed edges of the concrete apron.
+  if (d < -18.04) {
+    const edge = Math.max(0, (-0.5 - u) / 4.36, (u - 14.55) / 4.26, (-d - 20.95) / 5.39);
+    if (edge < 1) return Math.max(terrain ?? -Infinity, top - edge * 0.92);
+    return;
+  }
+  if (u > lucien.left || d > 0.167) return;
+  if (d < -4.028) {
+    if (u < -7.11) return;
+    return top - (-4.028 - d) * (0.887 / 14.012);
+  }
+  // Match the centre of each tread while smoothing the five risers.
+  if (u >= -9.065) return top - Math.max(0, -7.315 - u) * (0.825 / 1.75);
 }
 
 // Smooth the eye line between the twelve 16 cm risers. The centre

@@ -1,4 +1,4 @@
-import { fittedFrontFixtures, minnepoortSteps } from '../../../shared/fittedFronts.ts';
+import { fittedFrontFixtures, fittedFrontSteps } from '../../../shared/fittedFronts.ts';
 import { breweryFixtures } from '../../../shared/deHoorn.ts';
 import { heverleeGrade, approachFixtures, rampPath } from '../../../shared/heverlee.ts';
 import { pondFooting, pondFixtures } from '../../../shared/parkabdij.ts';
@@ -143,7 +143,7 @@ export class Traversal {
   }
 
   footing(x: number, z: number): Footing {
-    if (minnepoortSteps(x, z) !== undefined) return 'path';
+    if (fittedFrontSteps(x, z) !== undefined) return 'path';
     const dyke = pondFooting(x, z);
     if (dyke) return dyke;
     const platform = rectorPaving(x, z);
@@ -188,7 +188,7 @@ export class Traversal {
 
   canPlant(x: number, z: number) {
     return (
-      minnepoortSteps(x, z) === undefined &&
+      fittedFrontSteps(x, z) === undefined &&
       !onSportkotTrack(x, z, true) &&
       !onArenaTrack(x, z) &&
       !fieldSurface(x, z) &&
@@ -211,7 +211,7 @@ export class Traversal {
   }
 
   height(x: number, z: number, terrain: number) {
-    return minnepoortSteps(x, z) ?? quayHeight(x, z, terrain) ?? this.terrace.height(x, z) ?? stationHeight(x, z, terrain) ?? this.streetLevel(x, z, terrain, false);
+    return fittedFrontSteps(x, z, terrain) ?? quayHeight(x, z, terrain) ?? this.terrace.height(x, z) ?? stationHeight(x, z, terrain) ?? this.streetLevel(x, z, terrain, false);
   }
 
   streetLevel(x: number, z: number, terrain: number, upper = true) {
