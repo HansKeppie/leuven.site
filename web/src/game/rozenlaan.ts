@@ -1,3 +1,4 @@
+import { westEndPole } from '../../../shared/hoegaard.ts';
 import { philipsPole, philipsX, philipsZ, philipsYields } from '../../../shared/philipslaan.ts';
 import { hofWalls, hofFront } from './vengerhof.ts';
 import { hofPole } from '../../../shared/vengerhof.ts';
@@ -159,6 +160,7 @@ export function cornerFront(house: (typeof cornerHouses)[number]) {
 }
 
 const corners = {
+  Hoegaardsestraat: { site: westEndPole, main: 0.448, side: -0.991, make: () => [] },
   Philipslaan: { site: philipsPole, main: -0.411, side: 1.115, make: () => [] },
 
   Vengerhof: { site: hofPole, main: -0.467, side: 1.47, make: () => hofWalls.map(hofFront) },
@@ -191,7 +193,8 @@ export function oudebaanCorner(
 ) {
   const root = new T.Group();
   const { site, main, side, make } = corners[name];
-  root.name = name + ' · Oudebaan';
+  const through = name === 'Hoegaardsestraat' ? 'Philipslaan' : 'Oudebaan';
+  root.name = name + ' · ' + through;
   parent.add(root);
   const walls = wallFinish(),
     glass = carvedFinish();
@@ -245,7 +248,7 @@ export function oudebaanCorner(
     model.disk(0, 1.417, 0, 0.048, 0.066, 3.153, '#898f89');
     model.disk(0, 0.084, 0, 0.12, 0.15, 0.25, slate);
     for (const [text, angle, y] of [
-      ['Oudebaan', main, 2.36],
+      [through, main, 2.36],
       [name, side, 2.82],
     ] as const) {
       const w = text === 'Oudebaan' ? 1.06 : 1.415;

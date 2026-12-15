@@ -1,3 +1,20 @@
+import {
+  hx,
+  hz,
+  westEndWay,
+  westEndLawns,
+  westEndPaths,
+  westEndPlanting,
+  westEndRoad,
+  westEndTrees,
+  westEndPole,
+  bankEnd,
+  tunnelWay,
+  cyclePortal,
+  portalLength,
+  shop84,
+  cornerPair,
+} from './hoegaard.ts';
 import { philipsHomes } from './philipsHomes.ts';
 import { northDrives, northLawns, northPlanting, northRoad, northTrees, northWay } from './philipsNorth.ts';
 import {
@@ -147,19 +164,20 @@ const trees = [
   [4352, 2120, 6],
 ];
 export function gardenTrees(data: Int16Array, cx: number, cz: number, floor: (x: number, z: number) => number) {
-  if (cx === 2500 && cz === 1500) {
-    const points = philipsGardenTrees.flatMap(([u, v, h]) => {
-      const x = philipsX + u,
-        z = philipsZ + v;
+  if ((cx === 1500 || cx === 2500) && cz === 1500) {
+    const points = (cx === 1500 ? westEndTrees : philipsGardenTrees).flatMap(([u, v, h]) => {
+      const x = (cx === 1500 ? hx : philipsX) + u,
+        z = (cx === 1500 ? hz : philipsZ) + v;
       return [Math.round((x - cx) * 16), Math.round(floor(x, z) * 16), Math.round((z - cz) * 16), Math.round(h * 10)];
     });
-    for (const { x, z, h } of northTrees)
-      points.push(
-        Math.round((x - cx) * 16),
-        Math.round(floor(x, z) * 16),
-        Math.round((z - cz) * 16),
-        Math.round(h * 10),
-      );
+    if (cx === 2500)
+      for (const { x, z, h } of northTrees)
+        points.push(
+          Math.round((x - cx) * 16),
+          Math.round(floor(x, z) * 16),
+          Math.round((z - cz) * 16),
+          Math.round(h * 10),
+        );
     const combined = new Int16Array(data.length + points.length);
     combined.set(data);
     combined.set(points, data.length);
@@ -201,6 +219,14 @@ export function publicPavement({ x, z }: { x: number; z: number }) {
   // Where a grid cell straddles the front wall, keep the pedestrian
   // on the landing at least 81 cm outside the surveyed façade.
   if (x > 2193 && x < 2315 && z > 1190 && z < 1391 && philipsHomes.some((h) => h.pavement(x, z))) return true;
+  if (
+    x > 1694 &&
+    x < 1750 &&
+    z > 1643 &&
+    z < 1669 &&
+    (shop84.pavement(x, z) || cornerPair.some((h) => h.pavement(x, z)))
+  )
+    return true;
   if (approachPavement(x, z) || accessLanding(x, z) || pharmacyPavement(x, z) || shopPavement(x, z)) return true;
   // The navigation grid rounds the two corners of Rondelaan 1 out
   // onto the drive and the front path. Leave room for both door frames.
@@ -242,6 +268,13 @@ for (const surface of ['path', 'grass'] as const) {
 }
 
 export function oudebaanSurface(x: number, z: number) {
+  if (Math.abs(x - hx) < 45 && Math.abs(z - hz) < 48) {
+    const u = x - hx,
+      v = z - hz;
+    if (contains(westEndWay, u, v)) return contains(westEndRoad, u, v) ? 'street' : 'path';
+    if (contains(tunnelWay, u, v) || westEndPaths.some((r) => contains(r, u, v))) return 'path';
+    if (westEndLawns.some((r) => contains(r, u, v))) return 'grass';
+  }
   if (Math.abs(x - philipsX) < 40 && Math.abs(z - philipsZ) < 34) {
     const u = x - philipsX,
       v = z - philipsZ;
@@ -319,6 +352,29 @@ export function oudebaanFixtures() {
   function fixed(x: number, z: number, radius: number, top: number) {
     obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top }] });
   }
+  fixed(westEndPole.x, westEndPole.z, 0.085, 3.04);
+  for (const [u, v, h] of westEndTrees) fixed(hx + u, hz + v, 0.1 + h * 0.009, h * 0.72);
+  for (const side of [-1, 1])
+    for (let i = 0; i < 24; i++) {
+      const p = cyclePortal.point(side * 1.67, (-portalLength * (i + 0.5)) / 24);
+      fixed(p.x, p.z, 0.301, 3.9);
+    }
+  for (const [x, z, r, h] of [
+    [-2.39, 0.87, 0.296, 1.15],
+    [2.42, 0.574, 0.41, 1.24],
+    [3.47, 0.665, 0.08, 2.62],
+  ]) {
+    const p = cyclePortal.point(x, z);
+    fixed(p.x, p.z, r, h);
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 24; i++) {
+      for (const v of [-4.64, -2.32, 0, 2.32, 4.64]) {
+        const b = cyclePortal.point(side * (3.28 + 2 * i), -portalLength / 2 + v);
+        fixed(b.x, b.z, 1.37, Math.max(0.35, 4.12 * (1 - ((2 * i) / bankEnd) ** 2)));
+      }
+    }
+  }
   fixed(philipsPole.x, philipsPole.z, 0.085, 3);
   for (const [u, v] of philipsYields) fixed(philipsX + u, philipsZ + v, 0.065, 2.7);
   for (const [u, v, h] of [...philipsStreetTrees, ...philipsGardenTrees])
@@ -343,7 +399,12 @@ export function oudebaanFixtures() {
   fixed(rozenPole.x, rozenPole.z, 0.085, 2.85);
   for (const [u, v] of posts) fixed(bx + u, bz + v, 0.085, 2.8);
   for (const [x, z, h] of trees) fixed(x, z, 0.1 + h * 0.009, h * 0.72);
-  for (const { kind, x, z, w, h, d, angle } of [...approachParts, ...philipsPlanting, ...northPlanting]) {
+  for (const { kind, x, z, w, h, d, angle } of [
+    ...approachParts,
+    ...philipsPlanting,
+    ...northPlanting,
+    ...westEndPlanting,
+  ]) {
     const r = d / 2;
     const count = kind === 'shrub' ? 1 : Math.ceil(w / (d + 0.28));
     for (let i = 0; i < count; i++) {

@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 
-export async function rideStreet({ page, arrive, shot }, points, name, ready, surface, mini = false) {
+export async function rideStreet(
+  { page, arrive, shot },
+  points,
+  name,
+  ready,
+  surface,
+  mini = false,
+  finish = 'street',
+) {
   await arrive(points[0], points[1], ready, mini);
   await page.keyboard.press('v');
   await page.keyboard.press('c');
@@ -67,7 +75,7 @@ export async function rideStreet({ page, arrive, shot }, points, name, ready, su
   const { index, rows } = await page.evaluate(() => window.rideLog);
   assert.equal(index, points.length, name + ': ' + rows.at(-1));
   assert.equal(rows[0].length, 2);
-  const off = rows.flat().filter(([x, z]) => surface(x, z) !== 'street');
+  const off = rows.flat().filter(([x, z]) => surface(x, z) !== finish);
   const heights = rows.flat().map((r) => r[2]);
   console.log(
     name,
@@ -75,7 +83,7 @@ export async function rideStreet({ page, arrive, shot }, points, name, ready, su
     'frames, hubs above street',
     Math.min(...heights),
     Math.max(...heights),
-    'off street',
+    'off ' + finish,
     off.length,
   );
   assert.equal(off.length, 0, String(off[0]));

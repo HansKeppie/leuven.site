@@ -1,3 +1,4 @@
+import { westEndRoofs } from '../../../shared/hoegaard.ts';
 import { philipsRoofs } from '../../../shared/philipsHomes.ts';
 import { shopRoofs } from '../../../shared/oudebaanShops.ts';
 import { approachTile } from '../../../shared/bridgeApproaches.ts';
@@ -194,6 +195,7 @@ export class City {
       indoorShell(s, t.cx, t.cz);
       campusShell(s, t.cx, t.cz);
     }
+    if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 1 && t.ty === -2) westEndRoofs(s);
     if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 2 && t.ty === -2) { shopRoofs(s, t.cx, t.cz); philipsRoofs(s); }
     if (this.meta.city === 'leuven' && t.kind === 'm' && (t.tx === 3 || t.tx === 4)) {
       if (t.ty === -3) oudebaanRoofs(s, t.cx);
@@ -252,12 +254,12 @@ export class City {
         }
       }
       const eastGardens = (t.ty === -3 || t.ty === -2) && (t.tx === 3 || t.tx === 4);
-      const philipslaan = t.tx === 2 && t.ty === -2;
+      const philipslaan = (t.tx === 1 || t.tx === 2) && t.ty === -2;
       if (this.meta.city === 'leuven' && (eastGardens || philipslaan)) {
         const surface = gardenGround(s, t.cx, t.cz);
         if (surface) {
           const lawns = new THREE.Mesh(draped(surface, R), this.mats.overlay);
-          lawns.name = philipslaan ? 'Philipslaan junction' : 'Oudebaan gardens';
+          lawns.name = t.tx === 1 ? 'Hoegaardsestraat junction' : philipslaan ? 'Philipslaan junction' : 'Oudebaan gardens';
           add(lawns, 2);
           t.bytes += surface.qp.byteLength + surface.qa.byteLength + surface.qi.byteLength;
         }

@@ -1,4 +1,16 @@
 import {
+  hx,
+  hz,
+  westEndWay,
+  westEndKerbs,
+  westEndLawns,
+  westEndPlanting,
+  westEndRoad,
+  westEndPaths,
+  pavedTable,
+  tunnelWay,
+} from '../../../shared/hoegaard.ts';
+import {
   northDrives,
   northLawns,
   northPlanting,
@@ -155,6 +167,15 @@ export function gardenGround(base: Sections, cx: number, cz: number) {
         }
       }
     }
+  }
+  if (cx === 1500 && cz === 1500) {
+    const world = (ring: number[]) => ring.map((v, i) => v + (i % 2 ? hz : hx));
+    for (const [i, lawn] of westEndLawns.entries()) paint(world(lawn), 3, 167 + i);
+    for (const path of westEndPaths) paint(world(path), 28, 245);
+    paint(world(tunnelWay), 28, 245);
+    junction(hx, hz, westEndWay, westEndRoad, westEndKerbs);
+    paint(world(pavedTable), 28, 253);
+    return finish();
   }
   if (cx === 2500 && cz === 1500) {
     const world = (ring: number[]) => ring.map((v, i) => v + (i % 2 ? philipsZ : philipsX));
@@ -327,7 +348,11 @@ export function gardenModels(cx: number, cz: number, height: (x: number, z: numb
       );
     }
   }
-  for (const { kind, x, z, w, h, d, angle } of cx === 2500 ? [...philipsPlanting, ...northPlanting] : approachParts) {
+  for (const { kind, x, z, w, h, d, angle } of cx === 1500
+    ? westEndPlanting
+    : cx === 2500
+      ? [...philipsPlanting, ...northPlanting]
+      : approachParts) {
     const hedge = kind === 'privet' || kind === 'yew';
     const c = Math.cos(angle),
       s = Math.sin(angle);

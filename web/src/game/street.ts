@@ -1,3 +1,4 @@
+import { underpassCeiling } from '../../../shared/hoegaard.ts';
 import { northParking } from '../../../shared/philipsNorth.ts';
 import { standInBasket } from './basketMotion.ts';
 import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
@@ -2282,7 +2283,7 @@ export function enterStreet(
       flight.mode,
       facing,
       cycle,
-      bus.covers,
+      (p) => bus.covers(p) || underpassCeiling(p),
       airborne?.phase,
       flight.wing,
     );
