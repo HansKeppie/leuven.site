@@ -5,6 +5,7 @@ import type { Roster } from '../../../shared/presence.ts';
 import { streetPin, type ScreenPoint } from './playerMarkers.ts';
 import { playerColor } from './roamConnection.ts';
 import type { Traversal } from './traversal.ts';
+import type { Directions } from './walkingRoute.ts';
 
 export const MINIMAP_RADIUS = 60;
 export function marker(center: Point, place: Point) {
@@ -13,6 +14,24 @@ export function marker(center: Point, place: Point) {
   const distance = Math.hypot(x, z),
     scale = Math.min(1, 55 / distance);
   return { x: x * scale, z: z * scale, distance };
+}
+
+// Keep the next stretch at map scale. Projecting each bend onto the rim
+// like the gold pin would draw chords across intervening buildings.
+export function walkingLine(center: Point, { path, next }: Directions) {
+  let line = '0,0';
+  let from = center;
+  let remaining = MINIMAP_RADIUS - 2;
+  for (let i = next; i < path.length && remaining > 0; i++) {
+    const to = path[i];
+    const dx = to.x - from.x, dz = to.z - from.z;
+    const length = Math.hypot(dx, dz);
+    const t = Math.min(1, remaining / length);
+    line += ' ' + (from.x - center.x + dx * t) + ',' + (from.z - center.z + dz * t);
+    remaining -= length;
+    from = to;
+  }
+  return line;
 }
 
 function shape<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string>) {
@@ -87,6 +106,14 @@ export function streetMinimap(traversal: Traversal) {
   const raster = streetRaster(traversal);
   const overlay = shape('svg', { viewBox: '-72 -72 144 144', 'aria-hidden': 'true' });
   const player = shape('path', { class: 'minimap-self', d: 'M0 -9L6 6 0 3 -6 6Z' });
+  const trail = shape('polyline', {
+    class: 'minimap-route', fill: 'none', stroke: '#ffdd88', 'stroke-width': '3',
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+  });
+  const border = shape('polyline', {
+    fill: 'none', stroke: '#382d1f', 'stroke-width': '5',
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+  });
   const point = shape('circle', { r: '4.5', fill: '#ffcf73', stroke: '#32281b', 'stroke-width': '1.8' });
   const thermal = shape('circle', {
     fill: '#75f3d731',
@@ -102,7 +129,7 @@ export function streetMinimap(traversal: Traversal) {
   });
   const peers = shape('g', { stroke: '#0c2526', 'stroke-width': '2', 'stroke-linejoin': 'round' });
   const pins = new Map<number, SVGPathElement>();
-  overlay.append(thermal, updraft, point, peers, player);
+  overlay.append(thermal, updraft, border, trail, point, peers, player);
   const element = h(
     'div',
     { class: 'street-minimap', role: 'img', 'aria-label': 'North-up street map' },
@@ -111,7 +138,7 @@ export function streetMinimap(traversal: Traversal) {
   let lastX = Infinity,
     lastZ = Infinity,
     lastYaw = NaN;
-  function draw(center: Point, yaw: number, target?: Point, rising?: Point & { r: number }, others?: Roster) {
+  function draw(center: Point, yaw: number, target?: Point, rising?: Point & { r: number }, others?: Roster, route?: Directions) {
     if (Math.hypot(center.x - lastX, center.z - lastZ) > 0.25) {
       raster(terrain, center);
       lastX = center.x;
@@ -128,6 +155,11 @@ export function streetMinimap(traversal: Traversal) {
       thermal.setAttribute('r', String(rising.r));
       thermal.setAttribute('transform', 'translate(' + (rising.x - center.x) + ' ' + (rising.z - center.z) + ')');
       updraft.setAttribute('transform', 'translate(' + hint.x + ' ' + hint.z + ')');
+    }
+    const line = route ? walkingLine(center, route) : '';
+    if (trail.getAttribute('points') !== line) {
+      trail.setAttribute('points', line);
+      border.setAttribute('points', line);
     }
     point.style.display = target ? '' : 'none';
     if (target) {

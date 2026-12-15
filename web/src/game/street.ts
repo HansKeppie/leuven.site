@@ -195,6 +195,7 @@ import { addStreetDetails } from './streetDetails.ts';
 import type { StreetLayouts } from '../../../shared/streetDetails.ts';
 import { addMarketTerraces } from './streetPropsFinish.ts';
 import { streetMinimap } from './minimap.ts';
+import { walkingDirections } from './walkingRoute.ts';
 import { createStreetProp } from './art.ts';
 import { excursions, entrance, type Flight } from './excursions.ts';
 import { jumpFrom, jumpShadow } from './jump.ts';
@@ -539,6 +540,7 @@ export function enterStreet(
   });
   const players = multiplayer(scene, floor, stop, look, signal);
   const minimap = streetMinimap(traversal);
+  const directions = walkingDirections();
   const modeName = 'Leuven';
   const locationLabel = h('strong', {}, 'Leuven');
   const detail = h('span', {}, 'Loading streets…');
@@ -2726,11 +2728,14 @@ export function enterStreet(
                                             : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
     );
     const pin = boat ? undefined : (round?.pin ?? places.marker);
+    const walking = !flight.mode && !bus.onboard && !rail.active && !winter.aboard && !room && pin === places.marker;
+    const route = directions(nav, person, walking ? pin : undefined);
     destination.hidden = !!flight.mode || !pin;
     cancelWalk.hidden = destination.hidden || pin !== platformMarker;
     if (pin && !flight.mode) {
-      const metres = Math.round(Math.hypot(pin.x - x, pin.z - z));
-      setText(destination, pin.name + ' · ' + (metres < 1000 ? metres + ' m' : (metres / 1000).toFixed(1) + ' km'));
+      const metres = Math.round(route?.metres ?? Math.hypot(pin.x - x, pin.z - z));
+      const distance = metres < 1000 ? metres + ' m' : (metres / 1000).toFixed(1) + ' km';
+      setText(destination, pin.name + ' · ' + distance + (route ? ' on foot' : ' straight line'));
     }
     minimap.draw(
       person,
@@ -2744,6 +2749,7 @@ export function enterStreet(
             : (pin ?? entrance),
       thermal?.centre,
       players.others,
+      route,
     );
     const rhythm = climate?.update(sky.state.time, U.uHour.value, dt, U.uShower.value);
     living?.sound.update(audio, x, z, now / 1000, U.uHour.value, rhythm?.rain ?? 0, (a, b) =>
@@ -2840,7 +2846,7 @@ export function enterStreet(
           nearestDistance = d;
         }
       }
-      if (!flight.mode && !bus.onboard) visit(x, z);
+      if (!flight.mode && !bus.onboard) visit(x, z, nav);
       locationLabel.textContent =
         (balloon && trip.title) ||
         excursion?.here ||

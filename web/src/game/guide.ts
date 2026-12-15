@@ -15,7 +15,7 @@ import { doorstep, venues, type Venue } from './venues.ts';
 import { h, svg } from '../ui/dom.ts';
 import { gameAsset } from './assets.ts';
 import { covers, searchTerms, type Cover } from './discover.ts';
-import type { RoamDrop } from '../../../shared/game.ts';
+import { clearPath, type RoamDrop, type WalkGrid } from '../../../shared/game.ts';
 import type { Flight } from './excursions.ts';
 
 export const landmarks = [
@@ -189,8 +189,9 @@ export function guide(
       entries.filter((place) => visited.has(place.name)).length + ' of ' + entries.length + ' visited';
   };
   refresh();
-  function visit(x: number, z: number) {
-    if (marker && Math.hypot(x - marker.x, z - marker.z) < (marker.radius ?? 15)) setMarker();
+  function visit(x: number, z: number, nav: WalkGrid) {
+    if (marker && Math.hypot(x - marker.x, z - marker.z) < (marker.radius ?? 15) && clearPath(nav, { x, z }, marker))
+      setMarker();
     for (const place of entries)
       if (!visited.has(place.name) && Math.hypot(x - place.x, z - place.z) < 22) {
         visited.add(place.name);
@@ -362,7 +363,7 @@ export function guide(
     h(
       'p',
       { class: 'guide-tip' },
-      'The gold dot points to your marker. Distance is measured in a straight line. In flight, hold Lift or Space to climb.',
+      'Follow the gold line on foot. The dot points to your marker even when only a straight-line distance is available. In flight, hold Lift or Space to climb.',
     ),
   );
   const toolbar = h(
