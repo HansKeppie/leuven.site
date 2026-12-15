@@ -496,6 +496,7 @@ export function guide(
   }
   return {
     card,
+    results,
     open,
     key,
     localBike,

@@ -200,6 +200,7 @@ import { createStreetProp } from './art.ts';
 import { excursions, entrance, type Flight } from './excursions.ts';
 import { jumpFrom, jumpShadow } from './jump.ts';
 import { guide, guideDirections } from './guide.ts';
+import { pavementTrail } from './pavement.ts';
 import {
   moveRunner,
   STREET_EYE_HEIGHT,
@@ -1248,6 +1249,19 @@ export function enterStreet(
     () => setSail(),
   );
   const { card, visit, tour, nearby: nearbyLandmark } = places;
+  const pavement = pavementTrail((p) =>
+    en.city.groundLoaded(p.x, p.z) && traversal.footing(p.x, p.z) !== 'grass' && !bus.covers(p),
+  );
+  let returnPoint: RoamDrop | undefined;
+  const recover = h('button', {
+    onclick: () => {
+      if (returnPoint) pavement.rewind(returnPoint);
+      card.close();
+      go(returnPoint ?? { x: 95, z: 73, yaw: 2.22 });
+    },
+  });
+  const recovery = h('div', { class: 'roam-recovery' }, recover);
+  places.results.prepend(recovery);
   let platformMarker: ReturnType<typeof boardingPoint>;
   function busConnection() {
     if (rail.station === 1 && !rail.onboard && (!platformMarker || places.marker !== platformMarker))
@@ -1308,6 +1322,9 @@ export function enterStreet(
         places.localBike.textContent = cycle ? 'Dismount bike' : 'Ride a bike here';
         winterWalk.textContent = winter.active ? 'Back to Ferris wheel' : 'Leuvense Kerstmarkt · Ferris wheel';
         endWinter.hidden = !winter.active;
+        const nav = winter.grid ?? traversal.walkGrid;
+        returnPoint = nav && pavement.previous(nav, person);
+        recover.textContent = returnPoint ? 'Return to clear pavement' : 'Stuck? Go to Grote Markt';
         places.open();
       },
     },
@@ -2238,6 +2255,10 @@ export function enterStreet(
     const room = nave
       ? church
       : (reading ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom));
+    if (
+      dt > 0 && !room && !flight.mode && !seated && !boat && !rail.active && !bus.onboard &&
+      !football.active && !winter.aboard && !currentJump && !cycle && !person.riding
+    ) pavement.record(nav, person, dt);
     butterflies.update(
       x,
       z,

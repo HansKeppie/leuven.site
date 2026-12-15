@@ -609,6 +609,18 @@
 .roam-guide .roam-clear {
   margin-top: 12px;
 }
+.roam-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.street-ui .roam-recovery button {
+  color: var(--mint);
+  background: #193e38;
+  border: 1px solid #417166;
+  font-size: 13px;
+}
 @media (max-width: 620px) {
   .roam-guide {
     width: 96vw;
