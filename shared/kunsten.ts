@@ -16,6 +16,15 @@ export function localGallery(p: Point) {
 export const museumArrival = galleryPoint(0, 9.41);
 export const theatreArrival = { x: 289, z: 38, yaw: -0.664 };
 
+export const theatrePassages = layout.passages.map(([x, z, a, b]) => {
+  const width = Math.hypot(a - x, b - z);
+  const c = (a - x) / width, s = (z - b) / width;
+  function point(u: number, d: number) {
+    return { x: (x + a) / 2 + u * c + d * s, z: (z + b) / 2 - u * s + d * c };
+  }
+  return { point, width, radius: layout.radius };
+});
+
 export function viewingSpot(index: number, aspect: number) {
   const [u, d, q] = frames[index];
   const yaw = (q * Math.PI) / 2;
@@ -39,6 +48,14 @@ export function porticoFixtures() {
   for (const u of layout.columns) {
     const { x, z } = galleryPoint(u, layout.porticoDepth);
     result.push({ x, z, radius: 0.51, parts: [{ radius: 0.51, bottom: 0, top: 8.4 }] });
+  }
+  // The passages have open centres. Only the two stone jambs on each side
+  // reach down to the pavement. Share them with online movement.
+  for (const { point, width, radius } of theatrePassages) {
+    const r = (width / 2 - radius) / 2;
+    for (const side of [-1, 1]) {
+      result.push({ ...point(side * (radius + r), -0.36), radius: r, parts: [{ radius: r, bottom: 0, top: 8.5 }] });
+    }
   }
   return result;
 }

@@ -16,6 +16,7 @@ import bpy
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from blender_mesh import add, box, loft, oval, rod, save, turned, vertices
+from theatre_block import theatre_block
 
 layout = json.loads((here.parents[2] / "shared/kunsten.json").read_text())
 bpy.ops.object.select_all(action="SELECT")
@@ -535,22 +536,46 @@ for x, y, z, a in returns:
     rotate(start, x, z, a)
 part("T_Beeld")
 
-# Four-sided slate cap and the roof lantern set behind the parapet.
-for x, z, rx, rz, y, h in [(0, -9.41, 8.745, 9.23, 18.39, 3.812), (0, -10.972, 3.693, 4.625, 21.98, 1.76)]:
+# The ridge reaches 30 m above the avenue 14 m behind the central doors.
+# The returns start their own hip five metres back. The two valleys finish
+# on the long slopes above the auditorium. See the centre DSM in ROAM.md.
+peak = (0, 30.27, -14.27)
+rear = (0, 30.27, -21.14)
+for side in [-1, 1]:
+    corner = (side * 9.02, 18.45, -0.123)
+    hip = (side * 9.02, 22.896, -5.462)
+    valley = (side * 9.02, 22.896, -10.51)
+    low = (side * 9.02, 18.48, -5.186)
+    outer = (side * 14.43, 18.48, -5.186)
+    back = (side * 14.43, 18.48, -21.14)
     add(
-        [
-            (x + s * rx * f, t, z + l * rz * f)
-            for f, t in [(1, y), (0.52, y + h)]
-            for s, l in [(-1, -1), (-1, 1), (1, 1), (1, -1)]
-        ],
-        [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)],
-        "454948",
+        [(0, 18.45, -0.123), corner, hip, peak, valley, low, outer, back, rear],
+        [(0, 1, 2, 3), (2, 4, 3), (2, 5, 4), (5, 6, 4), (4, 6, 7, 8, 3)],
+        "545657",
     )
-    for s in [-1, 1]:
-        for l in [-1, 1]:
-            rod((x + s * rx, y, z + l * rz), (x + s * rx * 0.52, y + h, z + l * rz * 0.52), 0.067, "88857b")
-box(0, 18.497, -11.198, 28.812, 0.264, 11.957, "787872")
+    for a, b in [(corner, hip), (hip, peak), (hip, valley), (valley, outer), (outer, back)]:
+        rod(a, b, 0.063, "89887d", 6)
+    # Close the rear edge where the two surveyed roof meshes overlap.
+    add([rear, back, (0, 17.98, rear[2])], [(0, 1, 2)], "555653")
+rod(peak, rear, 0.108, "908e84", 8)
+# The eastern wing projects over a chamfered bay behind the arch. Its
+# short, sloping ridge runs into the main roof at the back of the valley.
+return_roof = [
+    (7.47, 24.066, -12.15),
+    (12.36, 22.618, -10.893),
+    (17.18, 18.59, -8.621),
+    (17.18, 18.59, -13.063),
+    (14.49, 18.59, -15.617),
+    (7.47, 18.59, -16.721),
+    (7.47, 18.59, -5.57),
+    (14.49, 18.59, -5.57),
+]
+add(return_roof, [(0, 1, 7), (0, 7, 6), (1, 2, 7), (1, 3, 2), (1, 4, 3), (0, 4, 1), (0, 5, 4)], "545657")
+for i in [0, 2, 3, 4, 7]:
+    rod(return_roof[1], return_roof[i], 0.057, "89887d", 6)
+box(0, 18.395, -13.07, 28.812, 0.171, 15.799, "787872")
 part("T_Dak")
+theatre_block(layout)
 # Dakterras • the tiled terrace faces the university library on Ladeuzeplein.
 deck = layout["deck"]
 L, R, F, B, H = (deck[k] for k in ("left", "right", "front", "back", "floor"))

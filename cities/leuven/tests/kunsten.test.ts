@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
-import { Mesh, Object3D } from 'three';
+import { Mesh, Object3D, Vector3, DoubleSide, Raycaster, MeshBasicMaterial } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tilesDir } from '../../../server/src/core/load.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
@@ -12,6 +12,7 @@ import { cityGrid, WalkGrid } from '../../../shared/game.ts';
 import {
   museumArrival,
   theatreArrival,
+  theatrePassages,
   museum,
   theatre,
   frames,
@@ -163,3 +164,93 @@ it('matches arch bays, columns, frames and flight surfaces to the Blender file',
   expect(elevation(g.x, g.z)).toBeGreaterThan(43);
   expect(elevation(museumArrival.x, museumArrival.z)).toBe(-Infinity);
 });
+
+async function theatreModel() {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync(dir + '/game/Kunsten.glb')).buffer,
+    '',
+  );
+  scene.rotation.y = theatre.yaw;
+  scene.position.copy(theatre);
+  scene.updateMatrixWorld(true);
+  return scene;
+}
+
+it('leaves both through arches open on foot and makes the rendered jambs solid', async () => {
+  const scene = await theatreModel();
+  const gate = scene.getObjectByName('T_Doorgangen') as Mesh;
+  gate.material = new MeshBasicMaterial({ side: DoubleSide });
+  for (const { point, width, radius } of theatrePassages) {
+    const from = point(0, 1),
+      to = point(0, -1);
+    const ray = new Raycaster(undefined, new Vector3(to.x - from.x, 0, to.z - from.z).normalize(), 0, 3.8);
+    for (let i = -26; i <= 26; i++) {
+      const u = i * 0.1;
+      if (Math.abs(Math.abs(u) - radius) < 0.05) continue;
+      const p = point(u, 1.3);
+      ray.ray.origin.set(p.x, theatre.y + 1.66, p.z);
+      expect(ray.intersectObject(gate, false).length > 0).toBe(Math.abs(u) > radius);
+    }
+    for (const side of [-1, 1]) {
+      expect(world.positionOpen(point((side * (width / 2 + radius)) / 2, -0.36))).toBe(false);
+      for (let d = -1.87; d < 4.8; d += 0.08) expect(world.positionOpen(point(side * 0.67, d))).toBe(true);
+    }
+  }
+});
+
+it('fits the two bowed bays, the full stone balcony and the three separate iron guards', async () => {
+  const scene = await theatreModel();
+  const blocks = scene.getObjectByName('T_Buren') as Mesh;
+  blocks.material = new MeshBasicMaterial({ side: DoubleSide });
+  const generated = JSON.parse(readFileSync(dir + '/game/winkelstraten.json', 'utf8')).Bondgenotenlaan as number[][];
+  for (const [name, [x, z, a, b]] of Object.entries(layout.neighbours)) {
+    const width = Math.hypot(a - x, b - z),
+      c = (a - x) / width,
+      s = (z - b) / width;
+    const project = (u: number, h: number) => {
+      const ray = new Raycaster(
+        new Vector3((x + a) / 2 + u * c + s * 2, theatre.y + h, (z + b) / 2 - u * s + c * 2),
+        new Vector3(-s, 0, -c),
+        0,
+        2,
+      );
+      return 2 - (ray.intersectObject(blocks, false)[0]?.distance ?? 2);
+    };
+    expect(generated.some(([u, v]) => Math.hypot(u - (x + a) / 2, v - (z + b) / 2) < 0.1)).toBe(false);
+    if (name.startsWith('19')) {
+      expect(project(0, 5.25)).toBeGreaterThan(0.7);
+      expect(project(0, 8.67)).toBeGreaterThan(project(1.43, 8.67) + 0.35);
+    } else if (name === '17') {
+      for (const u of [-2.84, 0, 2.84]) expect(project(u, 7.35)).toBeGreaterThan(1);
+    } else if (name === '23') {
+      for (const u of [-2.041, 0, 2.041]) expect(project(u, 8.595)).toBeGreaterThan(0.5);
+      for (const u of [-1, 1]) expect(project(u, 8.595)).toBeLessThan(0.35);
+    } else expect(project(0, 15.791)).toBeGreaterThan(0.47);
+  }
+});
+
+const hallTile = join(city, 'b/0_0.bin.gz');
+it.skipIf(!existsSync(hallTile))(
+  'clears the city roof and brings the 30 m ridge forward to the measured position',
+  async () => {
+    const scene = await theatreModel();
+    const cover = roofClearance();
+    cover.add((scene.getObjectByName('T_Dak') as Mesh).geometry, scene.matrixWorld);
+    const height = cover.finish();
+    const tile = packedMesh(decodeTile(Uint8Array.from(gunzipSync(readFileSync(hallTile))).buffer, true).s)!;
+    let gap = Infinity;
+    for (let d = 1; d <= 21; d += 0.375) {
+      for (let u = -14; u <= 17; u += 0.375) {
+        if (u > 14 && (d < 8.7 || d > 13)) continue;
+        if (d < 5.55 && Math.abs(u) > 8.82) continue;
+        const { x, z } = new Vector3(u, 0, -d).applyMatrix4(scene.matrixWorld);
+        const old = tracePackedMesh(tile, 500, -500, { x, y: 90, z }, { x: 0, y: -1, z: 0 }, 120, true);
+        if (!old) continue;
+        gap = Math.min(gap, height(x, z) - old.point.y);
+      }
+    }
+    expect(gap).toBeGreaterThan(0.04);
+    const ridge = new Vector3(0, 0, -15).applyMatrix4(scene.matrixWorld);
+    expect(height(ridge.x, ridge.z) - theatre.y).toBeCloseTo(30.3, 0);
+  },
+);

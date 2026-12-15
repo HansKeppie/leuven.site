@@ -333,7 +333,7 @@ export function kunsten(scene: T.Scene, central: T.Group, changed: () => void, r
         sculpture = mesh;
         mesh.position.z = mobile;
       }
-      if (['T_Dak', 'M_Fronton', 'M_Vleugels', 'T_Gevel', 'M_Dakterras'].includes(name))
+      if (['T_Dak', 'T_Doorgangen', 'T_Dakrand', 'M_Fronton', 'M_Vleugels', 'T_Gevel', 'M_Dakterras'].includes(name))
         roofs.add(geo, root.matrixWorld);
       if (root !== room && !['T_Beeld', 'T_Poort', 'T_Balkon'].includes(name)) casters.push(mesh);
     }

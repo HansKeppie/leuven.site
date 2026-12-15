@@ -9,6 +9,7 @@ const [city = 'web/public/city', game = 'cities/leuven/static/game'] = process.a
 const bytes = (p) => Uint8Array.from(gunzipSync(readFileSync(join(city, p + '.bin.gz')))).buffer;
 const roads = JSON.parse(gunzipSync(readFileSync(join(game, 'streets.json.gz'))));
 const shops = JSON.parse(readFileSync(join(game, 'windows.json')));
+const { neighbours } = JSON.parse(readFileSync(new URL('../../../shared/kunsten.json', import.meta.url)));
 const meta = JSON.parse(readFileSync(join(city, 'meta.json')));
 const heights = decodeHeight(bytes('height'), meta.gw, meta.gh);
 // This short stretch is omitted from the traffic graph by its 55 m
@@ -104,6 +105,9 @@ function separate(name, x, z, w) {
   if (name === 'Parijsstraat' && z < 55) return true;
   if (name === 'Naamsestraat' && z < 262) return true;
   if (name === 'Brusselsestraat' && x > -52) return true;
+  // Kunsten.glb fits the full elevations on both sides of the theatre.
+  if (name === 'Bondgenotenlaan' && Object.values(neighbours).some(([a, b, c, d]) =>
+    Math.hypot(x - (a + c) / 2, z - (b + d) / 2) < 0.1)) return true;
   if (Math.hypot(x - 304.56, z - 19) < 12.6 + w * 0.5 || (name === 'Bondgenotenlaan' && x > 966)) return true;
   if (name === 'Leopold Vanderkelenstraat' && Math.hypot(x - 291.45, z - 90.45) < 22 + w * 0.5) return true;
   if (name === 'Diestsestraat' && x < 119) return true;
