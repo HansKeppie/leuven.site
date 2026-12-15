@@ -1,4 +1,4 @@
-import { cafeSeat, cafeLift, grandCafe, hoornWalk, inCafe, nearHoorn, cafeOpening } from '../../../shared/hoornVisit.ts';
+import { cafeSeat, cafeLift, grandCafe, hoornWalk, inCafe, nearHoorn, cafeOpening, brewingHall, inHall, hallOpening, hallLift } from '../../../shared/hoornVisit.ts';
 import { brewerySeats, breweryLocal } from '../../../shared/deHoorn.ts';
 import { abbeySeats } from '../../../shared/parkabdij.ts';
 import { sluiceSeats } from '../../../shared/sluispark.ts';
@@ -2845,7 +2845,7 @@ export function enterStreet(
                 }
                 if (garden.ready && Math.abs(p.x + 721.5) < 42 && Math.abs(p.z - 169.6) < 22)
                   return gardenWalk(nav, p, dx, dz);
-                if (hoorn.ready && nearHoorn(p)) return hoornWalk(nav, p, dx, dz, hoorn.opening);
+                if (hoorn.ready && nearHoorn(p)) return hoornWalk(nav, p, dx, dz, hoorn.opening, hoorn.hallDoor);
                 if (factory.ready && byBrewery(p)) return visitorWalk(nav, p, dx, dz);
                 if (arts.nearby(p.x, p.z)) return galleryWalk(nav, p, dx, dz);
                 if (arts.ready && foyer.nearby(p)) return foyer.walk(nav, p, dx, dz);
@@ -2958,7 +2958,8 @@ export function enterStreet(
     const hoornPosition = hoorn.ready && nearHoorn(person) && !flight.mode && !car.active && !bus.onboard &&
       !cycle && !person.riding ? breweryLocal(person) : undefined;
     const cafe = hoornPosition && inCafe(hoornPosition.u, hoornPosition.d);
-    const room = cafe ? grandCafe : visiting ? stella : nave
+    const brouwzaal = hoornPosition && inHall(hoornPosition.u, hoornPosition.d);
+    const room = brouwzaal ? brewingHall : cafe ? grandCafe : visiting ? stella : nave
       ? church
       : (reading ?? indoors?.site ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom));
     if (
@@ -3022,6 +3023,7 @@ export function enterStreet(
                 stageHeight +
                 passage +
                 visitorLift +
+                (hoornPosition ? hallLift(hoornPosition.u, hoornPosition.d, floor(x, z)) : 0) +
                 (hoornPosition ? cafeLift(hoornPosition.u, hoornPosition.d, floor(x, z)) : 0) +
                 greenhouseLift +
                 flightLift +
@@ -3532,6 +3534,8 @@ export function enterStreet(
         (reading ? (reading.upper ? 'Upper gallery' : 'Reading room') : undefined) ??
         (nave ? churchViews[nave.view].title : undefined) ??
         indoors?.detail ??
+        (brouwzaal ? 'Brouwzaal · De Hoorn' : undefined) ??
+        (hoornPosition && hallOpening(hoornPosition.u, hoornPosition.d) ? 'De Hoorn · Walk upstairs to the brewing hall' : undefined) ??
         (cafe ? (seated ? 'Grand Café · At the table' : 'Grand Café De Hoorn') : undefined) ??
         (hoornPosition && cafeOpening(hoornPosition.u, hoornPosition.d) ? 'Grand Café · Walk through the door' : undefined) ??
         breweryCaption ??
@@ -3591,6 +3595,7 @@ export function enterStreet(
     );
     setText(
       help,
+      brouwzaal ? 'WASD walk   ·   Drag to look   ·   Main stairs to Sluisstraat   ·   P postcard' :
       cafe ? 'WASD walk   ·   Drag to look   ·   E sit or stand   ·   Leave through the glass doors' :
       indoors ? indoors.help : car.active
         ? 'W / S drive or reverse   ·   A / D steer   ·   Space brake   ·   E exit at rest   ·   V camera'
@@ -3793,6 +3798,7 @@ export function enterStreet(
         excursion?.here ||
         (flight.mode === 'glide' && Math.hypot(x - field.x, z - field.z) < 123 && 'Den Dreef') ||
         (winter.here(person) && !flight.mode && !bus.onboard && 'Leuvense Kerstmarkt') ||
+        (brouwzaal && 'De Hoorn · Brouwzaal') ||
         (cafe && 'Grand Café De Hoorn') ||
         (visiting && 'Stella Artois') ||
         (greenhouse?.inside && 'Kruidtuin · ' + greenhouse.house.name) ||

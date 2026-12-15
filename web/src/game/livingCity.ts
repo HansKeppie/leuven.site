@@ -144,7 +144,7 @@ export function livingCity(
           (item[0] === 'wall' || (item[0] === 'bank' && item[2] < 912))
         ) continue;
         if (['scraps', 'bags', 'suitcase'].includes(item[0])) continue;
-        // Number 79 and its entrance are modelled on the brewery itself.
+        // Keep generic address plates off the customised brewery walls.
         if (item[0] === 'wall' && item[1] > -80 && item[1] < -26.9 && item[2] > -846.2 && item[2] < -806.2) continue;
         // The procedural market awning would otherwise cross the museum doorway.
         if (item[0] === 'wall' && Math.hypot(item[1]-museum.x, item[2]-museum.z) < 7.3) continue;

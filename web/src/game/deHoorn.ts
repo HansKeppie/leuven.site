@@ -1,4 +1,5 @@
-import { cafeOpening } from '../../../shared/hoornVisit.ts';
+import { hallDetails, hallSurface } from './brouwzaal.ts';
+import { cafeOpening, hallOpening } from '../../../shared/hoornVisit.ts';
 import * as T from 'three';
 import { deHoorn, breweryPoint, breweryTerrace, breweryLocal } from '../../../shared/deHoorn.ts';
 import { shopUniforms, U } from '../engine/env.ts';
@@ -91,6 +92,15 @@ function copper() {
     float band=pow(abs(cos(ray.y*7.41-.94)),7.);
     vec3 copper=diffuseColor.rgb*(.43+.32*ray.y+.81*strip+.39*band);
     copper+=vec3(.69,.51,.28)*window +vec3(.23,.18,.11)*rim;
+    // The historic vessels have a darker hammered finish than the
+    // polished horizontal tanks behind the ground-floor seats.
+    if(vStreetWorld.y>22.96){
+      vec2 p=vec2(vStreetWorld.x+vStreetWorld.z*.41,vStreetWorld.y)*52.;
+      float hammer=fract(127.701*sin(dot(floor(p),vec2(8.73,23.582))));
+      float age=sin(p.x*.031+sin(p.y*.067))+sin(p.y*.028+sin(p.x*.057));
+      copper*=vec3(.69,.722,.836)*(.923+.112*age+.141*hammer);
+      copper+=vec3(.441,.395,.362)*pow(max(0.,cos(ray.x*6.13+ray.z*2.7)),13.)*strip;
+    }
     outgoingLight=outgoingLight*.21+copper*(.94+.026*sin(vStreetWorld.y*183.));
     #include <opaque_fragment>
    `,
@@ -140,9 +150,30 @@ export function brewery(
   });
   const bulbs = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
   const doors: Array<{ mesh: T.Mesh; side: number }> = [];
-  let opening = 0;
+  const gates: typeof doors = [];
+  let opening = 0,
+    hallDoor = 0;
+  const copperFinish = copper();
+  const hall = hallSurface();
+  const glazing = marketWindows();
+  const outside = glazing.onBeforeCompile;
+  glazing.customProgramCacheKey = () => 'Artois iron windows';
+  glazing.onBeforeCompile = function (shader, renderer) {
+    outside.call(this, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      'if(!gl_FrontFacing && vStreetWorld.y>23.21 && vStreetWorld.y<31.23) discard;\n#include <opaque_fragment>',
+    );
+  };
+  const repeats: T.InstancedMesh[] = [];
   const materials = {
-    CafeKoper: copper(),
+    CafeKoper: copperFinish,
+    PoortNoord: fixtures,
+    PoortZuid: fixtures,
+    PoortglasNoord: pane,
+    PoortglasZuid: pane,
+    Brouwzaal: hall,
+    Brouwlicht: bulbs,
     CafeSchaduw: new T.MeshBasicMaterial({ color: 0x241914, transparent: true, opacity: 0.32, depthWrite: false }),
     CafeGlas: pane,
     Cafe: cafeSurface(),
@@ -156,7 +187,7 @@ export function brewery(
     Torenramen: extensionWindows(),
     Hardsteen: plinth,
     Metaal: fixtures,
-    Ramen: marketWindows(),
+    Ramen: glazing,
     Dak: fixtures,
     Licht: light,
   };
@@ -200,8 +231,12 @@ export function brewery(
       if (name === 'Dak') roof.add(geometry, root.matrixWorld);
       if (name.endsWith('Links') || name.endsWith('Rechts'))
         doors.push({ mesh, side: name.endsWith('Links') ? -1 : 1 });
+      else if (name.startsWith('Poort')) gates.push({ mesh, side: name.endsWith('Noord') ? -1 : 1 });
       else if (!material.transparent && material !== bulbs) casters.push(mesh);
     }
+    repeats.push(...hallDetails(file.scene, hall, copperFinish));
+    root.add(...repeats);
+    casters.push(...repeats);
     for (const name of new Set(breweryTerrace.map((p) => p.name))) {
       const sites = breweryTerrace.filter((p) => p.name === name);
       const source = file.scene.getObjectByName(name) as T.Mesh;
@@ -220,6 +255,9 @@ export function brewery(
   return {
     get ready() {
       return !!root.parent;
+    },
+    get hallDoor() {
+      return hallDoor;
     },
     get opening() {
       return opening;
@@ -254,6 +292,11 @@ export function brewery(
         opening = reduced ? target : T.MathUtils.clamp(opening + dt * (target ? 2.45 : -1.67), 0, 1);
         for (const { mesh, side } of doors) mesh.position.x = side * opening * 0.953;
       }
+      const gate = hallOpening(u, d) ? 1 : 0;
+      if (hallDoor !== gate) {
+        hallDoor = reduced ? gate : T.MathUtils.clamp(hallDoor + dt * (gate ? 2.52 : -1.6), 0, 1);
+        for (const { mesh, side } of gates) mesh.position.z = side * hallDoor * 0.958;
+      }
       const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
       // The deep masonry reveals and the glazed corner replace the entire
       // street skin of the rectangular tile only after the new mesh loads.
@@ -275,6 +318,7 @@ export function brewery(
     dispose() {
       disposed = true;
       root.removeFromParent();
+      for (const mesh of repeats) mesh.dispose();
       for (const mesh of terrace.keys()) mesh.dispose();
       for (const material of new Set(Object.values(materials))) material.dispose();
     },

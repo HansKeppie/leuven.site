@@ -1,4 +1,15 @@
-import { cafeAccess, cafeLift, cafeSeat, hoornWalk, inCafe } from '../../../shared/hoornVisit.ts';
+import {
+  cafeAccess,
+  cafeLift,
+  cafeSeat,
+  hallAccess,
+  hallCentre,
+  hallKettles,
+  hallLift,
+  hoornWalk,
+  inCafe,
+  inHall,
+} from '../../../shared/hoornVisit.ts';
 import { sluisPaving } from '../../../shared/sluispark.ts';
 import { clearPath } from '../../../shared/game.ts';
 import { readFileSync } from 'node:fs';
@@ -186,4 +197,63 @@ it('can walk to the bar and all three banquettes and back outside, without cross
   }
   reach(cafeDoor, -4.75);
   expect(inCafe(cafeDoor, -4.75)).toBe(false);
+});
+
+it('matches both flights of stairs to the centre of every Blender tread', () => {
+  const geometry = file.scene.getObjectByName('Brouwzaal')!;
+  for (const [x0, step, count] of [
+    [-1.35, 0.327, 20],
+    [-20.3, 0.305, 10],
+  ]) {
+    for (let i = 0; i < count; i++) {
+      const u = x0 - step * (i + 0.5);
+      for (const d of [hallCentre - 0.79, hallCentre, hallCentre + 0.79]) {
+        const ray = new Raycaster(new Vector3(u, 6.53, -d), new Vector3(0, -1, 0));
+        const hit = ray.intersectObject(geometry)[0];
+        expect(deHoorn.y + hit.point.y).toBeCloseTo(19.2 + hallLift(u, d, 19.2), 4);
+      }
+    }
+  }
+  let last = 0;
+  for (let u = 1.89; u >= -26; u -= 0.01) {
+    const y = 19.14 + hallLift(u, hallCentre, 19.14);
+    if (last > 0) expect(y - last).toBeGreaterThanOrEqual(-1e-6);
+    if (last > 0) expect(y - last).toBeLessThan(0.007);
+    last = y;
+  }
+  expect(last).toBeCloseTo(24.91, 5);
+});
+
+it('stays clear of all eight vessels, both railings and the closed street doors', () => {
+  const nav = playableGrid();
+  const at = (u: number, d = 0) => breweryPoint(u, hallCentre + d);
+  const p = at(5.83);
+  function reach(u: number, d = 0) {
+    const goal = at(u, d);
+    hoornWalk(nav, p, goal.x - p.x, goal.z - p.z, 0, 1);
+    expect(Math.hypot(goal.x - p.x, goal.z - p.z), u + ',' + d).toBeLessThan(0.001);
+  }
+  expect(hallKettles.length).toBe(8);
+  expect(hallAccess(0, hallCentre, 0)).toBe(false);
+  expect(hallAccess(0, hallCentre, 1)).toBe(true);
+  for (const { u, d, radius } of hallKettles) {
+    for (let j = 0; j < 24; j++) {
+      const a = (j * Math.PI) / 12;
+      expect(hallAccess(u + radius * Math.cos(a), d + radius * Math.sin(a))).toBe(false);
+    }
+  }
+  for (const sign of [-1, 1]) {
+    for (const x of [-4.6, -7.43, -21.5]) expect(hallAccess(x, hallCentre + sign * 1.236)).toBe(false);
+    expect(hallAccess(-23.35, hallCentre + sign * 5.33)).toBe(false);
+    reach(-8.641);
+    expect(inHall(breweryLocal(p).u, breweryLocal(p).d)).toBe(true);
+    reach(-8.641, sign * 7.71);
+    reach(-15.27, sign * 7.71);
+    reach(-15.27);
+    reach(-25.52);
+    reach(-25.52, sign * 0.91);
+    reach(-25.52);
+    reach(5.83);
+    expect(inHall(breweryLocal(p).u, breweryLocal(p).d)).toBe(false);
+  }
 });

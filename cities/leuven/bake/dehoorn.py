@@ -14,6 +14,7 @@ import bpy
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
+from brouwzaal import hall
 from blender_mesh import add, box, rod, turned, oval, sign, save, vertices, faces, colours, smooth
 
 bpy.ops.object.select_all(action="SELECT")
@@ -141,18 +142,10 @@ def artois(width, count, entry):
                     box(x + side_x * (step + 1.99) / 4, 1.641, -0.23, (step - 1.99) / 2,
                         4.018, 0.46, BLUE)
                 box(x, 3.313, -0.23, 1.99, 0.674, 0.46, BLUE)
-                box(x, -0.042, -0.024, 2.031, 0.284, 0.429, STONE)
-            with finish("Ramen"):
-                glass(x, 1.53, -0.34, 1.99, 2.912, "293438")
             with finish("Metaal"):
-                for dx in [-0.955, 0, 0.955]:
-                    box(x + dx, 1.258 if dx == 0 else 1.518, -0.239, 0.09, 2.392 if dx == 0 else 2.912, 0.195, BLACK)
-                for y in [0.175, 2.415, 2.936]:
-                    box(x, y, -0.239, 1.963, 0.13, 0.195, BLACK)
-                for side_x in [-1, 1]:
-                    box(x + side_x * 0.156, 1.187, -0.085, 0.04, 0.715, 0.062, SILVER)
-                sign("79", x + 1.39, 1.84, 0.037, 0.332, 0.224)
-                sign("DE HOORN", x, 2.705, -0.151, 1.235, 0.163)
+                # Game entrance at the secondary opening. Number 79 is
+                # on the glazed frontage farther towards the park.
+                sign("BROUWZAAL", x, 2.705, -0.151, 1.459, 0.163)
         else:
             bay(a, b, -0.374, 3.65, 0.817, 2.99, 2.38, 4, 4, base=True, bars=True)
         bay(a, b, 3.65, 12.21, 4.034, 9.79, 3.694, 6, 9, arch=True)
@@ -758,6 +751,7 @@ extension()
 terrace()
 cafe()
 bar_details()
+hall(finish)
 
 for name, (vs, fs, cs, ss) in parts.items():
     vertices.extend(vs)
