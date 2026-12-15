@@ -16,7 +16,7 @@ export type Activity =
   | CarPose
   | MatchPose
   | Seated
-  | { kind: 'driver'; steer: number; lean: number; helm?: boolean }
+  | { kind: 'driver'; steer: number; lean: number; helm?: boolean; pose?: ReturnType<typeof driverPose>; weight?: number }
   | { kind: 'balloon'; motion: Balance }
   | { kind: 'zip'; motion: ZipMotion }
   | { kind: 'glide'; wing: Wing };
@@ -28,7 +28,7 @@ function targets(frame: Exclude<Activity, { kind: 'protest' }>) {
     case 'passenger':
       return seatedPose(frame);
     case 'driver':
-      return driverPose(frame.steer, frame.lean, frame.helm);
+      return frame.pose ?? driverPose(frame.steer, frame.lean, frame.helm);
     case 'zip':
       return hangingPose(frame.motion);
     case 'balloon':

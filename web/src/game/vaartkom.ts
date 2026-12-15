@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { U } from '../engine/env.ts';
 import { canalAngle, moorings, waterline, slip, quay, north, tubs, localQuay } from '../../../shared/vaartkom.ts';
+import { dijle, boardingTime } from './mooring.ts';
+import { crossLaunch } from './deck.ts';
 import { gates, halfGate, type Cruise } from './boating.ts';
 import { Wake, foamCount, foamDuration, LaunchMotion } from './boatMotion.ts';
 import { helmAxis, launchSeat } from './driverPose.ts';
@@ -200,8 +202,10 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     flags = gatePair();
   const slipway = new T.Group();
   slipway.name = 'Vaarplezier';
-  let wheel: T.Mesh;
-  shore.add(slipway, wake.mesh, flags);
+  const second = new T.Group();
+  second.name = dijle.name;
+  let wheel: T.Mesh, otherWheel: T.Mesh;
+  shore.add(slipway, second, wake.mesh, flags);
   const casters: T.Mesh[] = [],
     mirrors: T.Mesh[] = [],
     moving: T.InstancedMesh[] = [];
@@ -273,6 +277,23 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
           mesh.position.copy(obj.position);
         }
         slipway.add(mesh);
+        const other = mesh.clone();
+        other.name = second.name + ' ' + name;
+        if (name === 'Roer') otherWheel = other;
+        else {
+          // A lacquer red sister launch, using the same Blender hull and rig.
+          other.geometry = geo.clone();
+          owned.add(other.geometry);
+          const paint = other.geometry.getAttribute('color');
+          const red = new T.Color('#b62d20');
+          for (let i = 0; i < paint.count; i++) {
+            if (paint.getX(i) < 0.012 && paint.getY(i) > 0.06 && paint.getZ(i) > 0.06)
+              paint.setXYZ(i, red.r, red.g, red.b);
+          }
+        }
+        second.add(other);
+        mirrors.push(other);
+        casters.push(other);
       } else {
         const poses: number[] | undefined =
           name === 'H_Kuip' ? tubs.flatMap(({ u, d }) => [u, 0, d, 1]) : obj.userData.poses;
@@ -348,16 +369,22 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     if (!ready) return;
     if (!still) clock += dt;
     const tide = still ? 0 : 0.031 * Math.sin(clock * 1.22);
-    const { u, d, heading } = trip ?? slip;
-    const { pitch, roll, lift } = motion.update(trip, dt);
-    slipway.position.set(u, tide + lift, d);
-    slipway.rotation.set(
-      pitch + (still ? 0 : 0.006 * Math.sin(clock * 1.41)),
-      -Math.PI / 2 - heading,
-      still ? 0 : roll + 0.012 * Math.sin(clock * 0.91),
-      'YXZ',
-    );
-    wheel.quaternion.setFromAxisAngle(helmAxis, -0.61 * (trip?.turn ?? 0));
+    const motionFrame = motion.update(trip, dt);
+    for (const [hull, rudder, home, active] of [
+      [slipway, wheel, slip, !trip?.vessel],
+      [second, otherWheel, dijle.berth, trip?.vessel === dijle],
+    ] as const) {
+      const { u, d, heading } = active && trip ? trip : home;
+      const { pitch, roll, lift } = active ? motionFrame : { pitch: 0, roll: 0, lift: 0 };
+      hull.position.set(u, tide + lift, d);
+      hull.rotation.set(
+        pitch + (still ? 0 : 0.006 * Math.sin(clock * 1.41)),
+        -Math.PI / 2 - heading,
+        still ? 0 : roll + 0.012 * Math.sin(clock * 0.91),
+        'YXZ',
+      );
+      rudder.quaternion.setFromAxisAngle(helmAxis, active ? -0.61 * (trip?.turn ?? 0) : 0);
+    }
     wake.update(trip, dt);
     const gate = trip && gates[trip.gate];
     flags.visible = !!gate;
@@ -392,15 +419,24 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     trip: Cruise,
   ) {
     const base = quay(trip.u, trip.d);
-    seat.copy(launchSeat).applyMatrix4(slipway.matrixWorld);
+    const hull = trip.vessel === dijle ? second : slipway;
+    const crossing = trip.transfer && boardingTime(trip.transfer) < 2.3;
+    if (crossing) crossLaunch(model, hull, trip.vessel!, trip.transfer!, dt);
+    else if (third) {
+      model.root.position.copy(launchSeat).applyMatrix4(hull.matrixWorld);
+      hull.getWorldQuaternion(model.root.quaternion).multiply(reverse);
+      model.update(dt, 0, false, { kind: 'driver', helm: true, steer: -0.61 * trip.turn, lean: -hull.rotation.x });
+    }
+    const progress = crossing ? T.MathUtils.smoothstep(boardingTime(trip.transfer!), 1.52, 2.3) : 1;
     model.root.visible = third;
+    if (crossing) seat.copy(model.root.position);
+    else seat.copy(launchSeat).applyMatrix4(hull.matrixWorld);
     cam.position.copy(seat);
-    cam.position.y += 1.17;
+    cam.position.y += T.MathUtils.lerp(1.72, 1.17, progress);
     if (third) {
-      model.root.position.copy(seat);
-      slipway.getWorldQuaternion(model.root.quaternion).multiply(reverse);
-      model.update(dt, 0, false, { kind: 'driver', helm: true, steer: -0.61 * trip.turn, lean: -slipway.rotation.x });
-      boom.set(0.41, 1.24, 7.48).applyQuaternion(cam.quaternion);
+      boom
+        .set(0.41, T.MathUtils.lerp(0.64, 1.24, progress), T.MathUtils.lerp(3.94, 7.48, progress))
+        .applyQuaternion(cam.quaternion);
       cam.position.add(boom);
       cam.position.y = Math.max(cam.position.y, waterline + 2.5);
       // Raise the chase view over cabins behind the pilot at close quarters.

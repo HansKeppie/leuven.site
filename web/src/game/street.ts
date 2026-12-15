@@ -45,6 +45,7 @@ import {
 import { botanicalGarden } from './kruidtuin.ts';
 import { atPier, landing, lookoutSeats, quaySeats } from '../../../shared/vaartkom.ts';
 import { vaartkom } from './vaartkom.ts';
+import { launchAt, crossDeck, transferBoat, berthDistance, inReach } from './mooring.ts';
 import { castOff, boatYaw, cruiseStatus, steer, gates, recoverBoat, type Cruise } from './boating.ts';
 import {
   frames,
@@ -1764,6 +1765,10 @@ export function enterStreet(
   function pierAction() {
     return !boat && !bus.onboard && !flight.mode && !seated && atPier(person);
   }
+  function boardable() {
+    if (!harbour.ready || boat || bus.onboard || flight.mode || seated || cycle || person.riding || currentJump) return;
+    return launchAt(person);
+  }
   function shopAction() {
     if (bus.onboard || flight.mode || seated) return;
     const at = nearVenue(person);
@@ -2121,7 +2126,18 @@ export function enterStreet(
     }
     if (boat) {
       stop();
-      go(landing);
+      if (!boat.vessel) go(landing);
+      else if (!boat.transfer && inReach(boat)) crossDeck(boat);
+      return;
+    }
+    const ship = boardable();
+    if (ship) {
+      stop();
+      boat = castOff(false, ship);
+      crossDeck(boat, person);
+      person.pitch = shoulder ? -0.215 : -0.064;
+      places.setMarker();
+      look.focus();
       return;
     }
     if (pierAction()) {
@@ -2568,6 +2584,16 @@ export function enterStreet(
       input.strafe = THREE.MathUtils.clamp(input.strafe + down('ArrowRight') - down('ArrowLeft'), -1, 1);
       if (bindings.jumpHeld(keys) || pad?.lift) car.brake();
       car.step(person, input, nav, people, dt);
+    } else if (boat?.transfer) {
+      const quay = transferBoat(boat, person, dt);
+      if (quay) {
+        stop();
+        boat = undefined;
+        strideYaw = quay.yaw;
+        person.pitch = -0.16;
+        person.velocity = 0;
+        look.focus();
+      }
     } else if (boat) {
       const prior = boat.gate;
       steer(boat, person, input, dt);
@@ -2937,7 +2963,8 @@ export function enterStreet(
     const near = Math.hypot(x - entrance.x, z - entrance.z) < 15;
     tour.disabled = !bus.ready;
     if (planner.element.hidden && bus.routes.length) planner.load(bus.routes);
-    const atDock = pierAction();
+    const ship = boardable();
+    const atDock = ship || pierAction();
     const gate = boat && gates[boat.gate];
     const seat = !boat && !flight.mode && !bus.onboard && cafes.nearby(person);
     action.disabled = football.busy;
@@ -3118,13 +3145,19 @@ export function enterStreet(
         (visitGarden
           ? visitGarden.label
           : boat
-            ? 'Return to quay (E)'
+            ? boat.vessel
+              ? inReach(boat)
+                ? 'Moor (E)'
+                : berthDistance(boat) <= 2.23
+                  ? 'Slow to moor'
+                  : 'Pier · ' + Math.round(berthDistance(boat)) + ' m'
+              : 'Return to quay (E)'
             : atDock
               ? launchPending
                 ? harbour.loading
                   ? 'Preparing boat…'
                   : 'Retry boat (E)'
-                : 'Pilot boat (E)'
+                : ship ? 'Board ' + ship.name + ' (E)' : 'Pilot boat (E)'
               : gallery
                 ? gallery.inside
                   ? 'Exit M (E)'
@@ -3162,7 +3195,13 @@ export function enterStreet(
       action.hidden = !cycle.taken.canCancel;
       if (!action.hidden) setText(action, 'Cancel (E)');
     }
-    const subject = carOffer?.target ?? take?.target ?? cycle?.taken?.bike ?? shop?.v ?? bus.actionBus ?? seated ?? seat;
+    if (boat?.vessel) {
+      zip.hidden = true;
+      action.hidden = !!boat.transfer;
+      action.disabled = !inReach(boat);
+      if (boat.transfer) walk.hidden = true;
+    }
+    const subject = boat ?? ship ?? carOffer?.target ?? take?.target ?? cycle?.taken?.bike ?? shop?.v ?? bus.actionBus ?? seated ?? seat;
     primaryPress(subject, bus.here);
     secondaryPress(subject, bus.next);
     transferPress(boat ?? bus.actionBus, bus.here);
@@ -3339,7 +3378,7 @@ export function enterStreet(
       person,
       yaw,
       boat
-        ? (gate ?? landing)
+        ? (gate ?? boat.vessel?.approach ?? landing)
         : flight.mode === 'glide'
           ? (target ?? flight.course.target ?? pin)
           : flight.mode

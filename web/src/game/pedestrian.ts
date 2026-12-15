@@ -198,6 +198,7 @@ export function pedestrian(
           role !== 'boarding' &&
           (!playing ||
             playing.kind === 'balloon' ||
+            (playing.kind === 'driver' && !!playing.helm) ||
             playing.kind === 'takeBike' ||
             playing.kind === 'car' ||
             playing.kind === 'protest') &&
