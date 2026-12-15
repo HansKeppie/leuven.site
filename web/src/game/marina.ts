@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import type { Practice } from './rowing.ts';
 import type { Point } from '../../../shared/game.ts';
 import { canalAngle, moorings, north, south, quay, waterline } from '../../../shared/vaartkom.ts';
 import type { Vessel, Berth } from './mooring.ts';
@@ -62,6 +63,7 @@ export const berths: Berth[] = [...moorings, ...visitors].map(({ u, d }, i) => {
 });
 
 export class Marina {
+  practice?: Practice;
   readonly fleet: Vessel[] = moorings.map((_, i) => ({
     ...berths[i],
     name: names[i],

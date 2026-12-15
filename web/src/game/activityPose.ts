@@ -1,3 +1,4 @@
+import type { stroke } from './rowing.ts';
 import type { CarPose } from './carPose.ts';
 import type { TakePose } from './takeBike.ts';
 import { seatedPose, type Seated } from './rideMotion.ts';
@@ -12,6 +13,7 @@ import type { Wing } from '../../../shared/presence.ts';
 
 export type Activity =
   | { kind: 'protest'; time: number }
+  | ReturnType<typeof stroke>['pose']
   | TakePose
   | CarPose
   | MatchPose
@@ -22,6 +24,7 @@ export type Activity =
   | { kind: 'glide'; wing: Wing };
 function targets(frame: Exclude<Activity, { kind: 'protest' }>) {
   switch (frame.kind) {
+    case 'scull':
     case 'car':
     case 'takeBike':
       return frame;
@@ -174,7 +177,8 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
             : v(0.095 * sign, 0, 1);
         pole.applyQuaternion(rotation);
         const seated = frame.kind === 'passenger';
-        if (chain.palm && (frame.kind === 'takeBike' || frame.kind === 'car')) chain.palm(point, pole);
+        if (chain.palm && (frame.kind === 'takeBike' || frame.kind === 'car' || frame.kind === 'scull'))
+          chain.palm(point, pole);
         else if (chain.grip && frame.kind !== 'strike' && frame.kind !== 'keeper') chain.grip(point, pole);
         else fitLimb(chain, point, pole);
         if (arm && (frame.kind === 'balloon' || frame.kind === 'driver' || seated)) {

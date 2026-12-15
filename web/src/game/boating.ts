@@ -38,7 +38,8 @@ export type Cruise = ReturnType<typeof castOff>;
 // Keep the same stretch of the basin, with room to turn in either
 // direction. A fresh trip also clears the wake, bank and race clock.
 export function recoverBoat({ u, vessel, marina, lesson }: Cruise, p: Explorer) {
-  const centre = MathUtils.clamp(u, 20, 275);
+  let centre = MathUtils.clamp(u, 20, 275);
+  if ((vessel?.style || lesson) && marina?.practice?.crossing(centre)) centre = marina.practice.u + 11;
   const d = (north(centre) + south(centre)) / 2;
   const fresh = { ...castOff(false, vessel, marina), lesson, u: centre, d, heading: 0 };
   Object.assign(p, quay(centre, d), { yaw: boatYaw(0), velocity: 0 });
@@ -55,6 +56,13 @@ export function cruiseStatus(boat: Cruise, bestRun: number) {
         ? 'Changing hands'
         : 'With the skipper';
   }
+  if (
+    boat.transfer?.boarding &&
+    boat.transfer.time === boat.transfer.aboard &&
+    boat.vessel?.style &&
+    boat.marina?.practice?.crossing(boat.transfer.destination.approach.u)
+  )
+    return 'Waiting for rowers';
   if (boat.transfer) return boat.transfer.boarding ? 'Casting off' : 'Mooring';
   if (boat.blocked > 0) return 'Reverse or turn to clear the side';
   const gate = gates[boat.gate];
@@ -86,6 +94,7 @@ export function afloat(
     if (x < 7.72 + margin || x > 293 - margin || z < north(x) + (large ? 3.7 : 2.26) || z > south(x) - 1.44 - margin)
       return false;
     if (x > 10.9 - margin && x < 29.1 + margin && z < 4.46 + margin) return false;
+    if (marina?.practice?.blocks(x, z, margin)) return false;
     // Sweep against the other launch, leaving the active berth empty.
     for (const neighbour of launches) {
       if ((!vessel && neighbour === slip) || vessel?.berth === neighbour) continue;

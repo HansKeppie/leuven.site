@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { InstancedMesh, Scene, Matrix4, Vector3 } from 'three';
+import { Group, InstancedMesh, Scene, Matrix4, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tilesDir, tilesCity } from '../../../server/src/core/load.ts';
 import { decodeTile } from '../../../shared/tileCodec.ts';
@@ -100,6 +100,9 @@ it('loads the Blender marina once, floats all 21 boats and the launch, and relea
   const file = readFileSync('cities/leuven/static/game/Haven.glb');
   const asset = await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '');
   const load = vi.spyOn(loader, 'modelFile').mockResolvedValue(asset);
+  const crew = vi.spyOn(loader, 'pedestrian').mockImplementation(() =>
+    ({ root: new Group(), update: vi.fn(), dispose: vi.fn() }) as unknown as ReturnType<typeof loader.pedestrian>,
+  );
   vi.stubGlobal('document', {
     createElement: () => ({
       getContext: () => ({ translate() {}, scale() {}, measureText: () => ({ width: 562 }), fillText() {} }),
@@ -116,6 +119,7 @@ it('loads the Blender marina once, floats all 21 boats and the launch, and relea
     await vi.waitFor(() => expect(harbour.ready).toBe(true));
     refresh();
     expect(load).toHaveBeenCalledTimes(1);
+    expect(crew).toHaveBeenCalledTimes(2);
     // Check the whole return, including roof trim, in rendered world space.
     // The former rectangular mill stuck more than 3 m past the railing.
     const origin = vaartstraatPoint(0), normal = vaartstraatPoint(0, 1);

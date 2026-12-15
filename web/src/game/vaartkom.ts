@@ -5,7 +5,9 @@ import { dijle, boardingTime } from './mooring.ts';
 import { Marina, berths } from './marina.ts';
 import { crossLaunch, crossYacht } from './deck.ts';
 import { gates, halfGate, type Cruise } from './boating.ts';
-import { Wake, foamCount, foamDuration, LaunchMotion } from './boatMotion.ts';
+import { Practice } from './rowing.ts';
+import { doubleScull } from './scull.ts';
+import { Wake, foamCount, foamDuration, LaunchMotion, type Trail } from './boatMotion.ts';
 import { helmAxis, launchSeat } from './driverPose.ts';
 import { school } from './lesson.ts';
 import { animateLesson, wheelCentre } from './skipper.ts';
@@ -99,7 +101,7 @@ function lettering(text: string, w: number, h: number, tone: string, font = 'bol
 
 // Leave a ribbon in world space so the wake trails turns at the helm.
 // Each pair of foam lines spreads out, breaks up and fades as it ages.
-function foam() {
+function foam(spread = 0.78, wash = 1.71) {
   const count = foamCount,
     geo = new T.BufferGeometry();
   const pos = new T.BufferAttribute(new Float32Array(count * 4 * 3), 3).setUsage(T.DynamicDrawUsage);
@@ -143,7 +145,7 @@ function foam() {
   return {
     mesh,
     wave: (u: number, d: number) => wake.wave(u, d),
-    update(boat: Cruise | undefined, dt: number) {
+    update(boat: Trail | undefined, dt: number) {
       wake.update(boat, dt);
       const width = Math.min(count, samples.length);
       mesh.visible = width > 1 && samples.some((p, i) => i < width && p.power > 0.001);
@@ -163,11 +165,11 @@ function foam() {
           const side = j < 2 ? -1 : 1;
           const across =
             side *
-            ((boat?.vessel?.style?.spread ?? 0.78) +
+            ((boat?.vessel?.style?.spread ?? spread) +
               (2.37 + 0.95 * power) * k +
               Math.sin(3 * u + 5 * d) * 0.06 +
               ((j % 2) - 0.5) * (0.11 + power * (0.64 + 0.81 * k)));
-          const forward = -direction * ((boat?.vessel?.style?.wash ?? 1.71) - (i === 0 ? 0.4 : 0));
+          const forward = -direction * ((boat?.vessel?.style?.wash ?? wash) - (i === 0 ? 0.4 : 0));
           pos.setXYZ(4 * i + j, u + c * forward - s * across, 0.054, d + s * forward + c * across);
           col.setXYZW(4 * i + j, 0.87, 1, 1, power * (1 - k) * (0.91 + 0.25 * Math.sin(6 * u - 4 * d)));
         }
@@ -221,6 +223,12 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
   const owned = new Set<T.BufferGeometry>([flags.geometry, wake.mesh.geometry]);
   const marina = new Marina();
   const rigs = marina.groups;
+  const practice = (marina.practice = new Practice());
+  const pair = doubleScull(shore);
+  const trail = foam(0.27, 2.77);
+  trail.mesh.name = 'Boegwater';
+  shore.add(trail.mesh);
+  owned.add(trail.mesh.geometry);
   // Follow the active instance with a transform only. Its original batch
   // draws both the moored and the underway hull.
   const yacht = new T.Object3D();
@@ -280,6 +288,15 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
       const name = obj.name,
         geo = obj.geometry;
       let mesh: T.Mesh;
+      if (['Dubbeltwee', 'Riem', 'Rolbank'].includes(name)) {
+        const part = new T.Mesh(geo, shade);
+        part.name = name;
+        pair.attach(part, (m) => {
+          casters.push(m);
+          mirrors.push(m);
+        });
+        continue;
+      }
       if (name.startsWith('Jacht')) {
         const key = Number(name.slice(-1));
         const batch = new T.InstancedMesh(geo, shade, rigs[key].length);
@@ -460,6 +477,10 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
       tutor.rotation.z += 0.048 * Math.sin(phase);
       tutor.rotation.x += 0.018 * Math.sin(phase * 2);
     }
+    practice.update(dt, trip);
+    const nearby = Math.hypot(x - 108, z + 852) < 168;
+    trail.update(nearby && !still ? practice : undefined, dt);
+    pair.update(practice, dt, still, nearby);
     wake.update(trip, dt);
     const gate = trip && gates[trip.gate];
     flags.visible = !!gate;
@@ -599,6 +620,8 @@ export function vaartkom(scene: T.Scene, changed: () => void, initialStill: bool
     dispose() {
       dead = true;
       skipper?.dispose();
+      pair.dispose();
+      trail.mesh.material.dispose();
       shore.removeFromParent();
       shade.dispose();
       flags.material.dispose();

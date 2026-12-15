@@ -63,7 +63,8 @@ interface Sample {
   power: number;
   direction: number;
 }
-function sample(boat: Cruise): Sample {
+export type Trail = Pick<Cruise, 'u' | 'd' | 'speed' | 'heading'> & Partial<Pick<Cruise, 'vessel'>>;
+function sample(boat: Trail): Sample {
   return {
     u: boat.u,
     d: boat.d,
@@ -75,9 +76,9 @@ function sample(boat: Cruise): Sample {
 export class Wake {
   readonly trail: Sample[] = [];
   private clock = 0;
-  private launch?: Cruise;
+  private launch?: Trail;
   private previous?: Sample;
-  update(boat: Cruise | undefined, dt: number) {
+  update(boat: Trail | undefined, dt: number) {
     if (this.launch !== boat) {
       this.trail.length = 0;
       this.clock = 0;

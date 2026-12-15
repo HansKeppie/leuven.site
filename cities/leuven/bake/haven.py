@@ -672,6 +672,44 @@ wheel(0, 0, 0, 0.172, fixed=False)
 part("Roer")
 bpy.data.objects["Roer"].location = (0, -0.375, 0.975)
 
+# A short double scull. Seat rails are parallel to Z. Each oar is
+# exported about its gate, with the feather axis along the shaft.
+shell = [
+    (-3.47, 0.018, 0.288), (-2.82, 0.152, 0.243), (-1.88, 0.307, 0.212),
+    (-1.22, 0.373, 0.185), (0, 0.412, 0.174), (1.38, 0.35, 0.19),
+    (2.18, 0.252, 0.197), (3.02, 0.123, 0.233), (3.45, 0.046, 0.266),
+]
+hull(shell, "107287", "1f4358", "fbcf44")
+for (z, w, h), (v, b, y) in zip(shell, shell[1:]):
+    if v < -1.65 or z > 1.3:
+        add([(-w, h, z), (w, h, z), (b, y, v), (-b, y, v)], [(3, 2, 1, 0)], pale)
+        rod((0, h, z), (0, y, v), 0.025, "fbcf44")
+box(0, 0.074, -0.22, 0.526, 0.036, 3.18, metal)
+oval(0, 0.308, -3.48, 0.059, 0.058, 0.056, ivory, 8)
+for at in [-0.87, 0.87]:
+    for s in [-1, 1]:
+        box(s * 0.127, 0.115, at - 0.226, 0.033, 0.054, 0.86, steel)
+        box(s * 0.111, 0.105, at + 0.333, 0.16, 0.039, 0.319, wood)
+        for t in [-1, 1]:
+            rod((s * 0.275, 0.15, at + t * 0.42), (s * 0.744, 0.448, at + 0.105), 0.021, pale)
+        turned(s * 0.744, 0.425, at + 0.105, [(0, 0.048), (0.036, 0.068), (0.091, 0.049)], "fbcf44")
+part("Dubbeltwee")
+box(0, 0.192, 0, 0.34, 0.099, 0.215, metal)
+box(0, 0.267, 0, 0.375, 0.055, 0.249, "2b3544")
+part("Rolbank")
+rod((-0.676, 0, 0), (1.56, 0, 0), 0.023, "253344")
+rod((-0.681, 0, 0), (-0.511, 0, 0), 0.032, "c28046")
+rod((0.022, 0, 0), (0.126, 0, 0), 0.039, "ffd34e")
+for a, b, lo, hi, col in [
+    (1.453, 1.59, 0.029, 0.104, ivory),
+    (1.59, 1.82, 0.104, 0.124, "197589"),
+    (1.82, 1.91, 0.124, 0.119, ivory),
+    (1.91, 2.022, 0.119, 0.113, "fbcf44"),
+]:
+    add([(x, y, z) for x, r in [(a, lo), (b, hi)] for y, z in [(-r, -0.012), (-r, 0.012), (r, 0.012), (r, -0.012)]],
+        [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], col)
+part("Riem")
+
 # Open teaching launch. Keep a clear crossing between the two seats
 # and the console, with a lowered rail at the north gangway.
 hull(

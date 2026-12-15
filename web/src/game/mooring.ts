@@ -53,13 +53,15 @@ export function destination(boat: Cruise): Berth {
 }
 export const berthDistance = (boat: Cruise) => distance(boat, destination(boat));
 
-export const inReach = (boat: Cruise) => berthDistance(boat) <= 2.23 && Math.abs(boat.speed) < 3.2;
+const crossing = (boat: Cruise) => boat.vessel?.style && boat.marina?.practice?.crossing(destination(boat).approach.u);
+export const inReach = (boat: Cruise) => berthDistance(boat) <= 2.23 && Math.abs(boat.speed) < 3.2 && !crossing(boat);
 
 export function dockLabel(boat: Cruise) {
   if (!boat.vessel) return 'Return to quay (E)';
   const where = boat.vessel.style ? (destination(boat).berth.d < 10 ? 'North bank' : 'South bank') : 'Pier';
   if (inReach(boat)) return boat.vessel.style ? where + ' · Moor (E)' : 'Moor (E)';
   const metres = berthDistance(boat);
+  if (metres <= 2.23 && crossing(boat)) return 'Waiting for rowers';
   return metres <= 2.23 ? 'Slow to moor' : where + ' · ' + Math.round(metres) + ' m';
 }
 
@@ -99,7 +101,8 @@ export function transferBoat(boat: Cruise, p: Explorer, dt: number) {
   const t = boat.transfer!;
   const { berth, approach } = t.destination;
   const { aboard, slide } = t;
-  t.time = Math.min(t.duration, t.time + dt);
+  const wait = t.boarding && t.time <= aboard && crossing(boat);
+  t.time = Math.min(wait ? aboard : t.duration, t.time + dt);
   const way = t.boarding ? t.time : t.duration - t.time;
   const { lerp, smoothstep } = MathUtils;
   const clear = smoothstep(way, aboard, aboard + slide);
