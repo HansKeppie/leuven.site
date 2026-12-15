@@ -9,6 +9,7 @@ import { marketEntrance } from '../../../shared/beckerRemy.ts';
 import { vismarktView } from '../../../shared/vismarkt.ts';
 import { parkView } from '../../../shared/stadspark.ts';
 import { castleArrival } from '../../../shared/arenberg.ts';
+import { breweryArrival } from '../../../shared/stella.ts';
 import { landing } from '../../../shared/vaartkom.ts';
 import { museumArrival, theatreArrival } from '../../../shared/kunsten.ts';
 import { doorstep, shopWalk, shopWorld, venues, type Venue } from './venues.ts';
@@ -42,6 +43,7 @@ export const landmarks = [
   ['Sint-Jacobsplein', -674.08, 50.68, -0.145],
   ['Kruidtuin', -626, 222, 1.33],
   ['Vaartkom', landing.x, landing.z, landing.yaw],
+  ['Stella Artois', breweryArrival.x, breweryArrival.z, breweryArrival.yaw, 'Brouwerij brewery visitors tour Aarschotsesteenweg 20'],
   ['OPEK', 24, -869, 1.48],
   ['Groot Begijnhof', -258.7, 899.32, 0.09],
   ['Herbert Hooverplein', hooverView.x, hooverView.z, hooverView.yaw, 'Speelfontein fountain'],

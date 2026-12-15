@@ -161,6 +161,8 @@ import { circuitMenu, type StationCircuit } from './stationCircuit.ts';
 import { stationHotels } from './stationHotels.ts';
 import { shopSites } from './shopSites.ts';
 import { liftControls, ceiling } from './gliderLift.ts';
+import { byBrewery, inBrewery, localBrewery, stella, visitorCamera, visitorWalk } from '../../../shared/stella.ts';
+import { brewery as stellaTour } from './stella.ts';
 import { shopRooms } from './shopRooms.ts';
 import { chocolateCounter } from './chocolates.ts';
 import { doorstep, nearVenue, shopWalk, type Venue } from './venues.ts';
@@ -465,7 +467,11 @@ export function enterStreet(
     })
     .catch(() => {});
   const rooms = shopRooms(scene, floor);
-  let lastRoom: Venue | Glasshouse | typeof museum | LibraryVisit | typeof church | undefined;
+  const factory = stellaTour(scene, () => {
+    en.sDirty = true;
+    propTick = -Infinity;
+  });
+  let lastRoom: typeof stella | Venue | Glasshouse | typeof museum | LibraryVisit | typeof church | undefined;
   let showPrint = false;
   const windows = highStreets(scene, floor, signal, storefronts);
   const areas = districts(scene, floor);
@@ -522,6 +528,7 @@ export function enterStreet(
       hoorn.height(x, z),
       hof.height(x, z),
       arts.height(x, z),
+      factory.height(x, z),
       garden.height(x, z),
       harbour.height(x, z),
       engelsRoof(x, z),
@@ -2823,6 +2830,7 @@ export function enterStreet(
                 }
                 if (garden.ready && Math.abs(p.x + 721.5) < 42 && Math.abs(p.z - 169.6) < 22)
                   return gardenWalk(nav, p, dx, dz);
+                if (factory.ready && byBrewery(p)) return visitorWalk(nav, p, dx, dz);
                 if (arts.nearby(p.x, p.z)) return galleryWalk(nav, p, dx, dz);
                 if (arts.ready && foyer.nearby(p)) return foyer.walk(nav, p, dx, dz);
                 if (mainSquare.entrance && entranceHall.nearby(p)) return entranceHall.walk(nav, p, dx, dz);
@@ -2891,6 +2899,7 @@ export function enterStreet(
     harbour.update(viewpoint.x, viewpoint.z, boat, dt, reduced);
     car.refresh(traversal.heightRevision, dt);
     rooms.update(x, z, dt, traversal.heightRevision);
+    factory.update(x, z, dt);
     stadium.update(person, dt);
     tracks.update(x, z);
     playFountain.update(x, z, dt, traversal.heightRevision, winter.active);
@@ -2926,7 +2935,10 @@ export function enterStreet(
     const shopRoom = shop?.inside ? shop.v : undefined;
     chocolates.start.hidden = shopRoom?.trade !== 'chocolate';
     if (shopRoom && places.marker?.entrance?.venue === shopRoom) places.arrive();
-    const room = nave
+    const breweryPosition = factory.ready && !flight.mode && !car.active && !bus.onboard && !cycle && !person.riding &&
+      byBrewery(person) ? localBrewery(person) : undefined;
+    const visiting = !!breweryPosition && inBrewery(person);
+    const room = visiting ? stella : nave
       ? church
       : (reading ?? indoors?.site ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom));
     if (
@@ -2965,6 +2977,9 @@ export function enterStreet(
       : gallery && (gallery.inside || Math.abs(gallery.u) < 1.132)
         ? (museum.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(gallery.d, 0.32, 2.638))
         : 0;
+    const visitorLift = breweryPosition && (visiting || (Math.abs(breweryPosition.u) < 1.17 && breweryPosition.depth < 0))
+      ? (stella.y - floor(x, z)) * THREE.MathUtils.smoothstep(breweryPosition.depth, -1.34, 0)
+      : 0;
     const greenhouseLift = greenhouse?.door
       ? (greenhouse.house.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(gardenHere.d, 0.72, 2.45))
       : greenhouse && (greenhouse.inside || Math.abs(gardenHere.u - greenhouse.house.u) < 1.55)
@@ -2986,6 +3001,7 @@ export function enterStreet(
                 entranceLift +
                 stageHeight +
                 passage +
+                visitorLift +
                 greenhouseLift +
                 flightLift +
                 (airborne?.lift ?? 0) +
@@ -3066,7 +3082,7 @@ export function enterStreet(
         !rail.active &&
         !wardrobe.panel.open &&
         !balloon &&
-        !room &&
+        (!room || visiting) &&
         !seated &&
         !bus.onboard &&
         !onDeck &&
@@ -3082,7 +3098,7 @@ export function enterStreet(
       flight.wing,
       car.posed,
       stairs,
-      park.ready ? gateCamera(person) : undefined,
+      breweryPosition ? visitorCamera(person) : park.ready ? gateCamera(person) : undefined,
       reduced,
     );
     if (car.posed) car.camera(cam, follow.model, shoulder, dt, nav, people);
@@ -3353,7 +3369,7 @@ export function enterStreet(
       'compact-actions',
       !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
     );
-    view.hidden = football.challenge || (rail.active && !rail.onboard) || !!room || onDeck || !!seated;
+    view.hidden = football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
     jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
     ride.hidden =
       jump.hidden || !!boat || churchLift > 0.01 || entranceLift > 0.01 || stageHeight > 0.01 || passage > 0.01;
@@ -3491,6 +3507,8 @@ export function enterStreet(
         (reading ? (reading.upper ? 'Upper gallery' : 'Reading room') : undefined) ??
         (nave ? churchViews[nave.view].title : undefined) ??
         indoors?.detail ??
+        (visiting ? (breweryPosition.depth < 7.4 ? 'Reception · Walk to the brewhouse' : 'Brewhouse · Look left') : undefined) ??
+        (breweryPosition && breweryPosition.depth < 0 && Math.abs(breweryPosition.u) < 2.85 ? 'Brewery tour · Walk through the door' : undefined) ??
         round?.status ??
         lap?.status ??
         (onFoot ? flowers.label : undefined) ??
@@ -3572,6 +3590,8 @@ export function enterStreet(
                           ? 'W / S throttle   ·   A / D steer   ·   Shift boost   ·   Space horn   ·   V camera   ·   P postcard'
                           : gallery?.inside
                             ? 'WASD move   ·   Drag to look   ·   F view prints   ·   P postcard   ·   E exit'
+                            : visiting
+                              ? 'WASD walk   ·   Drag to look   ·   V camera   ·   P postcard'
                             : room
                               ? 'WASD move   ·   Drag to look   ·   M shop trail   ·   H hide'
                               : seated
@@ -3699,6 +3719,7 @@ export function enterStreet(
         ...square.casters,
         ...hof.casters,
         ...arts.casters,
+        ...factory.casters,
         ...harbour.casters,
         ...garden.casters,
         ...terraces.casters,
@@ -3744,6 +3765,7 @@ export function enterStreet(
         excursion?.here ||
         (flight.mode === 'glide' && Math.hypot(x - field.x, z - field.z) < 123 && 'Den Dreef') ||
         (winter.here(person) && !flight.mode && !bus.onboard && 'Leuvense Kerstmarkt') ||
+        (visiting && 'Stella Artois') ||
         (greenhouse?.inside && 'Kruidtuin · ' + greenhouse.house.name) ||
         (inPark && 'Kruidtuin') ||
         ((boat || atDock) && 'Vaartkom') ||
@@ -4050,6 +4072,7 @@ export function enterStreet(
     wardrobe.dispose();
     square.dispose();
     hof.dispose();
+    factory.dispose();
     arts.dispose();
     butterflies.dispose();
     garden.dispose();
