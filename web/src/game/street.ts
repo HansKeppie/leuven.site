@@ -3567,7 +3567,7 @@ export function enterStreet(
       contacts,
       shadowCasters,
       cycle,
-      now - bellAt < 2350,
+      now - bellAt < 900 ? bellAt : undefined,
       cam.position,
       flowers.thanking,
       U.uShower.value,

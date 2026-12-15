@@ -16,6 +16,7 @@ import {
   roadTraffic,
 } from './oudebaanTraffic.ts';
 import { crossingRoom, inBierbeekJunction } from '../../../shared/bierbeekstraat.ts';
+import { bellListener, canStepAside } from './bikeBell.ts';
 import { canRemount, makeRoom, type Cycle } from './cycling.ts';
 import { oudeMarktWay, squareWalks } from './squareWalks.ts';
 import * as T from 'three';
@@ -618,6 +619,7 @@ export function population(
     }
   }
 
+  let lastBell: number | undefined, warned: Traveller | undefined;
   function update(
     p: Point,
     nav: WalkGrid,
@@ -626,7 +628,7 @@ export function population(
     contacts: ReturnType<typeof contactShadows>,
     casters: T.Object3D[],
     rider?: Cycle,
-    bell = false,
+    bell?: number,
     camera?: T.Vector3,
     thanking?: (obj: T.Object3D) => boolean,
     rain = 0,
@@ -675,6 +677,10 @@ export function population(
     if ((interval -= dt) <= 0 || Math.hypot(lastX - p.x, lastZ - p.z) > 26) {
       refresh(p, nav, night, visible);
       interval = 1.5;
+    }
+    if (bell !== lastBell || !rider) {
+      warned = rider && bell !== undefined ? bellListener(p, rider, nav, actors) : undefined;
+      lastBell = bell;
     }
     priority.update(actors, dt);
     for (const a of actors) {
@@ -858,20 +864,27 @@ export function population(
           }
         }
         if (rider && d < 13 && !a.junction && !turn) {
-          const step = makeRoom(p, rider, root.position, pos.heading, bell);
+          const step = makeRoom(p, rider, root.position, pos.heading, a === warned);
           if (step === 0) a.wait = 0.21;
           else if (step !== undefined && Math.abs(a.side) < 5.4) {
             const offset = side + dt * step;
             const yielding = path.at(next, offset, a.direction);
-            if (
-              nav.positionOpen(yielding) &&
-              nav.positionOpen(path.at(next, offset + Math.sign(step) * 0.22, a.direction))
-            ) {
+            const clear = (q: Point) => {
+              if (!nav.positionOpen(q) || blockedSpace(q, kind) || visible.some((b) => b.covers(q, 0.28))) return false;
+              for (const other of actors) {
+                if (other === a) continue;
+                const target = other.root.position;
+                if (Math.hypot(target.x - q.x, target.z - q.z) < (other.vehicle ? 2.8 : other.bike ? 1.2 : 0.52))
+                  return false;
+              }
+              return true;
+            };
+            if (canStepAside(a, next, offset, clear)) {
               a.side = offset;
               pos.x = yielding.x;
               pos.z = yielding.z;
               a.wait = 0;
-            }
+            } else if (a.lateral * step > 0) a.lateral = 0;
           }
         }
         for (const other of actors) {
@@ -959,11 +972,13 @@ export function population(
             a.side = side;
             a.lateral = a.pace = 0;
             moving = false;
-          } else if (nav.positionOpen(adjusted)) Object.assign(pos, adjusted);
-          else {
+          } else if (nav.positionOpen(adjusted) && (!rider || d >= 13 || clearPath(nav, root.position, adjusted, 0.05))) {
+            Object.assign(pos, adjusted);
+          } else {
             a.side = side;
             a.lateral = 0;
             Object.assign(pos, path.at(next, side, a.direction));
+            if (rider && d < 13 && !clearPath(nav, root.position, pos, 0.05)) moving = false;
           }
         } else a.lateral = 0;
       }
