@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, biotoop, boule, bouleBevel, bouleSide, bouleWall, craquele, designDistrict, frontPoint, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, parkpoort, rawette, rawetteSide, rosetta, ruimtevaart, sizoo, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -178,6 +178,12 @@ export async function shopSites(signal: AbortSignal) {
       shop[0] = trente.file;
       const { x, z } = frontPoint(trente, trente.left + 0.078, -4.6);
       index.add(x, z, [trente.file, 'Grasmushof', shop[2], x, z, trente.sideYaw, 9.2]);
+    }
+    // The bakery wraps around a diagonal door. Reserve the original
+    // Diestsevest wall too, including its generated green doorway.
+    if (shop[3] === vleugels.x && shop[4] === vleugels.z) {
+      const { x, z } = frontPoint(vleugels, 4.884, -3);
+      index.add(x, z, [shop[0], 'Diestsevest', shop[2], x, z, vleugels.yaw + 1.481, 5.94]);
     }
     // The automatic address plate would land on the Tervuursevest pane.
     if (shop[3] === washoek.x && shop[4] === washoek.z) {

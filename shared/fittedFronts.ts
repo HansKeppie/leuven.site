@@ -473,9 +473,22 @@ export const coureur = {
   house: -0.051,
   window: 2.161,
 };
+// Jean-Baptiste Van Monsstraat 127 and Diestsevest 91 share a single
+// entrance on the 2.04 m chamfer, to the right of the survey marker.
+export const vleugels = {
+  file: 'Vleugels',
+  x: 742.9,
+  z: -531.15,
+  yaw: 0.6997,
+  left: -4.4,
+  right: 6.07,
+  doorU: 5.005,
+  doorD: -0.885,
+  doorAngle: Math.atan2(1.39, 1.49),
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -522,6 +535,15 @@ export function fittedFrontFixtures() {
     post(bouleWall, -i * 0.456, 0, 0.191, 2.92);
   }
   for (let i = 0; i <= 5; i++) post(bouleBevel, -i * 0.457, 0, 0.194, 3.29);
+  // At Vleugels the two glass displays and the door follow the full
+  // chamfer. The city tile has a short bevel and a narrower return.
+  for (let i = 0; i <= 23; i++) post(vleugels, -4.355 + i * 0.374, -0.164, 0.188, 3.32);
+  for (let i = 0; i <= 6; i++) post(vleugels, 4.26 + i * 1.49 / 6, -0.19 - i * 1.39 / 6, 0.185, 3.32);
+  for (let i = 0; i <= 12; i++) post(vleugels, 5.75 + i * 0.32 / 12, -1.58 - i * 0.34, 0.191, 3.32);
+  for (let i = 0; i < 3; i++) post(vleugels, 5.13 + i * 0.32, -5.73, 0.171, 3.32);
+  for (const u of [-2.552, -1.939, -1.544, -0.903]) post(vleugels, u, 0.243, 0.287, 1.29);
+  post(vleugels, 3.966, 0.272, 0.068, 3.11);
+  for (let i = -2; i <= 2; i++) post(vleugels, 6.53 + i * 0.027, -6.384 - i * 0.35, 0.187, 1.12);
   // Protect both walls through Sint-Janspoort and the low stone wheel
   // guards at its mouths. The pedestrian route goes under the arch.
   for (const sign of [-1, 1]) {
