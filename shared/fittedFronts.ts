@@ -211,9 +211,19 @@ export const lagratcia = {
   door: 0.63,
   plinth: -7.095,
 };
+// Number 14 keeps the iron gate between the tall window and triple light.
+export const wiering = {
+  file: 'Wiering14',
+  x: -162.47,
+  z: 58.91,
+  yaw: 1.1468,
+  left: -4.35,
+  right: 4.44,
+  door: -0.63,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, fietslab, wok, alma, washoek, lagratcia,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, fietslab, wok, alma, washoek, lagratcia, wiering,
 ];
 type Front = (typeof fittedFronts)[number];
 
@@ -301,6 +311,8 @@ export function fittedFrontFixtures() {
     const inset = Math.min(Math.abs(u - nachtuil.door), Math.abs(u - nachtuil.side)) < 0.466;
     post(nachtuil, u, inset ? 0.089 : 0.361, 0.155, 3.79);
   }
+  // The first step and stone course at number 14 meet the pavement.
+  for (let i = 0; i <= 30; i++) post(wiering, -4.2 + i * 0.284, 0.247, 0.155, 4.53);
   // The door is behind the mapped wall. Only the two piers stand proud.
   post(goedhuys, -2.849, 0.326, 0.186, 3.46);
   post(goedhuys, 2.803, 0.281, 0.232, 3.46);

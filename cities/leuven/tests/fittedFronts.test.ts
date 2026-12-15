@@ -16,6 +16,7 @@ import {
   lagratcia,
   minnepoort,
   minnepoortSteps,
+  wiering,
   wok,
 } from '../../../shared/fittedFronts.ts';
 import { playableGrid } from './playableGrid.ts';
@@ -405,6 +406,40 @@ it('blocks the menu stand while keeping both approaches to Wok Dynasty and all t
       const u = x + i * 0.05;
       expect(clearPath(nav, at(u, 3.5), at(u, 1.31)), String(u)).toBe(true);
     }
+  }
+});
+
+it('locates the iron gate between the rental notice and three panes under the Wieringstraat oriel', async () => {
+  const { bounds, ray } = await study(
+    wiering.file,
+    'Wiering',
+    [8.79, 15.625, 2.308],
+    ['Arcade', 'Limestone', 'Glass', 'Joinery', 'Oriel', 'Gate', 'Dormer', 'Decal'],
+  );
+  expect(bounds('Arcade').min.x).toBeCloseTo(wiering.left, 2);
+  expect(bounds('Arcade').max.x).toBeCloseTo(wiering.right, 2);
+  expect(ray(-2.968, 2.24).object.name).toBe('Wiering_Decal');
+  expect(ray(wiering.door + 0.263, 1.96).point.z).toBeLessThan(-0.74);
+  const treads = [0.09, 0.281, 0.455, 0.626].map((h) => ray(wiering.door + 0.26, h));
+  for (const [i, step] of treads.entries()) {
+    expect(step.object.name).toBe('Wiering_Gate');
+    expect(step.point.z).toBeCloseTo(0.424 - i * 0.278, 2);
+  }
+  for (const u of [1.01, 2.145, 3.342]) expect(ray(u, 2.6).object.name).toBe('Wiering_Glass');
+  for (const u of [1.395, 2.975]) expect(ray(u, 2.6).object.name).toBe('Wiering_Limestone');
+  expect(ray(2.185, 1.782).object.name).toBe('Wiering_Decal');
+  expect(ray(2.185, 6.43).point.z).toBeGreaterThan(ray(0.674, 6.43).point.z + 0.34);
+  expect(bounds('Dormer').max.y).toBeGreaterThan(bounds('Arcade').max.y + 2.6);
+  expect(ray(2.076, 13.62).object.name).toBe('Wiering_Glass');
+});
+
+it('keeps the Wieringstraat lane clear up to the steps and stops at the stone base', () => {
+  const nav = playableGrid(),
+    p = (u: number, d: number) => frontPoint(wiering, u, d);
+  for (let d = 2.18; d <= 5.13; d += 0.04) expect(clearPath(nav, p(-10, d), p(8.82, d)), String(d)).toBe(true);
+  for (let u = -4.15; u <= 4.3; u += 0.05) {
+    expect(clearPath(nav, p(u, 5.15), p(u, 1.3)), String(u)).toBe(true);
+    expect(nav.positionOpen(p(u, 0.462)), String(u)).toBe(false);
   }
 });
 
