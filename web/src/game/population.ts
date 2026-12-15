@@ -18,6 +18,7 @@ import {
 import { crossingRoom, inBierbeekJunction } from '../../../shared/bierbeekstraat.ts';
 import { bellListener, canStepAside } from './bikeBell.ts';
 import { canRemount, makeRoom, type Cycle } from './cycling.ts';
+import { LadeuzePair, acrossLadeuze, nearLadeuze } from './ladeuzePair.ts';
 import { oudeMarktWay, squareWalks } from './squareWalks.ts';
 import * as T from 'three';
 import { clearPath, type Explorer, type Point, type WalkGrid } from '../../../shared/game.ts';
@@ -100,6 +101,7 @@ export function population(
   let turns = stationTurns([]), cycleTurns = stationTurns([], 'cycling');
   let priority = new StationPriority(turns, cycleTurns);
   const actors = new Set<Traveller>();
+  let pair: { motion: LadeuzePair; walkers: Traveller[] } | undefined;
   const taken = new Map<ReturnType<typeof cyclist>, Cycle>();
   // Spawn positions move over time. Reserve the actual route slot, even
   // if the vehicle turns onto another street before the exchange.
@@ -423,6 +425,7 @@ export function population(
       turning: false,
     };
     actors.add(actor);
+    return actor;
   }
   // OSM ways often end at the next intersection. Retain the traveller across
   // a connected junction and ease from one lane centre to the next.
@@ -488,6 +491,26 @@ export function population(
   }
   function refresh(p: Point, nav: WalkGrid, night: number, visible: BusTrip[]) {
     if (!routes.size) return;
+    if (pair && nearLadeuze(p) > 66) {
+      for (const actor of pair.walkers) retire(actor);
+      pair = undefined;
+    }
+    if (!pair && nearLadeuze(p) < 56) {
+      const motion = new LadeuzePair(p, nav);
+      const start = motion.positions();
+      if (start.every((s) => {
+        const q = acrossLadeuze.at(s.at, s.side, s.direction);
+        return nav.positionOpen(q) && !blockedSpace(q, 'walking') &&
+          Array.from(actors).every((a) => Math.hypot(a.root.position.x - q.x, a.root.position.z - q.z) > 1.1);
+      })) {
+        const walkers = start.map(({ at, side, direction }, i) => {
+          const a = create('walking', acrossLadeuze, at, direction, side, 1.29, 0, '');
+          a.root.userData.companion = i;
+          return a;
+        });
+        pair = { motion, walkers };
+      }
+    }
     const count = { walking: 0, cycling: 0, driving: 0 };
     const jumped = Math.hypot(lastX - p.x, lastZ - p.z) > 54;
     lastX = p.x;
@@ -683,6 +706,17 @@ export function population(
       lastBell = bell;
     }
     priority.update(actors, dt);
+    if (pair) {
+      const traffic: Point[] = [];
+      for (const other of actors)
+        if (other.path !== acrossLadeuze && nearLadeuze(other.root.position) < 31) traffic.push(other.root.position);
+      pair.motion.advance(
+        dt, p, !!rider, !!warned && pair.walkers.includes(warned), traffic,
+        (q) => nav.positionOpen(q) && !blockedSpace(q, 'walking'),
+        pair.walkers.some((a) => thanking?.(a.root)),
+      );
+      for (const [i, pose] of pair.motion.positions().entries()) Object.assign(pair.walkers[i], pose);
+    }
     for (const a of actors) {
       a.walk?.setRain?.(rain);
       const crossing = !a.walk && (a.bike ? cycleTurns : turns).get(a.path);
@@ -792,7 +826,10 @@ export function population(
           travel = Math.min(room, travel * Math.sqrt(room / approach));
         }
       }
-      const step = a.at + travel * a.direction;
+      // The pair have already checked both footfalls together. A second
+      // independent sidestep here would split them on the next frame.
+      const paired = path === acrossLadeuze;
+      const step = paired ? a.at : a.at + travel * a.direction;
       const exit = step >= path.length ? a.junction : undefined;
       const next = exit ? exit.at + (step - path.length) * exit.direction : step;
       // Resume the right-hand cycle track before the curved section.
@@ -834,8 +871,8 @@ export function population(
       };
       const car = kind === 'driving',
         bike = kind === 'cycling';
-      if (!above && !service.onboard && blocked(p, car ? 3.9 : bike ? 1.7 : 0.72, car ? 1.36 : 0.46)) a.wait = 0.19;
-      if (a.walk) {
+      if (!paired && !above && !service.onboard && blocked(p, car ? 3.9 : bike ? 1.7 : 0.72, car ? 1.36 : 0.46)) a.wait = 0.19;
+      if (a.walk && !paired) {
         // A parked car can extend across a footpath. Start sidestepping
         // before reaching its bumper, using the normal swept walk below.
         const estate = parked?.root.position;
@@ -913,7 +950,7 @@ export function population(
           else if (a.speed > other.speed) a.wait = 0.12;
         }
       }
-      if (!car && !turn && !a.junction && !approach && !(a.walk && (path === rectorWalk || onZebra(root.position)))) {
+      if (!paired && !car && !turn && !a.junction && !approach && !(a.walk && (path === rectorWalk || onZebra(root.position)))) {
         for (const bus of visible) {
           const step = bus.makeRoom(root.position, pos.heading, a.speed);
           if (step === undefined) continue;
@@ -951,7 +988,7 @@ export function population(
       // person finish the gesture and pivot before their first step.
       const reacting = departure && departure.age < (departure.cycle ? 1.98 : 2.14);
       let moving = !atRed && !a.wait && !turn && !paused && !reacting;
-      if (a.walk) {
+      if (a.walk && !paired) {
         if (!moving) {
           if (!turn) a.side = side;
           a.lateral = a.pace = 0;
