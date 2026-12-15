@@ -63,9 +63,9 @@ def fascia(word, x, y, z, w, h, bg, fg=paper, a=0):
 W = 13.64
 
 
-def stand(rows, main=False, gate=0):
+def stand(rows, main=False, gate=0, long_side=False):
     depth = 20.25 if main else 11.74
-    top = 15.13 if main else 9.79
+    top = 17.19 if main else 9.79
     for level in range(2 if main else 1):
         for j in range((12 if level else 9) if main else rows):
             r = 0.34 + 0.806 * j + (10.1 if level else 0)
@@ -83,6 +83,12 @@ def stand(rows, main=False, gate=0):
                     rod((0.607, y + 0.86, -r), (0.607, y + 2.108, -r - 2.418), 0.038, steel, 6)
     if main:
         # The blue glazed band between tiers.
+        for x in [-5.64, 5.64]:
+            box(x, 2.26, -8.13, 0.51, 6.29, 0.65, slate)
+            box(x, 3.34, -15.44, 0.54, 8.44, 0.66, steel)
+            rod((x, 4.52, -8.14), (x, 10.37, -19.98), 0.31, slate)
+            rod((x, 0.22, -9.1), (x, 7.72, -15.44), 0.17, steel)
+            rod((x, 0.22, -15.44), (x, 4.71, -8.14), 0.17, steel)
         box(0, 4.86, -8.13, W, 2.77, 2.53, iron)
         box(0, 5.08, -6.84, W, 1.452, 0.061, window)
         for k in range(-4, 5):
@@ -107,19 +113,33 @@ def stand(rows, main=False, gate=0):
     box(0, top - 0.125, 1.122, W, 0.93, 0.192, slate)
     box(0, top + 0.443, 1.122, W, 0.186, 0.23, silver)
     box(0, top - 0.581, 1.122, W, 0.121, 0.22, iron)
+    # The north canopy continues past the seating over the rear concourse.
+    # Pitch the sheets, flashings and solar arrays together, with no gaps
+    # between steps when looking back at the stand from the river.
+    run = (20.25 if long_side else depth) + 1.24
+    start = len(vertices)
+    box(0, top, 1.2 - run / 2, W, 0.16, run, steel if main or long_side else "adb6bb")
     for j in range(12):
-        t = (j + 0.5) / 12
-        z = 1.2 - t * (depth + 1.24)
-        y = top + 0.23 - 0.85 * t
-        box(0, y, z, W, 0.126, (depth + 1.24) / 12 + 0.014, steel if j % 2 else "606875")
-        box(0, y - 0.11, z, W, 0.13, 0.11, iron)
+        box(0, top - 0.13, 1.2 - (j + 0.5) * run / 12, W, 0.14, 0.11, iron)
+    box(0, top - 0.16, 1.2 - run, W, 0.62, 0.22, silver)
+    if main or long_side:
+        for i in range(-6, 7):
+            box(i * 1.025, top + 0.129, 1.2 - run / 2, 1, 0.085, run - 0.86, "394859" if i % 2 else "344456")
+        for r in range(12):
+            box(0, top + 0.179, 0.77 - (run - 0.86) * r / 11, W, 0.033, 0.049, silver)
+    else:
+        for i in range(-8, 9):
+            box(i * 0.78, top + 0.093, 1.2 - run / 2, 0.051, 0.056, run, paper)
+    for j in range(start, len(vertices)):
+        x, minus_z, y = vertices[j]
+        vertices[j] = x, minus_z, y + 0.23 - 0.85 * (1.2 + minus_z) / run
     for s in [-1, 1]:
         x = s * 3.41
         box(x, top * 0.5 - 0.33, -depth, 0.439, top - 0.64, 0.469, slate)
         for k in range(6):
             a = 1.07 - k * (depth + 1) / 6
             b = a - (depth + 1) / 6
-            h = top - k * 0.143
+            h = top - k * (depth + 1) * 0.85 / (6 * run)
             rod((x, h - 1.11, a), (x, h - 1.253, b), 0.082, iron)
             rod((x, h - 0.021, a), (x, h - 0.161, b), 0.081, iron)
             rod((x, h - 1.11, a), (x, h - 0.082, (a + b) / 2), 0.052, steel)
@@ -130,14 +150,17 @@ def stand(rows, main=False, gate=0):
     box(0, top * 0.5 - 0.31, -depth - 0.19, W, top - 0.58, 0.424, slate)
     for i in range(-17, 18):
         box(i * 0.387, top * 0.5 - 0.39, -depth - 0.421, 0.041, top - 0.89, 0.079, steel)
+    if long_side:
+        for x in [-3.41, 3.41]:
+            box(x, 4.07, -19.75, 0.29, 10.1, 0.29, slate)
+            rod((x, 6.7, -19.75), (x, 9.34, -15.36), 0.11, silver)
+            rod((x, 9.43, -11.71), (x, 9.04, -20.18), 0.14, iron)
     if main:
-        for i in range(-13, 14):
-            box(i * 0.508, top + 0.174, -8.49, 0.491, 0.04, 13.07, "253243")
-        for r in range(8):
-            box(0, top + 0.2, -2.16 - r * 1.803, W, 0.046, 0.039, silver)
+        box(0, top - 2.67, -depth - 0.55, 0.187, 4.19, 0.2, silver)
+        rod((0, top - 4.74, -depth - 0.55), (0, top - 5.34, -depth - 0.22), 0.09, silver)
 
 
-stand(13)
+stand(13, long_side=True)
 copies("Noordtribune", [((k - 3.5) * W, 0, -37.4, 0) for k in range(8)])
 stand(12)
 copies("Koptribune", [(s * 58.55, 0, (k - 2) * W, -s * pi / 2) for s in [-1, 1] for k in range(5)])
@@ -181,7 +204,7 @@ for x in [-1, 1]:
         fascia(
             ["LEUVEN", "OUD-HEVERLEE", "DEN DREEF", "KING POWER"][k],
             (k - 1.5) * W * 2,
-            9.57 if x < 0 else 14.93,
+            9.57 if x < 0 else 16.99,
             x * 36.168,
             27.23,
             0.751,
@@ -430,58 +453,73 @@ for face in bm.faces:
 bm.free()
 link("Bal")
 
-# Riverside behind the long stand. Two repeated balcony courses alternate
-# curtains, partitions and sliding doors above the recessed ground floor.
+# Nineteen balcony courses, then a smaller glazed twentieth floor.
+# Heights in the model are relative to Tervuursevest at 26.05 m.
 from random import Random
 
 rng = Random(314)
 parent = building("Riverside")
-box(0, 32.13, 0, 61.76, 65.35, 15.711, shade)
-box(0, 65.076, 0, 62.56, 0.196, 18.762, "cdc9c0")
-box(0, 65.556, 0, 56.477, 1.135, 11.917, "757574")
+pitch = 2.71
+base = 2.9
+roof = base + 19 * pitch
+box(0, 26.5, 0, 61.76, 55.35, 15.711, shade)
+box(0, roof + 0.02, 0, 62.56, 0.28, 19.48, "e6e5e0")
+box(0, 55.84, 0, 56.48, 2.84, 11.92, window)
+box(0, 57.26, 0, 56.94, 0.26, 12.16, "74787a")
 for x in [-23.66, -3.43, 18.81]:
-    box(x, 66.973, 0.75, 5.873, 3.126, 6.53, steps)
+    box(x, 58.14, 0.75, 5.873, 1.53, 4.68, steps)
+    box(x, 58.88, 0.75, 5.9, 0.12, 4.76, slate)
 for s in [-1, 1]:
-    box(s * 31.028, 32, 0, 0.56, 66.32, 19.36, "e5e1d6")
+    box(s * 31.028, 26.69, 0, 0.56, 55.72, 19.36, "e5e5e2")
     box(0, 0.91, s * 7.959, 61.654, 3.846, 0.269, window)
     for k in range(-9, 10):
         box(k * 3.377, 1.013, s * 8.351, 0.315, 4.192, 0.651, chalk)
+    for k in range(-7, 8):
+        box(k * 3.74, 55.87, s * 5.98, 0.158 if k % 3 else 3.4, 2.72, 0.171, chalk)
+        box(k * 3.74, 55.01, s * 8.65, 0.069, 1.02, 0.063, silver)
+    box(0, 55.49, s * 8.65, 56.82, 0.062, 0.073, silver)
+    # The north end has a narrow band of windows, the south has projecting loggias.
+    box(s * 31.35, 28.39, 0, 0.105, 51.8, 3.38 if s > 0 else 6.05, iron)
 link("Woontoren")
 for variant in [0, 1]:
     for s in [-1, 1]:
         k = len(vertices)
-        box(0, 0.094, 8.36, 62.01, 0.22, 2.733, "cec8ba")
-        box(0, 0.139, 9.685, 62.12, 0.18, 0.139, shade)
-        box(0, -0.013, 9.41, 62.12, 0.04, 0.647, iron)
-        box(0, 1.285, 9.698, 62.19, 0.056, 0.061, iron)
+        box(0, 0.08, 8.36, 62.01, 0.18, 2.733, "dedbd3")
+        box(0, 0.143, 9.685, 62.12, 0.123, 0.139, chalk)
+        box(0, 1.243, 9.698, 62.19, 0.067, 0.073, paper)
+        box(0, 0.323, 9.69, 62.1, 0.04, 0.063, silver)
         for i in range(-15, 16):
             x = i * 1.993
-            tone = rng.choice(["647782", "917b69", "485b6d", "747679", "727d86", "647177", "465661", "b6a48b"])
-            box(x, 1.686, 7.955, 1.954, 2.872, 0.163, tone)
-            box(x - 0.984, 1.683, 8.063, 0.052, 2.9, 0.127, chalk)
-            box(x + 0.286, 1.683, 8.063, 0.045, 2.9, 0.122, silver)
+            tone = rng.choice(["647782", "948f82", "485b6d", "747679", "727d86", "647177", "465661", "b6b2a1"])
+            box(x, 1.41, 7.955, 1.954, 2.47, 0.163, tone)
+            box(x - 0.984, 1.41, 8.063, 0.064, 2.49, 0.127, chalk)
+            box(x + 0.286, 1.41, 8.063, 0.045, 2.49, 0.122, silver)
             box(x, 1.937, 8.084, 1.975, 0.039, 0.096, silver)
-            box(
-                x,
-                0.701,
-                9.666,
-                1.931,
-                0.915,
-                0.067,
-                rng.choice(["918e83", "7e8890", "696c6d", "545a5f", "8c9295"]),
-            )
-            box(x - 0.994, 0.725, 9.692, 0.051, 1.157, 0.098, slate)
+            box(x, 0.722, 9.666, 1.931, 0.746, 0.055, rng.choice(["72838d", "7e8890", "747d81", "545a5f", "8c9295"]))
+            box(x - 0.994, 0.725, 9.692, 0.063, 1.108, 0.098, paper)
             if (i + 15) % 5 == 0:
-                box(x - 0.981, 1.659, 8.61, 0.12, 3.07, 1.431, silver)
-            if rng.random() < 0.092:
-                box(x, 2.593, 8.656, 1.985, 0.128, 1.539, "ad4b3b")
+                box(x - 0.981, 1.41, 8.61, 0.12, 2.5, 1.431, silver)
         move(k, 0, 0, 0, 0 if s == 1 else pi)
+    for i in range(-1, 2):
+        box(31.421, 1.38, i * 1.064, 0.108, 1.38, 0.99, steel)
+        box(31.46, 1.38, i * 1.064 + 0.49, 0.097, 1.46, 0.055, chalk)
+        box(-31.414, 1.42, i * 1.96, 0.119, 2.37, 1.9, "5e727f")
+        for s in [-1, 1]:
+            box(-31.33, 1.38, s * (4.11 + i * 0.39), 0.12, 1.13, 0.31, steel)
+    box(-31.92, 0.075, 0, 1.34, 0.18, 6.53, paper)
+    box(-32.54, 1.17, 0, 0.069, 0.066, 6.5, paper)
+    for j in range(-4, 5):
+        box(-32.54, 0.66, j * 0.801, 0.052, 1.04, 0.06, silver)
     for s in [-1, 1]:
-        box(s * 31.36, 1.423, 0, 0.115, 1.901, 13.43, slate)
-        for j in range(-4, 5):
-            box(s * 31.442, 1.392, j * 1.468, 0.085, 1.795, 0.137, chalk)
-        box(s * 31.454, 0.552, 0, 0.142, 0.456, 13.63, steps)
-    copies("Balkons" + str(variant), [(0, 2.846 + 3.112 * j, 0, 0) for j in range(variant, 20, 2)])
+        box(-31.93, 1.17, s * 3.21, 1.25, 0.066, 0.06, paper)
+    copies("Balkons" + str(variant), [(0, base + pitch * j, 0, 0) for j in range(variant, 19, 2)])
+
+# A few apartments have extended their awning. Avoid repeating these every second storey.
+for j, i in [(5, -4), (13, -11), (16, 5), (16, 10)]:
+    y = base + pitch * (j + 1)
+    box(i * 1.993, y - 0.22, -9.05, 3.78, 0.12, 2.02, "a34033")
+    box(i * 1.993, y - 0.35, -10.03, 3.78, 0.25, 0.044, "b64f43")
+link("Zonneschermen")
 
 for mesh in bpy.data.meshes:
     if mesh.users and mesh.validate():

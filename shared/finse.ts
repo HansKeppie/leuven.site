@@ -1,3 +1,4 @@
+import { dreefTrees } from './denDreef.ts';
 import { southernGround, pitchTrees } from './southernGrounds.ts';
 
 // Finse Piste in metres from the Leuven city origin, clockwise from the
@@ -50,6 +51,7 @@ export function onFinsePiste(x: number, z: number, margin = 0) {
 // Positions leave the mapped paths, playing surfaces and doorways clear.
 // prettier-ignore
 const grove = [
+  ...dreefTrees,
   ...pitchTrees,
   // West of the padel path and around the small chapel.
   [-590, 1202.2, 15], [-591.6, 1214.4, 17], [-593, 1227.8, 12], [-594.9, 1239.5, 16], [-596.6, 1249.6, 13],

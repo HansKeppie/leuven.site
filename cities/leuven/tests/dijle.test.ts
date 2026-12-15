@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { readStreetGround } from '../../../server/src/game/streetGround.ts';
-import { stadiumPoint, stadiumRoof } from '../../../shared/denDreef.ts';
+import { dreefTrees, stadiumPoint, stadiumRoof } from '../../../shared/denDreef.ts';
 import { dijleRails } from '../../../shared/dijle.ts';
 import { campusBridgeTile } from '../../../shared/sportcampus.ts';
 import { SurfaceTriangles } from '../../../shared/streetGround.ts';
@@ -60,6 +60,17 @@ it.runIf(live)('crosses water only on visible decks, with matching foot height a
       Array.from(s.si as Uint16Array | Uint32Array).filter((id) => s.sa![id * 4] !== 38),
       s.sp!,
     );
+  for (const [x, z] of dreefTrees) {
+    for (const [dx, dz] of [
+      [0, 0],
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      expect(water.elevation(x + dx, z + dz), 'Tree on the Dijle at ' + [x, z]).toBeUndefined();
+    }
+  }
   for (const rail of dijleRails.filter((r) => r.z > 1200))
     expect(Math.abs(rail.y - floor(rail.x, rail.z))).toBeLessThan(0.045);
   for (const side of [-0.4, 0, 0.4]) {

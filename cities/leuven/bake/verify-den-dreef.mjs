@@ -90,7 +90,8 @@ try {
     ),
   );
   console.log('goals, balconies, seats and fans', objects);
-  assert.deepEqual(objects.slice(0, 3), [2, 10, 10]);
+  // The twentieth floor is recessed into the roof, with no full-width balcony.
+  assert.deepEqual(objects.slice(0, 3), [2, 10, 9]);
   assert.ok(objects[3] > 6000 && objects[4] + objects[5] > 1500);
   await p.waitForFunction(() => window.scene.getObjectsByProperty('name', 'walking').length >= 6);
   await shot(p, 'gate');

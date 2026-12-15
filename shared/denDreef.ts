@@ -19,13 +19,15 @@ export function localPitch(p: Point) {
 export const riverside = { x: -316.34, z: 1218.378, y: 26.05, yaw: 1.134 };
 const rs = Math.sin(riverside.yaw),
   rc = Math.cos(riverside.yaw);
-// The western roof edge faces the pitch, between two lift housings.
-const edgeX = riverside.x - 12 * rc - 10.1 * rs,
-  edgeZ = riverside.z + 12 * rs - 10.1 * rc;
+// The roof has three levels. Launch from the pitch-side coping, clear
+// of the recessed top floor and the equipment up on its roof.
+const coping = 80.6;
+const edgeX = riverside.x - 12 * rc - 9.61 * rs,
+  edgeZ = riverside.z + 12 * rs - 9.61 * rc;
 export const riversideLaunch = {
   x: edgeX,
   z: edgeZ,
-  y: riverside.y + 68.54,
+  y: coping,
   yaw: Math.atan2(edgeX - ground.x, edgeZ - ground.z),
 };
 export const forecourt = stadiumPoint(0, 86);
@@ -50,13 +52,20 @@ export function inGround(p: Point) {
 export function stadiumRoof(x: number, z: number) {
   const rx = x - riverside.x,
     rz = z - riverside.z;
-  if (Math.abs(rx * rc - rz * rs) < 32 && Math.abs(rx * rs + rz * rc) < 10) return riverside.y + 68.54;
+  const along = rx * rc - rz * rs,
+    across = rx * rs + rz * rc;
+  if (along <= -32 && along > -32.6 && Math.abs(across) < 3.3) return coping;
+  if (Math.abs(along) < 32 && Math.abs(across) < 10) {
+    if (Math.abs(along) > 28.5 || Math.abs(across) > 6.1) return coping;
+    if (Math.abs(across - 0.75) < 2.4 && [-23.66, -3.43, 18.81].some((x) => Math.abs(along - x) < 2.95)) return 84.99;
+    return 83.44;
+  }
   if (Math.hypot(x - ground.x, z - ground.z) > 110) return -Infinity;
   const a = localPitch({ x, z }),
     u = Math.abs(a.u),
     d = Math.abs(a.d);
   if (Math.abs(u - 56.16) < 3 && Math.abs(d - 39.41) < 3) return ground.y + 32.72;
-  if (u < 55 && d >= 36 && d < 59) return ground.y + (a.d > 0 ? 15.7 : 10.59);
+  if (u < 55 && d >= 36 && d < 59) return ground.y + (a.d > 0 ? 17.76 : 10.59);
   if (d < 34.45 && u > 57 && u < 71.3) return ground.y + 10.53;
   if (a.u >= -18.9 && a.u < 37 && a.d >= 59 && a.d < 74) return ground.y + 12.39;
   return -Infinity;
@@ -89,6 +98,20 @@ for (const [start, d, count] of [
     stadiumParking.push([i === 6 ? 'van' : 'car', x, z, yaw, i * 61 + d * 37]);
   }
 }
+// Crown groups on the athletics side, at the fork, and along both banks
+// of the side channel behind the long stand. Keep the towpath clear.
+// prettier-ignore
+export const dreefTrees = [
+  [-561, 1218, 24], [-563, 1236, 22], [-557, 1284, 25], [-545, 1287, 28],
+  [-525, 1299, 26], [-523, 1311, 24], [-552, 1196, 22], [-541, 1189, 25],
+  [-533, 1183, 23], [-524, 1174, 15], [-531, 1170, 9], [-519, 1164, 23], [-507, 1156, 24],
+  [-516, 1205, 9], [-499, 1189, 13], [-491, 1179, 12], [-483, 1174, 12],
+  [-473, 1178, 17], [-464, 1181, 17], [-454, 1185, 20], [-448, 1192, 20],
+  [-438, 1195, 16], [-429, 1195, 17], [-415, 1185, 19], [-405, 1189, 15],
+  [-400, 1207, 18], [-390, 1211, 16], [-381, 1215, 16], [-374, 1218, 16],
+  [-364, 1222, 19], [-355, 1225, 17], [-450, 1166, 12], [-443, 1168, 19],
+  [-436, 1172, 18], [-425, 1176, 11], [-415, 1179, 12], [-409, 1181, 14], [-333, 1277, 16],
+];
 export function stadiumFixtures() {
   const obstacles: Fixture[] = [];
   function block(u: number, d: number, radius: number, top: number) {
@@ -98,14 +121,19 @@ export function stadiumFixtures() {
   for (const side of [-1, 1]) {
     block(side * 5.86, 77.72, 0.172, 5.3);
     block(side * 4.429, 76.291, 0.118, 4.4);
-    for (let u = -53; u <= 53; u += 2) block(u, side * 38.47, 1.98, side > 0 ? 16 : 11);
+    for (let u = -53; u <= 53; u += 2) block(u, side * 38.47, 1.98, side > 0 ? 18 : 11);
     for (let d = -33; d <= 33; d += 2) block(side * 59.95, d, 2, 11);
     for (let d = -33; d <= 33; d += 2) block(side * 69.21, d, 1.84, 11);
-    for (let u = -53; u <= 53; u += 2) block(u, side * (side > 0 ? 56.42 : 47.77), 1.87, side > 0 ? 16 : 11);
+    for (let u = -53; u <= 53; u += 2) block(u, side * (side > 0 ? 56.42 : 47.77), 1.87, side > 0 ? 18 : 11);
     for (let x = 0; x < 8; x += 1.8) block(side * (39.36 + x * 1.9), 60.87, 2.52, 4.7);
   }
+  for (let j = 0; j < 16; j++) block((j - 7.5) * 6.82, -57.15, 0.21, 9.2);
   for (let d = 60; d <= 70; d += 2) block(-16, d, 2.7, 11);
   for (let u = -16; u <= 34; u += 2) block(u, 71.25, 2.74, 11);
+  for (const [x, z, h] of dreefTrees) {
+    const radius = h / 65;
+    obstacles.push({ x, z, radius, parts: [{ radius, bottom: 0, top: h * 0.39 }] });
+  }
   return obstacles;
 }
 

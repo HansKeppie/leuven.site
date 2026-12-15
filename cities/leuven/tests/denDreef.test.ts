@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
-import { Mesh } from 'three';
+import { Mesh, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tilesDir, tilesCity } from '../../../server/src/core/load.ts';
 import { readStreetFixtures } from '../../../server/src/game/streetFixtures.ts';
@@ -41,7 +41,7 @@ const nav = new WalkGrid(
 );
 
 it('locates the forecourt and keeps the stands and light towers clear of street and air traffic', () => {
-  expect(stadiumRoof(riverside.x, riverside.z)).toBeCloseTo(riversideLaunch.y);
+  expect(stadiumRoof(riversideLaunch.x, riversideLaunch.z)).toBeCloseTo(riversideLaunch.y);
   expect(byGate(forecourt)).toBe(true);
   expect(stairsLift(forecourt, 24)).toBe(0);
   expect(stairsLift(stadiumPoint(0, 75), 24) + 24).toBeCloseTo(ground.y - 0.06);
@@ -215,7 +215,7 @@ it('links the stands, floodlights, goals and balconies in the Blender model', as
     Bal: 1,
     Woontoren: 1,
     Balkons0: 10,
-    Balkons1: 10,
+    Balkons1: 9,
   })) {
     const part = scene.getObjectByName(id) as Mesh;
     expect(part?.isMesh, id).toBe(true);
@@ -224,6 +224,31 @@ it('links the stands, floodlights, goals and balconies in the Blender model', as
       id,
     ).toHaveLength(count);
     expect(part.geometry.getAttribute('color').count).toBe(part.geometry.getAttribute('position').count);
+  }
+
+  // Measure the actual exported meshes at the launch, the penthouse, the
+  // roof plant and both edges of each long stand.
+  scene.updateMatrixWorld(true);
+  const top = (name: string, x: number, z: number) => {
+    const ray = new Raycaster(new Vector3(x, 100, z), new Vector3(0, -1, 0));
+    return ray.intersectObject(scene.getObjectByName(name)!, true)[0].point.y;
+  };
+  for (const [u, d, y] of [
+    [-12, -9.61, 80.6],
+    [0, 0, 83.44],
+    [-3.43, 0.75, 84.99],
+  ]) {
+    const x = riverside.x + u * Math.cos(riverside.yaw) + d * Math.sin(riverside.yaw);
+    const z = riverside.z - u * Math.sin(riverside.yaw) + d * Math.cos(riverside.yaw);
+    expect(top('Riverside', u, d) + riverside.y).toBeCloseTo(y);
+    expect(stadiumRoof(x, z)).toBeCloseTo(y);
+  }
+  for (const side of [-1, 1]) {
+    const front = top('Stadion', 7, side * 38);
+    const back = top('Stadion', 7, side * 57);
+    expect(front - back).toBeCloseTo(0.75, 1);
+    const p = stadiumPoint(7, side * 38);
+    expect(stadiumRoof(p.x, p.z)).toBeGreaterThanOrEqual(ground.y + front);
   }
 });
 
