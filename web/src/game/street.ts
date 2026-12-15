@@ -230,7 +230,7 @@ export function enterStreet(
   const audio = new GameAudio();
   const source = __STREET_LAYOUTS__;
   const layouts = { ...source, living: source.living?.concat(squarePlantings, remyParking, stadiumParking, oudebaanParking) };
-  const traversal = new Traversal(en.city.version, signal, layouts, en.city.meta.pedestrianGrades);
+  const traversal = new Traversal(en.city.version, signal, layouts, (x, z) => en.city.height(x, z), en.city.meta.pedestrianGrades);
   const floor = (x: number, z: number) => traversal.height(x, z, en.city.height(x, z));
   const follow = followCamera(scene, floor),
     rain = streetRain(scene);

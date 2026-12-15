@@ -1,3 +1,4 @@
+import { approachDecks, bridgePath } from '../../../shared/bridgeApproaches.ts';
 import { neighbourhoodName } from './oudebaanStreets.ts';
 import { publicPavement, oudebaanFixtures, oudebaanSurface } from '../../../shared/oudebaan.ts';
 import { portalHeight } from '../../../shared/pieterskerk.ts';
@@ -58,7 +59,7 @@ export class Traversal {
   heightRevision = 0;
   private grades?: SurfaceTriangles;
   failed = false;
-  constructor(version: string, signal: AbortSignal, layouts: StreetLayouts, hasGrades = false) {
+  constructor(version: string, signal: AbortSignal, layouts: StreetLayouts, ground: (x: number, z: number) => number, hasGrades = false) {
     const get = (name: string) =>
       fetch('/city/' + name + '?v=' + encodeURIComponent(version), { signal }).then((r) => {
         if (!r.ok) throw Error('Missing ' + name);
@@ -93,7 +94,7 @@ export class Traversal {
         const clearance = walls && new Uint8Array(walls);
         athleticsGrid(grid, bits);
         if (clearance) athleticsGrid(centre, clearance, WALK_CLEARANCE_SUBDIVISIONS);
-        this.nav = new WalkGrid(grid, bits, obstacles, clearance, centre, publicPavement);
+        this.nav = new WalkGrid(grid, bits, obstacles, clearance, centre, (p) => publicPavement(p) || bridgePath(p));
       })
       .catch(() => {
         this.failed = true;
@@ -108,7 +109,7 @@ export class Traversal {
     void get('bridge-decks.bin')
       .then((r) => r.arrayBuffer())
       .then((buffer) => {
-        this.decks = new SurfaceTriangles(vaartstraatDeck(cycleBridgeDecks(new Float32Array(buffer))));
+        this.decks = new SurfaceTriangles(approachDecks(vaartstraatDeck(cycleBridgeDecks(new Float32Array(buffer))), ground));
         this.heightRevision++;
       })
       .catch(() => {});

@@ -1,3 +1,4 @@
+import { approachTile } from '../../../shared/bridgeApproaches.ts';
 import { neighbourhoodRoofs } from '../../../shared/neighbourhoodRoofs.ts';
 import { oudebaanRoofs } from '../../../shared/oudebaanFronts.ts';
 import { junctionGround } from './bierbeekstraat.ts';
@@ -204,6 +205,7 @@ export class City {
           s.sp[i + 1] += 16 * cycleBridgeRise(x, z);
         }
       }
+      if (this.meta.city === 'leuven' && s.sp) approachTile(s, t.cx, t.cz, (x, z) => this.height(x, z));
       if (s.op || s.sp) t.traffic = new TrafficTile(t.cx, t.cz, s);
       if (s.bp) {
         const bank = this.meta.city === 'leuven' && s.wp ? streetBankIndices(s.bp, s.ba, s.bi, s.wp) : null;
