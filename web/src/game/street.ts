@@ -152,6 +152,7 @@ import { stationHotels } from './stationHotels.ts';
 import { shopSites } from './shopSites.ts';
 import { liftControls, ceiling } from './gliderLift.ts';
 import { shopRooms } from './shopRooms.ts';
+import { chocolateCounter } from './chocolates.ts';
 import { doorstep, nearVenue, shopWalk, type Venue } from './venues.ts';
 import {
   squareLights,
@@ -190,6 +191,7 @@ import { audioControls } from './audioControls.ts';
 import { loadStreetMaterials, loadStreetStone, loadTownHallRelief } from './materials.ts';
 import { streetTurf } from './streetTurf.ts';
 import './street.css';
+import './chocolates.css';
 import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
@@ -1072,6 +1074,11 @@ export function enterStreet(
     },
     t,
   );
+  const chocolates = chocolateCounter(t, () => {
+    if (document.pointerLockElement === look) document.exitPointerLock();
+    options.open = false;
+    stop();
+  }, () => look.focus());
   const sunset = sunsetOuting(t, lighting, () => {
     card.close();
     stop();
@@ -1657,6 +1664,7 @@ export function enterStreet(
       fromTower,
       playBells,
       flowers.give,
+      chocolates.start,
       butterflies.observe,
       photos.quick,
     ),
@@ -1671,6 +1679,7 @@ export function enterStreet(
     card,
     butterflies.field,
     sunset.panel,
+    chocolates.panel,
     photos.preview,
     piano.panel,
     tower.panel,
@@ -1687,6 +1696,7 @@ export function enterStreet(
     language.refresh(
       look, explore, ride, view, back, options, tips.element, flyingTips.element,
       limitLabel, cancelWalk, balloonStops, remount, readBook, fromTower, playBells, photos.quick, hallGuide.button,
+      chocolates.start,
     );
     propTick = -Infinity;
   }
@@ -2329,6 +2339,10 @@ export function enterStreet(
         flowers.key(e);
         return;
       }
+      if (chocolates.panel.open) {
+        chocolates.key(e);
+        return;
+      }
       if (piano.panel.open) {
         piano.key(e);
         return;
@@ -2378,6 +2392,7 @@ export function enterStreet(
         if (e.code === 'KeyF' && !nextView.hidden) nextView.click();
         if (e.code === 'KeyF' && !fromTower.hidden) fromTower.click();
         if (e.code === 'KeyF' && !flowers.give.hidden) flowers.give.click();
+        if (e.code === 'KeyF' && !chocolates.start.hidden) chocolates.start.click();
         if (e.code === 'KeyF' && !walk.hidden) walk.click();
         if (e.code === 'KeyF' && !butterflies.observe.hidden) butterflies.observe.click();
         if (e.code === 'KeyF' && !serve.hidden) serve.click();
@@ -2475,7 +2490,7 @@ export function enterStreet(
         }
       }
     }
-    if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open) dt = 0;
+    if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open || chocolates.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -2732,6 +2747,7 @@ export function enterStreet(
     const onRoof = flight.mode === 'terrace';
     const onDeck = flight.mode === 'deck' || onRoof;
     const shopRoom = shop?.inside ? shop.v : undefined;
+    chocolates.start.hidden = shopRoom?.trade !== 'chocolate';
     if (shopRoom && places.marker?.entrance?.venue === shopRoom) places.arrive();
     const room = nave
       ? church
@@ -3279,7 +3295,8 @@ export function enterStreet(
                     : shopRoom
                       ? places.stamped(shopRoom)
                         ? '✓ ' + shopRoom.item + ' · ' + places.progress()
-                        : 'Walk to the counter · ' + places.progress()
+                        : (shopRoom.trade === 'chocolate' && shop?.collect ? 'Chocolate counter' : 'Walk to the counter') +
+                          ' · ' + places.progress()
                       : seated
                         ? order
                           ? (order.served ? (!dinner.next() ? 'Tasting complete' : 'Served') : 'Muntstraat') +

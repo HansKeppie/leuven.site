@@ -1,0 +1,172 @@
+.street-ui .chocolates {
+  margin: auto;
+  width: min(94vw, 610px);
+  max-height: 94dvh;
+  padding: clamp(14px, 3vw, 27px);
+  border: 1px solid #dcb784;
+  border-radius: 22px;
+  background: linear-gradient(165deg, #42302b, #261e1d 68%);
+  box-shadow: 0 24px 70px #19090977;
+  color: #fff3da;
+  pointer-events: auto;
+  visibility: visible;
+}
+.chocolates::backdrop {
+  background: #291c1a8c;
+  backdrop-filter: blur(5px);
+}
+.chocolates header, .chocolates footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.chocolates small {
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: #e3c18c;
+  font-weight: 650;
+}
+.chocolates h2 {
+  margin: 18px 0;
+  font: 500 clamp(26px, 5vw, 40px)/1.08 Newsreader, Georgia, serif;
+  text-align: center;
+}
+.chocolates footer p {
+  margin: 0;
+}
+.street-ui .chocolates button {
+  min-height: 44px;
+}
+.street-ui .chocolates footer button {
+  flex: none;
+}
+.street-ui .chocolates button:disabled {
+  cursor: default;
+}
+.street-ui .chocolates footer button:disabled {
+  background: #60504a;
+  color: #e5d6c3;
+}
+.praline-options, .praline-box {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.street-ui .praline-options button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+  padding: 18px 6px 12px;
+  background: #fff1d9;
+  color: #392423;
+  border-radius: 13px;
+  position: relative;
+}
+.street-ui .praline-options button:enabled:hover {
+  background: #ffda95;
+}
+.praline-options button:disabled {
+  opacity: 0.68;
+}
+.praline-options kbd {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  color: #6d5943;
+  font-size: 11px;
+}
+.praline-box {
+  grid-template-columns: repeat(3, 1fr);
+  margin: 22px auto;
+  padding: 14px;
+  width: min(100%, 365px);
+  border: 3px solid #d3a266;
+  border-radius: 10px;
+  background: linear-gradient(130deg, #f8d79d, #b27b41 50%, #ecc58b);
+  box-shadow: inset 0 4px 8px #723d2a99, 0 5px #7f4228, 0 12px 16px #16090766;
+}
+.street-ui .praline-box button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  padding: 4px;
+  aspect-ratio: 1;
+  width: min(100%, 86px);
+  justify-self: center;
+  background: radial-gradient(circle, #34201a 56%, #27110b88 58%, transparent 62%),
+    repeating-conic-gradient(#603425 0deg 5deg, #301d18 7deg 12deg);
+  border: 1px solid #571e19;
+  box-shadow: inset 0 3px 6px #110707ab;
+}
+.street-ui .praline-box button:enabled:hover {
+  outline: 2px solid #fff3cf;
+}
+.street-ui .praline-box button:disabled {
+  opacity: 1;
+}
+.chocolates.packed .praline-box {
+  border-color: #ffe4ae;
+  background: linear-gradient(145deg, #c55d46, #752a29);
+}
+
+/* Illustrated pieces sit in fluted paper cups. */
+.praline {
+  display: block;
+  position: relative;
+  width: clamp(40px, 10vw, 56px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 27%, #dda477, #94502a 33%, #572819 72%);
+  box-shadow: inset 0 2px 3px #fff3bf66, inset 0 -7px 8px #270a0377, 0 4px 4px #15060466;
+}
+.praline::before {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: inherit;
+}
+.praline-0 {
+  border-radius: 23%;
+  background: linear-gradient(125deg, #845139, #472517 49%, #2c1913);
+  transform: rotate(9deg);
+}
+.praline-0::before {
+  background: repeating-linear-gradient(45deg, transparent 0 5px, #b4875f99 6px, #271612 8px);
+}
+.praline-1::before {
+  inset: 19% 23% 32% 26%;
+  background: radial-gradient(ellipse at 38% 30%, #ffdea4, #ce8e46 50%, #8f4b24);
+  border-top-left-radius: 14%;
+  transform: rotate(31deg);
+  box-shadow: 2px 3px 4px #512610;
+}
+.praline-2 {
+  border-radius: 39%;
+  background: linear-gradient(145deg, #f0c991, #ac6226 48%, #763510);
+  transform: rotate(-8deg);
+}
+.praline-2::before {
+  inset: 4%;
+  background: repeating-linear-gradient(114deg, transparent 0 10px, #f7deaf 11px 13px, #a46734 14px);
+}
+.praline-3 {
+  background: radial-gradient(circle at 34% 27%, #f8b4af, #b6364a 30%, #611c2e 75%);
+}
+.praline-3::before {
+  inset: 17%;
+  border: 3px dotted #ffc197;
+}
+@media (max-width: 470px) {
+  .praline-options { grid-template-columns: repeat(2, 1fr); }
+  .street-ui .praline-options button { padding: 12px 3px 8px; }
+  .chocolates footer p { font-size: 12px; }
+}
+@media (max-height: 500px) {
+  .street-ui .chocolates { padding: 8px 14px; }
+  .chocolates h2 { font-size: 23px; margin: 2px 0 6px; }
+  .praline { width: 34px; }
+  .praline-box { margin: 8px auto 12px; padding: 6px; width: min(100%, 225px); }
+  .street-ui .praline-options button { padding: 6px; gap: 3px; }
+}
