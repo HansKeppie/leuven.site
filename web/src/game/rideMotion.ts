@@ -23,7 +23,7 @@ export class RideMotion {
   }
 }
 
-export type Seated = { kind: 'passenger'; seat: 'bus' | 'rail' | 'cab' | 'wheel'; size: number; lean: number };
+export type Seated = { kind: 'passenger'; seat: 'bus' | 'rail' | 'cab' | 'wheel'; size: number; lean: number; weight?: number };
 export function seatedPose({ size, lean, seat }: Seated) {
   const rail = seat === 'rail',
     cab = seat === 'cab';

@@ -57,10 +57,10 @@ const chairs = new Map<string, T.AnimationClip>();
 
 export function pedestrian(
   seed: number,
-  role?: 'bystander' | 'keeper' | 'driver' | 'passenger' | Seat,
+  role?: 'bystander' | 'keeper' | 'driver' | 'passenger' | 'boarding' | Seat,
   player = false,
 ) {
-  const seated = role === 'driver' || role === 'passenger';
+  const seated = role === 'driver' || role === 'passenger' || role === 'boarding';
   const root = new T.Group(),
     slot = seed % 4;
   let outfit = role === 'driver' ? 0 : seed % runnerWear.length;
@@ -100,7 +100,7 @@ export function pedestrian(
 
       mixer = new T.AnimationMixer(figure);
       for (const clip of animations) {
-        if (!seated || clip.name === 'Idle') actions.set(clip.name, mixer.clipAction(clip));
+        if (!seated || clip.name === 'Idle' || (role === 'boarding' && clip.name === 'Walk')) actions.set(clip.name, mixer.clipAction(clip));
       }
       const idle = actions.get('Idle');
       if (idle && role && role !== 'bystander' && role !== 'keeper' && !seated) {
@@ -159,7 +159,7 @@ export function pedestrian(
       // The pack rides on the torso through both board transitions. Keep it
       // clear of seats and harnesses in the other activity poses.
       if (bag)
-        bag.visible = (!playing || playing.kind === 'balloon' || playing.kind === 'takeBike') && (!pose || pose === 'board' || pose === 'cycle');
+        bag.visible = role !== 'boarding' && (!playing || playing.kind === 'balloon' || playing.kind === 'takeBike') && (!pose || pose === 'board' || pose === 'cycle');
       const run = speed > 4.7;
       const next = (pose && actions.get(pose)) || actions.get(run ? 'Run' : speed > 0.18 ? 'Walk' : 'Idle')!;
       if (current !== next) {

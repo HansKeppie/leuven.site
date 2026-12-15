@@ -10,6 +10,7 @@ import type { Explorer, Point, WalkGrid } from '../../../shared/game.ts';
 import type { contactShadows } from './contact.ts';
 import { BusTrip, streetRoute, type Boarding } from './busTrip.ts';
 import { callText } from './busAnnouncement.ts';
+import { stationQueue } from './busBoarding.ts';
 import { busCabin } from './busCabin.ts';
 import type { GameAudio } from './audio.ts';
 
@@ -47,6 +48,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
   let passenger: Bus | undefined, platform: Bus | undefined;
   let inside = true;
   const cabin = busCabin();
+  let queue: ReturnType<typeof stationQueue> | undefined;
   let look = 0;
   let services: BusRoute[] = [];
   function tourBus() {
@@ -173,6 +175,8 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
       }
       receiveStreetSun(template);
       services = routes.map(streetRoute);
+      const line = services.find((r) => r.line === '1' && r.stops.some(([, name]) => name === 'Station perron 4'));
+      if (line) queue = stationQueue(scene, line, floor);
       for (const [index, route] of services.entries()) {
         const path = new Path(route.points),
           sign = destination(route);
@@ -287,6 +291,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
       casters.push(model);
       if (d < 43) contacts.add(pos.x, model.position.y, pos.z, pos.heading, false, 2.5, 3.55, 14.4);
     }
+    queue?.update(p, visible, dt);
     return visible;
   }
   return {
@@ -340,6 +345,7 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
       return this.announcement + (passenger?.next && !passenger.here ? ' · ' + Math.ceil(passenger.remaining) + ' m' : '');
     },
     dispose() {
+      queue?.dispose();
       cabin.dispose();
       for (const bus of fleet) remove(bus);
       for (const sign of screens) {

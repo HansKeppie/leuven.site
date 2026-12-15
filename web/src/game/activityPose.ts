@@ -181,10 +181,11 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
           }
         }
       }
-      if (frame.kind === 'takeBike' && frame.weight < 1) {
+      const weight = frame.kind === 'takeBike' || frame.kind === 'passenger' ? frame.weight ?? 1 : 1;
+      if (weight < 1) {
         for (const { j, before, rotation } of bones) {
-          j.position.lerp(before, 1 - frame.weight);
-          j.quaternion.slerp(rotation, 1 - frame.weight);
+          j.position.lerp(before, 1 - weight);
+          j.quaternion.slerp(rotation, 1 - weight);
         }
       }
     },
