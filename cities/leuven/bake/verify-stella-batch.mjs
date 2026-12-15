@@ -101,7 +101,47 @@ await streetWalk('stella-batch', async ({ page, arrive, walk, aim, position, sho
   const cooled = await check('cooled', 'leaves the hall');
   assert.ok(cooling.drops > 0 && cooled.steam === 0 && cooled.drops > 0);
   assert.equal(cooled.count, 6);
-  await caption('Back to reception');
+  await caption('pipe to the tanks');
+  await walk(point(0, 30.41));
+  await aim(point(-4, 30.41), 0.015);
+  const action = (name) => page.getByRole('button', { name, exact: true });
+  await action('Look inside (E)').waitFor();
+  await shot('tank');
+  const inside = () =>
+    page.evaluate(() => {
+      const obj = (name) => window.scene.getObjectByName(name);
+      return {
+        bubbles: obj('Bellen').count,
+        level: obj('Tankinhoud').scale.y,
+        tint: obj('Tankinhoud').material.color.getHex(),
+        needle: obj('Wijzer').rotation.x,
+        cover: obj('Tankluik').visible,
+      };
+    });
+  assert.equal((await inside()).cover, true);
+  await page.keyboard.press('e');
+  await caption('Time lapse · Fermentation');
+  await page.waitForTimeout(1200);
+  await shot('fermentation');
+  await page.keyboard.press('e');
+  await caption('Time lapse paused');
+  const paused = await inside();
+  await page.waitForTimeout(705);
+  assert.deepEqual(await inside(), paused);
+  assert.ok(paused.bubbles > 0 && !paused.cover);
+  await action('Resume time lapse (E)').click();
+  await caption('Time lapse · Maturation');
+  await page.waitForTimeout(1030);
+  await shot('maturation');
+  await action('Replay time lapse (E)').waitFor();
+  const finished = await inside();
+  assert.ok(!finished.bubbles && finished.needle < paused.needle && finished.tint !== paused.tint);
+  await page.keyboard.press('e');
+  await caption('The same batch arrives');
+  const again = await inside();
+  assert.ok(again.needle > finished.needle && again.level < finished.level);
+  console.log('Tank paused, finished, replayed', paused, finished, again);
+  await walk(point(0, 34.41));
   await page.keyboard.press('h');
   await walk(point(0, 2.1));
   await page.waitForTimeout(420);

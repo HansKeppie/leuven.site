@@ -16,7 +16,7 @@ from blender_mesh import add, box, move, oval, rod, save, sign, turned, vertices
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 rng = Random(1366)
-end = 24
+end = 35.6
 brick, shadow, cocoa, ivory = "ac5239", "2c3034", "512825", "f8edd2"
 steel, silver, dark = "8e999c", "c6cfd0", "24232a"
 red, deep, black, light = "ba2938", "801f31", "141d25", "ffffde"
@@ -166,9 +166,9 @@ box(2.413,1.95,-(end+7.4)/2,.177,4.075,end-7.4,ivory)
 box(2.379,2.967,-(end+7.4)/2,.188,.77,end-7.4,"5a4638")
 box(2.178,.269,-(end+7.4)/2,.396,.565,end-7.4,deep)
 box(-2.362,.194,-(end+7.4)/2,.195,.462,end-7.4,black)
-for i in range(8):
+for i in range(14):
     z=-8.18-i*2.076
-    if i not in (1,2,4,5):box(-2.352,1.94,z,.086,3.48,.059,steel)
+    if i not in (1,2,4,5,10,11,12):box(-2.352,1.94,z,.086,3.48,.059,steel)
     box(.02,3.773,z,4.864,.076,2.046,shadow)
     for x in [-1.31,1.31]:
         turned(x,3.719,z,[(0,.066),(.033,.066)],light)
@@ -365,6 +365,81 @@ for i in range(6):
 save("Hopbel")
 oval(0,0,0,.124,.124,.124,light,9)
 save("Batch")
+
+# The next room has two rows of tall, jacketed vessels, with one
+# illustrated section facing visitors. The darker teal alcove frames it.
+for x in [-1.34,-.92,-.50]:
+    for s in [-1,1]:
+        rod((x,.013,-30.41+s*.202),(x-.224,.013,-30.41),.022,gold)
+box(-6.951,-.01,-30.77,9.296,.086,10.32,"223441")
+box(-6.951,5.459,-30.77,9.296,.086,10.32,blue)
+box(-11.56,2.77,-30.77,.091,5.48,10.32,"bbced2")
+box(-6.951,2.77,-35.89,9.296,5.48,.078,blue)
+for j in range(10):
+    z=-26.17-j
+    box(-6.971,.042,z,9.012,.013,.012,"739099")
+    box(-11.48,2.779,z,.092,5.47,.077,deep)
+    box(-6.984,5.381,z,9.012,.074,.122,light)
+for z in [-27.343,-30.41,-33.54]:
+    for x in [-5.287,-8.746]:
+        r=1.256
+        turned(x,.34,z,[(0,.162),(.622,r),(4.121,r),(4.429,r*.87),(4.574,.426)],silver,32)
+        for h in [1.046,1.169,3.985,4.412]:
+            turned(x,h,z,[(0,1.281),(.056,1.281)],steel,32)
+        for i in [-1,1]:
+            for j in [-1,1]:
+                rod((x+i*.74,.032,z+j*.731),(x+i*.74,1.212,z+j*.731),.071,steel,10)
+        rod((x,4.716,z),(x,5.131,z),.075,silver)
+        rod((x,5.131,z),(x,5.131,z-1.482),.074,silver)
+        if x>-6 and z!=-30.41:
+            rod((x+1.23,1.638,z),(x+1.365,1.638,z),.394,shadow,22)
+            rod((x+1.32,1.638,z),(x+1.381,1.638,z),.304,steel,22)
+            for i in [-1,1]:
+                box(x+1.391,1.638,z+i*.195,.046,.276,.044,black)
+for y in [4.76,5.079]:
+    rod((-3.44,y,-26.003),(-3.44,y,-35.728),.057,silver)
+# Run the line below the display and around its edge, so neither the
+# clock nor the liquid is masked when seen from the walking height.
+rod((-3.127,.501,-25.836),(-3.127,.501,-35.738),.073,gold,12)
+for side in [-1,1]:
+    z=-30.41+1.577*side
+    rod((-3.127,.501,z),(-3.127,1.367,z),.065,gold,12)
+    rod((-3.127,1.367,z),(-4.751,1.367,z),.066,gold,12)
+    for y in [.501,1.367]:
+        oval(-3.127,y,z,.089,.089,.089,silver,10)
+save("Lagertanks")
+# Frame and clock rendered over the nearest tank.
+box(-4.121,1.767,-30.41,.481,3.04,2.912,shadow)
+box(-3.876,1.76,-30.41,.164,2.889,2.779,blue)
+for s in [-1,1]:
+    box(-3.739,1.76,-30.41+s*1.351,.177,2.919,.089,gold)
+    box(-3.61,1.696,-30.41+s*.512,.117,2.009,.122,silver)
+for h in [.68,2.698]:
+    box(-3.638,h,-30.41,.153,.102,1.102,silver)
+box(-3.778,3.089,-30.41,.187,.404,2.671,deep)
+plaque("TIJDSPRONG",-3.667,3.081,-30.41,2.031,.207,ivory,q)
+for h in [.98,1.45,1.92,2.39]:
+    box(-3.532,h,-30.821,.046,.028,.169,light)
+for i in [-1,1]:
+    rod((-3.755,1.702,-30.41+i*.937),(-3.592,1.702,-30.41+i*.937),.328,ivory,24)
+for i in range(12):
+    a=2*pi*i/12
+    rod((-3.58,1.702+.24*cos(a),-29.473+.24*sin(a)),(-3.58,1.702+.293*cos(a),-29.473+.293*sin(a)),.016,deep)
+# Right-hand illustration of the same golden batch.
+for i in range(3):
+    for s in [-1,1]:
+        oval(-3.564,1.542+i*.128,-31.347+s*.076,.05,.077,.04,gold,7)
+rod((-3.561,1.477,-31.347),(-3.561,1.933,-31.347),.019,"a06631")
+save("Tijdsprong")
+box(0,0,0,.115,1.979,.972,silver)
+box(.101,0,0,.102,.447,.946,deep)
+plaque("KIJK",.166,0,0,.673,.208,light,q)
+save("Tankluik")
+box(0,.5,0,.066,1,.944,"ffffff")
+save("Tankinhoud")
+rod((0,0,0),(0,.224,0),.024,deep)
+rod((-.022,0,0),(.03,0,0),.044,gold)
+save("Wijzer")
 
 for mesh in bpy.data.meshes:
     if mesh.users and mesh.validate():

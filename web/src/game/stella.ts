@@ -1,8 +1,9 @@
 import * as T from 'three';
-import { stella } from '../../../shared/stella.ts';
+import { stella, galleryEnd } from '../../../shared/stella.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
+import { tankParts, tankRig } from './breweryTank.ts';
 import { kettleRig, kettleParts } from './kettle.ts';
 import { brewTour, maltRig, maltParts } from './brewing.ts';
 import { roofClearance } from './roofClearance.ts';
@@ -80,7 +81,7 @@ export function brewery(scene: T.Scene, changed: () => void) {
     depthWrite: false,
     side: T.DoubleSide,
   });
-  const panel = new T.PlaneGeometry(16.6, 2.77);
+  const panel = new T.PlaneGeometry(galleryEnd - 7.4, 2.77);
   const casters: T.Mesh[] = [],
     windows: T.Mesh[] = [];
   let ready = false,
@@ -99,7 +100,7 @@ export function brewery(scene: T.Scene, changed: () => void) {
       const parts = new Map<string, T.BufferGeometry>();
       for (const obj of gltf.scene.children) {
         if (!(obj instanceof T.Mesh)) continue;
-        if (maltParts.includes(obj.name) || kettleParts.includes(obj.name)) {
+        if (maltParts.includes(obj.name) || kettleParts.includes(obj.name) || tankParts.includes(obj.name)) {
           parts.set(obj.name, obj.geometry);
           continue;
         }
@@ -117,7 +118,10 @@ export function brewery(scene: T.Scene, changed: () => void) {
           continue;
         }
         const outside = obj.name === 'Silo' || obj.name === 'Bezoekers';
-        const mesh = new T.Mesh(obj.geometry, outside ? street : obj.name === 'Brouwzaal' ? steel : hall);
+        const mesh = new T.Mesh(
+          obj.geometry,
+          outside ? street : obj.name === 'Brouwzaal' || obj.name === 'Lagertanks' ? steel : hall,
+        );
         mesh.name = obj.name;
         root.add(mesh);
         if (outside) {
@@ -126,10 +130,10 @@ export function brewery(scene: T.Scene, changed: () => void) {
           casters.push(mesh);
         }
       }
-      exhibit = brewTour(maltRig(parts, root, hall), kettleRig(parts, root, hall));
+      exhibit = brewTour(maltRig(parts, root, hall), kettleRig(parts, root, hall), tankRig(parts, root, hall));
       const pane = new T.Mesh(panel, glass);
       pane.rotation.y = Math.PI / 2;
-      pane.position.set(-2.39, 1.84, -15.7);
+      pane.position.set(-2.39, 1.84, -(galleryEnd + 7.4) / 2);
       root.add(pane);
       cover = roof.finish();
       receiveStreetSun(root);

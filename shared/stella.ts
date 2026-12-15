@@ -5,7 +5,7 @@ import type { Point, WalkGrid } from './game.ts';
 export const stella = { x: 461.167, z: -1064.25, y: 19.465, yaw: -Math.PI / 2 - Math.atan2(0.75, 51.875) };
 const s = Math.sin(stella.yaw),
   c = Math.cos(stella.yaw);
-export const galleryEnd = 24;
+export const galleryEnd = 35.6;
 export function visitorPoint(u: number, depth: number, turn = 0) {
   return { x: stella.x + u * c - depth * s, z: stella.z - u * s - depth * c, yaw: stella.yaw + turn };
 }

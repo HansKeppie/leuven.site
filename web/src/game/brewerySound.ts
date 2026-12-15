@@ -1,7 +1,7 @@
 import type { Point } from '../../../shared/game.ts';
 import { stella } from '../../../shared/stella.ts';
 
-export type BreweryCue = 'roll' | 'pour' | 'sieve' | 'inlet' | 'boil' | 'cool' | 'hall';
+export type BreweryCue = 'roll' | 'pour' | 'sieve' | 'inlet' | 'boil' | 'cool' | 'hall' | 'tank';
 const tone = (hz: number, t: number) => Math.sin(Math.PI * 2 * hz * t);
 
 export function machinery(ctx: BaseAudioContext, cue: BreweryCue) {
@@ -17,6 +17,9 @@ export function machinery(ctx: BaseAudioContext, cue: BreweryCue) {
     const click = Math.exp(-((t * 11) % 1) * 13);
     const drop = Math.exp(-((t * 7) % 1) * 6);
     switch (cue) {
+      case 'tank':
+        samples[i] = 0.33 * bass + 0.027 * tone(79, t) + 0.082 * drop * tone(322, t);
+        break;
       case 'inlet':
         samples[i] = 0.46 * bass + 0.09 * drop * tone(228, t) + 0.039 * tone(66, t);
         break;

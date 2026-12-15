@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { visitorPoint, stella } from '../../../shared/stella.ts';
+import { timeLapse, type tankRig } from './breweryTank.ts';
 import { kettleDuration, boilDuration, type kettleRig } from './kettle.ts';
 import { BrewerySound, type BreweryCue } from './brewerySound.ts';
 
@@ -163,7 +164,13 @@ export function maltRig(source: MeshMap, parent: T.Group, surface: T.Material) {
   };
 }
 
-export function brewTour(malt: ReturnType<typeof maltRig>, kettle: ReturnType<typeof kettleRig>) {
+export function brewTour(
+  malt: ReturnType<typeof maltRig>,
+  kettle: ReturnType<typeof kettleRig>,
+  tank: ReturnType<typeof tankRig>,
+) {
+  const lapse = timeLapse(tank);
+  let offer = false;
   let t = 0,
     k = 0;
   const sound = new BrewerySound(),
@@ -178,7 +185,14 @@ export function brewTour(malt: ReturnType<typeof maltRig>, kettle: ReturnType<ty
     hall: visitorPoint(-5.71, 15.72),
   };
   return {
+    get action() {
+      return offer ? lapse.action : undefined;
+    },
+    press() {
+      if (offer) lapse.press();
+    },
     visit(dt: number, place: { u: number; depth: number } | undefined, yaw: number, output?: GainNode) {
+      offer = false;
       const d = place?.depth ?? -1;
       room.update(output, d > 0 ? 'hall' : undefined, stations.hall, 0.23 * pct(d, 0, 6.51));
       if (!place) {
@@ -186,19 +200,21 @@ export function brewTour(malt: ReturnType<typeof maltRig>, kettle: ReturnType<ty
           t = k = 0;
           malt.render(0);
           kettle.render(0);
+          lapse.reset();
         }
         sound.dispose();
         return;
       }
-      const station = d < 7.7 ? 0 : d < 13.96 ? 1 : d < 17.83 ? 2 : 3;
-      const centre = station === 1 ? 10.77 : station === 2 ? 15.72 : 18.9;
+      const station = d < 7.7 ? 0 : d < 13.96 ? 1 : d < 17.83 ? 2 : d < 25.65 ? 3 : 4;
+      const centre = station === 1 ? 10.77 : station === 2 ? 15.72 : station === 3 ? 18.9 : 30.41;
       const bearing = stella.yaw + PI / 2 - Math.atan2(centre - d, 3.7 + place.u);
       // A walk along the glass should not start a scene in peripheral vision.
       const looking = Math.sin(yaw - stella.yaw) > 0.42 && Math.cos(yaw - bearing) > 0.57;
-      function watch(caption: string, cue?: BreweryCue) {
+      function watch(caption: string, cue?: keyof typeof stations) {
         sound.update(output, cue, stations[cue ?? 'hall']);
         return caption;
       }
+      if (station !== 4) lapse.visit(0, false);
       if (!station) return watch('Reception · Walk to the brewhouse');
       if (t < maltDuration) {
         if (station !== 1) return watch('Start at the malt mill by reception');
@@ -210,7 +226,19 @@ export function brewTour(malt: ReturnType<typeof maltRig>, kettle: ReturnType<ty
       if (station === 1) return watch('Wort · Follow the amber pipe');
       if (k < boilDuration && station !== 2) return watch('Look back at the kettle under the hop chute');
       if (k >= boilDuration && station === 2) return watch('Follow the pipe to the blue cooler');
-      if (k >= kettleDuration) return watch('Cooled wort · Back to reception');
+      if (k >= kettleDuration) {
+        if (station === 3) return watch('Cooled wort · Follow the pipe to the tanks');
+        offer = looking && Math.abs(d - 30.41) < 2.57;
+        const caption = lapse.visit(dt, offer, output);
+        return watch(
+          offer
+            ? caption
+            : lapse.done
+              ? 'Time lapse complete · Continue along the gallery'
+              : 'Stop beside the clock and look left',
+        );
+      }
+      if (station === 4) return watch('Follow the pipe to the blue cooler');
       if (!looking) return watch(station === 2 ? 'Look towards the hop chute' : 'Look towards the blue cooler');
       k = Math.min(k < boilDuration ? boilDuration : kettleDuration, k + dt);
       const frame = kettle.render(k);
@@ -220,6 +248,7 @@ export function brewTour(malt: ReturnType<typeof maltRig>, kettle: ReturnType<ty
     dispose() {
       malt.dispose();
       kettle.dispose();
+      lapse.dispose();
       sound.dispose();
       room.dispose();
     },

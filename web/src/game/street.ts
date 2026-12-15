@@ -2131,6 +2131,11 @@ export function enterStreet(
     return { here, action: 'Balloon (E)', primary: boardingLawn, zip: 'Watermill (Z)', secondary: millBank };
   }
   action.onclick = () => {
+    if (inBrewery(person) && factory.exhibit?.action) {
+      factory.exhibit.press();
+      look.focus();
+      return;
+    }
     if (cycle?.circuit) {
       stop();
       person.velocity = 0;
@@ -3451,7 +3456,11 @@ export function enterStreet(
       setText(action, lap.finished ? 'Continue cycling (E)' : 'End circuit (E)');
       setText(zip, lap.assist ? 'Pause ride (Z)' : 'Follow route (Z)');
     }
-    const subject = boat ?? ship ?? carOffer?.target ?? take?.target ?? cycle?.taken?.bike ?? shop?.v ?? bus.actionBus ?? seated ?? seat;
+    if (visiting && factory.exhibit?.action) {
+      action.hidden = action.disabled = false;
+      setText(action, factory.exhibit.action);
+    }
+    const subject = (visiting ? factory.exhibit : undefined) ?? boat ?? ship ?? carOffer?.target ?? take?.target ?? cycle?.taken?.bike ?? shop?.v ?? bus.actionBus ?? seated ?? seat;
     primaryPress(subject, bus.here);
     secondaryPress(subject, bus.next);
     transferPress(boat ?? bus.actionBus, bus.here);
