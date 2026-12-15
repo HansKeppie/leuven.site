@@ -1,3 +1,4 @@
+import { contains } from './polygon.ts';
 import {
   endWay,
   endRoad,
@@ -238,16 +239,6 @@ export function gardenTrees(data: Int16Array, cx: number, cz: number, floor: (x:
   all.set(data);
   all.set(extra, data.length);
   return all;
-}
-
-function contains(ring: number[], x: number, z: number) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
-    const a = ring[i + 1],
-      b = ring[j + 1];
-    if (a > z !== b > z && x < ring[i] + ((ring[j] - ring[i]) * (z - a)) / (b - a)) inside = !inside;
-  }
-  return inside;
 }
 
 // Inside the GRB public way by at least 44 cm, also trimmed to stay

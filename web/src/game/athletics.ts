@@ -1,3 +1,4 @@
+import { bruul, bruulSites } from '../../../shared/bruul.ts';
 import { brusselsestraatRails, dijleRails } from '../../../shared/dijle.ts';
 import { rugby, rugbyGoals, tennis, southernClay } from '../../../shared/southernGrounds.ts';
 import { kapel, riversidePadel, chapelDetails } from '../../../shared/kapel.ts';
@@ -130,7 +131,8 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const courts = group('Sportpleinpark', 'Tennis Sportkot', tennis, 350, () => southernClay);
   const bridges = group('Dijle', 'Dijle', { x: -483, z: 1200 }, 390, () => dijleRails);
   const lei = group('Dijle', 'Brusselsestraat', { x: -149, z: 0 }, 235, () => brusselsestraatRails);
-  const groups = [lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const bruulPark = group('Bruul', 'De Bruul · Brouwersstraat', bruul, 160, bruulSites);
+  const groups = [bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
     update(x: number, z: number) {
       for (const site of groups) site.update(x, z);

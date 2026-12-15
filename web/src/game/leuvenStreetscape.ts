@@ -1,3 +1,4 @@
+import { bruulLamps, bruulPoint, replacesBruulLamp } from '../../../shared/bruul.ts';
 import { crownHomes, crownSide } from '../../../shared/philipsBend.ts';
 import { esplanadeHomes, esplanadeTwo } from '../../../shared/esplanade.ts';
 import { southHomes } from '../../../shared/philipsSouth.ts';
@@ -218,7 +219,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   let previousRevision = -1;
   return {
     group: root, lamps, casters, board, tafelrond, library, shed,
-    replacesLamp: (x: number, z: number) => flowerLamps.some(([px, pz]) => Math.hypot(x - px, z - pz) < .35),
+    replacesLamp: (x: number, z: number) => replacesBruulLamp(x, z) || flowerLamps.some(([px, pz]) => Math.hypot(x - px, z - pz) < .35),
     update(x: number, z: number, revision: number) {
       scenery.update(x, z, revision);
       for (const turn of turns) turn.update(x, z);
@@ -237,6 +238,10 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
       for (const [u, v] of loopLamps) lamps.push(new THREE.Vector3(loopX + u, floor(loopX + u, loopZ + v) + 4.3, loopZ + v));
       for (const [u, v] of roseLamps) lamps.push(new THREE.Vector3(roseX + u, floor(roseX + u, roseZ + v) + 4.3, roseZ + v));
       for (const [u, v] of courtPosts) lamps.push(new THREE.Vector3(kx + u, floor(kx + u, kz + v) + 4.3, kz + v));
+      for (const [u, d] of bruulLamps) {
+        const p = bruulPoint(u - .562, d);
+        lamps.push(new THREE.Vector3(p.x, floor(p.x, p.z) + 3.97, p.z));
+      }
       for (const [px, pz, bearing] of flowerLamps) {
         const a = bearing * Math.PI / 180;
         lamps.push(new THREE.Vector3(px - 1.14 * Math.cos(a), floor(px, pz) + 3.34, pz - 1.14 * Math.sin(a)));

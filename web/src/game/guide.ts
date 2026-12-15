@@ -1,3 +1,4 @@
+import { bruulGate, bruul } from '../../../shared/bruul.ts';
 import { churchArrival } from '../../../shared/sintMichiel.ts';
 import { forecourt as stadiumGate } from '../../../shared/denDreef.ts';
 import { heverleeDoor } from '../../../shared/spoorlijn.ts';
@@ -32,6 +33,7 @@ export const landmarks = [
   ['Tiensestraat', 212, 176, -2.18],
   ['Rector De Somerplein', 169, 62, -1.32],
   ['Sint-Donatuspark', parkView.x, parkView.z, parkView.yaw],
+  ['De Bruul', bruulGate.x, bruulGate.z, bruul.yaw],
   ['Kruidtuin', -626, 222, 1.33],
   ['Vaartkom', landing.x, landing.z, landing.yaw],
   ['OPEK', 24, -869, 1.48],

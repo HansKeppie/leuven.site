@@ -94,7 +94,8 @@ it('offers a clear landing to the right of the bus at every stop in both directi
     }
   }
   expect(count).toBe(224);
-  expect(markers.size).toBe(9);
+  expect(markers.has('De Bruul')).toBe(true);
+  expect(markers.size).toBe(10);
 });
 
 it('departs, calls, dwells and holds at the terminus while the passenger stays aboard', () => {

@@ -1,3 +1,4 @@
+import { bruulGround } from './bruul.ts';
 import { brusselsestraatTile } from '../../../shared/brusselsestraat.ts';
 import { diestRoofs } from '../../../shared/diestRow.ts';
 import { crownRoofs } from '../../../shared/philipsBend.ts';
@@ -250,11 +251,12 @@ export class City {
           add(overlay, 1);
         }
       }
-      if (this.meta.city === 'leuven' && t.tx === 4 && (t.ty === -2 || t.ty === -3)) {
-        const surface = junctionGround(s, t.cx, t.cz);
+      const bruul = t.tx === -1 && t.ty === 0;
+      if (this.meta.city === 'leuven' && (bruul || (t.tx === 4 && (t.ty === -2 || t.ty === -3)))) {
+        const surface = (bruul ? bruulGround : junctionGround)(s, t.cx, t.cz);
         if (surface) {
           const road = new THREE.Mesh(draped(surface, R), this.mats.overlay);
-          road.name = 'Bierbeekstraat';
+          road.name = bruul ? 'De Bruul · gravel' : 'Bierbeekstraat';
           add(road, 3);
           t.bytes += surface.qp.byteLength + surface.qa.byteLength + surface.qi.byteLength;
         }

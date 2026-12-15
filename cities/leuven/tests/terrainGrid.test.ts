@@ -8,7 +8,7 @@ import { sampleStreetTerrain } from '../../../shared/streetGround.ts';
 import grid from '../../../shared/leuvenTerrain.json' with { type: 'json' };
 
 it.runIf(tilesCity() === 'leuven')(
-  'matches every surveyed land triangle on Philipslaan, Oudebaan, Vengerstraat and the Loosbeek banks',
+  'matches every surveyed land triangle on Philipslaan, Oudebaan, Vengerstraat, De Bruul and the Loosbeek banks',
   () => {
     const dir = tilesDir();
     const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));

@@ -36,6 +36,8 @@ function include(a, b, radius) {
     for (let i = Math.floor(east) - 2; i <= Math.floor(east) + 2; i++)
       if (Math.hypot(i + 0.5 - east, j + 0.5 - north) * cell < radius) sites.add(j * stride + i);
 }
+// The entrance paths at De Bruul and the walk from the bus platforms.
+include(-361, -347, 39);
 for (const [, x, z] of oudebaanParking) include(x, z, 28);
 for (const [, , street, points] of routes) {
   for (let k = 1; k < points.length; k++) {

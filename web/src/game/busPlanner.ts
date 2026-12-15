@@ -9,6 +9,7 @@ const walks: Record<string, (typeof landmarks)[number][0]> = {
   Station: 'Martelarenplein',
   'J.Stasstraat': 'Bondgenotenlaan',
   'Rector De Somerplein': 'Grote Markt',
+  'De Bruul': 'De Bruul',
   'Dirk Boutslaan': 'Mechelsestraat',
   'Sint-Michielskerk': 'Sint-Michielskerk',
   'Sint-Kwintenskerk': 'Groot Begijnhof',
