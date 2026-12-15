@@ -3471,6 +3471,10 @@ export function enterStreet(
           const distance = (px - x) ** 2 + (pz - z) ** 2;
           if (distance < 35 ** 2) lamps.push({ x: px, y: py, z: pz, distance, strength: 0.54 });
         }
+        for (const light of windows.lights) {
+          const distance = (light.x - x) ** 2 + (light.z - z) ** 2;
+          if (distance < 24 ** 2) lamps.push({ ...light, distance });
+        }
         for (const { x: px, y: py, z: pz } of centralStorefronts.lights) {
           const distance = (px - x) ** 2 + (pz - z) ** 2;
           if (distance < 35 ** 2) lamps.push({ x: px, y: py, z: pz, distance, strength: 0.7 });

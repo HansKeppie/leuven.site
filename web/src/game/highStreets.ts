@@ -33,7 +33,17 @@ const fascias: Record<string, [string, string]> = {
   'ICI Paris XL': ['#262029', '#fc91cd'],
   Rituals: ['#f4f1e7', '#35271e'],
 };
+
+// Contiguous displays west of INNO. The middle shop keeps only a low
+// after-hours light. Use the same setting for the glass and the pavement.
+const diestDisplays = new Map([
+  ['Orange Shop', 0.72],
+  ['The Phone House', 0.095],
+  ['Foot Locker', 1.56],
+]);
+
 function windowDisplay([name, street, type, , , rotation, width]: Shop, atlas?: HTMLImageElement) {
+  const power = street === 'Diestsestraat' ? diestDisplays.get(name) : undefined;
   const panel = document.createElement('canvas');
   panel.width = 768;
   panel.height = 448;
@@ -128,7 +138,8 @@ function windowDisplay([name, street, type, , , rotation, width]: Shop, atlas?: 
   // Reuse the lettering strip of each shop's own material. Orient both
   // sides separately so the name can be read walking either direction.
   if (type !== 'pharmacy' && width > 3.64 && name.length < 20 && (seed % 3 === 0 || fascias[name])) {
-    const x = (seed % 2 ? 1 : -1) * 0.36 * width;
+    // Keep the projecting boards clear of the lettering on this narrow row.
+    const x = power === undefined ? (seed % 2 ? 1 : -1) * 0.36 * width : 0.448 * width;
     const signWidth = name.length > 11 ? 1.403 : 1.142;
     const signHeight = 0.471;
     const y = food ? 3.457 : 3.093;
@@ -143,7 +154,7 @@ function windowDisplay([name, street, type, , , rotation, width]: Shop, atlas?: 
     }
     m.box(x, y, depth, 0.092, signHeight + 0.043, signWidth + 0.041, trim);
   }
-  const face = new T.Mesh(mergeGeometries(panels)!, windowFinish(map));
+  const face = new T.Mesh(mergeGeometries(panels)!, windowFinish(map, power));
   for (const geometry of panels) geometry.dispose();
   const shop = new T.Mesh(m.finish(), new T.MeshStandardMaterial({ vertexColors: true }));
   shop.add(face);
@@ -152,6 +163,7 @@ function windowDisplay([name, street, type, , , rotation, width]: Shop, atlas?: 
   return {
     shop,
     stock,
+    power,
     dispose() {
       shop.removeFromParent();
       shop.geometry.dispose();
@@ -264,6 +276,7 @@ export function highStreets(
     lastX = Infinity,
     lastZ = Infinity;
   const visible = new Map<Shop, ReturnType<typeof windowDisplay>>();
+  const lights: { x: number; y: number; z: number; strength: number }[] = [];
   const goods = shopGoods(scene);
   let atlas: HTMLImageElement | undefined;
   const image = new Image();
@@ -305,6 +318,7 @@ export function highStreets(
   let queue: Shop[] = [];
   const dist = (shop: Shop, x: number, z: number) => Math.hypot(shop[3] - x, shop[4] - z);
   return {
+    lights,
     update(x: number, z: number, heightRevision: number) {
       const moved = heightRevision !== revision || Math.hypot(x - lastX, z - lastZ) >= 4;
       if (!moved && !queue.length) return;
@@ -334,9 +348,17 @@ export function highStreets(
         visible.set(shop, display);
         if (++added >= 5 || performance.now() >= end) break;
       }
+      lights.length = 0;
       for (const [span, display] of visible) {
         const [, , , a, b, yaw, width] = span;
         if (heightRevision !== revision) display.shop.position.y = floor(a + Math.sin(yaw), b + Math.cos(yaw));
+        if (display.power !== undefined) {
+          // One source just outside each pane, leaving the door between them.
+          for (const side of [-1, 1]) {
+            const point = display.shop.localToWorld(new T.Vector3(side * 0.289 * width, 1.38, 0.57));
+            lights.push({ x: point.x, y: point.y, z: point.z, strength: display.power * 0.25 });
+          }
+        }
         if (!display.stock || Math.hypot(a - x, b - z) > 32) continue;
         if (displays.size) goods.add(display.stock, display.shop, width);
         else if (!loading) {

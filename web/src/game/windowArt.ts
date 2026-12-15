@@ -359,11 +359,13 @@ export function paintWindow(c: CanvasRenderingContext2D, type: string, seed: num
 
 // Move the background independently of the physical glazing, frames and
 // goods. At grazing angles more of the opposite roofline catches the sky.
-export function windowFinish(map: T.Texture) {
+export function windowFinish(map: T.Texture, eveningPower = 0.61) {
   const material = new T.MeshStandardMaterial({ map, roughness: 0.48 });
   material.customProgramCacheKey = () => 'display-window';
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uWindowNight = U.uNight;
+    shader.uniforms.uWindowLamps = U.uLamps;
+    shader.uniforms.uWindowPower = { value: eveningPower };
     shader.vertexShader =
       'varying vec3 vWindowRay;\n' +
       shader.vertexShader.replace(
@@ -374,7 +376,7 @@ export function windowFinish(map: T.Texture) {
    `,
       );
     shader.fragmentShader =
-      'varying vec3 vWindowRay;uniform float uWindowNight;\n' +
+      'varying vec3 vWindowRay;uniform float uWindowNight,uWindowLamps,uWindowPower;\n' +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -403,7 +405,8 @@ export function windowFinish(map: T.Texture) {
       vec3 reflection=mix(vec3(.19,.166,.14)-panes*.08,vec3(.39,.55,.69),light);
       reflection=mix(reflection,vec3(.028,.039,.065)+panes*vec3(.17,.115,.046),uWindowNight);
       float grazing=pow(1.-clamp(ray.z,0.,1.),3.);
-      outgoingLight=mix(outgoingLight*.38+diffuseColor.rgb*.61,reflection,.125+.58*grazing);
+      float displayLight=mix(.61,uWindowPower,uWindowLamps);
+      outgoingLight=mix(outgoingLight*.38+diffuseColor.rgb*displayLight,reflection,.125+.58*grazing);
     }else outgoingLight+=diffuseColor.rgb*.19;
     #include <opaque_fragment>`,
         );
