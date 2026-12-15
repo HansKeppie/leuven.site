@@ -1,3 +1,4 @@
+import { hallRoof } from '../../../shared/lakenhal.ts';
 import { jacobParking } from '../../../shared/jacobParking.ts';
 import { jacobRoof } from '../../../shared/jacobsplein.ts';
 import { southParking } from '../../../shared/philipsGardens.ts';
@@ -449,6 +450,7 @@ export function enterStreet(
       stadiumRoof(x, z),
       churchRoof(x, z),
       jacobRoof(x, z),
+      hallRoof(x, z),
       valducRoof(x, z),
       pharmacyRoof(x, z),
     ),

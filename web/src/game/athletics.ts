@@ -1,4 +1,5 @@
-import { jacobStone } from './jacobStone.ts';
+import { lakenhal } from '../../../shared/lakenhal.ts';
+import { limestoneMaterial } from './limestone.ts';
 import { jacob } from '../../../shared/jacobsplein.ts';
 import { bruul, bruulSites } from '../../../shared/bruul.ts';
 import { brusselsestraatRails, dijleRails } from '../../../shared/dijle.ts';
@@ -33,7 +34,7 @@ interface Placement {
 
 export function athletics(scene: T.Scene, floor: (x: number, z: number) => number, changed: () => void) {
   const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, side: T.DoubleSide });
-  const limestone = jacobStone();
+  const limestone = limestoneMaterial();
   const glass = new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.19,
@@ -72,9 +73,9 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
           parts.set(source, list);
         }
         for (const [source, items] of parts) {
-          const mesh = new T.InstancedMesh(
-            source.geometry, source.name === 'Glas' ? glass : source.name === 'SintJacob' ? limestone : material, items.length,
-          );
+          const stone = source.name === 'SintJacob' || source.name === 'Lakenhal';
+          const finish = source.name === 'Glas' ? glass : stone ? limestone : material;
+          const mesh = new T.InstancedMesh(source.geometry, finish, items.length);
           mesh.name = source.name;
           for (const [i, g] of items.entries()) {
             const matrix = new T.Matrix4().makeRotationY(g.rotation);
@@ -140,7 +141,10 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const church = group('SintJacob', 'Sint-Jacobskerk', jacob, 525, () => [
     { ...jacob, name: 'SintJacob', rotation: jacob.yaw },
   ]);
-  const groups = [church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const universityHall = group('Lakenhal', 'Universiteitshal · Naamsestraat', lakenhal, 375, () => [
+    { ...lakenhal, name: 'Lakenhal', rotation: lakenhal.yaw },
+  ]);
+  const groups = [universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
     update(x: number, z: number) {
       for (const site of groups) site.update(x, z);

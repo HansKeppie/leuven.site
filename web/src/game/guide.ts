@@ -1,3 +1,4 @@
+import { hallView, lakenhal } from '../../../shared/lakenhal.ts';
 import { bruulGate, bruul } from '../../../shared/bruul.ts';
 import { churchArrival } from '../../../shared/sintMichiel.ts';
 import { forecourt as stadiumGate } from '../../../shared/denDreef.ts';
@@ -39,6 +40,7 @@ export const landmarks = [
   ['Vaartkom', landing.x, landing.z, landing.yaw],
   ['OPEK', 24, -869, 1.48],
   ['Groot Begijnhof', -258.7, 899.32, 0.09],
+  ['Universiteitshal', hallView.x, hallView.z, lakenhal.yaw, 'University Hall Lakenhal Naamsestraat 22'],
   ['Naamsestraat', -1.6, 335.5, -2.83],
   ['Sint-Michielskerk', churchArrival.x, churchArrival.z, churchArrival.yaw],
   ['Arenbergkasteel', castleArrival.x, castleArrival.z, castleArrival.yaw],
