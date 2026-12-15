@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, openBakker, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, designDistrict, fietsenBram, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, herbrand, lagratcia, lama, lamaParijs, lucien, maakleerplek, mamaye, mamayeGable, multipharma, nectar, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -184,6 +184,21 @@ export async function shopSites(signal: AbortSignal) {
           const q = frontPoint(abdijmolen, u, (t - 0.5) * 26.4);
           index.add(q.x, q.z, [shop[0], shop[1], shop[2], q.x, q.z, yaw + Math.PI / 2, 13.2]);
         }
+      }
+      continue;
+    }
+    if (shop[3] === pharmacare.x && shop[4] === pharmacare.z) {
+      // The glass facing the road has no door. Keep generic entries
+      // off both the side porch and the drive below the overhang.
+      const { left, right, yaw, depth } = pharmacare;
+      for (const [u, d, width, angle] of [
+        [(left + right) / 2, 0, right - left, 0],
+        [left, -depth / 2, depth, -Math.PI / 2],
+        [right, -depth / 2, depth, Math.PI / 2],
+        [(left + right) / 2, -depth, right - left, Math.PI],
+      ]) {
+        const { x, z } = frontPoint(pharmacare, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, width]);
       }
       continue;
     }

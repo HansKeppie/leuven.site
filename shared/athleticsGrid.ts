@@ -2,7 +2,7 @@ import { kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './di
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, lagratcia, lembrechts, lembrechtsLocal, millLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -93,6 +93,14 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(multipharma.wall, multipharmaLocal, 16, (u, d) => {
     if (u > -14.97 && u < 6.87 && d > -0.38 && d < 2.26) return true;
     if (u > 5.03 && u < 6.87 && d > -7.08 && d <= -0.38) return true;
+  });
+  // The rectangular roof in the tile covers two distinct recesses.
+  // Keep the side porch and lower residential drive open to the path.
+  patch(pharmacare, pharmacareLocal, 14, (u, d) => {
+    if (u > -6.02 && u < 11.79 && d > -0.29 && d < 2.38) return true;
+    if (u > pharmacare.doorU - 0.28 && u < 11.79 && d > -3.36 && d < 0) return true;
+    if (u > pharmacare.right && u < 11.79 && d > -7.81 && d < 0) return true;
+    if (u > -6.53 && u < pharmacare.window + 0.25 && d > -6.95 && d < 0) return true;
   });
   // Number 10 has two separate thresholds on a paved strip.
   // The nearest occupied coarse cell extends 1.9 m into the path.

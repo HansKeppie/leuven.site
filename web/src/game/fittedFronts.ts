@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, deVaart, delendeker, designDistrict, fietsenBram, fietslab, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, lagratcia, lembrechts, lucien, mamaye, multipharma, nectar, openBakker, parkpoort, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, deVaart, delendeker, designDistrict, fietsenBram, fietslab, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, lagratcia, lembrechts, lucien, mamaye, multipharma, nectar, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -39,12 +39,28 @@ function finish(kind: string) {
     case 'Tile':
       return historicSurface('tile');
     case 'Footway':
+    case 'Forecourt': {
       // Match the road overlay bias at shallow viewing angles so the
       // surface below the kerb stays behind the fitted paving.
-      return new T.MeshStandardMaterial({
+      const paving = new T.MeshStandardMaterial({
         vertexColors: true, roughness: 0.84, side: T.DoubleSide,
         polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -6,
       });
+      if (kind === 'Forecourt') {
+        paving.customProgramCacheKey = () => 'Forecourt';
+        paving.onBeforeCompile = (shader) => {
+          shader.uniforms.aggregate = U.uNoise;
+          shader.fragmentShader = 'uniform sampler2D aggregate;\n' + shader.fragmentShader.replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+             float gravel=texture2D(aggregate,vStreetWorld.xz*.119).r;
+             float wear=texture2D(aggregate,vStreetWorld.xz*.008).r;
+             diffuseColor.rgb*=.37+.88*gravel+.38*wear;`,
+          );
+        };
+      }
+      return paving;
+    }
     case 'Privet': {
       // Reuse the city's leaf grain on the clipped sides of low hedges.
       const hedge = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: T.DoubleSide });
@@ -90,6 +106,16 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   function opening() {
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
+    if (file === pharmacare.file) {
+      // The old roof fills the overhang, side entrance and high
+      // windows. Wait for the stepped replacement before clearing it.
+      const { left, right, yaw } = pharmacare;
+      const centre = frontPoint(pharmacare, (left + right) / 2, 0);
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(centre.x, centre.z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set(6.854, shop.position.y - 1.33, shop.position.y + 7.36, 14.314);
+      return;
+    }
     if (file === multipharma.file) {
       // One roof spans both halves. Clear the two tile gables only
       // after the full replacement and the shuttered half have loaded.
@@ -521,7 +547,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

@@ -747,9 +747,25 @@ export const smederij = {
   base: 35.757,
 };
 
+// Termerestraat 2D. The street glazing has no entrance. The public
+// door faces the path on the right, under the lower brick wing.
+export const pharmacare = {
+  file: 'Pharmacare',
+  x: -4287.46,
+  z: -1550.37,
+  yaw: -1.9856,
+  left: -4.24,
+  right: 9.277,
+  window: -1.065,
+  depth: 14.234,
+  doorU: 7.397,
+  doorD: -1.769,
+  rack: [-4.431, -3.739, -3.047, -2.355, -1.663],
+  pole: 11.314,
+};
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -825,6 +841,12 @@ export function multipharmaLocal(x: number, z: number) {
   const { wall } = multipharma;
   const c = Math.cos(wall.yaw), s = Math.sin(wall.yaw);
   const a = x - wall.x, b = z - wall.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
+export function pharmacareLocal(x: number, z: number) {
+  const c = Math.cos(pharmacare.yaw), s = Math.sin(pharmacare.yaw);
+  const a = x - pharmacare.x, b = z - pharmacare.z;
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
@@ -927,6 +949,26 @@ export function fittedFrontFixtures() {
     post(pharmacy, d < -3.35 ? 4.799 : 4.704, d, 0.598, 3.04);
   }
   for (const u of posts) post(pharmacy, u, kerb, 0.085, 0.869);
+  // The pharmacy on Termerestraat has a deep side entrance and a
+  // separate lower drive under the cantilever at its opposite end.
+  {
+    const { left, right, doorU, window: start } = pharmacare;
+    for (const [a, b, x, z, height] of [
+      [start, 0, right, 0, 3.35], [right, 0, right, -0.307, 3.35],
+      [right, -0.307, doorU, -0.307, 3.35], [doorU, -0.307, doorU, -3.231, 2.76],
+      [doorU, -3.231, right, -3.231, 3.35], [right, -3.231, right, -7.94, 3.35],
+      [left, -6.86, start, -6.86, 3.17], [start, -6.86, start, 0, 3.17],
+      [left, -6.86, left, -10.16, 3.17],
+      [start, 0, -6.834, 0, 0.9], [left, -6.86, -7.892, -6.86, 0.9],
+    ]) {
+      const n = Math.ceil(Math.hypot(x - a, z - b) / 0.341);
+      for (let i = 0; i <= n; i++) post(pharmacare, a + (x - a) * i / n, b + (z - b) * i / n, 0.137, height);
+    }
+    for (const u of pharmacare.rack)
+      for (const d of [3.273, 3.614]) post(pharmacare, u, d, 0.105, 0.823);
+    post(pharmacare, pharmacare.pole, 7.082, 0.148, 8.27);
+    post(pharmacare, -5.463, 6.307, 0.071, 2.86);
+  }
   // The door mat is clear. A small advertising board leans against
   // the right-hand window beside the shutter on Gemeenteplein.
   for (let i = 0; i <= 10; i++) post(sar, sar.left + 0.42 + 0.405 * i, -0.417, 0.514, 6.84);
