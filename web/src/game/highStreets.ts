@@ -1,4 +1,4 @@
-import { fittedFronts } from '../../../shared/fittedFronts.ts';
+import { fittedFronts, tajPassage } from '../../../shared/fittedFronts.ts';
 import { fittedDisplay } from './fittedFronts.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hotels } from '../../../shared/martelarenplein.ts';
@@ -44,12 +44,14 @@ const diestDisplays = new Map([
   ['Foot Locker', 1.56],
 ]);
 
+const displaysBySite = [...fittedFronts, tajPassage];
+
 function windowDisplay(
   [name, street, type, x, z, rotation, width]: Shop,
   openings: Set<() => void>,
   atlas?: HTMLImageElement,
 ) {
-  const fitted = fittedFronts.find((site) => x === site.x && z === site.z);
+  const fitted = displaysBySite.find((site) => x === site.x && z === site.z);
   if (fitted) return fittedDisplay(fitted.file, openings);
   const power = street === 'Diestsestraat' ? diestDisplays.get(name) : undefined;
   const panel = document.createElement('canvas');
@@ -305,7 +307,7 @@ export function highStreets(
       atlas = texture;
       shops = data.shops.filter(
         ([name, street, , x, z]) =>
-          street !== 'Muntstraat' &&
+          (street !== 'Muntstraat' || (x === tajPassage.x && z === tajPassage.z)) &&
           !(street === 'Philipslaan' && name === 'Voeding Karine') &&
           !(street === 'Oudebaan' && ['Apotheek Spaanse Kroon', 'Den Bureau', 'Kapsaloon Look', 'Kapsalon Look', 'Jos Smets'].includes(name)) &&
           !(street === 'Naamsesteenweg' && name === 'Nat King Cole') &&

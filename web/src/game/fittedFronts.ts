@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { alma, antonius, biotoop, deVaart, fietslab, frituur, frontPoint, goedhuys, lagratcia, ruimtevaart, seinhuis, washoek, wiering } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, deVaart, fietslab, frituur, frontPoint, goedhuys, lagratcia, ruimtevaart, seinhuis, tajPassage, washoek, wiering } from '../../../shared/fittedFronts.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -112,6 +112,14 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       uRoomSize.value[i].set(4.713, shop.position.y - 0.47, 42.12, 24.073);
       return;
     }
+    if (file === tajPassage.file) {
+      // Only remove the tile behind the opening, preserving the narrow
+      // stone piers and the Wabi Sabi and Casa Mia walls on either side.
+      const { x, z, yaw } = tajPassage;
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set(0.781, shop.position.y - 0.083, shop.position.y + 2.64, 4.77);
+      return;
+    }
     if (file === alma.file) {
       // Only the single-storey lobby projects from the faculty building.
       // Cut through its generated upper floors and cap at the recessed wall.
@@ -175,7 +183,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       receiveStreetSun(model);
       shop.add(model);
-      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file].includes(file))
+      if ([frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { alma, antonius, biotoop, frontPoint, lagratcia, ruimtevaart, sizoo, trente, washoek } from '../../../shared/fittedFronts.ts';
+import { alma, antonius, biotoop, frontPoint, lagratcia, ruimtevaart, sizoo, tajMahal, tajPassage, trente, washoek } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 
@@ -40,6 +40,13 @@ export async function shopSites(signal: AbortSignal) {
     shops = await response.json();
   } catch (e) {
     if (!signal.aborted) console.warn('Shop windows unavailable', e);
+  }
+  // One restaurant spans the block. The independent placement samples the
+  // lower Muntstraat pavement and keeps procedural doors out of the passage.
+  const taj = shops.find(([, , , x, z]) => x === tajMahal.x && z === tajMahal.z);
+  if (taj) {
+    const { x, z, yaw, right, left } = tajPassage;
+    shops.push([taj[0], 'Muntstraat', taj[2], x, z, yaw, right - left]);
   }
   const index = new Neighbourhood<Shop>();
   for (const shop of shops) {

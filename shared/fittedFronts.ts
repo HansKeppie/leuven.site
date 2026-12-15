@@ -152,6 +152,25 @@ export const nachtuil = {
   door: -2.132,
   side: -3.69,
 };
+// The double door at Lakenweversstraat 1 faces the opposite direction
+// to the signed passage between Casa Mia and Wabi Sabi on Muntstraat.
+export const tajMahal = {
+  file: 'TajMahal',
+  x: 59.62,
+  z: 205.1,
+  yaw: -0.3357,
+  left: -3.56,
+  right: 3.64,
+  door: -2.296,
+};
+export const tajPassage = {
+  file: 'TajPassage',
+  x: 64.815,
+  z: 164.595,
+  yaw: 2.8935,
+  left: -1.15,
+  right: 1.15,
+};
 // The survey point sits on the low workshop. The shop is next door
 // under the projecting bay, with a bicycle parked to each side.
 export const fietslab = {
@@ -240,7 +259,7 @@ export function seinhuisSteps(across: number, out: number) {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis,
 ];
 type Front = (typeof fittedFronts)[number];
 
@@ -338,6 +357,15 @@ export function fittedFrontFixtures() {
   }
   // The first step and stone course at number 14 meet the pavement.
   for (let i = 0; i <= 30; i++) post(wiering, -4.2 + i * 0.284, 0.247, 0.155, 4.53);
+  // The low granite sills stop at the double door. The passage on the
+  // other street has two narrow stone piers beside the open arch.
+  for (let i = 0; i <= 16; i++) post(tajMahal, -1.294 + i * 0.299, 0.251, 0.156, 3.46);
+  post(tajMahal, -3.38, 0.251, 0.156, 3.46);
+  for (let i = -3; i <= 3; i++) post(tajMahal, tajMahal.door + i * 0.28, 0.127, 0.14, 2.46);
+  for (const sign of [-1, 1]) post(tajPassage, sign * 0.906, 0.204, 0.188, 3.86);
+  // The visible corridor is a backdrop. Match the building boundary on
+  // fallback grids that lack the higher-resolution wall mask.
+  for (let i = -2; i <= 2; i++) post(tajPassage, i * 0.304, -0.164, 0.165, 2.58);
   // The door is behind the mapped wall. Only the two piers stand proud.
   post(goedhuys, -2.849, 0.326, 0.186, 3.46);
   post(goedhuys, 2.803, 0.281, 0.232, 3.46);
