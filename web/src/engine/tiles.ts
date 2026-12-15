@@ -1,3 +1,5 @@
+import { dykeTrees } from '../../../shared/parkabdij.ts';
+import { pondGround } from './parkabdij.ts';
 import { sluisGround } from './sluispark.ts';
 import { sluisTile, sluisTrees } from '../../../shared/sluispark.ts';
 import { engelsTile } from '../../../shared/engelsPlein.ts';
@@ -90,6 +92,7 @@ function leuvenStreetTreeProfile(x: number, z: number) {
 }
 
 function paintedTiles(tx: number, ty: number) {
+  if (tx === 1 && ty === -2) return [{ name: 'Norbertijnerweg · vijvers', build: pondGround }];
   if (tx === 0 && ty === -1) return [
     { name: 'Hogeschoolplein · lawn', build: schoolGround },
     { name: 'Herbert Hooverplein · klinkers', build: hooverGround },
@@ -336,6 +339,7 @@ export class City {
       if (s.t) {
         if (this.meta.city === 'leuven') {
           const ground = (x: number, z: number) => this.height(x, z);
+          if (t.tx === 1 && t.ty === -2) s.t = dykeTrees(s.t, ground);
           if (t.tx === -1 && t.ty === 0) sluisTrees(s.t, ground);
           // Victor Broosplein is clear in front of the three office windows.
           // Keep the existing tree at the south edge of the lawn.

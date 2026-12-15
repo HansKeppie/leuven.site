@@ -469,7 +469,9 @@ void main(){
     alb=neutral*(vInfo<247.5?vec3(.83,.82,.78):vInfo<248.5?vec3(.56,.58,.59):vec3(.89,.55,.39));
   }
   // The draped junction uses the spare information byte for road finishes.
-  if(${CITY.id === 'leuven'} && vInfo>239.5 && vW8==0. && (all(lessThan(abs(vW.xz-vec2(4365.,1958.)),vec2(50.,71.))) ||
+  if(${CITY.id === 'leuven'} && vInfo>239.5 && vW8==0. && (
+      all(lessThan(abs(vW.xz-vec2(1173.,1935.)),vec2(174.,32.))) ||
+      all(lessThan(abs(vW.xz-vec2(4365.,1958.)),vec2(50.,71.))) ||
       all(lessThan(abs(vW.xz-vec2(90.,262.)),vec2(25.,28.))) ||
       all(lessThan(abs(vW.xz-vec2(-676.,26.)),vec2(40.,22.))) ||
       all(lessThan(abs(vW.xz-vec2(-94.,-735.)),vec2(38.,39.))) ||

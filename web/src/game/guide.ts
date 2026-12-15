@@ -1,3 +1,4 @@
+import { abbeyView } from '../../../shared/parkabdij.ts';
 import { hooverView } from '../../../shared/hooverplein.ts';
 import { hallView, lakenhal } from '../../../shared/lakenhal.ts';
 import { bruulGate, bruul } from '../../../shared/bruul.ts';
@@ -47,6 +48,14 @@ export const landmarks = [
   ['Naamsestraat', -1.6, 335.5, -2.83],
   ['Sint-Michielskerk', churchArrival.x, churchArrival.z, churchArrival.yaw],
   ['Arenbergkasteel', castleArrival.x, castleArrival.z, castleArrival.yaw],
+  [
+    'Abdij van Park',
+    abbeyView.x,
+    abbeyView.z,
+    abbeyView.yaw,
+    'Park Abbey Parkabdij PARCUM Norbertijnerweg vijvers ponds',
+    { file: 'parkabdij.webp', caption: 'Norbertijnerweg · Heverlee' },
+  ],
   ['Den Dreef', stadiumGate.x, stadiumGate.z, stadiumGate.yaw],
   ['Station Heverlee', heverleeDoor.x, heverleeDoor.z, heverleeDoor.yaw],
   ['Kessel-Lo', marketEntrance.x, marketEntrance.z, marketEntrance.yaw],

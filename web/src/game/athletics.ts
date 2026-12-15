@@ -1,3 +1,4 @@
+import { abbeySites, pondSites, abbeyTower, abbeyView } from '../../../shared/parkabdij.ts';
 import { sluiceSites } from '../../../shared/sluispark.ts';
 import { engelsPoint, engelsAngle } from '../../../shared/engelsPlein.ts';
 import { provinceSites, tower } from '../../../shared/provincieplein.ts';
@@ -53,6 +54,7 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
     side: T.DoubleSide,
   });
   let disposed = false;
+  let abbeyDetails: ((x: number, z: number) => number) | undefined;
   let eastDetails: ((x: number, z: number) => number) | undefined;
 
   function group(
@@ -83,7 +85,7 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
           parts.set(source, list);
         }
         for (const [source, items] of parts) {
-          const stone = source.name === 'SintJacob' || source.name === 'Lakenhal';
+          const stone = source.name === 'Parkabdij' || source.name === 'SintJacob' || source.name === 'Lakenhal';
           const finish = source.name === 'Glas' ? glass : source.name === 'Provinciehuis' ? cladding : stone ? limestone : material;
           const mesh = new T.InstancedMesh(source.geometry, finish, items.length);
           mesh.name = source.name;
@@ -94,10 +96,11 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
             if (g.rise) matrix.elements[1] = g.rise / 2;
             matrix.setPosition(g.x, g.y ?? floor(g.x, g.z) - (g.drop ?? 0), g.z);
             mesh.setMatrixAt(i, matrix);
-            if (source.name === 'LadeuzeDaken') {
+            if (source.name === 'LadeuzeDaken' || source.name === 'Parkabdij') {
               const roof = roofClearance();
               roof.add(source.geometry, matrix);
-              eastDetails = roof.finish();
+              if (source.name === 'Parkabdij') abbeyDetails = roof.finish();
+              else eastDetails = roof.finish();
             }
           }
           root.add(mesh);
@@ -174,8 +177,16 @@ export function athletics(scene: T.Scene, floor: (x: number, z: number) => numbe
   const sluice = group('Dijle', 'Sluispark · Dijle', { x: -97, z: -716 }, 236, () => [
     ...sluiceRails, ...sluiceSites(floor),
   ]);
-  const groups = [sluice, viaduct, province, tunnel, ladeuze, hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
+  const abbey = group('Parkabdij', 'Abdij van Park', abbeyTower, 780, () => abbeySites(floor));
+  const ponds = group('Parkabdij', 'Norbertijnerweg', abbeyView, 335, () => pondSites(floor));
+  const groups = [abbey, ponds, sluice, viaduct, province, tunnel, ladeuze, hoover, schoolSquare, universityHall, church, bruulPark, lei, bridges, posts, courts, chapel, riverside, sports, indoor, clay, pitch, entrance, stand, field, drive, park, stadium, goals, school, padel, hertog];
   return {
+    abbeyRoof(x: number, z: number) {
+      return abbeyDetails && x > 1153 && x < 1262 && z > 1652 && z < 1783 ? abbeyDetails(x, z) : -Infinity;
+    },
+    get pondReflections() {
+      return ponds.casters.length ? [...abbey.casters, ...ponds.casters] : [];
+    },
     eastRoof(x: number, z: number) {
       return eastDetails && Math.abs(x - 472) < 40 && Math.abs(z - 114) < 37 ? eastDetails(x, z) : -Infinity;
     },

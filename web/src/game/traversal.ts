@@ -1,3 +1,4 @@
+import { pondFooting, pondFixtures } from '../../../shared/parkabdij.ts';
 import { sluisPaving } from '../../../shared/sluispark.ts';
 import { engelsFixtures } from '../../../shared/engelsPlein.ts';
 import { provinceFixtures, provinceTerrace } from '../../../shared/provincieplein.ts';
@@ -95,7 +96,7 @@ export class Traversal {
         if (signal.aborted) return;
         const obstacles = [
           ...lightPosts, ...marketDayFixtures(),
-          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...engelsFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
+          ...groteMarktFixtures(), ...vismarktFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...pondFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...engelsFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
           ...(layouts.living ?? []).flatMap(footprints),
@@ -135,6 +136,8 @@ export class Traversal {
   }
 
   footing(x: number, z: number): Footing {
+    const dyke = pondFooting(x, z);
+    if (dyke) return dyke;
     const platform = rectorPaving(x, z);
     if (platform) return platform;
     const garden = oudebaanSurface(x, z);
@@ -192,7 +195,7 @@ export class Traversal {
       !sluisPaving(x, z) &&
       !onHooverplein(x, z) &&
       quayHeight(x, z) === undefined &&
-      (oudebaanSurface(x, z) ?? footingAt(this.surfaces, x, z)) === 'grass' &&
+      (pondFooting(x, z) ?? oudebaanSurface(x, z) ?? footingAt(this.surfaces, x, z)) === 'grass' &&
       this.nav?.positionOpen({ x, z }) === true
     );
   }
@@ -228,6 +231,7 @@ export class Traversal {
 
   streetName(x: number, z: number) {
     // The street gazetteer omits the path between the sports grounds.
+    if (pondFooting(x, z)) return 'Norbertijnerweg';
     const stadium = stadiumSurface(x, z);
     if (stadium) return stadium === 'path' ? 'Désiré Mellaertspad' : 'Boudewijnstadion';
     if (hartSurface(x, z)) return 'Heilig Hartinstituut';

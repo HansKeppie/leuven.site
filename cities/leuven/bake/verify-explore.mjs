@@ -1,3 +1,4 @@
+import { abbeyView } from '../../../shared/parkabdij.ts';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -65,7 +66,7 @@ const matches = (p) =>
   p.locator(
     '.guide-activities > button:visible,.roam-flights button:visible,.roam-places button:visible,.roam-shops button:visible',
   );
-async function checkTrack(p, touch, name, queries, x, z, yaw) {
+async function checkDestination(p, touch, name, queries, x, z, yaw) {
   const choose = (label) => (touch ? button(p, label).tap() : button(p, label).click());
   const position = () => p.evaluate(() => window.lb.U.uTorch.value.toArray().slice(0, 3));
   const before = await position();
@@ -119,10 +120,28 @@ async function checkTrack(p, touch, name, queries, x, z, yaw) {
   assert.ok(await button(p, name).evaluate((b) => b.classList.contains('visited')));
   console.log(name, touch ? 'touch' : 'desktop', 'search, marker, arrival and first steps passed');
 }
+const abbey = (p, touch) =>
+  checkDestination(
+    p,
+    touch,
+    'Abdij van Park',
+    ['Park Abbey', 'Parkabdij', 'Norbertijnerweg'],
+    abbeyView.x,
+    abbeyView.z,
+    abbeyView.yaw,
+  );
 const sportkot = (p, touch) =>
-  checkTrack(p, touch, 'Sportkot', ['Sportkot', 'Arenberg', 'atletiekpiste', 'running track'], -702.5, 1310.2, -1.32);
+  checkDestination(
+    p,
+    touch,
+    'Sportkot',
+    ['Sportkot', 'Arenberg', 'atletiekpiste', 'running track'],
+    -702.5,
+    1310.2,
+    -1.32,
+  );
 const arena = (p, touch) =>
-  checkTrack(
+  checkDestination(
     p,
     touch,
     'Gaston Roelants',
@@ -152,6 +171,7 @@ try {
   assert.deepEqual(await p.evaluate(() => window.lb.U.uTorch.value.toArray().slice(0, 3)), before);
   await button(p, 'Explore').click();
   await button(p, 'Clear marker · Sint-Michielskerk').click();
+  await abbey(p, false);
   await sportkot(p, false);
   await arena(p, false);
   await find(p).fill('BRUSSELSESTRAAT panos');
@@ -165,11 +185,12 @@ try {
 
   const m = await open(true);
   await shot(m, 'mobile');
+  await abbey(m, true);
   await sportkot(m, true);
   await arena(m, true);
   const total = await matches(m).count();
   const destinations = await m.locator('.roam-places button:visible').count();
-  assert.ok(destinations >= 34);
+  assert.ok(destinations >= 35);
   for (const [query, result] of [
     ['orgel', 'Play organ · Sint-Michielskerk'],
     ['Sint Michiel', 'Sint-Michielskerk'],

@@ -1,3 +1,4 @@
+import { abbeySeats } from '../../../shared/parkabdij.ts';
 import { sluiceSeats } from '../../../shared/sluispark.ts';
 import { engelsCeiling, engelsRoof } from '../../../shared/engelsPlein.ts';
 import { provinceRoof } from '../../../shared/provincieplein.ts';
@@ -358,6 +359,7 @@ export function enterStreet(
       ...schoolSeats(),
       ...hooverSeats,
       ...sluiceSeats,
+      ...abbeySeats,
       ...lookoutSeats().map((seat) => ({ ...seat, bench: true })),
     ],
     floor,
@@ -470,6 +472,7 @@ export function enterStreet(
       hallRoof(x, z),
       provinceRoof(x, z),
       tracks.eastRoof(x, z),
+      tracks.abbeyRoof(x, z),
       valducRoof(x, z),
       pharmacyRoof(x, z),
     ),
@@ -2790,7 +2793,10 @@ export function enterStreet(
             ? musicPark.reflections
             : park.reflections.length
               ? park.reflections
-              : hof.reflections,
+              : hof.reflections.length
+                ? hof.reflections
+                : tracks.pondReflections,
+      [ambient, sun],
     );
     turf.update(x, z, traversal.groundReady && U.uTurfReady.value > 0.5);
     U.uPx.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, en.post.h);
