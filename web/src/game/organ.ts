@@ -1,11 +1,12 @@
 import { h } from '../ui/dom.ts';
+import { notes as keys } from './keyboardLayout.ts';
 import { octave } from './parkPiano.ts';
 import { ranks } from './organSound.ts';
 import type { GameAudio } from './audio.ts';
 
 export const musicKey = 'leuven.contius';
 export const maxSeconds = 30;
-export const keys = 'awsedftgyhujk';
+export { keys };
 export type ChordNote = { at: number; duration: number; note: number; stops: number };
 export function readMusic(value: string | null): ChordNote[] {
   if (!value) return [];
@@ -48,6 +49,7 @@ export const prelude: ChordNote[] = [
 ]);
 
 export function organConsole(audio: GameAudio, lights: Float32Array, leave: () => void, signal: AbortSignal) {
+  let letters = keys;
   let mask = 2,
     shift = 0;
   let score: ChordNote[] = [];
@@ -257,13 +259,17 @@ export function organConsole(audio: GameAudio, lights: Float32Array, leave: () =
   );
   return {
     panel,
-    open() {
+    open(layout = keys) {
+      letters = layout;
+      buttons.forEach((key, index) => {
+        key.querySelector('kbd')!.textContent = letters[index].toUpperCase();
+      });
       stop();
       panel.showModal();
     },
     key(e: KeyboardEvent) {
       if (e.ctrlKey || e.altKey || e.metaKey || e.key.length !== 1) return;
-      const i = keys.indexOf(e.key.toLowerCase());
+      const i = letters.indexOf(e.key.toLowerCase());
       if (i < 0) return;
       e.preventDefault();
       if (!e.repeat) press(e.code, i + shift, mask);

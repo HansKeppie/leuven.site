@@ -1,8 +1,8 @@
 import { h } from '../ui/dom.ts';
 import type { GameAudio } from './audio.ts';
+import { notes } from './keyboardLayout.ts';
 
 export const octave = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B', 'C5'];
-const letters = 'awsedftgyhujk';
 
 // Five short original phrases. Waiting for the player between phrases
 // makes the memory game work without accurate timing or audio output.
@@ -33,6 +33,7 @@ export class Echo {
 }
 
 export function parkPiano(audio: GameAudio, strike: (note: number) => void, leave: () => void) {
+  let letters = notes;
   const title = h('strong', {}, 'Muziekkiosk');
   const message = h('span', { 'aria-live': 'polite' });
   const play = h('button', { onclick: toggle }, 'Play echo game');
@@ -176,7 +177,11 @@ export function parkPiano(audio: GameAudio, strike: (note: number) => void, leav
   };
   return {
     panel,
-    open() {
+    open(layout = notes) {
+      letters = layout;
+      keys.forEach((key, index) => {
+        key.querySelector('kbd')!.textContent = letters[index].toUpperCase();
+      });
       free();
       panel.showModal();
     },

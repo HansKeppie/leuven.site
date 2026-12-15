@@ -205,6 +205,7 @@ import { guide, guideDirections, mapMarker, type Marker } from './guide.ts';
 import { pavementTrail } from './pavement.ts';
 import { actionPress } from './actionPress.ts';
 import { walkTips } from './walkTips.ts';
+import { keyboardLayout } from './keyboardLayout.ts';
 import { lookSettings } from './cameraLook.ts';
 import { travelMotion } from './travelMotion.ts';
 import { copyLocation, linkedView } from './locationLink.ts';
@@ -644,7 +645,8 @@ export function enterStreet(
     };
     return h('label', { class: 'layout-option' }, box, label);
   }
-  const tips = walkTips(look, options, action);
+  const keyboard = keyboardLayout(stop);
+  const tips = walkTips(look, options, action, () => keyboard.labels.movement);
   options.append(
     h('summary', {}, 'Settings'),
     h(
@@ -659,6 +661,7 @@ export function enterStreet(
       sound,
       sensitivity.element,
       motion.selector,
+      keyboard.selector,
       layoutOption('leuven.largeText', 'large-text', 'Larger text'),
       matchMedia('(any-pointer:coarse)').matches && layoutOption('leuven.leftHanded', 'left-handed', 'Left-handed controls'),
       tips.replay,
@@ -1061,7 +1064,7 @@ export function enterStreet(
     if (play) {
       options.open = false;
       root.classList.add('playing-organ');
-      organ.open();
+      organ.open(keyboard.labels.instrument);
     }
   }
   const nextView = h('button', {
@@ -1897,7 +1900,7 @@ export function enterStreet(
         go(steps);
         unlock();
         root.classList.add('playing-piano');
-        piano.open();
+        piano.open(keyboard.labels.instrument);
       } else if (excursion.primary) go(excursion.primary);
       else if (park.ready) fly('balloon');
       return;
@@ -2140,7 +2143,7 @@ export function enterStreet(
       if (!e.repeat) {
         unlock();
         if (e.code === 'KeyV') view.click();
-        if (e.code === 'KeyM') {
+        if (keyboard.explore(e.code)) {
           // The dialog focuses Search immediately. Don't type the shortcut
           // into it and hide activities such as the balloon on opening.
           e.preventDefault();
@@ -2194,6 +2197,8 @@ export function enterStreet(
   );
   const down = (a: string, b?: string) => Number(keys.has(a) || (!!b && keys.has(b)));
   const setText = (node: HTMLElement, value: string) => {
+    if (node === help) value = keyboard.labels.help(value);
+    if (node === zip) value = keyboard.labels.secondary(value);
     if (node.textContent !== value) node.textContent = value;
   };
   en.streetFrame = (dt, now) => {

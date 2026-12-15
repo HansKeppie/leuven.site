@@ -13,7 +13,12 @@ function firstVisit() {
   }
 }
 
-export function walkTips(look: HTMLElement, options: HTMLDetailsElement, action: HTMLButtonElement) {
+export function walkTips(
+  look: HTMLElement,
+  options: HTMLDetailsElement,
+  action: HTMLButtonElement,
+  movement: () => string,
+) {
   const touch = matchMedia('(pointer:coarse)').matches;
   let step = firstVisit() ? 0 : 3;
   let walked = 0,
@@ -79,7 +84,7 @@ export function walkTips(look: HTMLElement, options: HTMLDetailsElement, action:
       step === 0
         ? touch
           ? 'Drag the round stick to walk.'
-          : 'Walk with W A S D. Hold Shift to run.'
+          : 'Walk with ' + movement().split('').join(' ') + '. Hold Shift to run.'
         : step === 1
           ? touch
             ? 'Swipe the street to turn.'
