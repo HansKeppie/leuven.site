@@ -3,6 +3,7 @@ import { Euler, Vector3 } from 'three';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { returnToVehicle } from './verify-return.mjs';
 import { watchOccupant } from './watch-occupant.mjs';
 import { film } from './motionFilm.mjs';
 
@@ -296,6 +297,7 @@ async function run(label, touch, rolling, drop) {
     assert.ok(touch ? fps < 19 : fps > 40, 'Repeat once the real-time refresh rate is stable');
     if (label.startsWith('kerb')) assert.ok(Math.abs(stop.grade) > 0.03);
     coverage.add(first.model + (rolling ? ' rolling' : ' stopped'));
+    if (process.argv.includes('--return')) await returnToVehicle(page, out, label, touch, finger);
   } catch (e) {
     await page.screenshot({ path: join(out, label + '-error.jpg') }).catch(() => {});
     console.error(label, e, await page.evaluate(() => window.carTrial?.rows.at(-1)).catch(() => {}));

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clearPath, type Point, type Explorer, type WalkGrid, type GameInput } from '../../../shared/game.ts';
+import { blocksEntrance } from './vehicleParking.ts';
 import { van } from './van.ts';
 import { takeVanPose, vanPose } from './vanPose.ts';
 import { carPose, seated, stance as carStance } from './carPose.ts';
@@ -17,6 +18,7 @@ type Floor = (x: number, z: number) => number;
 type Car = ReturnType<typeof estate>;
 type Traffic = { kind: string; root: T.Object3D; occupied?: Occupied; passing?: boolean };
 type Road = {
+  blocksBike?: (p: Point, kind: string, facing: number) => boolean;
   depart?: (driver: Occupied['driver'], nav: WalkGrid) => void;
   traffic: () => Iterable<Traffic>;
   service: { covers(p: Point): boolean };
@@ -136,6 +138,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     return false;
   }
   function blockedByTraffic(road: Road, p: Point, yaw: number, door: boolean, target = car, recovery = false) {
+    if (road.blocksBike?.(p, 'driving', yaw)) return true;
     for (const a of road.traffic())
       if (
         a.root !== target.root &&
@@ -174,11 +177,15 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         if (
           !nav.positionOpen(p) ||
           road.service.covers(p) ||
+          road.blocksBike?.(p, 'walking', 0) ||
           Math.abs(ground(i * 0.21, -j * 0.21, target.body)) > 0.145
         )
           return false;
       }
     return true;
+  }
+  function atDoor(p: Point = state, yaw = state.yaw) {
+    return blocksEntrance(p, yaw, tall ? van.halfLength : 2.24, tall ? van.halfWidth : 0.936);
   }
   function prompt(person: Explorer, nav: WalkGrid, road: Road) {
     const previous = selected;
@@ -186,6 +193,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     if (active) {
       if (canCancel()) return { target: root, label: 'Cancel (E)' };
       if (time < seated || speed !== 0) return;
+      if (atDoor()) return { target: root, label: 'Move away from the entrance', blocked: true };
       return clear(nav, road)
         ? { target: root, label: 'Park and exit (E)' }
         : { target: root, label: 'Move for door clearance', blocked: true };
@@ -248,7 +256,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   function action(person: Explorer) {
     if (active) {
       if (canCancel()) unwinding = true;
-      else if (time === seated && !speed) leaving = true;
+      else if (time === seated && !speed && !atDoor()) leaving = true;
       return;
     }
     if (selected) {
@@ -321,7 +329,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     const mid = state.yaw + da / 2,
       yaw = state.yaw + da;
     const p = world(state, mid, d, -2 * axle * Math.sin(da / 2));
-    if (blockedByTraffic(road, p, yaw, false)) return false;
+    if (blockedByTraffic(road, p, yaw, false) || (atDoor(p, yaw) && !atDoor())) return false;
     for (let i = -6; i <= 6; i++)
       for (let j = -3; j <= 3; j++) {
         if (Math.abs(i) < 6 && Math.abs(j) < 3) continue;

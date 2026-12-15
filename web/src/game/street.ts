@@ -730,6 +730,8 @@ export function enterStreet(
     order = undefined;
     people.service.cancel();
     flight.place(person, nav, drop);
+    if (car.blocks(person, 'walking') || people.blocksBike(person))
+      Object.assign(person, resumeGround(nav, person, occupied));
     person.yaw = drop.yaw;
     person.pitch = viewPitch(drop);
     framingMuseum = person.pitch === museumPitch;
@@ -864,9 +866,12 @@ export function enterStreet(
     look.focus();
   }
   const bikePaths = {
-    positionOpen: (p: Point) => !!(winter.grid ?? traversal.walkGrid)?.positionOpen(p) && !occupied(p),
+    positionOpen: (p: Point) =>
+      !!(winter.grid ?? traversal.walkGrid)?.positionOpen(p) && !bus.covers(p) && !car.blocks(p, 'walking'),
   };
-  const nearbyBike = () => parkedBike && canRemount(bikePaths, floor, person, parkedBike) ? parkedBike : undefined;
+  const nearbyBike = () =>
+    people.pickup(person, bikePaths) ??
+    (parkedBike && canRemount(bikePaths, floor, person, parkedBike) ? parkedBike : undefined);
   const remount = h('button', { class: 'roam-action', hidden: true, onclick: () => cycleRide() }, 'Remount bike (C)');
   function cycleRide(fromStation = false) {
     const nav = winter.grid ?? traversal.walkGrid;
@@ -895,6 +900,16 @@ export function enterStreet(
       cycle = undefined;
     } else {
       const pickup = fromStation ? undefined : nearbyBike();
+      if (pickup?.bike.taken) {
+        cycle = pickup.bike;
+        pickup.bike.taken.remount(person, strideYaw);
+        person.riding = false;
+        currentJump = undefined;
+        bikeHint = 0;
+        tips.close();
+        look.focus();
+        return;
+      }
       const heading = pickup?.bike.yaw ?? mount(nav, person, person.yaw);
       if (heading !== undefined) {
         if (pickup) {
@@ -1374,9 +1389,9 @@ export function enterStreet(
   bindings.element.addEventListener('change', showBindings);
   bindings.element.querySelector('button')!.addEventListener('click', showBindings);
   let fromMap: Marker | undefined;
-  const occupied = (p: { x: number; z: number }) => bus.covers(p) || car.blocks(p, 'walking');
-  const pavement = pavementTrail((p) =>
-    en.city.groundLoaded(p.x, p.z) && traversal.footing(p.x, p.z) !== 'grass' && !occupied(p),
+  const occupied = (p: { x: number; z: number }) => bus.covers(p) || car.blocks(p, 'walking') || people.blocksBike(p);
+  const pavement = pavementTrail(
+    (p) => en.city.groundLoaded(p.x, p.z) && traversal.footing(p.x, p.z) !== 'grass' && !occupied(p),
   );
   let returnPoint: RoamDrop | undefined;
   const recover = h('button', {
@@ -2503,6 +2518,7 @@ export function enterStreet(
       !rail.active &&
       !car.active &&
       ((bus.covers(person) && !bus.covers({ x: ox, z: oz })) ||
+        (people.blocksBike(person) && !people.blocksBike({ x: ox, z: oz })) ||
         (car.blocks(person, 'walking') && !car.blocks({ x: ox, z: oz }, 'walking')))
     ) {
       person.x = ox;

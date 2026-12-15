@@ -15,7 +15,7 @@ import {
   roadTraffic,
 } from './oudebaanTraffic.ts';
 import { crossingRoom, inBierbeekJunction } from '../../../shared/bierbeekstraat.ts';
-import { makeRoom, type Cycle } from './cycling.ts';
+import { canRemount, makeRoom, type Cycle } from './cycling.ts';
 import { oudeMarktWay, squareWalks } from './squareWalks.ts';
 import * as T from 'three';
 import { clearPath, type Explorer, type Point, type WalkGrid } from '../../../shared/game.ts';
@@ -91,10 +91,54 @@ export function population(
   const routes = new Map<number, Set<Route>>();
   let turns = stationTurns([]);
   const actors = new Set<Traveller>();
-  const taken = new Map<ReturnType<typeof cyclist>, Traveller | undefined>();
+  const taken = new Map<ReturnType<typeof cyclist>, Cycle>();
+  // Spawn positions move over time. Reserve the actual route slot, even
+  // if the vehicle turns onto another street before the exchange.
+  const claimed = new Set<string>();
+  function claim(a: Traveller) {
+    if (!actors.delete(a)) return false;
+    claimed.add(a.root.userData.trafficId);
+    return true;
+  }
+  function pickup(p: Point, nav: Pick<WalkGrid, 'positionOpen'>) {
+    let choice: { x: number; z: number; bike: Cycle } | undefined;
+    let nearest = 1.6;
+    for (const [{ root }, bike] of taken) {
+      if (!bike.taken?.parked) continue;
+      const { x, z } = root.position,
+        d = Math.hypot(p.x - x, p.z - z);
+      if (d >= nearest || !canRemount(nav, floor, p, { x, z, bike })) continue;
+      choice = { x, z, bike };
+      nearest = d;
+    }
+    return choice;
+  }
+  function blocksBike(p: Point, kind = 'walking', facing = 0) {
+    for (const [{ root }, bike] of taken) {
+      if (!bike.taken?.parked) continue;
+      const dx = p.x - root.position.x,
+        dz = p.z - root.position.z;
+      if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue;
+      const a = root.rotation.y,
+        c = kind === 'walking' ? 1 : Math.abs(Math.cos(facing - a)),
+        s = kind === 'walking' ? 0 : Math.abs(Math.sin(facing - a));
+      const length = kind === 'driving' ? 2.45 : kind === 'cycling' ? 0.93 : 0.22;
+      const width = kind === 'driving' ? 1.06 : kind === 'cycling' ? 0.28 : 0.22;
+      if (
+        Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < 0.92 + length * c + width * s &&
+        Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < 0.205 + width * c + length * s
+      )
+        return true;
+    }
+    return false;
+  }
   let boarding: ReturnType<typeof bikeApproach>;
   function blockedSpace(p: Point, kind: string, facing?: number, slot?: number) {
-    return !!(parked?.blocks(p, kind, facing) || (boarding && bikeSpace(boarding, p, kind, facing, slot)));
+    return !!(
+      parked?.blocks(p, kind, facing) ||
+      blocksBike(p, kind, facing) ||
+      (boarding && bikeSpace(boarding, p, kind, facing, slot))
+    );
   }
 
   function depart(walk: NonNullable<Traveller['walk']>, nav: WalkGrid, cycle?: ReturnType<typeof cyclist>) {
@@ -132,9 +176,9 @@ export function population(
       departure: { age: 0, cycle },
     };
     actors.add(actor);
-    if (cycle) taken.set(cycle, actor);
   }
   function resume(actor: Traveller) {
+    claimed.delete(actor.root.userData.trafficId);
     // Project the braking distance onto the original route. Continue
     // from that point, with no jump back to the old lane sample.
     const { path, root, direction } = actor;
@@ -181,10 +225,9 @@ export function population(
     const bike = selected.bike;
     const accept = (facing: number) => {
       const path = bikeApproach(bike, p, nav, floor);
-      if (!path || !openSpace(bike, path) || !actors.delete(selected)) return;
-      taken.set(bike, undefined);
+      if (!path || !openSpace(bike, path) || !claim(selected)) return;
       boarding = path;
-      return takeBike(bike, path, p, facing, floor, {
+      const ride = takeBike(bike, path, p, facing, floor, {
         clear: () => openSpace(bike, path),
         depart: (side) => depart(cyclistWalk(bike, side, floor), nav, bike),
         resume() {
@@ -193,6 +236,8 @@ export function population(
           resume(selected);
         },
       });
+      taken.set(bike, ride);
+      return ride;
     };
     return Object.assign(accept, { target: bike });
   }
@@ -248,7 +293,16 @@ export function population(
     a.root.removeFromParent();
     actors.delete(a);
   }
-  function create(kind: Kind, path: Path, at: number, direction: number, side: number, speed: number, seed: number) {
+  function create(
+    kind: Kind,
+    path: Path,
+    at: number,
+    direction: number,
+    side: number,
+    speed: number,
+    seed: number,
+    source: string,
+  ) {
     const slot = serial++ % 4;
     let occupied: Occupied | undefined;
     let walk: Traveller['walk'], bike: Traveller['bike'], motor: Traveller['vehicle'], root: T.Object3D;
@@ -263,12 +317,18 @@ export function population(
     } else {
       // Sample all four wheels on the same level at a viaduct.
       const level = onBridge.has(path) ? streetLevel : lowerRoad;
-      occupied = trafficCar(slot, level, () => actors.delete(actor), () => resume(actor));
+      occupied = trafficCar(
+        slot,
+        level,
+        () => claim(actor),
+        () => resume(actor),
+      );
       motor = occupied.car;
       root = motor.root;
     }
     const p = path.at(at, side, direction);
     root.name = kind;
+    if (source) root.userData.trafficId = source;
     root.position.set(p.x, elevation(path)(p.x, p.z) + (bike ? 0.003 : 0.018), p.z);
     root.rotation.y = p.heading + (walk ? 0 : -Math.PI / 2);
     motor?.update(p.x, p.z, 0);
@@ -465,7 +525,10 @@ export function population(
             }
           }
           if (tooClose || blockedSpace(pos, kind, pos.heading - Math.PI / 2)) continue;
-          create(kind, path, s, direction, side, speed, random(seed));
+          const source = kind === 'walking' ? '' : kind + ':' + id + ':' + i;
+          if (source && (claimed.has(source) || Array.from(actors).some((a) => a.root.userData.trafficId === source)))
+            continue;
+          create(kind, path, s, direction, side, speed, random(seed), source);
           count[kind]++;
         }
       }
@@ -538,6 +601,11 @@ export function population(
       const above = onBridge.has(path) && (onStationDeck(root.position) || onEngelsDeck(root.position));
       const { x, z } = root.position,
         d = Math.hypot(x - p.x, z - p.z);
+      if (departure?.cycle && d > reach.cycling + 18) {
+        // Keep the rider anchored while the frame is in another district.
+        a.walk!.update(0, 0);
+        continue;
+      }
       // A walker can step through the space between the shoulder camera
       // and the player. Keep their head outside the lens in either view.
       const close =
@@ -841,19 +909,16 @@ export function population(
         );
     }
     for (const a of actors) a.occupied?.seat(dt);
-    for (const [bike, walker] of taken) {
+    for (const bike of taken.keys()) {
       const { root, torso } = bike;
       const { x, y, z } = root.position;
       const d = Math.hypot(p.x - x, p.z - z);
       const npc = torso.getWorldPosition(new T.Vector3());
       const away = Math.hypot(p.x - npc.x, p.z - npc.z);
-      if (rider?.taken?.bike !== bike && Math.min(d, away) > reach.cycling + 18) {
-        root.removeFromParent();
-        root.skeleton.dispose();
-        if (walker) retire(walker);
-        taken.delete(bike);
-        continue;
-      }
+      // Parked frames belong to this street visit. Cull the shared draw
+      // at a distance, retaining the skeleton, materials and wheel phase.
+      root.visible = rider?.taken?.bike === bike || Math.min(d, away) <= reach.cycling + 18;
+      if (!root.visible) continue;
       if (Math.min(d, away) < 26) casters.push(root);
       if (d < 45) contacts.add(x, y - 0.003, z, root.rotation.y + Math.PI / 2, false, 1, 0.84, 2.35);
       if (away < 45 && Math.hypot(npc.x - x, npc.z - z) > 0.55)
@@ -864,6 +929,8 @@ export function population(
   return {
     update,
     offer,
+    pickup,
+    blocksBike,
     depart,
     service,
     traffic: () => actors,

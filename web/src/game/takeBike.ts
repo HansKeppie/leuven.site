@@ -1,5 +1,6 @@
 import { MathUtils as M, Quaternion, Vector3 } from 'three';
 import { clearPath, type Explorer, type Point, type GameInput, type WalkGrid } from '../../../shared/game.ts';
+import { blocksEntrance } from './vehicleParking.ts';
 import { steerAngle } from './cycleFit.ts';
 import { cycleMotion, cycleStep, mount } from './cycling.ts';
 import { pullCyclist, type Plant, type StreetBike } from './pullCyclist.ts';
@@ -213,6 +214,7 @@ export type TakenBike = {
   cancel(): void;
   interrupt(): void;
   dismount(): void;
+  remount(p: Explorer, facing: number): void;
   step(nav: WalkGrid, person: Explorer, input: GameInput, dt: number, reduced?: boolean): void;
 };
 export function takeBike(
@@ -248,12 +250,23 @@ export function takeBike(
   const position = new Vector3(),
     rotation = new Quaternion();
   let pose: TakePose | undefined;
+  let pickup: { from: Vector3; turn: number; yaw: number; duration: number; bank: number } | undefined;
+  let entrance = false;
   let unwinding = false,
     retreat = 0;
   // Travel can leave the district in one frame. Return the original
   // rider and frame to the route together if the exchange is unfinished.
   function interrupt() {
-    if (parked || leftBehind) return;
+    if (parked) return;
+    if (leftBehind) {
+      // Travel while already riding leaves the same frame at the last
+      // usable location. A partial exchange still returns to traffic.
+      parked = true;
+      state.turn = state.bank = 0;
+      root.rotation.x = 0;
+      bike.drive(-state.wheel, state.crank, 0);
+      return;
+    }
     parked = true;
     pull?.(0);
     rider.rotation.set(0, 0, 0);
@@ -288,15 +301,40 @@ export function takeBike(
         : braking || leaving
           ? 'Dismounting'
           : time < finish
-            ? 'Taking bicycle'
-            : undefined;
+            ? pickup
+              ? 'Remounting'
+              : 'Taking bicycle'
+            : entrance
+              ? 'Move away from the entrance'
+              : undefined;
     },
     dismount() {
       if (!taken.busy) braking = true;
     },
+    remount(person, direction) {
+      if (!parked || !leftBehind) return;
+      const dx = person.x - root.position.x,
+        dz = person.z - root.position.z;
+      const across = dx * Math.sin(root.rotation.y) + dz * Math.cos(root.rotation.y);
+      if (Math.abs(across) > 0.1) side = Math.sign(across);
+      const distance = Math.hypot(
+        dx + 0.075 * Math.cos(root.rotation.y) - side * 0.545 * Math.sin(root.rotation.y),
+        dz - 0.075 * Math.sin(root.rotation.y) - side * 0.545 * Math.cos(root.rotation.y),
+      );
+      pickup = {
+        from: v(person.x, floor(person.x, person.z), person.z),
+        turn: direction + Math.PI,
+        yaw: person.yaw,
+        duration: Math.max(0.38, distance * 0.59),
+        bank: root.rotation.x,
+      };
+      parked = leaving = braking = false;
+      time = 1.42 - pickup.duration;
+      person.velocity = 0;
+    },
     step(nav: WalkGrid, person: Explorer, input: GameInput, dt: number, reduced = false) {
       if (parked) return;
-      if (time < 0.218 && !unwinding && reservation && !reservation.clear()) unwinding = true;
+      if (!leftBehind && time < 0.218 && !unwinding && reservation && !reservation.clear()) unwinding = true;
       const previous = time;
       if (unwinding) {
         // Lift the reaching hand back off the shoulder, then pivot
@@ -308,7 +346,7 @@ export function takeBike(
           return;
         }
       } else time = leaving ? Math.max(1.14, time - dt) : Math.min(finish, time + dt);
-      if (previous < 0 && !unwinding) {
+      if (!leftBehind && previous < 0 && !unwinding) {
         const travel = path.roll * (1 - (1 - M.clamp((time + duration) / 0.38, 0, 1)) ** 2);
         const x = start.x + travel * Math.cos(path.yaw),
           z = start.z - travel * Math.sin(path.yaw);
@@ -319,6 +357,9 @@ export function takeBike(
         state.crank = -bike.cranks.rotation.z;
       }
       if (previous === finish && !leaving) {
+        pickup = undefined;
+        const previousPosition = { x: person.x, z: person.z };
+        const before = { ...state };
         cycleStep(
           state,
           nav,
@@ -327,6 +368,14 @@ export function takeBike(
           braking ? { ...input, forward: -1, strafe: 0, yaw: state.yaw } : input,
           dt,
         );
+        if (
+          blocksEntrance(person, state.yaw + half, 0.93, 0.245) &&
+          !blocksEntrance(previousPosition, before.yaw + half, 0.93, 0.245)
+        ) {
+          Object.assign(state, before);
+          Object.assign(person, previousPosition, { velocity: 0, yaw: state.yaw });
+        }
+        entrance = entrance && blocksEntrance(person, state.yaw + half, 0.93, 0.245);
         root.position.set(person.x, floor(person.x, person.z) + 0.003, person.z);
         root.rotation.set(reduced ? 0 : state.bank, state.yaw + half, state.grade, 'YZX');
         if (braking && person.velocity === 0 && Math.abs(state.bank) < 0.02) {
@@ -336,12 +385,13 @@ export function takeBike(
               z: person.z + Math.cos(root.rotation.y) * s * 0.92,
             });
           if (room(-side)) side *= -1;
-          leaving = room(side);
+          entrance = blocksEntrance(person, state.yaw + half, 0.93, 0.245);
+          leaving = !entrance && room(side);
           braking = false;
         }
       } else {
         person.velocity = 0;
-        person.yaw = leaving ? state.yaw : yaw + wrap(heading - yaw) * M.smoothstep(time, -duration, 1.88);
+        person.yaw = leftBehind ? state.yaw : yaw + wrap(heading - yaw) * M.smoothstep(time, -duration, 1.88);
       }
       plane
         .setFromAxisAngle(up, root.rotation.y)
@@ -349,7 +399,8 @@ export function takeBike(
       if (time >= 0) {
         if (time < finish || previous < finish) {
           const tilt = M.smoothstep(time, 0.23, 0.74) * (1 - M.smoothstep(time, 1.72, 2.53));
-          root.rotation.x = side * tilt * (0.155 + 0.092 * (1 - M.smoothstep(time, 0.74, 1.17)));
+          const lean = side * tilt * (0.155 + 0.092 * (1 - M.smoothstep(time, 0.74, 1.17)));
+          root.rotation.x = pickup ? M.lerp(pickup.bank, lean, M.smoothstep(time, 1.42 - pickup.duration, 1.42)) : lean;
           state.grade = root.rotation.z;
           state.turn = -side * 0.23 * tilt;
         }
@@ -373,10 +424,23 @@ export function takeBike(
         rider.quaternion.copy(inverse).multiply(leftBehind.rotation);
         root.boundingSphere!.radius = rider.position.length() + 3.2;
       } else if (!leftBehind) root.boundingSphere!.radius = 3.2;
-      const body = board(bike, leaving ? Math.max(time, 1.42) : time, side, level, shoulder);
+      const body = board(bike, leaving || pickup ? Math.max(time, 1.42) : time, side, level, shoulder);
       position.copy(body.place).applyQuaternion(plane).add(root.position);
       rotation.copy(plane).multiply(body.turn);
-      if (time < 0) {
+      if (pickup && time < 1.42) {
+        // Start from the returning walk, without replaying the pull or
+        // resetting the pedals. Set the leading shoe down before loading it.
+        const alpha = M.smoothstep(time, 1.42 - pickup.duration, 1.42);
+        const angle = Math.atan2(position.x - pickup.from.x, position.z - pickup.from.z);
+        const backwards = Math.cos(angle - pickup.turn) < 0;
+        const walk = pickup.turn + wrap(angle + (backwards ? Math.PI : 0) - pickup.turn) * M.smoothstep(alpha, 0, 0.42);
+        rotation.slerp(new Quaternion().setFromAxisAngle(up, walk), 1 - M.smoothstep(alpha, 0.34, 1));
+        position.lerp(pickup.from, 1 - alpha);
+        position.y = floor(position.x, position.z);
+        person.yaw = pickup.yaw + wrap(state.yaw - pickup.yaw) * alpha;
+        body.pose.weight = M.smoothstep(alpha, 0.56, 1);
+        body.pose.backwards = backwards;
+      } else if (time < 0) {
         const progress = M.smoothstep(time, -duration, 0);
         position.x = M.lerp(from.x, path.reach.x, progress);
         position.z = M.lerp(from.z, path.reach.z, progress);

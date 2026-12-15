@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { returnToVehicle } from './verify-return.mjs';
 import { watchOccupant } from './watch-occupant.mjs';
 import { film } from './motionFilm.mjs';
 
@@ -51,8 +52,8 @@ async function run(label, drop, style, side, touch) {
       distance: style === 1 ? 2.46 : 4.12,
       fov: style === 1 ? 68 : 40,
     });
-    const request = { style, side };
-    await page.evaluate(({ style, side }) => {
+    const request = { style, side, stationReturn: label.startsWith('station-') && process.argv.includes('--return') };
+    await page.evaluate(({ style, side, stationReturn }) => {
       const t = (window.take = { rows: [] });
       const part = (name) => t.bike.getObjectByName(name);
       const project = (node) => node.getWorldPosition(node.position.clone());
@@ -70,7 +71,7 @@ async function run(label, drop, style, side, touch) {
               z = player.position.z - b.position.z;
             const a = b.rotation.y;
             return (
-              b.getObjectByName('Cyclist ' + style) &&
+              (stationReturn ? b.userData.trafficId === 'cycling:3700:1' : b.getObjectByName('Cyclist ' + style)) &&
               x * Math.cos(a) - z * Math.sin(a) > 0 &&
               Math.abs(x * Math.sin(a) + z * Math.cos(a)) < 0.6 &&
               Math.hypot(x, z) < 33
@@ -78,6 +79,7 @@ async function run(label, drop, style, side, touch) {
           });
           if (!rider) return;
           t.bike = rider;
+          t.style = Number(rider.children[0].name.split(' ')[1]);
           t.geometry = rider.geometry;
           t.bones = ['Frame', 'Front wheel', 'Rear wheel', 'Cranks', 'Torso', 'Head'].map(part);
           t.origin = player.clone(false);
@@ -120,6 +122,7 @@ async function run(label, drop, style, side, touch) {
       () => (window.take.rows.at(-1)?.stop < -0.91 && window.take.clear) || window.lb.e.time > 30,
     );
     const stop = await page.evaluate(() => window.take.rows.at(-1));
+    style = await page.evaluate(() => window.take.style);
     assert.ok(stop?.stop < -0.91, label + ' did not meet the expected rider ' + JSON.stringify(stop));
     const watch = process.argv.includes('--watch') && (await watchOccupant(page));
     const pad = await page.locator('.street-pad').boundingBox();
@@ -206,6 +209,7 @@ async function run(label, drop, style, side, touch) {
     assert.ok(steady.some((r) => Math.abs(r.crank - first.crank) > 0.5));
     assert.ok(Math.hypot(last.player[0] - last.x, last.player[2] - last.z) > 0.45);
     if (label.startsWith('ramberg')) assert.ok(Math.abs(first.grade) > 0.07);
+    if (process.argv.includes('--return')) await returnToVehicle(page, out, label, touch, finger);
   } finally {
     await page.close();
   }
