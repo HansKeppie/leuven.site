@@ -38,6 +38,8 @@ function include(a, b, radius) {
 }
 // The entrance paths at De Bruul and the walk from the bus platforms.
 include(-361, -347, 39);
+// The former college walls, visible as timber seats on Hogeschoolplein.
+include(90, 261, 44);
 for (const [, x, z] of oudebaanParking) include(x, z, 28);
 for (const [, , street, points] of routes) {
   for (let k = 1; k < points.length; k++) {

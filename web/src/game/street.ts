@@ -1,3 +1,4 @@
+import { schoolSeats } from '../../../shared/hogeschoolplein.ts';
 import { hallRoof } from '../../../shared/lakenhal.ts';
 import { jacobParking } from '../../../shared/jacobParking.ts';
 import { jacobRoof } from '../../../shared/jacobsplein.ts';
@@ -343,6 +344,7 @@ export function enterStreet(
       ...cafeChairs(),
       ...tempoSeats(),
       ...hotelSeats.map((seat) => ({ ...seat })),
+      ...schoolSeats(),
     ],
     floor,
   );

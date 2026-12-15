@@ -40,6 +40,7 @@ export const landmarks = [
   ['Vaartkom', landing.x, landing.z, landing.yaw],
   ['OPEK', 24, -869, 1.48],
   ['Groot Begijnhof', -258.7, 899.32, 0.09],
+  ['Hogeschoolplein', 64.87, 264.28, -1.32],
   ['Universiteitshal', hallView.x, hallView.z, lakenhal.yaw, 'University Hall Lakenhal Naamsestraat 22'],
   ['Naamsestraat', -1.6, 335.5, -2.83],
   ['Sint-Michielskerk', churchArrival.x, churchArrival.z, churchArrival.yaw],

@@ -1,3 +1,5 @@
+import { schoolTrees, clearKiosk } from '../../../shared/hogeschoolplein.ts';
+import { schoolGround } from './hogeschoolplein.ts';
 import { jacobGround } from './jacobsplein.ts';
 import { jacobShell } from '../../../shared/jacobsplein.ts';
 import { streetBlocks } from './streetBlocks.ts';
@@ -78,6 +80,13 @@ function leuvenStreetTreeProfile(x: number, z: number) {
   if (z > 130 && z < 250 && x + .47 * z > 1 && x + .47 * z < 31) return 1;
   if (x > 253 && x < 992 && Math.abs(z - (112 - .264 * x)) < 14) return 2;
   return parkTree(x, z);
+}
+
+function paintedTile(tx: number, ty: number) {
+  if (tx === 0 && ty === -1) return { name: 'Hogeschoolplein · lawn', build: schoolGround };
+  if (tx === -1 && ty === 0) return { name: 'De Bruul · gravel', build: bruulGround };
+  if (tx === -1 && ty === -1) return { name: 'Sint-Jacobsplein · parking', build: jacobGround };
+  if (tx === 4 && (ty === -2 || ty === -3)) return { name: 'Bierbeekstraat', build: junctionGround };
 }
 
 /** Streams and level-of-details the baked city. */
@@ -203,6 +212,10 @@ export class City {
       indoorShell(s, t.cx, t.cz);
       campusShell(s, t.cx, t.cz);
     }
+    if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 0 && t.ty === -1) {
+      clearKiosk(s);
+      if (s.Blocks) s.Blocks = streetBlocks(s.p, s.i, 1000);
+    }
     if (this.meta.city === 'leuven' && t.ty === 0 && (t.kind === 'm' || t.kind === 'l')) {
       // Replacing faces after the worker sorted them invalidates its block ranges.
       const original = s.i;
@@ -260,13 +273,12 @@ export class City {
           add(overlay, 1);
         }
       }
-      const bruul = t.tx === -1 && t.ty === 0;
-      const jacobsplein = t.tx === -1 && t.ty === -1;
-      if (this.meta.city === 'leuven' && (bruul || jacobsplein || (t.tx === 4 && (t.ty === -2 || t.ty === -3)))) {
-        const surface = (bruul ? bruulGround : jacobsplein ? jacobGround : junctionGround)(s, t.cx, t.cz);
+      const area = this.meta.city === 'leuven' && paintedTile(t.tx, t.ty);
+      if (area) {
+        const surface = area.build(s, t.cx, t.cz);
         if (surface) {
           const road = new THREE.Mesh(draped(surface, R), this.mats.overlay);
-          road.name = bruul ? 'De Bruul · gravel' : jacobsplein ? 'Sint-Jacobsplein · parking' : 'Bierbeekstraat';
+          road.name = area.name;
           add(road, 3);
           t.bytes += surface.qp.byteLength + surface.qa.byteLength + surface.qi.byteLength;
         }
@@ -303,7 +315,8 @@ export class City {
       if (s.t) {
         if (this.meta.city === 'leuven') {
           const ground = (x: number, z: number) => this.height(x, z);
-          const campus = indoorTrees(sportkotTrees(s.t, t.cx, t.cz), t.cx, t.cz, ground);
+          const groveTrees = t.tx === 0 && t.ty === -1 ? schoolTrees(s.t, ground) : s.t;
+          const campus = indoorTrees(sportkotTrees(groveTrees, t.cx, t.cz), t.cx, t.cz, ground);
           const grove = trailTrees(campus, t.cx, t.cz, ground);
           const trees = clearParkTrees(parkTrees(grove, t.cx, t.cz), t.cx, t.cz, ground);
           t.trees = s.t = gardenTrees(squareTrees(trees, t.cx, t.cz, ground), t.cx, t.cz, ground);
