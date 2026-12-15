@@ -316,6 +316,9 @@
   outline: 2px solid var(--mint);
   outline-offset: 3px;
 }
+.touch-handedness {
+  display: none;
+}
 .street-audio-panel {
   position: static;
   background: none;
@@ -847,13 +850,13 @@
     padding: 9px;
   }
   .street-actions {
-    right: 12px;
+    right: calc(12px + env(safe-area-inset-right));
     top: calc(10px + env(safe-area-inset-top));
     gap: 4px;
   }
   .street-head {
     top: calc(12px + env(safe-area-inset-top));
-    left: 16px;
+    left: calc(16px + env(safe-area-inset-left));
   }
 }
 @media (max-width: 720px) {
@@ -862,8 +865,8 @@
   }
   .street-actions {
     justify-content: center;
-    left: 5px;
-    right: 5px;
+    left: calc(5px + env(safe-area-inset-left));
+    right: calc(5px + env(safe-area-inset-right));
     flex-wrap: wrap;
   }
   .street-ui .street-actions :is(button, summary) {
@@ -887,12 +890,12 @@
 @media (max-height: 500px) and (any-pointer: coarse) {
   .street-minimap {
     left: auto;
-    right: 9px;
-    bottom: 96px;
+    right: calc(9px + env(safe-area-inset-right));
+    bottom: calc(105px + env(safe-area-inset-bottom));
     width: 92px;
   }
   .roam-interact {
-    bottom: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom));
   }
 }
 .roam-guide .roam-bus {
@@ -1075,13 +1078,61 @@
   }
   .glide-rate {
     right: auto;
-    left: 16px;
+    left: calc(16px + env(safe-area-inset-left));
     bottom: auto;
     top: calc(81px + env(safe-area-inset-top));
     text-align: left;
   }
   .street-ui .glide-controls button {
     min-height: 39px;
+  }
+}
+
+@media (any-pointer: coarse) {
+  .touch-handedness {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+    accent-color: var(--mint);
+  }
+  .left-handed .street-pad {
+    left: auto;
+    right: calc(16px + env(safe-area-inset-right));
+  }
+  .street-ui.left-handed .roam-jump {
+    left: calc(20px + env(safe-area-inset-left));
+    right: auto;
+  }
+  .left-handed .roam-interact {
+    flex-direction: row-reverse;
+  }
+  .left-handed .glide-controls,
+  .left-handed .glide-rate {
+    left: calc(12px + env(safe-area-inset-left));
+    right: auto;
+    text-align: left;
+  }
+  .left-handed .street-minimap {
+    left: auto;
+    right: calc(12px + env(safe-area-inset-right));
+  }
+  .street-ui.left-handed.on-balloon .glide-rate {
+    left: auto;
+    right: calc(16px + env(safe-area-inset-right));
+    text-align: right;
+  }
+}
+@media (any-pointer: coarse) and (max-height: 500px) {
+  .left-handed .glide-rate {
+    left: auto;
+    right: calc(16px + env(safe-area-inset-right));
+    text-align: right;
+  }
+  .left-handed .street-minimap {
+    right: auto;
+    left: calc(9px + env(safe-area-inset-left));
   }
 }
 
