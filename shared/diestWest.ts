@@ -1,3 +1,5 @@
+import { bondDisplays } from './bondWest.ts';
+import { street } from './shopStreet.ts';
 import gate from './diestGate.json' with { type: 'json' };
 import vintage from './diestVintage.json' with { type: 'json' };
 import piano from './diestPiano.json' with { type: 'json' };
@@ -17,24 +19,6 @@ import survey from './diestWest.json' with { type: 'json' };
 import type { Site } from './livingCity.ts';
 import type { Fixture } from './game.ts';
 
-function street(plan: Pick<typeof survey, 'x' | 'z' | 'yaw'>) {
-  const c = Math.cos(plan.yaw),
-    s = Math.sin(plan.yaw);
-  // Stationwards along the odd numbers, then out into the street.
-  function point(u: number, d = 0) {
-    return { x: plan.x + c * u + s * d, z: plan.z - s * u + c * d };
-  }
-  function display(name: string | number, trade: string | number, a: number, b: number, u: number, d: number) {
-    return {
-      name: String(name),
-      trade: String(trade),
-      ...point((a + u) / 2, (b + d) / 2),
-      yaw: plan.yaw + Math.atan2(b - d, u - a),
-      width: Math.hypot(u - a, d - b),
-    };
-  }
-  return { point, display };
-}
 const west = street(survey);
 export const diestSpot = west.point;
 export const diestCentre = diestSpot(survey.centre);
@@ -167,7 +151,7 @@ export function shiftDiestTrees(data: Int16Array, cx: number, cz: number, terrai
 // shorter second line follows the trestle bench outside number 23.
 export function diestWestFixtures() {
   const fixtures: Fixture[] = [];
-  for (const site of allDiestDisplays) {
+  for (const site of [...allDiestDisplays, ...bondDisplays]) {
     const { name, x, z, yaw, width } = site;
     function line(mid: number, span: number, depth: number, radius: number, top: number) {
       const n = Math.ceil(span / 0.435);
