@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, allure, allureWall, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, hairConcept, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -95,6 +95,21 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === oliveera.x && shop[4] === oliveera.z) {
+      // Cover both the generated wall and the measured row behind it.
+      // Keep the survey point as the single anchor for the four fronts.
+      const { left, right, yaw } = oliveera;
+      shop[6] = right - left;
+      for (const [u, d, width, angle] of [
+        ...[[-10.85, left], [left, right], [right, 11.02], [11.02, 18.06]].flatMap(([a, b]) =>
+          [0, -2.039].map((v) => [(a + b) / 2, v, b - a, 0])),
+        [-10.54, -3.892, 7.8, -Math.PI / 2], [-10.54, -11.719, 7.86, -Math.PI / 2],
+      ]) {
+        const { x, z } = frontPoint(oliveera, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, width]);
+      }
+      continue;
     }
     if (shop[3] === grensstraat.x && shop[4] === grensstraat.z) {
       // Mountain Lab now directs visitors to Klundert. Keep the original

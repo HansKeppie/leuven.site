@@ -1072,6 +1072,24 @@ export const kempeneers = {
   base: 69.188,
 };
 
+// Gezusters Grégoirestraat. The first pair shares a projecting
+// brick bay. The entrance to 15 is in the recess on its right.
+export const oliveera = {
+  file: 'Oliveera',
+  x: 2655.33,
+  z: 342.82,
+  yaw: -0.7957,
+  left: -3.29,
+  right: 4.02,
+  door: 2.062,
+  edge: [
+    [-10.37, -15.78], [-10.42, -2.38], [-7.07, -2.29], [-7.1, -1.76],
+    [0.5, -1.72], [0.5, -2.22], [4.02, -2.21], [4.04, -1.94],
+    [11.02, -1.89], [18, -1.84], [18, 0],
+  ],
+  boxes: [-6.548, 3.121, 5.466, 16.364],
+};
+
 // Grensstraat 14 and the adjoining brick half at 16.
 // The basement drive is skewed by 28 cm between the garage and the pavement.
 export const grensstraat = {
@@ -1272,7 +1290,7 @@ export function go4Local(x: number, z: number) {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1578,6 +1596,19 @@ export function fittedFrontFixtures() {
   post(deBrugWall, 9.317, 1.874, 0.055, 2.74);
   post(deBrugWall, 9.789, -0.596, 0.04, 1.56);
   post(deBrugWall, -10.711, -0.604, 0.05, 2.74);
+
+  // Keep the side of number 13 and the forecourts accessible.
+  // Leave the path to 15 open between the flowers and the climber.
+  for (let j = 1; j < oliveera.edge.length; j++) {
+    const [u, d] = oliveera.edge[j - 1], [x, z] = oliveera.edge[j];
+    row(oliveera, u, d, x, z, 0.168, 5.53);
+  }
+  for (const x of oliveera.boxes) post(oliveera, x, 2.887, 0.256, 1.075);
+  row(oliveera, -10.247, 2.785, -6.914, 2.827, 0.398, 0.68);
+  row(oliveera, 0.584, 0.046, 0.642, 2.854, 0.361, 0.47);
+  row(oliveera, 3.641, -1.246, 3.578, 2.671, 0.452, 0.86);
+  post(oliveera, 0.897, -1.804, 0.246, 2.36);
+  row(oliveera, 10.461, 0.978, 10.439, 2.783, 0.395, 0.34);
 
   // The private garage descends under the street terrain. Keep both
   // ends of the pavement and the path between the white piers clear.
