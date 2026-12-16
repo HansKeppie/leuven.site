@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, allure, allureWall, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -200,6 +200,27 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(kwadraat, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, kwadraat.yaw + yaw, width]);
+      }
+      continue;
+    }
+    if (shop[3] === argenta.x && shop[4] === argenta.z) {
+      const { left, right, yaw } = argenta;
+      shop[6] = Math.hypot(right - left, argentaFace(right) - argentaFace(left));
+      // Drop the tile doors on the three fronts, the returns and the
+      // old 33 m wall that ran across the new opening into the court.
+      for (const [u, d, length, angle] of [
+        [-7.225, -1.2, 5.89, 0], [0.225, 0, 9.16, 0], [11.154, 0.136, 3.861, 0],
+        [-7.225, -15.135, 5.89, 0], [0.164, -33.4, 9.16, 0], [10.626, -9.02, 3.9, 0],
+        [-10.156, -8.13, 13.91, Math.PI / 2], [-4.389, -16.7, 33.41, Math.PI / 2],
+        [4.772, -16.7, 33.41, Math.PI / 2], [8.948, -4.356, 9.23, Math.PI / 2],
+        [12.827, -4.556, 9.228, Math.PI / 2],
+      ]) {
+        const count = Math.ceil(length / 9.5);
+        for (let i = 0; i < count; i++) {
+          const offset = length * ((i + 0.5) / count - 0.5);
+          const { x, z } = frontPoint(argenta, u + Math.cos(angle) * offset, d - Math.sin(angle) * offset);
+          index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, length / count]);
+        }
       }
       continue;
     }

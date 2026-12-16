@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, allure, allureWall, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, davidts, deBrug, delendeker, delvaux, designDistrict, deVaart, estilo, fietsenBram, fietslab, flyBikes, fomar, frituur, frontPoint, gielis, giraffe, go4, go4Wall, goedhuys, grensstraat, groenveld, hairConcept, herbrand, hermans, kastaar, kempeneers, kwadraat, lagratcia, lembrechts, louis, lucien, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypen, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vertier, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, davidts, deBrug, delendeker, delvaux, designDistrict, deVaart, estilo, fietsenBram, fietslab, flyBikes, fomar, frituur, frontPoint, gielis, giraffe, go4, go4Wall, goedhuys, grensstraat, groenveld, hairConcept, herbrand, hermans, kastaar, kempeneers, kwadraat, lagratcia, lembrechts, louis, lucien, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypen, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vertier, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
@@ -255,6 +255,18 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         const i = uRoomCount.value++;
         uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
         uRoomSize.value[i].set((right - left) / 2, shop.position.y - 0.97, shop.position.y + top, back);
+      }
+      return;
+    }
+    if (file === argenta.file) {
+      // The short pitched roofs flank a flat one over the drive. The
+      // rear strip is narrower, clear of the houses beyond both gables.
+      if (uRoomCount.value + 2 > uRooms.value.length) return;
+      for (const [a, b, depth] of [[-10.351, 13.261, 15.363], [-4.523, 4.984, 33.631]]) {
+        const { x, z } = frontPoint(argenta, (a + b) / 2, 0);
+        const i = uRoomCount.value++;
+        uRooms.value[i].set(x, z, Math.sin(argenta.yaw), Math.cos(argenta.yaw));
+        uRoomSize.value[i].set((b - a) / 2, shop.position.y - 4.26, shop.position.y + 9.472, depth);
       }
       return;
     }
@@ -952,12 +964,10 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       if (file === delvaux.file) tradingHours = delvauxHours(model);
       receiveStreetSun(model);
-      if (file === fomar.file || file === paswerkerij.file || file === oliveera.file) {
-        // Old gables in the shadow atlas cross the ridges at FØMAR,
-        // the hipped roof on Gezusters Grégoirestraat
-        // and the flat roofs on Paswerkerij. Keep walls, doors and
-        // paving in shadow while excluding only the new roof surfaces.
-        const roof = materials.get(file === paswerkerij.file ? 'FlatRoof' : 'Tile')!;
+      if ([fomar.file, paswerkerij.file, oliveera.file, argenta.file].includes(file)) {
+        // Old gables in the shadow atlas cross these replacement roofs.
+        // Leave the walls, doors and paving in shadow.
+        const roof = materials.get(file === fomar.file ? 'Tile' : 'FlatRoof')!;
         const compile = roof.onBeforeCompile;
         roof.onBeforeCompile = function (shader, renderer) {
           compile.call(this, shader, renderer);
@@ -965,7 +975,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file, gielis.file, kastaar.file, kwadraat.file, pypen.file, vertier.file, davidts.file, grensstraat.file, estilo.file, nieuwstraat.file, paswerkerij.file, allure.file, deBrug.file, martens.file, hairConcept.file, naturel.file, go4.file, oliveera.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file, gielis.file, kastaar.file, kwadraat.file, pypen.file, vertier.file, davidts.file, grensstraat.file, estilo.file, nieuwstraat.file, paswerkerij.file, allure.file, deBrug.file, martens.file, hairConcept.file, naturel.file, go4.file, oliveera.file, argenta.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

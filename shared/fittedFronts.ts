@@ -1288,9 +1288,23 @@ export function go4Local(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+// W277 • The Dorpstraat shopfront crosses the two party walls at
+// an angle. Its glazed door is on the left side of the covered drive.
+export const argenta = {
+  file: 'Argenta', x: -4786.93, z: 1854.8, yaw: -2.6352,
+  left: -4.367, right: 4.41, passage: 1.429, pier: 4.186, entrance: -3.728,
+};
+export const argentaFace = (u: number) => -0.577 + 0.14053 * u;
+
+export function argentaLocal(x: number, z: number) {
+  const c = Math.cos(argenta.yaw), s = Math.sin(argenta.yaw);
+  const a = x - argenta.x, b = z - argenta.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1570,6 +1584,20 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // The display ends before the passage. Its two sides continue into
+  // a narrow open court, with daylight beyond the balcony.
+  for (const [a, b] of [[-10.195, argenta.passage], [argenta.pier, 10.837]])
+    row(argenta, a, argentaFace(a), b, argentaFace(b), 0.161, 5.41);
+  for (const [x, back] of [[argenta.passage, -21.618], [argenta.pier, -9.352], [-10.195, -15.137], [10.837, -9.162]])
+    row(argenta, x, argentaFace(x), x, back, 0.175, 2.71);
+  row(argenta, 4.186, -9.352, 5.831, -9.352, 0.153, 2.57);
+  row(argenta, 5.831, -9.352, 5.831, -21.618, 0.167, 2.57);
+  row(argenta, 1.429, -21.618, 6.531, -21.618, 0.165, 3.13);
+  row(argenta, 5.831, -9.162, 10.837, -9.162, 0.161, 5.45);
+  row(argenta, -3.465, 0.144, -2.777, -0.327, 0.113, 2.071);
+  row(argenta, -4.635, 0.118, -3.758, -0.458, 0.278, 1.123);
+  row(argenta, -9.965, -0.666, -6.709, -0.208, 0.171, 0.522);
+
   // The door, overhead gate and angled glass share a single wall.
   for (let i = 1; i < go4Wall.edge.length; i++) {
     const [x, d] = go4Wall.edge[i - 1], [u, v] = go4Wall.edge[i];
