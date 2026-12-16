@@ -872,6 +872,26 @@ export const fomar = {
   kerb: [-4.396, -6.591, -8.786],
 };
 
+// Jodenstraat 4. The entrance under the short canopy shares a
+// shopfront with the tall corner building on Schrijnmakersstraat.
+export const deBlick = {
+  file: 'DeBlick', x: 12.56, z: -58.87, yaw: -0.6225,
+  left: -9.77, join: -1.61, right: 1.61, door: 0.706,
+};
+export const deBlickSide = {
+  ...frontPoint(deBlick, deBlick.left, 0), yaw: deBlick.yaw - Math.atan2(8.46, -1.08),
+};
+
+// The former post office. Kruidvat occupies the paired arches
+// under the corner tower. The steps at number 2 are farther west.
+export const postKruidvat = {
+  file: 'PostKruidvat', x: 29.6, z: -46.86, yaw: -0.6131,
+  left: -19.24, right: 4.45, door: 2.118, steps: -17.701, side: 2.542, end: 15.186,
+};
+export const postSide = {
+  ...frontPoint(postKruidvat, postKruidvat.right, -0.02), yaw: postKruidvat.yaw + Math.atan2(38.53, 3.61),
+};
+
 // Heilige-Geeststraat 41. The central door faces the frituur. The large
 // lettered window turns into Bankstraat beyond the narrow corner pane.
 export const dewit = {
@@ -1565,7 +1585,7 @@ export const nouga = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2235,6 +2255,28 @@ export function fittedFrontFixtures() {
     post(fomar, -13.093, -1.947, 0.082, 2.945);
     post(fomar, 8.688, 0.028, 0.103, 7.075);
     post(fomar, -2.739, 0.157, 0.164, 0.432);
+  }
+  // Jodenstraat. Keep both arches open through to the same vestibule.
+  row(deBlick, deBlick.left, 0.044, deBlick.right, 0.035, 0.151, 3.318);
+  row(deBlickSide, -8.513, 0.041, 0, 0.041, 0.149, 3.487);
+  row(deBlick, -2.943, 0.27, -2.137, 0.27, 0.185, 0.485);
+  row(postKruidvat, postKruidvat.left, 0.076, 0.873, 0.076, 0.166, 5.86);
+  row(postKruidvat, 0.762, 0, 0.762, -3.84, 0.142, 5.87);
+  row(postKruidvat, 0.762, -3.84, 4.855, -3.84, 0.151, 5.87);
+  row(postSide, 3.787, 0.095, postKruidvat.end, 0.095, 0.161, 5.87);
+  row(postKruidvat, 3.336, 0.068, 4.461, 0.068, 0.168, 5.87);
+  row(postSide, 0, 0.053, 1.382, 0.053, 0.159, 5.87);
+  row(postKruidvat, 3.417, -0.084, 3.417, -1.244, 0.156, 5.87);
+  row(postKruidvat, 3.417, -1.244, 4.467, -1.244, 0.156, 5.87);
+  row(postKruidvat, postKruidvat.steps - 0.895, 0.469, postKruidvat.steps + 0.895, 0.469, 0.278, 0.56);
+  // Low bicycle line, promotional boards and two wheeled displays.
+  row(postKruidvat, -6.805, 0.613, -1.743, 0.613, 0.326, 1.266);
+  for (const [site, cart, board, flag] of [
+    [postKruidvat, 3.93, -0.553, 0.408], [postSide, 0.609, 5.104, 4.129],
+  ] as const) {
+    row(site, cart - 0.299, 0.672, cart + 0.299, 0.672, 0.254, 1.655);
+    row(site, board - 0.218, 0.627, board + 0.218, 0.627, 0.266, 1.252);
+    post(site, flag, 0.512, 0.249, 3.358);
   }
   // Both grey cabinets sit on the pavement, clear of the glazed doors.
   row(dewit, dewit.left, 0.021, dewit.end, 0.085, 0.136, 3.119);
