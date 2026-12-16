@@ -3,6 +3,7 @@ import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auF
 import { CITY } from '../../../shared/city.ts';
 import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
+import { brusselsesteenwegSites } from '../../../shared/fittedFronts.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
 import { modelFile } from './pedestrian.ts';
@@ -185,6 +186,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   const materials = new Map<string, T.Material>();
   let disposed = false;
   let tradingHours: (() => void) | undefined;
+  const winksele = brusselsesteenwegSites.find((site) => site.file === file);
   const west = brusselsWest.find((site) => site.file === file);
   const vest = diestsevestSites.find((site) => site.file === file);
   const frontage = vest ?? standonckSites.find((site) => site.file === file);
@@ -332,6 +334,16 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       const i = uRoomCount.value++;
       uRooms.value[i].set(x, z, Math.sin(brouwers.yaw), Math.cos(brouwers.yaw));
       uRoomSize.value[i].set(15.85, shop.position.y - 0.877, shop.position.y + 16.693, 11.642);
+      return;
+    }
+    if (winksele) {
+      // The abutting wings at 168 are a single roof in the tile.
+      // Leave the separate house at 172 outside both cuts.
+      const { left, right, yaw, depth } = winksele;
+      const { x, z } = frontPoint(winksele, (left + right) / 2, 0);
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set((right - left) / 2 + 0.33, shop.position.y - 2.16, shop.position.y + 8.91, depth + 0.31);
       return;
     }
     if (file === duigem.file) {
@@ -1379,7 +1391,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if (frontage || file === craenendonck.file || file === galerieLouisPierre.file || file === tweebronnen.file ||
+      if (winksele || frontage || file === craenendonck.file || file === galerieLouisPierre.file || file === tweebronnen.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);
         return;

@@ -7,6 +7,7 @@ import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts'
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
 import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, barboek, belBo, belBoDoor, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, deBlick, deBlickSide, deBrugLocal, deBrugWall, demoSpel, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, fikaLab, flyBikes, flyBikesLocal, fomar, fomarLocal, footloose, fremozia, frisador, giraffe, giraffeLocal, gloria, go4Local, go4Wall, grotteke, guzzi, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, interBikes, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lekkerbekske, lembrechts, lembrechtsLocal, louis, louisLocal, maes, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, nouga, nuu, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, postKruidvat, postSide, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rijwegBeds, robberechts, rudi, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, terEycken, tMore, tokio, torfs, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal, xocolata } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
+import { mesAmis, orientHerent } from './fittedFronts.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
 import { hallPoint, hallLocal, theatre } from './indoor.ts';
@@ -399,6 +400,17 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(brouwers, hermansLocal(brouwers), 18, (u, d) => {
     if (u > -16.617 && u < 15.073 && d > -0.193 && d < 1.648) return true;
     if (u > -10.775 && u < -8.986 && d > -2.475 && d < 0.466) return true;
+  });
+  // Brusselsesteenweg. The old tile at 174 fills the forecourt in
+  // front of the restaurant and the drive past the timber screen.
+  patch(orientHerent, hermansLocal(orientHerent), 19, (u, d) => {
+    if (u < -7.92 || u > 15.99) return;
+    if (d > orientHerent.front - 0.28 && d < 2.44) return true;
+    if (d > -5.14 && d < -1.32 && (u > 11.05 || u < -6.47)) return true;
+  });
+  patch(mesAmis, hermansLocal(mesAmis), 25, (u, d) => {
+    if (u < -22.45 || u > 16.87) return;
+    if (d > (u < mesAmis.start ? -2.69 : -0.21) && d < 2.41) return true;
   });
   // Duigemstraat. The old footprints project across the single-track
   // bend and into both margins of the farm drive. Keep the ditch intact.

@@ -1512,6 +1512,24 @@ export const brouwers = {
   ],
 };
 
+// Brusselsesteenweg 174 and 168. Only the middle 14.9 metres of
+// the first tile carry Orient's dining-room windows and fascia.
+export const orientHerent = {
+  file: 'OrientHerent', x: -3791.5, z: -1293.11, yaw: -0.279,
+  left: -7.48, right: 15.54, door: 7.07, depth: 13.67,
+  front: -2.24, start: -5.42, end: 9.48,
+  edge: [[-6.6, -13.67], [-6.6, -3.42], [-5.42, -2.24], [9.48, -2.24],
+    [11.18, -2.24], [11.18, -4.97], [14.75, -4.97], [14.75, -13.67]],
+};
+export const mesAmis = {
+  file: 'MesAmis', x: -3729.04, z: -1277.13, yaw: -0.2205,
+  left: -22.1, right: 16.51, door: 13.54, depth: 15.08,
+  front: 0, start: -4.44, end: 16.51,
+  edge: [[-22.1, -8.82], [-22.1, -2.5], [-4.44, -2.5], [-4.44, 0],
+    [16.51, 0], [16.51, -15.08]],
+};
+export const brusselsesteenwegSites = [orientHerent, mesAmis];
+
 // Duigemstraat 11 and 11A, Winksele. The survey pin is on the old
 // house. Sales were advertised at the mouth of the drive to its right.
 export const duigem = {
@@ -1858,6 +1876,7 @@ export const fittedFronts = [
   ...standonckSites,
   craenendonck, galerieLouisPierre, tweebronnen,
   ...layensSites.map(({ walls }) => walls[0]),
+  ...brusselsesteenwegSites,
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
   ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua,
 ];
@@ -2449,6 +2468,20 @@ export function fittedFrontFixtures() {
   post(brouwers, 14.004, -0.079, 0.182, 0.574);
 
   // The drive passes the flower bed on the south and turns behind it.
+  for (const site of brusselsesteenwegSites) {
+    for (let j = 1; j < site.edge.length; j++) {
+      const [u, d] = site.edge[j - 1], [x, z] = site.edge[j];
+      row(site, u, d, x, z, 0.161, 3.14);
+    }
+  }
+  // Number 168 has an open sliding gate between the mailbox and
+  // roadside sign. Keep a direct route through to the double door.
+  row(mesAmis, -22.1, 4.5, 11.96, 9.4, 0.135, 1.93);
+  post(mesAmis, 11.96, 9.49, 0.248, 1.27);
+  row(mesAmis, 16.95, 7.47, 16.95, 10.1, 0.416, 5.34);
+  row(mesAmis, 16.95, 0.18, 16.95, 7.47, 0.352, 0.95);
+  for (const u of [12.26, 14.82]) post(mesAmis, u, 0.58, 0.238, 0.46);
+
   for (let j = 1; j < duigem.edge.length; j++) {
     const [u, d] = duigem.edge[j - 1], [x, z] = duigem.edge[j];
     row(duigem, u, d, x, z, 0.179, 4.31);

@@ -7,6 +7,7 @@ import { allDiestDisplays } from '../../../shared/diestWest.ts';
 import { allBondDisplays } from '../../../shared/bondWest.ts';
 import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWindow, arcadesWindow, bondWindow, crossingWindow, theatreWindow } from './bondWest.ts';
 import { diestReplaced } from './diestWest.ts';
+import { brusselsesteenwegSites, orientHerent } from '../../../shared/fittedFronts.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
 import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 
@@ -56,6 +57,20 @@ export async function shopSites(signal: AbortSignal) {
     shops.push([taj[0], 'Muntstraat', taj[2], x, z, yaw, right - left]);
   }
   const index = new Neighbourhood<Shop>();
+  // Split long, angled walls so every point stays inside the 7 m
+  // neighbourhood lookup, including the ends of the building.
+  function reserveWall(shop: Shop, site: Parameters<typeof frontPoint>[0], edge: number[][]) {
+    for (let j = 1; j < edge.length; j++) {
+      const [a, b] = edge[j - 1], [c, d] = edge[j];
+      const yaw = site.yaw + Math.atan2(b - d, c - a);
+      const length = Math.hypot(c - a, d - b), n = Math.ceil(length / 8);
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n;
+        const { x, z } = frontPoint(site, a + t * (c - a), b + t * (d - b));
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, length / n]);
+      }
+    }
+  }
   // Reserve every fitted span, including the unmarked units, corner
   // displays and side streets outside the original shop survey.
   // The simplified tile still supplies the old diagonal wall anchors.
@@ -279,6 +294,18 @@ export async function shopSites(signal: AbortSignal) {
       }
       continue;
     }
+    const winksele = brusselsesteenwegSites.find(({ x, z }) => shop[3] === x && shop[4] === z);
+    if (winksele) {
+      // The 2026 snapshot misclassified Orient as a plumbing shop.
+      // Suppress generated doors at the old pin and the recessed wall.
+      if (winksele === orientHerent) shop[2] = 'restaurant';
+      else shop[0] = 'Close to your body by mes amis';
+      const { start, end, left, right, edge } = winksele;
+      shop[6] = end - start;
+      reserveWall(shop, winksele, edge);
+      reserveWall(shop, winksele, [[left, 0], [right, 0]]);
+      continue;
+    }
     if (shop[3] === duigem.x && shop[4] === duigem.z) {
       // The old pin still loads the whole farm. Reserve both the surveyed
       // outline and the original tile doors on the narrower workshop.
@@ -287,18 +314,7 @@ export async function shopSites(signal: AbortSignal) {
         duigem.edge,
         [[-40.55, 3.21], [-11.08, 3.93], [-11.01, 0], [4.45, 0.03], [5.16, -8.49], [-14.23, -8.97], [-14, -16.63]],
         [[-16.45, -18.45], [3.91, -18.35], [3.98, -40.25]],
-      ]) {
-        for (let j = 1; j < edge.length; j++) {
-          const [a, b] = edge[j - 1], [c, d] = edge[j];
-          const yaw = duigem.yaw + Math.atan2(b - d, c - a);
-          const length = Math.hypot(c - a, d - b), n = Math.ceil(length / 8);
-          for (let k = 0; k < n; k++) {
-            const t = (k + 0.5) / n;
-            const { x, z } = frontPoint(duigem, a + t * (c - a), b + t * (d - b));
-            index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, length / n]);
-          }
-        }
-      }
+      ]) reserveWall(shop, duigem, edge);
       continue;
     }
     if (shop[3] === oliveera.x && shop[4] === oliveera.z) {
