@@ -66,10 +66,16 @@ function cabinModel(variant: number) {
     pane.computeVertexNormals();
     parent.add(new T.Mesh(pane, glass));
   }
+  // The taxi keeps its roof sign when the door opens.
+  if (variant === 5) {
+    box(-0.28, 1.828, 0, 0.19, 0.16, 0.493, '#f1bc36', F.enamel);
+    for (const s of [-1, 1])
+      for (let i = 0; i < 5; i++) box(-0.28 + 0.097 * s, 1.823, (i - 2) * 0.076, 0.007, 0.054, 0.04, trim);
+  }
   box(0, 0.177, 0, 2 * wing, 0.068, 1.71, trim, F.rubber);
   paint(
     bevel(0.82 - rearTop, 0.098, 1.535, 0.043).translate((rearTop + 0.68) / 2, 1.706 - drop, 0),
-    '#ede1cc',
+    variant < 0 ? '#ede1cc' : colour,
     F.paintwork,
   );
   box((rearTop + 0.62) / 2, 1.646 - drop, 0, 0.65 - rearTop, 0.033, 1.46, '#bbb09b', F.cloth);
@@ -129,7 +135,15 @@ function cabinModel(variant: number) {
   for (const z of [-0.535, -0.327]) {
     paint(new T.CylinderGeometry(0.094, 0.094, 0.088, 32).rotateZ(Math.PI / 2).translate(0.72, 0.957, z), trim);
     paint(new T.TorusGeometry(0.074, 0.006, 5, 30).rotateY(Math.PI / 2).translate(0.672, 0.957, z), chrome, F.chrome);
-    rod([0.661, 0.957, z], [0.661, 0.996, z - 0.037], 0.004, '#ef714b');
+    for (let i = 0; i < 11; i++) {
+      const a = i * 0.46 - 2.3;
+      rod(
+        [0.664, 0.957 + 0.054 * Math.cos(a), z + 0.054 * Math.sin(a)],
+        [0.664, 0.957 + 0.066 * Math.cos(a), z + 0.066 * Math.sin(a)],
+        0.0026,
+        i < 9 ? chrome : '#ed5038',
+      );
+    }
   }
   box(0.679, 0.83, 0, 0.046, 0.172, 0.26, '#1b3c46', F.glass);
   for (const x of [-0.088, 0, 0.088]) box(0.655, 0.704, x, 0.035, 0.035, 0.035, chrome);
@@ -152,7 +166,7 @@ function cabinModel(variant: number) {
   door.children.forEach((c) => c.position.sub(hinge));
   door.position.copy(hinge);
   body.add(door, rim, new T.Mesh(cabin.finish(), metal));
-  return { body, shell, wheel, metal, glass, slot, drop, neutral, count: 0 };
+  return { body, shell, wheel, metal, glass, slot, drop, neutral, count: 0, courier: false };
 }
 
 export function estate(floor: (x: number, z: number) => number, variant = -1) {
@@ -164,6 +178,29 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
   const { root, body } = drive;
   root.name = variant < 0 ? 'Station estate' : 'driving';
   body.add(model.body.clone());
+  const van = slot === 3;
+  // The detailed courier shell has its own rear lamp positions.
+  const stops = new T.BoxGeometry(0.012, 0.049, 0.33);
+  const led = new T.MeshBasicMaterial({ color: '#ff3925' });
+  const brakes = new T.Group();
+  brakes.name = 'Brake lights';
+  for (const side of [-1, 1]) {
+    const lamp = new T.Mesh(stops, led);
+    if (model.courier) lamp.position.set(-2.457, 0.68, 0.6 * side);
+    else lamp.position.set(-axleOffset(van ? 'van' : 'car', slot) - 0.772, 0.735, 0.578 * side);
+    brakes.add(lamp);
+  }
+  brakes.visible = false;
+  body.add(brakes);
+  const gauge = new T.BoxGeometry(0.008, 0.066, 0.007).translate(0, 0.031, 0);
+  const indicator = new T.MeshBasicMaterial({ color: '#ff6238' });
+  const needles = (van ? [-0.566, -0.338] : [-0.535, -0.327]).map((z) => {
+    const mesh = new T.Mesh(gauge, indicator);
+    mesh.position.set(van ? 0.961 : 0.656, van ? 1.154 : 0.957, z);
+    mesh.name = 'Instrument needle';
+    body.add(mesh);
+    return mesh;
+  });
   const door = body.getObjectByName('Driver door')!;
   const rim = body.getObjectByName('Steering rim')!;
   receiveStreetSun(root, true);
@@ -173,12 +210,21 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
     drop,
     door,
     rim,
+    instruments(speed: number, revs: number, braking: boolean) {
+      brakes.visible = braking;
+      needles[0].rotation.x = 4.66 * revs - 2.33;
+      needles[1].rotation.x = 4.66 * Math.min(1, Math.abs(speed) / 40) - 2.33;
+    },
     controls(angle: number, steer: number) {
       door.rotation.y = angle;
       rim.quaternion.setFromAxisAngle(column, steer).multiply(neutral);
     },
     dispose() {
       root.removeFromParent();
+      gauge.dispose();
+      indicator.dispose();
+      stops.dispose();
+      led.dispose();
       if (--model.count) return;
       fleet.delete(variant);
       model.body.traverse((o) => {

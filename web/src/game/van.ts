@@ -131,7 +131,15 @@ export function vanModel(column: T.Vector3) {
   for (const z of [-0.566, -0.338]) {
     paint(new T.CylinderGeometry(0.095, 0.095, 0.073, 22).rotateZ(Math.PI / 2).translate(1.012, 1.154, z), rubber);
     paint(new T.TorusGeometry(0.081, 0.007, 5, 28).rotateY(Math.PI / 2).translate(0.97, 1.154, z), chrome, F.chrome);
-    rod([0.961, 1.15, z], [0.961, 1.201, z - 0.043], 0.005, copper);
+    for (let i = 0; i < 11; i++) {
+      const a = i * 0.46 - 2.3;
+      rod(
+        [0.964, 1.154 + 0.055 * Math.cos(a), z + 0.055 * Math.sin(a)],
+        [0.964, 1.154 + 0.069 * Math.cos(a), z + 0.069 * Math.sin(a)],
+        0.003,
+        i < 9 ? chrome : copper,
+      );
+    }
   }
   rod(van.hub.toArray(), [1.018, 1.045, van.hub.z], 0.047, rubber, 12);
   wheel.paint(new T.TorusGeometry(van.rim, 0.018, 8, 42), rubber, F.rubber);
@@ -152,6 +160,7 @@ export function vanModel(column: T.Vector3) {
   body.add(door, rim, new T.Mesh(cab.finish(), metal));
   return {
     body,
+    courier: !!courier,
     shell: courier?.shell.clone() ?? vehicle('van', 3, true, true, cream),
     wheel: courier?.wheel.clone() ?? rollingTyre(),
     metal,

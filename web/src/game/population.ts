@@ -1,3 +1,4 @@
+import { motorsReady } from './motorcycles.ts';
 import { parkedApproach, type Bay, type StreetParking } from './streetParking.ts';
 import { spiral, spiralProjection } from '../../../shared/stationSpiral.ts';
 import { nearEngels, onEngelsDeck } from '../../../shared/engelsPlein.ts';
@@ -95,6 +96,7 @@ export function population(
   streetLevel: (x: number, z: number) => number,
   parked?: Pick<ReturnType<typeof parkedCar>, 'blocks' | 'root'>,
   riderFloor = floor,
+  parking?: StreetParking,
 ) {
   const seats = [platformSeats[0], platformSeats[2], treeSeats[0]];
   const passengers = [...waitingAtShelter, ...seats];
@@ -343,15 +345,46 @@ export function population(
     return Object.assign(accept, { target: bike });
   }
   const cycles = new Map<number, ReturnType<typeof cyclistShape>>();
+  const display = new Map<Bay, ReturnType<typeof cyclist>>();
+  function parkedMotors(p: Point, contacts: ReturnType<typeof contactShadows>, casters: T.Object3D[]) {
+    if (!parking) return;
+    for (const bay of parking.motors) {
+      const d = Math.hypot(p.x - bay.x, p.z - bay.z);
+      let bike = display.get(bay);
+      if (d > 90 || !parking.available(bay)) {
+        if (bike) bike.root.visible = false;
+        continue;
+      }
+      if (!motorsReady(modelFile)) continue;
+      if (!bike) {
+        const id = bay.motor === 'mx' ? 13 : 12;
+        if (!cycles.has(id)) cycles.set(id, frameShape(0, true, false, bay.motor));
+        bike = cyclist(cycles.get(id)!, body, 0);
+        bike.root.name = bay.motor === 'mx' ? 'MX dirt bike' : 'Road motorcycle';
+        bike.root.userData.trafficId = bay.key;
+        bike.rider.scale.setScalar(0);
+        bike.root.rotation.set(0.072, bay.yaw, 0, 'YZX');
+        bike.drive(0, 0, -0.095);
+        scene.add(bike.root);
+        display.set(bay, bike);
+      }
+      const y = riderFloor(bay.x, bay.z);
+      bike.root.position.set(bay.x, y + 0.003, bay.z);
+      bike.root.visible = true;
+      if (d < 26) casters.push(bike.root);
+      if (d < 45) contacts.add(bay.x, y, bay.z, bay.yaw + Math.PI / 2, false, 1, 0.97, 2.38);
+    }
+  }
   function collect(bay: Bay, parking: StreetParking, p: Explorer, nav: WalkGrid, facing: number) {
     const path = parkedApproach(bay, p, nav, riderFloor);
-    if (!path || !parking.claim(bay)) return;
+    if (!path || (bay.motor && !display.get(bay)?.root.visible) || !parking.claim(bay)) return;
     const cargo = bay.site[0] === 'cargo';
     const id = bay.style + (cargo ? 8 : 4);
-    if (!cycles.has(id)) cycles.set(id, frameShape(bay.style, true, cargo));
-    const bike = cyclist(cycles.get(id)!, body, 0);
+    if (!bay.motor && !cycles.has(id)) cycles.set(id, frameShape(bay.style, true, cargo));
+    const bike = display.get(bay) ?? cyclist(cycles.get(id)!, body, 0);
+    display.delete(bay);
     bike.root.userData.trafficId = bay.key;
-    bike.root.rotation.set(0, bay.yaw, 0, 'YZX');
+    bike.root.rotation.set(bay.motor ? 0.072 : 0, bay.yaw, 0, 'YZX');
     bike.root.position.set(bay.x, riderFloor(bay.x, bay.z) + 0.003, bay.z);
     scene.add(bike.root);
     const ride = takeBike(bike, path, p, facing, riderFloor, undefined, true);
@@ -753,6 +786,7 @@ export function population(
     offered?: Traveller['bike'],
   ) {
     time += dt;
+    parkedMotors(p, contacts, casters);
     const waitingNow = waitingBike;
     waitingBike = undefined;
     function atStop(group: typeof waiting, people: typeof passengers, standing: number, seed: number, near: Point, letter: string) {
@@ -1241,6 +1275,7 @@ export function population(
   return {
     update,
     offer,
+    motorReady: (bay: Bay) => !!display.get(bay)?.root.visible,
     pickup,
     collect,
     observe,
@@ -1249,6 +1284,25 @@ export function population(
     depart,
     service,
     traffic: () => actors,
+    // Snapshot nearby traffic once per frame for the motorcycle wheel
+    // sweeps. Leave room to pull away if a moving car already overlaps.
+    motorPath(grid: Pick<WalkGrid, 'positionOpen'>, at: Point) {
+      const nearby: Traveller[] = [];
+      const ground = riderFloor(at.x, at.z);
+      for (const actor of actors) {
+        const { root, kind, slot } = actor;
+        const p = root.position;
+        if (!root.visible || kind !== 'driving' || Math.abs(p.x - at.x) > 10 || Math.abs(p.z - at.z) > 10) continue;
+        if (Math.abs(p.y - ground) > 0.98) continue;
+        if (!overlaps(slot, p, root.rotation.y, at, 'walking')) nearby.push(actor);
+      }
+      if (!nearby.length) return grid;
+      return {
+        positionOpen: (p: Point) =>
+          grid.positionOpen(p) &&
+          !nearby.some(({ root, slot }) => overlaps(slot, root.position, root.rotation.y, p, 'walking')),
+      };
+    },
     walkers: () =>
       Array.from(actors)
         .filter((a) => a.walk && !a.departure?.cycle && a.root.visible)
@@ -1257,6 +1311,10 @@ export function population(
       service.dispose();
       for (const actor of [...waiting, ...waitingA]) actor.dispose();
       for (const a of actors) retire(a);
+      for (const { root } of display.values()) {
+        scene.remove(root);
+        root.skeleton.dispose();
+      }
       for (const { root } of taken.keys()) {
         root.removeFromParent();
         root.skeleton.dispose();

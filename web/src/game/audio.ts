@@ -1,3 +1,4 @@
+import { driveSound, type RideSound } from './driveSound.ts';
 import { pipeOrgan } from './organSound.ts';
 import { CITY } from '../../../shared/city.ts';
 import { playStreetSound, type StreetSound } from './livingSound.ts';
@@ -37,8 +38,8 @@ export class GameAudio {
   private effects?: GainNode;
   private ambience?: GainNode;
   private traffic?: GainNode;
-  private inNave = false;
-  private drive?: { motor: OscillatorNode; level: GainNode };
+  private cabin = 1;
+  private drive?: ReturnType<typeof driveSound>;
   private wash?: BiquadFilterNode;
   private air?: GainNode;
   private reflections?: { input: GainNode; taps: { delay: DelayNode; level: GainNode }[] };
@@ -422,22 +423,15 @@ export class GameAudio {
     }
   }
 
-  board(speed: number) {
-    const ctx = this.ctx;
-    if (!ctx || !this.effects || (!this.drive && !speed)) return;
-    if (!this.drive) {
-      const motor = ctx.createOscillator(),
-        level = ctx.createGain();
-      level.gain.value = 0;
-      motor.type = 'triangle';
-      motor.connect(level).connect(this.effects);
-      motor.start();
-      this.ambienceSources.push(motor);
-      this.drive = { motor, level };
+  riding(ride?: RideSound) {
+    if (!ride) {
+      this.drive?.dispose();
+      this.drive = undefined;
+      return;
     }
-    const { motor, level } = this.drive;
-    motor.frequency.setTargetAtTime(58 + speed * 9, ctx.currentTime, 0.12);
-    level.gain.setTargetAtTime(Math.min(0.063, speed * 0.006), ctx.currentTime, 0.08);
+    if (!this.ctx || !this.noise || !this.effects) return;
+    this.drive ??= driveSound(this.ctx, this.effects, this.noise);
+    this.drive.update(ride);
   }
 
   environment(footing: Footing, force = false) {
@@ -494,13 +488,14 @@ export class GameAudio {
   vehicle(id: number, kind: Vehicle, at: Point3, speed: number, coast = false) {
     if (this.audible) this.road.add(this.listenerPosition, id, kind, at, speed, coast);
   }
-  playRoad(wall: (x: number, z: number, a: number, b: number) => boolean, inNave: boolean) {
+  playRoad(wall: (x: number, z: number, a: number, b: number) => boolean, inNave: boolean, inside = false) {
     if (!this.ctx || !this.traffic || !this.noise) return;
     // Keep existing vehicles moving and sounding as the doors close. Only
     // their shared output fades, leaving the player's effects level untouched.
-    if (inNave !== this.inNave) {
-      this.inNave = inNave;
-      this.traffic.gain.setTargetAtTime(inNave ? 0.08 : 1, this.ctx.currentTime, 0.12);
+    const level = inNave ? 0.08 : inside ? 0.48 : 1;
+    if (level !== this.cabin) {
+      this.cabin = level;
+      this.traffic.gain.setTargetAtTime(level, this.ctx.currentTime, 0.12);
     }
     this.road.mix(this.ctx, this.traffic, this.noise, this.listenerPosition, wall);
   }
@@ -560,6 +555,7 @@ export class GameAudio {
 
   dispose() {
     this.disposed = true;
+    this.riding();
     this.road.dispose();
     this.tables.dispose();
     this.river.dispose();

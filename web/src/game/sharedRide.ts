@@ -5,12 +5,13 @@ import { trafficCar } from './trafficCar.ts';
 import { carPose } from './carPose.ts';
 import { takeCarPose } from './takeCar.ts';
 import { takeVanPose, vanPose } from './vanPose.ts';
+import { motorFromKey, motorsReady } from './motorcycles.ts';
 import { frameShape, cyclist } from './cyclist.ts';
 import { cyclistWalk } from './cyclistWalk.ts';
 import { pullCyclist, type Plant } from './pullCyclist.ts';
 import { board } from './takeBike.ts';
 import { propMaterial } from './livingFinish.ts';
-import type { pedestrian } from './pedestrian.ts';
+import { modelFile, type pedestrian } from './pedestrian.ts';
 
 type Floor = (x: number, z: number) => number;
 type Actor = ReturnType<typeof pedestrian>;
@@ -70,7 +71,12 @@ function remoteCar(scene: T.Scene, slot: number, floor: Floor, key: string) {
 }
 function remoteBike(scene: T.Scene, slot: number, floor: Floor, key: string) {
   const material = propMaterial(),
-    shape = frameShape(slot, key.startsWith('cycling:-7000000'), key.startsWith('cycling:-70000002:'));
+    shape = frameShape(
+      slot,
+      key.startsWith('cycling:-7000000'),
+      key.startsWith('cycling:-70000002:'),
+      motorFromKey(key),
+    );
   const bike = cyclist(shape, material, 0),
     { root, rider } = bike;
   root.rotation.order = 'YZX';
@@ -152,7 +158,7 @@ export function sharedRide(scene: T.Scene, floor: Floor, id: number) {
     dispose,
     draw(p: Pose, player: Actor, dt: number, stride: number, shadows: T.Object3D[]) {
       const v = p.vehicle;
-      if (!v) {
+      if (!v || (motorFromKey(v.key) && !motorsReady(modelFile))) {
         dispose();
         return false;
       }

@@ -1,7 +1,8 @@
 import { MathUtils as M, Quaternion, Vector3 } from 'three';
-import { clearPath, type Explorer, type Point, type GameInput, type WalkGrid } from '../../../shared/game.ts';
+import { clearPath, type Explorer, type Point, type WalkGrid } from '../../../shared/game.ts';
 import type { SharedVehicle } from '../../../shared/presence.ts';
 import { blocksEntrance } from './vehicleParking.ts';
+import type { RoadInput } from './powertrain.ts';
 import { steerAngle } from './cycleFit.ts';
 import { cycleMotion, cycleStep, mount } from './cycling.ts';
 import { pullCyclist, type Plant, type StreetBike } from './pullCyclist.ts';
@@ -127,6 +128,7 @@ export function board(bike: StreetBike, time: number, side: number, ground: Plan
   );
   const centre = place.clone();
   centre.y = 0.764 - 0.059 * load - 0.045 * brace + 0.057 * pivot + 0.34 * push - 0.048 * seat;
+  if (bike.motor) centre.y -= (bike.motor === 'mx' ? 0.027 : 0.069) * seat;
   const orientation = lean.clone().slerp(new Quaternion(), 1 - across);
   place.applyQuaternion(orientation);
   centre.applyQuaternion(orientation);
@@ -139,7 +141,9 @@ export function board(bike: StreetBike, time: number, side: number, ground: Plan
     // The local player's left is +X on the exported rig.
     const limb = -sign,
       near = side === sign;
-    const bar = v(-0.11, 1.067, sign * 0.204)
+    const bar = (
+      bike.motor ? v(-0.14, bike.motor === 'mx' ? 1.14 : 1.035, sign * 0.314) : v(-0.11, 1.067, sign * 0.204)
+    )
       .applyQuaternion(bike.fork.quaternion)
       .add(bike.fork.position)
       .applyQuaternion(lean);
@@ -184,7 +188,8 @@ export function board(bike: StreetBike, time: number, side: number, ground: Plan
       // Keep the outside foot clear of the rack and child seat.
       const rise = ease(1.57, 1.97),
         pass = ease(1.89, 2.21);
-      foot.lerp(v(0.095, bike.style === 1 ? 0.82 : 0.89, 0.32 * side), rise);
+      if (bike.motor) foot.lerp(v(-0.53, 1.055, 0.33 * side), rise);
+      else foot.lerp(v(0.095, bike.style === 1 ? 0.82 : 0.89, 0.32 * side), rise);
       foot.z -= 0.48 * side * pass;
     }
     foot.lerp(ankle, pedalWeight);
@@ -206,7 +211,12 @@ export function board(bike: StreetBike, time: number, side: number, ground: Plan
     weight: ease(-0.23, 0.08),
     backwards: false,
     hip: toLocal(centre).add(v(0, -0.789, 0.014)),
-    pitch: 0.23 * load - 0.23 * brace + 0.46 * pivot + 0.16 * push - 0.07 * seat,
+    pitch:
+      0.23 * load -
+      0.23 * brace +
+      0.46 * pivot +
+      0.16 * push -
+      (bike.motor === 'mx' ? 0.22 : bike.motor ? 0.04 : 0.07) * seat,
     twist: side * (-0.22 * load + 0.32 * brace - 0.1 * pivot),
     footTurn(sign) {
       // Pivot on the supporting foot after the other shoe has set down.
@@ -239,7 +249,7 @@ export type TakenBike = {
   interrupt(): void;
   dismount(): void;
   remount(p: Explorer, facing: number): void;
-  step(nav: Pick<WalkGrid, 'positionOpen'>, person: Explorer, input: GameInput, dt: number, reduced?: boolean): void;
+  step(nav: Pick<WalkGrid, 'positionOpen'>, person: Explorer, input: RoadInput, dt: number, reduced?: boolean): void;
 };
 export function takeBike(
   bike: StreetBike,
@@ -288,7 +298,9 @@ export function takeBike(
       // Travel while already riding leaves the same frame at the last
       // usable location. A partial exchange still returns to traffic.
       parked = true;
+      collecting = false;
       state.turn = state.bank = 0;
+      if (state.engine) state.engine.turn = 0;
       root.rotation.x = 0;
       bike.drive(-state.wheel, state.crank, 0);
       return;
@@ -300,7 +312,7 @@ export function takeBike(
     root.name = 'cycling';
     reservation?.resume();
   }
-  root.name = 'Taken bicycle';
+  root.name = bike.motor ? 'Taken motorcycle' : 'Taken bicycle';
   const taken: TakenBike = {
     bike,
     position,
@@ -353,7 +365,9 @@ export function takeBike(
           : time < finish
             ? pickup
               ? empty && collecting
-                ? 'Taking bicycle'
+                ? bike.motor
+                  ? 'Mounting motorcycle'
+                  : 'Taking bicycle'
                 : 'Remounting'
               : 'Taking bicycle'
             : entrance
@@ -384,7 +398,7 @@ export function takeBike(
       time = 1.42 - pickup.duration;
       person.velocity = 0;
     },
-    step(nav: Pick<WalkGrid, 'positionOpen'>, person: Explorer, input: GameInput, dt: number, reduced = false) {
+    step(nav: Pick<WalkGrid, 'positionOpen'>, person: Explorer, input: RoadInput, dt: number, reduced = false) {
       if (parked) return;
       if (!leftBehind && time < 0.218 && !unwinding && reservation && !reservation.clear()) unwinding = true;
       const previous = time;
@@ -473,7 +487,7 @@ export function takeBike(
           state.grade = root.rotation.z;
           state.turn = -side * 0.23 * tilt;
         }
-        bike.drive(-state.wheel, state.crank, steerAngle(state.turn));
+        bike.drive(-state.wheel, state.crank, bike.motor ? state.turn : steerAngle(state.turn));
       }
       let shoulder: Vector3 | undefined;
       if (unwinding && time < 0) pull?.(0);

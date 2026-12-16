@@ -2769,3 +2769,83 @@
   .vault-panel { top: 54px; padding-block: 6px; }
   .vault-meter { margin-block: 8px; }
 }
+
+.drive-meter {
+  --signal: #8df1e1;
+  position: absolute;
+  right: max(26px, env(safe-area-inset-right));
+  bottom: calc(59px + env(safe-area-inset-bottom));
+  width: 158px;
+  padding: 14px 19px 10px;
+  color: #fffdf6;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(113deg, #082425f2, #0b2126dc);
+  border: 1px solid #fff3;
+  box-shadow: 0 7px 23px #00161238;
+  border-radius: 22px 6px 22px 6px;
+}
+.drive-readout, .drive-boost {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.drive-readout b {
+  margin-left: auto;
+  font-size: 41px;
+  font-style: italic;
+  letter-spacing: -.05em;
+  line-height: 1.18;
+}
+.drive-readout strong {
+  font-size: 18px;
+  line-height: 1.45;
+  width: 1.4em;
+  text-align: center;
+  font-style: italic;
+  color: #0a2726;
+  background: var(--mint);
+  border-radius: 8px 2px;
+}
+.drive-readout span {
+  font-size: 11px;
+  align-self: flex-end;
+  padding-bottom: 8px;
+  color: #effaf8ce;
+}
+.drive-tach, .drive-tank {
+  flex: 1;
+  background: #52716a99;
+  height: 5px;
+  border-radius: 1px;
+  overflow: hidden;
+}
+.drive-tach {
+  height: 8px;
+  transform: skewX(-18deg);
+  mask-image: repeating-linear-gradient(90deg, black 0 5%, transparent 5% 6.25%);
+}
+.drive-tach i, .drive-tank i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg,#ffdf94 74%,#ff7149 84%);
+  clip-path: inset(0 calc(100% - var(--revs) * 100%) 0 0);
+}
+.drive-boost { color: var(--signal); font-size: 18px; line-height: 1; }
+.drive-tank i {
+  background: var(--signal);
+  clip-path: inset(0 calc(100% - var(--charge) * 100%) 0 0);
+}
+.drive-meter.boosting { border-color: var(--signal); box-shadow: 0 0 19px #54ffde52; }
+.drive-meter.upshift strong { background: white; }
+@media (any-pointer: coarse), (max-width: 720px) {
+  .drive-meter {
+    transform: scale(.74);
+    transform-origin: bottom right;
+    right: 12px;
+    bottom: calc(134px + env(safe-area-inset-bottom));
+  }
+  .left-handed .drive-meter { right: auto; left: 12px; transform-origin: bottom left; }
+}
+@media (max-height: 500px) {
+  .drive-meter { transform: scale(.63); bottom: calc(105px + env(safe-area-inset-bottom)); }
+}

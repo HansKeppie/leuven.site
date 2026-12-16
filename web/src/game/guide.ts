@@ -1,3 +1,4 @@
+import { garageVisit } from './motorcycles.ts';
 import { runway } from './vaultMotion.ts';
 import { abbeyView } from '../../../shared/parkabdij.ts';
 import { hooverView } from '../../../shared/hooverplein.ts';
@@ -80,8 +81,30 @@ export const landmarks = [
     'DCLA Daring Club Leuven Atletiek atletiekpiste athletics running track Sportpleinpad Diestsesteenweg',
     { file: 'roelants.webp', caption: 'Atletiekarena · Kessel-Lo' },
   ],
-  ['Pole vault', runway.x, runway.z, runway.yaw, 'Polsstokspringen Gaston Roelants athletics Kessel-Lo',
-    { file: 'roelants.webp', caption: 'Atletiekarena · Kessel-Lo' }],
+  [
+    'Road motorcycle',
+    garageVisit(0).x,
+    garageVisit(0).z,
+    garageVisit(0).yaw,
+    'motorbike race sport motorfiets Bondgenotenlaan Station',
+    { file: 'motor-street.webp', caption: 'Bondgenotenlaan · Leuven' },
+  ],
+  [
+    'MX dirt bike',
+    garageVisit(1).x,
+    garageVisit(1).z,
+    garageVisit(1).yaw,
+    'motocross off-road trails crossmotor Sportkot',
+    { file: 'motor-mx.webp', caption: 'Sportkot · Heverlee' },
+  ],
+  [
+    'Pole vault',
+    runway.x,
+    runway.z,
+    runway.yaw,
+    'Polsstokspringen Gaston Roelants athletics Kessel-Lo',
+    { file: 'roelants.webp', caption: 'Atletiekarena · Kessel-Lo' },
+  ],
 ] as const;
 
 export interface Marker extends Point {

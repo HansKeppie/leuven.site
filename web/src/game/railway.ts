@@ -641,6 +641,9 @@ export function railway(
     get active() {
       return station !== -1;
     },
+    get speed() {
+      return onboard ? state.speed : 0;
+    },
     get onboard() {
       return onboard;
     },

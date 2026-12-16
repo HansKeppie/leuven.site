@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { hubs, motorPart } from './motorcycles.ts';
+import type { Motor } from './powertrain.ts';
 import { commuter } from './riderSkin.ts';
 import { bicycle } from './livingCycles.ts';
 import { propModel } from './livingFinish.ts';
@@ -19,10 +21,10 @@ const radius = 0.343,
 export function cyclistShape(style: number) {
   return frameShape(style, false, false);
 }
-export function frameShape(style: number, parked: boolean, cargo: boolean) {
+export function frameShape(style: number, parked: boolean, cargo: boolean, motor?: Motor) {
   const parts: T.BufferGeometry[] = [],
     names: string[] = [];
-  function part(name: string, model: ReturnType<typeof propModel>, x = 0, y = 0, z = 0) {
+  function part(name: string, model: Pick<ReturnType<typeof propModel>, 'finish'>, x = 0, y = 0, z = 0) {
     const geometry = model.finish().translate(-x, -y, -z);
     const n = geometry.attributes.position.count;
     const ids = new Uint16Array(n * 4),
@@ -39,12 +41,24 @@ export function frameShape(style: number, parked: boolean, cargo: boolean) {
   const bike = propModel();
   const moving = { rear: propModel(), front: propModel(), cranks: propModel(), fork: propModel() };
   const offset = cargo ? -0.29 : 0;
-  bicycle(bike, 0, parked ? style : style % 3, cargo, true, moving);
-  part('Rear wheel', moving.rear, -0.55 + offset, radius);
-  part('Front wheel', moving.front, cargo ? 0.9 : 0.56, cargo ? 0.248 : radius);
-  part('Fork', moving.fork, stem + offset, 0);
-  part('Cranks', moving.cranks, axle + offset, 0.318);
-  part('Frame', bike);
+  if (motor) {
+    const { front, rear } = hubs(motor);
+    const piece = (id: string) => ({ finish: () => motorPart(motor, id) });
+    part('Rear wheel', piece('Rear'), -0.68, rear);
+    part('Front wheel', piece('Front'), 0.7, front);
+    part('Fork', piece('Fork'), 0.46, 0);
+    part('Frame', piece('Body'));
+    // Retain independent foot contacts without rendering pedal arms.
+    moving.cranks.box(0, 0, 0, 0.01, 0.01, 0.01, '#282934');
+    part('Cranks', moving.cranks);
+  } else {
+    bicycle(bike, 0, parked ? style : style % 3, cargo, true, moving);
+    part('Rear wheel', moving.rear, -0.55 + offset, radius);
+    part('Front wheel', moving.front, cargo ? 0.9 : 0.56, cargo ? 0.248 : radius);
+    part('Fork', moving.fork, stem + offset, 0);
+    part('Cranks', moving.cranks, axle + offset, 0.318);
+    part('Frame', bike);
+  }
   for (const sign of sides) {
     const pedal = propModel();
     pedal.box(0, 0, 0, 0.096, 0.019, 0.102, '#1b2020');
@@ -105,7 +119,7 @@ export function frameShape(style: number, parked: boolean, cargo: boolean) {
   }
   const geometry = mergeGeometries(parts)!;
   parts.forEach((p) => p.dispose());
-  return { geometry, names, style, cargo, inverses: fitted?.inverses };
+  return { geometry, names, style, cargo, motor, inverses: fitted?.inverses };
 }
 
 // +X faces forward and +Z is the rider's right. Moving forward therefore
@@ -140,8 +154,9 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     torso = bone('Torso');
   torso.position.set(-0.139, 1.019, 0);
   const offset = shape.cargo ? -0.29 : 0;
-  rear.position.set(-0.55 + offset, radius, 0);
-  fork.position.set(stem + offset, 0, 0);
+  const hub = shape.motor && hubs(shape.motor);
+  rear.position.set(hub ? -0.68 : -0.55 + offset, hub?.rear ?? radius, 0);
+  fork.position.set(hub ? 0.46 : stem + offset, 0, 0);
   head.position.set(0.098, 1.607, 0);
   cranks.position.set(axle + offset, 0.318, 0);
   const limbs = sides.map((sign) => ({
@@ -170,6 +185,15 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     phase = angle;
     fork.rotation.y = steering;
     rear.rotation.z = wheel;
+    if (hub) {
+      front.position
+        .set(0.7 - fork.position.x, hub.front, 0)
+        .applyAxisAngle(spin, steering)
+        .add(fork.position);
+      front.rotation.set(0, steering, (wheel * hub.rear) / hub.front, 'YXZ');
+      for (const { sign, pedal } of limbs) pedal.position.set(0.062, 0.295, sign * 0.204);
+      return;
+    }
     front.position
       .set((shape.cargo ? 0.9 : 0.56) - fork.position.x, shape.cargo ? 0.248 : radius, 0)
       .applyAxisAngle(spin, steering)
@@ -273,6 +297,7 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     cranks,
     style: shape.style,
     cargo: shape.cargo,
+    motor: shape.motor,
     get speed() {
       return speed;
     },

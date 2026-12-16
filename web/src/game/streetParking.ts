@@ -1,3 +1,5 @@
+import { garages } from './motorcycles.ts';
+import type { Motor } from './powertrain.ts';
 import { footprints, Neighbourhood, type Site } from '../../../shared/livingCity.ts';
 import { clearPath, type Explorer, type Fixture, type Point, type WalkGrid } from '../../../shared/game.ts';
 import { mount } from './cycling.ts';
@@ -11,6 +13,7 @@ export type Bay = Point & {
   bike: boolean;
   fixtures: Fixture[];
   prop?: number;
+  motor?: Motor;
 };
 
 export function along(b: Bay, x: number, z: number) {
@@ -25,6 +28,7 @@ export class StreetParking {
   private masks = new Map<Site, number>();
   private local = new Set<string>();
   private remote = new Set<string>();
+  readonly motors: Bay[] = [];
   readonly missingProps = new Set<number>();
   readonly fixtures: Fixture[] = [];
   revision = 0;
@@ -35,10 +39,18 @@ export class StreetParking {
       this.add(site, i, fixtures);
     });
   }
+  addMotors() {
+    garages.forEach(({ x, z, yaw, motor }, i) => {
+      const site: Site = ['bike', x, z, yaw + Math.PI / 2, 0];
+      const fixtures = footprints(site);
+      this.fixtures.push(...fixtures);
+      this.add(site, i, fixtures, undefined, motor);
+    });
+  }
   addProp(x: number, z: number, yaw: number, i: number) {
     this.add(['bike', x, z, yaw, 0], i, [], i);
   }
-  private add(site: Site, i: number, fixtures: Fixture[], prop?: number) {
+  private add(site: Site, i: number, fixtures: Fixture[], prop?: number, motor?: Motor) {
     const [kind, x, z, yaw, seed] = site;
     const bike = kind === 'bike' || kind === 'rack' || kind === 'cargo' || kind === 'fallen';
     if (!bike && kind !== 'car' && kind !== 'taxi' && kind !== 'van') return;
@@ -48,7 +60,19 @@ export class StreetParking {
     row.forEach((offset, j) => {
       const style = kind === 'rack' ? [variant, 2, 3][j] : kind === 'car' ? seed % 4 : kind === 'van' ? 3 : variant;
       const group =
-        prop !== undefined ? 1 : kind === 'cargo' ? 2 : kind === 'taxi' ? 3 : kind === 'car' && style === 3 ? 4 : 0;
+        motor === 'street'
+          ? 5
+          : motor === 'mx'
+            ? 6
+            : prop !== undefined
+              ? 1
+              : kind === 'cargo'
+                ? 2
+                : kind === 'taxi'
+                  ? 3
+                  : kind === 'car' && style === 3
+                    ? 4
+                    : 0;
       const key = (bike ? 'cycling' : 'driving') + ':-' + (70000000 + group) + ':' + (i * 3 + j);
       const bay = {
         site,
@@ -61,7 +85,9 @@ export class StreetParking {
         bike,
         fixtures,
         prop,
+        motor,
       };
+      if (motor) this.motors.push(bay);
       this.index.add(bay.x, bay.z, bay);
       this.byKey.set(key, bay);
     });

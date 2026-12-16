@@ -17,6 +17,8 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
   const model = pedestrian(3, undefined, true);
   model.root.name = 'Local player';
   const sleeve = coinSleeve(scene, model.root);
+  const grips = coinSleeve(scene, model.root, true);
+  const up = new T.Vector3(0, 1, 0);
   const board = electricBoard(floor);
   const glider = paraglider(scene);
   const trolley = zipline(scene, floor);
@@ -64,8 +66,21 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       if (wing) glider.update(model.root, origin.x, floor(origin.x, origin.z) + lift, origin.z, facing, wing);
       if (cycle && !cycle.taken) bike.update(cycle, origin.x, floor(origin.x, origin.z), origin.z, still);
       sleeve.hide();
+      grips.hide();
       if (!enabled || !nav) {
-        if (coinTime !== undefined && nav) {
+        if (cycle?.engine && cycle.taken && !cycle.taken.busy && nav) {
+          const take = cycle.taken;
+          model.root.position.copy(take.position);
+          model.root.quaternion.copy(take.rotation);
+          model.update(dt, 0, false, take.pose);
+          grips.show();
+          // Aim from above the saddle. The fork turns under the rider,
+          // while the eye follows only part of the roll through bends.
+          const mx = cycle.engine.kind === 'mx';
+          cam.position.set(-0.12, mx ? 1.5 : 1.45, still ? 0 : 1.16 * cycle.bank);
+          cam.position.applyAxisAngle(up, take.bike.root.rotation.y).add(take.bike.root.position);
+          cam.rotation.x += (still ? 0 : cycle.grade * 0.55) - 0.085;
+        } else if (coinTime !== undefined && nav) {
           model.root.position.set(origin.x, floor(origin.x, origin.z) + lift, origin.z);
           model.root.rotation.set(0, facing + Math.PI, 0, 'YXZ');
           model.update(dt, 0, false, { kind: 'coin', time: coinTime });
@@ -74,7 +89,11 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
         return;
       }
       const yaw = cam.rotation.y;
-      extension += ((cycle ? 0.74 : riding ? -0.2 : 0) - extension) * (1 - Math.exp(-dt * 6));
+      const motor = cycle?.engine;
+      const rush = still ? 0 : T.MathUtils.smoothstep(speed, 3, 33);
+      extension +=
+        ((motor ? 1.07 + rush * (motor.boosting ? 1.29 : 0.62) : cycle ? 0.74 : riding ? -0.2 : 0) - extension) *
+        (1 - Math.exp(-dt * 6));
       // Frame the tail above the help strip and away from the touch stick.
       boardView = T.MathUtils.damp(boardView, riding ? 1 : 0, 7, dt);
       const walk = !still && lift < 0.04 && !riding && !cycle ? Math.min(speed, 7) : 0;
@@ -90,7 +109,11 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
           : 10.1;
       boom
         .set(
-          wing ? 0 : Math.min(0.67, cam.aspect * (0.82 - 0.51 * boardView)) + walk * 0.004 * Math.sin(stride),
+          motor
+            ? 0.22 + (still ? 0 : motor.turn * 1.6)
+            : wing
+              ? 0
+              : Math.min(0.67, cam.aspect * (0.82 - 0.51 * boardView)) + walk * 0.004 * Math.sin(stride),
           (ride ? T.MathUtils.lerp(1.15, 0.42, dismount) : flight ? 2.45 : 0.42 - 0.52 * boardView) +
             walk * 0.003 * Math.cos(2 * stride),
           flight ? distance : 3.94 + extension,
@@ -179,6 +202,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
     },
     dispose() {
       sleeve.dispose();
+      grips.dispose();
       model.dispose();
       bike.dispose();
       board.dispose();

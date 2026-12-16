@@ -134,11 +134,11 @@ export function steer(boat: Cruise, p: Explorer, input: GameInput, dt: number) {
     }
     boat.look = Math.max(0, boat.look - h);
     boat.blocked = Math.max(0, boat.blocked - h);
-    boat.throttle = MathUtils.damp(boat.throttle, input.forward, 5, h);
+    boat.throttle = MathUtils.damp(boat.throttle, input.forward, input.forward * boat.speed < 0 ? 8 : 5.7, h);
     const style = boat.vessel?.style;
     const target = (style?.speed ?? 1) * boat.throttle * (boat.throttle < 0 ? 3.5 : input.sprint ? 10.3 : 6.25);
     boat.speed = MathUtils.damp(boat.speed, target, boat.speed * target < 0 ? 2.45 : input.forward ? 1.35 : 0.87, h);
-    boat.turn = MathUtils.damp(boat.turn, input.strafe, 6.6, h);
+    boat.turn = MathUtils.damp(boat.turn, input.strafe, input.strafe ? 7.8 : 9.6, h);
     const phi = heading + (style?.rudder ?? 1) * boat.turn * h * (1.64 - 0.065 * Math.abs(boat.speed));
     if (afloat(u, d, phi, boat.vessel, boat.marina)) boat.heading = phi;
     const dx = Math.cos(boat.heading) * h * boat.speed,

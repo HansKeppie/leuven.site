@@ -1,6 +1,7 @@
+import { Powertrain, type RoadInput } from './powertrain.ts';
 import * as T from 'three';
 import { along, type Bay, type StreetParking } from './streetParking.ts';
-import { clearPath, type Point, type Explorer, type WalkGrid, type GameInput } from '../../../shared/game.ts';
+import { clearPath, type Point, type Explorer, type WalkGrid } from '../../../shared/game.ts';
 import type { SharedVehicle } from '../../../shared/presence.ts';
 import { blocksEntrance } from './vehicleParking.ts';
 import { van } from './van.ts';
@@ -135,6 +136,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   let borrowed: Occupied | undefined;
   let unwinding = false;
   scene.add(root);
+  let engine = new Powertrain('car');
   let boom = 1;
   let speed = 0,
     steer = 0,
@@ -153,6 +155,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     const reverse =
       (state.x - root.position.x) * Math.cos(state.yaw) - (state.z - root.position.z) * Math.sin(state.yaw) < 0;
     car.update(state.x, state.z, dt, { yaw: state.yaw, steer, reverse, floor });
+    car.instruments(speed, active ? engine.revs : 0, active && engine.braking);
   }
   update(0);
   const at = (x: number, z: number) => world(state, state.yaw, x, z);
@@ -334,6 +337,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     car = target;
     ({ root, body } = car);
     tall = car.slot === 3;
+    engine = new Powertrain(tall ? 'van' : 'car');
     stance = tall ? van.stance : carStance;
     axle = axleOffset(tall ? 'van' : 'car', car.slot);
     state.x = root.position.x;
@@ -417,7 +421,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       da = (d * Math.tan(steer)) / (2 * axle);
     const mid = state.yaw + da / 2,
       yaw = state.yaw + da;
-    const p = world(state, mid, d, -2 * axle * Math.sin(da / 2));
+    const p = world(state, mid - engine.slip, d, -2 * axle * Math.sin(da / 2));
     if (blockedByTraffic(road, p, yaw, false) || (atDoor(p, yaw) && !atDoor())) return false;
     for (let i = -6; i <= 6; i++)
       for (let j = -3; j <= 3; j++) {
@@ -430,7 +434,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     Object.assign(state, p, { yaw });
     return true;
   }
-  function step(person: Explorer, input: GameInput, nav: WalkGrid, road: Road, dt: number) {
+  function step(person: Explorer, input: RoadInput, nav: WalkGrid, road: Road, dt: number) {
     if (!active) return;
     const driving = time === seated && !leaving;
     // Allow time to step up to the cab without slowing the approach.
@@ -439,16 +443,15 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       const steps = Math.max(1, Math.ceil(dt * 120)),
         tick = dt / steps;
       for (let i = 0; i < steps; i++) {
-        steer = damp(steer, -input.strafe * 0.557, 5, tick);
-        const target = braking ? 0 : input.forward * (input.forward >= 0 ? 11.8 : 4.6);
-        const rate = braking ? 9.8 : target * speed < 0 ? 7.1 : !target ? 2.45 : 4.1;
-        speed += T.MathUtils.clamp(target - speed, -rate * tick, rate * tick);
+        speed = engine.step(speed, input, tick, braking, body.rotation.z);
+        steer = engine.turn;
         if (speed && !roll(nav, road, tick)) {
+          engine.hit(speed);
           speed = 0;
           break;
         }
       }
-      if (!speed) braking = false;
+      if (!speed || input.brake) braking = false;
     } else if (motorist) {
       // Preserve the actual wheel angles and roll to rest during
       // the approach. Both characters plant before the reach.
@@ -543,6 +546,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     dt: number,
     nav: WalkGrid,
     road: Road,
+    still = false,
   ) {
     if (!frame) return;
     const blend = smoothstep(time, 0, third ? 0.82 : 0.28),
@@ -562,6 +566,17 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       } else {
         target.set(lerp(-0.19, 0.64, follow), 1.01, lerp(-0.93, -0.26, follow));
         view.set(lerp(-3.71, -6.59, follow), lerp(2.42, 3.32, follow), lerp(-4.36, -0.48, follow));
+      }
+      if (!still) {
+        const fast = smoothstep(Math.abs(speed), 2, 30) * follow;
+        const bend = engine.turn * fast;
+        // Look through the turn and pull back under boost. Apply these
+        // offsets before the occlusion sweep so the camera stays outside.
+        target.x += fast * 2.85;
+        target.z -= bend * 3.1;
+        view.x -= fast * (engine.boosting ? 1.32 : 0.62);
+        view.y -= fast * 0.31;
+        view.z += follow * (engine.slip * 4.8 - bend * 2);
       }
       // A following bus can pull up during the door swing. Tuck
       // the camera in ahead of it, then ease back on departure.
@@ -599,12 +614,15 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         head.getWorldPosition(view);
         view.add(new T.Vector3(-0.105 * Math.sin(yaw), 0.073, -0.105 * Math.cos(yaw)));
       } else position(view.copy(frame.place).add(new T.Vector3(0.21, 1.42, 0)));
-      rotation.setFromEuler(new T.Euler(-0.36 - 0.29 * latch - 0.13 * pull, yaw, 0, 'YXZ'));
+      rotation.setFromEuler(new T.Euler(-0.36 + 0.2 * follow - 0.29 * latch - 0.13 * pull, yaw, 0, 'YXZ'));
     }
     cam.position.lerp(view, blend);
     cam.quaternion.slerp(rotation, blend);
   }
   return {
+    get engine() {
+      return engine;
+    },
     get exchanging() {
       return !!borrowed;
     },

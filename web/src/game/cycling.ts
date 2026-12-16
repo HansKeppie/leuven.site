@@ -1,4 +1,7 @@
-import type { Explorer, GameInput, Point, WalkGrid } from '../../../shared/game.ts';
+import { MathUtils as M } from 'three';
+import { Powertrain, type RoadInput } from './powertrain.ts';
+import { hubs } from './motorcycles.ts';
+import type { Explorer, Point, WalkGrid } from '../../../shared/game.ts';
 
 import type { TakenBike } from './takeBike.ts';
 import type { BakeryRound } from './deliveries.ts';
@@ -69,7 +72,18 @@ export function dismount(nav: Paths, floor: Height, p: Point, yaw: number) {
 }
 
 export function cycleMotion(yaw: number, round?: BakeryRound, taken?: TakenBike) {
-  return { round, taken, yaw, crank: 0, wheel: 0, frontWheel: 0, turn: 0, grade: 0, bank: 0 };
+  return {
+    round,
+    taken,
+    engine: taken?.bike.motor ? new Powertrain(taken.bike.motor) : undefined,
+    yaw,
+    crank: 0,
+    wheel: 0,
+    frontWheel: 0,
+    turn: 0,
+    grade: 0,
+    bank: 0,
+  };
 }
 
 export type Cycle = ReturnType<typeof cycleMotion> & { circuit?: StationCircuit };
@@ -84,8 +98,55 @@ export function canRemount(nav: Paths, floor: Height, p: Point, parked: ReturnTy
     connected(nav, floor, p, parked) && fits(nav, parked.x, parked.z, parked.bike.yaw);
 }
 
-export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, input: GameInput, elapsed: number) {
+export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, input: RoadInput, elapsed: number) {
   if (elapsed <= 0) return;
+  if (bike.engine && bike.taken?.bike.motor) {
+    const engine = bike.engine;
+    const steps = Math.ceil(elapsed * 120),
+      dt = elapsed / steps;
+    const r = hubs(bike.taken.bike.motor).rear;
+    const steering = M.clamp(
+      input.strafe - M.clamp(Math.atan2(Math.sin(input.yaw - bike.yaw), Math.cos(input.yaw - bike.yaw)) * 3, -1, 1),
+      -1,
+      1,
+    );
+    const controls = { ...input, strafe: steering };
+    const clear = (x: number, z: number, yaw: number) => {
+      const s = Math.sin(yaw),
+        c = Math.cos(yaw);
+      for (const d of [-0.93, -0.5, 0, 0.5, 0.96]) {
+        if (!nav.positionOpen({ x: x - d * s, z: z - d * c })) return false;
+      }
+      return true;
+    };
+    for (let i = 0; i < steps; i++) {
+      const v = engine.step(p.velocity, controls, dt, false, bike.grade);
+      const yawRate = M.clamp((Math.max(1.7, v) * Math.tan(engine.turn)) / 1.38, -2.16, 2.16);
+      const yaw = bike.yaw + yawRate * dt;
+      const dx = -Math.sin(yaw),
+        dz = -Math.cos(yaw);
+      const x = p.x + v * dt * dx,
+        z = p.z + v * dt * dz;
+      const rise = floor(x + 0.7 * dx, z + 0.7 * dz) - floor(x - 0.68 * dx, z - 0.68 * dz);
+      if (!clear(x, z, yaw) || Math.abs(rise) > 0.64) {
+        if (p.velocity > 1) engine.hit(v);
+        p.velocity = 0;
+        // Finish the frame at rest. Reapplying throttle during the
+        // remaining substeps would hide the stop at low frame rates.
+        bike.bank = M.damp(bike.bank, 0, 10, elapsed - i * dt);
+        break;
+      }
+      bike.grade = M.damp(bike.grade, Math.atan2(rise, 1.38), 17, dt);
+      bike.bank = M.damp(bike.bank, -M.clamp(Math.atan((v * yawRate) / 9.81), -0.66, 0.66), 10, dt);
+      bike.turn = engine.turn;
+      bike.wheel = (bike.wheel + (v * dt) / r) % (Math.PI * 2);
+      bike.yaw = p.yaw = yaw;
+      p.x = x;
+      p.z = z;
+      p.velocity = v;
+    }
+    return;
+  }
   // Mouse movement supplies a desired bearing. A/D steer the same fork
   // as the touch stick. The available steering angle decreases at speed.
   bike.round?.guide(p, input, elapsed, bike.yaw);
@@ -115,8 +176,9 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
     (1 - Math.exp(-elapsed * 6));
   const pedal = input.forward > 0.03,
     brake = input.forward < -0.03;
-  const cruise = (input.sprint ? 10.3 : 6.7) * Math.max(0, input.forward);
-  const acceleration = pedal ? Math.max(-1, Math.min(input.sprint ? 3.5 : 2.7, (cruise - p.velocity) * 1.48)) : 0;
+  const surface = input.surface === 'grass' ? 0.72 : input.surface === 'path' ? 0.91 : 1;
+  const cruise = surface * (input.sprint ? 10.8 : 6.9) * Math.max(0, input.forward);
+  const acceleration = pedal ? Math.max(-1, Math.min(input.sprint ? 4.1 : 2.98, (cruise - p.velocity) * 1.48)) : 0;
   let v = p.velocity;
   if (brake) v = Math.max(0, v + input.forward * elapsed * 8.6);
   else if (pedal || v > 0.05)
