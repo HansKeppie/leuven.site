@@ -1,4 +1,5 @@
 import { berlinDisplays } from '../../../shared/brusselsBerlin.ts';
+import { hertogenDisplays } from '../../../shared/brusselsHertogen.ts';
 import { Neighbourhood } from '../../../shared/livingCity.ts';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, craquele, davidts, deBlick, deBlickSide, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, demoSpel, deRaaf, designDistrict, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, grotteke, guzzi, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, joker, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lama, lamaParijs, lekkerbekske, louis, lucien, maakleerplek, maHua, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, pureHair, pypenFarm, rawette, rawetteSide, rebost, reynaert, reynaertEntry, reynaertHouse, reynaertSide, robberechts, rosetta, rudi, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, trente, vanDeMoer, vertier, vleugels, washoek, waypoint, weldadigheid, xocolata } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
@@ -81,10 +82,11 @@ export async function shopSites(signal: AbortSignal) {
     [879.64, -241.27, -2.663, 7.32],
   ]) index.add(x, z, ['Diestsestraat', 'Diestsestraat', 'retail', x, z, yaw, width]);
   shops = shops.filter((shop) => !diestReplaced(shop) && !bondWindow(shop) && !theatreWindow(shop) && !crossingWindow(shop) && !arcadesWindow(shop) && !galleryWindow(shop) && !stationWindow(shop) && !squareWindow(shop) && !boutiqueWindow(shop) && !terminusWindow(shop));
+  const brusselsDisplays = [...berlinDisplays, ...hertogenDisplays];
   shops = shops.filter(([, street, , x, z]) =>
-    street !== 'Brusselsestraat' || !berlinDisplays.some(site => Math.hypot(site.x - x, site.z - z) < 1.28),
+    street !== 'Brusselsestraat' || !brusselsDisplays.some(site => Math.hypot(site.x - x, site.z - z) < 1.28),
   );
-  for (const { name, trade, x, z, yaw, width } of berlinDisplays) {
+  for (const { name, trade, x, z, yaw, width } of brusselsDisplays) {
     // Split the long terrace wall for the seven-metre neighbourhood lookup.
     for (const u of width > 13 ? [-width / 4, width / 4] : [0]) {
       const a = x + u * Math.cos(yaw), b = z - u * Math.sin(yaw);

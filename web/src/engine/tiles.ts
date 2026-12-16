@@ -16,7 +16,7 @@ import { jacobGround } from './jacobsplein.ts';
 import { jacobShell } from '../../../shared/jacobsplein.ts';
 import { streetBlocks } from './streetBlocks.ts';
 import { bruulGround } from './bruul.ts';
-import { brusselsestraatTile } from '../../../shared/brusselsestraat.ts';
+import { brusselsestraatTile, hertogenTile } from '../../../shared/brusselsestraat.ts';
 import { diestRoofs } from '../../../shared/diestRow.ts';
 import { crownRoofs } from '../../../shared/philipsBend.ts';
 import { esplanadeRoofs } from '../../../shared/esplanade.ts';
@@ -281,7 +281,7 @@ export class City {
       if (this.meta.city === 'leuven' && s.sp) {
         const original = t.tx === 0 && t.ty === 0 ? engelsTile(s) : undefined;
         approachTile(s, t.cx, t.cz, (x, z) => this.height(x, z), original);
-        if (t.tx === -1 && t.ty === 0) sluisTile(s);
+        if (t.tx === -1 && t.ty === 0) { sluisTile(s); hertogenTile(s); }
         if (t.tx === 1 && t.ty === 3) wilseleTile(s);
       }
       if (s.op || s.sp) t.traffic = new TrafficTile(t.cx, t.cz, s);

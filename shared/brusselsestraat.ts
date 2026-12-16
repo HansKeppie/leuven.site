@@ -57,7 +57,7 @@ export const parapets: Point[][] = [
 
 const cx = -500,
   cz = 500;
-function build() {
+function mesh(cz: number) {
   const p: number[] = [],
     a: number[] = [],
     finish: number[] = [],
@@ -78,6 +78,11 @@ function build() {
   function strip(s: Row, n: Row, material: number, course: number) {
     for (let i = 0; i < 4; i++) face([s[i], s[i + 1], n[i + 1], n[i]], material, course);
   }
+  const finishMesh = () => ({ p, a, finish, indices, surface: Float32Array.from(surface) });
+  return { strip, face, finishMesh };
+}
+function build() {
+  const { strip, face, finishMesh } = mesh(cz);
   const kerb = (row: Row, d: number) => row.map(([x, z, y]) => [x, z + d, y]) as Row;
   const l = kerb(lower, -0.1875),
     h = kerb(upper, 0.1875);
@@ -94,7 +99,7 @@ function build() {
         right = row[i + 1];
       face([left, right, [right[0], right[1], 20.25], [left[0], left[1], 20.25]], 21, 0);
     }
-  return { p, a, finish, indices, surface: Float32Array.from(surface) };
+  return finishMesh();
 }
 const span = build(),
   path = new SurfaceTriangles(span.surface);
@@ -150,4 +155,131 @@ export function brusselsestraatTile(tile: Sections) {
     });
     return;
   }
+}
+
+// The second crossing is west of Lei, beside the former Spar. The road
+// overlay crosses the stream but the base map has no deck in g/-1_0.
+// Follow WBN 1938526 past the fish shop, then turn along the south bank.
+const apron: Row = [
+  [-418.875, -81.875, 21.9375],
+  [-417.1875, -81.5625, 22.0625],
+  [-413.9375, -79.625, 22.1875],
+  [-410.75, -77.75, 22.1875],
+  [-407, -77.375, 22],
+];
+export const hertogenEdge: Point[] = [...apron.slice(1, 4), [-409.8125, -77.625, 22.125], [-410.5625, -74.75, 22.0625]];
+function hertogenSpan() {
+  const { strip, face, finishMesh } = mesh(-500);
+  // WGO 1419894 and 1954422. The outer columns taper under the road
+  // on either bank, before the zebra crossing on the eastern landing.
+  const a: Row = [
+    [-419.5, -83.8125, 21.9375],
+    [-417.375, -83.4375, 22.125],
+    [-413, -81.625, 22.1875],
+    [-408.5, -79.8125, 22.1875],
+    [-406.5, -79.25, 22],
+  ];
+  const b: Row = [
+    [-418.5, -89.1875, 21.9375],
+    [-416.375, -88.8125, 22.125],
+    [-411.0625, -87.375, 22.1875],
+    [-406.875, -86.25, 22.1875],
+    [-405, -85.75, 22],
+  ];
+  const forecourt: Row = [
+    [-417.25, -91.375, 22],
+    [-415.375, -91.0625, 22.125],
+    [-410.375, -90.25, 22.1875],
+    [-406.1875, -89.5625, 22.1875],
+    [-404.125, -89.25, 22],
+  ];
+  const kerb = (row: Row, d: number) => row.map(([x, z, y]) => [x, z + d, y]) as Row;
+  const l = kerb(a, -0.1875),
+    r = kerb(b, 0.1875);
+  strip(apron, a, 27, 34);
+  strip(a, l, 27, 68);
+  strip(l, r, 30, 17);
+  strip(r, b, 27, 68);
+  strip(b, forecourt, 27, 34);
+  // Carry the recessed forecourt through to the existing building.
+  const shop: Row = [
+    [-415, -96, 22.0625],
+    [-413.75, -95.5, 22.1875],
+    [-409.5625, -93.875, 22.1875],
+    [-406.1875, -92.625, 22.1875],
+    [-404, -91.75, 22],
+  ];
+  strip(forecourt, shop, 27, 34);
+  // Solid parapet and projecting coping. Keep vertical faces and caps
+  // out of the triangle index used by pedestrians and traffic.
+  const raised = ([x, z, y]: Point, h: number, d: number, turn: boolean): Point => [
+    x + (turn ? d : 0),
+    z + (turn ? 0 : d),
+    y + h,
+  ];
+  for (let j = 1; j < hertogenEdge.length; j++) {
+    const u = hertogenEdge[j - 1],
+      v = hertogenEdge[j];
+    const turn = j === hertogenEdge.length - 1;
+    for (const [bottom, top, radius, material] of [
+      [-2, 0.8125, 0.1875, 21],
+      [0.8125, 0.9375, 0.25, 38],
+    ]) {
+      const row = (h: number) => [
+        raised(u, h, radius, turn),
+        raised(v, h, radius, turn),
+        raised(v, h, -radius, turn),
+        raised(u, h, -radius, turn),
+      ];
+      const low = row(bottom),
+        high = row(top);
+      for (let i = 0; i < 4; i++) {
+        const k = (i + 1) % 4;
+        face([low[i], low[k], high[k], high[i]], material, 0);
+      }
+      if (material === 38) face(high, material, 0);
+    }
+  }
+  return finishMesh();
+}
+const hertogen = hertogenSpan();
+const paving = new SurfaceTriangles(hertogen.surface);
+export function hertogenPath(x: number, z: number) {
+  if (x < -419.5 || x > -404 || z < -96 || z > -77.375) return false;
+  // Do not open the neighbouring walls on the coarse grid.
+  if (z < -90.69 + (x + 415.375) * 0.16 && (x < -414.94 - (z + 91.0625) * 0.35 || z < -95.05 + (x + 413.75) * 0.38))
+    return false;
+  return paving.elevation(x, z) !== undefined;
+}
+export function hertogenDeck(points: Float32Array) {
+  const result = new Float32Array(points.length + hertogen.surface.length);
+  result.set(points);
+  result.set(hertogen.surface, points.length);
+  return result;
+}
+export function hertogenTile(tile: Sections) {
+  const base = tile.sp.length / 4;
+  const count = base + hertogen.finish.length;
+  const indices =
+    count > 65535
+      ? new Uint32Array(tile.si.length + hertogen.indices.length)
+      : new Uint16Array(tile.si.length + hertogen.indices.length);
+  indices.set(tile.si);
+  indices.set(
+    hertogen.indices.map((i) => base + i),
+    tile.si.length,
+  );
+  tile.si = indices;
+  const courses = new Uint8Array(count);
+  if (tile.ssurface) courses.set(tile.ssurface);
+  courses.set(hertogen.finish, base);
+  tile.ssurface = courses;
+  const positions = new Int16Array(count * 4),
+    attributes = new Uint8Array(count * 4);
+  positions.set(tile.sp);
+  positions.set(hertogen.p, base * 4);
+  attributes.set(tile.sa);
+  attributes.set(hertogen.a, base * 4);
+  tile.sp = positions;
+  tile.sa = attributes;
 }

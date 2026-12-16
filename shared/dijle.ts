@@ -1,5 +1,5 @@
 import { sluisSpans, sluisSection, sluiceFurniture } from './sluispark.ts';
-import { parapets } from './brusselsestraat.ts';
+import { hertogenEdge, parapets } from './brusselsestraat.ts';
 import { courtKit } from './courtKit.ts';
 import { stadiumPoint } from './denDreef.ts';
 import type { Point } from './game.ts';
@@ -88,6 +88,10 @@ for (const [i, row] of parapets.entries()) {
     brusselsestraatRails,
     i ? 0.07 : 0.2,
   );
+}
+for (let i = 1; i < hertogenEdge.length; i++) {
+  const [x, z] = hertogenEdge[i - 1], [u, v] = hertogenEdge[i];
+  edge.line(x, z, u, v, 0.25, 0.9375);
 }
 export const sluiceRails: typeof dijleRails = [];
 for (const span of sluisSpans) {
