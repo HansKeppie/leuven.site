@@ -903,6 +903,18 @@ export const postSide = {
   ...frontPoint(postKruidvat, postKruidvat.right, -0.02), yaw: postKruidvat.yaw + Math.atan2(38.53, 3.61),
 };
 
+// The restaurant sits 1.4 m behind the neighbouring pub. Their walls
+// follow slightly different bearings on this pedestrian lane.
+export const ristoranteRossi = {
+  file: 'RistoranteRossi', x: 27.02, z: 259.71, yaw: 2.9367,
+  left: -4.13, right: 4.17, door: 0.076,
+};
+export const thomasStapleton = {
+  file: 'ThomasStapleton', x: 40.39, z: 261.6, yaw: 2.8786,
+  left: -5.81, right: 9.39, door: 3.712, sideDoor: 6.108,
+};
+export const standonckSites = [ristoranteRossi, thomasStapleton];
+
 // The corner at number 2 presents five bays on Rijschoolstraat and four
 // on Vaartstraat. Ivy follows the garden wall up to the school gate.
 export const galerieLouisPierre = {
@@ -1793,6 +1805,7 @@ export const torfs = {
 };
 
 export const fittedFronts = [
+  ...standonckSites,
   galerieLouisPierre, tweebronnen,
   ...layensSites.map(({ walls }) => walls[0]),
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
@@ -2595,6 +2608,17 @@ export function fittedFrontFixtures() {
     row(site, cart - 0.299, 0.672, cart + 0.299, 0.672, 0.254, 1.655);
     row(site, board - 0.218, 0.627, board + 0.218, 0.627, 0.266, 1.252);
     post(site, flag, 0.512, 0.249, 3.358);
+  }
+  {
+    const r = ristoranteRossi, p = thomasStapleton;
+    row(r, r.left, 0.021, r.right, 0.021, 0.143, 3.558);
+    row(p, p.left, 0.046, p.right, 0.046, 0.159, 3.689);
+    // Exposed return to number 2, two folded parasols and the
+    // raised threshold at the head of the wooden ramp.
+    row(p, p.right, 0, 9.28, -1.42, 0.145, 3.787);
+    for (const u of [-5.334, 2.279]) post(p, u, 0.566, 0.288, 2.904);
+    row(p, p.door - 0.811, 0.381, p.door + 0.811, 0.381, 0.123, 0.127);
+    row(p, p.sideDoor - 0.823, 0.274, p.sideDoor + 0.823, 0.274, 0.113, 0.161);
   }
   // Number 2 and its garden boundary follow the same building line.
   {

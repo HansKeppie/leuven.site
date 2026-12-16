@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, demoSpel, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, hairConcept, herbrand, hermans, ilDaino, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, tMore, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
-import { galerieLouisPierre, layensSites, louisPierreSide, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -186,6 +186,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   let disposed = false;
   let tradingHours: (() => void) | undefined;
   const west = brusselsWest.find((site) => site.file === file);
+  const standonck = standonckSites.find((site) => site.file === file);
   // Wait for the replacement geometry before clipping a city tile.
   // The kiosk takes the entire shell. The two entrances only open
   // below their lintels. The brick rows only replace the old roof.
@@ -633,6 +634,16 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
         uRoomSize.value[i].set(half, shop.position.y - 0.44, 33.864, depth);
       }
+      return;
+    }
+    if (standonck) {
+      if (uRoomCount.value >= uRooms.value.length) return;
+      const { left, right, yaw } = standonck;
+      const p = frontPoint(standonck, (left + right) / 2, 0);
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(p.x, p.z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set((right - left) / 2 + 0.025, shop.position.y - 0.894,
+        shop.position.y + 14.115, 3.132);
       return;
     }
     if (file === galerieLouisPierre.file || file === tweebronnen.file) {
@@ -1330,7 +1341,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if (file === galerieLouisPierre.file || file === tweebronnen.file ||
+      if (standonck || file === galerieLouisPierre.file || file === tweebronnen.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);
         return;
