@@ -2982,6 +2982,8 @@ export function enterStreet(
     else if (car.active) {
       input.strafe = THREE.MathUtils.clamp(input.strafe + down('ArrowRight') - down('ArrowLeft'), -1, 1);
       car.step(person, input, nav, people, dt);
+      const bump = car.takePedestrianHit();
+      if (bump) people.bump(bump.motion, nav, crash, bump.root);
       const event = car.takeImpact();
       if (event) crash(event);
     } else if (boat && (advanceLesson(boat, person, dt) || boat.transfer)) {
@@ -3067,6 +3069,18 @@ export function enterStreet(
         input,
         dt,
       );
+    // Use actual movement, including board strafing and reverse. A mount,
+    // a travel jump or a rider above the street is never a collision.
+    if (dt > 0 && (cycle || person.riding) && !cycle?.taken?.busy && !onRamp && !currentJump) {
+      const dx = person.x - ox, dz = person.z - oz;
+      const pace = Math.min(Math.hypot(dx, dz) / dt, Math.abs(person.velocity) || cycle?.impact || 0);
+      if (pace >= 3.15 && people.bump({
+        kind: cycle?.engine ? 'motor' : cycle?.round || cycle?.taken?.bike.cargo ? 'cargo' : cycle ? 'bike' : 'board',
+        from: {x:ox, z:oz}, to: person, height: playerFloor(ox, oz), speed: pace, yaw: Math.atan2(-dx, -dz),
+      }, nav, crash)) {
+        person.velocity *= 0.17;
+      }
+    }
     if (cycle?.impact && !onRamp && fall.start(cycle, person, ridingSpace)) {
       if (cycle.taken) lastRide = cycle.taken;
       else parkedBike = { x: person.x, z: person.z, bike: cycle };
@@ -4383,6 +4397,7 @@ export function enterStreet(
       flowers.thanking,
       U.uShower.value,
       take?.target,
+      crash,
     );
     audio.playRoad(soundWall, !!nave, enclosed);
     square.shadows(person, cam.position, shadowCasters, contacts);

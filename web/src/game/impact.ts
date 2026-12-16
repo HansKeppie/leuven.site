@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 export interface Impact {
-  kind: 'car' | 'motor' | 'bike' | 'slide';
+  kind: 'car' | 'motor' | 'bike' | 'slide' | 'bump';
   x: number;
   z: number;
   yaw: number;
@@ -43,6 +43,12 @@ export function impactSound(ctx: AudioContext, output: GainNode, noise: AudioBuf
     filter.frequency.exponentialRampToValueAtTime(0.38 * hz, at + duration);
     node.connect(filter).connect(envelope(at, volume, duration));
     node.start(at, 0.7 * offset, duration);
+  }
+  if (kind === 'bump') {
+    tone(0, 141, 53, 0.33, 0.22);
+    burst(0, 770, 0.48, 0.27);
+    burst(0.048, 2230, 0.25, 0.19);
+    return;
   }
   tone(0, car ? 132 : 181, car ? 34 : 52, car ? 0.59 : 0.36, 0.39);
   burst(0, slide ? 510 : 1860, 0.79, slide ? 0.31 : 0.21);
@@ -88,6 +94,7 @@ export function impactEffects(scene: T.Scene, floor: (x: number, z: number) => n
   });
   let next = 0;
   function emit({ kind, x, z, yaw, power }: Impact, reduced: boolean) {
+    if (kind === 'bump') return;
     const slide = kind === 'slide',
       car = kind === 'car';
     const y = floor(x, z) + (slide ? 0.09 : car ? 0.52 : 0.37);

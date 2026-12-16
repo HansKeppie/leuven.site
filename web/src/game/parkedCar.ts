@@ -1,3 +1,4 @@
+import type { Passage } from './pedestrianImpact.ts';
 import type { Impact } from './impact.ts';
 import { Powertrain, type RoadInput } from './powertrain.ts';
 import * as T from 'three';
@@ -141,6 +142,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   let boom = 1;
   let recoil: { age: number; power: number; side: number; end: number; flank: number; incoming: number } | undefined;
   let collision: Impact | undefined;
+  let pedestrianHit: { root: T.Object3D; motion: Passage } | undefined;
   let speed = 0,
     steer = 0,
     braking = false,
@@ -199,8 +201,19 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
           facing: a.root.rotation.y,
           otherSlot: a.occupied?.car.slot,
         })
-      )
+      ) {
+        if (!door && time === seated && a.kind === 'walking' && Math.abs(speed) >= 3.15) {
+          pedestrianHit = {
+            root: a.root,
+            motion: {
+              kind: tall ? 'van' : 'car',
+              from: { x: state.x, z: state.z }, to: p,
+              yaw: yaw - half * Math.sign(speed), speed: Math.abs(speed), height: root.position.y,
+            },
+          };
+        }
         return a.kind === 'driving' ? a.root.position : true;
+      }
     for (const c of parked)
       if (
         c !== target &&
@@ -395,7 +408,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     return tall ? takeVanPose(t, wheel, ground) : takeCarPose(t, wheel, ground, car.drop);
   }
   function park() {
-    recoil = collision = undefined;
+    pedestrianHit = recoil = collision = undefined;
     const resume = borrowed;
     if (resume) {
       parked.delete(resume.car);
@@ -688,6 +701,11 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     }
   }
   return {
+    takePedestrianHit() {
+      const event = pedestrianHit;
+      pedestrianHit = undefined;
+      return event;
+    },
     takeImpact() {
       const event = collision;
       collision = undefined;

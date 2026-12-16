@@ -169,7 +169,19 @@ function poseRider(
   path: Parameters<typeof fallFrame>[0],
   time: number,
 ) {
-  const { x, z, hip, tilt, facing, roll, pose } = fallFrame(path, time);
+  const settle = ease(time, path.flight, path.flight + 0.12) *
+    (1 - ease(time, path.flight + path.slide + 0.25, path.flight + path.slide + 0.58));
+  return applyFall(model, floor, dt, fallFrame(path, time), settle);
+}
+
+export function applyFall(
+  model: Pick<ReturnType<typeof pedestrian>, 'root' | 'update'>,
+  floor: Height,
+  dt: number,
+  frame: ReturnType<typeof fallFrame>,
+  settle: number,
+) {
+  const { x, z, hip, tilt, facing, roll, pose } = frame;
   const { root } = model;
   const ground = floor(x, z);
   root.visible = true;
@@ -180,10 +192,7 @@ function poseRider(
   // A curb, slope or a bracing elbow can arrest the fall before the
   // pelvis reaches its target. Solve the final lift against the posed rig.
   root.updateMatrixWorld(true);
-  let lift =
-    -0.12 *
-    ease(time, path.flight, path.flight + 0.12) *
-    (1 - ease(time, path.flight + path.slide + 0.25, path.flight + path.slide + 0.58));
+  let lift = -0.12 * settle;
   for (const [name, radius] of contacts) {
     const bone = root.getObjectByName(name);
     if (!bone) continue;

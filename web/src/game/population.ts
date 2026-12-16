@@ -1,3 +1,5 @@
+import { knockdown, pedestrianContact, reactToTraffic, type Passage } from './pedestrianImpact.ts';
+import type { Impact } from './impact.ts';
 import { motorsReady } from './motorcycles.ts';
 import { parkedApproach, type Bay, type StreetParking } from './streetParking.ts';
 import { spiral, spiralProjection } from '../../../shared/stationSpiral.ts';
@@ -79,6 +81,8 @@ type Traveller = {
   junction?: Lane;
   passing?: boolean;
   offeredAt?: number;
+  reaction?: ReturnType<typeof knockdown>;
+  safeUntil?: number;
   yieldingAt?: number;
   platformUntil?: number;
 };
@@ -209,6 +213,35 @@ export function population(
       occupiedByPeer(p, kind, facing) ||
       (boarding && bikeSpace(boarding, p, kind, facing, slot))
     );
+  }
+
+  function bump(motion: Passage, nav: WalkGrid, impact: (event: Impact) => void, target?: T.Object3D) {
+    if (motion.speed < 3.15) return false;
+    let hit = false;
+    for (const a of actors) {
+      const { root, walk, departure, path } = a;
+      if (!walk || !root.visible || a.reaction || time < (a.safeUntil ?? 0) || (target && root !== target)) continue;
+      // A displaced cyclist keeps a separate articulated bicycle rig.
+      // Drivers use the walking rig once they finish leaving the car.
+      if (departure?.cycle || (departure && departure.age < 2.14)) continue;
+      const p = root.position;
+      const contact = pedestrianContact(motion, p, p.y);
+      if (!contact) continue;
+      const level = elevation(path, a.at);
+      const near = Array.from(actors).filter(other =>
+        other !== a && other.root.visible && Math.abs(other.root.position.y - p.y) < 1 &&
+        Math.hypot(other.root.position.x - p.x, other.root.position.z - p.z) < 9);
+      a.reaction = knockdown(motion, p, root.rotation.y, contact, level, q => {
+        if (!open(nav, path, q) || service.covers(q) || blockedSpace(q, 'walking')) return false;
+        return !near.some(other => other.kind === 'driving'
+          ? overlaps(other.slot, other.root.position, other.root.rotation.y, q, 'walking')
+          : Math.hypot(other.root.position.x - q.x, other.root.position.z - q.z) < (other.bike ? 1 : .44));
+      });
+      a.pace = a.lateral = 0;
+      if (!hit) impact({kind:'bump', x:p.x, z:p.z, yaw:motion.yaw, power:contact.power});
+      hit = true;
+    }
+    return hit;
   }
 
   function depart(
@@ -784,6 +817,7 @@ export function population(
     thanking?: (obj: T.Object3D) => boolean,
     rain = 0,
     offered?: Traveller['bike'],
+    land: (event: Impact) => void = () => {},
   ) {
     time += dt;
     parkedMotors(p, contacts, casters);
@@ -843,7 +877,7 @@ export function population(
       for (const other of actors)
         if (other.path !== acrossLadeuze && nearLadeuze(other.root.position) < 31) traffic.push(other.root.position);
       pair.motion.advance(
-        dt, p, !!rider, !!warned && pair.walkers.includes(warned), traffic,
+        pair.walkers.some(a => a.reaction) ? 0 : dt, p, !!rider, !!warned && pair.walkers.includes(warned), traffic,
         (q) => nav.positionOpen(q) && !blockedSpace(q, 'walking'),
         pair.walkers.some((a) => thanking?.(a.root)),
       );
@@ -869,6 +903,30 @@ export function population(
         onBridge.has(path) && (onStationDeck(root.position) || onEngelsDeck(root.position));
       const { x, z } = root.position,
         d = Math.hypot(x - p.x, z - p.z);
+      if (a.reaction && a.walk) {
+        const reaction = a.reaction;
+        const clear = (q: Point) => open(nav, path, q) && !service.covers(q) && !blockedSpace(q, 'walking');
+        let done = reactToTraffic(a.walk, reaction, dt, level, clear, land);
+        // A vehicle can park across the return path during recovery.
+        // Rejoin a little farther along the pavement without warping.
+        if (reaction.blocked > 1 && path !== acrossLadeuze && !onBridge.has(path) && path !== ramp) {
+          const route = pavement(root.position, root.rotation.y, [{ path, mode: 'path' }], nav, q => !clear(q));
+          reaction.blocked = 0;
+          if (route.path.length > 0.1) {
+            Object.assign(a, route, { at: 0, direction: 1, side: 0, turning: false });
+            done = true;
+          }
+        }
+        if (done) {
+          a.reaction = undefined;
+          a.safeUntil = time + 0.85;
+        }
+        if (d < 26) casters.push(root);
+        const q = root.position;
+        const grounded = reaction.stumble || reaction.age >= reaction.flight;
+        contacts.add(q.x, level(q.x,q.z), q.z, reaction.angle, false, 1, grounded ? .84 : .48, grounded ? 1.26 : .68);
+        continue;
+      }
       if (departure?.cycle && d > reach.cycling + 18) {
         // Keep the rider anchored while the frame is in another district.
         a.walk!.update(0, 0);
@@ -1281,6 +1339,7 @@ export function population(
     observe,
     describe,
     blocksBike,
+    bump,
     depart,
     service,
     traffic: () => actors,

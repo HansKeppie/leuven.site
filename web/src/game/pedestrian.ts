@@ -136,7 +136,7 @@ export function pedestrian(
       mixer.update(0);
       figure.updateMatrixWorld(true);
       settleWrists = fitWrists(figure);
-      if (player || role === 'keeper' || seated || motorist) activityRig = activityPose(figure, root);
+      if (player || role === 'keeper' || role === 'bystander' || seated || motorist) activityRig = activityPose(figure, root);
       if (player) spring = jumpPose(figure, root);
       if (role === 'bystander') standing = standingMotion(figure, seed);
       bag = accessorise(figure, seed, size, broad);
