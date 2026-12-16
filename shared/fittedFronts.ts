@@ -1071,6 +1071,24 @@ export const davidts = {
   path: 5.409,
 };
 
+// Paternosterstraat 16. The street runs between the two wings
+// and the row of odd numbers. The visitor gate is on the left
+// in the recessed wall. The covered drive is private.
+export const martens = {
+  file: 'Martens',
+  x: 1305.747,
+  z: -503.161,
+  yaw: 2.27489,
+  left: -13.637,
+  right: 13.637,
+  gate: -3.878,
+  walls: [
+    [-13.637, 0], [-6.144, 0.01], [-6.146, -4.49],
+    [5.947, -4.518], [6.007, -0.006], [13.637, 0],
+  ],
+  trees: [-9, 2.14, 6.76, 12.64],
+};
+
 // The Monstertjes survey point is on Paswerkerij 15. The registered
 // office at number 12 is further north on the opposite side.
 export const paswerkerij = {
@@ -1517,6 +1535,15 @@ export function fittedFrontFixtures() {
   }
   post(davidts, 2.267, 9.747, 0.053, 1.927);
   post(davidts, -17.09, 9.81, 0.127, 7.923);
+
+  for (let i = 1; i < martens.walls.length; i++) {
+    const [x, d] = martens.walls[i - 1], [u, v] = martens.walls[i];
+    row(martens, x, d, u, v, 0.144, 3.92);
+  }
+  for (const x of martens.trees) post(martens, x, 3.39, 0.13, 3.92);
+  for (const [x, d, r] of [[-6.859, 0.557, 0.45], [2.695, 3.289, 0.357], [12.072, 3.393, 0.451]])
+    post(martens, x, d, r, 0.793);
+  row(martens, 7.584, 3.443, 11.421, 3.443, 0.485, 0.98);
 
   // Ground floor returns only. Keep the lane and the space beneath
   // the upper rooms clear except for the parked bicycles and planter.
