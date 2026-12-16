@@ -46,7 +46,7 @@ it('removes just the eight snapshot shops and eleven old elevations between Flug
     expect(rows).toHaveLength(14);
     expect(rows[7].name).toBe('Wok n Maki');
     expect(rows[13].name).toBe('Che-Veux');
-    expect(shops.some(([name, street]) => street === 'Diestsestraat' && name === 'Spar Express')).toBe(true);
+    expect(raw.filter(coffeeWindow).some(([name]) => name === 'Spar Express')).toBe(false);
     expect(
       raw
         .filter(coffeeWindow)

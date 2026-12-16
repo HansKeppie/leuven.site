@@ -321,9 +321,41 @@ const coffeeWalls = new Map([
 export function coffeeUpper(x: number, z: number) {
   return coffeeWalls.get(x) === z;
 }
+// Keep the shops at 174 and 176 separate across the mouth of Lepelstraat.
+const sparPins = new Map([
+  [657.03, -179.13],
+  [661.1, -188.86],
+  [678.16, -194.16],
+  [683.71, -187.22],
+  [701.52, -192.62],
+  [708.64, -203.21],
+  [710.15, -195.27],
+  [717.9, -197.56],
+]);
+export function sparWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && sparPins.get(x) === z;
+}
+const sparWalls = new Map([
+  [657, -179.09375],
+  [664.5, -181.375],
+  [670.0625, -191.5625],
+  [671.5625, -183.53125],
+  [675.34375, -184.6875],
+  [683.125, -187.0625],
+  [687.25, -197.15625],
+  [691.375, -189.5625],
+  [696.28125, -191.03125],
+  [701.5, -192.625],
+  [710.15625, -195.25],
+  [716.53125, -205.59375],
+  [720.90625, -198.4375],
+]);
+export function sparUpper(x: number, z: number) {
+  return sparWalls.get(x) === z;
+}
 export function diestReplaced(shop: Shop) {
-  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop) || salonWindow(shop) || coffeeWindow(shop);
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop) || salonWindow(shop) || coffeeWindow(shop) || sparWindow(shop);
 }
 export function upperReplaced(x: number, z: number) {
-  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z) || salonUpper(x, z) || coffeeUpper(x, z);
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z) || salonUpper(x, z) || coffeeUpper(x, z) || sparUpper(x, z);
 }

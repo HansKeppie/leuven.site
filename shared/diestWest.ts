@@ -1,3 +1,4 @@
+import spar from './diestSpar.json' with { type: 'json' };
 import coffee from './diestCoffee.json' with { type: 'json' };
 import salon from './diestSalon.json' with { type: 'json' };
 import corner from './diestCorner.json' with { type: 'json' };
@@ -103,7 +104,10 @@ export const stair151Local = shopFrame(stair151);
 const coffeeStreet = street(coffee);
 export const coffeeCentre = coffeeStreet.point(coffee.centre);
 export const coffeeDisplays = spans(coffee.fronts, coffeeStreet);
-export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays, ...salonDisplays, ...coffeeDisplays];
+const sparStreet = street(spar);
+export const sparCentre = sparStreet.point(spar.centre);
+export const sparDisplays = spans(spar.fronts, sparStreet);
+export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays, ...salonDisplays, ...coffeeDisplays, ...sparDisplays];
 
 // The tile placed the tree in the centre of MANO’s doorway. In the
 // station-side view it stands out by the first flag and the passage.
@@ -188,6 +192,7 @@ export function diestWestFixtures() {
   addStands(corner.stands, cornerDisplays);
   addStands(salon.stands, salonDisplays);
   addStands(coffee.stands, coffeeDisplays);
+  addStands(spar.stands, sparDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;
   for (const [i, u, d] of sports.stands) {
