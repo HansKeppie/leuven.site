@@ -435,6 +435,13 @@ export const maakleerplek = {
   door: -1.32,
   millYaw: 2.805,
 };
+// Craenendonck 3–7. The supermarket fascia bridges the two buildings
+// on the right. All three elevations load together at the number 5 pin.
+export const craenendonck = {
+  file: 'Craenendonck', x: -93.39, z: -171.42, yaw: 2.569,
+  left: -13.159, join: -3.353, right: 7.927, depth: 10.959,
+  night: -5.605, ramp: -1.616, steps: 2.072,
+};
 // Keep the survey point on the workshop. Number 2 and its three
 // signs face the junction, across the shorter wall of the same block.
 export const craquele = {
@@ -1849,7 +1856,7 @@ export const torfs = {
 export const fittedFronts = [
   ...diestsevestSites,
   ...standonckSites,
-  galerieLouisPierre, tweebronnen,
+  craenendonck, galerieLouisPierre, tweebronnen,
   ...layensSites.map(({ walls }) => walls[0]),
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
   ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua,
@@ -2151,6 +2158,15 @@ export function fittedFrontFixtures() {
   row(belBo, -29.312, -33.961, 5.86, -33.961, 0.958, 1.209);
   for (const x of [-24.64, -11.16, 4.55]) post(belBo, x, -30.83, 0.198, 5.75);
   row(torfs, -33.542, -0.788, -7.41, -28.45, 1.202, 1.91);
+  // Three paired arches, service cabinet and trolley bay. Only the
+  // level side of number 5 allows passage as far as the glass doors.
+  row(craenendonck, -13.918, -0.145, -3.189, 0.029, 0.133, 3.8);
+  row(craenendonck, -3.728, 0.188, -3.433, 0.22, 0.169, 1.095);
+  row(craenendonck, -3.186, 0, -3.186, -2.178, 0.136, 3.6);
+  row(craenendonck, -3.186, -2.178, -1.095, -2.178, 0.126, 3.6);
+  row(craenendonck, -1.095, -2.178, -1.095, 0.036, 0.139, 3.6);
+  row(craenendonck, -2.632, -0.407, -2.632, -1.507, 0.343, 1.023);
+  row(craenendonck, -1.095, 0.036, 8.527, 0.095, 0.137, 3.6);
   // The door sits behind the barrel of the stone arch. A bike rack
   // and a pair of terrace tables leave the central strip of setts open.
   row(barboek, -5.531, 0, -4.281, 0, 0.152, 3.24);

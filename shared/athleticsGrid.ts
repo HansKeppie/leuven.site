@@ -2,7 +2,7 @@ import { berlinPassages } from './brusselsBerlin.ts';
 import { gatePavements, alexandre, alexandreLocal, pianoPavements, blauwput, blauwputLocal, kinepolis, kinepolisLocal, cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
 import { bondPassages } from './bondWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
-import { diestsevestSites, galerieLouisPierre, harvestSquare, layensSites, louisPierreSide, standonckSites, tweebronnen, tweebronnenRecesses } from './fittedFronts.ts';
+import { craenendonck, diestsevestSites, galerieLouisPierre, harvestSquare, layensSites, louisPierreSide, standonckSites, tweebronnen, tweebronnenRecesses } from './fittedFronts.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
 import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, barboek, belBo, belBoDoor, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, deBlick, deBlickSide, deBrugLocal, deBrugWall, demoSpel, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, fikaLab, flyBikes, flyBikesLocal, fomar, fomarLocal, footloose, fremozia, frisador, giraffe, giraffeLocal, gloria, go4Local, go4Wall, grotteke, guzzi, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, interBikes, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lekkerbekske, lembrechts, lembrechtsLocal, louis, louisLocal, maes, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, nouga, nuu, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, postKruidvat, postSide, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rijwegBeds, robberechts, rudi, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, terEycken, tMore, tokio, torfs, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal, xocolata } from './fittedFronts.ts';
@@ -146,6 +146,12 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(fomar, fomarLocal, 17, (u, d) => {
     if (u > -4.22 && u < 9.73 && d > -0.36 && d < 2.67) return true;
     if (u < fomar.left + fomar.slope * d + 0.31 && u > -6.94 && d > -15.37 && d < 1.24) return true;
+  });
+  // Craenendonck. The fitted arcade follows a slight bend in the road.
+  // Reserve the pavement and the level entrance beside the trolleys.
+  patch(craenendonck, hermansLocal(craenendonck), 15, (u, d) => {
+    if (u > -13.65 && u < 8.322 && d > -0.432 && d < 1.661) return true;
+    if (u > -3.345 && u < -0.866 && d > -2.272 && d <= -0.432) return true;
   });
   // The parking lane on Ridderstraat. Clear coarse cells along the
   // glass and keep the turn onto the diagonal pedestrian entrance.

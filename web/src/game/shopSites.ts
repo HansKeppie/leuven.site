@@ -8,7 +8,7 @@ import { allBondDisplays } from '../../../shared/bondWest.ts';
 import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWindow, arcadesWindow, bondWindow, crossingWindow, theatreWindow } from './bondWest.ts';
 import { diestReplaced } from './diestWest.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
-import { diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
 export type Shop = [string, string, string, number, number, number, number];
@@ -97,6 +97,16 @@ export async function shopSites(signal: AbortSignal) {
         const centre = frontPoint(site, u, d);
         index.add(centre.x, centre.z, [shop[0], shop[1], shop[2], centre.x, centre.z, site.yaw + angle, width]);
       }
+      continue;
+    }
+    if (shop[1] === 'Craenendonck' && (shop[0] === 'Färm' || shop[0] === 'Euronight')) {
+      // Keep both search pins, but reserve the full span of each sign.
+      // Färm continues across the adjoining pale house up to number 9.
+      const { left, join, right, yaw } = craenendonck;
+      const [a, b] = shop[0] === 'Färm' ? [join, right] : [left, join];
+      const { x, z } = frontPoint(craenendonck, (a + b) / 2, 0);
+      shop[6] = b - a;
+      index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, b - a]);
       continue;
     }
     // The Vismarkt model supplies the pop-up studio shown in September 2024.

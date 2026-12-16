@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, demoSpel, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, guzzi, hairConcept, herbrand, hermans, ilDaino, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, maHua, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
-import { diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -211,6 +211,17 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       return;
     }
     if (uRoomCount.value >= uRooms.value.length) return;
+    if (file === craenendonck.file) {
+      // One slot for the whole run beside Vismarkt. Follow the party
+      // walls back to the eaves and retain the roofs behind the shops.
+      const { left, right, depth } = craenendonck;
+      const { x, z } = frontPoint(craenendonck, (left + right) / 2, 0.116);
+      const yaw = craenendonck.yaw - 0.049;
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set((right - left) / 2 + 0.049, shop.position.y - 0.81, shop.position.y + 16.38, depth);
+      return;
+    }
     if (west) {
       // The ground floor and pitched roof load together. Stop the
       // cut at the first return behind each covered passage.
@@ -1355,7 +1366,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       const roofs = file === xocolata.file ? ['Roof', 'Solar']
         : west || file === guzzi.file || file === docsBar.file || file === frisador.file || file === nuu.file || file === frietverslinder.file || file === tokio.file || file === deRaaf.file || file === demoSpel.file || file === auFlan.file || file === terEycken.file || file === maHua.file ? ['Roof']
         : file === duigem.file ? ['Tile', 'Roof']
-        : file === fomar.file || file === oliveera.file || file === brouwers.file || file === lekkerbekske.file || file === nouga.file || file === rudi.file || file === robberechts.file ? ['Tile']
+        : file === craenendonck.file || file === fomar.file || file === oliveera.file || file === brouwers.file || file === lekkerbekske.file || file === nouga.file || file === rudi.file || file === robberechts.file ? ['Tile']
         : file === paswerkerij.file || file === argenta.file || file === waypoint.file || file === kreatos.file || file === belBo.file || file === torfs.file || file === fremozia.file || file === barFit.file || file === barboek.file || file === tMore.file ? ['FlatRoof'] : [];
       for (const roofFinish of roofs) {
         // Old gables in the shadow atlas cross these replacement roofs.
@@ -1368,7 +1379,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if (frontage || file === galerieLouisPierre.file || file === tweebronnen.file ||
+      if (frontage || file === craenendonck.file || file === galerieLouisPierre.file || file === tweebronnen.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);
         return;
