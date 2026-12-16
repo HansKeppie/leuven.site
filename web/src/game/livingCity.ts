@@ -1,4 +1,5 @@
 import { parkVehicle } from './livingVehicles.ts';
+import { kreatos } from '../../../shared/fittedFronts.ts';
 import { rectorZebra } from '../../../shared/rector.ts';
 import { museum } from '../../../shared/kunsten.ts';
 import type { ShopSites } from './shopSites.ts';
@@ -134,6 +135,9 @@ export function livingCity(
         // OSM crossing 3100609086 has no road markings. The landing stones
         // on either side of the bend belong to the graded paving mesh.
         if (item[0] === 'crossing' && item[1] === 117.95 && item[2] === 62.3) continue;
+        // A second zebra on IJzerenwegstraat would put its tactile
+        // landing inside the corner window. Keep the one by the N2 sign.
+        if (item[0] === 'crossing' && item[1] === kreatos.duplicateCrossing.x && item[2] === kreatos.duplicateCrossing.z) continue;
         // The signed crossing follows the road grade in rectorPaint.
         if (item[0] === 'crossing' && item[1] === rectorZebra.x && item[2] === rectorZebra.z) continue;
         // Keep the prefabricated railings clear of the two sluice crossings.

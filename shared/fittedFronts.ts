@@ -1398,9 +1398,23 @@ export const waypoint = {
   bollards: [-3.649, -1.683, 0.287],
 };
 
+// W045 · Diestsesteenweg 22. Keep the loader at the shop marker.
+// The glass follows GRB 2901354, then steps in beside the red sign.
+export const kreatos = {
+  file: 'Kreatos', x: 1136.37, z: -477.08, yaw: 2.2118,
+  left: -6.828, right: 7.928, door: 7.392, turn: 0.14878,
+  duplicateCrossing: { x: 1142.54, z: -469.05 },
+  walls: [
+    [-6.828, -7.283], [-6.811, -4.182], [-6.8, -2.028], [-6.364, -0.795],
+    [-6.096, -0.343], [-5.726, -0.089], [-5.275, 0], [-4.522, -0.297],
+    [-1.202, -0.795], [-0.357, -0.921], [5.456, -1.793], [5.411, -2.092],
+    [7.834, -2.455], [7.928, -2.163], [7.923, -7.18],
+  ],
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, kreatos,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1680,6 +1694,18 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // The display tapers towards the door, then meets the adjacent
+  // brick wall. The two cabinets sit against the side pane.
+  for (let i = 1; i < kreatos.walls.length; i++) {
+    const [a, b] = kreatos.walls[i - 1], [c, d] = kreatos.walls[i];
+    row(kreatos, a, b, c, d, 0.154, 2.84);
+  }
+  // The last 1.5 m grid cell straddles the next house on the same line.
+  row(kreatos, -6.828, -7.283, -6.849, -8.136, 0.154, 2.84);
+  row(kreatos, -7.135, -6.18, -7.135, -5.34, 0.238, 1.21);
+  post(kreatos, -8.513, -2.19, 0.054, 2.61);
+  post(kreatos, -5.426, 1.973, 0.063, 2.94);
+
   // Keep the crossing open between the three short posts and the
   // projecting first floor. Only the ground-floor glass stops a walker.
   for (let i = 1; i < waypoint.walls.length; i++) {
