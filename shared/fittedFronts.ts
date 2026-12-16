@@ -872,6 +872,22 @@ export const fomar = {
   kerb: [-4.396, -6.591, -8.786],
 };
 
+// Frederik Lintsstraat 162. The café window faces Brabançonnestraat.
+// The door is on the narrow facet between it and the cellar grille.
+export const reynaert = {
+  file: 'Reynaert', x: 453.77, z: 1019.43, yaw: 0.8703,
+  left: -9.33, turn: 3.439, door: 1.364, corner: 6.067, end: 8.509,
+};
+export const reynaertEntry = {
+  ...frontPoint(reynaert, reynaert.turn, 0.018), yaw: reynaert.yaw + Math.atan2(0.734, 2.628),
+};
+export const reynaertSide = {
+  ...frontPoint(reynaert, reynaert.corner, -0.716), yaw: reynaert.yaw + Math.atan2(2.561, 2.442),
+};
+export const reynaertHouse = {
+  ...frontPoint(reynaert, reynaert.end, -3.277), yaw: reynaert.yaw + Math.atan2(3.512, 4.069),
+};
+
 // Brabançonnestraat 117. The former shop faces Frederik Lintsstraat.
 // Its doorway is under the oriel, around the corner from the white doors.
 export const clubMet = {
@@ -1414,7 +1430,7 @@ export const kreatos = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, kreatos,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, kreatos, reynaert,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2000,6 +2016,20 @@ export function fittedFrontFixtures() {
     post(fomar, -13.093, -1.947, 0.082, 2.945);
     post(fomar, 8.688, 0.028, 0.103, 7.075);
     post(fomar, -2.739, 0.157, 0.164, 0.432);
+  }
+  // De Reynaert. Keep the corner stairs clear of the parked cycles.
+  {
+    const { left, turn, door } = reynaert;
+    row(reynaert, left, -0.035, turn, -0.017, 0.162, 3.925);
+    row(reynaertEntry, 0, -0.035, 2.729, -0.035, 0.162, 3.925);
+    row(reynaertSide, 0, -0.035, 3.539, -0.035, 0.162, 3.925);
+    row(reynaertHouse, 0, -0.035, 5.376, -0.035, 0.162, 3.925);
+    row(reynaertEntry, door - 0.712, 0.268, door + 0.712, 0.268, 0.238, 0.56);
+    row(reynaert, -8.891, 0.236, -7.725, 0.236, 0.203, 0.426);
+    row(reynaertHouse, 0.509, 0.202, 1.587, 0.202, 0.176, 0.351);
+    row(reynaertSide, 1.291, 0.255, 2.553, 0.255, 0.182, 0.712);
+    row(reynaert, -6.877, 0.354, 0.627, 0.354, 0.222, 1.049);
+    post(reynaert, 3.132, 0.312, 0.064, 3.133);
   }
   // Brabançonnestraat. Two raised white doors on the long wall
   // and a third set of steps around the corner on Frederik Lintsstraat.
