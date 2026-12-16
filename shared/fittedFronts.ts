@@ -1057,6 +1057,25 @@ export const davidts = {
   path: 5.409,
 };
 
+// The Monstertjes survey point is on Paswerkerij 15. The registered
+// office at number 12 is further north on the opposite side.
+export const paswerkerij = {
+  file: 'Paswerkerij',
+  x: 1698.52,
+  z: -407.15,
+  yaw: -1.4344,
+  left: -4.55,
+  right: 1.67,
+  turn: -1.68,
+  west: [-16.65, -10.77],
+  edges: [
+    [[-16.3, -3.16], [-14.22, -3.16], [-14.21, -1.45], [-4.74, -1.44], [-4.75, 0],
+      [-1.68, 0], [-1.69, -1.46], [5.03, -1.5], [5.04, -0.02], [7.6, -0.02]],
+    [[-22.78, 5.44], [-19.69, 5.43], [-19.68, 6.9], [-10.77, 6.86], [-10.77, 5.43],
+      [-8.35, 5.42], [-8.34, 6.85], [-4.4, 6.83], [-4.4, 17.98]],
+  ],
+};
+
 // Kortrijksebaan 41. The restaurant steps sit between two shop
 // windows. The passage to the right belongs to the newer number 39.
 export const kwadraat = {
@@ -1157,7 +1176,7 @@ export function nieuwLocal(x: number, z: number) {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, estilo, nieuwstraat,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, estilo, nieuwstraat, paswerkerij,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1456,6 +1475,19 @@ export function fittedFrontFixtures() {
   post(davidts, 2.267, 9.747, 0.053, 1.927);
   post(davidts, -17.09, 9.81, 0.127, 7.923);
 
+  // Ground floor returns only. Keep the lane and the space beneath
+  // the upper rooms clear except for the parked bicycles and planter.
+  for (const edge of paswerkerij.edges) {
+    for (let i = 1; i < edge.length; i++) {
+      const [x, d] = edge[i - 1], [u, v] = edge[i];
+      row(paswerkerij, x, d, u, v, 0.145, 2.98);
+    }
+  }
+  row(paswerkerij, -13.996, 6.304, -12.374, 6.304, 0.193, 1.09);
+  row(paswerkerij, -14.306, 5.865, -12.8, 5.865, 0.191, 1.08);
+  row(paswerkerij, -0.377, -1.073, 1.221, -1.073, 0.182, 1.07);
+  row(paswerkerij, -6.276, 5.773, -4.728, 5.773, 0.405, 1.14);
+  post(paswerkerij, -0.849, -1.227, 0.177, 0.58);
   // The Kwadraat steps, courtyard, lamp and posts leave a strip
   // of pavement between the windows and the kerb.
   row(kwadraat, kwadraat.left, -0.084, kwadraat.right, -0.054, 0.14, 7.13);

@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -99,6 +99,34 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(davidts, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, davidts.yaw + yaw, width]);
+      }
+      continue;
+    }
+    if (shop[3] === paswerkerij.x && shop[4] === paswerkerij.z) {
+      // The business lists Paswerkerij as its registered office.
+      // Retain the survey point to load both residential frontages.
+      shop[0] = shop[1];
+      shop[2] = 'residential';
+      shop[6] = paswerkerij.right - paswerkerij.left;
+      // Suppress procedural doors at the set-back walls and on
+      // the straight walls of the two simplified map tiles.
+      for (const edge of [
+        ...paswerkerij.edges,
+        [[-10.74, 0], [7.6, 0]],
+        [[-22.78, 5.43], [-4.4, 5.43]],
+        [[-16.3, -12.56], [7.6, -12.56]],
+        [[-22.78, 17.98], [-4.4, 17.98]],
+      ]) {
+        for (let i = 1; i < edge.length; i++) {
+          const [u, d] = edge[i - 1], [v, w] = edge[i];
+          const length = Math.hypot(u - v, d - w), n = Math.ceil(length / 8);
+          const yaw = paswerkerij.yaw + Math.atan2(d - w, v - u);
+          for (let j = 0; j < n; j++) {
+            const t = (j + 0.5) / n;
+            const { x, z } = frontPoint(paswerkerij, u + t * (v - u), d + t * (w - d));
+            index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, length / n]);
+          }
+        }
       }
       continue;
     }
