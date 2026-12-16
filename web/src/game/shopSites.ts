@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, brouwers, celis, clubMet, clubMetSide, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, duigem, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, brouwers, celis, clubMet, clubMetSide, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, duigem, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, waypoint, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -235,6 +235,20 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(kwadraat, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, kwadraat.yaw + yaw, width]);
+      }
+      continue;
+    }
+    if (shop[3] === waypoint.x && shop[4] === waypoint.z) {
+      // The display continues around the corner and along the far
+      // window on Tervuursesteenweg. Keep the entrance free of awnings.
+      shop[6] = waypoint.right - waypoint.left;
+      for (const [u, d, angle, width] of [
+        [0, 0, 0, shop[6]], [7.28, 0.248, 0, 7.24],
+        [-3.701, -2.418, -1.555, 4.85], [-4.597, -8.171, -1.55, 6.61],
+        [-4.781, -16.932, -1.55, 10.96], [-7.275, -24.165, -1.55, 12.611],
+      ]) {
+        const { x, z } = frontPoint(waypoint, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, waypoint.yaw + angle, width]);
       }
       continue;
     }

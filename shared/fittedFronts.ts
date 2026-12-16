@@ -1369,9 +1369,22 @@ export const ilDaino = {
   ],
 };
 
+// W291 · Herestraat 1. The shop door is on the narrow return, between
+// the corner post and the blue window, before the step in the stone wall.
+export const waypoint = {
+  file: 'Waypoint', x: -1225.04, z: 316.96, yaw: 1.9059,
+  left: -3.662, right: 3.705, door: -0.842,
+  walls: [
+    [-7.356, -30.979], [-5.075, -31.018], [-4.895, -22.411],
+    [-4.666, -11.452], [-4.529, -4.864], [-3.739, -4.842],
+    [-3.662, 0.007], [3.705, 0.003], [3.707, 0.257], [9.892, 0.246], [20.263, 0.225],
+  ],
+  bollards: [-3.649, -1.683, 0.287],
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1651,6 +1664,17 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // Keep the crossing open between the three short posts and the
+  // projecting first floor. Only the ground-floor glass stops a walker.
+  for (let i = 1; i < waypoint.walls.length; i++) {
+    const [a, b] = waypoint.walls[i - 1], [c, d] = waypoint.walls[i];
+    row(waypoint, a, b, c, d, 0.165, 3.12);
+  }
+  for (const x of waypoint.bollards) post(waypoint, x, 2.612, 0.084, 0.86);
+  post(waypoint, 2.095, 2.663, 0.048, 2.737);
+  post(waypoint, -6.507, 0.655, 0.113, 3.05);
+  post(waypoint, 4.699, 1.185, 0.239, 0.143);
+
   // The side passage runs along the outside of the terrace screen.
   for (let i = 1; i < ilDaino.outline.length; i++) {
     const [a, b] = ilDaino.outline[i - 1], [c, d] = ilDaino.outline[i];
