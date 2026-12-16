@@ -48,7 +48,7 @@ it('removes just the eight old windows and the fitted walls from Bellerose throu
         .map(([name]) => name)
         .sort(),
     ).toEqual(['Albert Heijn', 'Bellerose', 'C&A', 'Caroll', 'Chez Lione', 'De Leivese Ton', 'H&M', 'Nike']);
-    for (const name of ['Zara', 'Beximp'])
+    for (const name of ['Mi-Concept Telenet', 'I.Ma.Gi.N'])
       expect(shops.some(([n, s]) => n === name && s === 'Bondgenotenlaan')).toBe(true);
     for (const [i, { width }] of rows.entries()) {
       for (let u = -width / 2; u <= width / 2; u += 0.22) {

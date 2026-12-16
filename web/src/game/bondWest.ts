@@ -1,4 +1,11 @@
-import { galleryDisplays, arcadesDisplays, bondDisplays, crossingDisplays, theatreDisplays } from '../../../shared/bondWest.ts';
+import {
+  stationDisplays,
+  galleryDisplays,
+  arcadesDisplays,
+  bondDisplays,
+  crossingDisplays,
+  theatreDisplays,
+} from '../../../shared/bondWest.ts';
 import type { Shop } from './shopSites.ts';
 
 // The survey places the wide Neuhaus pin off centre. Both shop units share
@@ -37,47 +44,39 @@ export function theatreCorridor(street: string, x: number, z: number) {
   );
 }
 
-// The pins for the bank and shoe shop lie off centre. The old River Woods
-// label is on 46, three parcels west of its entrance at 52.
-export function crossingWindow([, streetName, , x, z]: Shop) {
-  return streetName === 'Bondgenotenlaan' && crossingDisplays.some((site) => Math.hypot(site.x - x, site.z - z) < 1.26);
-}
-export function crossingUpper(x: number, z: number) {
-  return crossingDisplays.some((site) => x === site.x && z === site.z);
-}
-export function crossingCorridor(street: string, x: number, z: number) {
-  return (
-    street === 'Bondgenotenlaan' &&
-    crossingDisplays.some((site) => Math.abs(site.x - x) < 0.04 && Math.abs(site.z - z) < 0.04)
-  );
+// The three coordinate sets have different precision. Upper walls use
+// exact endpoints, the corridor uses centimetres and the shop pins can
+// move along the display towards a door.
+function blockFilters(sites: typeof crossingDisplays, pinDistance: number) {
+  return {
+    window: ([, street, , x, z]: Shop) =>
+      street === 'Bondgenotenlaan' && sites.some((site) => Math.hypot(site.x - x, site.z - z) < pinDistance),
+    upper: (x: number, z: number) => sites.some((site) => x === site.x && z === site.z),
+    corridor: (street: string, x: number, z: number) =>
+      street === 'Bondgenotenlaan' && sites.some((site) => Math.abs(site.x - x) < 0.04 && Math.abs(site.z - z) < 0.04),
+  };
 }
 
-// The pins on the long fronts of 54 and 56 are offset towards the doors.
-// The optician at 57 is distinct from the existing eyewear display at 50A.
-export function arcadesWindow([, streetName, , x, z]: Shop) {
-  return streetName === 'Bondgenotenlaan' && arcadesDisplays.some((site) => Math.hypot(site.x - x, site.z - z) < 1.94);
-}
-export function arcadesUpper(x: number, z: number) {
-  return arcadesDisplays.some((site) => x === site.x && z === site.z);
-}
-export function arcadesCorridor(street: string, x: number, z: number) {
-  return (
-    street === 'Bondgenotenlaan' &&
-    arcadesDisplays.some((site) => Math.abs(site.x - x) < 0.04 && Math.abs(site.z - z) < 0.04)
-  );
-}
+// The River Woods pin sits on 46. The pins on the long fronts at 54
+// and 56 are further from the centre than the narrower windows at 75–101.
+export const {
+  window: crossingWindow,
+  upper: crossingUpper,
+  corridor: crossingCorridor,
+} = blockFilters(crossingDisplays, 1.26);
+export const {
+  window: arcadesWindow,
+  upper: arcadesUpper,
+  corridor: arcadesCorridor,
+} = blockFilters(arcadesDisplays, 1.94);
+export const {
+  window: galleryWindow,
+  upper: galleryUpper,
+  corridor: galleryCorridor,
+} = blockFilters(galleryDisplays, 1);
+export const { window: stationWindow, upper: stationUpper, corridor: stationSpan } = blockFilters(stationDisplays, 1);
 
-// The display at H&M extends under the next bay. Bellerose keeps its
-// separate walk-in room with the opening beneath the second stone arch.
-export function galleryWindow([, streetName, , x, z]: Shop) {
-  return streetName === 'Bondgenotenlaan' && galleryDisplays.some((site) => Math.hypot(site.x - x, site.z - z) < 1);
-}
-export function galleryUpper(x: number, z: number) {
-  return galleryDisplays.some((site) => x === site.x && z === site.z);
-}
-export function galleryCorridor(street: string, x: number, z: number) {
-  return (
-    street === 'Bondgenotenlaan' &&
-    galleryDisplays.some((site) => Math.abs(site.x - x) < 0.04 && Math.abs(site.z - z) < 0.04)
-  );
+// The old corridor layer spans both the triple window and the owl portal.
+export function stationCorridor(street: string, x: number, z: number) {
+  return (street === 'Bondgenotenlaan' && x === 533.26 && z === -38.44) || stationSpan(street, x, z);
 }
