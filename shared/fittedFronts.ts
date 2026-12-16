@@ -1251,6 +1251,31 @@ export const frietverslinder = {
   edge: [[5.57, -1], [9.7, -1.85], [13.95, -2.75]],
 };
 
+// Ravenstraat. The sushi bar and private door share one porch.
+// The brickwork over the drive at 23 continues all the way to 25.
+export const tokio = {
+  file: 'Tokio',
+  x: 556.29,
+  z: 182.4,
+  yaw: 0.7321,
+  left: -2.84,
+  right: 2.88,
+  edge: [
+    [-2.84, 0], [-2.39, 0], [-2.39, -0.43], [-0.38, -2.46], [1.01, -2.46],
+    [2.41, -0.43], [2.41, 0], [2.88, 0], [8.23, 0.02], [8.28, -7.18],
+    [10.95, -7.21], [10.95, 0.01], [16.2, 0],
+  ],
+};
+export const deRaaf = {
+  file: 'DeRaaf',
+  x: 570.65,
+  z: 169.33,
+  yaw: 0.7704,
+  left: -3.22,
+  right: 3.24,
+  edge: [[-3.22, 0], [-2.85, 0], [-2.85, -0.19], [2.87, -0.19], [2.87, 0], [3.24, 0]],
+};
+
 // Kerkstraat 28. The old display covered the whole building.
 // The salon sign occupies only the pier to the left of the white door.
 export const frisador = {
@@ -1624,7 +1649,7 @@ export const rudi = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2049,6 +2074,15 @@ export function fittedFrontFixtures() {
   for (const x of nuu.terrace) row(nuu, x - 0.58, 0.328, x + 0.58, 0.328, 0.285, 0.817);
   row(nuu, 12.59, -2.213, 13.488, -2.401, 0.302, 0.437);
   post(nuu, -5.65, 10.94, 0.087, 5.64);
+
+  for (const site of [tokio, deRaaf]) {
+    const { edge } = site;
+    for (let j = 1; j < edge.length; j++) {
+      const [u, d] = edge[j - 1], [x, z] = edge[j];
+      row(site, u, d, x, z, 0.121, 3.04);
+    }
+  }
+  post(tokio, -0.452, -0.124, 0.082, 2.406);
 
   // The passage alongside number 28 leads to the set-back gable at 26.
   for (const edge of [frisador.edge, frisador.next]) {
