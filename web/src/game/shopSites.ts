@@ -7,7 +7,7 @@ import { allDiestDisplays } from '../../../shared/diestWest.ts';
 import { allBondDisplays } from '../../../shared/bondWest.ts';
 import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWindow, arcadesWindow, bondWindow, crossingWindow, theatreWindow } from './bondWest.ts';
 import { diestReplaced } from './diestWest.ts';
-import { brusselsesteenwegSites, orientHerent } from '../../../shared/fittedFronts.ts';
+import { brusselsesteenwegSites, fakbar, orientHerent } from '../../../shared/fittedFronts.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
 import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 
@@ -292,6 +292,13 @@ export async function shopSites(signal: AbortSignal) {
         const { x, z } = frontPoint(brouwers, (a + b) / 2, 0);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, b - a]);
       }
+      continue;
+    }
+    if (shop[3] === fakbar.x && shop[4] === fakbar.z) {
+      // Both sides of the banner spell the name with a K.
+      shop[0] = 'Fakbar Letteren';
+      shop[6] = fakbar.right - fakbar.left;
+      reserveWall(shop, fakbar, [[fakbar.left, 0], [fakbar.right, 0]]);
       continue;
     }
     const winksele = brusselsesteenwegSites.find(({ x, z }) => shop[3] === x && shop[4] === z);

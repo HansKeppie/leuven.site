@@ -3,7 +3,7 @@ import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auF
 import { CITY } from '../../../shared/city.ts';
 import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
-import { brusselsesteenwegSites } from '../../../shared/fittedFronts.ts';
+import { brusselsesteenwegSites, fakbar } from '../../../shared/fittedFronts.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
 import { modelFile } from './pedestrian.ts';
@@ -334,6 +334,16 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       const i = uRoomCount.value++;
       uRooms.value[i].set(x, z, Math.sin(brouwers.yaw), Math.cos(brouwers.yaw));
       uRoomSize.value[i].set(15.85, shop.position.y - 0.877, shop.position.y + 16.693, 11.642);
+      return;
+    }
+    if (file === fakbar.file) {
+      // Only replace the street wall and lip of the roof. Keep the
+      // original ridge, rear extension and both party walls.
+      const { left, right, yaw } = fakbar;
+      const { x, z } = frontPoint(fakbar, (left + right) / 2, 0);
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set((right - left) / 2, shop.position.y - 0.837, shop.position.y + 16.442, 0.706);
       return;
     }
     if (winksele) {
@@ -1391,7 +1401,8 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if (winksele || frontage || file === craenendonck.file || file === galerieLouisPierre.file || file === tweebronnen.file ||
+      if (winksele || frontage || file === fakbar.file || file === craenendonck.file ||
+          file === galerieLouisPierre.file || file === tweebronnen.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);
         return;

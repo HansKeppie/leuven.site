@@ -1512,6 +1512,14 @@ export const brouwers = {
   ],
 };
 
+// The left bay of the Van Arenbergh house is flush with number 9.
+// The two rusticated window bays project into the pavement.
+export const fakbar = {
+  file: 'Fakbar', x: 531.41, z: 283.3, yaw: -0.705,
+  left: -5.29, right: 4.46, door: -3.64, front: -0.183, sign: -1.881,
+  divide: -1.98, windows: [-0.411, 2.834],
+};
+
 // Brusselsesteenweg 174 and 168. Only the middle 14.9 metres of
 // the first tile carry Orient's dining-room windows and fascia.
 export const orientHerent = {
@@ -1877,6 +1885,7 @@ export const fittedFronts = [
   craenendonck, galerieLouisPierre, tweebronnen,
   ...layensSites.map(({ walls }) => walls[0]),
   ...brusselsesteenwegSites,
+  fakbar,
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
   ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua,
 ];
@@ -2467,7 +2476,14 @@ export function fittedFrontFixtures() {
   post(brouwers, 10.841, -0.028, 0.182, 0.574);
   post(brouwers, 14.004, -0.079, 0.182, 0.574);
 
-  // The drive passes the flower bed on the south and turns behind it.
+  // Blijde-Inkomststraat 11. The sign hangs above head height.
+  // Keep the doorway recessed between its two stone guards.
+  row(fakbar, fakbar.left, 0.058, fakbar.door - 1.15, 0.058, 0.132, 5.68);
+  row(fakbar, fakbar.door + 1.15, 0.058, fakbar.divide, 0.058, 0.132, 5.68);
+  row(fakbar, fakbar.door - 1.15, fakbar.front, fakbar.door + 1.15, fakbar.front, 0.132, 4.49);
+  row(fakbar, fakbar.divide, 0.193, fakbar.right, 0.193, 0.145, 5.68);
+  for (const u of [fakbar.door - 1.31, fakbar.door + 1.31]) post(fakbar, u, 0.171, 0.192, 0.54);
+
   for (const site of brusselsesteenwegSites) {
     for (let j = 1; j < site.edge.length; j++) {
       const [u, d] = site.edge[j - 1], [x, z] = site.edge[j];
@@ -2482,6 +2498,7 @@ export function fittedFrontFixtures() {
   row(mesAmis, 16.95, 0.18, 16.95, 7.47, 0.352, 0.95);
   for (const u of [12.26, 14.82]) post(mesAmis, u, 0.58, 0.238, 0.46);
 
+  // The drive passes the flower bed on the south and turns behind it.
   for (let j = 1; j < duigem.edge.length; j++) {
     const [u, d] = duigem.edge[j - 1], [x, z] = duigem.edge[j];
     row(duigem, u, d, x, z, 0.179, 4.31);
