@@ -1029,6 +1029,20 @@ export const kempeneers = {
   base: 69.188,
 };
 
+// Jan Davidtsstraat 70 and 72 share a roofline, raised terrace
+// and two below-street garages. There is no shop window at this pin.
+export const davidts = {
+  file: 'Davidts',
+  x: 3613.85,
+  z: -1383.05,
+  yaw: -1.5895,
+  left: -4.34,
+  right: 4.16,
+  adjoining: -12.74,
+  door: 1.276,
+  path: 5.409,
+};
+
 // Kortrijksebaan 41. The restaurant steps sit between two shop
 // windows. The passage to the right belongs to the newer number 39.
 export const kwadraat = {
@@ -1108,7 +1122,7 @@ export const pypenFarm = { ...pypen, yaw: pypen.yaw + 0.0165 };
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1362,6 +1376,25 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // The two raised private gardens meet the terrace at the garages.
+  // Leave the full driveway and the pavements around the bend open.
+  for (const edge of [
+    [[-12.744, -0.07], [4.163, -0.066], [4.163, -13.91]],
+    [[-12.744, -13.824], [-12.744, -0.07]],
+    [[-12.78, -2.467], [-15.865, -2.475], [-15.853, 9.18], [-10.772, 9.346], [-9.708, 9.014],
+      [-9.047, 8.448], [-8.698, 7.573], [-8.572, 6.513], [-8.593, 1.912], [0.603, 1.965]],
+    [[0.603, 1.965], [0.551, 6.048], [0.763, 7.528], [1.216, 8.561], [1.989, 9.214],
+      [3.118, 9.545], [8.822, 9.837], [11.052, 9.921], [12.891, 9.976], [13.597, 9.523],
+      [12.873, 6.449], [8.316, -13.768], [4.166, -13.76]],
+  ]) {
+    for (let j = 1; j < edge.length; j++) {
+      const [x, z] = edge[j - 1], [u, d] = edge[j];
+      row(davidts, x, z, u, d, 0.178, 2.393);
+    }
+  }
+  post(davidts, 2.267, 9.747, 0.053, 1.927);
+  post(davidts, -17.09, 9.81, 0.127, 7.923);
+
   // The Kwadraat steps, courtyard, lamp and posts leave a strip
   // of pavement between the windows and the kerb.
   row(kwadraat, kwadraat.left, -0.084, kwadraat.right, -0.054, 0.14, 7.13);

@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -84,6 +84,23 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === davidts.x && shop[4] === davidts.z) {
+      // Keep the historical survey point for loading. Both halves
+      // of the house have ordinary windows and a common terrace.
+      shop[0] = shop[1];
+      shop[2] = 'residential';
+      shop[6] = davidts.right - davidts.left;
+      for (const [u, d, width, yaw] of [
+        [-8.54, 0, 8.4, 0], [-0.09, 0, shop[6], 0], [-4.3, 2, 9.1, 0],
+        [-12.74, -3.48, 6.96, -Math.PI / 2], [-12.74, -10.41, 6.93, -Math.PI / 2],
+        [4.16, -3.48, 6.96, Math.PI / 2], [4.16, -10.42, 7.04, Math.PI / 2],
+        [-8.54, -13.84, 8.4, Math.PI], [-0.09, -13.93, shop[6], Math.PI],
+      ]) {
+        const { x, z } = frontPoint(davidts, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, davidts.yaw + yaw, width]);
+      }
+      continue;
     }
     if (shop[3] === kwadraat.x && shop[4] === kwadraat.z) {
       shop[6] = kwadraat.right - kwadraat.left;
