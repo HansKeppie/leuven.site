@@ -65,9 +65,11 @@ export function frameShape(style: number, parked: boolean, cargo: boolean, motor
     pedal.box(0.049, 0, 0, 0.005, 0.012, 0.062, '#d39832');
     part('Pedal ' + sign, pedal);
   }
-  const fitted = commuter(style, parts.length);
+  const fitted = commuter(style, parts.length, parked);
   if (fitted) {
-    parts.push(fitted.geometry);
+    // The local or remote player supplies their own body on a parked bike.
+    // Retain the joint controls but skip the invisible NPC geometry.
+    if (!parked) parts.push(fitted.geometry);
     names.push(...fitted.names);
   } else {
     // Preserve the lightweight stand-in when playing without the model.
@@ -119,7 +121,18 @@ export function frameShape(style: number, parked: boolean, cargo: boolean, motor
   }
   const geometry = mergeGeometries(parts)!;
   parts.forEach((p) => p.dispose());
-  return { geometry, names, style, cargo, motor, inverses: fitted?.inverses };
+  let distant: T.BufferGeometry | undefined;
+  if (!parked && fitted?.streetTriangles) {
+    // Blender places the fine detail last. Share both GPU buffers and the
+    // skeleton, with a separate draw range for riders across the street.
+    const detail = fitted.geometry.index!.count - 3 * fitted.streetTriangles;
+    distant = new T.BufferGeometry();
+    distant.attributes = geometry.attributes;
+    distant.setIndex(geometry.index);
+    distant.setDrawRange(0, geometry.index!.count - detail);
+    geometry.addEventListener('dispose', () => distant?.dispose());
+  }
+  return { geometry, distant, names, style, cargo, motor, inverses: fitted?.inverses };
 }
 
 // +X faces forward and +Z is the rider's right. Moving forward therefore
@@ -173,6 +186,8 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     hinge = new T.Vector3(),
     hand = new T.Vector3();
   const interval = 18 + 7 * seed;
+  const glancePeriod = 6.4 + (seed % 1) * 2.8;
+  let gaze = seed * glancePeriod;
   let travel = seed * interval;
   let stopped = 0,
     support = 0,
@@ -207,7 +222,8 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
         sign * 0.118,
       );
   }
-  function update(dt: number, distance: number, rate: number, braking = false) {
+  function update(dt: number, distance: number, rate: number, braking = false, range = 0) {
+    if (shape.distant && (range > 26 || range < 22)) root.geometry = range > 26 ? shape.distant : shape.geometry;
     speed = dt ? distance / dt : 0;
     stopped = speed < 0.05 ? stopped + dt : 0;
     support = T.MathUtils.damp(support, stopped > 0.24 ? 1 : 0, speed > 0.1 ? 18 : 9, dt);
@@ -215,7 +231,13 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     steer = T.MathUtils.damp(steer, T.MathUtils.clamp(target, -0.56, 0.56), 13, dt);
     bank = T.MathUtils.damp(bank, T.MathUtils.clamp(-Math.atan((rate * speed) / 9.81), -0.29, 0.29), 7, dt);
     root.rotation.x = bank;
-    head.rotation.y = steer * 0.87;
+    // Keep the eyes level on bends. On straights, briefly look to either
+    // side, easing back to the road before the next pedal effort.
+    gaze = (gaze + dt) % (2 * glancePeriod);
+    const t = gaze % glancePeriod;
+    const glance = T.MathUtils.smoothstep(t, 0, 0.32) - T.MathUtils.smoothstep(t, 0.59, 1.12);
+    const look = glance * (gaze < glancePeriod ? 0.27 : -0.27) * (1 - T.MathUtils.smoothstep(Math.abs(steer), 0.03, 0.22));
+    head.rotation.set(-0.65 * bank, steer * 0.87 + look, -0.055 + 0.018 * Math.sin(gaze * Math.PI * 4 / glancePeriod));
     roll = (roll - distance / radius) % (2 * Math.PI);
     // Rest the cranks on a bend or while braking, and occasionally
     // coast on a straight. Each rider has a different cruising rhythm.

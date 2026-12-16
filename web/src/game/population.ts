@@ -1290,7 +1290,7 @@ export function population(
       if (a.bike) {
         const advance = Math.hypot(root.position.x - x, root.position.z - z);
         const rate = dt ? (root.rotation.y - before) / dt : 0;
-        const coasting = a.bike.update(dt, advance, rate, braking);
+        const coasting = a.bike.update(dt, advance, rate, braking, d);
         if (root.visible && d < 24) audio.vehicle(root.id, 'bike', root.position, dt ? advance / dt : 0, coasting);
       }
       if (!root.visible || departure?.cycle) continue;

@@ -32,9 +32,23 @@ await playerViews('cycle-portraits', async ({ enter, out }) => {
       cam.near = 2.22;
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld(true);
-      const result = render.call(this, scene, cam, ...args);
-      window.portrait.shot = e.canvas.toDataURL('image/jpeg', 0.97);
-      return result;
+      // This camera is beside the subject even when the player is across
+      // the square. Use the same detail as a real close approach.
+      const range = rider.geometry?.drawRange;
+      const count = range?.count;
+      const foreground = scene.children.filter((c) =>
+        c !== rider && c.visible && (c.name === 'walking' || c.name === 'cycling') &&
+        c.position.distanceTo(cam.position) < rider.position.distanceTo(cam.position) + 0.35);
+      try {
+        if (range) range.count = Infinity;
+        for (const other of foreground) other.visible = false;
+        const result = render.call(this, scene, cam, ...args);
+        window.portrait.shot = e.canvas.toDataURL('image/jpeg', 0.97);
+        return result;
+      } finally {
+        if (range) range.count = count;
+        for (const other of foreground) other.visible = true;
+      }
     };
     for (let i = 0; approach?.position.x < 961.7 && i < 720; i++) e.frame(1 / 60, window.clock += 1000 / 60);
     return { selected: approach?.id, riders: riders.map((c) =>

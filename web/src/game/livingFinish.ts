@@ -13,6 +13,11 @@ export const finish = {
   paintwork: 9,
   headlamp: 10,
   tailLight: 11,
+  // Vertex finishes written by bake/characters/cyclists.py.
+  skin: 12,
+  hair: 13,
+  helmet: 14,
+  outerwear: 15,
 } as const;
 
 // Wrap the corners of a box without adding triangles to the large flat faces.
@@ -100,7 +105,7 @@ export function propMaterial(reach = 0) {
       tile = undefined;
     }
   });
-  material.customProgramCacheKey = () => 'leuven-props-3-' + reach;
+  material.customProgramCacheKey = () => 'leuven-props-4-' + reach;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uPatina = { value: grain };
     shader.vertexShader =
@@ -147,9 +152,18 @@ export function propMaterial(reach = 0) {
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.131,.091,.062)*(.55+grit.r),roadDirt);
      roughnessFactor=.33+.43*dust+.18*chip;metalnessFactor=.19;
      relief-=.0015*chip;
-   }else if(kind>=9.){
+   }else if(kind>=9. && kind<=11.){
      roughnessFactor=.22+.055*dust;metalnessFactor=kind==9.?.24:.08;
      relief*=.06;
+   }else if(kind==12.){
+     roughnessFactor=.67;relief=0.;
+   }else if(kind==13.){
+     roughnessFactor=.86;relief=.0001*pits;
+   }else if(kind==14.){
+     roughnessFactor=.32;relief=0.;
+   }else if(kind==15.){
+     diffuseColor.rgb*=1.+.14*pits;
+     roughnessFactor=.85;relief=.00014*pits;
    }else if(kind==5.){
      roughnessFactor=.19+.36*dust;
      relief*=.06;
@@ -167,14 +181,15 @@ export function propMaterial(reach = 0) {
         .replace(
           '#include <opaque_fragment>',
           `
-   if(kind==5. || kind==7. || kind==4. || kind==9.){
+   if(kind==5. || kind==7. || kind==4. || kind==9. || kind==14.){
      vec3 reflected=transformDirectionByInverseViewMatrix(reflect(-normalize(vViewPosition),normal),viewMatrix);
      float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
      float skyline=smoothstep(.03,.24,reflected.y+.065*sin(reflected.x*27.)+.045*sin(reflected.z*53.));
      vec3 env=mix(uGndCol*.33,uSkyCol,skyline);
      if(kind==9.)outgoingLight+=env*(.122+.262*fresnel);
+     else if(kind==14.)outgoingLight+=env*(.024+.16*fresnel);
      else outgoingLight+=env*(kind==5.?.24+.39*fresnel:kind==7.?.29:.042+.12*fresnel)*(1.-dust*.7);
-   }else if(kind>9.){
+   }else if(kind==10. || kind==11.){
      outgoingLight+=diffuseColor.rgb*(kind==10.?1.6:.83);
    }
    ${reach ? `if(length(vViewPosition)>${reach}.0-9.*fract(dot(gl_FragCoord.xy,vec2(.75487766,.56984029)))) discard;` : ''}

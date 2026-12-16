@@ -7,7 +7,8 @@ import { pullCyclist } from '../../../web/src/game/pullCyclist.ts';
 import { cyclistWalk } from '../../../web/src/game/cyclistWalk.ts';
 import { cycleClips } from '../../../web/src/game/survivorRun.ts';
 import { grip, maxSteer, pedal, steeringTime } from '../../../web/src/game/cycleFit.ts';
-import { cyclist, cyclistShape } from '../../../web/src/game/cyclist.ts';
+import { cyclist, cyclistShape, frameShape } from '../../../web/src/game/cyclist.ts';
+import { finish } from '../../../web/src/game/livingFinish.ts';
 
 const loader = new GLTFLoader();
 const { scene } = await loader.parseAsync(
@@ -15,6 +16,55 @@ const { scene } = await loader.parseAsync(
   '',
 );
 prepareCyclists(scene);
+
+it.each([0, 1, 2, 3])('simplifies distant riders of style %i without dropping parts from a nearby rider', (style) => {
+  const shape = cyclistShape(style);
+  const mat = new T.MeshStandardMaterial();
+  const a = cyclist(shape, mat, 0), b = cyclist(shape, mat, 0.1);
+  a.update(0.1, 0.4, 0, false, 40);
+  const far = a.root.geometry;
+  expect(far).toBe(shape.distant);
+  expect(b.root.geometry).toBe(shape.geometry);
+  expect(far.index).toBe(shape.geometry.index);
+  expect(far.attributes.position).toBe(shape.geometry.attributes.position);
+  const count = far.drawRange.count;
+  expect(count % 3).toBe(0);
+  expect(count).toBeLessThan(far.index!.count);
+  // A vertex used on both sides of the cut would leave a hole.
+  const indices = far.index!.array;
+  const base = new Set(indices.slice(0, count));
+  expect(indices.slice(count).some((i) => base.has(i))).toBe(false);
+  a.update(0.1, 0.4, 0, false, 24);
+  expect(a.root.geometry).toBe(far);
+  a.update(0.1, 0.4, 0, false, 15);
+  expect(a.root.geometry).toBe(b.root.geometry);
+  const empty = frameShape(style, true, false);
+  expect(empty.geometry.index!.count).toBeLessThan(count);
+  expect(empty.names).toEqual(shape.names);
+  expect(new Set(empty.geometry.attributes.finishKind.array).has(finish.skin)).toBe(false);
+  empty.geometry.dispose();
+  shape.geometry.dispose();
+  mat.dispose();
+});
+
+it.each([0, 1, 2, 3])('keeps rider %i surface finishes when combining the Blender skin with the bicycle', (style) => {
+  const { geometry } = cyclistShape(style);
+  const { finishKind, position } = geometry.attributes;
+  expect(finishKind.count).toBe(position.count);
+  expect(geometry.hasAttribute('_finish')).toBe(false);
+  const surfaces = new Set(finishKind.array);
+  for (const kind of [finish.skin, finish.hair, finish.helmet, finish.outerwear]) {
+    expect(surfaces.has(kind)).toBe(true);
+  }
+  // Interpolating different material codes across a triangle can turn the
+  // edges of clothing into lamps, which glow in dark streets.
+  const indices = geometry.getIndex()!;
+  for (let i = 0; i < indices.count; i += 3) {
+    const kind = finishKind.getX(indices.getX(i));
+    if (kind !== finishKind.getX(indices.getX(i + 1)) || kind !== finishKind.getX(indices.getX(i + 2)))
+      throw Error('Mixed finishes on triangle ' + i / 3);
+  }
+});
 
 it('ships independent Blender skins with shared weights over the bending joints', () => {
   const skins = ['Commuter0', 'Commuter1', 'Commuter2', 'Commuter3', 'PlayerKit'].map((name) => riderSkin(scene, name));

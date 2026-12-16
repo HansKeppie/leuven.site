@@ -16,7 +16,8 @@ export function riderSkin(scene: T.Object3D, name: string) {
     return new T.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z);
   });
   const geometry = mesh.geometry;
-  return { names, geometry, inverses };
+  const streetTriangles: number | undefined = mesh.userData.streetTriangles;
+  return { names, geometry, inverses, streetTriangles };
 }
 
 type Skin = ReturnType<typeof riderSkin>;
@@ -27,21 +28,26 @@ export function prepareCyclists(scene: T.Object3D) {
   kit = riderSkin(scene, 'PlayerKit');
 }
 
-export function commuter(style: number, offset: number) {
+export function commuter(style: number, offset: number, parked = false) {
   const skin = commuters[style % 4];
-  if (!skin) return;
+  if (!skin || parked) return skin;
   const geometry = skin.geometry.clone();
   const { color, skinIndex } = geometry.attributes;
   const count = color.count;
+  const surface = geometry.getAttribute('_finish');
+  const finishes = new Float32Array(count);
   const rgb = new Float32Array(count * 3);
   const indices = new Uint16Array(count * 4);
   for (let i = 0; i < count; i++) {
+    finishes[i] = surface?.getX(i) ?? finish.cloth;
     rgb.set([color.getX(i), color.getY(i), color.getZ(i)], i * 3);
     for (let j = 0; j < 4; j++) indices[4 * i + j] = skinIndex.getComponent(i, j) + offset;
   }
   geometry.setAttribute('color', new T.BufferAttribute(rgb, 3));
   geometry.setAttribute('skinIndex', new T.BufferAttribute(indices, 4));
-  geometry.setAttribute('finishKind', new T.Float32BufferAttribute(new Float32Array(count).fill(finish.cloth), 1));
+  // Match the bike's attributes so its rider still fits in one skinned draw.
+  geometry.deleteAttribute('_finish');
+  geometry.setAttribute('finishKind', new T.BufferAttribute(finishes, 1));
   return { ...skin, geometry };
 }
 
