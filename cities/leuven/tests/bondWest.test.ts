@@ -66,7 +66,7 @@ it('replaces the eight western windows and only their fitted upper walls', async
       'Marco Bellini',
       'Neuhaus',
     ]);
-    for (const name of ['Mister Minit', 'Villeroy & Boch'])
+    for (const name of ['Royal Kapsalon', 'WEAR'])
       expect(shops.some(([n, s]) => n === name && s === 'Bondgenotenlaan')).toBe(true);
     for (const shop of raw.filter(bondWindow)) expect(hasDisplay(shop[3], shop[4]), shop[0]).toBe(true);
     for (const [i, { width }] of rows.entries()) {

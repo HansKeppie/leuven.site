@@ -262,6 +262,7 @@ it('fits the two bowed bays, the full stone balcony and the three separate iron 
     };
     expect(generated.some(([u, v]) => Math.hypot(u - (x + a) / 2, v - (z + b) / 2) < 0.1)).toBe(false);
     if (name.startsWith('19')) {
+      if (name === '19return') expect(project(0, 1.48)).toBeCloseTo(0, 3);
       expect(project(0, 5.25)).toBeGreaterThan(0.7);
       expect(project(0, 8.67)).toBeGreaterThan(project(1.43, 8.67) + 0.35);
     } else if (name === '17') {

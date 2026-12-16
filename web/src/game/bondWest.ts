@@ -1,4 +1,4 @@
-import { bondDisplays, theatreDisplays } from '../../../shared/bondWest.ts';
+import { bondDisplays, crossingDisplays, theatreDisplays } from '../../../shared/bondWest.ts';
 import type { Shop } from './shopSites.ts';
 
 // The survey places the wide Neuhaus pin off centre. Both shop units share
@@ -34,5 +34,20 @@ export function theatreCorridor(street: string, x: number, z: number) {
   return (
     street === 'Bondgenotenlaan' &&
     theatreDisplays.some((site) => Math.abs(site.x - x) < 0.04 && Math.abs(site.z - z) < 0.04)
+  );
+}
+
+// The pins for the bank and shoe shop lie off centre. The old River Woods
+// label is on 46, three parcels west of its entrance at 52.
+export function crossingWindow([, streetName, , x, z]: Shop) {
+  return streetName === 'Bondgenotenlaan' && crossingDisplays.some((site) => Math.hypot(site.x - x, site.z - z) < 1.26);
+}
+export function crossingUpper(x: number, z: number) {
+  return crossingDisplays.some((site) => x === site.x && z === site.z);
+}
+export function crossingCorridor(street: string, x: number, z: number) {
+  return (
+    street === 'Bondgenotenlaan' &&
+    crossingDisplays.some((site) => Math.abs(site.x - x) < 0.04 && Math.abs(site.z - z) < 0.04)
   );
 }

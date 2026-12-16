@@ -175,30 +175,7 @@ def sandoz(w):
         if w > 5:
             window(side * 2.35, 4.414, 1.083, 2.833)
             window(side * 2.35, 8.19, 1.083, 2.64)
-    if w > 5:
-        # The display continues around the bevel. Leave the existing mapped
-        # shopfront beneath the shorter, street-facing bay untouched.
-        box(0, 1.748, 0.05, w, 3.8, 0.192, shade)
-        for x in (-2.514, -1.257, 0, 1.257, 2.514):
-            window(x, 0.467, 1.151, 2.615, trim=iron, curve=0, split=False)
-        # The blue awning folds past the display glazing, with a slim valance.
-        add(
-            [
-                (side * (w / 2 - 0.48), h, z)
-                for z, h in [(0.19, 3.546), (1.37, 2.921), (1.37, 2.847), (0.19, 3.461)]
-                for side in (-1, 1)
-            ],
-            [(0, 1, 3, 2), (2, 3, 5, 4), (4, 5, 7, 6), (0, 2, 4, 6), (1, 7, 5, 3)],
-            "273c60",
-        )
-        box(0, 2.854, 1.37, w - 0.96, 0.179, 0.052, "293d64")
-        box(0, 2.79, 1.405, w - 0.963, 0.021, 0.021, chalk)
-        for i in (-1, 0, 1):
-            x = i * (w / 2 - 0.514)
-            rod((x, 3.548, 0.194), (x, 2.921, 1.376), 0.017, cream, 5)
-            rod((x, 2.416, 0.182), (x, 2.842, 1.349), 0.024, iron, 5)
-        for side in (-1, 1):
-            box(side * (w / 2 - 0.223), 1.653, 0.145, 0.403, 3.763, 0.331, cream)
+    # Both ground-floor displays now follow the Lapperre shop in bond_crossing.py.
     window(0, 7.988, 2.137, 2.944, curve=0.18)
     for x in (-0.736, 0.736):
         box(x, 9.372, 0.32, 0.067, 2.85, 0.077, chalk)
