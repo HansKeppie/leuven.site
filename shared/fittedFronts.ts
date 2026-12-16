@@ -982,9 +982,23 @@ export function nobelbergPavement(x: number, z: number) {
   return u >= -5.24 && u <= right && d >= 1.316 && d <= 2.677;
 }
 
+// Blandenstraat 60. Two recessed glass bays sit between a bread
+// machine under a small hood and the garage beside the drive.
+export const kempeneers = {
+  file: 'Kempeneers',
+  x: 1995.96,
+  z: 4818.85,
+  yaw: 1.287,
+  left: -4.46,
+  right: 9.365,
+  door: 1.84,
+  depth: 0.864,
+  base: 69.188,
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1140,10 +1154,35 @@ export function hermansLocal({ x, z, yaw }: Front) {
 }
 const atHermansDoor = hermansLocal(hermansDoor);
 
+export function kempeneersLocal(x: number, z: number) {
+  const c = Math.cos(kempeneers.yaw), s = Math.sin(kempeneers.yaw);
+  const a = x - kempeneers.x, b = z - kempeneers.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
+  }
+  // Blandenstraat 60. Follow both returns to the glass, then the
+  // garage wall to the hedge at the far side of the drive.
+  {
+    const { right, depth } = kempeneers;
+    const edge = [
+      [-7.347, -0.07], [-2.424, -0.07], [-2.424, -1.556], [-0.86, -1.556],
+      [-0.86, -0.748], [0.289, -0.748], [0.289, -0.082], [1.328, -0.082],
+      [1.328, -depth], [3.467, -depth], [3.467, -0.07], [right, -0.07], [10.08, -15.323],
+    ];
+    for (let i = 1; i < edge.length; i++) {
+      const [x, d] = edge[i - 1], [u, v] = edge[i];
+      const n = Math.ceil(Math.hypot(u - x, v - d) / 0.317);
+      for (let j = 0; j < n; j++) post(kempeneers, x + (u - x) * j / n, d + (v - d) * j / n, 0.157, 5.94);
+    }
+    for (let i = 0; i <= 14; i++) post(kempeneers, 13.023, -0.482 - i * 0.44, 0.294, 2.19);
+    post(kempeneers, -4.986, 1.842, 0.069, 3.32);
+    post(kempeneers, 9.53, 0.387, 0.092, 4.38);
+    post(kempeneers, 9.109, 0.319, 0.229, 0.824);
   }
   // Jozef Pierrestraat. The outside bicycle, one-way sign and
   // school-street post leave a walkable path past the corner.
@@ -1824,6 +1863,15 @@ export function fittedFrontFixtures() {
 }
 
 export function fittedFrontSteps(x: number, z: number, terrain?: number) {
+  // The left landing runs under the bread machine. The two stone
+  // steps to the right-hand door end at the return of the window.
+  if (Math.abs(x - kempeneers.x) < 4.5 && Math.abs(z - kempeneers.z) < 4.5) {
+    const { u, v } = kempeneersLocal(x, z);
+    if (u > -3.629 && u < 0.288 && v >= -1.56 && v < 0.172)
+      return Math.max(terrain ?? -Infinity, kempeneers.base + (v < -1.106 ? 0.313 : 0.166));
+    if (u > 1.328 && u < 3.467 && v >= -kempeneers.depth && v < 0.172)
+      return Math.max(terrain ?? -Infinity, kempeneers.base + (v < -0.321 ? 0.313 : 0.166));
+  }
   // Two stone treads at the corner of Patroonschapstraat.
   if (Math.abs(x - hermansDoor.x) < 1.35 && Math.abs(z - hermansDoor.z) < 1.35) {
     const { u, v } = atHermansDoor(x, z);

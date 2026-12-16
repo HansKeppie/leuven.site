@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, fomar, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, fomar, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kempeneers, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -328,6 +328,21 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(wall, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, wall.yaw + angle, width]);
+      }
+      continue;
+    }
+    if (shop[3] === kempeneers.x && shop[4] === kempeneers.z) {
+      const { left, right, yaw } = kempeneers;
+      shop[0] = 'Bakkerij Kempeneers';
+      shop[6] = right - left;
+      // The garage belongs to the same building. Cover the plain
+      // gable beside the driveway and its slightly angled return.
+      for (const [u, d, width, angle] of [
+        [(left + right) / 2, 0, right - left, yaw],
+        ...[3.835, 11.505].map((t) => [right + 0.046 * t, -t, 7.68, yaw + 1.525]),
+      ]) {
+        const { x, z } = frontPoint(kempeneers, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, angle, width]);
       }
       continue;
     }

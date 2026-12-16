@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, delendeker, delvaux, designDistrict, deVaart, fietsenBram, fietslab, flyBikes, fomar, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, hermans, lagratcia, lembrechts, louis, lucien, mamaye, moeys, motoutlet, multipharma, nectar, nieuwRoute, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, delendeker, delvaux, designDistrict, deVaart, fietsenBram, fietslab, flyBikes, fomar, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, hermans, kempeneers, lagratcia, lembrechts, louis, lucien, mamaye, moeys, motoutlet, multipharma, nectar, nieuwRoute, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
@@ -207,6 +207,16 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         uRooms.value[j].set(front.x, front.z, Math.sin(selekt.yaw), Math.cos(selekt.yaw));
         uRoomSize.value[j].set(13.875, shop.position.y + 3.32, shop.position.y + 5.46, 9.979);
       }
+      return;
+    }
+    if (file === kempeneers.file) {
+      // The low tile cuts the upper floor at sill height. Keep
+      // the original workshop beyond the front gable and garage.
+      const { left, yaw } = kempeneers;
+      const i = uRoomCount.value++;
+      const { x, z } = frontPoint(kempeneers, (left + 10.11) / 2, 0);
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set((10.11 - left) / 2 + 0.018, shop.position.y - 0.51, 73.084, 15.341);
       return;
     }
     if (file === hermans.file) {
@@ -727,7 +737,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

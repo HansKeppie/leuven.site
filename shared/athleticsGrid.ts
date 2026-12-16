@@ -2,7 +2,7 @@ import { cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLoc
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, kempeneers, kempeneersLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -169,6 +169,14 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(louis, louisLocal, 9, (u, d) => {
     if (u > louis.left - 0.5 && u < louis.right + 0.24 && d > -0.34 && d < 2.37) return true;
     if (u > 5.84 && u < louis.right + 0.113 * d && d > 2.32 && d < 5.68) return true;
+  });
+  // Blandenstraat. Both landings sit behind the wall recorded in
+  // the city tile. Keep a continuous route to the side drive.
+  patch(kempeneers, kempeneersLocal, 17, (u, d) => {
+    if (u > kempeneers.left - 1.65 && u < 12.52 && d > -0.43 && d < 2.58) return true;
+    if (u > -3.179 && u < 0.923 && d > -1.89 && d <= 0) return true;
+    if (u > 0.707 && u < 4.072 && d > -1.305 && d <= 0) return true;
+    if (u > kempeneers.right - d * 0.046 - 0.42 && u < 12.526 && d > -9.681 && d <= 0) return true;
   });
   // The corner shop has two pavements on different bearings.
   // Reserve the glass and street furniture in fittedFrontFixtures.
