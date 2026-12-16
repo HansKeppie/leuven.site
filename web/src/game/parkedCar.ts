@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { along, type Bay, type StreetParking } from './streetParking.ts';
 import { clearPath, type Point, type Explorer, type WalkGrid, type GameInput } from '../../../shared/game.ts';
 import type { SharedVehicle } from '../../../shared/presence.ts';
 import { blocksEntrance } from './vehicleParking.ts';
@@ -125,7 +126,11 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   const drivers = new Set<Occupied['driver']>();
   let motorist: Occupied['driver'] | undefined,
     elapsed = 0;
-  type Selection = { target: Car; occupied?: Occupied; valid: () => boolean };
+  // Keep the parked fleet instanced. Only the candidate at the door
+  // needs a working cabin, and it is added to the scene on acceptance.
+  const cabins = new Map<number, Car>();
+  let approachPath: Point[] | undefined;
+  type Selection = { path?: Point[]; claim?: () => boolean; target: Car; occupied?: Occupied; valid: () => boolean };
   let selected: Selection | undefined;
   let borrowed: Occupied | undefined;
   let unwinding = false;
@@ -205,7 +210,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       if (d !== motorist && overlaps(target.slot, p, yaw, d.root.position, 'walking', { door, recovery })) return true;
     return false;
   }
-  function clear(nav: WalkGrid, road: Road, target = car, recovery = false) {
+  function clear(nav: Pick<WalkGrid, 'positionOpen'>, road: Road, target = car, recovery = false) {
     const { position, rotation } = target.root;
     if (blockedByTraffic(road, position, rotation.y, true, target, recovery)) return false;
     const high = target.slot === 3;
@@ -280,6 +285,48 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         if (offer) return offer;
       }
   }
+  function fromBay(b: Bay, parking: StreetParking, p: Explorer, nav: WalkGrid, road: Road) {
+    if (active || !parking.available(b) || Math.abs(floor(p.x, p.z) - floor(b.x, b.z)) > 0.63) return;
+    const variant = b.site[0] === 'taxi' ? 5 : b.site[0] === 'car' && b.style === 3 ? 4 : b.style;
+    if (!cabins.has(variant)) cabins.set(variant, estate(floor, variant));
+    const target = cabins.get(variant)!;
+    target.update(b.x, b.z, 0, { yaw: b.yaw, steer: 0, reverse: false });
+    const space = { positionOpen: (q: Point) => nav.positionOpen(q, b.fixtures) };
+    const spot = target.slot === 3 ? van.stance : carStance;
+    const goal = along(b, spot.x, spot.z);
+    const start = local(b, b.yaw, p);
+    const halfLength = target.slot === 3 ? 2.89 : 2.69;
+    // From the passenger side, walk round whichever bumper is closer
+    // and clear. Never interpolate the approach through the cabin.
+    const options: Point[][] = [];
+    if (start.z < -0.96) options.push([goal]);
+    const end = start.x > 0 ? halfLength : -halfLength;
+    for (const u of [end, -end]) options.push([...(start.z > 0 ? [along(b, u, 1.43)] : []), along(b, u, -1.43), goal]);
+    const free = (q: Point) =>
+      nav.positionOpen(q) && !road.service.covers(q) && !blocks(q, 'walking') && !road.blocksBike?.(q, 'walking', 0);
+    const path = options.find((points) =>
+      points.every((q, i) => clearPath({ positionOpen: free }, i ? points[i - 1] : p, q)),
+    );
+    if (!path) return;
+    const valid = () => parking.available(b) && clear(space, road, target);
+    if (!valid()) return;
+    selected = {
+      target,
+      valid,
+      path,
+      claim: () => {
+        if (!parking.claim(b)) return false;
+
+        cabins.delete(variant);
+        target.root.name = target.slot === 3 ? 'Taken van' : 'Taken car';
+        target.root.userData.trafficId = b.key;
+        parked.add(target);
+        scene.add(target.root);
+        return true;
+      },
+    };
+    return { target: target.root, label: target.slot === 3 ? 'Steal van (E)' : 'Steal car (E)' };
+  }
   function canCancel() {
     return !!borrowed && !unwinding && elapsed + duration > 0.18 && elapsed < 0.84;
   }
@@ -300,9 +347,10 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       return;
     }
     if (selected) {
-      const { target, occupied, valid } = selected;
+      const { target, occupied, valid, claim, path } = selected;
       selected = undefined;
-      if (!valid()) return;
+      approachPath = path;
+      if (!valid() || (claim && !claim())) return;
       if (occupied) {
         if (!target.root.visible || target.motion().speed > 2.32 || !occupied.claim()) return;
         borrowed = occupied;
@@ -318,6 +366,15 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     from = { ...person };
     const reach = at(stance.x, stance.z);
     duration = Math.max(speed ? 0.46 : 0.26, Math.hypot(person.x - reach.x, person.z - reach.z) / 1.62);
+    if (approachPath && approachPath.length > 1) {
+      let distance = 0;
+      const path = approachPath;
+      path.forEach((point, i) => {
+        const prev = i ? path[i - 1] : person;
+        distance += Math.hypot(point.x - prev.x, point.z - prev.z);
+      });
+      duration = distance / 2.95;
+    }
     elapsed = time = -duration;
     active = true;
     leaving = braking = false;
@@ -448,8 +505,24 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     person.velocity = speed;
     if (time <= 0) {
       const p = at(stance.x, stance.z);
-      person.x = lerp(from.x, p.x, approach);
-      person.z = lerp(from.z, p.z, approach);
+      if (!leaving && approachPath && approachPath.length > 1) {
+        let left = (duration + time) * 2.95;
+        let prev: Point = from;
+        for (const q of approachPath) {
+          const d = Math.hypot(q.x - prev.x, q.z - prev.z);
+          if (left <= d || q === approachPath.at(-1)) {
+            const t = d ? Math.min(1, left / d) : 1;
+            person.x = lerp(prev.x, q.x, t);
+            person.z = lerp(prev.z, q.z, t);
+            break;
+          }
+          left -= d;
+          prev = q;
+        }
+      } else {
+        person.x = lerp(from.x, p.x, approach);
+        person.z = lerp(from.z, p.z, approach);
+      }
       if (leaving) {
         Object.assign(person, p);
         person.yaw = yaw;
@@ -569,11 +642,13 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     camera,
     action,
     prompt,
+    fromBay,
     park,
     blocks,
     dispose() {
       for (const d of drivers) d.dispose();
       for (const c of parked) c.dispose();
+      for (const c of cabins.values()) c.dispose();
       drivers.clear();
       parked.clear();
     },

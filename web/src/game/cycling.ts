@@ -89,8 +89,8 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
   // Mouse movement supplies a desired bearing. A/D steer the same fork
   // as the touch stick. The available steering angle decreases at speed.
   bike.round?.guide(p, input, elapsed, bike.yaw);
-  const length = bike.round ? 2.055 : bike.taken ? 1.11 : wheelbase;
-  const rear = bike.taken ? 0.55 : 0.53;
+  const length = bike.round ? 2.055 : bike.taken?.bike.cargo ? 1.74 : bike.taken ? 1.11 : wheelbase;
+  const rear = bike.taken?.bike.cargo ? 0.84 : bike.taken ? 0.55 : 0.53;
   const before = bike.yaw;
   const speed = Math.abs(p.velocity);
   const target = input.yaw - input.strafe * elapsed * (1.9 - 0.068 * speed);

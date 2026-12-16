@@ -1,3 +1,4 @@
+import { parkedApproach, type Bay, type StreetParking } from './streetParking.ts';
 import { spiral, spiralProjection } from '../../../shared/stationSpiral.ts';
 import { nearEngels, onEngelsDeck } from '../../../shared/engelsPlein.ts';
 import { onStationDeck } from '../../../shared/benedenplein.ts';
@@ -33,7 +34,7 @@ import { prepareCourier } from './koerier.ts';
 import { bikeApproach, bikeSpace, takeBike, yieldToPlayer } from './takeBike.ts';
 import { cyclistWalk } from './cyclistWalk.ts';
 import { pavement } from './rejoin.ts';
-import { cyclist, cyclistShape } from './cyclist.ts';
+import { frameShape, cyclist, cyclistShape } from './cyclist.ts';
 import { Path, type StreetRoute } from './routes.ts';
 import { trafficCar, type Occupied } from './trafficCar.ts';
 import { overlaps, type parkedCar } from './parkedCar.ts';
@@ -342,6 +343,21 @@ export function population(
     return Object.assign(accept, { target: bike });
   }
   const cycles = new Map<number, ReturnType<typeof cyclistShape>>();
+  function collect(bay: Bay, parking: StreetParking, p: Explorer, nav: WalkGrid, facing: number) {
+    const path = parkedApproach(bay, p, nav, riderFloor);
+    if (!path || !parking.claim(bay)) return;
+    const cargo = bay.site[0] === 'cargo';
+    const id = bay.style + (cargo ? 8 : 4);
+    if (!cycles.has(id)) cycles.set(id, frameShape(bay.style, true, cargo));
+    const bike = cyclist(cycles.get(id)!, body, 0);
+    bike.root.userData.trafficId = bay.key;
+    bike.root.rotation.set(0, bay.yaw, 0, 'YZX');
+    bike.root.position.set(bay.x, riderFloor(bay.x, bay.z) + 0.003, bay.z);
+    scene.add(bike.root);
+    const ride = takeBike(bike, path, p, facing, riderFloor, undefined, true);
+    taken.set(bike, ride);
+    return ride;
+  }
   const body = propMaterial();
   let interval = 0,
     lastX = Infinity,
@@ -1226,6 +1242,7 @@ export function population(
     update,
     offer,
     pickup,
+    collect,
     observe,
     describe,
     blocksBike,
@@ -1238,7 +1255,7 @@ export function population(
         .map((a) => a.root),
     dispose() {
       service.dispose();
-      for (const actor of [...waiting,...waitingA]) actor.dispose();
+      for (const actor of [...waiting, ...waitingA]) actor.dispose();
       for (const a of actors) retire(a);
       for (const { root } of taken.keys()) {
         root.removeFromParent();

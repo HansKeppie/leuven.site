@@ -17,6 +17,9 @@ const radius = 0.343,
 // A single draw per cyclist. Rigid frame parts and the Blender skin
 // share one geometry per style and one animated skeleton per rider.
 export function cyclistShape(style: number) {
+  return frameShape(style, false, false);
+}
+export function frameShape(style: number, parked: boolean, cargo: boolean) {
   const parts: T.BufferGeometry[] = [],
     names: string[] = [];
   function part(name: string, model: ReturnType<typeof propModel>, x = 0, y = 0, z = 0) {
@@ -35,11 +38,12 @@ export function cyclistShape(style: number) {
   }
   const bike = propModel();
   const moving = { rear: propModel(), front: propModel(), cranks: propModel(), fork: propModel() };
-  bicycle(bike, 0, style % 3, false, true, moving);
-  part('Rear wheel', moving.rear, -0.55, radius);
-  part('Front wheel', moving.front, 0.56, radius);
-  part('Fork', moving.fork, stem, 0);
-  part('Cranks', moving.cranks, axle, 0.318);
+  const offset = cargo ? -0.29 : 0;
+  bicycle(bike, 0, parked ? style : style % 3, cargo, true, moving);
+  part('Rear wheel', moving.rear, -0.55 + offset, radius);
+  part('Front wheel', moving.front, cargo ? 0.9 : 0.56, cargo ? 0.248 : radius);
+  part('Fork', moving.fork, stem + offset, 0);
+  part('Cranks', moving.cranks, axle + offset, 0.318);
   part('Frame', bike);
   for (const sign of sides) {
     const pedal = propModel();
@@ -101,7 +105,7 @@ export function cyclistShape(style: number) {
   }
   const geometry = mergeGeometries(parts)!;
   parts.forEach((p) => p.dispose());
-  return { geometry, names, style, inverses: fitted?.inverses };
+  return { geometry, names, style, cargo, inverses: fitted?.inverses };
 }
 
 // +X faces forward and +Z is the rider's right. Moving forward therefore
@@ -135,10 +139,11 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     head = bone('Head'),
     torso = bone('Torso');
   torso.position.set(-0.139, 1.019, 0);
-  rear.position.set(-0.55, radius, 0);
-  fork.position.set(stem, 0, 0);
+  const offset = shape.cargo ? -0.29 : 0;
+  rear.position.set(-0.55 + offset, radius, 0);
+  fork.position.set(stem + offset, 0, 0);
   head.position.set(0.098, 1.607, 0);
-  cranks.position.set(axle, 0.318, 0);
+  cranks.position.set(axle + offset, 0.318, 0);
   const limbs = sides.map((sign) => ({
     sign,
     arm: bone('Arm ' + sign),
@@ -166,13 +171,17 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     fork.rotation.y = steering;
     rear.rotation.z = wheel;
     front.position
-      .set(0.56 - stem, radius, 0)
+      .set((shape.cargo ? 0.9 : 0.56) - fork.position.x, shape.cargo ? 0.248 : radius, 0)
       .applyAxisAngle(spin, steering)
       .add(fork.position);
-    front.rotation.set(0, steering, wheel, 'YXZ');
+    front.rotation.set(0, steering, shape.cargo ? (wheel * radius) / 0.248 : wheel, 'YXZ');
     cranks.rotation.z = -angle;
     for (const { sign, pedal } of limbs)
-      pedal.position.set(axle + sign * stroke * Math.cos(angle), 0.318 - sign * stroke * Math.sin(angle), sign * 0.118);
+      pedal.position.set(
+        axle + offset + sign * stroke * Math.cos(angle),
+        0.318 - sign * stroke * Math.sin(angle),
+        sign * 0.118,
+      );
   }
   function update(dt: number, distance: number, rate: number, braking = false) {
     speed = dt ? distance / dt : 0;
@@ -263,6 +272,7 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     rear,
     cranks,
     style: shape.style,
+    cargo: shape.cargo,
     get speed() {
       return speed;
     },

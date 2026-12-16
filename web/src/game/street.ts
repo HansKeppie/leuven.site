@@ -194,6 +194,7 @@ import { highStreets } from './highStreets.ts';
 import { stadhuis } from './stadhuis.ts';
 import { pieterskerk } from './pieterskerk.ts';
 import { type Tier } from '../engine/device.ts';
+import { StreetParking, parkedApproach, type Bay } from './streetParking.ts';
 import { parkedCar } from './parkedCar.ts';
 import { population } from './population.ts';
 import { followCamera } from './follow.ts';
@@ -300,7 +301,16 @@ export function enterStreet(
   const audio = new GameAudio();
   const source = __STREET_LAYOUTS__;
   const layouts = { ...source, living: source.living?.concat(squarePlantings, remyParking, stadiumParking, oudebaanParking, northParking, southParking, jacobParking, stationRacks) };
-  const traversal = new Traversal(en.city.version, signal, layouts, (x, z) => en.city.height(x, z), en.city.meta.pedestrianGrades);
+  const parking = new StreetParking(layouts.living ?? []);
+  let parkedOffer: Bay | undefined;
+  const traversal = new Traversal(
+    en.city.version,
+    signal,
+    layouts,
+    (x, z) => en.city.height(x, z),
+    en.city.meta.pedestrianGrades,
+    parking.fixtures,
+  );
   // Hold the layout for the visit. A stall must never appear around a
   // walker at opening time. Keep the existing flower-market link playable.
   traversal.remyMarket = marketHours(new Date()) || Math.hypot(start.x - marketEntrance.x, start.z - marketEntrance.z) < .02;
@@ -468,6 +478,7 @@ export function enterStreet(
       layouts.terraces,
       (x, z) => en.city.nearbyStreetWater(x, z),
       storefronts,
+      parking,
     );
   const climate = living && streetWeather();
   const streetDetails = addStreetDetails(scene, floor, layouts);
@@ -489,6 +500,9 @@ export function enterStreet(
           (x === 252.4 && z === 1030.82) || (x === -593.86 && z === 2350.02) ||
           (x === 126.33 && z === 124.37) || (x === -595.17 && z === 2357.18) || (x === -594.9 && z === 2355) || (x === -839.36 && z === -241.27))) &&
         !(kind === 'wall-lamp' && x === 100.85 && z === 113.76));
+      props.forEach(([kind, x, z, angle], i) => {
+        if (kind === 'bike') parking.addProp(x, z, (angle * Math.PI) / 180, i);
+      });
       for (const p of props) {
         const [kind, px, pz] = p;
         if (kind !== 'lamp' && kind !== 'wall-lamp') continue;
@@ -813,6 +827,7 @@ export function enterStreet(
     car.park();
     carOffer = undefined;
     cycle?.taken?.interrupt();
+    parkedOffer = undefined;
     take = undefined;
     boat = undefined;
     launchPending = false;
@@ -857,6 +872,7 @@ export function enterStreet(
     car.park();
     carOffer = undefined;
     cycle?.taken?.interrupt();
+    parkedOffer = undefined;
     take = undefined;
     boat = undefined;
     launchPending = false;
@@ -958,6 +974,7 @@ export function enterStreet(
     car.park();
     carOffer = undefined;
     cycle?.taken?.interrupt();
+    parkedOffer = undefined;
     take = undefined;
     boat = undefined;
     launchPending = false;
@@ -2224,6 +2241,14 @@ export function enterStreet(
       look.focus();
       return;
     }
+    if (parkedOffer && !cycle && !person.riding) {
+      const nav = winter.grid ?? traversal.walkGrid;
+      if (nav) cycle = people.collect(parkedOffer, parking, person, nav, strideYaw);
+      parkedOffer = undefined;
+      propTick = -Infinity;
+      look.focus();
+      return;
+    }
     if (carOffer || car.active) {
       if (carOffer && !action.disabled && !cycle && !person.riding) car.action(person);
       carOffer = undefined;
@@ -3364,9 +3389,29 @@ export function enterStreet(
     remount.hidden = !standing || !nearbyBike();
     const prior = take?.target;
     const canTake = standing && !coinOffer;
+    parkedOffer = undefined;
     take = canTake && prior ? people.offer(person, nav, prior) : undefined;
     carOffer = (canTake && !take) || car.active ? car.prompt(person, nav, people) : undefined;
-    if (!take && canTake && !carOffer) take = people.offer(person, nav);
+    if (canTake && !carOffer && !take && spiral.at === undefined && remount.hidden) {
+      for (const { bay } of parking.nearby(person)) {
+        if (bay.bike) {
+          if (bay.prop !== undefined && !visibleProps.get(bay.prop)?.visible) continue;
+          const path = parkedApproach(bay, person, nav, playerFloor);
+          if (
+            !path ||
+            bus.covers(path.stop) ||
+            car.blocks(path.stop, 'cycling', bay.yaw) ||
+            people.blocksBike(path.stop, 'cycling', bay.yaw)
+          )
+            continue;
+          parkedOffer = bay;
+          break;
+        }
+        carOffer = car.fromBay(bay, parking, person, nav, people);
+        if (carOffer) break;
+      }
+    }
+    if (!take && canTake && !carOffer && !parkedOffer) take = people.offer(person, nav);
     // At crossings several riders can be in reach. Mark only the one
     // the button will actually select, and only while in camera view.
     riderPin.hidden = riderHint.hidden = true;
@@ -3391,6 +3436,7 @@ export function enterStreet(
         ? !handoff
         : !coinOffer &&
           !take &&
+          !parkedOffer &&
           !bread &&
           !excursion &&
           !winterOffer &&
@@ -3508,6 +3554,7 @@ export function enterStreet(
       action,
       carOffer?.label ??
         (coinOffer ? 'Toss a coin (E)' : undefined) ??
+        (parkedOffer ? 'Steal bicycle (E)' : undefined) ??
         (take ? 'Take vehicle (E)' : undefined) ??
         handoff ??
         bread ??
@@ -3523,7 +3570,9 @@ export function enterStreet(
                 ? harbour.loading
                   ? 'Preparing boat…'
                   : 'Retry boat (E)'
-                : ship ? 'Board ' + ship.name + ' (E)' : 'Pilot boat (E)'
+                : ship
+                  ? 'Board ' + ship.name + ' (E)'
+                  : 'Pilot boat (E)'
               : gallery
                 ? gallery.inside
                   ? 'Exit M (E)'
@@ -3587,7 +3636,18 @@ export function enterStreet(
       setText(action, factory.exhibit.action);
     }
     if (gesture) action.hidden = jump.hidden = ride.hidden = true;
-    const subject = (visiting ? factory.exhibit : undefined) ?? boat ?? ship ?? carOffer?.target ?? take?.target ?? cycle?.taken?.bike ?? shop?.v ?? bus.actionBus ?? seated ?? seat;
+    const subject =
+      (visiting ? factory.exhibit : undefined) ??
+      boat ??
+      ship ??
+      carOffer?.target ??
+      parkedOffer ??
+      take?.target ??
+      cycle?.taken?.bike ??
+      shop?.v ??
+      bus.actionBus ??
+      seated ??
+      seat;
     primaryPress(coinOffer ? musician : subject, bus.here);
     secondaryPress(subject, bus.next);
     transferPress(boat ?? bus.actionBus, bus.here);
@@ -3993,6 +4053,7 @@ export function enterStreet(
         if (kind === 'lamp' && replacesPost(px, pz)) return;
         if (kind === 'lamp' && (mechelsestraat.replacesLamp(px, pz) || leuvenStreetscape.replacesLamp(px, pz))) return;
         if (Math.abs(px - x) > 85 || Math.abs(pz - z) > 85) return;
+        if (parking.missingProps.has(i)) return;
         nearby.add(i);
         const distance = (px - x) ** 2 + (pz - z) ** 2;
         if (
@@ -4095,6 +4156,9 @@ export function enterStreet(
       follow.model.root, nav, dt, cam, !root.classList.contains('clean-view'), shadowCasters, contacts,
     );
     people.observe(nearbyVehicles);
+    const parkingRevision = parking.revision;
+    parking.observe(nearbyVehicles);
+    if (parking.revision !== parkingRevision) propTick = -Infinity;
     flight.showCable(players.onZip);
     if (fishMarket.bike.visible) shadowCasters.push(fishMarket.bike);
     const parked = car.root.position;

@@ -42,6 +42,7 @@ export interface GridFile {
   bits: string;
 }
 export interface Fixture extends Point {
+  vacant?: boolean;
   radius: number;
   parts: readonly { radius: number; bottom: number; top: number }[];
 }
@@ -51,6 +52,7 @@ export const WALK_CLEARANCE_FILE = 'walk-clearance.bin';
 export class WalkGrid {
   private readonly fixturesByCell = new Map<number, Fixture[]>();
   private readonly obstacles = new Set<number>();
+  private readonly removable = new Map<number, Fixture[]>();
   private readonly clearance?: Uint8Array;
   constructor(
     readonly grid: Omit<GridFile, 'bits'>,
@@ -69,27 +71,45 @@ export class WalkGrid {
       const maxX = Math.min(grid.width - 1, Math.floor((fixture.x + clearance - grid.x0) / step));
       const minZ = Math.max(0, Math.floor((fixture.z - clearance - grid.z0) / step));
       const maxZ = Math.min(grid.height - 1, Math.floor((fixture.z + clearance - grid.z0) / step));
-      for (let z = minZ; z <= maxZ; z++) for (let x = minX; x <= maxX; x++) {
-        const cell = z * grid.width + x, list = this.fixturesByCell.get(cell);
-        if (list) list.push(fixture);
-        else this.fixturesByCell.set(cell, [fixture]);
-      }
+      for (let z = minZ; z <= maxZ; z++)
+        for (let x = minX; x <= maxX; x++) {
+          const cell = z * grid.width + x,
+            list = this.fixturesByCell.get(cell);
+          if (list) list.push(fixture);
+          else this.fixturesByCell.set(cell, [fixture]);
+        }
       const cells = Math.ceil(clearance / step);
       const center = this.index(fixture);
       if (center < 0) continue;
       const snapped = this.point(center);
-      this.obstacles.add(center);
-      for (let z = -cells; z <= cells; z++) for (let x = -cells; x <= cells; x++) {
-        const point = { x: snapped.x + x * step, z: snapped.z + z * step };
-        if (Math.hypot(point.x - fixture.x, point.z - fixture.z) > clearance) continue;
-        const index = this.index(point);
-        if (index >= 0) this.obstacles.add(index);
-      }
+      const mark = (i: number) => {
+        if (fixture.vacant === undefined) this.obstacles.add(i);
+        else {
+          const list = this.removable.get(i);
+          if (list) list.push(fixture);
+          else this.removable.set(i, [fixture]);
+        }
+      };
+      mark(center);
+      for (let z = -cells; z <= cells; z++)
+        for (let x = -cells; x <= cells; x++) {
+          const point = { x: snapped.x + x * step, z: snapped.z + z * step };
+          if (Math.hypot(point.x - fixture.x, point.z - fixture.z) > clearance) continue;
+          const index = this.index(point);
+          if (index >= 0 && index !== center) mark(index);
+        }
     }
   }
   /** Temporary street events share both survey grids with the ordinary city. */
   withFixtures(additions: readonly Fixture[]) {
-    return new WalkGrid(this.grid, this.bits, [...this.fixtures, ...additions], this.clearance, this.clearanceGrid, this.extraGround);
+    return new WalkGrid(
+      this.grid,
+      this.bits,
+      [...this.fixtures, ...additions],
+      this.clearance,
+      this.clearanceGrid,
+      this.extraGround,
+    );
   }
   index({ x, z }: Point) {
     const { x0, z0, width, height, step } = this.grid;
@@ -98,18 +118,33 @@ export class WalkGrid {
     return i >= 0 && i < width && j >= 0 && j < height ? j * width + i : -1;
   }
   open(i: number) {
-    return this.groundOpen(i) && !this.obstacles.has(i) && (!this.clearance || this.wallClear(this.point(i)));
+    return (
+      this.groundOpen(i) &&
+      !this.obstacles.has(i) &&
+      !this.removable.get(i)?.some((f) => !f.vacant) &&
+      (!this.clearance || this.wallClear(this.point(i)))
+    );
   }
   groundOpen(i: number) {
     return i >= 0 && i < this.grid.width * this.grid.height && !!(this.bits[i >> 3] & (1 << (i & 7)));
   }
-  positionOpen(p: Point) {
+  positionOpen(p: Point, ignore?: readonly Fixture[]) {
     const cell = this.index(p);
     // A whole outer grid cell can be blocked by a sliver of façade.
     // Surveyed footways can recover that space, never a wall or a fixture.
     const ground = this.groundOpen(cell) || (cell >= 0 && this.extraGround?.(p) === true);
-    return ground && this.wallClear(p) && !this.fixturesByCell.get(cell)?.some(({ x, z, radius }) =>
-      (p.x - x) ** 2 + (p.z - z) ** 2 < (radius + fixtureClearance) ** 2);
+    return (
+      ground &&
+      this.wallClear(p) &&
+      !this.fixturesByCell
+        .get(cell)
+        ?.some(
+          (f) =>
+            !f.vacant &&
+            !ignore?.includes(f) &&
+            (p.x - f.x) ** 2 + (p.z - f.z) ** 2 < (f.radius + fixtureClearance) ** 2,
+        )
+    );
   }
   wallClear(p: Point) {
     if (!this.clearance) return true;
@@ -117,7 +152,8 @@ export class WalkGrid {
     const fineStep = step / WALK_CLEARANCE_SUBDIVISIONS;
     const x = Math.floor((p.x - x0) / fineStep);
     const z = Math.floor((p.z - z0) / fineStep);
-    if (x < 0 || z < 0 || x >= width * WALK_CLEARANCE_SUBDIVISIONS || z >= height * WALK_CLEARANCE_SUBDIVISIONS) return true;
+    if (x < 0 || z < 0 || x >= width * WALK_CLEARANCE_SUBDIVISIONS || z >= height * WALK_CLEARANCE_SUBDIVISIONS)
+      return true;
     const i = z * width * WALK_CLEARANCE_SUBDIVISIONS + x;
     return !(this.clearance[i >> 3] & (1 << (i & 7)));
   }
@@ -129,10 +165,12 @@ export class WalkGrid {
     const { width, height, step, x0, z0 } = this.grid;
     // Search successive perimeters around the drop. Pre-indexing tens of
     // millions of open cells would swamp a phone just to place one visitor.
-    const px = Math.max(-1, Math.min(width, (p.x - x0) / step - .5));
-    const pz = Math.max(-1, Math.min(height, (p.z - z0) / step - .5));
-    const cx = Math.round(px), cz = Math.round(pz);
-    let distance = Infinity, best = -1;
+    const px = Math.max(-1, Math.min(width, (p.x - x0) / step - 0.5));
+    const pz = Math.max(-1, Math.min(height, (p.z - z0) / step - 0.5));
+    const cx = Math.round(px),
+      cz = Math.round(pz);
+    let distance = Infinity,
+      best = -1;
     const visit = (x: number, z: number) => {
       if (x < 0 || z < 0 || x >= width || z >= height) return;
       const d = (x - px) ** 2 + (z - pz) ** 2;
@@ -142,7 +180,7 @@ export class WalkGrid {
       }
     };
     visit(cx, cz);
-    for (let r = 1; r <= Math.max(width, height) && (r - .5) ** 2 <= distance; r++) {
+    for (let r = 1; r <= Math.max(width, height) && (r - 0.5) ** 2 <= distance; r++) {
       for (let i = -r; i <= r; i++) {
         visit(cx + i, cz - r);
         visit(cx + i, cz + r);
@@ -160,7 +198,7 @@ export class WalkGrid {
     return [i % w ? i - 1 : -1, i % w < w - 1 ? i + 1 : -1, i - w, i + w].filter((n) => this.open(n));
   }
   move(p: Point, dx: number, dz: number) {
-    const step = this.grid.step * (this.clearance ? .9 / WALK_CLEARANCE_SUBDIVISIONS : .45);
+    const step = this.grid.step * (this.clearance ? 0.9 / WALK_CLEARANCE_SUBDIVISIONS : 0.45);
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / step));
     for (let i = 0; i < steps; i++) {
       const x = p.x + dx / steps,

@@ -1,3 +1,4 @@
+import type { StreetParking } from './streetParking.ts';
 import { parkVehicle } from './livingVehicles.ts';
 import { kreatos } from '../../../shared/fittedFronts.ts';
 import { rectorZebra } from '../../../shared/rector.ts';
@@ -74,6 +75,7 @@ export function livingCity(
   terraces: MarketTerraces | undefined,
   water: (x: number, z: number) => Iterable<Float32Array>,
   frontage: ShopSites,
+  parking?: StreetParking,
 ) {
   function waterLevel(x: number, z: number) {
     let best = 12,
@@ -137,7 +139,12 @@ export function livingCity(
         if (item[0] === 'crossing' && item[1] === 117.95 && item[2] === 62.3) continue;
         // A second zebra on IJzerenwegstraat would put its tactile
         // landing inside the corner window. Keep the one by the N2 sign.
-        if (item[0] === 'crossing' && item[1] === kreatos.duplicateCrossing.x && item[2] === kreatos.duplicateCrossing.z) continue;
+        if (
+          item[0] === 'crossing' &&
+          item[1] === kreatos.duplicateCrossing.x &&
+          item[2] === kreatos.duplicateCrossing.z
+        )
+          continue;
         // The signed crossing follows the road grade in rectorPaint.
         if (item[0] === 'crossing' && item[1] === rectorZebra.x && item[2] === rectorZebra.z) continue;
         // Keep the prefabricated railings clear of the two sluice crossings.
@@ -146,9 +153,13 @@ export function livingCity(
         if (item[0] === 'bank' && item[1] > -160 && item[1] < -132 && item[2] > -30 && item[2] < 7) continue;
         // Canal walls, ironwork and street doors are built into the Begijnhof model.
         if (
-          item[1] > -395 && item[1] < -177 && item[2] > 808 && item[2] < 974 &&
+          item[1] > -395 &&
+          item[1] < -177 &&
+          item[2] > 808 &&
+          item[2] < 974 &&
           (item[0] === 'wall' || (item[0] === 'bank' && item[2] < 912))
-        ) continue;
+        )
+          continue;
         if (['scraps', 'bags', 'suitcase'].includes(item[0])) continue;
         // Keep generic address plates off the customised brewery walls.
         if (item[0] === 'wall' && item[1] > -80 && item[1] < -26.9 && item[2] > -846.2 && item[2] < -806.2) continue;
@@ -157,7 +168,7 @@ export function livingCity(
         // The loose slab and tuft at Janseniusstraat 10 intersect Nectar's inset doormat.
         if (item[0] === 'paving' && item[1] === -461.93 && item[2] === 502.74) continue;
         // The procedural market awning would otherwise cross the museum doorway.
-        if (item[0] === 'wall' && Math.hypot(item[1]-museum.x, item[2]-museum.z) < 7.3) continue;
+        if (item[0] === 'wall' && Math.hypot(item[1] - museum.x, item[2] - museum.z) < 7.3) continue;
         if (item[0] === 'wall' && sites.hasDisplay(item[1], item[2])) continue;
         sound.add(item);
         activity.add(item);
@@ -175,7 +186,11 @@ export function livingCity(
         if (type === 'paving') {
           // The paving runs right up to the doors at Noordoever.
           // Keep the post and chain out of fitted shop entrances.
-          if (area === 'vaart' && seed % 11 === 0 && !sites.hasDisplay(a - 0.28 * Math.sin(yaw), b - 0.28 * Math.cos(yaw)))
+          if (
+            area === 'vaart' &&
+            seed % 11 === 0 &&
+            !sites.hasDisplay(a - 0.28 * Math.sin(yaw), b - 0.28 * Math.cos(yaw))
+          )
             extra('dock', -0.28);
           if (area === 'grote') {
             if (seed % 19 === 0) extra('lantern', -0.14);
@@ -198,12 +213,14 @@ export function livingCity(
   const batches = new Map<string, THREE.InstancedMesh>();
   const matrix = new THREE.Matrix4(),
     tint = new THREE.Color();
-  let day = -1;
+  let day = -1,
+    vacancies: number | undefined;
   let lastX = Infinity,
     lastZ = Infinity,
     lastRevision = -1;
   function update(x: number, z: number, revision: number, date = Math.floor(Date.now() / 86400000)) {
-    if (date !== day) {
+    if (date !== day || vacancies !== parking?.revision) {
+      vacancies = parking?.revision;
       day = date;
       lastX = Infinity;
     }
@@ -215,12 +232,18 @@ export function livingCity(
     const groups = new Map<string, (Site | Detail)[]>();
     for (const site of index.near(x, z, reach + 4)) {
       const [kind, px, pz, , seed] = site;
+      const missing = parking?.mask(site as Site) ?? 0;
+      if (missing && kind !== 'rack') continue;
       if (Math.hypot(px - x, pz - z) > (kind === 'scraps' || kind === 'ends' || kind === 'leaves' ? 24 : reach + 4))
         continue;
       if (kind === 'bags' && (day + 4) % 7 !== 2) continue;
       if (kind === 'scraps' && (seed + day) % 3 === 0) continue;
       const near = !decorations.has(kind as DetailKind) && Math.hypot(px - x, pz - z) < (compact ? 11 : 19);
-      const key = (near ? 'close-' : '') + kind + ((seed + (kind === 'scraps' ? day : 0)) % variants(kind));
+      const key =
+        (near ? 'close-' : '') +
+        kind +
+        ((seed + (kind === 'scraps' ? day : 0)) % variants(kind)) +
+        (missing ? '-' + missing : '');
       const group = groups.get(key);
       if (group) group.push(site);
       else groups.set(key, [site]);
@@ -239,7 +262,9 @@ export function livingCity(
           batch?.geometry ??
           (decorations.has(kind as DetailKind)
             ? streetDetail(kind as DetailKind, variant)
-            : furniture(kind as Furniture, variant, key.startsWith('close-')));
+            : kind === 'rack'
+              ? streetObject(kind, variant, key.startsWith('close-'), parking?.mask(items[0] as Site))
+              : furniture(kind as Furniture, variant, key.startsWith('close-')));
         batch = new THREE.InstancedMesh(geometry, material, Math.max(8, items.length * 2));
         batch.name = 'Leuven ' + key;
         receiveStreetSun(batch, true);
@@ -250,7 +275,10 @@ export function livingCity(
       batch.count = items.length;
       for (const [i, [kind, px, pz, yaw, seed]] of items.entries()) {
         if (kind === 'car' || kind === 'van') parkVehicle(matrix, kind, seed % variants(kind), px, pz, yaw, floor);
-        else matrix.makeRotationY(yaw).setPosition(px, kind === 'river' ? (waterLevel(px, pz) ?? -500) : floor(px, pz), pz);
+        else
+          matrix
+            .makeRotationY(yaw)
+            .setPosition(px, kind === 'river' ? (waterLevel(px, pz) ?? -500) : floor(px, pz), pz);
         batch.setMatrixAt(i, matrix);
         batch.setColorAt(i, tint.setScalar(0.78 + (seed % 43) / 100));
       }

@@ -75,7 +75,7 @@ export class Traversal {
   heightRevision = 0;
   private grades?: SurfaceTriangles;
   failed = false;
-  constructor(version: string, signal: AbortSignal, layouts: StreetLayouts, ground: (x: number, z: number) => number, hasGrades = false) {
+  constructor(version: string, signal: AbortSignal, layouts: StreetLayouts, ground: (x: number, z: number) => number, hasGrades = false, furniture = (layouts.living ?? []).flatMap(footprints)) {
     this.heverlee = heverleeGrade(ground);
     this.terrace = provinceTerrace(ground);
     const get = (name: string) =>
@@ -107,7 +107,7 @@ export class Traversal {
           ...groteMarktFixtures(), ...vismarktFixtures(), ...diestWestFixtures(), ...breweryFixtures(), ...fittedFrontFixtures(), ...oudebaanFixtures(), ...parkFixtures(), ...bruulFixtures(), ...schoolFixtures(), ...hooverFixtures(), ...pondFixtures(), ...castleFixtures(), ...gardenFixtures(), ...quayFixtures(), ...engelsFixtures(), ...vaartstraatFixtures(), ...libraryFixtures(), ...platformFixtures(), ...approachFixtures(), ...stationObstacles, ...provinceFixtures(), ...stadiumFixtures(), ...sportkotFixtures(), ...campusFixtures(), ...standFixtures(), ...fieldFixtures(), ...driveFixtures(), ...skateparkFixtures(), ...boudewijnFixtures(), ...hartFixtures(), ...hertogFixtures(), ...hallFixtures(), ...denayerFixtures(), ...kapelFixtures(), ...southernFixtures(), ...dijleFixtures(), ...churchFixtures(), ...porticoFixtures(), ...begijnhofFixtures(),
           ...marketFixtures(layouts.terraces),
           ...streetFixtures(layouts.details),
-          ...(layouts.living ?? []).flatMap(footprints),
+          ...furniture,
         ];
         const clearance = walls && new Uint8Array(walls);
         athleticsGrid(grid, bits);

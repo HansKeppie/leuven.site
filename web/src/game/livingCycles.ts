@@ -187,7 +187,7 @@ export function bicycle(
       rod([crank, 0.318, z + 0.046], [crank + 0.09 * Math.sin(a), 0.318 + 0.09 * Math.cos(a), z + 0.046], 0.009, metal);
     }
   }
-  select(moving && style === 1 ? moving.fork : m);
+  select(moving && style === 1 && !cargo ? moving.fork : m);
   if (cargo || style === 1) {
     const x = cargo ? 0.51 : 0.636,
       y = cargo ? 0.383 : 0.735,

@@ -11,7 +11,7 @@ const grey = '#929d9e',
   red = '#b5392d',
   blue = '#21559b';
 const sides = [-1, 1];
-export function streetObject(kind: Furniture, v: number, near = true) {
+export function streetObject(kind: Furniture, v: number, near = true, missing = 0) {
   const m = propModel(near),
     { paint, rod, disk, box, finish } = m;
   const wood = v ? '#bc9156' : '#856046';
@@ -25,9 +25,9 @@ export function streetObject(kind: Furniture, v: number, near = true) {
         for (const x of [-0.64, 0.64]) rod([x, 0, s * 0.31], [x, 0.71, s * 0.31], 0.024, grey);
         rod([-0.64, 0.71, s * 0.31], [0.64, 0.71, s * 0.31], 0.024, grey);
       }
-      bike(-0.56, v);
-      bike(0.02, 2);
-      if (v) bike(0.59, 3);
+      if (!(missing & 1)) bike(-0.56, v);
+      if (!(missing & 2)) bike(0.02, 2);
+      if (v && !(missing & 4)) bike(0.59, 3);
       break;
     case 'fallen':
     case 'bike':

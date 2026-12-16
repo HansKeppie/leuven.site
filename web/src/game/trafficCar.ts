@@ -10,8 +10,9 @@ export function trafficCar(
   floor: (x: number, z: number) => number,
   claim: () => boolean,
   resume?: () => void,
+  variant = slot,
 ) {
-  const car = estate(floor, slot);
+  const car = estate(floor, variant);
   const driver = pedestrian([6, 9, 13, 4][slot], 'motorist');
   driver.root.name = 'Motorist';
   car.body.add(driver.root);

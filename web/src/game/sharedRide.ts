@@ -5,7 +5,7 @@ import { trafficCar } from './trafficCar.ts';
 import { carPose } from './carPose.ts';
 import { takeCarPose } from './takeCar.ts';
 import { takeVanPose, vanPose } from './vanPose.ts';
-import { cyclist, cyclistShape } from './cyclist.ts';
+import { frameShape, cyclist } from './cyclist.ts';
 import { cyclistWalk } from './cyclistWalk.ts';
 import { pullCyclist, type Plant } from './pullCyclist.ts';
 import { board } from './takeBike.ts';
@@ -15,8 +15,9 @@ import type { pedestrian } from './pedestrian.ts';
 type Floor = (x: number, z: number) => number;
 type Actor = ReturnType<typeof pedestrian>;
 
-function remoteCar(scene: T.Scene, slot: number, floor: Floor) {
-  const occupied = trafficCar(slot, floor, () => false);
+function remoteCar(scene: T.Scene, slot: number, floor: Floor, key: string) {
+  const variant = key.startsWith('driving:-70000004:') ? 4 : key.startsWith('driving:-70000003:') ? 5 : slot;
+  const occupied = trafficCar(slot, floor, () => false, undefined, variant);
   const { car, driver } = occupied;
   const { root, body } = car;
   const npc = driver.root;
@@ -67,9 +68,9 @@ function remoteCar(scene: T.Scene, slot: number, floor: Floor) {
     },
   };
 }
-function remoteBike(scene: T.Scene, slot: number, floor: Floor) {
+function remoteBike(scene: T.Scene, slot: number, floor: Floor, key: string) {
   const material = propMaterial(),
-    shape = cyclistShape(slot);
+    shape = frameShape(slot, key.startsWith('cycling:-7000000'), key.startsWith('cycling:-70000002:'));
   const bike = cyclist(shape, material, 0),
     { root, rider } = bike;
   root.rotation.order = 'YZX';
@@ -159,7 +160,7 @@ export function sharedRide(scene: T.Scene, floor: Floor, id: number) {
         dispose();
         key = v.key;
         slot = v.slot;
-        active = key.startsWith('cycling:') ? remoteBike(scene, slot, floor) : remoteCar(scene, slot, floor);
+        active = key.startsWith('cycling:') ? remoteBike(scene, slot, floor, key) : remoteCar(scene, slot, floor, key);
         active.root.name = 'Vehicle ' + id;
         active.root.userData.trafficId = key;
       }

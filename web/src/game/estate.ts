@@ -19,8 +19,15 @@ export const radius = 0.174;
 const fleet = new Map<number, ReturnType<typeof cabinModel>>();
 function cabinModel(variant: number) {
   if (variant === 3) return vanModel(column);
-  const slot = variant < 0 ? 1 : variant;
-  const colour = variant < 0 ? '#167a72' : ['#eff0eb', '#254767', '#91989c'][slot],
+  const slot = variant < 0 || variant === 4 ? 1 : variant === 5 ? 0 : variant;
+  const colour =
+      variant === 4
+        ? '#c82c2e'
+        : variant === 5
+          ? '#d5bb78'
+          : variant < 0
+            ? '#167a72'
+            : ['#eff0eb', '#254767', '#91989c'][slot],
     rear = [-1.832, -1.96, -1.792][slot],
     rearTop = [-1.388, -1.6, -0.925][slot],
     wing = axleOffset('car', slot) - 0.39,

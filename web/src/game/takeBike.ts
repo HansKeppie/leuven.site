@@ -121,7 +121,7 @@ export function board(bike: StreetBike, time: number, side: number, ground: Plan
   const bank = bike.root.rotation.x;
   const lean = new Quaternion().setFromAxisAngle(forward, bank);
   const place = v(
-    0.32 + 0.149 * brace - 0.544 * pivot - 0.025 * push,
+    (bike.cargo ? -0.29 : 0) + 0.32 + 0.149 * brace - 0.544 * pivot - 0.025 * push,
     0,
     side * (0.79 - 0.245 * pivot - 0.545 * across),
   );
@@ -248,6 +248,7 @@ export function takeBike(
   facing: number,
   floor: Floor,
   reservation?: Reservation,
+  empty = false,
 ) {
   const { root, rider } = bike;
   const start = root.position.clone(),
@@ -275,6 +276,7 @@ export function takeBike(
     rotation = new Quaternion();
   let pose: TakePose | undefined;
   let pickup: { from: Vector3; turn: number; yaw: number; duration: number; bank: number } | undefined;
+  let collecting = empty;
   let entrance = false;
   let unwinding = false,
     retreat = 0;
@@ -350,7 +352,9 @@ export function takeBike(
           ? 'Dismounting'
           : time < finish
             ? pickup
-              ? 'Remounting'
+              ? empty && collecting
+                ? 'Taking bicycle'
+                : 'Remounting'
               : 'Taking bicycle'
             : entrance
               ? 'Move away from the entrance'
@@ -373,7 +377,7 @@ export function takeBike(
         from: v(person.x, floor(person.x, person.z), person.z),
         turn: direction + Math.PI,
         yaw: person.yaw,
-        duration: Math.max(0.38, distance * 0.59),
+        duration: Math.min(1.38, Math.max(collecting ? 0.73 : 0.38, distance * 0.59)),
         bank: root.rotation.x,
       };
       parked = leaving = braking = false;
@@ -404,7 +408,18 @@ export function takeBike(
         state.wheel = -bike.rear.rotation.z;
         state.crank = -bike.cranks.rotation.z;
       }
+      if (collecting && pickup && previous < 1.42) {
+        // Draw the same frame out of the rack. Let the wheels roll as
+        // the rider draws the bars close and leans the frame inwards.
+        const t = M.smoothstep(time, 1.42 - pickup.duration * 0.8, 1.42);
+        const x = M.lerp(start.x, path.stop.x, t),
+          z = M.lerp(start.z, path.stop.z, t);
+        state.wheel =
+          (t * ((path.stop.x - start.x) * Math.cos(path.yaw) - (path.stop.z - start.z) * Math.sin(path.yaw))) / 0.343;
+        root.position.set(x, floor(x, z) + 0.003, z);
+      }
       if (previous === finish && !leaving) {
+        collecting = false;
         pickup = undefined;
         const previousPosition = { x: person.x, z: person.z };
         const before = { ...state };
@@ -436,7 +451,8 @@ export function takeBike(
           };
           // Prefer the side farther from a bus. Leave the opposite
           // step available when the bus is waiting behind the bike.
-          const same = room(side), other = room(-side);
+          const same = room(side),
+            other = room(-side);
           if (other >= same) side *= -1;
           entrance = blocksEntrance(person, state.yaw + half, 0.93, 0.245);
           leaving = !entrance && Math.max(same, other) > 0;
@@ -469,7 +485,7 @@ export function takeBike(
           reservation?.depart?.(side);
         }
       }
-      if (leftBehind && !reservation?.depart) {
+      if (leftBehind && !empty && !reservation?.depart) {
         // Preserve the original skeleton and draw, even when the bicycle
         // moves away. The cyclist stays on their own patch of pavement.
         const inverse = root.quaternion.clone().invert();
@@ -521,6 +537,15 @@ export function takeBike(
     },
   };
   const state = cycleMotion(heading, undefined, taken);
+  if (empty) {
+    // Start at the grip and swing-through phase. There is no rider to
+    // displace, nor an exchange animation for observers to reproduce.
+    rider.scale.setScalar(0);
+    leftBehind = { position: start, rotation: plane };
+    parked = true;
+    taken.remount(p, facing);
+    side = path.side;
+  }
   p.velocity = 0;
   return state;
 }
