@@ -62,7 +62,13 @@ it('uses only available Blender modules and leaves the shop windows clear', asyn
     '',
   );
   const used = new Set<string>();
-  for (const row of [...wallsByStreet, valducWall]) {
+  // Both mapped atriums now belong to BondGallery. Also exercise the
+  // reusable Galerij module away from the fitted walls, at the same width.
+  const atriums = rows.Bondgenotenlaan.filter((wall) => wall[5] === 'atrium');
+  expect(atriums.map(([x]) => x)).toEqual([534.59375, 569.34375]);
+  const fallback: StreetWall = [...atriums[0]];
+  fallback[0] += 1000;
+  for (const row of [...wallsByStreet, valducWall, fallback]) {
     const height = 12;
     const parts: string[] = [];
     elevation(row, row[4] - height, (name, u, y, sx = 1, sy = 1) => {
@@ -71,6 +77,8 @@ it('uses only available Blender modules and leaves the shop windows clear', asyn
       if (![u, y, sx, sy].every(Number.isFinite) || sx <= 0 || sy <= 0) throw Error('Bad transform for ' + row);
     });
     if (!row[6]) expect(parts).not.toContain('Huisdeur');
+    if (atriums.includes(row)) expect(parts).toEqual([]);
+    if (row === fallback) expect(parts).toContain('Galerij');
     if (row[5].startsWith('Inno')) expect(parts).toEqual([row[5], row[5] + 'Glas']);
   }
   for (const name of [...used, 'Paskamer']) {
