@@ -1350,6 +1350,28 @@ export const frietverslinder = {
   edge: [[5.57, -1], [9.7, -1.85], [13.95, -2.75]],
 };
 
+// Eikstraat. The GRB edges run west in the frame of number 10.
+// Keep the snapshot names even when the street door has no sign.
+export const terEycken = {
+  file: 'TerEycken',
+  x: 132.95,
+  z: 126.9,
+  yaw: 2.8298,
+  left: -2.87,
+  right: 3,
+  edge: [[-11.68, 0.06], [-2.87, 0.07], [3, 0.07], [9.12, 0.07]],
+};
+export const maHua = {
+  file: 'MaHua',
+  x: 102.87,
+  z: 114.93,
+  yaw: 2.6154,
+  // Local span in the turned frame of the shop itself.
+  left: -2.106,
+  right: 2.36,
+  edge: [[9.12, 0.07], [30.23, 1.78], [34.59, 2.75], [39.41, 3.27]],
+};
+
 // Sint-Hubertusstraat. Measure the continuous wall in the frame of
 // number 3. The second model has its own origin 51 cm higher uphill.
 export const demoSpel = {
@@ -1830,7 +1852,7 @@ export const fittedFronts = [
   galerieLouisPierre, tweebronnen,
   ...layensSites.map(({ walls }) => walls[0]),
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2295,6 +2317,20 @@ export function fittedFrontFixtures() {
   for (const x of nuu.terrace) row(nuu, x - 0.58, 0.328, x + 0.58, 0.328, 0.285, 0.817);
   row(nuu, 12.59, -2.213, 13.488, -2.401, 0.302, 0.437);
   post(nuu, -5.65, 10.94, 0.087, 5.64);
+
+  // Eikstraat. The steps at the green pedestrian door project
+  // over the paving. The two sets of steps at 8 and 10 turn inward.
+  for (const { edge } of [terEycken, maHua]) {
+    for (let j = 1; j < edge.length; j++) {
+      const [u, d] = edge[j - 1], [x, z] = edge[j];
+      row(terEycken, u, d, x, z, 0.139, 3.71);
+    }
+  }
+  row(terEycken, -8.694, 0.681, -6.996, 0.588, 0.317, 1.12);
+  for (const u of [5.362, 5.986, 6.622, 7.199, 7.778])
+    row(terEycken, u - 0.192, 1.669, u + 0.192, 0.263, 0.214, 1.11);
+  row(terEycken, 15.036, 0.997, 17.124, 1.164, 0.176, 0.478);
+  post(terEycken, 34.674, 2.973, 0.228, 1.11);
 
   // Sint-Hubertusstraat and the return onto Tervuursestraat.
   for (const { edge } of [demoSpel, auFlan]) {

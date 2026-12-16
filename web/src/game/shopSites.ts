@@ -1,6 +1,6 @@
 import { berlinDisplays } from '../../../shared/brusselsBerlin.ts';
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, auFlan, barboek, guzzi, barFit, belBo, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, craquele, davidts, deBlick, deBlickSide, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, demoSpel, deRaaf, designDistrict, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, grotteke, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lama, lamaParijs, lekkerbekske, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, pypenFarm, rawette, rawetteSide, rebost, reynaert, reynaertEntry, reynaertHouse, reynaertSide, robberechts, rosetta, rudi, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, tMore, tokio, torfs, trente, vanDeMoer, vertier, vleugels, washoek, waypoint, weldadigheid, xocolata } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, craquele, davidts, deBlick, deBlickSide, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, demoSpel, deRaaf, designDistrict, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, grotteke, guzzi, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lama, lamaParijs, lekkerbekske, louis, lucien, maakleerplek, maHua, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, pypenFarm, rawette, rawetteSide, rebost, reynaert, reynaertEntry, reynaertHouse, reynaertSide, robberechts, rosetta, rudi, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, trente, vanDeMoer, vertier, vleugels, washoek, waypoint, weldadigheid, xocolata } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -137,6 +137,20 @@ export async function shopSites(signal: AbortSignal) {
         const p = frontPoint(nuu, (u + a) / 2, (d + b) / 2);
         const angle = nuu.yaw + Math.atan2(d - b, a - u);
         index.add(p.x, p.z, [shop[0], shop[1], shop[2], p.x, p.z, angle, Math.hypot(u - a, d - b)]);
+      }
+      continue;
+    }
+    const eikstraat = [terEycken, maHua].find(site => shop[3] === site.x && shop[4] === site.z);
+    if (eikstraat) {
+      // The 1760 stone frontage joins the residential pair to Ma Hua.
+      // Keep stock overlays off its seven bays and the two adjoining walls.
+      const { edge, left, right } = eikstraat;
+      shop[6] = right - left;
+      for (let i = 1; i < edge.length; i++) {
+        const [u, d] = edge[i - 1], [a, b] = edge[i];
+        const { x, z } = frontPoint(terEycken, (u + a) / 2, (d + b) / 2);
+        const yaw = terEycken.yaw + Math.atan2(d - b, a - u);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, Math.hypot(u - a, d - b)]);
       }
       continue;
     }

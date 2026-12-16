@@ -525,9 +525,13 @@ for x, z, w, a in [(0, 1.129, 1.968, 0), (-1.32, 0.754, 1.05, -0.854), (1.32, 0.
 copies("Oriel", oriels)
 
 # Red brick corner across from the hotel. The two faces follow the
-# measured change of direction at the start of Muntstraat.
+# measured change of direction at the start of Eikstraat.
 parent = building("Hoekhuis")
-fronts = [(0, 0, 0, 9.95, 4), (-4.84, -6.16, -1.535, 12.38, 5)]
+# W231. The final two bays on Eikstraat are set back and modelled
+# separately in eikstraat.py. Preserve the corner, roof and bay pitch.
+pitch = 12.38 / 5
+turn = -1.535
+fronts = [(0, 0, 0, 9.95, 4), (-4.84 + pitch * cos(turn), -6.16 - pitch * sin(turn), turn, pitch * 3, 3)]
 for cx, cz, a, w, n in fronts:
     start = len(vertices)
     box(0, 5.095, -0.074, w + 0.11, 11.541, 0.424, "9e5942")
@@ -576,11 +580,19 @@ for x, z, a in [(-4.816, 0.39, 0), (-5.146, -0.56, -pi / 2)]:
     sign("Stella", -0.044, 9.118, 0.077, 0.862, 0.281, ivory)
     sign("Artois", 0.043, 8.723, 0.077, 0.942, 0.286, ivory)
     move(first, x, 0, z, a)
-for x, z, a, word in [(-4.577, 0.373, 0, "BOEKHANDELSTRAAT"), (-5.331, -0.688, -pi / 2, "MUNTSTRAAT")]:
+box(-4.577, 4.738, 0.373, 1.409, 0.34, 0.113, "254a70")
+sign("BOEKHANDELSTRAAT", -4.577, 4.741, 0.437, 1.228, 0.128, ivory)
+# W231. Official name and dialect plate on the return to Eikstraat.
+for y, word, col in [(4.742, "Eikstraat", ivory), (4.393, "Oëkestroike", gold)]:
     first = len(vertices)
-    box(0, 4.738, 0, 1.409, 0.34, 0.113, "254a70")
-    sign(word, 0, 4.741, 0.064, 1.228, 0.128, ivory)
-    move(first, x, 0, z, a)
+    box(0, y, 0, 1.192, 0.335, 0.084, "215186")
+    for s in (-1, 1):
+        box(0.048, y + s * 0.143, 0.044, 1.022, 0.011, 0.006, ivory)
+        box(s * 0.565, y - 0.04, 0.044, 0.011, 0.158, 0.006, ivory)
+    for i, c in enumerate(("a32231", ivory, "a32231")):
+        box(-0.49, y + 0.116 - i * 0.04, 0.045, 0.127, 0.04, 0.007, c)
+    sign(word, 0.056, y, 0.047, 0.826 if col == gold else 0.677, 0.132, col)
+    move(first, -5.331, 0, -0.688, -pi / 2)
 link("CornerTrim")
 for x, y, z, h, a in rows:
     first = len(vertices)

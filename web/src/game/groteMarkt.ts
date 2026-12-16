@@ -68,6 +68,9 @@ export function groteMarkt(
   const brick = historicSurface('clay');
   const reception = receptionFinish();
   const entrance = { ...marketWalls.Onthaal, y: 0 };
+  // Centre of the three remaining bays on Eikstraat in grote_markt.py.
+  const turn = -1.535, pitch = 12.38 / 5;
+  const corner = atWall('Hoekhuis', -4.84 + pitch * Math.cos(turn), -6.16 - pitch * Math.sin(turn));
   const interior: T.InstancedMesh[] = [];
   const trim = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.771, vertexColors: true });
   const casters: T.Mesh[] = [],
@@ -184,6 +187,13 @@ export function groteMarkt(
         const wall = marketWalls.Tafelrond;
         uRooms.value[i].set(wall.x, wall.z, Math.sin(wall.yaw), Math.cos(wall.yaw));
         uRoomSize.value[i].set(15.27, 45.68, 55.03, 15.13);
+      }
+      // The old tile diverges from the brick return by 36 cm at the
+      // corner. Trim just that outer strip, keeping the slate roof.
+      if (Math.hypot(x - corner.x, z - corner.z) < 52 && uRoomCount.value < uRooms.value.length) {
+        const i = uRoomCount.value++, yaw = corner.yaw + turn;
+        uRooms.value[i].set(corner.x, corner.z, Math.sin(yaw), Math.cos(yaw));
+        uRoomSize.value[i].set(3.83, 27.1, 39.48, 0.47);
       }
       if (grade !== revision) {
         for (const { node, x, z } of grades) {
