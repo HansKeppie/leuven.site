@@ -114,6 +114,19 @@ it('keeps the doors approachable without opening a path through their glass', ()
   }
 });
 
+it('leaves a continuous path between the parked bikes and the display windows at 263 and 265', () => {
+  const nav = playableGrid();
+  for (const [i, u] of [
+    [1, 1.285],
+    [2, -4.25],
+  ]) {
+    expect(nav.positionOpen(point(i, u, 2.36))).toBe(false);
+    for (const d of [1.23, 1.36, 1.48]) {
+      expect(clearPath(nav, point(i, u - 1.08, d), point(i, u + 1.08, d))).toBe(true);
+    }
+  }
+});
+
 it('checks the four batches, recessed entrances, glazing and restored upper floors in the actual Blender export', async () => {
   const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(dir + 'DiestGate.glb')).buffer, '');
   checkBlender(scene, {

@@ -276,9 +276,9 @@ export function diestFurniture(site: Site): Site {
     return [kind, x + u * Math.cos(yaw) + d * Math.sin(yaw), z - u * Math.sin(yaw) + d * Math.cos(yaw), yaw, seed];
   }
   if (kind === 'bike') {
-    // Park against display glazing instead of across the doors of 263 and 265.
-    if (a === 916.47 && b === -270.16) return beside(gateDisplays[1], 1.285, 1.648);
-    if (a === 923.55 && b === -274.67) return beside(gateDisplays[2], -4.25, 1.648);
+    // Align the bikes with the windows and keep a walking strip behind them.
+    if (a === 916.47 && b === -270.16) return beside(gateDisplays[1], 1.285, 2.36);
+    if (a === 923.55 && b === -274.67) return beside(gateDisplays[2], -4.25, 2.36);
     if (a === 209.46 && b === -35.11) return beside(eastDisplays[0], -1.962, 1.852);
   }
   if (kind === 'menu' && a === 162.34 && b === -11.81) return beside(junctionDisplays[0], -4.88, 3.396);

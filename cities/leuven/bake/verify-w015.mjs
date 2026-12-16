@@ -36,10 +36,19 @@ await streetWalk('diest-015', async ({ page, arrive, walk, look, position, overh
   await approach('shutter-door', 910.633, -267.938, 909.873, -269.037);
   await look('stone', pt(916.12, -272.81), 0.163);
   await stop('adecco', 918.741, -268.16, 915.688, -272.938);
-  await approach('adecco-door', 914.998, -270.912, 914.279, -272.038);
   await look('bay', pt(911.3, -270), 0.477);
+  if (!baseline) {
+    // Stay on the narrow strip between both parked bikes and the glass.
+    await walk(pt(914.998, -270.912));
+    await look('adecco-door', pt(914.279, -272.038), 0.146);
+    await walk(pt(916.151, -271.691));
+    await look('bikes', pt(922.234, -275.763), 0.018);
+    await walk(pt(918.03, -272.856));
+    await walk(pt(921.078, -274.945));
+    await walk(pt(922.234, -275.763));
+    await look('takeaway-door', pt(921.466, -276.856), 0.146);
+  }
   await walk(pt(921.93, -268.97));
-  await approach('takeaway-door', 922.234, -275.763, 921.466, -276.856);
   await look('flags', pt(925, -279), 0.163);
   await stop('pizza', 926.905, -271.916, 922.781, -277.781);
   await approach('pizza-door', 926.843, -279.004, 926.074, -280.097);
