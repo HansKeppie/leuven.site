@@ -1245,9 +1245,26 @@ export function deBrugLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+// W258 • The upper fins turn with the north window of the unit.
+// Keep the survey point on the glass, a few metres left of the door.
+export const go4 = { file: 'Go4Electric', x: 489.3, z: -3132.75, yaw: -1.5673 };
+export const go4Wall = {
+  ...go4, yaw: go4.yaw + 0.002868, level: 0.013, left: -3.927, right: 26.762,
+  joint: 12.473, door: 3.501, gate: 7.278,
+  edge: [
+    [-12.694, -19.414], [-3.927, 0.013], [26.762, 0.013], [26.829, -6.191], [20.862, -19.414],
+  ],
+};
+
+export function go4Local(x: number, z: number) {
+  const c = Math.cos(go4Wall.yaw), s = Math.sin(go4Wall.yaw);
+  const a = x - go4.x, b = z - go4.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, naturel,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, naturel, go4,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1527,6 +1544,23 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // The door, overhead gate and angled glass share a single wall.
+  for (let i = 1; i < go4Wall.edge.length; i++) {
+    const [x, d] = go4Wall.edge[i - 1], [u, v] = go4Wall.edge[i];
+    row(go4Wall, x, d, u, v, 0.158, 4.06);
+  }
+  // Seal both steps where the straight tile meets the splayed returns.
+  row(go4Wall, -13.389, -19.414, -12.694, -19.414, 0.166, 4.06);
+  row(go4Wall, 18.957, -19.414, 20.862, -19.414, 0.166, 4.06);
+  row(go4Wall, -13.339, -19.391, -14.087, -21.063, 0.132, 4.06);
+  row(go4Wall, 20.071, -19.391, 19.336, -21.063, 0.142, 4.06);
+  row(go4Wall, 19.336, -21.063, 18.268, -21.063, 0.142, 4.06);
+  for (const [a, b] of [[-2.793, 1.977], [10.368, 16.648], [20.006, 26.036]])
+    row(go4Wall, a, 0.569, b, 0.569, 0.317, 0.519);
+  row(go4Wall, -4.533, -0.162, -6.578, -0.162, 0.235, 0.516);
+  row(go4Wall, -6.578, -0.162, -9.625, -6.92, 0.255, 0.593);
+  row(go4Wall, -9.625, -6.92, -7.198, -6.92, 0.207, 0.432);
+
   // Keep the walk between the takeaway bins and the parking post clear.
   for (let i = 1; i < deBrugWall.edge.length; i++) {
     const [x, d] = deBrugWall.edge[i - 1], [u, v] = deBrugWall.edge[i];

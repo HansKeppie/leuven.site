@@ -2,7 +2,7 @@ import { gatePavements, alexandre, alexandreLocal, pianoPavements, blauwput, bla
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, allure, allureWall, naturel, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, deBrugLocal, deBrugWall, estilo, estiloLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, kastaar, kastaarLocal, kempeneers, kempeneersLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, nieuwBlock, nieuwLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, vertier, vertierLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, allure, allureWall, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, deBrugLocal, deBrugWall, estilo, estiloLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, go4Local, go4Wall, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, kastaar, kastaarLocal, kempeneers, kempeneersLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, vertier, vertierLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -225,6 +225,13 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(louis, louisLocal, 9, (u, d) => {
     if (u > louis.left - 0.5 && u < louis.right + 0.24 && d > -0.34 && d < 2.37) return true;
     if (u > 5.84 && u < louis.right + 0.113 * d && d > 2.32 && d < 5.68) return true;
+  });
+  // The old warehouse reaches over the forecourt at 34J. Its new
+  // wall fixtures run to both ends of the yard. Keep the channel intact.
+  patch(go4Wall, go4Local, 31, (u, d) => {
+    if (u > -6.3 && u < 29.04 && d > -0.53 && d < 2.71) return true;
+    if (d < 0 && d > -18.95 && u < -3.53 + 0.451 * d && u > -6.625 + 0.451 * d) return true;
+    if (d < 0 && d > -18.95 && u < 29.242 && u > 26.365 + 0.451 * Math.min(0, d + 6.191)) return true;
   });
   // The Wijgmaalsesteenweg tile projects almost a metre over the
   // pavement. The fixtures follow the recessed row and curved corner.
