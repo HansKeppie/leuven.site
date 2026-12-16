@@ -8,7 +8,7 @@ import { allDiestDisplays } from '../../../shared/diestWest.ts';
 import { allBondDisplays } from '../../../shared/bondWest.ts';
 import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWindow, arcadesWindow, bondWindow, crossingWindow, theatreWindow } from './bondWest.ts';
 import { diestReplaced } from './diestWest.ts';
-import { brusselsesteenwegSites, fakbar, orientHerent } from '../../../shared/fittedFronts.ts';
+import { brusselsesteenwegSites, fakbar, orientHerent, pharmanema } from '../../../shared/fittedFronts.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
 import { craenendonck, diestsevestSites, medina, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 
@@ -303,6 +303,14 @@ export async function shopSites(signal: AbortSignal) {
         const { x, z } = frontPoint(brouwers, (a + b) / 2, 0);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, b - a]);
       }
+      continue;
+    }
+    if (shop[3] === pharmanema.x && shop[4] === pharmanema.z) {
+      // The old pin anchors the entire house. Include its two side
+      // walls to suppress the generated doors beside the balconies.
+      const { left, right, shopEnd, depth } = pharmanema;
+      shop[6] = shopEnd - left;
+      reserveWall(shop, pharmanema, [[left, -depth], [left, 0], [right, 0], [right, -depth], [left, -depth]]);
       continue;
     }
     if (shop[3] === fakbar.x && shop[4] === fakbar.z) {

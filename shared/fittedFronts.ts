@@ -1541,6 +1541,15 @@ export const brouwers = {
   ],
 };
 
+// Albert Woutersstraat 9. The right end of the white fascia
+// spans the private entrance and recessed garage beside the shop.
+export const pharmanema = {
+  file: 'Pharmanema', x: 71.67, z: -1815.6, yaw: -2.0151,
+  left: -5.06, right: 6.4, door: -0.164, front: -0.089,
+  shopEnd: 2.126, garage: 4.366, garageBack: -1.353,
+  cross: [9.18, 3.998], depth: 12.32,
+};
+
 // The left bay of the Van Arenbergh house is flush with number 9.
 // The two rusticated window bays project into the pavement.
 export const fakbar = {
@@ -1914,7 +1923,7 @@ export const fittedFronts = [
   medina, craenendonck, galerieLouisPierre, tweebronnen,
   ...layensSites.map(({ walls }) => walls[0]),
   ...brusselsesteenwegSites,
-  fakbar,
+  fakbar, pharmanema,
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
   ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua, joker, pureHair,
 ];
@@ -2519,6 +2528,23 @@ export function fittedFrontFixtures() {
   row(brouwers, -7.965, 0.138, -7.002, 0.126, 0.157, 1.356);
   post(brouwers, 10.841, -0.028, 0.182, 0.574);
   post(brouwers, 14.004, -0.079, 0.182, 0.574);
+
+  // Albert Woutersstraat 9. Leave the garage recess accessible
+  // between the shop and the low chair under the vine.
+  {
+    const { left, right, shopEnd, garageBack, cross } = pharmanema;
+    row(pharmanema, left, 0.015, shopEnd, 0.015, 0.134, 3.2);
+    for (const u of [shopEnd, right]) row(pharmanema, u, 0, u, garageBack, 0.126, 3.2);
+    row(pharmanema, shopEnd, garageBack, right, garageBack, 0.138, 2.43);
+    row(pharmanema, 5.947, -0.118, 5.947, 0.215, 0.26, 0.85);
+    row(pharmanema, 6.42, 0.084, 7.386, 0.061, 0.32, 0.83);
+    row(pharmanema, 7.798, -0.071, 8.594, -0.071, 0.138, 0.31);
+    row(pharmanema, 8.944, 0.16, 9.335, 3.892, 0.355, 0.83);
+    row(pharmanema, 9.335, 3.892, 12.592, 4.918, 0.375, 0.83);
+    post(pharmanema, cross[0], cross[1], 0.094, 4.34);
+    row(pharmanema, -7.093, 1.912, -5.246, 1.912, 0.26, 1.91);
+    row(pharmanema, -5.246, 1.912, -5.246, -0.114, 0.26, 1.91);
+  }
 
   // Blijde-Inkomststraat 11. The sign hangs above head height.
   // Keep the doorway recessed between its two stone guards.

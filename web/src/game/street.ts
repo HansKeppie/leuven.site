@@ -466,10 +466,11 @@ export function enterStreet(
     .then((r) => (r.ok ? r.json() : []))
     .then((list: typeof props) => {
       // Remove bicycles intersecting the trolley rack on Weldadigheidsstraat,
-      // the hoops at Middelweg 52, the stands by Doc's Bar and the
-      // row on Eikstraat. The lantern beside Ma Hua moves to the arch.
+      // the hoops at Middelweg 52, the stands by Doc's Bar, the row on
+      // Eikstraat and Pharmanema's garage. Move Ma Hua's lamp to the arch.
       props = list.filter(([kind, x, z]) => kind !== 'barrier' && kind !== 'crate' &&
-        !(kind === 'bike' && ((x === 252.4 && z === 1030.82) || (x === -593.86 && z === 2350.02) ||
+        !(kind === 'bike' && ((x === 69.85 && z === -1812.55) ||
+          (x === 252.4 && z === 1030.82) || (x === -593.86 && z === 2350.02) ||
           (x === 126.33 && z === 124.37) || (x === -595.17 && z === 2357.18) || (x === -594.9 && z === 2355) || (x === -839.36 && z === -241.27))) &&
         !(kind === 'wall-lamp' && x === 100.85 && z === 113.76));
       for (const p of props) {

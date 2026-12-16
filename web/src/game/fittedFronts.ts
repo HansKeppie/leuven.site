@@ -3,7 +3,7 @@ import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auF
 import { CITY } from '../../../shared/city.ts';
 import { craenendonck, diestsevestSites, medina, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
-import { brusselsesteenwegSites, fakbar } from '../../../shared/fittedFronts.ts';
+import { brusselsesteenwegSites, fakbar, pharmanema } from '../../../shared/fittedFronts.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
 import { modelFile } from './pedestrian.ts';
@@ -186,7 +186,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   const materials = new Map<string, T.Material>();
   let disposed = false;
   let tradingHours: (() => void) | undefined;
-  const winksele = brusselsesteenwegSites.find((site) => site.file === file);
+  const detached = file === pharmanema.file ? pharmanema : brusselsesteenwegSites.find((site) => site.file === file);
   const west = brusselsWest.find((site) => site.file === file);
   const vest = diestsevestSites.find((site) => site.file === file);
   const frontage = vest ?? standonckSites.find((site) => site.file === file);
@@ -366,11 +366,11 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       uRoomSize.value[i].set((right - left) / 2, shop.position.y - 0.837, shop.position.y + 16.442, 0.706);
       return;
     }
-    if (winksele) {
-      // The abutting wings at 168 are a single roof in the tile.
-      // Leave the separate house at 172 outside both cuts.
-      const { left, right, yaw, depth } = winksele;
-      const { x, z } = frontPoint(winksele, (left + right) / 2, 0);
+    if (detached) {
+      // Cut the entire detached house, including its original roof.
+      // Stay inside the gap to the adjacent buildings.
+      const { left, right, yaw, depth } = detached;
+      const { x, z } = frontPoint(detached, (left + right) / 2, 0);
       const i = uRoomCount.value++;
       uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
       uRoomSize.value[i].set((right - left) / 2 + 0.33, shop.position.y - 2.16, shop.position.y + 8.91, depth + 0.31);
@@ -1421,7 +1421,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if (winksele || frontage || file === fakbar.file || file === medina.file || file === craenendonck.file ||
+      if (detached || frontage || file === fakbar.file || file === medina.file || file === craenendonck.file ||
           file === galerieLouisPierre.file || file === tweebronnen.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);
