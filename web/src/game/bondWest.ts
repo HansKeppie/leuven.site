@@ -1,4 +1,5 @@
 import {
+  boutiqueDisplays,
   squareDisplays,
   stationDisplays,
   galleryDisplays,
@@ -90,4 +91,15 @@ export function squareCorridor(street: string, x: number, z: number) {
     (street === 'Bondgenotenlaan' && ((x === 637.06 && z === -50.63) || (x === 651.13 && z === -69.76))) ||
     squareSpan(street, x, z)
   );
+}
+
+export const {
+  window: boutiqueWindow,
+  upper: boutiqueUpper,
+  corridor: boutiqueSpan,
+} = blockFilters(boutiqueDisplays, 1);
+
+// The older corridor span at 126 is shorter and slightly off centre.
+export function boutiqueCorridor(street: string, x: number, z: number) {
+  return (street === 'Bondgenotenlaan' && x === 824.86 && z === -99.28) || boutiqueSpan(street, x, z);
 }

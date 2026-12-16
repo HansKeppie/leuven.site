@@ -60,6 +60,7 @@ function frame(v: Venue, m: Fabric, label: Label, glass: Fabric, lit: Fabric) {
     [-r, left],
     [right, r],
   ]) {
+    if (choc && a === right) continue;
     const depth = book ? 0.48 : 0.23;
     wall(a, b, depth / 2 - 0.16, depth + 0.32, 0.53, 0.076, book ? '#8a8b86' : stone);
     wall(a, b, depth, 0.065, 0.66, 0.095, frame);
@@ -146,13 +147,27 @@ function frame(v: Venue, m: Fabric, label: Label, glass: Fabric, lit: Fabric) {
       label('55', right + 0.068, 1.54, 0.369, 0.136, 0.146, ink, cream);
     }
   } else if (choc) {
-    for (const s of [-1, 1]) {
-      const x = s * (r - 0.275);
-      m.box(x, 1.571, 0.329, 0.092, 3.214, 0.097, ink);
-      m.box(x, 1.571, 0.388, 0.028, 3.214, 0.022, cream);
+    // Number 108 has two raised display lights to the left of the door.
+    // The thin return on the other side is a masonry pier.
+    const middle = (-r + left) / 2;
+    m.box((right + r) / 2, 1.658, 0.194, r - right, 3.48, 0.408, stone);
+    m.box(middle, 1.66, 0.225, 0.194, 3.321, 0.293, stone);
+    for (const x of [-r + 0.128, left - 0.064, right + 0.064]) {
+      m.box(x, 1.674, 0.312, 0.219, 3.521, 0.243, stone);
     }
-    label('BITTERSWEET', 0, 3.108, 0.312, 4.38, 0.565, ink, undefined, '900 82px Arial');
-    const x = -r + 0.356;
+    for (const [a, b] of [
+      [-r, middle],
+      [middle, left],
+    ]) {
+      const centre = (a + b) / 2;
+      wall(a, b, 0.309, 0.536, 0.344, 0.19, stone);
+      m.box(centre, 0.302, 0.383, b - a - 0.49, 0.26, 0.035, ink);
+      for (let i = -4; i <= 4; i++) m.box(centre + i * 0.114, 0.302, 0.405, 0.024, 0.26, 0.028, slate);
+      wall(a, b, 0.559, 0.083, 0.172, 0.332, slate);
+      label('BITTERSWEET', centre, 2.382, 0.181, 1.267, 0.212, cream, ink, '900 76px Arial');
+      label('CHOCOLADE', centre, 2.118, 0.182, 0.997, 0.168, ink, '#e58f7f', signFont);
+    }
+    const x = left - 0.113;
     m.box(x, 2.691, 0.924, 0.117, 0.935, 0.957, ink);
     for (const s of [-1, 1])
       for (let j = 0; j < 5; j++)
@@ -347,6 +362,7 @@ function fittings(v: Venue, m: Fabric, lights: Fabric, glass: Fabric, place: Pla
     [-r + 0.23, v.door - 0.813],
     [v.door + 0.813, r - 0.23],
   ]) {
+    if (choc && a > v.door) continue;
     const mid = (a + b) / 2;
     m.box(mid, 0.28, -0.255, b - a, 0.547, 0.53, trim);
     m.box(mid, 0.564, -0.255, b - a, 0.033, 0.552, cream);

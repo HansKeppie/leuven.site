@@ -43,7 +43,7 @@ export const venues = [
     halfWidth: 0.457,
     halfDepth: 0.81,
   }),
-  venue('Bittersweet', 'Bondgenotenlaan', 'chocolate', 754.46, -81.18, -2.89, 5.48, 0, 'Praline'),
+  venue('Bittersweet', 'Bondgenotenlaan', 'chocolate', 754.46, -81.18, -2.89, 5.48, 1.55, 'Praline'),
   venue('Bellerose', 'Bondgenotenlaan', 'fashion', 484.83, -25.73, 0.2516, 8.8, 0.12, 'Canvas tote', {
     x: 2.105,
     z: -2.55,

@@ -55,7 +55,7 @@ it('replaces the eight shop pins between Royal Kapsalon and Juttu and only their
       'Vandenbalck Eyecare',
       'WEAR',
     ]);
-    for (const name of ['Rue Blanche', 'Kokoro'])
+    for (const name of ['Peeters', 'Merit Capital'])
       expect(shops.some(([n, s]) => n === name && s === 'Bondgenotenlaan')).toBe(true);
     for (const [i, { width }] of rows.entries()) {
       for (let u = -width / 2; u <= width / 2; u += 0.22) {

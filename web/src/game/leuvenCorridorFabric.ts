@@ -1,4 +1,4 @@
-import { squareCorridor, stationCorridor, galleryCorridor, arcadesCorridor, bondCorridor, crossingCorridor, theatreCorridor } from './bondWest.ts';
+import { boutiqueCorridor, squareCorridor, stationCorridor, galleryCorridor, arcadesCorridor, bondCorridor, crossingCorridor, theatreCorridor } from './bondWest.ts';
 import { nearVenue } from './venues.ts';
 import type { CorridorFrontage, CorridorSpan } from '../../../shared/streetDetails.ts';
 import * as THREE from 'three';
@@ -84,7 +84,7 @@ export function leuvenCorridorFabric(parent: THREE.Group, material: THREE.Materi
   for (const [street, values] of Object.entries(frontage)) {
     for (const span of values) {
       const [x, z, , width, style] = span;
-      if (nearVenue({x,z}) || bondCorridor(street, x, z) || theatreCorridor(street, x, z) || crossingCorridor(street, x, z) || arcadesCorridor(street, x, z) || galleryCorridor(street, x, z) || stationCorridor(street, x, z) || squareCorridor(street, x, z)) continue;
+      if (nearVenue({x,z}) || bondCorridor(street, x, z) || theatreCorridor(street, x, z) || crossingCorridor(street, x, z) || arcadesCorridor(street, x, z) || galleryCorridor(street, x, z) || stationCorridor(street, x, z) || squareCorridor(street, x, z) || boutiqueCorridor(street, x, z)) continue;
       const bays = width < 5.1 ? 2 : width < 8.6 ? 3 : width < 16 ? 4 : 6;
       const variant = `${style}/${bays}`;
       const key = `${street}/${Math.floor(x / 60)}/${Math.floor(z / 60)}/${variant}`;
