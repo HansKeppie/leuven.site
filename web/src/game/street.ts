@@ -216,7 +216,7 @@ import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { streetActorShadows } from './streetLighting.ts';
-import { belleVueLamp, fomarLamp } from '../../../shared/fittedFronts.ts';
+import { belleVueLamp, fomarLamp, wilseleLevel } from '../../../shared/fittedFronts.ts';
 import { streetSky } from './streetSky.ts';
 import { addShopfronts } from './shopfronts.ts';
 import { addCentralStorefronts } from './leuvenCentralFronts.ts';
@@ -304,10 +304,14 @@ export function enterStreet(
   traversal.remyMarket = marketHours(new Date()) || Math.hypot(start.x - marketEntrance.x, start.z - marketEntrance.z) < .02;
   // The modelled turf is level, about half a metre above the terrain
   // scan at midfield. Keep shoes on it after the final glider flare.
-  const floor = (x: number, z: number) =>
+  const baseFloor = (x: number, z: number) =>
     Math.abs(x - field.x) < 70 && Math.abs(z - field.z) < 70 && inGround({ x, z })
       ? field.y
       : traversal.height(x, z, en.city.height(x, z));
+  const floor = (x: number, z: number) => {
+    const ground = baseFloor(x, z);
+    return U.uWilseleDrive.value.w ? wilseleLevel(x, z, ground) : ground;
+  };
   const follow = followCamera(scene, floor),
     rain = streetRain(scene);
   const turf = streetTurf(scene, floor, (x, z) => traversal.canPlant(x, z));
@@ -467,9 +471,9 @@ export function enterStreet(
     .then((list: typeof props) => {
       // Remove bicycles intersecting the trolley rack on Weldadigheidsstraat,
       // the hoops at Middelweg 52, the stands by Doc's Bar, the row on
-      // Eikstraat and Pharmanema's garage. Move Ma Hua's lamp to the arch.
+      // Eikstraat, Crelan and Pharmanema's garage. Move Ma Hua's lamp to the arch.
       props = list.filter(([kind, x, z]) => kind !== 'barrier' && kind !== 'crate' &&
-        !(kind === 'bike' && ((x === 69.85 && z === -1812.55) ||
+        !(kind === 'bike' && ((x === -46.58 && z === -1568.79) || (x === 69.85 && z === -1812.55) ||
           (x === 252.4 && z === 1030.82) || (x === -593.86 && z === 2350.02) ||
           (x === 126.33 && z === 124.37) || (x === -595.17 && z === 2357.18) || (x === -594.9 && z === 2355) || (x === -839.36 && z === -241.27))) &&
         !(kind === 'wall-lamp' && x === 100.85 && z === 113.76));
@@ -489,7 +493,7 @@ export function enterStreet(
   });
   let lastRoom: typeof grandCafe | typeof stella | Venue | Glasshouse | typeof museum | LibraryVisit | typeof church | undefined;
   let showPrint = false;
-  const windows = highStreets(scene, floor, signal, storefronts);
+  const windows = highStreets(scene, baseFloor, signal, storefronts);
   const areas = districts(scene, floor);
   const flock = rooks();
   flock.position.set(424, floor(424, 144) + 18, 144);

@@ -1386,6 +1386,45 @@ export const pureHair = {
   edge: [[4.07, -0.02], [7.88, 0], [18.1, -0.07]],
 };
 
+
+// Albert Woutersstraat 13B, GRB 2904997. Turn the frame along
+// the footway instead of following a single chord of the round bay.
+// Follow the two retaining walls of GBA 393870 below the balcony.
+export const crelanDD = {
+  file: 'CrelanDD',
+  x: -41.32,
+  z: -1576.12,
+  yaw: -1.9151,
+  base: 44.915639,
+  left: -17.57,
+  right: 6.51,
+  edge: [
+    [-17.57, 8.19], [-17.57, -0.72], [-11.445, -0.72], [-11.445, 8.19],
+  ],
+  wall: [
+    [-11.445, 1.29], [-10.54, 2.19], [-9.02, 0.66], [-5.81, 0.64], [-3.74, -1.42],
+    [-2.51, -0.3], [-1.6, 0.29], [-0.55, 0.29], [0.32, -0.31], [2.12, -2.14],
+    [2.93, -1.4], [6.51, -5.03], [2.95, -8.55], [2.92, -12.83], [-5.93, -12.77],
+    [-9.49, -16.28], [-12.72, -13], [-12.01, -12.3], [-16.05, -8.27], [-13.86, -6.12],
+    [-14.49, -5.48], [-15.48, -5.47], [-15.48, -4.48], [-16.38, -3.57], [-16.38, -0.72],
+  ],
+};
+
+const atWilsele = hermansLocal(crelanDD);
+
+// Same two grades as wouters.py. Both meet the terrain at the
+// pavement. The only vertical steps are behind the retaining walls.
+export function wilseleLevel(x: number, z: number, ground: number) {
+  const { u, v: d } = atWilsele(x, z);
+  if (u < -17.57 || u >= 20 || d >= 8.2 || d <= -9) return ground;
+  if (u < -11.445) {
+    if (d < -0.72) return ground;
+    return ground + Math.min(1, (8.2 - d) / 6.6) * (crelanDD.base - 1.06 - ground);
+  }
+  const bank = Math.min(1, (8.2 - d) / 4.3, (20 - u) / 12, (d + 9) / 5);
+  return ground + bank * (crelanDD.base + 1.285 - ground);
+}
+
 // Eikstraat. The GRB edges run west in the frame of number 10.
 // Keep the snapshot names even when the street door has no sign.
 export const terEycken = {
@@ -1925,7 +1964,7 @@ export const fittedFronts = [
   ...brusselsesteenwegSites,
   fakbar, pharmanema,
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua, joker, pureHair,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua, joker, pureHair, crelanDD,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2414,6 +2453,23 @@ export function fittedFrontFixtures() {
   row(joker, 7.88, 0, 7.88, -0.739, 0.114, 3.79);
   row(joker, 7.88, -0.739, 15.573, -1.094, 0.115, 3.79);
   row(joker, 15.573, -1.094, 18.1, -0.07, 0.115, 3.79);
+
+  // The separate garage ramp runs under the first floor.
+  for (const edge of [crelanDD.wall, crelanDD.edge]) {
+    for (let j = 1; j < edge.length; j++) {
+      const [u, d] = edge[j - 1], [x, z] = edge[j];
+      row(crelanDD, u, d, x, z, 0.126, edge === crelanDD.edge ? 1.34 : 3.28);
+    }
+  }
+  for (const [u, d] of [[-5.351, 1.204], [-3.297, -0.849]]) post(crelanDD, u, d, 0.164, 0.641);
+  row(crelanDD, 5.311, 2.39, 7.529, 2.39, 0.286, 0.77);
+  row(crelanDD, 6.261, 1.928, 6.261, 3.747, 0.15, 1.14);
+  row(crelanDD, 8.4, 6.395, 8.4, 7.405, 0.102, 3.5);
+  post(crelanDD, 9.62, 7.54, 0.208, 1.11);
+  post(crelanDD, 6.22, 8.53, 0.116, 8.51);
+  for (const [u, d] of [[-29.65, 8.69], [40.18, 8.16]]) post(crelanDD, u, d, 0.121, 7.8);
+  row(crelanDD, 6.51, -5.03, 8.71, -3.01, 0.142, 1.88);
+  row(crelanDD, 8.71, -3.01, 15.376, -2.752, 0.292, 1.88);
 
   // Eikstraat. The steps at the green pedestrian door project
   // over the paving. The two sets of steps at 8 and 10 turn inward.

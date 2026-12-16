@@ -43,7 +43,7 @@ const FRAG = COMMON_FRAG + /* glsl */ `
 varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying float vCourse; varying vec2 vL;
 uniform vec3 uPal[41]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo;
 uniform float uStreetMaterials,uGroundOverlay,uPedestrianGrade;
-uniform vec4 uReceptionFloor,uGrensDrive;
+uniform vec4 uReceptionFloor,uGrensDrive,uWilseleDrive;
 uniform sampler2D uSetts,uSettsRelief,uPavers,uPaversRelief,uAsphalt,uAsphaltRelief,uStreetSurface; uniform vec4 uStreetSurfaceBox;
 uniform sampler2D uTurf,uTurfRelief;
 uniform float uTurfReady;
@@ -93,6 +93,13 @@ void main(){
     vec2 p=vW.xz-uReceptionFloor.xy;
     float d=dot(p,uReceptionFloor.zw);
     if(d<-.45 && d>-${hallPlan.depth} && abs(dot(p,vec2(uReceptionFloor.w,-uReceptionFloor.z)))<${hallPlan.halfWidth})discard;
+  }
+  // GBA 393870. Keep the pavement beyond the two retaining walls.
+  if(uStreet>.5 && uWilseleDrive.w!=0.){
+    vec2 p=vW.xz-uWilseleDrive.xy;
+    float d=dot(p,uWilseleDrive.zw);
+    float x=dot(p,vec2(uWilseleDrive.w,-uWilseleDrive.z));
+    if(d>-.794 && d<8.16 && x> -17.57 && x< -11.445)discard;
   }
   // GRB 219003. Stay inside the retaining walls as the driveway
   // shifts left towards the footway at Grensstraat 14.

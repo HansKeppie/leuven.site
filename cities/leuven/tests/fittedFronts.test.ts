@@ -7,6 +7,7 @@ import { clearPath, WalkGrid } from '../../../shared/game.ts';
 import {
   brasserie,
   buurthuis,
+  crelanDD,
   deVaart,
   fittedFrontFixtures,
   fittedFronts,
@@ -36,7 +37,7 @@ const shops = JSON.parse(readFileSync(dir + 'windows.json', 'utf8')) as [
   number,
   number,
 ][];
-it('has one original window per fitted model, preserving the bearing outside the resurveyed square', () => {
+it('has one original window per fitted model, preserving the bearing outside resurveyed sites', () => {
   for (const site of fittedFronts) {
     // Number 8 was pinned on the corner office. Match the original
     // survey keys here and check the new wall bearings in layensplein.
@@ -44,7 +45,10 @@ it('has one original window per fitted model, preserving the bearing outside the
     const [sx, sz] = correction?.pin ?? [site.x, site.z];
     const spans = shops.filter(([, , , x, z]) => x === sx && z === sz);
     expect(spans).toHaveLength(1);
-    if (!correction) expect(spans[0][5]).toBe(site.yaw);
+    // The curved entrance at 13B originally followed one chord. The
+    // building follows the footway, checked separately in wouters.test.
+    if (site === crelanDD) expect(spans[0].slice(5)).toEqual([-1.0281, 2.71]);
+    else if (!correction) expect(spans[0][5]).toBe(site.yaw);
   }
 });
 
