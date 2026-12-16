@@ -882,6 +882,17 @@ export const deBlickSide = {
   ...frontPoint(deBlick, deBlick.left, 0), yaw: deBlick.yaw - Math.atan2(8.46, -1.08),
 };
 
+// Schrijnmakersstraat. Retain the survey anchors, which are off-centre
+// at both addresses. Only the left portal of number 17 is open.
+export const barboek = {
+  file: 'Barboek', x: 41.67, z: -121.8, yaw: 0.4766,
+  left: -4.579, right: 9.33, entrance: -2.968, depth: 12.468,
+};
+export const tMore = {
+  file: 'TMore', x: 78.68, z: -143.13, yaw: 0.5318,
+  left: -3.556, right: 4.491, entrance: -0.28, depth: 8.431,
+};
+
 // The former post office. Kruidvat occupies the paired arches
 // under the corner tower. The steps at number 2 are farther west.
 export const postKruidvat = {
@@ -1754,7 +1765,7 @@ export const fittedFronts = [
   galerieLouisPierre, tweebronnen,
   ...layensSites.map(({ walls }) => walls[0]),
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2053,6 +2064,21 @@ export function fittedFrontFixtures() {
   row(belBo, -29.312, -33.961, 5.86, -33.961, 0.958, 1.209);
   for (const x of [-24.64, -11.16, 4.55]) post(belBo, x, -30.83, 0.198, 5.75);
   row(torfs, -33.542, -0.788, -7.41, -28.45, 1.202, 1.91);
+  // The door sits behind the barrel of the stone arch. A bike rack
+  // and a pair of terrace tables leave the central strip of setts open.
+  row(barboek, -5.531, 0, -4.281, 0, 0.152, 3.24);
+  row(barboek, -1.665, 0, 10.221, 0, 0.152, 3.24);
+  for (const x of [-4.281, -1.665]) row(barboek, x, 0, x, -4.831, 0.143, 3.124);
+  row(barboek, -4.281, -4.831, -1.665, -4.831, 0.152, 3.24);
+  row(barboek, -0.113, 0.621, -0.113, 1.382, 0.279, 1.137);
+  for (const x of [2.948, 5.469]) row(barboek, x - 0.69, 0.77, x + 0.69, 1.54, 0.297, 0.851);
+  for (const x of [1.569, 4.23]) post(barboek, x, 0.438, 0.251, 0.851);
+  post(barboek, -4.979, 1.266, 0.37, 1.18);
+  post(barboek, 9.611, 1.62, 0.37, 1.18);
+  row(tMore, -4.436, -0.02, tMore.right, 0, 0.152, 3.213);
+  row(tMore, tMore.right, 0, 4.163, -9.325, 0.151, 3.213);
+  for (const x of [-2.329, 1.841]) row(tMore, x, 0.352, x, 1.871, 0.296, 0.85);
+  post(tMore, -1.24, 2.08, 0.433, 1.719);
   // The outside step reaches slightly beyond the right door jambs.
   row(rudi, rudi.left - 1.176, -0.035, rudi.right + 1.252, -0.035, 0.156, 3.12);
   row(rudi, rudi.door - 0.589, 0.149, rudi.door + 0.589, 0.149, 0.154, 0.244);
