@@ -1318,6 +1318,37 @@ export const frietverslinder = {
   edge: [[5.57, -1], [9.7, -1.85], [13.95, -2.75]],
 };
 
+// Sint-Hubertusstraat. Measure the continuous wall in the frame of
+// number 3. The second model has its own origin 51 cm higher uphill.
+export const demoSpel = {
+  file: 'DemoSpel',
+  x: -761.33,
+  z: 40.67,
+  yaw: 2.8947,
+  left: -3.24,
+  right: 3.27,
+  edge: [
+    [-14.24, -0.16], [-14.23, -2.94], [-3.18, -2.69],
+    [-3.24, 0], [3.27, 0.05], [7.25, -0.04], [14.52, -0.01],
+  ],
+};
+export const auFlan = {
+  file: 'AuFlan',
+  x: -785.6,
+  z: 34.58,
+  yaw: 2.896,
+  left: 18.91,
+  right: 29.27,
+  // The door cuts across the corner, behind paired stone arches.
+  edge: [
+    [14.52, -0.01], [18.91, -0.18], [27.67, -0.51], [27.83, -0.74],
+    [29.16, -2.11], [29.33, -2.21], [29.67, -10.69],
+  ],
+  pier: [29.134, -0.701],
+  pump: [18.899, 1.916],
+  signals: [[26.99, 1.8], [31.97, -6.09]],
+};
+
 // Rijweg 93 and 91 share a five-bay shed. Use the same dimensions
 // across both meshes. Only the terrain and display origins differ.
 export const fremozia = {
@@ -1765,7 +1796,7 @@ export const fittedFronts = [
   galerieLouisPierre, tweebronnen,
   ...layensSites.map(({ walls }) => walls[0]),
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, demoSpel, auFlan,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2224,6 +2255,21 @@ export function fittedFrontFixtures() {
   for (const x of nuu.terrace) row(nuu, x - 0.58, 0.328, x + 0.58, 0.328, 0.285, 0.817);
   row(nuu, 12.59, -2.213, 13.488, -2.401, 0.302, 0.437);
   post(nuu, -5.65, 10.94, 0.087, 5.64);
+
+  // Sint-Hubertusstraat and the return onto Tervuursestraat.
+  for (const { edge } of [demoSpel, auFlan]) {
+    for (let j = 1; j < edge.length; j++) {
+      const [u, d] = edge[j - 1], [x, z] = edge[j];
+      row(demoSpel, u, d, x, z, 0.122, 3.46);
+    }
+  }
+  row(demoSpel, -14.24, -0.29, -3.24, -0.29, 0.132, 2.39);
+  for (const [u, d] of auFlan.signals) post(demoSpel, u, d, 0.099, 2.63);
+  post(demoSpel, auFlan.pier[0], auFlan.pier[1], 0.192, 3.664);
+  post(demoSpel, auFlan.pump[0], auFlan.pump[1], 0.328, 3.028);
+  row(demoSpel, 18.329, 1.906, 19.469, 1.906, 0.092, 1.816);
+  row(demoSpel, 25.022, -0.071, 25.693, -0.071, 0.169, 1.118);
+  row(demoSpel, 29.962, -3.137, 29.975, -3.669, 0.228, 1.078);
 
   // The garage and health centre doors sit across their respective
   // returns. Leave an uninterrupted route behind the two front beds.
