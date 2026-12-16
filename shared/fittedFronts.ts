@@ -1188,9 +1188,28 @@ export function nieuwLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+// W257 • Keep the original search point. The GRB walls turn just
+// over half a degree from the baked face before rounding onto Vaartdijk.
+export const deBrug = { file: 'DeBrug', x: -591.56, z: -4867.03, yaw: 1.455 };
+export const deBrugWall = {
+  ...deBrug, yaw: deBrug.yaw - 0.01, left: -5.937, split: -1.146, right: 10.386,
+  level: -0.944, frituur: -4.387, door: 3.028,
+  edge: [
+    [-19.968, -10.711], [-19.968, -0.944], [13.4, -0.944], [13.917, -1.01],
+    [14.245, -1.124], [14.49, -1.256], [14.853, -1.55], [15.162, -1.946],
+    [15.3, -2.219], [21.324, -15.923], [18.367, -18.233], [13.784, -14.634], [10.386, -10.711],
+  ],
+};
+
+export function deBrugLocal(x: number, z: number) {
+  const c = Math.cos(deBrugWall.yaw), s = Math.sin(deBrugWall.yaw);
+  const a = x - deBrug.x, b = z - deBrug.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, estilo, nieuwstraat, paswerkerij, allure,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, estilo, nieuwstraat, paswerkerij, allure, deBrug,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1470,6 +1489,16 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // Keep the walk between the takeaway bins and the parking post clear.
+  for (let i = 1; i < deBrugWall.edge.length; i++) {
+    const [x, d] = deBrugWall.edge[i - 1], [u, v] = deBrugWall.edge[i];
+    row(deBrugWall, x, d, u, v, 0.157, 3.37);
+  }
+  for (const x of [-5.824, 2.146]) post(deBrugWall, x, -0.742, 0.17, 0.85);
+  post(deBrugWall, 9.317, 1.874, 0.055, 2.74);
+  post(deBrugWall, 9.789, -0.596, 0.04, 1.56);
+  post(deBrugWall, -10.711, -0.604, 0.05, 2.74);
+
   // The two raised private gardens meet the terrace at the garages.
   // Leave the full driveway and the pavements around the bend open.
   for (const edge of [

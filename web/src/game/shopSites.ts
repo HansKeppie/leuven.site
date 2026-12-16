@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, allure, allureWall, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -150,6 +150,20 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(kwadraat, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, kwadraat.yaw + yaw, width]);
+      }
+      continue;
+    }
+    if (shop[3] === deBrug.x && shop[4] === deBrug.z) {
+      // The shutter and the restaurant door share one long sign. Cover
+      // the original tile windows around the bevel and onto Vaartdijk.
+      shop[6] = deBrugWall.right - deBrugWall.left;
+      for (const [u, d, width, angle] of [
+        [-15.92, 0, 8.123, 0], [-7.81, 0, 8.123, 0], [0.311, 0, 8.123, 0], [8.429, 0, 8.123, 0],
+        [13.8, -0.64, 3, Math.atan2(1.25, 2.62)], [16.88, -6.34, 10.77, Math.atan2(10.16, 3.54)],
+        [-19.93, -5.8, 11.6, Math.PI / 2],
+      ]) {
+        const { x, z } = frontPoint(deBrug, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, deBrug.yaw + angle, width]);
       }
       continue;
     }
