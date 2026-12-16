@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, brouwers, celis, clubMet, clubMetSide, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, duigem, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, waypoint, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, brouwers, celis, clubMet, clubMetSide, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, docsBar, duigem, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, waypoint, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -95,6 +95,18 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === docsBar.x && shop[4] === docsBar.z) {
+      // Retain one bar marker. Suppress automatic wall details along
+      // both the old frontage and the two real angles of the entrance.
+      shop[6] = docsBar.right - docsBar.left;
+      const { edge } = docsBar;
+      for (let j = 1; j < edge.length; j++) {
+        const [u, d] = edge[j - 1], [a, b] = edge[j];
+        const { x, z } = frontPoint(docsBar, (u + a) / 2, (d + b) / 2);
+        const yaw = docsBar.yaw + Math.atan2(d - b, a - u);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, Math.hypot(u - a, d - b)]);
+      }
     }
     if (shop[3] === brouwers.x && shop[4] === brouwers.z) {
       // Body Centrum moved in 2020. Keep one loading point but no

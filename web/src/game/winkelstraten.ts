@@ -137,6 +137,8 @@ const modern = [0x9b8270, 0x764d3f, 0xbdb7a9, 0x8e5a44, 0xc0ad95];
 export function elevation(row: StreetWall, grade: number, put: Piece) {
   const [x, z, , w, eave, style, ground] = row;
   if (upperReplaced(x, z) || bondUpper(x, z) || theatreUpper(x, z) || crossingUpper(x, z) || arcadesUpper(x, z)) return;
+  // Doc's Bar includes the grey house under the cables at number 244.
+  if (x === -838.625 && z === -243.71875) return;
   // The fitted salon includes the full upper elevation on Lepelstraat.
   // Its bevel cuts through the old loft's corner lintel and window sill.
   if (x === 583.03125 && z === -113) return;

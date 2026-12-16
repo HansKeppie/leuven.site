@@ -465,11 +465,11 @@ export function enterStreet(
   void fetch('/city/street-props.json?v=' + encodeURIComponent(en.city.version), { signal })
     .then((r) => (r.ok ? r.json() : []))
     .then((list: typeof props) => {
-      // Old bicycles intersect the trolley rack on Weldadigheidsstraat
-      // and the two steel hoops and planting bed at Middelweg 52.
+      // Remove bicycles intersecting the trolley rack on Weldadigheidsstraat,
+      // the hoops at Middelweg 52 and the stands by Doc's Bar.
       props = list.filter(([kind, x, z]) => kind !== 'barrier' && kind !== 'crate' &&
         !(kind === 'bike' && ((x === 252.4 && z === 1030.82) || (x === -593.86 && z === 2350.02) ||
-          (x === -595.17 && z === 2357.18) || (x === -594.9 && z === 2355))));
+          (x === -595.17 && z === 2357.18) || (x === -594.9 && z === 2355) || (x === -839.36 && z === -241.27))));
       for (const p of props) {
         const [kind, px, pz] = p;
         if (kind !== 'lamp' && kind !== 'wall-lamp') continue;

@@ -1092,6 +1092,22 @@ export const kempeneers = {
   base: 69.188,
 };
 
+// Brusselsestraat 246. The two leaves of the west door face the
+// four arches across a recess, behind the straight line of the eaves.
+export const docsBar = {
+  file: 'DocsBar',
+  x: -845.3,
+  z: -246.22,
+  yaw: -0.333,
+  left: -5.47,
+  right: 4.46,
+  edge: [
+    [-12.05, 0.03], [-5.47, 0.01], [-5.03, 0], [-3.54, -1.53],
+    [-1.13, -1.03], [3.97, 0.01], [4.46, 0.03], [9.73, 0.15],
+  ],
+  tree: [-1.582, 2.552],
+};
+
 // Brouwersstraat. The former salon pin spans the last bay of 5
 // and the first two bays of 7. Both have a black carriage entrance.
 export const brouwers = {
@@ -1384,7 +1400,7 @@ export const waypoint = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1729,6 +1745,20 @@ export function fittedFrontFixtures() {
   post(deBrugWall, 9.317, 1.874, 0.055, 2.74);
   post(deBrugWall, 9.789, -0.596, 0.04, 1.56);
   post(deBrugWall, -10.711, -0.604, 0.05, 2.74);
+
+  // The straight footprint misses both doorways under the red canopy.
+  for (let j = 1; j < docsBar.edge.length; j++) {
+    const [u, d] = docsBar.edge[j - 1], [x, z] = docsBar.edge[j];
+    row(docsBar, u, d, x, z, 0.143, 3.596);
+  }
+  post(docsBar, docsBar.tree[0], docsBar.tree[1], 0.111, 3.492);
+  for (let j = 0; j < 8; j++) {
+    const u = 1.363 + j * 1.133, d = 2.631 - u * 0.025;
+    row(docsBar, u, d - 0.565, u, d + 0.565, 0.085, 0.82);
+  }
+  for (const [u, d] of [[2.718, 2.601], [7.941, 2.522]])
+    row(docsBar, u, d - 0.648, u, d + 0.648, 0.201, 1.074);
+  post(docsBar, 6.446, 2.966, 0.096, 2.324);
 
   // Stop at the parked bicycles in the open side of the entrance.
   // Keep the mailboxes, stone guards and two private gates solid.

@@ -148,6 +148,8 @@ export function livingCity(
         if (['scraps', 'bags', 'suitcase'].includes(item[0])) continue;
         // Keep generic address plates off the customised brewery walls.
         if (item[0] === 'wall' && item[1] > -80 && item[1] < -26.9 && item[2] > -846.2 && item[2] < -806.2) continue;
+        // The new threshold under the Doc's Bar canopy replaces this tuft.
+        if (item[0] === 'paving' && item[1] === -847.6 && item[2] === -246.47) continue;
         // The loose slab and tuft at Janseniusstraat 10 intersect Nectar's inset doormat.
         if (item[0] === 'paving' && item[1] === -461.93 && item[2] === 502.74) continue;
         // The procedural market awning would otherwise cross the museum doorway.
