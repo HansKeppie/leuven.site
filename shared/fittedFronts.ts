@@ -1491,9 +1491,23 @@ export const footloose = {
   left: -8.522, right: 7.499, turn: 0.025149, door: 0.757,
 };
 
+// W256 · The source point is on the service lane at the back.
+// The two customer doors face the gravel court on the west and north.
+export const lekkerbekske = {
+  file: 'Lekkerbekske', x: -4753.25, z: 1352.03, yaw: 1.7549,
+  west: 2.488, north: -5.36, sign: [15.172, -19.956],
+  edge: [
+    [-3.517, -13.296], [4.044, -13.136], [3.863, 0.025], [-9.588, -0.023], [-9.58, -2.089],
+    [-10.141, -2.102], [-10.147, -3.833], [-16.799, -3.913], [-16.786, -4.82], [-17.469, -5.2],
+    [-17.975, -6.141], [-17.894, -7.09], [-17.416, -7.825], [-16.737, -8.278], [-16.57, -20.109],
+    [-6.529, -19.956], [-6.178, -16.063], [-5.429, -15.781], [-4.91, -15.438], [-4.366, -14.787],
+    [-3.517, -13.296],
+  ],
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1773,6 +1787,29 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // Two low flights, plant pots, bicycle rack and the diagonal
+  // house steps. Leave the gravel open right up to each bottom tread.
+  {
+    const { edge, west, north, sign: [u, d] } = lekkerbekske;
+    for (let i = 1; i < edge.length; i++) {
+      const [x, z] = edge[i - 1], [a, b] = edge[i];
+      row(lekkerbekske, x, z, a, b, 0.169, 3.58);
+    }
+    row(lekkerbekske, west - 0.772, -14.28, west + 0.772, -14.241, 0.226, 0.34);
+    row(lekkerbekske, 5.013, north - 0.772, 5.013, north + 0.772, 0.226, 0.38);
+    for (const s of [-1, 1]) {
+      post(lekkerbekske, west + s * 1.183, -13.684, 0.312, 1.06);
+      post(lekkerbekske, 4.452, north + s * 1.183, 0.312, 1.06);
+    }
+    row(lekkerbekske, 4.261, -1.644, 4.334, -3.876, 0.318, 0.389);
+    row(lekkerbekske, 4.615, north + 0.688, 6.787, north + 0.688, 0.326, 0.341);
+    row(lekkerbekske, -4.859, -16.511, -3.146, -14.811, 0.427, 0.421);
+    row(lekkerbekske, u - 0.402, d - 0.132, u + 0.402, d + 0.132, 0.113, 2.19);
+    row(lekkerbekske, 15.482, -18.794, 15.482, -3.128, 0.537, 1.16);
+    row(lekkerbekske, 4.036, -27.148, -2.784, -31.928, 0.784, 1.612);
+    post(lekkerbekske, 4.723, -26.983, 0.292, 1.15);
+  }
+
   // The painted leaves are shut. Keep the low guards and the two
   // ends of the narrow pavement distinct from the gate opening.
   row(footloose, footloose.left, 0.026, footloose.right, -0.377, 0.159, 4.17);
