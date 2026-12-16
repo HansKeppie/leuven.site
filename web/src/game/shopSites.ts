@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, brouwers, celis, clubMet, clubMetSide, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, waypoint, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, brouwers, celis, clubMet, clubMetSide, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, flyBikes, fomar, footloose, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, waypoint, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -247,6 +247,16 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(kwadraat, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, kwadraat.yaw + yaw, width]);
+      }
+      continue;
+    }
+    if (shop[3] === footloose.x && shop[4] === footloose.z) {
+      // The former pub has a painted gate and blind arches. Reserve
+      // both halves of the long wall for the seven-metre lookup.
+      shop[6] = Math.hypot(footloose.right - footloose.left, 0.403);
+      for (const u of [-4.517, 3.494]) {
+        const { x, z } = frontPoint(footloose, u, -0.188 - u * 0.02515);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, footloose.yaw + footloose.turn, shop[6] / 2]);
       }
       continue;
     }

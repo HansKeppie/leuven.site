@@ -2,7 +2,7 @@ import { gatePavements, alexandre, alexandreLocal, pianoPavements, blauwput, bla
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, deBrugLocal, deBrugWall, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, gloria, go4Local, go4Wall, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, deBrugLocal, deBrugWall, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, footloose, giraffe, giraffeLocal, gloria, go4Local, go4Wall, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -137,6 +137,11 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(fomar, fomarLocal, 17, (u, d) => {
     if (u > -4.22 && u < 9.73 && d > -0.36 && d < 2.67) return true;
     if (u < fomar.left + fomar.slope * d + 0.31 && u > -6.94 && d > -15.37 && d < 1.24) return true;
+  });
+  // Vanden Tymplestraat 12. Clear the four coarse corners on the
+  // sloping pavement. The wall, guards, cabinet and lamp stay solid.
+  patch(footloose, hermansLocal(footloose), 10, (u, d) => {
+    if (u > -8.727 && u < 7.997 && d > -0.811 - u * 0.02515 && d < 1.839) return true;
   });
   // Diestsesteenweg 22. The old rectangular corner covers the salon
   // threshold. The angled glass and side cabinets have precise fixtures.

@@ -1442,9 +1442,16 @@ export const kreatos = {
   ],
 };
 
+// W344 · The unsigned gate of Vanden Tymplestraat 12 on 6 July 2022.
+// The line of GRB parcel 3281663 turns slightly towards the south.
+export const footloose = {
+  file: 'Footloose', x: 778.62, z: -304.59, yaw: -1.0369,
+  left: -8.522, right: 7.499, turn: 0.025149, door: 0.757,
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, kreatos, reynaert, excelsior, ecoWash,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, kreatos, reynaert, excelsior, ecoWash, footloose,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1724,6 +1731,14 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // The painted leaves are shut. Keep the low guards and the two
+  // ends of the narrow pavement distinct from the gate opening.
+  row(footloose, footloose.left, 0.026, footloose.right, -0.377, 0.159, 4.17);
+  row(footloose, 7.499, -0.377, 7.912, -0.424, 0.159, 4.17);
+  for (const x of [-0.791, 2.314]) post(footloose, x, -0.032 - x * 0.02515, 0.162, 0.429);
+  row(footloose, -8.339, 0.188, -7.671, 0.171, 0.191, 1.155);
+  post(footloose, 7.367, -0.109, 0.086, 5.29);
+
   // The display tapers towards the door, then meets the adjacent
   // brick wall. The two cabinets sit against the side pane.
   for (let i = 1; i < kreatos.walls.length; i++) {
