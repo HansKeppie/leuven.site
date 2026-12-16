@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kempeneers, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -284,6 +284,21 @@ export async function shopSites(signal: AbortSignal) {
         [0.26, -15.06, 9.19, Math.PI],
       ]) {
         const { x, z } = frontPoint(fomar, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, width]);
+      }
+      continue;
+    }
+    if (shop[3] === kastaar.x && shop[4] === kastaar.z) {
+      // One entrance on the chamfer. The long wall facing the square
+      // has three windows. A single roller shutter joins the next house.
+      const { left, right, door, turn, yaw } = kastaar;
+      shop[6] = right - left;
+      for (const [u, d, width, angle] of [
+        [0, 0, right - left, 0], [door.u, door.d, 2.907, turn],
+        [-5.827, -7.665, 11.234, -Math.atan2(11.227, 0.388)], [5.223, 0.05, 3.297, -0.04],
+        [-2.731, -14.41, 6.94, Math.PI + 0.331], [3.434, -4.44, 8.86, 1.541],
+      ]) {
+        const { x, z } = frontPoint(kastaar, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, width]);
       }
       continue;

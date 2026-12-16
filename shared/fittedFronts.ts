@@ -872,6 +872,23 @@ export const fomar = {
   kerb: [-4.396, -6.591, -8.786],
 };
 
+// Schoolbergenstraat 218. The pub door is set back on the diagonal
+// between the narrow road window and the three bays on the square.
+export const kastaar = {
+  file: 'Kastaar',
+  x: 3402.68,
+  z: -1637.94,
+  yaw: 2.854,
+  left: -3.588,
+  right: 3.573,
+  door: { u: -4.61, d: -1.018 },
+  turn: -Math.atan2(2.067, 2.045),
+  picnics: [-2.656, -5.514, -8.371, -11.228],
+  tables: [-3.868, -7.556, -11.383],
+  posts: [[-10.152, -1.113], [-12.097, -1.411], [-14.062, -1.736],
+    [-15.933, -2.146], [-16.702, -3.711], [-15.614, -5.654], [-14.57, -7.431]],
+};
+
 // Paardenstraat 13. The four green bays project to either side of
 // the recessed entrance. The two-sided sign faces along the street.
 export const moeys = {
@@ -1028,7 +1045,7 @@ export function blokkenPavement(x: number, z: number) {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1111,6 +1128,12 @@ export function multipharmaLocal(x: number, z: number) {
 export function fomarLocal(x: number, z: number) {
   const c = Math.cos(fomar.yaw), s = Math.sin(fomar.yaw);
   const a = x - fomar.x, b = z - fomar.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
+export function kastaarLocal(x: number, z: number) {
+  const c = Math.cos(kastaar.yaw), s = Math.sin(kastaar.yaw);
+  const a = x - kastaar.x, b = z - kastaar.z;
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
@@ -1332,6 +1355,30 @@ export function fittedFrontFixtures() {
     post(fomar, -13.093, -1.947, 0.082, 2.945);
     post(fomar, 8.688, 0.028, 0.103, 7.075);
     post(fomar, -2.739, 0.157, 0.164, 0.432);
+  }
+  // Schoolbergenstraat. Follow the chamfer onto the square. Leave a
+  // continuous path between the café seating and the picnic tables.
+  {
+    const { left, right, door, picnics, tables, posts } = kastaar;
+    for (const [a, b, x, z, radius, height] of [
+      [left, -0.07, right, -0.07, 0.163, 3.34],
+      [right, -0.07, 6.87, 0.043, 0.131, 2.85],
+      [left, 0, -5.633, -2.051, 0.158, 6.3],
+      [-5.581, -2.051, -5.964, -13.285, 0.142, 6.3],
+      [-6.585, -14.684, -7.517, -14.684, 0.553, 2.3],
+    ]) {
+      const n = Math.ceil(Math.hypot(x - a, z - b) / 0.342);
+      for (let i = 0; i <= n; i++) post(kastaar, a + (x - a) * i / n, b + (z - b) * i / n, radius, height);
+    }
+    for (const t of [-1, 1]) post(kastaar, door.u + t * 0.713, door.d + t * 0.721, 0.304, 2.78);
+    for (const d of tables)
+      for (const offset of [-0.644, 0, 0.644]) post(kastaar, -6.942, d + offset, 0.405, 0.895);
+    for (const d of picnics) {
+      for (const x of [-11.312, -10.454])
+        for (const z of [-0.474, 0.474]) post(kastaar, x, d + z, 0.483, 0.78);
+      post(kastaar, -10.883, d, 0.075, 2.56);
+    }
+    for (const [x, z] of posts) post(kastaar, x, z, 0.071, 0.573);
   }
   // Paardenstraat. Walk between the planted beds to the paired doors.
   // The directory faces along the street, leaving the full pavement clear.

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, delendeker, delvaux, designDistrict, deVaart, fietsenBram, fietslab, flyBikes, fomar, frituur, frontPoint, gielis, giraffe, goedhuys, groenveld, herbrand, hermans, kempeneers, lagratcia, lembrechts, louis, lucien, mamaye, moeys, motoutlet, multipharma, nectar, nieuwRoute, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, delendeker, delvaux, designDistrict, deVaart, fietsenBram, fietslab, flyBikes, fomar, frituur, frontPoint, gielis, giraffe, goedhuys, groenveld, herbrand, hermans, kastaar, kempeneers, lagratcia, lembrechts, louis, lucien, mamaye, moeys, motoutlet, multipharma, nectar, nieuwRoute, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
@@ -282,6 +282,16 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       const i = uRoomCount.value++;
       uRooms.value[i].set(centre.x, centre.z, Math.sin(fomar.yaw), Math.cos(fomar.yaw));
       uRoomSize.value[i].set(7.788, shop.position.y - 1.32, shop.position.y + 9.12, 15.373);
+      return;
+    }
+    if (file === kastaar.file) {
+      // The generic ridge runs over both the café and the low wing.
+      // Stop short of the adjoining house behind the garage.
+      const { yaw } = kastaar;
+      const centre = frontPoint(kastaar, -1.215, 0);
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(centre.x, centre.z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set(4.895, shop.position.y - 1.48, shop.position.y + 7, 15.635);
       return;
     }
     if (file === moeys.file) {
@@ -777,7 +787,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file, gielis.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file, gielis.file, kastaar.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {
