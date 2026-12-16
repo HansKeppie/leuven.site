@@ -1121,6 +1121,14 @@ export const hermansSide = {
   span: Math.hypot(hermans.rear[1] - hermans.corner[1], hermans.rear[0] - hermans.corner[0]),
 };
 
+// Nobelberg 51. The sign covers the shutter on the left. The
+// wicket is the second of four white leaves along the other opening.
+export const robberechts = {
+  file: 'Robberechts', x: 3776.71, z: -4469.41, yaw: 0.0684,
+  left: -4.444, right: 7.444, door: 3.778, sign: -0.972,
+  rear: [2.791, -16.954],
+};
+
 // Nobelberg 4. Frituur J&S and the night shop point to a shared
 // doorway in the inset frontage between the two projecting corners.
 export const nobelberg = {
@@ -1616,7 +1624,7 @@ export const rudi = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2216,6 +2224,19 @@ export function fittedFrontFixtures() {
   post(gielis, 4.181, 0.358, 0.155, 1.264);
   post(gielis, 4.177, 3.416, 0.179, 1.293);
   row(blokkenNext, 0.036, -0.097, blokkenNext.width, -0.115, 0.168, 3.11);
+  // Nobelberg 51. Keep both approaches and the central pedestrian
+  // leaf clear between the short stacks of crates.
+  {
+    const { left, right, rear } = robberechts;
+    row(robberechts, left - 1.33, -0.055, right - 0.084, -0.047, 0.158, 6.14);
+    row(robberechts, right - 0.084, -0.047, rear[0] - 0.09, rear[1], 0.159, 6.14);
+    post(robberechts, 0.026, 0.31, 0.34, 0.843);
+    post(robberechts, 1.747, 0.081, 0.188, 1.691);
+    row(robberechts, 2.482, 0.329, 2.971, 0.366, 0.296, 0.95);
+    row(robberechts, 4.619, 0.334, 5.494, 0.339, 0.289, 0.653);
+    post(robberechts, 6.859, 0.341, 0.327, 1.122);
+    row(robberechts, 9.797, -0.66, 7.521, -8.922, 0.494, 1.774);
+  }
   // The concrete cylinders line the edge of the cycle path at Nobelberg.
   // Leave the entrance, rack approach and side path unobstructed.
   {
