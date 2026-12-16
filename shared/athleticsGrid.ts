@@ -2,7 +2,7 @@ import { gatePavements, alexandre, alexandreLocal, pianoPavements, blauwput, bla
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, deBrugLocal, deBrugWall, estilo, estiloLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, go4Local, go4Wall, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, kastaar, kastaarLocal, kempeneers, kempeneersLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, vertier, vertierLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, deBrugLocal, deBrugWall, duigem, estilo, estiloLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, go4Local, go4Wall, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, kastaar, kastaarLocal, kempeneers, kempeneersLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, vertier, vertierLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -150,6 +150,13 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
     if (u > hairConcept.left - 0.4 && u < hairConcept.corner && d > -0.29 && d < 1.667) return true;
     if (u > hairConcept.corner - 0.29 && u < hairConcept.right + 0.29 &&
       d > -hairConcept.inset - 0.29 && d < 1.667) return true;
+  });
+  // Duigemstraat. The old footprints project across the single-track
+  // bend and into both margins of the farm drive. Keep the ditch intact.
+  patch(duigem, hermansLocal(duigem), 24, (u, d) => {
+    if (u > -10.178 && u < 7.529 && d > -0.356 && d < 2.196) return true;
+    if (u > 4.407 - d * 0.078 && u < 7.521 && d > -9.441 && d < 0.6) return true;
+    if (u > -12.383 && u < 8.608 && d > -18.255 && d < -8.739 + 0.074 * u) return true;
   });
   // The generated roofs at Gezusters Grégoirestraat cover the front
   // paths and about two metres of drive. Stop at the fitted brickwork.

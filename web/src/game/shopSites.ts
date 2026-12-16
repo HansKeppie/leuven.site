@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, duigem, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -95,6 +95,28 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === duigem.x && shop[4] === duigem.z) {
+      // The old pin still loads the whole farm. Reserve both the surveyed
+      // outline and the original tile doors on the narrower workshop.
+      shop[6] = Math.hypot(14.4, 0.54);
+      for (const edge of [
+        duigem.edge,
+        [[-40.55, 3.21], [-11.08, 3.93], [-11.01, 0], [4.45, 0.03], [5.16, -8.49], [-14.23, -8.97], [-14, -16.63]],
+        [[-16.45, -18.45], [3.91, -18.35], [3.98, -40.25]],
+      ]) {
+        for (let j = 1; j < edge.length; j++) {
+          const [a, b] = edge[j - 1], [c, d] = edge[j];
+          const yaw = duigem.yaw + Math.atan2(b - d, c - a);
+          const length = Math.hypot(c - a, d - b), n = Math.ceil(length / 8);
+          for (let k = 0; k < n; k++) {
+            const t = (k + 0.5) / n;
+            const { x, z } = frontPoint(duigem, a + t * (c - a), b + t * (d - b));
+            index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, length / n]);
+          }
+        }
+      }
+      continue;
     }
     if (shop[3] === oliveera.x && shop[4] === oliveera.z) {
       // Cover both the generated wall and the measured row behind it.

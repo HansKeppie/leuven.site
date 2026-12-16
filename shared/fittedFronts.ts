@@ -1072,6 +1072,23 @@ export const kempeneers = {
   base: 69.188,
 };
 
+// Duigemstraat 11 and 11A, Winksele. The survey pin is on the old
+// house. Sales were advertised at the mouth of the drive to its right.
+export const duigem = {
+  file: 'Duigem',
+  x: -3382.44,
+  z: -2811.3,
+  yaw: 0.193,
+  sign: [6.282, -12.715],
+  door: 0.328,
+  edge: [
+    [-38.8, 1.93], [-10.1, 3.16], [-9.94, -0.51], [4.46, 0.03],
+    [5.12, -8.43], [-12.52, -9.76], [-11.98, -18.15], [6.16, -18.43],
+    [6.37, -40.44], [-23.44, -40.7], [-23.63, -18.93], [-25.8, -18.95],
+    [-26.17, -13], [-38.01, -13.44], [-38.8, 1.93],
+  ],
+};
+
 // Gezusters Grégoirestraat. The first pair shares a projecting
 // brick bay. The entrance to 15 is in the recess on its right.
 export const oliveera = {
@@ -1315,7 +1332,7 @@ export const ilDaino = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1649,6 +1666,19 @@ export function fittedFrontFixtures() {
   post(deBrugWall, 9.317, 1.874, 0.055, 2.74);
   post(deBrugWall, 9.789, -0.596, 0.04, 1.56);
   post(deBrugWall, -10.711, -0.604, 0.05, 2.74);
+
+  // The drive passes the flower bed on the south and turns behind it.
+  for (let j = 1; j < duigem.edge.length; j++) {
+    const [u, d] = duigem.edge[j - 1], [x, z] = duigem.edge[j];
+    row(duigem, u, d, x, z, 0.179, 4.31);
+  }
+  row(duigem, 1.341, 1.016, 2.533, 1.016, 0.264, 0.547);
+  row(duigem, -10.12, 3.26, -0.842, 3.151, 0.14, 1.064);
+  row(duigem, -0.842, 3.151, -0.782, -0.064, 0.14, 1.064);
+  row(duigem, 4.977, -6.447, 5.193, -8.106, 0.32, 0.44);
+  row(duigem, 5.223, -13.082, 6.809, -13.082, 0.527, 0.652);
+  row(duigem, 5.431, -13.087, 5.583, -17.925, 0.548, 0.642);
+  post(duigem, duigem.sign[0], duigem.sign[1], 0.152, 1.419);
 
   // Keep the side of number 13 and the forecourts accessible.
   // Leave the path to 15 open between the flowers and the climber.
