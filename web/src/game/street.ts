@@ -216,7 +216,7 @@ import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { streetActorShadows } from './streetLighting.ts';
-import { belleVueLamp, fomarLamp, wilseleLevel } from '../../../shared/fittedFronts.ts';
+import { bandagisterie, belleVueLamp, fomarLamp, vlinderPaving, wilseleLevel } from '../../../shared/fittedFronts.ts';
 import { streetSky } from './streetSky.ts';
 import { addShopfronts } from './shopfronts.ts';
 import { addCentralStorefronts } from './leuvenCentralFronts.ts';
@@ -308,9 +308,15 @@ export function enterStreet(
     Math.abs(x - field.x) < 70 && Math.abs(z - field.z) < 70 && inGround({ x, z })
       ? field.y
       : traversal.height(x, z, en.city.height(x, z));
+  // Model placement still samples the underlying ground. Walkers
+  // follow the elevated terrace only while the fitted house is in view.
+  let vlinderHouse: THREE.Object3D | undefined;
   const floor = (x: number, z: number) => {
     const ground = baseFloor(x, z);
-    return U.uWilseleDrive.value.w ? wilseleLevel(x, z, ground) : ground;
+    if (U.uWilseleDrive.value.w) return wilseleLevel(x, z, ground);
+    if (Math.abs(x - bandagisterie.x) > 13 || Math.abs(z - bandagisterie.z) > 13) return ground;
+    if (!vlinderHouse?.parent) vlinderHouse = scene.children.find(child => child.name === bandagisterie.file);
+    return vlinderHouse?.children.length ? vlinderPaving(x, z, vlinderHouse.position.y, ground) : ground;
   };
   const follow = followCamera(scene, floor),
     rain = streetRain(scene);
@@ -471,9 +477,10 @@ export function enterStreet(
     .then((list: typeof props) => {
       // Remove bicycles intersecting the trolley rack on Weldadigheidsstraat,
       // the hoops at Middelweg 52, the stands by Doc's Bar, the row on
-      // Eikstraat, Crelan and Pharmanema's garage. Move Ma Hua's lamp to the arch.
+      // Eikstraat, the Vlinderlaan terrace, Crelan and Pharmanema's garage. Move Ma Hua's lamp to the arch.
       props = list.filter(([kind, x, z]) => kind !== 'barrier' && kind !== 'crate' &&
-        !(kind === 'bike' && ((x === -46.58 && z === -1568.79) || (x === 69.85 && z === -1812.55) ||
+        !(kind === 'bike' && ((x === 3165.8 && z === 1722.65) ||
+          (x === -46.58 && z === -1568.79) || (x === 69.85 && z === -1812.55) ||
           (x === 252.4 && z === 1030.82) || (x === -593.86 && z === 2350.02) ||
           (x === 126.33 && z === 124.37) || (x === -595.17 && z === 2357.18) || (x === -594.9 && z === 2355) || (x === -839.36 && z === -241.27))) &&
         !(kind === 'wall-lamp' && x === 100.85 && z === 113.76));

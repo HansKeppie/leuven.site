@@ -1580,6 +1580,32 @@ export const brouwers = {
   ],
 };
 
+// The glass entrance of Vlinderlaan 18 lies below the projecting
+// gable. The three broad steps sit left of the sloping parking bays.
+export const bandagisterie = {
+  file: 'Bandagisterie', x: 3169.71, z: 1716.99, yaw: 0.7895,
+  left: -8.73, right: 7.27, door: -3.624, front: -1.164,
+  porch: [-4.568, -2.68], posters: [-6.536, 4.262], depth: 9.04,
+  steps: [-6.397, -2.248], landing: 2.329, top: 0.482,
+};
+
+const atVlinderlaan = hermansLocal(bandagisterie);
+
+// Height relative to the shop origin. Ease over the risers on the
+// left, and follow the continuous sloping bays to the right.
+export function vlinderPaving(x: number, z: number, base: number, ground: number) {
+  const { u, v } = atVlinderlaan(x, z);
+  const { left, right, steps, landing, top, front } = bandagisterie;
+  if (u < left || u > right || v < front || v > 7.72) return ground;
+  if (v <= landing) return base + top;
+  if (u < steps[0]) return ground;
+  if (u < steps[1]) return ground + Math.max(0, 1 - (v - landing) / 1.054) * (base + top - ground);
+  const toe = base + 0.21 + 0.017 * u;
+  const t = (v - landing) / (7.352 - landing);
+  return t < 1 ? base + top + t * (toe - base - top) :
+    toe + (ground - toe) * (v - 7.352) / (7.72 - 7.352);
+}
+
 // Albert Woutersstraat 9. The right end of the white fascia
 // spans the private entrance and recessed garage beside the shop.
 export const pharmanema = {
@@ -1970,7 +1996,7 @@ export const fittedFronts = [
   medina, craenendonck, galerieLouisPierre, tweebronnen, meiers,
   ...layensSites.map(({ walls }) => walls[0]),
   ...brusselsesteenwegSites,
-  fakbar, pharmanema,
+  bandagisterie, fakbar, pharmanema,
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
   ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua, joker, pureHair, crelanDD,
 ];
@@ -2609,6 +2635,21 @@ export function fittedFrontFixtures() {
   row(brouwers, -7.965, 0.138, -7.002, 0.126, 0.157, 1.356);
   post(brouwers, 10.841, -0.028, 0.182, 0.574);
   post(brouwers, 14.004, -0.079, 0.182, 0.574);
+
+  // Vlinderlaan 18. Retain the terrace edge at the left of the
+  // open stairs and keep both the landing and ramp passable.
+  {
+    const { left, right, porch, front, steps, landing } = bandagisterie;
+    row(bandagisterie, left, 0, porch[0], 0, 0.136, 3.47);
+    row(bandagisterie, porch[1], 0, right, 0, 0.136, 3.47);
+    for (const u of porch) row(bandagisterie, u, 0, u, front, 0.119, 3.34);
+    row(bandagisterie, porch[0], front, porch[1], front, 0.117, 3.34);
+    row(bandagisterie, left, -0.168, left, landing, 0.125, 0.54);
+    row(bandagisterie, left, landing, steps[0], landing, 0.131, 0.54);
+    row(bandagisterie, steps[0], landing, steps[0], landing + 1.126, 0.121, 0.51);
+    row(bandagisterie, right, -0.091, right, 6.14, 0.224, 0.76);
+    row(bandagisterie, right, 6.14, 9.935, 6.14, 0.265, 0.96);
+  }
 
   // Albert Woutersstraat 9. Leave the garage recess accessible
   // between the shop and the low chair under the vine.

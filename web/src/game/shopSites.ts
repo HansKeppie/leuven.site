@@ -9,7 +9,7 @@ import { allDiestDisplays } from '../../../shared/diestWest.ts';
 import { allBondDisplays } from '../../../shared/bondWest.ts';
 import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWindow, arcadesWindow, bondWindow, crossingWindow, theatreWindow } from './bondWest.ts';
 import { diestReplaced } from './diestWest.ts';
-import { brusselsesteenwegSites, fakbar, orientHerent, pharmanema } from '../../../shared/fittedFronts.ts';
+import { bandagisterie, brusselsesteenwegSites, fakbar, orientHerent, pharmanema } from '../../../shared/fittedFronts.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
 import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 
@@ -322,6 +322,14 @@ export async function shopSites(signal: AbortSignal) {
         const { x, z } = frontPoint(brouwers, (a + b) / 2, 0);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, b - a]);
       }
+      continue;
+    }
+    if (shop[3] === bandagisterie.x && shop[4] === bandagisterie.z) {
+      // Include both outer posters in the shop width. The one
+      // replacement model also covers the two gables and rear wall.
+      const { left, right, posters, depth } = bandagisterie;
+      shop[6] = posters[1] - posters[0] + 2.012;
+      reserveWall(shop, bandagisterie, [[left, -depth], [left, 0], [right, 0], [right, -depth], [left, -depth]]);
       continue;
     }
     if (shop[3] === pharmanema.x && shop[4] === pharmanema.z) {

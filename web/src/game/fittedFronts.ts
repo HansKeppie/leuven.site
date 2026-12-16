@@ -3,7 +3,7 @@ import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auF
 import { CITY } from '../../../shared/city.ts';
 import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
-import { brusselsesteenwegSites, fakbar, pharmanema } from '../../../shared/fittedFronts.ts';
+import { bandagisterie, brusselsesteenwegSites, fakbar, pharmanema } from '../../../shared/fittedFronts.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
 import { modelFile } from './pedestrian.ts';
@@ -19,6 +19,8 @@ function finish(kind: string) {
       return historicSurface('dryClay');
     case 'Diagonal':
       return historicSurface('clay', true);
+    case 'DiagonalTile':
+      return historicSurface('tile', true);
     case 'WestGlass':
     case 'Glass':
       return marketWindows();
@@ -186,7 +188,8 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   const materials = new Map<string, T.Material>();
   let disposed = false;
   let tradingHours: (() => void) | undefined;
-  const detached = file === pharmanema.file ? pharmanema : brusselsesteenwegSites.find((site) => site.file === file);
+  const detached = file === bandagisterie.file ? bandagisterie :
+    file === pharmanema.file ? pharmanema : brusselsesteenwegSites.find((site) => site.file === file);
   const west = brusselsWest.find((site) => site.file === file);
   const vest = diestsevestSites.find((site) => site.file === file);
   const frontage = vest ?? standonckSites.find((site) => site.file === file);

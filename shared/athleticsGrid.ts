@@ -9,7 +9,7 @@ import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts'
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
 import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, barboek, belBo, belBoDoor, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, crelanDD, deBlick, deBlickSide, deBrugLocal, deBrugWall, demoSpel, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, fikaLab, flyBikes, flyBikesLocal, fomar, fomarLocal, footloose, fremozia, frisador, giraffe, giraffeLocal, gloria, go4Local, go4Wall, grotteke, guzzi, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, interBikes, joker, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lekkerbekske, lembrechts, lembrechtsLocal, louis, louisLocal, maes, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, nouga, nuu, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, postKruidvat, postSide, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rijwegBeds, robberechts, rudi, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, terEycken, tMore, tokio, torfs, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal, xocolata } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
-import { fakbar, mesAmis, orientHerent, pharmanema } from './fittedFronts.ts';
+import { bandagisterie, fakbar, mesAmis, orientHerent, pharmanema } from './fittedFronts.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
 import { hallPoint, hallLocal, theatre } from './indoor.ts';
@@ -427,6 +427,13 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(brouwers, hermansLocal(brouwers), 18, (u, d) => {
     if (u > -16.617 && u < 15.073 && d > -0.193 && d < 1.648) return true;
     if (u > -10.775 && u < -8.986 && d > -2.475 && d < 0.466) return true;
+  });
+  // Vlinderlaan. Retain the side walls but open the full landing and
+  // the entrance under the gable up to the fitted glass door.
+  patch(bandagisterie, hermansLocal(bandagisterie), 11, (u, d) => {
+    const { left, right, porch, front } = bandagisterie;
+    if (u > left && u < right && d > -0.162 && d < 2.71) return true;
+    if (u > porch[0] && u < porch[1] && d > front - 0.134 && d < 0.28) return true;
   });
   // The old tile closed off both the entrance and the garage.
   patch(pharmanema, hermansLocal(pharmanema), 10, (u, d) => {
