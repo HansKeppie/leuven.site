@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, allure, allureWall, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, hairConcept, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -460,6 +460,22 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(fomar, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, width]);
+      }
+      continue;
+    }
+    if (shop[3] === hairConcept.x && shop[4] === hairConcept.z) {
+      // One glazed opening, a boarded garage and a separate house
+      // door in the setback. Suppress default doors on the returns.
+      const { left, right, corner, inset, depth, yaw } = hairConcept;
+      shop[6] = 2.248;
+      for (const [u, d, span, angle] of [
+        [(left + corner) / 2, 0, corner - left, 0], [corner, -inset / 2, inset, Math.PI / 2],
+        [(corner + right) / 2, -inset, right - corner, 0], [(left + right) / 2, -depth, right - left, Math.PI],
+        [left, -depth / 4, depth / 2, -Math.PI / 2], [left, -3 * depth / 4, depth / 2, -Math.PI / 2],
+        [right, -(depth + inset) / 2, depth - inset, Math.PI / 2],
+      ]) {
+        const { x, z } = frontPoint(hairConcept, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, span]);
       }
       continue;
     }

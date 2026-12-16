@@ -872,6 +872,14 @@ export const fomar = {
   kerb: [-4.396, -6.591, -8.786],
 };
 
+// Heerstraat 9. The salon and garage share one narrow gable.
+// The front door of the house sits behind the projecting garage.
+export const hairConcept = {
+  file: 'HairConcept', x: -1442.19, z: -2507.26, yaw: -1.6425,
+  left: -2.996, right: 8.969, corner: 2.958, depth: 15.942,
+  inset: 4.132, door: -0.812, house: 3.742,
+};
+
 // Pleinstraat 8, Holsbeek. The address point is in the brick house.
 // The salon occupies the detached, flat-roofed volume on its left.
 export const naturel = {
@@ -1264,7 +1272,7 @@ export function go4Local(x: number, z: number) {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, naturel, go4,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1749,6 +1757,26 @@ export function fittedFrontFixtures() {
     post(fomar, -13.093, -1.947, 0.082, 2.945);
     post(fomar, 8.688, 0.028, 0.103, 7.075);
     post(fomar, -2.739, 0.157, 0.164, 0.432);
+  }
+  // Heerstraat 9. Two doorways, a garage and a gate across the
+  // narrow left-hand path. Keep the residential entrance reachable.
+  {
+    const { left, corner, inset, right, house } = hairConcept;
+    for (const [a, b, x, d] of [
+      [left, -0.084, corner, -0.084], [corner, 0, corner, -inset], [corner, -inset, right, -inset],
+      [left, -0.07, left, -8.851], [right, -inset, right, -8.838],
+    ]) row(hairConcept, a, b, x, d, 0.147, 3.42);
+    row(hairConcept, house - 0.445, -3.923, house + 0.445, -3.923, 0.203, 0.206);
+    row(hairConcept, -6.355, -8.817, left, -8.817, 0.134, 1.214);
+    row(hairConcept, -6.509, -8.817, -6.509, 4.971, 0.301, 1.779);
+    row(hairConcept, -9.379, 5.017, -6.393, 5.017, 0.101, 1.363);
+    for (const [x, d] of [[-2.733, 5.112], [6.453, 5.437], [8.347, 5.522], [10.251, 5.605]])
+      post(hairConcept, x, d, 0.111, 0.676);
+    post(hairConcept, 5.977, 5.248, 0.344, 0.982);
+    post(hairConcept, 4.989, 2.337, 0.489, 0.651);
+    post(hairConcept, 9.737, 5.879, 0.142, 6.62);
+    post(hairConcept, 9.376, 5.606, 0.207, 0.61);
+    post(hairConcept, 9.617, 4.478, 0.834, 1.356);
   }
   // Pleinstraat. Keep the gravel between the hedge and both houses
   // open all the way to the shopfront. The third tree is on the island.
