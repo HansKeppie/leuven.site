@@ -1,6 +1,6 @@
 import { gatePavements, alexandre, alexandreLocal, pianoPavements, blauwput, blauwputLocal, kinepolis, kinepolisLocal, cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
-import { harvestSquare, layensSites } from './fittedFronts.ts';
+import { galerieLouisPierre, harvestSquare, layensSites, louisPierreSide, tweebronnen, tweebronnenRecesses } from './fittedFronts.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
 import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, belBo, belBoDoor, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, deBlick, deBlickSide, deBrugLocal, deBrugWall, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, fikaLab, flyBikes, flyBikesLocal, fomar, fomarLocal, footloose, fremozia, frisador, giraffe, giraffeLocal, gloria, go4Local, go4Wall, grotteke, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, interBikes, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lekkerbekske, lembrechts, lembrechtsLocal, louis, louisLocal, maes, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, nouga, nuu, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, postKruidvat, postSide, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rijwegBeds, robberechts, rudi, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, tokio, torfs, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal, xocolata } from './fittedFronts.ts';
@@ -208,6 +208,16 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
     patch(site, hermansLocal(site), 22, (u, d) => {
       if (u > a - 0.27 && u < b + 0.284 && d > -0.262 && d < 1.735) return true;
       if (site === postKruidvat && u > 0.592 && u < 5.17 && d > -3.928 && d < 0.46) return true;
+    });
+  }
+  for (const face of [galerieLouisPierre, louisPierreSide, tweebronnen]) {
+    const start = face === galerieLouisPierre ? galerieLouisPierre.garden : face.left;
+    patch(face, hermansLocal(face), 31, (u, d) => {
+      if (u > start - 0.18 && u < face.right + 0.18 && d > -0.255 && d < 1.68) return true;
+      if (face === tweebronnen && d < 0.25) {
+        for (const recess of tweebronnenRecesses)
+          if (Math.abs(u - recess.u) < recess.half && d > recess.d - 0.08) return true;
+      }
     });
   }
   for (const { walls } of layensSites) {

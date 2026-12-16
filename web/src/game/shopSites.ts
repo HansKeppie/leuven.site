@@ -7,7 +7,7 @@ import { allBondDisplays } from '../../../shared/bondWest.ts';
 import { boutiqueWindow, squareWindow, stationWindow, galleryWindow, arcadesWindow, bondWindow, crossingWindow, theatreWindow } from './bondWest.ts';
 import { diestReplaced } from './diestWest.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
-import { layensSites } from '../../../shared/fittedFronts.ts';
+import { galerieLouisPierre, layensSites, louisPierreSide, tweebronnen } from '../../../shared/fittedFronts.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
 export type Shop = [string, string, string, number, number, number, number];
@@ -764,6 +764,27 @@ export async function shopSites(signal: AbortSignal) {
           const width = (b - a) / n;
           for (let k = 0; k < n; k++) {
             const { x, z } = frontPoint(face, a + width * (k + 0.5), 0);
+            index.add(x, z, [shop[0], shop[1], shop[2], x, z, face.yaw, width]);
+          }
+        }
+        continue;
+      }
+    }
+    if (shop[1] === 'Rijschoolstraat') {
+      const site = [galerieLouisPierre, tweebronnen].find((s) => s.x === shop[3] && s.z === shop[4]);
+      if (site) {
+        if (site === tweebronnen) {
+          shop[0] = 'De Bib Leuven Tweebronnen';
+          shop[2] = 'library';
+        }
+        shop[6] = site.right - site.left;
+        // The windows reach well beyond the seven metre lookup radius.
+        // Reserve the entire run, including the gate and Vaartstraat wall.
+        for (const face of site === tweebronnen ? [site] : [site, louisPierreSide]) {
+          const start = face === galerieLouisPierre ? galerieLouisPierre.garden : face.left;
+          for (let u = start; u < face.right; u += 9) {
+            const width = Math.min(9, face.right - u);
+            const { x, z } = frontPoint(face, u + width / 2, 0);
             index.add(x, z, [shop[0], shop[1], shop[2], x, z, face.yaw, width]);
           }
         }

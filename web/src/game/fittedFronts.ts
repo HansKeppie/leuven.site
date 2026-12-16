@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, barFit, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, hairConcept, herbrand, hermans, ilDaino, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
-import { layensSites } from '../../../shared/fittedFronts.ts';
+import { galerieLouisPierre, layensSites, louisPierreSide, tweebronnen } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
 import { marketWindows } from './marketWindows.ts';
@@ -603,6 +603,23 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         const yaw = hermans.yaw + bearing;
         uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
         uRoomSize.value[i].set(half, shop.position.y - 0.44, 33.864, depth);
+      }
+      return;
+    }
+    if (file === galerieLouisPierre.file || file === tweebronnen.file) {
+      const faces = file === tweebronnen.file ? [tweebronnen] : [galerieLouisPierre, louisPierreSide];
+      if (uRoomCount.value + faces.length > uRooms.value.length) return;
+      for (const face of faces) {
+        const { right, yaw } = face;
+        // The small return facing the garden projects 1.77 m past
+        // the street facade. Keep the third wall behind the ivy clear.
+        const left = face === galerieLouisPierre ? -10.96 : face.left;
+        const depth = face === galerieLouisPierre ? 6.218 : face === tweebronnen ? 5.634 : 4.231;
+        const i = uRoomCount.value++;
+        const p = frontPoint(face, (left + right) / 2, 0);
+        uRooms.value[i].set(p.x, p.z, Math.sin(yaw), Math.cos(yaw));
+        uRoomSize.value[i].set((right - left) / 2 + 0.027, shop.position.y - 1.073,
+          shop.position.y + 17.412, depth);
       }
       return;
     }
@@ -1284,7 +1301,8 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if (layensSites.some(({ walls }) => file === walls[0].file)) {
+      if (file === galerieLouisPierre.file || file === tweebronnen.file ||
+          layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);
         return;
       }

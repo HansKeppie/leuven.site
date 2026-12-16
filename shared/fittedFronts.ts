@@ -892,6 +892,30 @@ export const postSide = {
   ...frontPoint(postKruidvat, postKruidvat.right, -0.02), yaw: postKruidvat.yaw + Math.atan2(38.53, 3.61),
 };
 
+// The corner at number 2 presents five bays on Rijschoolstraat and four
+// on Vaartstraat. Ivy follows the garden wall up to the school gate.
+export const galerieLouisPierre = {
+  file: 'GalerieLouisPierre', x: 137.24, z: -110.22, yaw: -2.4713,
+  left: -9.19, right: 5.713, door: -6.941, garden: -28.96, gate: -25.724,
+};
+export const louisPierreSide = {
+  x: 136.78125, z: -103.15625, yaw: -0.719379, left: -5.359, right: 5.359,
+};
+
+// The former art pin belongs to Tweebronnen. The entrance canopy
+// between the two runs of low windows faces the same street as number 2.
+export const tweebronnen = {
+  file: 'Tweebronnen', x: 183.41, z: -146.62, yaw: -2.4731,
+  left: -11.28, right: 29.83, door: 8.43, garage: -9.306, passage: 26.984,
+};
+
+// Keep the two returns of the entry walkable, including the recess
+// behind the flanking window strips. The bicycle passage ends at a gate.
+export const tweebronnenRecesses = [
+  { u: tweebronnen.door, half: 2.071, d: -2.251 },
+  { u: tweebronnen.passage, half: 1.644, d: -5.482 },
+];
+
 // The square at Dirk Boutslaan. Number 7 has a long window on the avenue.
 // The recessed entrance faces Pensstraat, just around the corner.
 export const harvestClub = {
@@ -1727,6 +1751,7 @@ export const torfs = {
 };
 
 export const fittedFronts = [
+  galerieLouisPierre, tweebronnen,
   ...layensSites.map(({ walls }) => walls[0]),
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
   ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit,
@@ -2498,6 +2523,31 @@ export function fittedFrontFixtures() {
     row(site, cart - 0.299, 0.672, cart + 0.299, 0.672, 0.254, 1.655);
     row(site, board - 0.218, 0.627, board + 0.218, 0.627, 0.266, 1.252);
     post(site, flag, 0.512, 0.249, 3.358);
+  }
+  // Number 2 and its garden boundary follow the same building line.
+  {
+    const g = galerieLouisPierre, v = louisPierreSide;
+    row(g, g.garden, -0.035, g.left, 0.016, 0.155, 3.59);
+    row(g, g.left, 0.016, g.right, 0.016, 0.164, 3.973);
+    row(g, g.door - 0.817, 0.29, g.door + 0.817, 0.29, 0.156, 0.244);
+    row(v, v.left, 0.024, v.right, 0.024, 0.157, 3.932);
+    post(g, -10.792, 0.24, 0.103, 1.267);
+    post(g, 5.313, 0.469, 0.083, 4.93);
+  }
+  {
+    const t = tweebronnen;
+    let start = t.left;
+    for (const { u, half, d } of tweebronnenRecesses) {
+      row(t, start, 0, u - half, 0, 0.158, 3.882);
+      row(t, u - half, 0, u - half, d, 0.159, 3.384);
+      row(t, u - half, d, u + half, d, 0.142, 3.384);
+      row(t, u + half, d, u + half, 0, 0.159, 3.384);
+      start = u + half;
+    }
+    row(t, start, 0, t.right, 0, 0.159, 3.73);
+    row(t, 7.116, 0.285, 7.116, -0.544, 0.099, 1.642);
+    post(t, 29.347, 0.519, 0.319, 0.991);
+    post(t, 10.926, 0.265, 0.093, 3.291);
   }
   // The door to Harvest Club sits behind the angled end of the display.
   for (const { walls } of layensSites) {
