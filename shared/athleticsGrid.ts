@@ -7,7 +7,7 @@ import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { craenendonck, diestsevestSites, galerieLouisPierre, harvestSquare, layensSites, louisPierreSide, medina, meiers, standonckSites, tweebronnen, tweebronnenRecesses } from './fittedFronts.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, barboek, belBo, belBoDoor, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, crelanDD, deBlick, deBlickSide, deBrugLocal, deBrugWall, demoSpel, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, fikaLab, flyBikes, flyBikesLocal, fomar, fomarLocal, footloose, fremozia, frisador, giraffe, giraffeLocal, gloria, go4Local, go4Wall, grotteke, guzzi, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, interBikes, joker, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lekkerbekske, lembrechts, lembrechtsLocal, louis, louisLocal, maes, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, nouga, nuu, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, postKruidvat, postSide, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rijwegBeds, robberechts, rudi, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, terEycken, tMore, tokio, torfs, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal, xocolata } from './fittedFronts.ts';
+import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, barboek, belBo, belBoDoor, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, crelanDD, deBlick, deBlickSide, deBrugLocal, deBrugWall, demoSpel, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, fikaLab, flyBikes, flyBikesLocal, fomar, fomarLocal, footloose, fremozia, frisador, giraffe, giraffeLocal, gloria, go4Local, go4Wall, grotteke, guzzi, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, interBikes, joker, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lekkerbekske, lembrechts, lembrechtsLocal, louis, louisLocal, maes, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, nouga, nuu, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, postKruidvat, postSide, printingShop, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rijwegBeds, robberechts, rudi, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, terEycken, tMore, tokio, torfs, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal, xocolata } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import { bandagisterie, fakbar, mesAmis, orientHerent, pharmanema } from './fittedFronts.ts';
 import type { GridFile, Point } from './game.ts';
@@ -355,6 +355,17 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(nuu, hermansLocal(nuu), 15, (u, d) => {
     if (u > -8.723 && u < 5.62 && d > -3.08 && d < 2.31) return true;
     if (u >= 5.62 && u < 13.971 && d > 0.02 - 0.205 * u && d < 2.31) return true;
+  });
+  // Remove the detached block on the terrace by Vlamingenstraat 2.
+  // Reserve the missing corner building and follow its two east walls.
+  patch(printingShop, hermansLocal(printingShop), 22, (u, d) => {
+    if (u > 3.28 && u < 18.97 && d >= -10.75 && d <= 5.64) {
+      const wall = d > -4.88 ? 16.42 - d * 0.87 / 4.88 : 17.29 - (d + 4.88) * 0.7 / 5.87;
+      return d > -0.18 || u > wall - 0.16;
+    }
+    if (u < -10.26 || u > 3.28) return;
+    const edge = u < -7.9 ? -8.35 + (u + 10.26) * 3.94 / 2.36 : u < -3.24 ? (u + 3.24) * 4.41 / 4.66 : 0;
+    if (d > edge - 0.23 && d < edge + 1.86) return true;
   });
   // Boekhandelstraat. Free the narrow footway and the two
   // recesses. Fitted walls stop movement at the doors.

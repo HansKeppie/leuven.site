@@ -1364,6 +1364,20 @@ export const frietverslinder = {
   edge: [[5.57, -1], [9.7, -1.85], [13.95, -2.75]],
 };
 
+// Vlamingenstraat 2. Include the missing corner of Tiensestraat
+// 96 in the same frame so the stonework and two roofs can meet.
+export const printingShop = {
+  file: 'PrintingShop',
+  x: 420.34,
+  z: 398.88,
+  yaw: 0.9702,
+  left: -3.24,
+  right: 3.28,
+  edge: [
+    [-10.26, -8.35], [-7.9, -4.41], [-3.24, 0], [3.28, 0], [16.42, 0], [17.29, -4.88], [17.99, -10.75],
+  ],
+};
+
 // Boekhandelstraat. Edge coordinates run south from the travel
 // agency, including the first straight bay of the Cera building.
 // The shop spans themselves use their respective snapshot frames.
@@ -1998,7 +2012,7 @@ export const fittedFronts = [
   ...brusselsesteenwegSites,
   bandagisterie, fakbar, pharmanema,
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua, joker, pureHair, crelanDD,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua, joker, pureHair, crelanDD, printingShop,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2492,6 +2506,21 @@ export function fittedFrontFixtures() {
   for (const x of nuu.terrace) row(nuu, x - 0.58, 0.328, x + 0.58, 0.328, 0.285, 0.817);
   row(nuu, 12.59, -2.213, 13.488, -2.401, 0.302, 0.437);
   post(nuu, -5.65, 10.94, 0.087, 5.64);
+
+  // The Printing Shop windows follow the bend, with one step
+  // at the front. The windbreak stops short of the two planters.
+  for (let i = 1; i < printingShop.edge.length; i++) {
+    const [u, d] = printingShop.edge[i - 1], [x, z] = printingShop.edge[i];
+    row(printingShop, u, d, x, z, 0.128, 3.41);
+  }
+  row(printingShop, -0.643, 0.179, 0.643, 0.179, 0.186, 0.16);
+  post(printingShop, 0.74, 5.29, 0.158, 3.63);
+  row(printingShop, 3.42, 0, 3.42, 3.59, 0.089, 2.11);
+  row(printingShop, 3.42, 3.59, 6.44, 3.59, 0.089, 2.11);
+  row(printingShop, 3.76, 0.29, 12.22, 0.29, 0.271, 0.48);
+  for (const u of [8.04, 8.96]) post(printingShop, u, 3.68, 0.421, 0.797);
+  row(printingShop, 16.23, 0, 16.23, 3.59, 0.089, 2.11);
+  row(printingShop, 14.81, 3.59, 16.23, 3.59, 0.089, 2.11);
 
   // Boekhandelstraat. Follow the inset entrance at 3 and the
   // dark fluted wall set back under the screen south of number 5.
