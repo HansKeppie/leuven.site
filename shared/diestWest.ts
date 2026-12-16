@@ -1,3 +1,4 @@
+import vintage from './diestVintage.json' with { type: 'json' };
 import piano from './diestPiano.json' with { type: 'json' };
 import cinema from './diestCinema.json' with { type: 'json' };
 import spar from './diestSpar.json' with { type: 'json' };
@@ -124,7 +125,10 @@ export const pianoPavements = [davidtsWindow, davidtsDoor, nina, mkt, joens, sho
   site, local: shopFrame(site),
 }));
 export const alexandreLocal = shopFrame(alexandre);
-export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays, ...salonDisplays, ...coffeeDisplays, ...sparDisplays, ...cinemaDisplays, ...pianoDisplays];
+const vintageStreet = street(vintage);
+export const vintageCentre = vintageStreet.point(vintage.centre);
+export const vintageDisplays = spans(vintage.fronts, vintageStreet);
+export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays, ...salonDisplays, ...coffeeDisplays, ...sparDisplays, ...cinemaDisplays, ...pianoDisplays, ...vintageDisplays];
 
 // The tile placed the tree in the centre of MANO’s doorway. In the
 // station-side view it stands out by the first flag and the passage.

@@ -1,5 +1,5 @@
 import junction from '../../../shared/diestJunction.json';
-import { pianoDisplays, pianoCentre, blauwput, kinepolis, cinemaCentre, sparCentre, coffeeCentre, salonCentre, salonCorners, cornerCentre, cks, gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
+import { vintageCentre, pianoDisplays, pianoCentre, blauwput, kinepolis, cinemaCentre, sparCentre, coffeeCentre, salonCentre, salonCorners, cornerCentre, cks, gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
 import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
 import { valduc } from '../../../shared/valduc.ts';
@@ -87,7 +87,10 @@ const pianoWall: StreetWall = [
 // on the opposite side. Reserve a single mask per row for these old walls.
 const ninaWall = { ...pianoDisplays[6], x: 827.344, z: -239.594, width: 18.37 };
 const southWall = { ...pianoDisplays[13], x: 875.688, z: -239.531, width: 16.51, yaw: -2.905 };
-const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall, pianoWall]);
+const vintageWall: StreetWall = [
+  vintageCentre.x, vintageCentre.z, 0, 17, 40, 'DiestVintage', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall, pianoWall, vintageWall]);
 
 // The block tile comes to a sharp point. Clip only the projecting wedge
 // behind the chamfered shop door, and only while its replacement is drawn.

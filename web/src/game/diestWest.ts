@@ -406,9 +406,17 @@ const pianoWalls = new Map([
 export function pianoUpper(x: number, z: number) {
   return pianoWalls.get(x) === z;
 }
+// The red T2 disc belongs over the right door. The Ice for All pin
+// falls on the narrower premises beyond the insurance office.
+export function vintageWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && ((x === 897.9 && z === -261.38) || (x === 907.44 && z === -267.4));
+}
+export function vintageUpper(x: number, z: number) {
+  return x === 897.90625 && z === -261.375;
+}
 export function diestReplaced(shop: Shop) {
-  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop) || salonWindow(shop) || coffeeWindow(shop) || sparWindow(shop) || cinemaWindow(shop) || pianoWindow(shop);
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop) || salonWindow(shop) || coffeeWindow(shop) || sparWindow(shop) || cinemaWindow(shop) || pianoWindow(shop) || vintageWindow(shop);
 }
 export function upperReplaced(x: number, z: number) {
-  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z) || salonUpper(x, z) || coffeeUpper(x, z) || sparUpper(x, z) || cinemaUpper(x, z) || pianoUpper(x, z);
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z) || salonUpper(x, z) || coffeeUpper(x, z) || sparUpper(x, z) || cinemaUpper(x, z) || pianoUpper(x, z) || vintageUpper(x, z);
 }
