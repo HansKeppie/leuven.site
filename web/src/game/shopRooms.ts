@@ -65,7 +65,7 @@ function frame(v: Venue, m: Fabric, label: Label, glass: Fabric, lit: Fabric) {
     wall(a, b, depth, 0.065, 0.66, 0.095, frame);
     wall(a, b, depth + 0.055, 0.064, 0.125, 0.23, frame);
     for (const x of [a + 0.058, b - 0.058]) m.box(x, top / 2, 0.154, 0.118, top, 0.26, frame);
-    const count = book ? 1 : Math.max(1, Math.round((b - a) / 1.62));
+    const count = book || trade === 'fashion' ? 1 : Math.max(1, Math.round((b - a) / 1.62));
     for (let j = 1; j < count; j++) m.box(a + (j * (b - a)) / count, top / 2, 0.16, 0.056, top, 0.14, frame);
     glass.box((a + b) / 2, (top + depth) / 2, 0.115, b - a - 0.1, top - depth, 0.015, '#a8cdd0');
     wall(a, b, top - 0.08, 0.074, 0.174, 0.198, frame);
@@ -199,8 +199,10 @@ function frame(v: Venue, m: Fabric, label: Label, glass: Fabric, lit: Fabric) {
       for (const x of [a + 0.229, b - 0.229]) m.rod([x, 0.531, 0.207], [x, 0.812, 0.536], 0.019, ink);
     }
   } else {
-    label('B E L L E R O S E', 0, 3.105, 0.313, 4.78, 0.642, ink, undefined, '58px Arial');
-    m.box(0, 2.657, 0.37, w - 0.399, 0.114, 0.666, ink);
+    // The stone arches are part of BondGallery. Keep the small white
+    // lettering on the glass and retain the working door and shop interior.
+    label('Bellerose', -2.57, 2.156, 0.306, 1.031, 0.174, white, undefined, 'italic 64px Georgia');
+    label('Bellerose', 2.414, 2.156, 0.306, 1.031, 0.174, white, undefined, 'italic 64px Georgia');
   }
   for (let x = -r + 0.73; x < r - 0.27; x += 1.36) lit.disk(x, 2.568, 0.461, 0.051, 0.056, 0.019, '#fffada');
   // Green enamel blade indicates a playable entrance.

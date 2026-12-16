@@ -1,4 +1,4 @@
-import { allBondDisplays, arcadesDisplays, arcadesStands, crossingDisplays, crossingStands, theatreDisplays, theatreStands } from './bondWest.ts';
+import { allBondDisplays, arcadesDisplays, arcadesStands, galleryDisplays, galleryStands, galleryTables, crossingDisplays, crossingStands, theatreDisplays, theatreStands } from './bondWest.ts';
 import { street } from './shopStreet.ts';
 import gate from './diestGate.json' with { type: 'json' };
 import vintage from './diestVintage.json' with { type: 'json' };
@@ -193,6 +193,8 @@ export function diestWestFixtures() {
       continue;
     }
     line(0, width, 0.237, 0.34, 3.54);
+    if (site === galleryDisplays[9])
+      for (const mid of galleryTables) line(mid, 1.48, 1.56, 0.302, 0.92);
     if (name === 'Brasserie Deauville') {
       // Leave both the separate residential door and the middle aisle free.
       for (const depth of junction.aisles) for (const mid of junction.tables) line(mid, 1.58, depth, 0.355, 0.92);
@@ -243,6 +245,7 @@ export function diestWestFixtures() {
   addStands(theatreStands, theatreDisplays);
   addStands(crossingStands, crossingDisplays);
   addStands(arcadesStands, arcadesDisplays);
+  addStands(galleryStands, galleryDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;
   for (const [i, u, d] of sports.stands) {

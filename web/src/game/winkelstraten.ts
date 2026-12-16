@@ -1,6 +1,6 @@
 import junction from '../../../shared/diestJunction.json';
-import { arcadesCentre, bondCentre, crossingCentre, theatreCentre } from '../../../shared/bondWest.ts';
-import { arcadesUpper, bondUpper, crossingUpper, theatreUpper } from './bondWest.ts';
+import { galleryCentre, arcadesCentre, bondCentre, crossingCentre, theatreCentre } from '../../../shared/bondWest.ts';
+import { galleryUpper, arcadesUpper, bondUpper, crossingUpper, theatreUpper } from './bondWest.ts';
 import { gateCentre, gateDisplays, vintageCentre, pianoDisplays, pianoCentre, blauwput, kinepolis, cinemaCentre, sparCentre, coffeeCentre, salonCentre, salonCorners, cornerCentre, cks, gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
 import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
@@ -108,7 +108,10 @@ const crossingWall: StreetWall = [
 const arcadesWall: StreetWall = [
   arcadesCentre.x, arcadesCentre.z, 0, 94, 51, 'BondArcades', 0,
 ];
-const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall, pianoWall, vintageWall, gateWall, bondWall, theatreWall, crossingWall, arcadesWall]);
+const galleryWall: StreetWall = [
+  galleryCentre.x, galleryCentre.z, 0, 122, 49, 'BondGallery', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall, pianoWall, vintageWall, gateWall, bondWall, theatreWall, crossingWall, arcadesWall, galleryWall]);
 
 // The block tile comes to a sharp point. Clip only the projecting wedge
 // behind the chamfered shop door, and only while its replacement is drawn.
@@ -136,7 +139,7 @@ const modern = [0x9b8270, 0x764d3f, 0xbdb7a9, 0x8e5a44, 0xc0ad95];
 
 export function elevation(row: StreetWall, grade: number, put: Piece) {
   const [x, z, , w, eave, style, ground] = row;
-  if (upperReplaced(x, z) || bondUpper(x, z) || theatreUpper(x, z) || crossingUpper(x, z) || arcadesUpper(x, z)) return;
+  if (upperReplaced(x, z) || bondUpper(x, z) || theatreUpper(x, z) || crossingUpper(x, z) || arcadesUpper(x, z) || galleryUpper(x, z)) return;
   // Doc's Bar includes the grey house under the cables at number 244.
   if (x === -838.625 && z === -243.71875) return;
   // The fitted salon includes the full upper elevation on Lepelstraat.

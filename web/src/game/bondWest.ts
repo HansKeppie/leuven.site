@@ -1,4 +1,4 @@
-import { arcadesDisplays, bondDisplays, crossingDisplays, theatreDisplays } from '../../../shared/bondWest.ts';
+import { galleryDisplays, arcadesDisplays, bondDisplays, crossingDisplays, theatreDisplays } from '../../../shared/bondWest.ts';
 import type { Shop } from './shopSites.ts';
 
 // The survey places the wide Neuhaus pin off centre. Both shop units share
@@ -64,5 +64,20 @@ export function arcadesCorridor(street: string, x: number, z: number) {
   return (
     street === 'Bondgenotenlaan' &&
     arcadesDisplays.some((site) => Math.abs(site.x - x) < 0.04 && Math.abs(site.z - z) < 0.04)
+  );
+}
+
+// The display at H&M extends under the next bay. Bellerose keeps its
+// separate walk-in room with the opening beneath the second stone arch.
+export function galleryWindow([, streetName, , x, z]: Shop) {
+  return streetName === 'Bondgenotenlaan' && galleryDisplays.some((site) => Math.hypot(site.x - x, site.z - z) < 1);
+}
+export function galleryUpper(x: number, z: number) {
+  return galleryDisplays.some((site) => x === site.x && z === site.z);
+}
+export function galleryCorridor(street: string, x: number, z: number) {
+  return (
+    street === 'Bondgenotenlaan' &&
+    galleryDisplays.some((site) => Math.abs(site.x - x) < 0.04 && Math.abs(site.z - z) < 0.04)
   );
 }
