@@ -872,6 +872,13 @@ export const fomar = {
   kerb: [-4.396, -6.591, -8.786],
 };
 
+// Pleinstraat 8, Holsbeek. The address point is in the brick house.
+// The salon occupies the detached, flat-roofed volume on its left.
+export const naturel = {
+  file: 'Naturel', x: 1643.13, z: -3542.22, yaw: -0.8924,
+  left: -3.228, right: 3.263, depth: 3.018, door: 2.386,
+};
+
 // Peter Benoitlaan 29. Keep the original display anchor. Measure
 // the bevel and both rows of windows from the tile's square corner.
 export const allure = { file: 'Allure', x: 1617.69, z: 449.72, yaw: 0.7339 };
@@ -1240,7 +1247,7 @@ export function deBrugLocal(x: number, z: number) {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, naturel,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1708,6 +1715,23 @@ export function fittedFrontFixtures() {
     post(fomar, -13.093, -1.947, 0.082, 2.945);
     post(fomar, 8.688, 0.028, 0.103, 7.075);
     post(fomar, -2.739, 0.157, 0.164, 0.432);
+  }
+  // Pleinstraat. Keep the gravel between the hedge and both houses
+  // open all the way to the shopfront. The third tree is on the island.
+  {
+    const { left, right } = naturel;
+    row(naturel, left, -0.084, right, -0.084, 0.145, 3.14);
+    row(naturel, 6.14, 0.62, 13.46, 0.5, 0.147, 6.16);
+    row(naturel, 7.588, 1.126, 8.846, 1.103, 0.248, 0.451);
+    row(naturel, -7.831, -4.104, -7.831, 8.805, 0.407, 1.804);
+    row(naturel, -14.541, 8.814, -7.831, 8.814, 0.294, 1.774);
+    row(naturel, -7.714, -1.571, -3.275, -1.571, 0.311, 1.902);
+    row(naturel, 5.079, 2.339, 6.604, 2.309, 0.319, 0.514);
+    row(naturel, 13.471, 0.501, 17.89, 0.431, 0.136, 2.284);
+    row(naturel, 17.846, 0.412, 17.846, 8.842, 0.107, 1.328);
+    for (const [u, d] of [[-5.054, 0.947], [4.526, 0.88], [9.911, 7.112]])
+      post(naturel, u, d, 0.483, 3.894);
+    post(naturel, 16.051, 8.942, 0.234, 1.103);
   }
   // Peter Benoitlaan. The shop door cuts across the corner, while
   // the residential arch leads back to a second door by the stairs.
