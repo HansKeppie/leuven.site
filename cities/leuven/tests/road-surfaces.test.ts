@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { decodeTile } from '../../../shared/tileCodec.ts';
+import { stationJunction } from '../../../shared/martelarenplein.ts';
 import { drapeOverlay } from '../../../web/src/engine/drapeOverlay.ts';
 
 type Triangles = {
@@ -72,6 +73,25 @@ describe.skipIf(tilesCity() !== 'leuven')('Leuven road surface data', () => {
       expect(wearingCourse(x + dx, z + dz, 27), `left sidewalk near x=${x}`).toBe(sidewalk);
       expect(wearingCourse(x - dx, z - dz, 27), `right sidewalk near x=${x}`).toBe(sidewalk);
     }
+  });
+
+  it('keeps the three road ribbons at Martelarenplein distinct from the paved plaza', () => {
+    // Both concrete legs need the station asphalt finish. They straddle
+    // the x=1000 tile seam. The western approach already carries asphalt.
+    const road = (east: number, south: number) => wearingCourse(
+      stationJunction.x + 0.968 * east + 0.251 * south,
+      stationJunction.z - 0.251 * east + 0.968 * south,
+      30,
+    );
+    for (const south of [-61, -32, -9, 9, 16, 25, 45]) {
+      for (const east of [-2.4, 0, 2.4]) expect(road(east, south)).toBe(concrete);
+      for (const east of [-6.2, 6.2]) expect(road(east, south)).toBeUndefined();
+    }
+    for (const east of [-36, -22, -9]) {
+      expect(road(east, 0)).toBe(asphalt);
+      for (const south of [-6.2, 6.2]) expect(road(east, south)).toBeUndefined();
+    }
+    expect(road(6, 0)).toBeUndefined();
   });
 
   it('preserves different materials on opposite sidewalks of Vaartstraat', () => {

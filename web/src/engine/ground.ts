@@ -7,6 +7,7 @@ import { kapelPaint } from './kapel.ts';
 import { finsePaint, trailTexture } from './finse.ts';
 import { lane as muntstraat } from '../../../shared/muntstraat.ts';
 import { CITY } from '../../../shared/city.ts';
+import { stationJunction } from '../../../shared/martelarenplein.ts';
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
 import { boudewijnPaint } from './boudewijn.ts';
@@ -132,6 +133,30 @@ void main(){
         if(layer==1)m=17;else if(layer==2)m=3;else if(layer==3)m=28;
       }
     }
+  }
+  // Both surface legs of Tiensevest are tagged concrete. The square's
+  // slate pass used to paint over their entire width. Follow the road
+  // ribbons, rounding only the two corners between the plaza outlines.
+  bool stationRoad=false;
+  vec2 station=mat2(.968,.251,-.251,.968)*(vW.xz-vec2(${stationJunction.x},${stationJunction.z}));
+  float kerb=0.;
+  if(${CITY.id === 'leuven'} && uStreet>.5 && uPedestrianGrade<.5 &&
+      station.x>=-45. && station.x<5.2 && station.y> -76.3 && station.y<65.25){
+    stationRoad=m==30 && ((finish==4 && abs(station.x)<5.2) ||
+      (finish==1 && abs(station.y)<4.3));
+    // The north leg is one-way (6.50 m). The approach from the west
+    // and the southern leg are both 7.75 m across. Measure the curved
+    // kerbs from the corner centres, tangent to each straight edge.
+    kerb=(1.-abs(vAcross))*vW8*.5;
+    if(station.x> -8. && abs(station.y)<8. && (baseSurface || m==17 || (m>=27 && m<=30))){
+      float halfWidth=mix(3.25,3.875,smoothstep(-4.,0.,station.y));
+      float across=station.x-.0082*max(0.,station.y);
+      vec2 inset=vec2(halfWidth+across,3.875-abs(station.y-.0044*station.x));
+      kerb=min(halfWidth-across,length(max(vec2(0.),inset+3.6))-3.6);
+      stationRoad=kerb>=0.;
+      if(!stationRoad && m==30){m=28;finish=2;feature=28;}
+    }
+    if(stationRoad){finish=1;feature=30;}
   }
   if(finish>0){
     baseSurface=false;
@@ -330,7 +355,8 @@ void main(){
       Pavement first=pavementData(texture2D(uAsphaltRelief,uv),mat2(1.));
       Pavement second=pavementData(texture2D(uAsphaltRelief,rotated),turn);
       pavement=Pavement(mix(first.slope,second.slope,blendWeight),mix(first.roughness,second.roughness,blendWeight),mix(first.ao,second.ao,blendWeight));
-      float gutter=feature>=29 && feature<=32 && hw>0. ? 1.-smoothstep(.19,.42,hw-abs(d)) : 0.;
+      float gutter=stationRoad ? 1.-smoothstep(.12,.34,kerb) :
+        feature>=29 && feature<=32 && hw>0. ? 1.-smoothstep(.19,.42,hw-abs(d)) : 0.;
       alb=aggregate*(.9+.3*rough)*(1.-.27*gutter);
       if(gutter>.01){
         float slots=step(.51,fract(vAlong/.055))*step(abs(fract(vAlong/16.)-.5),.016);
@@ -432,6 +458,17 @@ void main(){
     alb=mix(alb,vec3(.52,.51,.46)*(.91+.16*g-.29*(1.-smoothstep(.0,.023+px,join))),line);
   }
   ${CITY.id === 'leuven' ? rectorMarkings : ''}
+  if(stationRoad){
+    float fade=smoothstep(-45.,-39.,station.x)*(1.-smoothstep(54.,65.,station.y))*smoothstep(-76.,-67.,station.y);
+    alb*=mix(vec3(1.),vec3(.46,.51,.56),fade);
+    float rim=1.-smoothstep(.09,.13+min(.06,px),kerb);
+    alb=mix(alb,vec3(.56,.55,.49)*(.86+.20*rough),rim*fade);
+    // The short broken centre line stops at the mouth of the avenue.
+    if(station.y>4. && station.y<51.){
+      float paint=trackLine(station.x-.0082*station.y,.061)*step(.5,fract(station.y/5.));
+      alb=mix(alb,vec3(.68,.66,.59),paint*.83);
+    }
+  }
   if(!platform && feature>=30 && feature<=32 && vW8>0.){
     float hw=vW8*.5, d=vAcross*hw, aa=px*.9;
     float n=floor(mod(vInfo,16.)+.5), one=step(15.5,mod(vInfo,32.));
