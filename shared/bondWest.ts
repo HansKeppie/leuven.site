@@ -1,4 +1,5 @@
 import arcades from './bondArcades.json' with { type: 'json' };
+import square from './bondSquare.json' with { type: 'json' };
 import station from './bondStation.json' with { type: 'json' };
 import gallery from './bondGallery.json' with { type: 'json' };
 import crossing from './bondCrossing.json' with { type: 'json' };
@@ -6,7 +7,7 @@ import theatre from './bondTheatre.json' with { type: 'json' };
 import plan from './bondWest.json' with { type: 'json' };
 import { street } from './shopStreet.ts';
 
-function block(data: typeof plan | typeof theatre | typeof crossing | typeof arcades | typeof gallery | typeof station) {
+function block(data: typeof plan | typeof theatre | typeof crossing | typeof arcades | typeof gallery | typeof station | typeof square) {
   const line = street(data);
   const displays = data.fronts.map(([name, trade, a, b, u, d]) =>
     line.display(name, trade, Number(a), Number(b), Number(u), Number(d)),
@@ -19,10 +20,12 @@ export const { centre: crossingCentre, displays: crossingDisplays } = block(cros
 export const { centre: arcadesCentre, displays: arcadesDisplays } = block(arcades);
 export const { centre: galleryCentre, displays: galleryDisplays } = block(gallery);
 export const { centre: stationCentre, displays: stationDisplays } = block(station);
+export const { centre: squareCentre, displays: squareDisplays } = block(square);
+export const squareStands = square.stands;
 export const stationStands = station.stands;
 export const galleryStands = gallery.stands;
 export const galleryTables = gallery.tables;
 export const arcadesStands = arcades.stands;
 export const theatreStands = theatre.stands;
 export const crossingStands = crossing.stands;
-export const allBondDisplays = [...bondDisplays, ...theatreDisplays, ...crossingDisplays, ...arcadesDisplays, ...galleryDisplays, ...stationDisplays];
+export const allBondDisplays = [...bondDisplays, ...theatreDisplays, ...crossingDisplays, ...arcadesDisplays, ...galleryDisplays, ...stationDisplays, ...squareDisplays];

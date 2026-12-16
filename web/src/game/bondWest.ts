@@ -1,4 +1,5 @@
 import {
+  squareDisplays,
   stationDisplays,
   galleryDisplays,
   arcadesDisplays,
@@ -79,4 +80,14 @@ export const { window: stationWindow, upper: stationUpper, corridor: stationSpan
 // The old corridor layer spans both the triple window and the owl portal.
 export function stationCorridor(street: string, x: number, z: number) {
   return (street === 'Bondgenotenlaan' && x === 533.26 && z === -38.44) || stationSpan(street, x, z);
+}
+
+// The two corner pins sit between the old paired bays. Each now has a
+// separate entrance and a long window looking out across the square.
+export const { window: squareWindow, upper: squareUpper, corridor: squareSpan } = blockFilters(squareDisplays, 3.08);
+export function squareCorridor(street: string, x: number, z: number) {
+  return (
+    (street === 'Bondgenotenlaan' && ((x === 637.06 && z === -50.63) || (x === 651.13 && z === -69.76))) ||
+    squareSpan(street, x, z)
+  );
 }

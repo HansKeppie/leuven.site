@@ -53,7 +53,7 @@ it('replaces the eight shop pins between Lapperre and River Woods and only their
       'Villeroy & Boch',
       'WE',
     ]);
-    for (const name of ['Mi-Concept Telenet', 'I.Ma.Gi.N'])
+    for (const name of ['Rue Blanche', 'Kokoro'])
       expect(shops.some(([n, s]) => n === name && s === 'Bondgenotenlaan')).toBe(true);
     for (const [i, { width }] of rows.entries()) {
       for (let u = -width / 2; u <= width / 2; u += 0.22) {

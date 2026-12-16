@@ -1,6 +1,6 @@
 import junction from '../../../shared/diestJunction.json';
-import { stationCentre, galleryCentre, arcadesCentre, bondCentre, crossingCentre, theatreCentre } from '../../../shared/bondWest.ts';
-import { stationUpper, galleryUpper, arcadesUpper, bondUpper, crossingUpper, theatreUpper } from './bondWest.ts';
+import { squareCentre, stationCentre, galleryCentre, arcadesCentre, bondCentre, crossingCentre, theatreCentre } from '../../../shared/bondWest.ts';
+import { squareUpper, stationUpper, galleryUpper, arcadesUpper, bondUpper, crossingUpper, theatreUpper } from './bondWest.ts';
 import { gateCentre, gateDisplays, vintageCentre, pianoDisplays, pianoCentre, blauwput, kinepolis, cinemaCentre, sparCentre, coffeeCentre, salonCentre, salonCorners, cornerCentre, cks, gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
 import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
@@ -114,7 +114,10 @@ const galleryWall: StreetWall = [
 const stationWall: StreetWall = [
   stationCentre.x, stationCentre.z, 0, 112, 49, 'BondStation', 0,
 ];
-const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall, pianoWall, vintageWall, gateWall, bondWall, theatreWall, crossingWall, arcadesWall, galleryWall, stationWall]);
+const squareWall: StreetWall = [
+  squareCentre.x, squareCentre.z, 0, 142, 49, 'BondSquare', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall, pianoWall, vintageWall, gateWall, bondWall, theatreWall, crossingWall, arcadesWall, galleryWall, stationWall, squareWall]);
 
 // The block tile comes to a sharp point. Clip only the projecting wedge
 // behind the chamfered shop door, and only while its replacement is drawn.
@@ -142,7 +145,7 @@ const modern = [0x9b8270, 0x764d3f, 0xbdb7a9, 0x8e5a44, 0xc0ad95];
 
 export function elevation(row: StreetWall, grade: number, put: Piece) {
   const [x, z, , w, eave, style, ground] = row;
-  if (upperReplaced(x, z) || bondUpper(x, z) || theatreUpper(x, z) || crossingUpper(x, z) || arcadesUpper(x, z) || galleryUpper(x, z) || stationUpper(x, z)) return;
+  if (upperReplaced(x, z) || bondUpper(x, z) || theatreUpper(x, z) || crossingUpper(x, z) || arcadesUpper(x, z) || galleryUpper(x, z) || stationUpper(x, z) || squareUpper(x, z)) return;
   // FIKA LAB wraps round Riddersstraat and meets the set-back balcony at 200.
   if ((x === -706.21875 && z === -159.5) || (x === -701.03125 && z === -156.8125)
     || (x === -695.21875 && z === -156)) return;
