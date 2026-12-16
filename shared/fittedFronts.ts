@@ -435,6 +435,13 @@ export const maakleerplek = {
   door: -1.32,
   millYaw: 2.805,
 };
+// Blijde-Inkomststraat 31A is the second display from the corner.
+// Keep the survey point over the same pavement as the long block.
+export const medina = {
+  file: 'Medina', x: 646.53, z: 381.56, yaw: -0.7067,
+  left: -15.447, right: 24.317, depth: 6.248,
+  window: -10.346, door: -6.531, jamb: -5.942,
+};
 // Craenendonck 3–7. The supermarket fascia bridges the two buildings
 // on the right. All three elevations load together at the number 5 pin.
 export const craenendonck = {
@@ -1882,7 +1889,7 @@ export const torfs = {
 export const fittedFronts = [
   ...diestsevestSites,
   ...standonckSites,
-  craenendonck, galerieLouisPierre, tweebronnen,
+  medina, craenendonck, galerieLouisPierre, tweebronnen,
   ...layensSites.map(({ walls }) => walls[0]),
   ...brusselsesteenwegSites,
   fakbar,
@@ -2186,6 +2193,9 @@ export function fittedFrontFixtures() {
   row(belBo, -29.312, -33.961, 5.86, -33.961, 0.958, 1.209);
   for (const x of [-24.64, -11.16, 4.55]) post(belBo, x, -30.83, 0.198, 5.75);
   row(torfs, -33.542, -0.788, -7.41, -28.45, 1.202, 1.91);
+  // The door of 31A and the returning bakery window are closed.
+  row(medina, medina.left, -0.042, medina.right, -0.042, 0.143, 3.08);
+  row(medina, medina.left, 0, medina.left - 0.084, -medina.depth, 0.129, 3.08);
   // Three paired arches, service cabinet and trolley bay. Only the
   // level side of number 5 allows passage as far as the glass doors.
   row(craenendonck, -13.918, -0.145, -3.189, 0.029, 0.133, 3.8);

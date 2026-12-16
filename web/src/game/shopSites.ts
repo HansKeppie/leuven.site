@@ -9,7 +9,7 @@ import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWin
 import { diestReplaced } from './diestWest.ts';
 import { brusselsesteenwegSites, fakbar, orientHerent } from '../../../shared/fittedFronts.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
-import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { craenendonck, diestsevestSites, medina, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
 export type Shop = [string, string, string, number, number, number, number];
@@ -112,6 +112,14 @@ export async function shopSites(signal: AbortSignal) {
         const centre = frontPoint(site, u, d);
         index.add(centre.x, centre.z, [shop[0], shop[1], shop[2], centre.x, centre.z, site.yaw + angle, width]);
       }
+      continue;
+    }
+    if (shop[3] === medina.x && shop[4] === medina.z) {
+      // The survey point sits on the neighbouring frosted panes. The
+      // fitted model also replaces the automatic door behind number 31A.
+      const { left, right, depth, window, jamb } = medina;
+      shop[6] = jamb - window;
+      reserveWall(shop, medina, [[left - 0.084, -depth], [left, 0], [right, 0]]);
       continue;
     }
     if (shop[1] === 'Craenendonck' && (shop[0] === 'Färm' || shop[0] === 'Euronight')) {
