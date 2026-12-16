@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, hairConcept, herbrand, hermans, ilDaino, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, tokio, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, hairConcept, herbrand, hermans, ilDaino, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
 import { layensSites } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
@@ -355,6 +355,17 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
         uRoomSize.value[i].set((right - left) / 2, shop.position.y - 0.97, shop.position.y + top, back);
       }
+      return;
+    }
+    if (file === belBo.file || file === torfs.file) {
+      // Both shops are freestanding. Follow each complete footprint,
+      // including the service side which formerly had a shoe display.
+      const site = file === belBo.file ? belBo : torfs;
+      const p = site === belBo ? frontPoint(site, -2.626, 0.425) : site;
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(p.x, p.z, Math.sin(site.yaw), Math.cos(site.yaw));
+      uRoomSize.value[i].set(site === belBo ? 24.483 : 21.668, shop.position.y - 5.418,
+        shop.position.y + 8.623, site === belBo ? 25.758 : 29.597);
       return;
     }
     if (file === rudi.file) {
@@ -1251,7 +1262,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         : west || file === docsBar.file || file === frisador.file || file === nuu.file || file === frietverslinder.file || file === tokio.file || file === deRaaf.file ? ['Roof']
         : file === duigem.file ? ['Tile', 'Roof']
         : file === fomar.file || file === oliveera.file || file === brouwers.file || file === lekkerbekske.file || file === nouga.file || file === rudi.file || file === robberechts.file ? ['Tile']
-        : file === paswerkerij.file || file === argenta.file || file === waypoint.file || file === kreatos.file ? ['FlatRoof'] : [];
+        : file === paswerkerij.file || file === argenta.file || file === waypoint.file || file === kreatos.file || file === belBo.file || file === torfs.file ? ['FlatRoof'] : [];
       for (const roofFinish of roofs) {
         // Old gables in the shadow atlas cross these replacement roofs.
         // Leave the walls, doors and paving in shadow.
@@ -1267,7 +1278,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         openings.add(opening);
         return;
       }
-      if (west || [boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file, gielis.file, kastaar.file, kwadraat.file, pypen.file, vertier.file, davidts.file, grensstraat.file, estilo.file, nieuwstraat.file, paswerkerij.file, allure.file, deBrug.file, martens.file, hairConcept.file, naturel.file, go4.file, oliveera.file, argenta.file, ilDaino.file, duigem.file, clubMet.file, gloria.file, brouwers.file, waypoint.file, docsBar.file, kreatos.file, reynaert.file, excelsior.file, ecoWash.file, footloose.file, lekkerbekske.file, dewit.file, grotteke.file, xocolata.file, nouga.file, frisador.file, deBlick.file, postKruidvat.file, rudi.file, nuu.file, frietverslinder.file, robberechts.file, tokio.file, deRaaf.file].includes(file))
+      if (west || [belBo.file, torfs.file, boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file, gielis.file, kastaar.file, kwadraat.file, pypen.file, vertier.file, davidts.file, grensstraat.file, estilo.file, nieuwstraat.file, paswerkerij.file, allure.file, deBrug.file, martens.file, hairConcept.file, naturel.file, go4.file, oliveera.file, argenta.file, ilDaino.file, duigem.file, clubMet.file, gloria.file, brouwers.file, waypoint.file, docsBar.file, kreatos.file, reynaert.file, excelsior.file, ecoWash.file, footloose.file, lekkerbekske.file, dewit.file, grotteke.file, xocolata.file, nouga.file, frisador.file, deBlick.file, postKruidvat.file, rudi.file, nuu.file, frietverslinder.file, robberechts.file, tokio.file, deRaaf.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

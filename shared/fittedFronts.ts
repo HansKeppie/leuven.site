@@ -1679,9 +1679,29 @@ export const rudi = {
   left: -2.794, right: 2.77, door: 1.916,
 };
 
+// W247 · The two sides of the shopping lane. Keep the Bel&Bo
+// display datum. Its entrance faces southwest on a separate bevel.
+export const belBo = {
+  file: 'BelBo', x: 3553.36, z: 1675.59, yaw: -0.3482,
+  edge: [[-26.33, -24.967], [-26.348, -4.517], [-26.839, -4.028], [-22.348, 0.485],
+    [-21.858, 0.003], [4.453, 0.01], [4.457, -12.02], [21.572, -12.009], [21.579, -24.902]],
+};
+export const belBoDoor = {
+  ...frontPoint(belBo, -24.594, -1.771),
+  yaw: belBo.yaw - Math.atan2(4.513, 4.491),
+};
+// The survey put Torfs on the service wall. Both yellow squares
+// actually face the car park, on the 42.81 m north wall.
+export const torfs = {
+  file: 'Torfs', ...frontPoint(belBo, -42.945, 21.03),
+  yaw: belBo.yaw + Math.PI, door: 13.305,
+  edge: [[-21.405, 0], [21.408, 0], [21.46, -29.196], [-0.517, -29.115],
+    [-9.194, -18.868], [-11.423, -20.795], [-15.455, -16.118], [-13.168, -14.179], [-21.377, -4.492]],
+};
+
 export const fittedFronts = [
   ...layensSites.map(({ walls }) => walls[0]),
-  brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
+  brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
   ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
@@ -1962,6 +1982,25 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // The bollards flank both pedestrian approaches. Torfs has two
+  // freestanding pennants, Bel&Bo an island with four bike stands.
+  row(belBo, -21.948, -0.09, 4.39, -0.09, 0.197, 6);
+  row(belBo, 4.355, -0.079, 4.355, -3.48, 0.201, 6);
+  row(belBo, -26.255, -4.4, -26.255, -7.58, 0.2, 6);
+  row(belBoDoor, -3.106, -0.156, 3.119, -0.156, 0.203, 5.57);
+  for (const u of [-3.086, -1.47, 1.786, 2.609]) post(belBoDoor, u, 1.121, 0.081, 0.98);
+  row(belBo, -31.29, 4.006, -28.912, 4.006, 0.338, 0.514);
+  row(belBo, -31.511, 2.009, -29.643, 2.009, 0.929, 0.692);
+  row(belBo, 1.069, 5.37, 2.081, 4.79, 0.142, 1.755);
+  for (const z of [2.223, 3.532]) row(belBo, 1.435, z, 3.997, z, 1.046, 0.391);
+  post(belBo, 2.962, 3.318, 0.938, 2.553);
+  row(torfs, -21.284, -0.099, 21.297, -0.099, 0.209, 6.41);
+  for (const u of [11.178, 12.488, 14.153, 15.404]) post(torfs, u, 0.941, 0.081, 0.98);
+  post(torfs, 10.951, 1.398, 0.213, 2.891);
+  post(torfs, 15.601, 1.384, 0.213, 2.891);
+  row(belBo, -29.312, -33.961, 5.86, -33.961, 0.958, 1.209);
+  for (const x of [-24.64, -11.16, 4.55]) post(belBo, x, -30.83, 0.198, 5.75);
+  row(torfs, -33.542, -0.788, -7.41, -28.45, 1.202, 1.91);
   // The outside step reaches slightly beyond the right door jambs.
   row(rudi, rudi.left - 1.176, -0.035, rudi.right + 1.252, -0.035, 0.156, 3.12);
   row(rudi, rudi.door - 0.589, 0.149, rudi.door + 0.589, 0.149, 0.154, 0.244);

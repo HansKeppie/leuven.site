@@ -1,5 +1,5 @@
 import { eastDisplays } from '../../../shared/diestWest.ts';
-import { fittedFronts, frietverslinder, martens, motoutlet, tajPassage } from '../../../shared/fittedFronts.ts';
+import { fittedFronts, frietverslinder, martens, motoutlet, tajPassage, torfs } from '../../../shared/fittedFronts.ts';
 import { fittedDisplay } from './fittedFronts.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hotels } from '../../../shared/martelarenplein.ts';
@@ -50,7 +50,7 @@ const diestLights = eastDisplays.flatMap(({ name, x, z, width, yaw }) => {
   }));
 });
 
-const displaysBySite = [...fittedFronts, frietverslinder, martens, motoutlet, tajPassage];
+const displaysBySite = [...fittedFronts, frietverslinder, martens, motoutlet, tajPassage, torfs];
 
 function windowDisplay(
   [name, street, type, x, z, rotation, width]: Shop,
