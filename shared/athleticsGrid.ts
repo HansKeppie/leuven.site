@@ -5,7 +5,7 @@ import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { diestsevestSites, galerieLouisPierre, harvestSquare, layensSites, louisPierreSide, standonckSites, tweebronnen, tweebronnenRecesses } from './fittedFronts.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, barboek, belBo, belBoDoor, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, deBlick, deBlickSide, deBrugLocal, deBrugWall, demoSpel, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, fikaLab, flyBikes, flyBikesLocal, fomar, fomarLocal, footloose, fremozia, frisador, giraffe, giraffeLocal, gloria, go4Local, go4Wall, grotteke, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, interBikes, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lekkerbekske, lembrechts, lembrechtsLocal, louis, louisLocal, maes, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, nouga, nuu, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, postKruidvat, postSide, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rijwegBeds, robberechts, rudi, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, tMore, tokio, torfs, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal, xocolata } from './fittedFronts.ts';
+import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, barboek, guzzi, belBo, belBoDoor, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, deBlick, deBlickSide, deBrugLocal, deBrugWall, demoSpel, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, fikaLab, flyBikes, flyBikesLocal, fomar, fomarLocal, footloose, fremozia, frisador, giraffe, giraffeLocal, gloria, go4Local, go4Wall, grotteke, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, interBikes, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lekkerbekske, lembrechts, lembrechtsLocal, louis, louisLocal, maes, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, nouga, nuu, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, postKruidvat, postSide, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rijwegBeds, robberechts, rudi, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, tMore, tokio, torfs, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal, xocolata } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -168,6 +168,12 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(tMore, hermansLocal(tMore), 10, (u, d) => {
     if (u > -3.996 && u < 6.811 && d > -0.363 && d < 2.314) return true;
     if (u > 4.024 + d * 0.033 && u < 6.811 && d <= -0.363 && d > -8.784) return true;
+  });
+  // At Guzzi the jambs and menu have precise fixtures. Release the
+  // coarse cells at the threshold and through the checkerboard hall.
+  patch(guzzi, hermansLocal(guzzi), 7, (u, d) => {
+    if (u > -4.891 && u < 5.938 && d > -0.351 && d < 1.764) return true;
+    if (Math.abs(u - guzzi.door) < 0.77 && d > -3.125 && d <= -0.351) return true;
   });
   // Kerkstraat 62. Follow the actual step and wall past the two
   // coarse corners that block the pavement beside the glass.

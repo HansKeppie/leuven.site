@@ -893,6 +893,12 @@ export const tMore = {
   left: -3.556, right: 4.491, entrance: -0.28, depth: 8.431,
 };
 
+// Guzzi, Frederik Lintsstraat 5. The door is offset towards the grey gate.
+export const guzzi = {
+  file: 'Guzzi', x: 284.94, z: 504.18, yaw: -1.224,
+  left: -4.468, right: 5.493, door: 1.368, depth: 10.83,
+};
+
 // The former post office. Kruidvat occupies the paired arches
 // under the corner tower. The steps at number 2 are farther west.
 export const postKruidvat = {
@@ -1824,7 +1830,7 @@ export const fittedFronts = [
   galerieLouisPierre, tweebronnen,
   ...layensSites.map(({ walls }) => walls[0]),
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, demoSpel, auFlan,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2138,6 +2144,12 @@ export function fittedFrontFixtures() {
   row(tMore, tMore.right, 0, 4.163, -9.325, 0.151, 3.213);
   for (const x of [-2.329, 1.841]) row(tMore, x, 0.352, x, 1.871, 0.296, 0.85);
   post(tMore, -1.24, 2.08, 0.433, 1.719);
+  // The menu is beside the entrance. Leave the tiled hall open to its inner door.
+  row(guzzi, -5.15, 0.077, 0.64, 0.077, 0.131, 3.53);
+  row(guzzi, 2.094, 0.077, 6.23, 0.077, 0.131, 3.53);
+  for (const x of [0.662, 2.072]) row(guzzi, x, 0, x, -2.982, 0.108, 2.874);
+  row(guzzi, 0.662, -2.982, 2.072, -2.982, 0.126, 2.874);
+  post(guzzi, -0.168, 0.412, 0.241, 1.531);
   // The outside step reaches slightly beyond the right door jambs.
   row(rudi, rudi.left - 1.176, -0.035, rudi.right + 1.252, -0.035, 0.156, 3.12);
   row(rudi, rudi.door - 0.589, 0.149, rudi.door + 0.589, 0.149, 0.154, 0.244);
