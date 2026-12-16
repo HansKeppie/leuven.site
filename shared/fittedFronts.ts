@@ -1134,9 +1134,30 @@ export const pypen = {
 // The surveyed wall turns just under one degree from the old tile.
 export const pypenFarm = { ...pypen, yaw: pypen.yaw + 0.0165 };
 
+// W315 • The stair at Nieuwstraat 2 and the showroom on
+// Tiensesteenweg 41 share one tile and one GRB building.
+export const nieuwstraat = { file: 'Nieuwstraat', x: 3744.8, z: 1656.66, yaw: 2.8181 };
+export const nieuwBlock = {
+  ...nieuwstraat, yaw: nieuwstraat.yaw - 0.03, door: 5.5, landing: -2.07,
+  front: [
+    [-3.74, 0.65], [-1.23, 3.148], [1.779, 3.148], [1.779, 0.455], [4.085, 0.455],
+    [4.085, -1.35], [4.49, -1.42], [5.09, -1.66], [5.91, -2.48], [6.19, -3.46],
+    [7.5, -3.46], [10.226, -6.53], [10.226, -8.72], [11.39, -8.93], [12.5, -9.45],
+    [13.43, -10.31], [14.02, -11.43], [14.22, -12.86], [14, -14.07], [13.49, -15.1],
+    [12.76, -15.9], [11.83, -16.44], [10.78, -16.7], [10.226, -16.755],
+    [-3.74, -16.755], [-3.74, 0.65],
+  ],
+};
+
+export function nieuwLocal(x: number, z: number) {
+  const c = Math.cos(nieuwBlock.yaw), s = Math.sin(nieuwBlock.yaw);
+  const a = x - nieuwBlock.x, b = z - nieuwBlock.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, estilo,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, estilo, nieuwstraat,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1326,6 +1347,26 @@ export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
+  }
+  // The door follows the small quarter circle under the balcony.
+  // Leave the opening in the grey screen accessible from the old pin.
+  {
+    function trace(edge: number[][], top: number, radius: number) {
+      for (let i = 1; i < edge.length; i++) {
+        const [u, d] = edge[i - 1], [x, z] = edge[i];
+        const n = Math.ceil(Math.hypot(u - x, d - z) / 0.391);
+        for (let j = 0; j <= n; j++)
+          post(nieuwBlock, u + (x - u) * j / n, d + (z - d) * j / n, radius, top);
+      }
+    }
+    trace(nieuwBlock.front, 3.17, 0.155);
+    trace([[-3.954, 0.6], [-3.954, 5.408], [3.604, 5.408], [3.604, 4.103]], 1.77, 0.082);
+    trace([[3.604, 2.406], [3.604, 0.466]], 1.83, 0.082);
+    trace([[8.094, -3.929], [8.094, 1.037], [10.247, 1.037], [10.247, -0.288]], 1.938, 0.082);
+    for (const x of [4.844, 7.393]) post(nieuwBlock, x, 2.294, 0.109, 3.56);
+    for (const x of [4.852, 7.487]) post(nieuwBlock, x, 0.59, 0.25, 0.685);
+    for (const x of [4.491, 5.141]) post(nieuwBlock, x, -0.641, 0.425, 1.41);
+    post(nieuwBlock, 10.61, 1.46, 0.081, 0.882);
   }
   // Sint-Benedictusstraat. The old shed faces the bend. Its side
   // leads past the fruit sign to the doors at the back of the yard.
