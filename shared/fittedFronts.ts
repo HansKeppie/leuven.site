@@ -1013,6 +1013,34 @@ export const kempeneers = {
   base: 69.188,
 };
 
+// Kortrijksebaan 41. The restaurant steps sit between two shop
+// windows. The passage to the right belongs to the newer number 39.
+export const kwadraat = {
+  file: 'Kwadraat',
+  x: 4517.07,
+  z: -4525.69,
+  yaw: -3.0893,
+  left: -4.47,
+  right: 5.11,
+  door: 0.317,
+  wing: -9.45,
+  posts: [-2.895, 4.082, 10.768],
+  planters: [
+    [-6.673, -1.329], [-7.326, -3.192], [-7.612, -5.324],
+    [-7.683, -7.537], [-10.294, -7.863], [-13.612, -7.928],
+  ],
+};
+
+// The coarse grid covers the kerb beside the step. The posts and
+// the three treads still have their own collision in both grids.
+export function kwadraatPavement(x: number, z: number) {
+  const dx = x - kwadraat.x, dz = z - kwadraat.z;
+  if (Math.abs(dx) > 21 || Math.abs(dz) > 4) return false;
+  const s = Math.sin(kwadraat.yaw), c = Math.cos(kwadraat.yaw);
+  const u = dx * c - dz * s, d = dx * s + dz * c;
+  return u >= -5.249 && u <= 19.857 && d >= 0.483 && d <= 2.308 + u * 0.006;
+}
+
 // Blokkenstraat 3. The lower part is clad in dark boards and has
 // two entrances. Above them a perforated screen covers the original brick.
 export const gielis = {
@@ -1045,7 +1073,7 @@ export function blokkenPavement(x: number, z: number) {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1260,6 +1288,26 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // The Kwadraat steps, courtyard, lamp and posts leave a strip
+  // of pavement between the windows and the kerb.
+  row(kwadraat, kwadraat.left, -0.084, kwadraat.right, -0.054, 0.14, 7.13);
+  row(kwadraat, -0.57, 0.534, 1.202, 0.534, 0.141, 0.52);
+  row(kwadraat, -0.57, 0.27, 1.202, 0.27, 0.141, 0.52);
+  for (const u of kwadraat.posts) post(kwadraat, u, 2.127 + 0.006 * u, 0.064, 0.817);
+  post(kwadraat, -4.98, -0.02, 0.106, 6.9);
+  row(kwadraat, -4.824, -0.433, -4.824, -1.329, 0.23, 0.921);
+  row(kwadraat, -4.361, -0.122, -4.361, -9.537, 0.162, 7.13);
+  row(kwadraat, -12.839, -9.502, -4.443, -9.502, 0.151, 3.643);
+  for (const [u, d] of kwadraat.planters) post(kwadraat, u, d, 0.49, 0.818);
+  // Preserve the passage below the first floor of number 39.
+  row(kwadraat, 5.19, 0.041, 5.19, -13.944, 0.144, 6.13);
+  row(kwadraat, 10.461, 0.036, 19.851, 0.043, 0.17, 5.887);
+  row(kwadraat, 14.888, 0.458, 15.95, 0.458, 0.19, 0.226);
+  row(kwadraat, 10.461, 0.029, 10.461, -2.467, 0.156, 3.107);
+  row(kwadraat, 8.616, -2.453, 10.469, -2.453, 0.162, 3.107);
+  row(kwadraat, 8.616, -2.453, 8.63, -5.875, 0.162, 3.107);
+  post(kwadraat, 8.593, -0.994, 0.286, 0.571);
+
   // Blokkenstraat. Both glazed doors are recessed behind the new
   // cladding. Follow the turn of number 5 away from the forecourt.
   row(gielis, gielis.left, -0.035, gielis.right, -0.354, 0.15, 6.53);
