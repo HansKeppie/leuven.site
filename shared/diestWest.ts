@@ -1,3 +1,4 @@
+import cinema from './diestCinema.json' with { type: 'json' };
 import spar from './diestSpar.json' with { type: 'json' };
 import coffee from './diestCoffee.json' with { type: 'json' };
 import salon from './diestSalon.json' with { type: 'json' };
@@ -107,7 +108,12 @@ export const coffeeDisplays = spans(coffee.fronts, coffeeStreet);
 const sparStreet = street(spar);
 export const sparCentre = sparStreet.point(spar.centre);
 export const sparDisplays = spans(spar.fronts, sparStreet);
-export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays, ...salonDisplays, ...coffeeDisplays, ...sparDisplays];
+const cinemaStreet = street(cinema);
+export const cinemaCentre = cinemaStreet.point(cinema.centre);
+export const cinemaDisplays = spans(cinema.fronts, cinemaStreet);
+export const blauwput = cinemaDisplays[8], kinepolis = cinemaDisplays[11];
+export const blauwputLocal = shopFrame(blauwput), kinepolisLocal = shopFrame(kinepolis);
+export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays, ...salonDisplays, ...coffeeDisplays, ...sparDisplays, ...cinemaDisplays];
 
 // The tile placed the tree in the centre of MANO’s doorway. In the
 // station-side view it stands out by the first flag and the passage.
@@ -135,7 +141,8 @@ export function shiftDiestTrees(data: Int16Array, cx: number, cz: number, terrai
 // shorter second line follows the trestle bench outside number 23.
 export function diestWestFixtures() {
   const fixtures: Fixture[] = [];
-  for (const { name, x, z, yaw, width } of allDiestDisplays) {
+  for (const site of allDiestDisplays) {
+    const { name, x, z, yaw, width } = site;
     function line(mid: number, span: number, depth: number, radius: number, top: number) {
       const n = Math.ceil(span / 0.435);
       for (let i = 0; i < n; i++) {
@@ -147,6 +154,24 @@ export function diestWestFixtures() {
           parts: [{ radius, bottom: 0, top }],
         });
       }
+    }
+    if (site === kinepolis) {
+      // The pavement runs under the striped canopy, up to the florist and ticket doors.
+      line(-11.8, 6.85, 0.135, 0.3, 2.85);
+      line(12.71, 5.06, 0.135, 0.3, 4.5);
+      line(0.919, 18.554, -3.382, 0.27, 4.5);
+      for (const u of [-8.358, 10.196])
+        for (let d = -0.3; d > -3.4; d -= 0.4) line(u, 0.1, d, 0.233, 4.5);
+      continue;
+    }
+    if (site === blauwput) {
+      // Walk under the lintel at 215. Keep both solid piers and the lane sides.
+      line(-1.92, 0.88, 0.21, 0.3, 3.3);
+      line(2.057, 0.57, 0.21, 0.3, 3.3);
+      for (const u of [-1.52, 1.825])
+        for (let d = 0; d > -9.45; d -= 0.39) line(u, 0.1, d, 0.2, 3.35);
+      line(0.15, 3.37, -9.18, 0.194, 3.35);
+      continue;
     }
     line(0, width, 0.237, 0.34, 3.54);
     if (name === 'Brasserie Deauville') {
@@ -193,6 +218,7 @@ export function diestWestFixtures() {
   addStands(salon.stands, salonDisplays);
   addStands(coffee.stands, coffeeDisplays);
   addStands(spar.stands, sparDisplays);
+  addStands(cinema.stands, cinemaDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;
   for (const [i, u, d] of sports.stands) {

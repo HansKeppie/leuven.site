@@ -1,5 +1,5 @@
 import junction from '../../../shared/diestJunction.json';
-import { sparCentre, coffeeCentre, salonCentre, salonCorners, cornerCentre, cks, gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
+import { blauwput, kinepolis, cinemaCentre, sparCentre, coffeeCentre, salonCentre, salonCorners, cornerCentre, cks, gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
 import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
 import { valduc } from '../../../shared/valduc.ts';
@@ -77,18 +77,21 @@ const coffeeWall: StreetWall = [
 const sparWall: StreetWall = [
   sparCentre.x, sparCentre.z, 0, 83, 44, 'DiestSpar', 0,
 ];
-const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall]);
+const cinemaWall: StreetWall = [
+  cinemaCentre.x, cinemaCentre.z, 0, 72, 44, 'DiestCinema', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall]);
 
 // The block tile comes to a sharp point. Clip only the projecting wedge
 // behind the chamfered shop door, and only while its replacement is drawn.
-function trimCorner(site: typeof kamina, offset: number, bottom: number) {
+function trimCorner(site: typeof kamina, offset: number, bottom: number, top = 42, depth = 0.15) {
   const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
   if (uRoomCount.value >= uRooms.value.length) return;
   const { x, z, yaw, width } = site;
   const s = Math.sin(yaw), c = Math.cos(yaw);
   const i = uRoomCount.value++;
   uRooms.value[i].set(x + s * offset, z + c * offset, s, c);
-  uRoomSize.value[i].set(width / 2 + 0.24, bottom, 42, offset + 0.15);
+  uRoomSize.value[i].set(width / 2 + 0.24, bottom, top, offset + depth);
 }
 type Piece = (
   name: string,
@@ -502,6 +505,11 @@ export function winkelstraten(
           fit(wall);
         }
         submit();
+      }
+      if (batches.get('DiestCinema_Frame')?.mesh?.visible) {
+        // Only cut below the cinema's lowest stripe and the lane's brick lintel.
+        trimCorner(kinepolis, 0.36, 24.7, 30.62, 3.86);
+        trimCorner(blauwput, 0.28, 24.4, 28.77, 9.48);
       }
       if (batches.get('DiestArcade_Frame')?.mesh?.visible) trimCorner(kamina, 0.95, 25);
       if (batches.get('DiestCorner_Frame')?.mesh?.visible) trimCorner(cks, 1.05, 24.7);

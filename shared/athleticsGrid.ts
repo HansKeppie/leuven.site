@@ -1,4 +1,4 @@
-import { cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
+import { blauwput, blauwputLocal, kinepolis, kinepolisLocal, cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
@@ -61,6 +61,14 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   }
   patch(provincePoint(20, 13), provinceLocal, 34, provinceOpen);
   patch(stationPoint(-9, -10), stationLocal, 114, passageOpen);
+  // Both passages go under a roof in the original street tile. The new
+  // doors, posts and walls bound the parts that can actually be walked.
+  patch(blauwput, blauwputLocal, 12, (u, d) => {
+    if (Math.abs(u - 0.15) <= 1.65 && d > -9.33 && d < 1.42) return true;
+  });
+  patch(kinepolis, kinepolisLocal, 13, (u, d) => {
+    if (u > -8.48 && u < 10.31 && d > -3.55 && d < 1.42) return true;
+  });
   // The simplified tile comes to a point in front of the diagonal
   // Kamina entrance. A fitted wall still closes the doorway itself.
   patch(kamina, kaminaLocal, 3, (u, d) => {
