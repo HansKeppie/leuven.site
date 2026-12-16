@@ -487,6 +487,11 @@ export function enterStreet(
       for (const p of props) {
         const [kind, px, pz] = p;
         if (kind !== 'lamp' && kind !== 'wall-lamp') continue;
+        // Put the lamp south of Bondgenotenlaan behind the curved kerb.
+        if (px === 996.03 && pz === -141.4) {
+          p[1] = 993.46;
+          p[2] = -140.74;
+        }
         const u = 0.969 * (px - 954.3) - 0.246 * (pz + 140.7),
           v = 0.246 * (px - 954.3) + 0.969 * (pz + 140.7);
         if (u > 6 && u < 106 && v > -57 && v < 48) p[0] = 'column';
