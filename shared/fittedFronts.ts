@@ -872,6 +872,13 @@ export const fomar = {
   kerb: [-4.396, -6.591, -8.786],
 };
 
+// Arnould Nobelstraat. Two entrances in the same projecting block.
+export const gloria = {
+  file: 'Gloria', x: 928.19, z: 245.54, yaw: -2.2562,
+  left: -19.836, right: 16.76, rearLeft: -21.084, rearRight: 13.023,
+  door: -9.795, hall: 3.509, inset: 1.87, column: -2.847,
+};
+
 // Heerstraat 9. The salon and garage share one narrow gable.
 // The front door of the house sits behind the projecting garage.
 export const hairConcept = {
@@ -1332,7 +1339,7 @@ export const ilDaino = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, gloria,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1871,6 +1878,25 @@ export function fittedFrontFixtures() {
     post(fomar, -13.093, -1.947, 0.082, 2.945);
     post(fomar, 8.688, 0.028, 0.103, 7.075);
     post(fomar, -2.739, 0.157, 0.164, 0.432);
+  }
+  // Gloria. Both sets of doors are behind the cladding. Keep the
+  // through walk clear of the menu stand, cycle and three poles.
+  {
+    const { left, right, door, hall, inset, column } = gloria;
+    for (const [a, b] of [[left, door - 0.704], [door + 0.704, hall - 0.704], [hall + 0.704, right]])
+      row(gloria, a, -0.091, b, -0.091, 0.148, 3.27);
+    for (const u of [door, hall]) {
+      for (const x of [u - 0.765, u + 0.765]) row(gloria, x, 0, x, -inset, 0.105, 3.27);
+      row(gloria, u - 0.668, -inset, u + 0.668, -inset, 0.139, 3.27);
+    }
+    post(gloria, column, -0.101, 0.222, 3.27);
+    post(gloria, 2.393, 0.365, 0.319, 1.06);
+    row(gloria, -4.016, 0.238, -2.556, 0.238, 0.142, 1.02);
+    post(gloria, -10.979, 0.85, 0.087, 6.18);
+    for (const u of [-19.664, 16.368]) post(gloria, u, 0.882, 0.051, 3.73);
+    for (const u of [-23.395, -21.224, 18.219, 20.547]) post(gloria, u, -0.72, 0.095, 0.71);
+    row(gloria, -27.913, -8.294, -23.607, -8.294, 0.093, 2.21);
+    row(gloria, 18.672, -8.294, 22.904, -8.294, 0.093, 2.21);
   }
   // Heerstraat 9. Two doorways, a garage and a gate across the
   // narrow left-hand path. Keep the residential entrance reachable.
