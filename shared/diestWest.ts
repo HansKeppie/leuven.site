@@ -1,4 +1,4 @@
-import { allBondDisplays, arcadesDisplays, arcadesStands, boutiqueDisplays, boutiqueStands, squareDisplays, squareStands, stationDisplays, stationStands, galleryDisplays, galleryStands, galleryTables, crossingDisplays, crossingStands, theatreDisplays, theatreStands } from './bondWest.ts';
+import { allBondDisplays, bondPassages, arcadesDisplays, arcadesStands, terminusDisplays, terminusStands, boutiqueDisplays, boutiqueStands, squareDisplays, squareStands, stationDisplays, stationStands, galleryDisplays, galleryStands, galleryTables, crossingDisplays, crossingStands, theatreDisplays, theatreStands } from './bondWest.ts';
 import { street } from './shopStreet.ts';
 import gate from './diestGate.json' with { type: 'json' };
 import vintage from './diestVintage.json' with { type: 'json' };
@@ -165,6 +165,17 @@ export function diestWestFixtures() {
         });
       }
     }
+    const passage = bondPassages.find((p) => p.site === site);
+    if (passage) {
+      // The bank drive and the recessed office share the same wall coordinates as the Blender model.
+      const { left, right, depth, height } = passage;
+      line((left - width / 2) / 2, left + width / 2, 0.195, 0.31, height);
+      line((right + width / 2) / 2, width / 2 - right, 0.195, 0.31, height);
+      for (const u of [left, right])
+        for (let d = 0; d > -depth; d -= 0.36) line(u, 0.1, d, 0.208, height);
+      line((left + right) / 2, right - left, -depth, 0.23, height);
+      continue;
+    }
     if (site === alexandre) {
       // The former bakery's right-hand bay is a covered access drive.
       line(-1.765, 3.63, 0.237, 0.34, 3.41);
@@ -249,6 +260,7 @@ export function diestWestFixtures() {
   addStands(stationStands, stationDisplays);
   addStands(squareStands, squareDisplays);
   addStands(boutiqueStands, boutiqueDisplays);
+  addStands(terminusStands, terminusDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;
   for (const [i, u, d] of sports.stands) {

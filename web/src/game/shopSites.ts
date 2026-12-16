@@ -4,7 +4,7 @@ import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
 import { allBondDisplays } from '../../../shared/bondWest.ts';
-import { boutiqueWindow, squareWindow, stationWindow, galleryWindow, arcadesWindow, bondWindow, crossingWindow, theatreWindow } from './bondWest.ts';
+import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWindow, arcadesWindow, bondWindow, crossingWindow, theatreWindow } from './bondWest.ts';
 import { diestReplaced } from './diestWest.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
 import { galerieLouisPierre, layensSites, louisPierreSide, tweebronnen } from '../../../shared/fittedFronts.ts';
@@ -64,7 +64,7 @@ export async function shopSites(signal: AbortSignal) {
     [827.32, -238.07, 0.415, 16.59],
     [879.64, -241.27, -2.663, 7.32],
   ]) index.add(x, z, ['Diestsestraat', 'Diestsestraat', 'retail', x, z, yaw, width]);
-  shops = shops.filter((shop) => !diestReplaced(shop) && !bondWindow(shop) && !theatreWindow(shop) && !crossingWindow(shop) && !arcadesWindow(shop) && !galleryWindow(shop) && !stationWindow(shop) && !squareWindow(shop) && !boutiqueWindow(shop));
+  shops = shops.filter((shop) => !diestReplaced(shop) && !bondWindow(shop) && !theatreWindow(shop) && !crossingWindow(shop) && !arcadesWindow(shop) && !galleryWindow(shop) && !stationWindow(shop) && !squareWindow(shop) && !boutiqueWindow(shop) && !terminusWindow(shop));
   for (const { name, trade, x, z, yaw, width } of allBondDisplays)
     index.add(x, z, [name, 'Bondgenotenlaan', trade, x, z, yaw, width]);
   for (const { name, trade, x, z, yaw, width } of allDiestDisplays)

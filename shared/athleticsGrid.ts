@@ -1,4 +1,5 @@
 import { gatePavements, alexandre, alexandreLocal, pianoPavements, blauwput, blauwputLocal, kinepolis, kinepolisLocal, cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
+import { bondPassages } from './bondWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { galerieLouisPierre, harvestSquare, layensSites, louisPierreSide, tweebronnen, tweebronnenRecesses } from './fittedFronts.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
@@ -109,6 +110,12 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   if (subdivisions === 1) patch(vanschoenwinkel, vanschoenwinkelLocal, 4, (u, d) => {
     if (u > -2.52 && u < -1.14 && d > 0 && d < 1.34) return true;
   });
+  // The gates and back walls remain solid through the individual fixture rows.
+  for (const { opening, depth } of bondPassages) {
+    patch(opening, hermansLocal(opening), depth + 2, (u, d) => {
+      if (Math.abs(u) < opening.width / 2 && d > -depth && d < 1.94) return true;
+    });
+  }
   patch(kiosk, kioskLocal, 11, (u, v) => {
     if (Math.abs(u) < 6.7 && Math.abs(v) < 6.6) return true;
   });

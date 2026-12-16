@@ -1,4 +1,5 @@
 import {
+  terminusDisplays,
   boutiqueDisplays,
   squareDisplays,
   stationDisplays,
@@ -102,4 +103,24 @@ export const {
 // The older corridor span at 126 is shorter and slightly off centre.
 export function boutiqueCorridor(street: string, x: number, z: number) {
   return (street === 'Bondgenotenlaan' && x === 824.86 && z === -99.28) || boutiqueSpan(street, x, z);
+}
+
+export const {
+  window: terminusWindow,
+  upper: terminusUpper,
+  corridor: terminusSpan,
+} = blockFilters(terminusDisplays, 2.55);
+
+// Number 169 includes the covered drive to the left of the old retail span.
+// The other offsets are small differences in the surveyed wall endpoints.
+export function terminusCorridor(street: string, x: number, z: number) {
+  return (
+    (street === 'Bondgenotenlaan' &&
+      ((x === 909.73 && z === -137.15) ||
+        (x === 853.66 && z === -106.68) ||
+        (x === 893.09 && z === -116.81) ||
+        (x === 846.44 && z === -120.57) ||
+        (x === 858.39 && z === -123.66))) ||
+    terminusSpan(street, x, z)
+  );
 }

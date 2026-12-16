@@ -46,8 +46,7 @@ it('removes just the eight old windows and overlapping elevations on both sides 
         .map(([name]) => name)
         .sort(),
     ).toEqual(['Bittersweet', 'EssenCiel', 'Haarfinesse', 'Kokoro', 'LiRIS', 'Patio', 'Rue Blanche', 'Super TCG']);
-    for (const name of ['Peeters', 'Merit Capital'])
-      expect(shops.some(([n, s]) => n === name && s === 'Bondgenotenlaan')).toBe(true);
+    expect(shops.some(([, street]) => street === 'Bondgenotenlaan')).toBe(false);
     for (const [i, { width }] of rows.entries()) {
       for (let u = -width / 2; u <= width / 2; u += 0.22) {
         const { x, z } = point(i, u, 0.258);
