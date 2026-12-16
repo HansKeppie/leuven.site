@@ -3,6 +3,7 @@ import { onStationDeck } from '../../../shared/benedenplein.ts';
 import { hooverWalk } from '../../../shared/hooverplein.ts';
 import { quayPromenade } from '../../../shared/vaartkom.ts';
 import { PhilipsPath } from './philipsTraffic.ts';
+import { KapelstraatPath } from './kapelstraatTraffic.ts';
 import { RectorCrossing, crossingSpawn, onZebra, rectorPavement, rectorWalk } from './rectorCrossing.ts';
 import { rectorSeats } from '../../../shared/rector.ts';
 import {
@@ -376,6 +377,7 @@ export function population(
         const path =
           name === 'Oudebaan' ? new OudebaanPath(points) :
           name === 'Philipslaan' ? new PhilipsPath(points) :
+          name === 'Kapelstraat' ? new KapelstraatPath(points) :
           name === 'Rector De Somerplein' && mode === 'plaza' ? new Path(rectorPavement(points)) :
           name === 'Vaartkom' && mode === 'plaza' ? new Path(quayPromenade(points)) :
           new Path(mode === 'path' ? hooverWalk(groundPath(points)) : points);

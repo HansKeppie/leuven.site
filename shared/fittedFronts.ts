@@ -872,6 +872,22 @@ export const fomar = {
   kerb: [-4.396, -6.591, -8.786],
 };
 
+// Kapelstraat 20. The former stable bends north of the low door.
+// The taller gable facing the road has no windows.
+export const vertier = {
+  file: 'Vertier',
+  x: -1580.17,
+  z: -4721.44,
+  yaw: -1.8052,
+  left: -14.388,
+  bend: -4.435,
+  north: -Math.atan2(3.471, 9.953),
+  right: 7.708,
+  door: -2.874,
+  posts: [[-12.596, -1.193], [-8.941, 0.145], [-5.204, 1.073], [6.778, 1.514]],
+  pole: 3.809,
+};
+
 // Schoolbergenstraat 218. The pub door is set back on the diagonal
 // between the narrow road window and the three bays on the square.
 export const kastaar = {
@@ -1092,7 +1108,7 @@ export const pypenFarm = { ...pypen, yaw: pypen.yaw + 0.0165 };
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1175,6 +1191,12 @@ export function multipharmaLocal(x: number, z: number) {
 export function fomarLocal(x: number, z: number) {
   const c = Math.cos(fomar.yaw), s = Math.sin(fomar.yaw);
   const a = x - fomar.x, b = z - fomar.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
+export function vertierLocal(x: number, z: number) {
+  const c = Math.cos(vertier.yaw), s = Math.sin(vertier.yaw);
+  const a = x - vertier.x, b = z - vertier.z;
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
@@ -1455,6 +1477,25 @@ export function fittedFrontFixtures() {
     post(fomar, -13.093, -1.947, 0.082, 2.945);
     post(fomar, 8.688, 0.028, 0.103, 7.075);
     post(fomar, -2.739, 0.157, 0.164, 0.432);
+  }
+  // Kapelstraat. Follow the bend to the inset red door. Leave the
+  // paved approach between the two patches of ground cover clear.
+  {
+    const { left, bend, right, door, posts, pole } = vertier;
+    for (const [a, b, x, z, radius, height] of [
+      [left, -3.536, bend, -0.065, 0.152, 3.045],
+      [bend, -0.065, right, -0.073, 0.152, 3.045],
+      [right, -0.023, 8.74, -17.49, 0.129, 4.65],
+      [door - 0.584, 0.251, door + 0.584, 0.251, 0.117, 0.152],
+      [8.948, -9.211, 13.716, -9.211, 0.574, 1.94],
+      [13.716, -8.631, 13.716, -1.375, 0.278, 0.472],
+    ]) {
+      const n = Math.ceil(Math.hypot(x - a, z - b) / 0.356);
+      for (let i = 0; i <= n; i++) post(vertier, a + (x - a) * i / n, b + (z - b) * i / n, radius, height);
+    }
+    for (const [u, d] of posts) post(vertier, u, d, 0.087, 0.74);
+    post(vertier, pole, 0.512, 0.168, 7.644);
+    post(vertier, 13.042, -1.724, 0.433, 1.18);
   }
   // Schoolbergenstraat. Follow the chamfer onto the square. Leave a
   // continuous path between the café seating and the picnic tables.
