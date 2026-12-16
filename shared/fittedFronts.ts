@@ -872,6 +872,25 @@ export const fomar = {
   kerb: [-4.396, -6.591, -8.786],
 };
 
+// Heilige-Geeststraat 41. The central door faces the frituur. The large
+// lettered window turns into Bankstraat beyond the narrow corner pane.
+export const dewit = {
+  file: 'Dewit', x: -820.13, z: 431.87, yaw: -1.6791,
+  left: -1.94, right: 1.95, end: 6.389, door: -0.107, cabinet: 2.574,
+};
+export const dewitChamfer = {
+  ...frontPoint(dewit, dewit.left, 0.02), yaw: dewit.yaw - Math.atan2(1.84, 1.65),
+};
+export const dewitSide = {
+  ...frontPoint(dewit, -3.59, -1.82), yaw: dewit.yaw - Math.atan2(9.89, -0.81),
+};
+
+// Heilige-Geeststraat 102. Both doors sit under one white upper floor.
+export const grotteke = {
+  file: 'Grotteke', x: -832.02, z: 435.16, yaw: 1.4641,
+  start: -7.559, left: -2.54, right: 2.51, end: 9.44, door: 0.678, flat: 1.83,
+};
+
 // Groenstraat 97–99. Two entrances sit behind square steel posts.
 export const excelsior = {
   file: 'Excelsior', x: -239.52, z: 1975.06, yaw: -1.4575,
@@ -1507,7 +1526,7 @@ export const lekkerbekske = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2136,6 +2155,16 @@ export function fittedFrontFixtures() {
     post(fomar, 8.688, 0.028, 0.103, 7.075);
     post(fomar, -2.739, 0.157, 0.164, 0.432);
   }
+  // Both grey cabinets sit on the pavement, clear of the glazed doors.
+  row(dewit, dewit.left, 0.021, dewit.end, 0.085, 0.136, 3.119);
+  row(dewitChamfer, -2.472, 0, 0, 0, 0.143, 3.119);
+  row(dewitSide, -9.923, 0, 0, 0, 0.146, 3.119);
+  row(dewitSide, -4.693, 0.262, -3.711, 0.262, 0.171, 0.143);
+  row(dewit, dewit.cabinet - 0.476, 0.366, dewit.cabinet + 0.476, 0.366, 0.212, 1.341);
+  row(grotteke, grotteke.start, 0.113, grotteke.left, 0.149, 0.157, 3.096);
+  row(grotteke, grotteke.left, 0.036, grotteke.right, 0.131, 0.141, 3.096);
+  row(grotteke, grotteke.right, 0.217, grotteke.end, 0.268, 0.144, 3.096);
+  post(grotteke, -2.635, 0.426, 0.217, 0.984);
   // Groenstraat. The glass blocks and doors are behind the line
   // of steel posts. Keep the whole covered strip between them open.
   {
