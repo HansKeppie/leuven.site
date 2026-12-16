@@ -996,9 +996,39 @@ export const kempeneers = {
   base: 69.188,
 };
 
+// Blokkenstraat 3. The lower part is clad in dark boards and has
+// two entrances. Above them a perforated screen covers the original brick.
+export const gielis = {
+  file: 'Gielis',
+  x: -2214.8,
+  z: 4013.99,
+  yaw: 1.9764,
+  left: -6.27,
+  right: 4.46,
+  door: -1.782,
+  second: 2.806,
+  logo: -4.06,
+};
+export const blokkenNext = {
+  ...frontPoint(gielis, 4.64, -0.8),
+  yaw: gielis.yaw + Math.atan2(5.71, 14.64),
+  width: Math.hypot(14.64, 5.71),
+};
+
+// Recover the forecourt where the coarse outer grid protrudes across
+// both doors. Leave the rack, removable posts and threshold solid.
+export function blokkenPavement(x: number, z: number) {
+  const { yaw } = gielis;
+  const dx = x - gielis.x, dz = z - gielis.z;
+  if (Math.abs(dx) > 8 || Math.abs(dz) > 8) return false;
+  const u = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+  const d = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+  return u >= -5.925 && u <= 4.23 && d >= 0.673 && d <= 2.826;
+}
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1207,6 +1237,17 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // Blokkenstraat. Both glazed doors are recessed behind the new
+  // cladding. Follow the turn of number 5 away from the forecourt.
+  row(gielis, gielis.left, -0.035, gielis.right, -0.354, 0.15, 6.53);
+  row(gielis, -6.37, -2.741, -6.37, -0.01, 0.171, 6.53);
+  row(gielis, -9.529, -2.786, -6.365, -2.786, 0.145, 3.25);
+  row(gielis, -9.608, -9.859, -9.529, -2.786, 0.145, 3.25);
+  row(gielis, -0.612, 0.347, 0.923, 0.316, 0.208, 0.429);
+  post(gielis, -6.696, 0.199, 0.246, 1.224);
+  post(gielis, 4.181, 0.358, 0.155, 1.264);
+  post(gielis, 4.177, 3.416, 0.179, 1.293);
+  row(blokkenNext, 0.036, -0.097, blokkenNext.width, -0.115, 0.168, 3.11);
   // The concrete cylinders line the edge of the cycle path at Nobelberg.
   // Leave the entrance, rack approach and side path unobstructed.
   {

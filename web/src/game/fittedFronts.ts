@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, delendeker, delvaux, designDistrict, deVaart, fietsenBram, fietslab, flyBikes, fomar, frituur, frontPoint, giraffe, goedhuys, groenveld, herbrand, hermans, kempeneers, lagratcia, lembrechts, louis, lucien, mamaye, moeys, motoutlet, multipharma, nectar, nieuwRoute, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, delendeker, delvaux, designDistrict, deVaart, fietsenBram, fietslab, flyBikes, fomar, frituur, frontPoint, gielis, giraffe, goedhuys, groenveld, herbrand, hermans, kempeneers, lagratcia, lembrechts, louis, lucien, mamaye, moeys, motoutlet, multipharma, nectar, nieuwRoute, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
@@ -9,6 +9,7 @@ import { receiveStreetSun } from './streetLighting.ts';
 
 function finish(kind: string) {
   switch (kind) {
+    case 'BrickSide':
     case 'Brick':
       return historicSurface('clay');
     case 'Arcade':
@@ -37,6 +38,7 @@ function finish(kind: string) {
     }
     case 'Led':
       return new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
+    case 'NextRoof':
     case 'Tile':
       return historicSurface('tile');
     case 'Footway':
@@ -61,6 +63,31 @@ function finish(kind: string) {
         };
       }
       return paving;
+    }
+    case 'Perforated': {
+      // Expanded metal over the upstairs windows. Blend towards the
+      // mean open area before individual slots become subpixel.
+      const sheet = new T.MeshStandardMaterial({
+        vertexColors: true, roughness: 0.67, transparent: true, depthWrite: false, side: T.DoubleSide,
+      });
+      sheet.forceSinglePass = true;
+      sheet.customProgramCacheKey = () => 'Perforated';
+      sheet.onBeforeCompile = (shader) => {
+        shader.vertexShader = 'varying vec2 vSheet;\n' + shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+           vSheet = position.xy * vec2(29., 48.);`,
+        );
+        shader.fragmentShader = 'varying vec2 vSheet;\n' + shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+           float scale = length(fwidth(vSheet));
+           vec2 cell = fract(vSheet + vec2(.5*mod(floor(vSheet.y),2.), 0.))-.5;
+           float cut = 1.-smoothstep(.41,.59,abs(cell.x) + 1.53 * abs(cell.y));
+           diffuseColor.a = mix(1.-cut, .67, smoothstep(.23,.71,scale));`,
+        );
+      };
+      return sheet;
     }
     case 'Pebble': {
       // Fine exposed aggregate on the striped sides of the showroom.
@@ -145,6 +172,19 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
     tradingHours?.();
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (uRoomCount.value >= uRooms.value.length) return;
+    if (file === gielis.file) {
+      // Retain the long production hall behind the pitched roof. The
+      // tall generated neighbour would otherwise hide the north gable.
+      if (uRoomCount.value + 2 > uRooms.value.length) return;
+      const { yaw } = gielis;
+      for (const [left, right, d, back] of [[-9.764, 4.526, 0, -9.679], [4.526, 19.35, -0.636, -21.973]]) {
+        const { x, z } = frontPoint(gielis, (left + right) / 2, d);
+        const i = uRoomCount.value++;
+        uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+        uRoomSize.value[i].set((right - left) / 2, shop.position.y - 1.15, shop.position.y + 7.182, d - back);
+      }
+      return;
+    }
     if (file === nobelberg.file) {
       // One generated block fills both shop entrances and the return
       // window. Follow the party wall on the office side with the first
@@ -737,7 +777,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file, gielis.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

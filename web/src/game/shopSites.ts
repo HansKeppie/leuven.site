@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, fomar, frontPoint, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kempeneers, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kempeneers, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -84,6 +84,21 @@ export async function shopSites(signal: AbortSignal) {
       }
       const wall = marketFronts.get(shop[0]);
       if (wall) shop.splice(3, 4, wall.x, wall.z, wall.yaw, wall.width);
+    }
+    if (shop[3] === gielis.x && shop[4] === gielis.z) {
+      // The name also occurs on Brusselsestraat. Fit only number 3
+      // and the return around the garage beside its north gable.
+      shop[6] = Math.hypot(gielis.right - gielis.left, 0.33);
+      for (const [site, u, d, width, yaw] of [
+        [gielis, -0.904, -0.101, shop[6], 0], [gielis, -6.301, -1.34, 2.72, -Math.PI / 2],
+        [gielis, -7.917, -2.698, 3.22, 0], [gielis, -9.616, -6.301, 7.25, -Math.PI / 2],
+        [blokkenNext, 3.94, 0, 7.881, 0], [blokkenNext, 11.797, 0, 7.89, 0],
+        [blokkenNext, blokkenNext.width, -5.175, 10.36, Math.PI / 2],
+      ] as const) {
+        const { x, z } = frontPoint(site, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, site.yaw + yaw, width]);
+      }
+      continue;
     }
     if (shop[3] === nobelberg.x && shop[4] === nobelberg.z) {
       // Keep the glazed office, night shop and the two side doors on
