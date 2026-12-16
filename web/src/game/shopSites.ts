@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -98,6 +98,24 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(kwadraat, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, kwadraat.yaw + yaw, width]);
+      }
+      continue;
+    }
+    if (shop[3] === pypenFarm.x && shop[4] === pypenFarm.z) {
+      // July 2021. Keep the fruit board on the shed's side wall.
+      // The display marker sits on the old tile bearing.
+      const { left, right, wall, gable, doors, yaw } = pypenFarm;
+      shop[0] = 'Hoeve Pypen';
+      shop[6] = 4.534 - wall;
+      for (const [u, d, width, offset] of [
+        [(left + wall) / 2, gable, wall - left, 0], [left, 2.668, 8.87, -Math.PI / 2],
+        [wall, 2.668, 8.87, Math.PI / 2], [0.58, doors, shop[6], 0], [4.534, -0.668, 2.2, -Math.PI / 2],
+        [8.22, 0.422, 7.381, 0], [15.74, 0.422, 7.71, 0], [23.427, 0.422, 7.71, 0],
+        [right, -3.944, 8.74, Math.PI / 2], [right, -12.664, 8.74, Math.PI / 2],
+        [-14.044, -5.681, 7.86, -Math.PI / 2], [-14.044, -13.49, 7.86, -Math.PI / 2],
+      ]) {
+        const { x, z } = frontPoint(pypenFarm, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + offset, width]);
       }
       continue;
     }

@@ -1071,9 +1071,28 @@ export function blokkenPavement(x: number, z: number) {
   return u >= -5.925 && u <= 4.23 && d >= 0.673 && d <= 2.826;
 }
 
+// Sint-Benedictusstraat 1 in July 2021. The original pin looks
+// across the forecourt towards the double doors of the fruit shed.
+export const pypen = {
+  file: 'Pypen',
+  x: -3500.3,
+  z: -4095.96,
+  yaw: 1.2252,
+  left: -15.462,
+  right: 27.26,
+  gable: 7.094,
+  wall: -3.375,
+  door: 0.007,
+  doors: -1.765,
+  board: 4.397,
+};
+
+// The surveyed wall turns just under one degree from the old tile.
+export const pypenFarm = { ...pypen, yaw: pypen.yaw + 0.0165 };
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1235,6 +1254,12 @@ export function hermansLocal({ x, z, yaw }: Front) {
 }
 const atHermansDoor = hermansLocal(hermansDoor);
 
+export function pypenLocal(x: number, z: number) {
+  const c = Math.cos(pypenFarm.yaw), s = Math.sin(pypenFarm.yaw);
+  const a = x - pypen.x, b = z - pypen.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
 export function kempeneersLocal(x: number, z: number) {
   const c = Math.cos(kempeneers.yaw), s = Math.sin(kempeneers.yaw);
   const a = x - kempeneers.x, b = z - kempeneers.z;
@@ -1245,6 +1270,33 @@ export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
+  }
+  // Sint-Benedictusstraat. The old shed faces the bend. Its side
+  // leads past the fruit sign to the doors at the back of the yard.
+  {
+    const { left, right, wall, gable, doors } = pypenFarm;
+    const edge = [
+      [-14.04, -17.416], [-14.04, doors], [left, doors], [left, gable], [wall, gable],
+      [wall, doors], [4.534, doors], [4.534, 0.422], [right, 0.422], [right, -17.078],
+      // The rear walls extend up to two metres past the coarse tile.
+      [11.914, -17.078], [11.914, -17.416], [-14.04, -17.416],
+    ];
+    for (let i = 1; i < edge.length; i++) {
+      const [a, b] = edge[i - 1], [c, d] = edge[i];
+      const count = Math.ceil(Math.hypot(a - c, b - d) / 0.422);
+      for (let j = 0; j < count; j++)
+        post(pypenFarm, a + (c - a) * j / count, b + (d - b) * j / count, 0.191, i === 4 ? 3.19 : 4.86);
+    }
+    // Pole, planting by the downpipe and the orchard fence.
+    post(pypenFarm, 18.784, 7.414, 0.152, 7.67);
+    post(pypenFarm, -15.796, 6.675, 0.489, 1.28);
+    post(pypenFarm, -3.021, -1.496, 0.38, 2.19);
+    post(pypenFarm, 11.726, 0.874, 0.57, 1.24);
+    for (let j = 0; j < 6; j++)
+      for (const d of [4.293, 6.12]) post(pypenFarm, 19.832 + j * 1.253, d, 0.16, 2.98);
+    for (let j = 0; j < 11; j++) post(pypenFarm, 19.13, 1.699 + j * 0.528, 0.278, 1.27);
+    for (let j = 0; j < 15; j++) post(pypenFarm, 19.132 + j * 0.528, 7.146, 0.26, 1.17);
+    for (let j = 0; j < 10; j++) post(pypenFarm, 19.498 + j * 0.612, 0.885, 0.483, 2.69);
   }
   // Blandenstraat 60. Follow both returns to the glass, then the
   // garage wall to the hedge at the far side of the drive.

@@ -2,7 +2,7 @@ import { cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLoc
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, kastaar, kastaarLocal, kempeneers, kempeneersLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, kastaar, kastaarLocal, kempeneers, kempeneersLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -175,6 +175,15 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(louis, louisLocal, 9, (u, d) => {
     if (u > louis.left - 0.5 && u < louis.right + 0.24 && d > -0.34 && d < 2.37) return true;
     if (u > 5.84 && u < louis.right + 0.113 * d && d > 2.32 && d < 5.68) return true;
+  });
+  // Clear the former three-storey block out of the fruit yard and
+  // restore the strip around the old barn at the street bend.
+  patch(pypenFarm, pypenLocal, 31, (u, d) => {
+    if (u > -17.98 && u < pypenFarm.left + 0.65 && d > -2.937 && d < 10.77) return true;
+    if (u > -17.263 && u < 18.961 && d > pypenFarm.gable - 0.791 && d < 10.77) return true;
+    if (u > pypenFarm.wall - 0.524 && u < 5.079 && d > pypenFarm.doors - 0.517 && d < 8.67) return true;
+    if (u > 3.91 && u < 19.013 && d > -0.164 && d < 8.67) return true;
+    if (u > 18.917 && u < pypenFarm.right && d > 6.56 && d < 9.84) return true;
   });
   // Blandenstraat. Both landings sit behind the wall recorded in
   // the city tile. Keep a continuous route to the side drive.
