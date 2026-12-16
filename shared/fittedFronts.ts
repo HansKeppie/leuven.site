@@ -1283,6 +1283,33 @@ export const frietverslinder = {
   edge: [[5.57, -1], [9.7, -1.85], [13.95, -2.75]],
 };
 
+// Rijweg 93 and 91 share a five-bay shed. Use the same dimensions
+// across both meshes. Only the terrain and display origins differ.
+export const fremozia = {
+  file: 'Fremozia',
+  x: -2040.63,
+  z: -2180.12,
+  yaw: -0.0365,
+  left: -7.23,
+  right: 7.77,
+  edge: [
+    [-7.23, -8.17], [-7.23, 0], [-6.71, 0], [-6.71, -2.57], [-2.49, -2.57],
+    [-2.49, 0], [2.77, 0], [7.77, 0],
+  ],
+};
+export const barFit = {
+  file: 'BarFit',
+  x: -2030.18,
+  z: -2179.74,
+  yaw: -0.0365,
+  left: 7.77,
+  right: 17.78,
+  edge: [[7.77, 0], [13.07, 0], [13.07, -2.43], [17.36, -2.43], [17.36, 0], [17.78, 0], [17.78, -8.17]],
+};
+export const rijwegBeds = [
+  [-2.63, -0.83, 1.94, 6.51], [7.61, 11.86, 1.77, 6.47], [17.46, 20.48, 0.41, 6.44],
+];
+
 // Ravenstraat. The sushi bar and private door share one porch.
 // The brickwork over the drive at 23 continues all the way to 25.
 export const tokio = {
@@ -1702,7 +1729,7 @@ export const torfs = {
 export const fittedFronts = [
   ...layensSites.map(({ walls }) => walls[0]),
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2146,6 +2173,28 @@ export function fittedFrontFixtures() {
   for (const x of nuu.terrace) row(nuu, x - 0.58, 0.328, x + 0.58, 0.328, 0.285, 0.817);
   row(nuu, 12.59, -2.213, 13.488, -2.401, 0.302, 0.437);
   post(nuu, -5.65, 10.94, 0.087, 5.64);
+
+  // The garage and health centre doors sit across their respective
+  // returns. Leave an uninterrupted route behind the two front beds.
+  for (const { edge } of [fremozia, barFit]) {
+    for (let j = 1; j < edge.length; j++) {
+      const [u, d] = edge[j - 1], [x, z] = edge[j];
+      row(fremozia, u, d, x, z, 0.127, 3.16);
+    }
+  }
+  for (const [a, b, d, e] of rijwegBeds) {
+    for (const u of [a, b]) row(fremozia, u, d, u, e, 0.096, 0.48);
+    for (const v of [d, e]) row(fremozia, a, v, b, v, 0.096, 0.48);
+  }
+  for (const [a, b] of [[-10.12, -7.23], [17.78, 20.67]]) {
+    row(fremozia, a, 0, b, 0, 0.111, 1.95);
+    row(fremozia, a, -6.68, b, -6.68, 0.121, 3.24);
+    row(fremozia, a < 0 ? a : b, -6.68, a < 0 ? a : b, 0, 0.119, 3.24);
+  }
+  for (const [u, d] of [[9.45, 3.74], [18.68, 3.23]]) post(fremozia, u, d, 0.172, 3.83);
+  post(fremozia, 11.75, 6.21, 0.142, 7.93);
+  for (const x of [-23.5, 46.55]) post(fremozia, x, 7.16, 0.131, 7.996);
+  row(fremozia, 16.533, -2.118, 16.638, -0.176, 0.346, 1.132);
 
   for (const site of [tokio, deRaaf]) {
     const { edge } = site;
