@@ -2,7 +2,7 @@ import { gatePavements, alexandre, alexandreLocal, pianoPavements, blauwput, bla
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, deBrugLocal, deBrugWall, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, fikaLab, flyBikes, flyBikesLocal, fomar, fomarLocal, footloose, giraffe, giraffeLocal, gloria, go4Local, go4Wall, grotteke, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, interBikes, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lekkerbekske, lembrechts, lembrechtsLocal, louis, louisLocal, maes, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal, xocolata } from './fittedFronts.ts';
+import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, deBrugLocal, deBrugWall, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, fikaLab, flyBikes, flyBikesLocal, fomar, fomarLocal, footloose, giraffe, giraffeLocal, gloria, go4Local, go4Wall, grotteke, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, interBikes, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lekkerbekske, lembrechts, lembrechtsLocal, louis, louisLocal, maes, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, nouga, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal, xocolata } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -137,6 +137,13 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(fomar, fomarLocal, 17, (u, d) => {
     if (u > -4.22 && u < 9.73 && d > -0.36 && d < 2.67) return true;
     if (u < fomar.left + fomar.slope * d + 0.31 && u > -6.94 && d > -15.37 && d < 1.24) return true;
+  });
+  // Follow the pavement around the chamfer onto Kerkstraat.
+  // The wall, parked bike and one-way post retain separate fixtures.
+  patch(nouga, hermansLocal(nouga), 11, (u, d) => {
+    if (u > -9.488 && u < 7.852 && d > -0.472 && d < 2.084) return true;
+    if (d > -2.287 && d <= -0.472 && u > 3.866 - d * 0.781 && u < 8.116) return true;
+    if (d > -8.231 && d <= -2.287 && u > 6.045 + d * 0.243 && u < 8.116) return true;
   });
   // Weygenstraat 10B. Release the old shop corners on the two
   // approaches and the back lane. The wall and steps have fixtures.

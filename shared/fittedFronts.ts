@@ -1540,9 +1540,17 @@ export const lekkerbekske = {
   ],
 };
 
+// W237 · Jozef Pierrestraat 48. The diagonal between the two
+// windows is the salon entrance. The last edge runs down Kerkstraat.
+export const nouga = {
+  file: 'Nouga', x: 1499.51, z: -579.25, yaw: 3.1218,
+  edges: [[-9.007, 0.005], [-2.397, 0.004], [4.458, 0.002], [6.089, -2.087], [4.716, -7.744]],
+  pole: [1.435, 0.443], bike: [3.839, 0.362],
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1821,6 +1829,18 @@ export function fittedFrontFixtures() {
     const n = Math.ceil(Math.hypot(u - x, d - z) / (radius * 1.94));
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
+  }
+  {
+    const { edges, pole, bike } = nouga;
+    for (let i = 1; i < edges.length; i++) {
+      const [u, d] = edges[i - 1], [x, z] = edges[i];
+      row(nouga, u, d, x, z, 0.162, 3.12);
+    }
+    // Return the boundary to the coarse cells at both party walls.
+    row(nouga, -10.317, 0, edges[0][0], 0, 0.162, 3.12);
+    row(nouga, 4.716, -7.744, 4.365, -9.186, 0.162, 3.12);
+    post(nouga, pole[0], pole[1], 0.071, 3.978);
+    row(nouga, bike[0] - 0.691, bike[1], bike[0] + 0.691, bike[1], 0.168, 1.074);
   }
   // Two low flights, plant pots, bicycle rack and the diagonal
   // house steps. Leave the gravel open right up to each bottom tread.
