@@ -1,5 +1,6 @@
 import { berlinDisplays, berlinPassages, berlinStands } from './brusselsBerlin.ts';
 import { hertogenDisplays, hertogenPassages, hertogenStands } from './brusselsHertogen.ts';
+import { leiDisplays, leiPassages, leiStands } from './brusselsLei.ts';
 import { allBondDisplays, bondPassages, arcadesDisplays, arcadesStands, terminusDisplays, terminusStands, boutiqueDisplays, boutiqueStands, squareDisplays, squareStands, stationDisplays, stationStands, galleryDisplays, galleryStands, galleryTables, crossingDisplays, crossingStands, theatreDisplays, theatreStands } from './bondWest.ts';
 import { street } from './shopStreet.ts';
 import gate from './diestGate.json' with { type: 'json' };
@@ -153,8 +154,8 @@ export function shiftDiestTrees(data: Int16Array, cx: number, cz: number, terrai
 // shorter second line follows the trestle bench outside number 23.
 export function diestWestFixtures() {
   const fixtures: Fixture[] = [];
-  const passages = [...bondPassages, ...berlinPassages, ...hertogenPassages];
-  for (const site of [...allDiestDisplays, ...allBondDisplays, ...berlinDisplays, ...hertogenDisplays]) {
+  const passages = [...bondPassages, ...berlinPassages, ...hertogenPassages, ...leiPassages];
+  for (const site of [...allDiestDisplays, ...allBondDisplays, ...berlinDisplays, ...hertogenDisplays, ...leiDisplays]) {
     const { name, x, z, yaw, width } = site;
     function line(mid: number, span: number, depth: number, radius: number, top: number) {
       const n = Math.ceil(span / 0.435);
@@ -267,6 +268,7 @@ export function diestWestFixtures() {
   addStands(boutiqueStands, boutiqueDisplays);
   addStands(berlinStands, berlinDisplays);
   addStands(hertogenStands, hertogenDisplays);
+  addStands(leiStands, leiDisplays);
   addStands(terminusStands, terminusDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;

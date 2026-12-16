@@ -43,7 +43,7 @@ it('replaces precisely eight old shop pins and the twelve shared upper spans', a
   try {
     const { shops, hasDisplay } = await shopSites(new AbortController().signal);
     expect(pins(shops)).toEqual([]);
-    expect(shops.some(([name]) => name === 'Asian Supermarket')).toBe(true);
+    expect(shops.some(([name]) => name === 'Hollands Hof')).toBe(true);
     for (const [i, { width }] of rows.entries()) {
       for (let u = -width / 2; u <= width / 2; u += 0.18) {
         const { x, z } = point(i, u, 0.256);

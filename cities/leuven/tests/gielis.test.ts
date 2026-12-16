@@ -17,7 +17,7 @@ const { file, left, right, door, second } = gielis;
 const front = (u: number, d: number) => frontPoint(gielis, u, d);
 const model = () => new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(dir + file + '.glb')).buffer, '');
 
-it('fits the two GRB bearings and the recessed wing without changing the branch on Brusselsestraat', async () => {
+it('fits the two GRB bearings and the recessed wing separately from the branch on Brusselsestraat', async () => {
   for (const [site, u, d, lon, lat] of [
     [gielis, left, 0.05, 4.66906613, 50.84366624], [gielis, right, -0.28, 4.66900165, 50.8437537],
     [gielis, -9.51, -2.68, 4.66904867, 50.84362985], [gielis, -6.31, -2.69, 4.66903052, 50.84365623],
@@ -32,8 +32,8 @@ it('fits the two GRB bearings and the recessed wing without changing the branch 
     const { shops, hasDisplay } = await shopSites(new AbortController().signal);
     expect(shops.filter(([name]) => name === 'Bakkerij Gielis')).toEqual([
       ['Bakkerij Gielis', 'Blokkenstraat', 'bakery', gielis.x, gielis.z, gielis.yaw, Math.hypot(right - left, 0.33)],
-      ['Bakkerij Gielis', 'Brusselsestraat', 'bakery', -346.34, -80.22, -0.167, 7.14],
     ]);
+    expect(hasDisplay(-346.34, -80.22)).toBe(true);
     const corners = [[-9.65, -9.71], [-9.51, -2.68], [-6.31, -2.69], [left, 0.05], [right, -0.28],
       [4.64, -0.8], [19.28, -6.51], [15.39, -16.14]];
     for (let i = 1; i < corners.length; i++) {

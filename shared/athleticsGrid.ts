@@ -1,5 +1,6 @@
 import { berlinPassages } from './brusselsBerlin.ts';
 import { hertogenPassages } from './brusselsHertogen.ts';
+import { leiPassages } from './brusselsLei.ts';
 import { gatePavements, alexandre, alexandreLocal, pianoPavements, blauwput, blauwputLocal, kinepolis, kinepolisLocal, cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
 import { bondPassages } from './bondWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
@@ -114,7 +115,7 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
     if (u > -2.52 && u < -1.14 && d > 0 && d < 1.34) return true;
   });
   // The gates and back walls remain solid through the individual fixture rows.
-  for (const { opening, depth } of [...bondPassages, ...berlinPassages, ...hertogenPassages]) {
+  for (const { opening, depth } of [...bondPassages, ...berlinPassages, ...hertogenPassages, ...leiPassages]) {
     patch(opening, hermansLocal(opening), Math.max(depth, opening.width / 2) + 2, (u, d) => {
       if (Math.abs(u) < opening.width / 2 && d > -depth && d < 1.94) return true;
     });
