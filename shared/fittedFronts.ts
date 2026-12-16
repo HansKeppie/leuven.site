@@ -1956,10 +1956,18 @@ export const torfs = {
     [-9.194, -18.868], [-11.423, -20.795], [-15.455, -16.118], [-13.168, -14.179], [-21.377, -4.492]],
 };
 
+// 's-Meiersstraat 1 and 3. The second shop is just 3 cm behind
+// the line through number 1. Both meet at the zinc drainpipe.
+export const meiers = {
+  file: 'Meiersstraat', x: 142.43, z: 195.93, yaw: -1.933,
+  left: -2.417, join: 2.391, right: 7.624, depth: 6.828,
+  aisle: 0.493, door: 6.67,
+};
+
 export const fittedFronts = [
   ...diestsevestSites,
   ...standonckSites,
-  medina, craenendonck, galerieLouisPierre, tweebronnen,
+  medina, craenendonck, galerieLouisPierre, tweebronnen, meiers,
   ...layensSites.map(({ walls }) => walls[0]),
   ...brusselsesteenwegSites,
   fakbar, pharmanema,
@@ -2244,6 +2252,23 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // Ongefilterd's folded glass leaves a passage between the row of
+  // dining chairs and the bar. The back counter closes the aisle.
+  row(meiers, -2.51, 0.119, -1.194, 0.119, 0.143, 3.11);
+  row(meiers, -1.839, 0.583, -0.622, 0.583, 0.241, 0.91);
+  row(meiers, -0.303, -0.748, -0.303, -3.839, 0.218, 0.94);
+  row(meiers, -1.257, -0.612, -0.31, -0.612, 0.188, 0.91);
+  row(meiers, -0.31, -3.967, 1.49, -3.967, 0.16, 1.02);
+  row(meiers, 1.48, -3.971, 1.48, -0.049, 0.161, 1.07);
+  row(meiers, 1.508, -0.86, 1.587, 0.056, 0.097, 2.467);
+  post(meiers, 1.963, 0.657, 0.267, 1.12);
+  row(meiers, 1.594, 0.075, 7.947, 0.049, 0.132, 3.09);
+  // Two terrace tables face the glass, clear of the right-hand door.
+  row(meiers, 2.683, 0.412, 2.683, 1.379, 0.147, 0.853);
+  for (const u of [3.508, 5.041])
+    row(meiers, u, 0.386, u, 1.374, 0.287, 0.949);
+  row(meiers, 3.341, 0.891, 5.264, 0.891, 0.331, 0.797);
+  post(meiers, 5.593, 0.312, 0.268, 1.04);
   // The bollards flank both pedestrian approaches. Torfs has two
   // freestanding pennants, Bel&Bo an island with four bike stands.
   row(belBo, -21.948, -0.09, 4.39, -0.09, 0.197, 6);

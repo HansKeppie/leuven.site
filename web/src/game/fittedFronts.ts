@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, crelanDD, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, demoSpel, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, guzzi, hairConcept, herbrand, hermans, ilDaino, joker, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, maHua, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, pureHair, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
-import { craenendonck, diestsevestSites, medina, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { brusselsesteenwegSites, fakbar, pharmanema } from '../../../shared/fittedFronts.ts';
 import { historicSurface } from './begijnhof.ts';
@@ -233,6 +233,16 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       const i = uRoomCount.value++;
       uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
       uRoomSize.value[i].set((right - left) / 2 + 0.075, shop.position.y - 0.84, shop.position.y + 22.78, depth);
+      return;
+    }
+    if (file === meiers.file) {
+      // Clear the two mismatched old eaves together. The wall of
+      // De Libertad on the corner stays outside the cut.
+      const { left, right, depth, yaw } = meiers;
+      const { x, z } = frontPoint(meiers, (left + right) / 2, 0);
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set((right - left) / 2 + 0.044, shop.position.y - 0.81, shop.position.y + 13.064, depth);
       return;
     }
     if (file === craenendonck.file) {
@@ -1420,7 +1430,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       const roofs = file === xocolata.file ? ['Roof', 'Solar']
         : west || file === guzzi.file || file === docsBar.file || file === frisador.file || file === nuu.file || file === frietverslinder.file || file === tokio.file || file === deRaaf.file || file === demoSpel.file || file === auFlan.file || file === terEycken.file || file === maHua.file || file === joker.file || file === pureHair.file || file === crelanDD.file ? ['Roof']
         : file === duigem.file ? ['Tile', 'Roof']
-        : file === craenendonck.file || file === fomar.file || file === oliveera.file || file === brouwers.file || file === lekkerbekske.file || file === nouga.file || file === rudi.file || file === robberechts.file ? ['Tile']
+        : file === meiers.file || file === craenendonck.file || file === fomar.file || file === oliveera.file || file === brouwers.file || file === lekkerbekske.file || file === nouga.file || file === rudi.file || file === robberechts.file ? ['Tile']
         : file === medina.file || file === paswerkerij.file || file === argenta.file || file === waypoint.file || file === kreatos.file || file === belBo.file || file === torfs.file || file === fremozia.file || file === barFit.file || file === barboek.file || file === tMore.file ? ['FlatRoof'] : [];
       for (const roofFinish of roofs) {
         // Old gables in the shadow atlas cross these replacement roofs.
@@ -1434,7 +1444,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       }
       shop.add(model);
       if (detached || frontage || file === fakbar.file || file === medina.file || file === craenendonck.file ||
-          file === galerieLouisPierre.file || file === tweebronnen.file ||
+          file === galerieLouisPierre.file || file === tweebronnen.file || file === meiers.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);
         return;

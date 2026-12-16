@@ -322,6 +322,8 @@ export function highStreets(
           !(street === 'Herbert Hooverplein' && name === 'Alaboneur') &&
           !(street === 'Diestsestraat' && name === 'Galeria Inno') &&
           street !== 'Vismarkt' &&
+          // Ongefilterd and Masalatop share a single fitted model.
+          !(street === "'s Meiersstraat" && name === 'Masalatop') &&
           // The Färm marker loads the entire row, including number 3.
           !(street === 'Craenendonck' && name === 'Euronight') &&
           !(street === 'Sluisstraat' && ['Grand Café De Hoorn', 'De Smidse'].includes(name)) &&

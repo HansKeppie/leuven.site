@@ -10,7 +10,7 @@ import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWin
 import { diestReplaced } from './diestWest.ts';
 import { brusselsesteenwegSites, fakbar, orientHerent, pharmanema } from '../../../shared/fittedFronts.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
-import { craenendonck, diestsevestSites, medina, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
 export type Shop = [string, string, string, number, number, number, number];
@@ -122,6 +122,13 @@ export async function shopSites(signal: AbortSignal) {
       const { left, right, depth, window, jamb } = medina;
       shop[6] = jamb - window;
       reserveWall(shop, medina, [[left - 0.084, -depth], [left, 0], [right, 0]]);
+      continue;
+    }
+    if (shop[1] === "'s Meiersstraat" && (shop[0] === 'Ongefilterd' || shop[0] === 'Masalatop')) {
+      const { left, join, right } = meiers;
+      const [a, b] = shop[0] === 'Ongefilterd' ? [left, join] : [join, right];
+      shop[6] = b - a;
+      reserveWall(shop, meiers, [[a, 0], [b, 0]]);
       continue;
     }
     if (shop[1] === 'Craenendonck' && (shop[0] === 'Färm' || shop[0] === 'Euronight')) {
