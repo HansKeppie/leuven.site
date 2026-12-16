@@ -14,6 +14,7 @@ import {
   frituur,
   goedhuys,
   lagratcia,
+  layensSites,
   minnepoort,
   minnepoortSteps,
   seinhuis,
@@ -35,11 +36,15 @@ const shops = JSON.parse(readFileSync(dir + 'windows.json', 'utf8')) as [
   number,
   number,
 ][];
-it('has one original window per fitted model, on the same bearing', () => {
+it('has one original window per fitted model, preserving the bearing outside the resurveyed square', () => {
   for (const site of fittedFronts) {
-    const spans = shops.filter(([, , , x, z]) => x === site.x && z === site.z);
+    // Number 8 was pinned on the corner office. Match the original
+    // survey keys here and check the new wall bearings in layensplein.
+    const correction = layensSites.find(({ walls }) => walls[0] === site);
+    const [sx, sz] = correction?.pin ?? [site.x, site.z];
+    const spans = shops.filter(([, , , x, z]) => x === sx && z === sz);
     expect(spans).toHaveLength(1);
-    expect(spans[0][5]).toBe(site.yaw);
+    if (!correction) expect(spans[0][5]).toBe(site.yaw);
   }
 });
 

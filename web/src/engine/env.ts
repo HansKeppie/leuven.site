@@ -21,7 +21,10 @@ export const streetLampUniforms = {
 };
 // Ground-floor openings are only enabled while the corresponding interior
 // group is attached. Both the building skin and rain use these same bounds.
-export const MAX_SHOP_ROOMS=8;
+// At Mathieu de Layensplein both sides of Jodenstraat can still be
+// loaded. The four corners and nearby venues use 18 openings together.
+// The shaders below visit only the active entries.
+export const MAX_SHOP_ROOMS=20;
 export const shopUniforms={
   uRoomCount:f(0),
   uRooms:{value:Array.from({length:MAX_SHOP_ROOMS},()=>new THREE.Vector4())},

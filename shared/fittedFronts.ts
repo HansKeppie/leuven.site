@@ -892,6 +892,38 @@ export const postSide = {
   ...frontPoint(postKruidvat, postKruidvat.right, -0.02), yaw: postKruidvat.yaw + Math.atan2(38.53, 3.61),
 };
 
+// The square at Dirk Boutslaan. Number 7 has a long window on the avenue.
+// The recessed entrance faces Pensstraat, just around the corner.
+export const harvestClub = {
+  file: 'HarvestClub', x: -42.03125, z: -25.34375, yaw: 2.53906, half: 6.562, door: 2.925,
+};
+export const harvestSquare = { x: -39.09375, z: -18.0625, yaw: 0.964796, half: 4.334 };
+export const styleTime = {
+  file: 'StyleTime', x: -50.09375, z: -30.9375, yaw: 2.52693, half: 3.251,
+};
+
+// The former ice-cream pin landed on the GVE windows. The sign of
+// number 8 is one plot farther north, past the chamfered office door.
+export const immoGve = {
+  file: 'ImmoGve', x: -24.96875, z: -37.90625, yaw: 0.964029, half: 3.233,
+};
+export const immoDirk = { x: -33.125, z: -37.34375, yaw: -0.617756, half: 4.37 };
+export const immoEntry = { x: -28.1875, z: -35.03125, yaw: 0.157769, half: 1.392 };
+export const moochie = {
+  file: 'Moochie', x: -21.46875, z: -44.15625, yaw: 1.13894,
+  half: 3.957, door: -0.316, flat: 2.996, board: 1.147, bin: -3.135,
+};
+
+// Keep the survey keys for the original windows separate from the
+// current tenants. In particular, the two names for Harvest Club used
+// to occupy opposite ends of two adjoining buildings on the avenue.
+export const layensSites = [
+  { pin: [-40.32, -24.17], name: 'Harvest Club', trade: 'clothes', walls: [harvestClub, harvestSquare] },
+  { pin: [-50.1, -30.96], name: 'Style Time', trade: 'hairdresser', walls: [styleTime] },
+  { pin: [-33.11, -37.35], name: 'GVE Immo', trade: 'estate_agent', walls: [immoGve, immoDirk, immoEntry] },
+  { pin: [-25, -37.91], name: 'Moochie', trade: 'ice_cream', walls: [moochie] },
+] as const;
+
 // Heilige-Geeststraat 41. The central door faces the frituur. The large
 // lettered window turns into Bankstraat beyond the narrow corner pane.
 export const dewit = {
@@ -1648,6 +1680,7 @@ export const rudi = {
 };
 
 export const fittedFronts = [
+  ...layensSites.map(({ walls }) => walls[0]),
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
   ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf,
 ];
@@ -2378,6 +2411,20 @@ export function fittedFrontFixtures() {
     row(site, board - 0.218, 0.627, board + 0.218, 0.627, 0.266, 1.252);
     post(site, flag, 0.512, 0.249, 3.358);
   }
+  // The door to Harvest Club sits behind the angled end of the display.
+  for (const { walls } of layensSites) {
+    for (const site of walls) {
+      if (site !== harvestSquare) row(site, -site.half, 0.032, site.half, 0.032, 0.159, 3.522);
+    }
+  }
+  row(harvestSquare, -harvestSquare.half, 0.036, 2.175, 0.036, 0.155, 3.607);
+  row(harvestSquare, 2.175, 0.036, 2.293, -0.624, 0.137, 3.607);
+  row(harvestSquare, 2.293, -0.624, 3.558, -0.624, 0.153, 3.607);
+  row(harvestSquare, 3.558, -0.624, 3.627, 0.047, 0.138, 3.607);
+  row(harvestSquare, 3.627, 0.047, harvestSquare.half, 0.047, 0.147, 3.607);
+  row(harvestClub, -1.703, 0.273, -1.366, 0.273, 0.194, 1.346);
+  row(moochie, moochie.board - 0.158, 0.599, moochie.board + 0.158, 0.599, 0.275, 1.228);
+  post(moochie, moochie.bin, 0.38, 0.202, 0.717);
   // Both grey cabinets sit on the pavement, clear of the glazed doors.
   row(dewit, dewit.left, 0.021, dewit.end, 0.085, 0.136, 3.119);
   row(dewitChamfer, -2.472, 0, 0, 0, 0.143, 3.119);

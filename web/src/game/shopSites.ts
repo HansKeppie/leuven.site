@@ -7,6 +7,7 @@ import { allBondDisplays } from '../../../shared/bondWest.ts';
 import { squareWindow, stationWindow, galleryWindow, arcadesWindow, bondWindow, crossingWindow, theatreWindow } from './bondWest.ts';
 import { diestReplaced } from './diestWest.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
+import { layensSites } from '../../../shared/fittedFronts.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
 export type Shop = [string, string, string, number, number, number, number];
@@ -735,6 +736,17 @@ export async function shopSites(signal: AbortSignal) {
         }
         continue;
       }
+    }
+    const layens = layensSites.find(({ pin }) => pin[0] === shop[3] && pin[1] === shop[4]);
+    if (layens) {
+      const { name, trade, walls } = layens;
+      const site = walls[0];
+      shop[0] = name;
+      shop[2] = trade;
+      shop.splice(3, 4, site.x, site.z, site.yaw, 2 * site.half);
+      for (const { x, z, yaw, half } of walls)
+        index.add(x, z, [name, shop[1], trade, x, z, yaw, 2 * half]);
+      continue;
     }
     if (shop[1] === 'Heilige-Geeststraat') {
       // Suppress the extra doors, shelf and awning on the adjoining
