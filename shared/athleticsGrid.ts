@@ -1,4 +1,4 @@
-import { alexandre, alexandreLocal, pianoPavements, blauwput, blauwputLocal, kinepolis, kinepolisLocal, cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
+import { gatePavements, alexandre, alexandreLocal, pianoPavements, blauwput, blauwputLocal, kinepolis, kinepolisLocal, cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
@@ -61,6 +61,13 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   }
   patch(provincePoint(20, 13), provinceLocal, 34, provinceOpen);
   patch(stationPoint(-9, -10), stationLocal, 114, passageOpen);
+  // The simplified tile projects into the pavement at Adecco and
+  // closes the coffee bar's diagonal entrance. Keep the fitted walls.
+  for (const { site, local } of gatePavements) {
+    patch(site, local, 6, (u, d) => {
+      if (Math.abs(u) < site.width / 2 + 0.27 && d > -0.16 && d < 2.45) return true;
+    });
+  }
   // Narrow, skewed tile corners used to cover the pavement at Vanden Tymplestraat.
   for (const { site, local } of pianoPavements) {
     patch(site, local, 8, (u, d) => {

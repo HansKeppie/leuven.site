@@ -1,5 +1,5 @@
 import junction from '../../../shared/diestJunction.json';
-import { vintageCentre, pianoDisplays, pianoCentre, blauwput, kinepolis, cinemaCentre, sparCentre, coffeeCentre, salonCentre, salonCorners, cornerCentre, cks, gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
+import { gateCentre, gateDisplays, vintageCentre, pianoDisplays, pianoCentre, blauwput, kinepolis, cinemaCentre, sparCentre, coffeeCentre, salonCentre, salonCorners, cornerCentre, cks, gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
 import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
 import { valduc } from '../../../shared/valduc.ts';
@@ -90,7 +90,11 @@ const southWall = { ...pianoDisplays[13], x: 875.688, z: -239.531, width: 16.51,
 const vintageWall: StreetWall = [
   vintageCentre.x, vintageCentre.z, 0, 17, 40, 'DiestVintage', 0,
 ];
-const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall, pianoWall, vintageWall]);
+const adeccoWall = { ...gateDisplays[1], x: 913.563, z: -271.469, width: 10.688, yaw: 0.586 };
+const gateWall: StreetWall = [
+  gateCentre.x, gateCentre.z, 0, 60, 43, 'DiestGate', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall, pianoWall, vintageWall, gateWall]);
 
 // The block tile comes to a sharp point. Clip only the projecting wedge
 // behind the chamfered shop door, and only while its replacement is drawn.
@@ -528,6 +532,12 @@ export function winkelstraten(
         // Only cut below the cinema's lowest stripe and the lane's brick lintel.
         trimCorner(kinepolis, 0.36, 24.7, 30.62, 3.86);
         trimCorner(blauwput, 0.28, 24.4, 28.77, 9.48);
+      }
+      if (batches.get('DiestGate_Frame')?.mesh?.visible) {
+        // Remove the old wedge over the staffing office and the sharp
+        // corner behind the diagonal coffee-bar doorway.
+        trimCorner(adeccoWall, 1.41, 24.79, 41, 0.37);
+        trimCorner(gateDisplays[5], 1.43, 24.91);
       }
       if (batches.get('DiestArcade_Frame')?.mesh?.visible) trimCorner(kamina, 0.95, 25);
       if (batches.get('DiestCorner_Frame')?.mesh?.visible) trimCorner(cks, 1.05, 24.7);

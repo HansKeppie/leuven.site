@@ -414,9 +414,26 @@ export function vintageWindow([, street, , x, z]: Shop) {
 export function vintageUpper(x: number, z: number) {
   return x === 897.90625 && z === -261.375;
 }
+// The two shuttered shops face each other at 246 and 261.
+const gatePins = new Map([
+  [896.57, -247.92],
+  [905.05, -252.21],
+  [911, -269.82],
+  [912.98, -256.8],
+  [917.74, -259.73],
+  [923.62, -263.7],
+  [923.95, -278.66],
+  [929.69, -267.82],
+]);
+export function gateWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && gatePins.get(x) === z;
+}
+export function gateUpper(x: number, z: number) {
+  return x === 904.96875 && z === -252.1875;
+}
 export function diestReplaced(shop: Shop) {
-  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop) || salonWindow(shop) || coffeeWindow(shop) || sparWindow(shop) || cinemaWindow(shop) || pianoWindow(shop) || vintageWindow(shop);
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop) || salonWindow(shop) || coffeeWindow(shop) || sparWindow(shop) || cinemaWindow(shop) || pianoWindow(shop) || vintageWindow(shop) || gateWindow(shop);
 }
 export function upperReplaced(x: number, z: number) {
-  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z) || salonUpper(x, z) || coffeeUpper(x, z) || sparUpper(x, z) || cinemaUpper(x, z) || pianoUpper(x, z) || vintageUpper(x, z);
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z) || salonUpper(x, z) || coffeeUpper(x, z) || sparUpper(x, z) || cinemaUpper(x, z) || pianoUpper(x, z) || vintageUpper(x, z) || gateUpper(x, z);
 }

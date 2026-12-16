@@ -1,3 +1,4 @@
+import gate from './diestGate.json' with { type: 'json' };
 import vintage from './diestVintage.json' with { type: 'json' };
 import piano from './diestPiano.json' with { type: 'json' };
 import cinema from './diestCinema.json' with { type: 'json' };
@@ -128,7 +129,13 @@ export const alexandreLocal = shopFrame(alexandre);
 const vintageStreet = street(vintage);
 export const vintageCentre = vintageStreet.point(vintage.centre);
 export const vintageDisplays = spans(vintage.fronts, vintageStreet);
-export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays, ...salonDisplays, ...coffeeDisplays, ...sparDisplays, ...cinemaDisplays, ...pianoDisplays, ...vintageDisplays];
+const gateStreet = street(gate);
+export const gateCentre = gateStreet.point(gate.centre);
+export const gateDisplays = spans(gate.fronts, gateStreet);
+export const gatePavements = [gateDisplays[1], gateDisplays[5]].map((site) => ({
+  site, local: shopFrame(site),
+}));
+export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays, ...salonDisplays, ...coffeeDisplays, ...sparDisplays, ...cinemaDisplays, ...pianoDisplays, ...vintageDisplays, ...gateDisplays];
 
 // The tile placed the tree in the centre of MANO’s doorway. In the
 // station-side view it stands out by the first flag and the passage.
@@ -248,6 +255,7 @@ export function diestWestFixtures() {
   addStands(spar.stands, sparDisplays);
   addStands(cinema.stands, cinemaDisplays);
   addStands(piano.stands, pianoDisplays);
+  addStands(gate.stands, gateDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;
   for (const [i, u, d] of sports.stands) {
@@ -264,10 +272,15 @@ export function diestWestFixtures() {
 // alongside the first display, clear of the separate stair door at 43.
 export function diestFurniture(site: Site): Site {
   const [kind, a, b, , seed] = site;
-  const bike = kind === 'bike' && a === 209.46 && b === -35.11;
-  if (!bike && !(kind === 'menu' && a === 162.34 && b === -11.81)) return site;
-  const { x, z, yaw } = bike ? eastDisplays[0] : junctionDisplays[0];
-  const u = bike ? -1.962 : -4.88,
-    d = bike ? 1.852 : 3.396;
-  return [kind, x + u * Math.cos(yaw) + d * Math.sin(yaw), z - u * Math.sin(yaw) + d * Math.cos(yaw), yaw, seed];
+  function beside({ x, z, yaw }: typeof kamina, u: number, d: number): Site {
+    return [kind, x + u * Math.cos(yaw) + d * Math.sin(yaw), z - u * Math.sin(yaw) + d * Math.cos(yaw), yaw, seed];
+  }
+  if (kind === 'bike') {
+    // Park against display glazing instead of across the doors of 263 and 265.
+    if (a === 916.47 && b === -270.16) return beside(gateDisplays[1], 1.285, 1.648);
+    if (a === 923.55 && b === -274.67) return beside(gateDisplays[2], -4.25, 1.648);
+    if (a === 209.46 && b === -35.11) return beside(eastDisplays[0], -1.962, 1.852);
+  }
+  if (kind === 'menu' && a === 162.34 && b === -11.81) return beside(junctionDisplays[0], -4.88, 3.396);
+  return site;
 }
