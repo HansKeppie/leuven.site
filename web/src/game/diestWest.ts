@@ -383,9 +383,32 @@ const cinemaWalls = new Map([
 export function cinemaUpper(x: number, z: number) {
   return cinemaWalls.get(x) === z;
 }
+// Ladbrokes moved across the street. Preserve the opposite clothing and café doors.
+const pianoPins = new Map([
+  [791.7, -228.11],
+  [803.84, -231.28],
+  [830.31, -239.49],
+  [838.99, -242.52],
+  [846.57, -244.46],
+  [865.03, -236.75],
+  [865.88, -249.31],
+  [886.85, -242.99],
+]);
+export function pianoWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && pianoPins.get(x) === z;
+}
+const pianoWalls = new Map([
+  [791.6875, -228.125],
+  [853.875, -246.28125],
+  [867.28125, -249.6875],
+  [874, -239.28125],
+]);
+export function pianoUpper(x: number, z: number) {
+  return pianoWalls.get(x) === z;
+}
 export function diestReplaced(shop: Shop) {
-  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop) || salonWindow(shop) || coffeeWindow(shop) || sparWindow(shop) || cinemaWindow(shop);
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop) || salonWindow(shop) || coffeeWindow(shop) || sparWindow(shop) || cinemaWindow(shop) || pianoWindow(shop);
 }
 export function upperReplaced(x: number, z: number) {
-  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z) || salonUpper(x, z) || coffeeUpper(x, z) || sparUpper(x, z) || cinemaUpper(x, z);
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z) || salonUpper(x, z) || coffeeUpper(x, z) || sparUpper(x, z) || cinemaUpper(x, z) || pianoUpper(x, z);
 }

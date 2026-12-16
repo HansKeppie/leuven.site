@@ -54,6 +54,13 @@ export async function shopSites(signal: AbortSignal) {
   const index = new Neighbourhood<Shop>();
   // Reserve every fitted span, including the unmarked units, corner
   // displays and side streets outside the original shop survey.
+  // The simplified tile still supplies the old diagonal wall anchors.
+  // Reserve them too so the mailbox and number plate miss the new windows.
+  for (const [x, z, yaw, width] of [
+    [816.01, -242.9, -1.154, 9.91],
+    [827.32, -238.07, 0.415, 16.59],
+    [879.64, -241.27, -2.663, 7.32],
+  ]) index.add(x, z, ['Diestsestraat', 'Diestsestraat', 'retail', x, z, yaw, width]);
   shops = shops.filter((shop) => !diestReplaced(shop));
   for (const { name, trade, x, z, yaw, width } of allDiestDisplays)
     index.add(x, z, [name, 'Diestsestraat', trade, x, z, yaw, width]);

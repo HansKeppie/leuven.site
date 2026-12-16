@@ -1,4 +1,4 @@
-import { blauwput, blauwputLocal, kinepolis, kinepolisLocal, cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
+import { alexandre, alexandreLocal, pianoPavements, blauwput, blauwputLocal, kinepolis, kinepolisLocal, cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
@@ -61,6 +61,15 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   }
   patch(provincePoint(20, 13), provinceLocal, 34, provinceOpen);
   patch(stationPoint(-9, -10), stationLocal, 114, passageOpen);
+  // Narrow, skewed tile corners used to cover the pavement at Vanden Tymplestraat.
+  for (const { site, local } of pianoPavements) {
+    patch(site, local, 8, (u, d) => {
+      if (Math.abs(u) < site.width / 2 + 0.33 && d > -0.22 && d < 3.48) return true;
+    });
+  }
+  patch(alexandre, alexandreLocal, 6, (u, d) => {
+    if (u > 0.028 && u < 3.4 && d > -4.15 && d < 1.53) return true;
+  });
   // Both passages go under a roof in the original street tile. The new
   // doors, posts and walls bound the parts that can actually be walked.
   patch(blauwput, blauwputLocal, 12, (u, d) => {

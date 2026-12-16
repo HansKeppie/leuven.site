@@ -1,3 +1,4 @@
+import piano from './diestPiano.json' with { type: 'json' };
 import cinema from './diestCinema.json' with { type: 'json' };
 import spar from './diestSpar.json' with { type: 'json' };
 import coffee from './diestCoffee.json' with { type: 'json' };
@@ -113,7 +114,17 @@ export const cinemaCentre = cinemaStreet.point(cinema.centre);
 export const cinemaDisplays = spans(cinema.fronts, cinemaStreet);
 export const blauwput = cinemaDisplays[8], kinepolis = cinemaDisplays[11];
 export const blauwputLocal = shopFrame(blauwput), kinepolisLocal = shopFrame(kinepolis);
-export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays, ...salonDisplays, ...coffeeDisplays, ...sparDisplays, ...cinemaDisplays];
+const pianoStreet = street(piano);
+export const pianoCentre = pianoStreet.point(piano.centre);
+export const pianoDisplays = spans(piano.fronts, pianoStreet);
+export const alexandre = pianoDisplays[12];
+const davidtsWindow = pianoDisplays[2], davidtsDoor = pianoDisplays[3];
+const nina = pianoDisplays[6], mkt = pianoDisplays[7], joens = pianoDisplays[13], shopGo = pianoDisplays[14];
+export const pianoPavements = [davidtsWindow, davidtsDoor, nina, mkt, joens, shopGo].map((site) => ({
+  site, local: shopFrame(site),
+}));
+export const alexandreLocal = shopFrame(alexandre);
+export const allDiestDisplays = [...diestDisplays, ...junctionDisplays, ...fashionDisplays, ...eastDisplays, ...arcadeDisplays, ...terraceDisplays, ...sportsDisplays, ...gableDisplays, ...cornerDisplays, ...salonDisplays, ...coffeeDisplays, ...sparDisplays, ...cinemaDisplays, ...pianoDisplays];
 
 // The tile placed the tree in the centre of MANO’s doorway. In the
 // station-side view it stands out by the first flag and the passage.
@@ -123,11 +134,15 @@ export const manoTree = { x: 283.4375, z: -56 };
 // Move it beside the display at 92 and keep its crown and size.
 export const hemaTree = { x: 491.125, z: -103.125 };
 
+// Keep the tree on the edge of the cycle parking, outside the approach to 232.
+export const shopGoTree = { x: 877.0625, z: -243.5625 };
+
 export function shiftDiestTrees(data: Int16Array, cx: number, cz: number, terrain: (x: number, z: number) => number) {
   if (cx !== 500 || cz !== -500) return;
   for (let j = 0; j < data.length; j += 4) {
     const target = data[j] === -3506 && data[j + 2] === 7145 ? manoTree
       : data[j] === -97 && data[j + 2] === 6330 ? hemaTree
+      : data[j] === 6062 && data[j + 2] === 4098 ? shopGoTree
       : undefined;
     if (!target) continue;
     const { x, z } = target;
@@ -154,6 +169,15 @@ export function diestWestFixtures() {
           parts: [{ radius, bottom: 0, top }],
         });
       }
+    }
+    if (site === alexandre) {
+      // The former bakery's right-hand bay is a covered access drive.
+      line(-1.765, 3.63, 0.237, 0.34, 3.41);
+      line(3.399, 0.335, 0.211, 0.23, 3.41);
+      for (const u of [0.087, 3.359])
+        for (let d = 0; d > -4.18; d -= 0.37) line(u, 0.1, d, 0.204, 3.21);
+      line(1.717, 3.34, -4.067, 0.257, 3.21);
+      continue;
     }
     if (site === kinepolis) {
       // The pavement runs under the striped canopy, up to the florist and ticket doors.
@@ -219,6 +243,7 @@ export function diestWestFixtures() {
   addStands(coffee.stands, coffeeDisplays);
   addStands(spar.stands, sparDisplays);
   addStands(cinema.stands, cinemaDisplays);
+  addStands(piano.stands, pianoDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;
   for (const [i, u, d] of sports.stands) {
@@ -226,7 +251,7 @@ export function diestWestFixtures() {
     addStands([[i, u - offset, d, 0.286, 0.88], [i, u + offset, d, 0.286, 0.88],
       [i, u, d - offset, 0.286, 0.88], [i, u, d + offset, 0.286, 0.88]], sportsDisplays);
   }
-  for (const tree of [manoTree, hemaTree])
+  for (const tree of [manoTree, hemaTree, shopGoTree])
     fixtures.push({ ...tree, radius: 0.194, parts: [{ radius: 0.194, bottom: 0, top: 2.6 }] });
   return fixtures;
 }
