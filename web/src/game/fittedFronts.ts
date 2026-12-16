@@ -964,10 +964,12 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       });
       if (file === delvaux.file) tradingHours = delvauxHours(model);
       receiveStreetSun(model);
-      if ([fomar.file, paswerkerij.file, oliveera.file, argenta.file].includes(file)) {
+      const roofFinish = file === fomar.file || file === oliveera.file ? 'Tile'
+        : file === paswerkerij.file || file === argenta.file ? 'FlatRoof' : undefined;
+      if (roofFinish) {
         // Old gables in the shadow atlas cross these replacement roofs.
         // Leave the walls, doors and paving in shadow.
-        const roof = materials.get(file === fomar.file ? 'Tile' : 'FlatRoof')!;
+        const roof = materials.get(roofFinish)!;
         const compile = roof.onBeforeCompile;
         roof.onBeforeCompile = function (shader, renderer) {
           compile.call(this, shader, renderer);
