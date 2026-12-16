@@ -1122,6 +1122,48 @@ export const kempeneers = {
   base: 69.188,
 };
 
+// Brusselsestraat 220, 202 and 182–184. Local x increases downhill.
+// The drives beside the displays pass under the first floor.
+export const maes = {
+  file: 'Maes',
+  x: -751.1, z: -196.25, yaw: -0.5331,
+  left: -7.54, right: 4.65,
+  walls: [
+    [-11.59, -0.06, -11.59, -9.41],
+    [-7.54, -9.42, -7.54, -0.05],
+    [-7.54, -1.7, 4.65, -1.67],
+    [4.65, -1.67, 4.72, -2.44],
+  ],
+  piers: [-7.38, -5.01, -2.64, -0.27, 2.1, 4.47],
+};
+export const fikaLab = {
+  file: 'FikaLab',
+  x: -701.03, z: -156.8, yaw: -0.4691,
+  left: -8.39, right: 3.31,
+  walls: [
+    [-8.93, -9.96, -9.51, -1.32],
+    [-9.51, -1.32, -8.39, -0.11],
+    [-8.39, -0.11, -3.35, -0.01],
+    [-3.35, -0.01, 3.31, 0],
+    [3.31, 0, 3.27, -1.7],
+    [3.27, -1.7, 7.79, -2.18],
+  ],
+};
+export const interBikes = {
+  file: 'InterBikes',
+  x: -631.18, z: -132.4, yaw: -0.3369,
+  left: -13.12, right: 2.32,
+  walls: [
+    [-15.52, -5.98, -15.52, 0.64],
+    [-13.12, -5.98, -13.12, 0.55],
+    [-13.12, 0.55, -4.84, 0.43],
+    [-4.84, 0.43, -4.83, 0.03],
+    [-4.83, 0.03, 2.32, 0.01],
+    [2.32, 0.01, 6.58, 0],
+  ],
+};
+export const brusselsWest = [maes, fikaLab, interBikes];
+
 // Brusselsestraat 246. The two leaves of the west door face the
 // four arches across a recess, behind the straight line of the eaves.
 export const docsBar = {
@@ -1451,7 +1493,7 @@ export const footloose = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, kreatos, reynaert, excelsior, ecoWash, footloose,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1816,6 +1858,17 @@ export function fittedFrontFixtures() {
   post(deBrugWall, 9.317, 1.874, 0.055, 2.74);
   post(deBrugWall, 9.789, -0.596, 0.04, 1.56);
   post(deBrugWall, -10.711, -0.604, 0.05, 2.74);
+
+  for (const site of brusselsWest)
+    for (const [u, d, x, z] of site.walls) row(site, u, d, x, z, 0.146, 3.15);
+  for (const u of maes.piers) {
+    row(maes, u, -0.304, u, -0.082, 0.182, 2.86);
+    post(maes, u, -1.799, 0.164, 3.15);
+  }
+  row(maes, -4.876, -1.141, -2.81, -1.141, 0.138, 0.237);
+  row(fikaLab, 3.586, -0.879, 3.586, -0.218, 0.242, 1.821);
+  row(fikaLab, 4.258, -0.941, 5.864, -0.941, 0.194, 1.052);
+  row(interBikes, -2.781, 0.337, -2.482, 0.337, 0.118, 2.361);
 
   // The straight footprint misses both doorways under the red canopy.
   for (let j = 1; j < docsBar.edge.length; j++) {
