@@ -1,3 +1,4 @@
+import { impactSound, type Impact } from './impact.ts';
 import { driveSound, type RideSound } from './driveSound.ts';
 import { pipeOrgan } from './organSound.ts';
 import { CITY } from '../../../shared/city.ts';
@@ -371,6 +372,9 @@ export class GameAudio {
     }
   }
 
+  crash(event: Impact) {
+    if (this.audible && this.ctx && this.effects && this.noise) impactSound(this.ctx, this.effects, this.noise, event);
+  }
   bell(distant = false) {
     const ctx = this.ctx,
       output = distant ? this.ambience : this.effects;

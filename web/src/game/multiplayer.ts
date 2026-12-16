@@ -1,6 +1,7 @@
 import { zipline } from './zipline.ts';
 import { paraglider } from './paraglider.ts';
 import { airborneWing } from './wingMotion.ts';
+import { remoteFall } from './riderFall.ts';
 import { jumpShadow } from './jump.ts';
 import * as T from 'three';
 import type { WalkGrid } from '../../../shared/game.ts';
@@ -93,7 +94,8 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
         }
       }
       if (!model.root.visible) return p.vehicle;
-      if (p.mode === 'zip') {
+      if (p.fall) remoteFall(model, floor, dt, p, p.fall);
+      else if (p.mode === 'zip') {
         model.update(dt, 0, false, trolley.update(model.root, x, z));
       } else if (p.mode === 'glide') {
         const wing = p.wing ?? airborneWing;

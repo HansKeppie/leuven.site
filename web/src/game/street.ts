@@ -209,6 +209,8 @@ import type { Engine } from '../engine/engine.ts';
 import { STREET_LAMP_LIGHTS, U } from '../engine/env.ts';
 import { h } from '../ui/dom.ts';
 import { streetRain } from './streetRain.ts';
+import { impactEffects, type Impact } from './impact.ts';
+import { riderFall } from './riderFall.ts';
 import { GameAudio } from './audio.ts';
 import { moveStick } from './moveStick.ts';
 import { boardingPoint, type Boarding } from './busTrip.ts';
@@ -671,6 +673,12 @@ export function enterStreet(
   const t = language.text;
   const dashboard = instruments(root);
   const lights = bikeLights();
+  const debris = impactEffects(scene, playerFloor);
+  function crash(event: Impact) {
+    audio.crash(event);
+    debris.emit(event, reduced);
+  }
+  const fall = riderFall(playerFloor, crash);
   const vault = poleVault(scene, floor, root, t);
   let vaultOffer = false;
   const look = h('div', {
@@ -827,6 +835,7 @@ export function enterStreet(
     toss = undefined;
     coinOffer = false;
     pendingMatch = undefined;
+    fall.cancel();
     vault.leave(person);
     vaultOffer = false;
     football.leave();
@@ -875,6 +884,7 @@ export function enterStreet(
   function fly(mode: Outing, challenge = false) {
     if (!traversal.walkGrid) return;
     pendingMatch = undefined;
+    fall.cancel();
     vault.leave(person);
     vaultOffer = false;
     football.leave();
@@ -979,6 +989,7 @@ export function enterStreet(
     if (!traversal.walkGrid) return;
     if (tour ? !bus.ready : !bus.platform) return;
     pendingMatch = undefined;
+    fall.cancel();
     vault.leave(person);
     vaultOffer = false;
     football.leave();
@@ -1048,7 +1059,7 @@ export function enterStreet(
     if (fromStation) go(circuit?.start ?? bikeStart);
     if (
       !fromStation &&
-      (vault.active || throwing() || car.active || football.active || rail.active || lastRoom || flight.mode || seated || bus.onboard || boat || winter.aboard)
+      (fall.active || vault.active || throwing() || car.active || football.active || rail.active || lastRoom || flight.mode || seated || bus.onboard || boat || winter.aboard)
     )
       return;
     if (cycle?.taken) cycle.taken.dismount();
@@ -1091,6 +1102,7 @@ export function enterStreet(
         person.velocity = 0;
         person.yaw = heading;
         cycle = pickup?.bike ?? cycleMotion(heading);
+        cycle.fallen = cycle.impact = 0;
         if (circuit) cycle.circuit = circuit;
         tips.close();
         parkedBike = undefined;
@@ -1899,6 +1911,7 @@ export function enterStreet(
   document.body.classList.add('street-active');
   look.focus();
   view.onclick = () => {
+    if (fall.active) return;
     if (view.hidden) return;
     if (rail.onboard) {
       rail.switchView(person);
@@ -1928,6 +1941,7 @@ export function enterStreet(
     look.focus();
   };
   ride.onclick = () => {
+    if (fall.active) return;
     if (ride.hidden || throwing()) return;
     launchPending = false;
     if (cycle) return cycleRide();
@@ -1936,6 +1950,7 @@ export function enterStreet(
     look.focus();
   };
   jump.onclick = () => {
+    if (fall.active) return;
     if (vault.active) {
       vault.press(person);
       look.focus();
@@ -2236,6 +2251,7 @@ export function enterStreet(
     return { here, action: 'Balloon (E)', primary: boardingLawn, zip: 'Watermill (Z)', secondary: millBank };
   }
   action.onclick = () => {
+    if (fall.active) return;
     if (vault.active || vaultOffer) {
       stop();
       vault.press(person);
@@ -2501,6 +2517,7 @@ export function enterStreet(
     );
   }
   zip.onclick = () => {
+    if (fall.active) return;
     if (vault.active) {
       stop();
       vault.leave(person);
@@ -2934,7 +2951,7 @@ export function enterStreet(
     const onRamp = spiral.at !== undefined;
     // The map's ground mask represents the buildings below the bridge.
     // Constrain the actual step against the railings after steering.
-    const ridingSpace = onRamp ? { positionOpen: () => true } : nav;
+    const ridingSpace = onRamp ? { positionOpen: () => true } : cycle ? people.motorPath(bikePaths, person) : nav;
     if (spiral.at !== undefined && input.forward > 0 && !input.strafe)
       input.yaw = spiralHeading(person, spiral.at, input.yaw, dt);
     // A competing local reach can only be cancelled before it has
@@ -2959,10 +2976,14 @@ export function enterStreet(
       if (input.surface === 'grass') input.forward *= 0.68;
     }
     if (!cycle?.engine) motorBrake = false;
-    if (vault.active) vault.step(person, dt);
+    debris.update(dt);
+    if (fall.active) fall.step(person, dt);
+    else if (vault.active) vault.step(person, dt);
     else if (car.active) {
       input.strafe = THREE.MathUtils.clamp(input.strafe + down('ArrowRight') - down('ArrowLeft'), -1, 1);
       car.step(person, input, nav, people, dt);
+      const event = car.takeImpact();
+      if (event) crash(event);
     } else if (boat && (advanceLesson(boat, person, dt) || boat.transfer)) {
       const quay = boat.transfer && transferBoat(boat, person, dt);
       if (quay) {
@@ -3001,7 +3022,7 @@ export function enterStreet(
         input.brake ||= motorBrake;
         if (held || !person.velocity) motorBrake = false;
       }
-      cycle.taken.step(cycle.engine ? people.motorPath(bikePaths, person) : ridingSpace, person, input, dt, reduced);
+      cycle.taken.step(ridingSpace, person, input, dt, reduced);
       if (cycle.taken.parked) {
         if (!cycle.taken.exchanging) lastRide = cycle.taken;
         cycle = undefined;
@@ -3046,14 +3067,21 @@ export function enterStreet(
         input,
         dt,
       );
+    if (cycle?.impact && !onRamp && fall.start(cycle, person, ridingSpace)) {
+      if (cycle.taken) lastRide = cycle.taken;
+      else parkedBike = { x: person.x, z: person.z, bike: cycle };
+      cycle = undefined;
+      stop();
+    }
     if (
-      !car.active && !rail.active && !person.riding && !bus.onboard && !boat && !flight.mode && !seated &&
+      !fall.active && !car.active && !rail.active && !person.riding && !bus.onboard && !boat && !flight.mode && !seated &&
       (input.forward || input.strafe)
     )
       rail.joinRamp(person);
     // Enter by walking through the middle door, even without the action button.
     if (
       sanctuary.ready &&
+      !fall.active &&
       !car.active &&
       !flight.mode &&
       !bus.onboard &&
@@ -3082,6 +3110,7 @@ export function enterStreet(
       !winter.aboard &&
       !rail.active &&
       !car.active &&
+      !fall.active &&
       !vault.active &&
       ((bus.covers(person) && !bus.covers({ x: ox, z: oz })) ||
         (people.blocksBike(person) && !people.blocksBike({ x: ox, z: oz })) ||
@@ -3155,7 +3184,7 @@ export function enterStreet(
       ? church
       : (reading ?? indoors?.site ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom));
     if (
-      dt > 0 && !vault.active && !room && !flight.mode && !seated && !boat && !rail.active && !bus.onboard &&
+      dt > 0 && !fall.active && !vault.active && !room && !flight.mode && !seated && !boat && !rail.active && !bus.onboard &&
       !football.active && !winter.aboard && !currentJump && !cycle && !person.riding && !car.active
     ) {
       pavement.record(nav, person, dt);
@@ -3234,7 +3263,7 @@ export function enterStreet(
     // Let the feet follow the actual displacement after collision resolution,
     // independent of where the player is looking. Backpedalling reverses the gait.
     const reverse = car.active ? car.backwards : input.forward < 0;
-    const moving = !car.active && speed > .18 && speed < 9 && !person.riding && !cycle && !flight.mode && !boat;
+    const moving = !fall.active && !car.active && speed > .18 && speed < 9 && !person.riding && !cycle && !flight.mode && !boat;
     const direction = moving ? Math.atan2(ox - x, oz - z) + (reverse ? Math.PI : 0) : yaw;
     const angle = direction - strideYaw;
     strideYaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-dt * 17));
@@ -3316,7 +3345,7 @@ export function enterStreet(
       (p) => bus.covers(p) || underpassCeiling(p) || stationCeiling(p) || engelsCeiling(p),
       airborne?.phase,
       flight.wing,
-      car.posed,
+      car.posed || fall.active,
       stairs,
       spiral.at !== undefined ? { length: 0.79, open: p => p.y < ground + 2.92 } :
       breweryPosition ? visitorCamera(person) : park.ready ? gateCamera(person) : undefined,
@@ -3324,6 +3353,7 @@ export function enterStreet(
       gesture?.time,
     );
     if (cycle?.engine && !reduced && !cycle.taken?.busy) cam.rotateZ(0.088 * cycle.bank);
+    if (fall.active) fall.render(cam, follow.model, dt, bikePaths, reduced, shoulder);
     if (car.posed) car.camera(cam, follow.model, shoulder, dt, nav, people, reduced);
     if (balloon) {
       trip.camera(cam, person);
@@ -3331,13 +3361,12 @@ export function enterStreet(
       standInBasket(follow.model.root, park.balloon);
       if (!trip.inside) follow.model.update(dt, 0, false, { kind: 'balloon', motion: trip.motion.balance });
     }
-    fishMarket.update(x, z, traversal.heightRevision, dt, cycle, follow.bike.root);
-    // The cargo bike copies the rider transform above. The same city bike
-    // mesh can then stay parked while we walk, shop or use another vehicle.
     if (parkedBike && Math.hypot(parkedBike.x - x, parkedBike.z - z) < 100) {
       const { bike, x: bx, z: bz } = parkedBike;
-      follow.bike.update(bike, bx, floor(bx, bz), bz, reduced);
+      follow.bike.update(bike, bx, playerFloor(bx, bz), bz, reduced);
     }
+    // A fallen delivery bike stays at the crash site until the round resumes.
+    fishMarket.update(x, z, traversal.heightRevision, dt, cycle ?? parkedBike?.bike, follow.bike.root);
     square.update(person, traversal.heightRevision, dt, traversal.remyMarket);
     if (flowers.panel.open) {
       follow.model.root.visible = false;
@@ -3477,6 +3506,7 @@ export function enterStreet(
     const round = cycle?.round;
     const lap = cycle?.circuit;
     const onFoot =
+      !fall.active &&
       !vault.active &&
       !car.active &&
       !rail.active &&
@@ -3639,7 +3669,7 @@ export function enterStreet(
     balloonStops.hidden = !balloon;
     root.classList.toggle('on-rings', flight.course.active || !!target);
     root.classList.toggle('on-boat', !!boat);
-    stick.element.hidden = vault.active || (rail.onboard && !rail.walking) || balloon || !!seated || winter.aboard || bus.onboard;
+    stick.element.hidden = fall.active || vault.active || (rail.onboard && !rail.walking) || balloon || !!seated || winter.aboard || bus.onboard;
     setText(
       view,
       rail.onboard
@@ -3666,7 +3696,7 @@ export function enterStreet(
       'compact-actions',
       !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
     );
-    view.hidden = vault.active || football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
+    view.hidden = fall.active || vault.active || football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
     jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
     ride.hidden =
       jump.hidden || !!boat || churchLift > 0.01 || entranceLift > 0.01 || stageHeight > 0.01 || passage > 0.01;
@@ -3773,6 +3803,7 @@ export function enterStreet(
         setText(zip, 'Leave runway (Z)');
       }
     }
+    if (fall.active) action.hidden = jump.hidden = ride.hidden = zip.hidden = remount.hidden = true;
     const subject =
       (vault.active || vaultOffer ? vault : undefined) ??
       (visiting ? factory.exhibit : undefined) ??
@@ -3835,6 +3866,7 @@ export function enterStreet(
     }
     setText(
       detail,
+      (fall.active ? 'Recovering' : undefined) ??
       (vault.active ? 'Pole vault' : undefined) ??
       car.status ??
         (waitingForChurch && sanctuary.failed ? 'Church download failed' : undefined) ??
@@ -3911,6 +3943,7 @@ export function enterStreet(
     );
     setText(
       help,
+      fall.active ? 'Walk back to your bike and press C to remount' :
       cycle?.engine ? 'W throttle   ·   A / D steer   ·   Shift boost   ·   Space brake   ·   C dismount' :
       vault.active ? 'E or Space plant   ·   Z leave runway' :
       brouwzaal ? 'WASD walk   ·   Drag to look   ·   Main stairs to Sluisstraat   ·   P postcard' :
@@ -4288,7 +4321,8 @@ export function enterStreet(
         // The seated camera is already lowered. Send the floor to other players.
         y: seated ? floor(x, z) : feetY,
         z,
-        yaw: seated ? seatFacing : facing,
+        yaw: seated ? seatFacing : fall.facing ?? facing,
+        fall: fall.snapshot,
         speed: Math.min(70, speed) * (reverse ? -1 : 1),
         jacket: follow.model.jacket,
         jump: airborne?.phase,
@@ -4374,6 +4408,7 @@ export function enterStreet(
       !car.active &&
       !bus.onboard &&
       !cycle &&
+      !fall.active &&
       !person.riding &&
       speed > 0.45 &&
       distance < 1.2
@@ -4414,6 +4449,7 @@ export function enterStreet(
   function dispose() {
     rememberOutside();
     lights.dispose();
+    debris.dispose();
     vault.dispose();
     car.dispose();
     players.dispose();

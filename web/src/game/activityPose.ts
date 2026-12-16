@@ -1,3 +1,4 @@
+import type { FallPose } from './riderFall.ts';
 import type { VaultPose } from './poleVault.ts';
 import { coinPose } from './coinPose.ts';
 import type { stroke } from './rowing.ts';
@@ -17,6 +18,7 @@ export type Activity =
   | { kind: 'protest'; time: number }
   | { kind: 'coin'; time: number }
   | ReturnType<typeof stroke>['pose']
+  | FallPose
   | VaultPose
   | TakePose
   | CarPose
@@ -30,6 +32,7 @@ function targets(frame: Exclude<Activity, { kind: 'protest' | 'coin' }>) {
   switch (frame.kind) {
     case 'scull':
     case 'car':
+    case 'fall':
     case 'vault':
     case 'takeBike':
       return frame;
@@ -203,7 +206,7 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
       turnJoint(waist, axis, pose.pitch);
       turnJoint(waist, up, pose.twist);
       turnJoint(pelvis, up, -0.5 * pose.twist);
-      turnJoint(neck, axis, -pose.pitch * 0.8);
+      turnJoint(neck, axis, frame.kind === 'fall' ? frame.tuck : -pose.pitch * 0.8);
       turnJoint(neck, up, -pose.twist * 0.78);
       if (frame.kind === 'driver') turnJoint(neck, up, frame.steer * 0.5);
       if (frame.kind === 'balloon') turnJoint(neck, up, frame.motion.look * 0.62);
@@ -219,7 +222,7 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
             : v(0.095 * sign, 0, 1);
         pole.applyQuaternion(rotation);
         const seated = frame.kind === 'passenger';
-        if (chain.palm && (frame.kind === 'vault' || frame.kind === 'takeBike' || frame.kind === 'car' || frame.kind === 'scull'))
+        if (chain.palm && (frame.kind === 'fall' || frame.kind === 'vault' || frame.kind === 'takeBike' || frame.kind === 'car' || frame.kind === 'scull'))
           chain.palm(point, pole);
         else if (chain.grip && frame.kind !== 'strike' && frame.kind !== 'keeper') chain.grip(point, pole);
         else fitLimb(chain, point, pole);

@@ -7,6 +7,7 @@ import { driveTone, type RideSound } from '../../../web/src/game/driveSound.ts';
 import { garageVisit, installMotors, motorFromKey, motorPart } from '../../../web/src/game/motorcycles.ts';
 import { cyclist, frameShape } from '../../../web/src/game/cyclist.ts';
 import { parkedApproach, StreetParking } from '../../../web/src/game/streetParking.ts';
+import { riderFall } from '../../../web/src/game/riderFall.ts';
 import { takeBike } from '../../../web/src/game/takeBike.ts';
 import { playableGrid } from './playableGrid.ts';
 
@@ -125,6 +126,26 @@ it.each([0, 1])('grounds both tyres and rides the same articulated model at 15 a
     expect(distance(p)).toBeGreaterThan(9);
     expect(distance(p)).toBeLessThan(10);
     expect(ride.engine!.impact).toBeGreaterThan(0.5);
+    expect(ride.impact).toBeGreaterThan(30);
+    const events: string[] = [];
+    const crash = riderFall(flat, e => events.push(e.kind));
+    expect(crash.start(ride, p, barrier)).toBe(true);
+    expect(taken.parked).toBe(true);
+    for (let j = 0; j < hz * 4; j++) {
+      crash.step(p, 1 / hz);
+      expect(distance(p)).toBeLessThan(10.75);
+    }
+    expect(events).toEqual(['motor', 'slide']);
+    expect(Math.abs(bike.root.rotation.x)).toBeGreaterThan(1.2);
+    p.x = bike.root.position.x + 0.6;
+    p.z = bike.root.position.z;
+    taken.remount(p, p.yaw);
+    advance(3, 0);
+    expect(ride.impact).toBe(0);
+    expect(bike.root.rotation.x).toBeCloseTo(0);
+    expect(bike.root.position.y).toBeCloseTo(0.003);
+    advance(1, 1);
+    expect(p.velocity).toBeGreaterThan(2);
     bike.root.skeleton.dispose();
     shape.geometry.dispose();
     material.dispose();

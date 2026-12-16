@@ -202,6 +202,7 @@ export function pedestrian(
           (!playing ||
             playing.kind === 'balloon' ||
             (playing.kind === 'driver' && !!playing.helm) ||
+            playing.kind === 'fall' ||
             playing.kind === 'takeBike' ||
             playing.kind === 'car' ||
             playing.kind === 'coin' ||

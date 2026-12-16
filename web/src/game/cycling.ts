@@ -83,6 +83,9 @@ export function cycleMotion(yaw: number, round?: BakeryRound, taken?: TakenBike)
     turn: 0,
     grade: 0,
     bank: 0,
+    impact: 0,
+    fallen: 0,
+    kick: 0,
   };
 }
 
@@ -99,6 +102,9 @@ export function canRemount(nav: Paths, floor: Height, p: Point, parked: ReturnTy
 }
 
 export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, input: RoadInput, elapsed: number) {
+  // Keep the incoming velocity for this frame only, even when the
+  // first of many physics substeps brought the tyres to a stop.
+  bike.impact = 0;
   if (elapsed <= 0) return;
   if (bike.engine && bike.taken?.bike.motor) {
     const engine = bike.engine;
@@ -129,6 +135,7 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
         z = p.z + v * dt * dz;
       const rise = floor(x + 0.7 * dx, z + 0.7 * dz) - floor(x - 0.68 * dx, z - 0.68 * dz);
       if (!clear(x, z, yaw) || Math.abs(rise) > 0.64) {
+        bike.impact = v;
         if (p.velocity > 1) engine.hit(v);
         p.velocity = 0;
         // Finish the frame at rest. Reapplying throttle during the
@@ -189,6 +196,7 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
   for (let i = 0; i < steps; i++) {
     const d = (v * elapsed) / steps;
     if (!fits(nav, p.x + dx * d, p.z + dz * d, bike.yaw, !!bike.round)) {
+      bike.impact = v;
       v = 0;
       break;
     }

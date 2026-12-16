@@ -14,6 +14,8 @@ export type Pose = {
   tick?: number;
   /** 0 at takeoff, 1 at touchdown, then recovery. */
   jump?: number;
+  /** A fall remains a walk for older clients. The sign selects the leading shoulder. */
+  fall?: [seconds: number, signedPower: number, tumble: 0 | 1];
   /** Optional for peers that only understand the original travel modes. */
   vehicle?: SharedVehicle;
   wing?: Wing;
@@ -40,7 +42,7 @@ export function chatText(raw: unknown) {
 
 export function readPose(value: unknown): Pose | undefined {
   if (!value || typeof value !== 'object') return;
-  const { x, y, z, yaw, speed, jacket, mode, tick, bike, jump, wing } = value as Pose;
+  const { x, y, z, yaw, speed, jacket, mode, tick, bike, jump, wing, fall } = value as Pose;
   if (
     ![x, y, z, yaw, speed].every(Number.isFinite) ||
     Math.abs(x) > 20000 ||
@@ -65,6 +67,12 @@ export function readPose(value: unknown): Pose | undefined {
     jump <= 1.48
   )
     pose.jump = Math.round(jump * 1000) / 1000;
+  if (
+    mode === 'walk' && pose.jump === undefined && Array.isArray(fall) && fall.length === 3 &&
+    fall.every(Number.isFinite) && fall[0] >= 0 && fall[0] < 3 &&
+    Math.abs(fall[1]) >= 0.05 && Math.abs(fall[1]) <= 1 && (fall[2] === 0 || fall[2] === 1)
+  )
+    pose.fall = [Math.round(fall[0] * 1000) / 1000, cm(fall[1]), fall[2]];
   if (mode === 'glide' && Array.isArray(wing) && wing.length === 6 && wing.every(Number.isFinite)) {
     const bound = (v: number, limit: number) => Math.round(1000 * Math.max(-limit, Math.min(v, limit))) / 1000;
     pose.wing = [
@@ -127,7 +135,7 @@ function readVehicle(p: Pose, v?: SharedVehicle): SharedVehicle | undefined {
     Math.abs(v.side) !== 1 ||
     v.time < -3 ||
     v.time > 9 ||
-    Math.abs(v.bank) > 0.8 ||
+    Math.abs(v.bank) > (v.phase === 'park' && v.key.startsWith('cycling:') ? 1.4 : 0.8) ||
     Math.abs(v.grade) > 0.8 ||
     Math.abs(v.steer) > 1.57 ||
     v.weight < 0 ||

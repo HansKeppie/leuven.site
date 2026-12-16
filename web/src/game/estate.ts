@@ -1,3 +1,4 @@
+import { crumple } from './crumple.ts';
 import * as T from 'three';
 import { finish as F, bevel, propMaterial, propModel } from './livingFinish.ts';
 import { axleOffset, rollingTyre, vehicle } from './livingVehicles.ts';
@@ -210,6 +211,9 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
     drop,
     door,
     rim,
+    dent(x: number, z: number, power: number) {
+      crumple(body, shell, x, z, power);
+    },
     instruments(speed: number, revs: number, braking: boolean) {
       brakes.visible = braking;
       needles[0].rotation.x = 4.66 * revs - 2.33;
@@ -221,6 +225,7 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
     },
     dispose() {
       root.removeFromParent();
+      if (body.geometry !== shell) body.geometry.dispose();
       gauge.dispose();
       indicator.dispose();
       stops.dispose();

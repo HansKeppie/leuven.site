@@ -67,10 +67,10 @@ export function playerBike(scene: T.Scene, floor: (x: number, z: number) => numb
     },
     update(state: Cycle, x: number, y: number, z: number, reduced: boolean) {
       if (!loading && !state.round) void load().catch((e) => console.warn('Bicycle model unavailable', e));
-      const yaw = state.yaw + Math.PI, bank = reduced ? 0 : state.bank;
+      const yaw = state.yaw + Math.PI, bank = state.fallen || (reduced ? 0 : state.bank);
       const { base, pitch } = bikePose(floor, x, y, z, yaw, state.grade);
-      root.position.set(x, base, z);
-      root.rotation.set(-pitch, yaw, bank, 'YXZ');
+      root.position.set(x, base + 0.54 * state.kick + 0.17 * Math.sin(state.fallen) ** 4, z);
+      root.rotation.set(state.kick - pitch, yaw, bank, 'YXZ');
       fork.rotation.y = state.round ? 0 : steerAngle(state.turn);
       for (const wheel of wheels) wheel.rotation.x = state.wheel;
       crank.rotation.x = state.crank;

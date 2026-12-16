@@ -247,6 +247,7 @@ export type TakenBike = {
   readonly canCancel: boolean;
   cancel(): void;
   interrupt(): void;
+  anchorRider(): void;
   dismount(): void;
   remount(p: Explorer, facing: number): void;
   step(nav: Pick<WalkGrid, 'positionOpen'>, person: Explorer, input: RoadInput, dt: number, reduced?: boolean): void;
@@ -313,7 +314,18 @@ export function takeBike(
     reservation?.resume();
   }
   root.name = bike.motor ? 'Taken motorcycle' : 'Taken bicycle';
+  function anchorRider() {
+    if (leftBehind && !empty && !reservation?.depart) {
+      // Preserve the original skeleton and draw, even when the bicycle
+      // moves away. The cyclist stays on their own patch of pavement.
+      const inverse = root.quaternion.clone().invert();
+      rider.position.copy(leftBehind.position).sub(root.position).applyQuaternion(inverse);
+      rider.quaternion.copy(inverse).multiply(leftBehind.rotation);
+      root.boundingSphere!.radius = rider.position.length() + 3.2;
+    } else if (!leftBehind) root.boundingSphere!.radius = 3.2;
+  }
   const taken: TakenBike = {
+    anchorRider,
     bike,
     position,
     rotation,
@@ -394,6 +406,7 @@ export function takeBike(
         duration: Math.min(1.38, Math.max(collecting ? 0.73 : 0.38, distance * 0.59)),
         bank: root.rotation.x,
       };
+      state.impact = state.fallen = 0;
       parked = leaving = braking = false;
       time = 1.42 - pickup.duration;
       person.velocity = 0;
@@ -484,6 +497,8 @@ export function takeBike(
           const tilt = M.smoothstep(time, 0.23, 0.74) * (1 - M.smoothstep(time, 1.72, 2.53));
           const lean = side * tilt * (0.155 + 0.092 * (1 - M.smoothstep(time, 0.74, 1.17)));
           root.rotation.x = pickup ? M.lerp(pickup.bank, lean, M.smoothstep(time, 1.42 - pickup.duration, 1.42)) : lean;
+          if (pickup && Math.abs(pickup.bank) > 0.7)
+            root.position.y = floor(root.position.x, root.position.z) + 0.003 + 0.18 * Math.sin(root.rotation.x) ** 4;
           state.grade = root.rotation.z;
           state.turn = -side * 0.23 * tilt;
         }
@@ -499,14 +514,7 @@ export function takeBike(
           reservation?.depart?.(side);
         }
       }
-      if (leftBehind && !empty && !reservation?.depart) {
-        // Preserve the original skeleton and draw, even when the bicycle
-        // moves away. The cyclist stays on their own patch of pavement.
-        const inverse = root.quaternion.clone().invert();
-        rider.position.copy(leftBehind.position).sub(root.position).applyQuaternion(inverse);
-        rider.quaternion.copy(inverse).multiply(leftBehind.rotation);
-        root.boundingSphere!.radius = rider.position.length() + 3.2;
-      } else if (!leftBehind) root.boundingSphere!.radius = 3.2;
+      anchorRider();
       const body = board(bike, leaving || pickup ? Math.max(time, 1.42) : time, side, level, shoulder);
       position.copy(body.place).applyQuaternion(plane).add(root.position);
       rotation.copy(plane).multiply(body.turn);

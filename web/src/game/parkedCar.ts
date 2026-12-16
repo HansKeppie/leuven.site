@@ -1,3 +1,4 @@
+import type { Impact } from './impact.ts';
 import { Powertrain, type RoadInput } from './powertrain.ts';
 import * as T from 'three';
 import { along, type Bay, type StreetParking } from './streetParking.ts';
@@ -138,6 +139,8 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   scene.add(root);
   let engine = new Powertrain('car');
   let boom = 1;
+  let recoil: { age: number; power: number; side: number; end: number; flank: number; incoming: number } | undefined;
+  let collision: Impact | undefined;
   let speed = 0,
     steer = 0,
     braking = false,
@@ -197,7 +200,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
           otherSlot: a.occupied?.car.slot,
         })
       )
-        return true;
+        return a.kind === 'driving' ? a.root.position : true;
     for (const c of parked)
       if (
         c !== target &&
@@ -208,7 +211,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
           otherSlot: c.slot,
         })
       )
-        return true;
+        return c.root.position;
     for (const d of drivers)
       if (d !== motorist && overlaps(target.slot, p, yaw, d.root.position, 'walking', { door, recovery })) return true;
     return false;
@@ -392,6 +395,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     return tall ? takeVanPose(t, wheel, ground) : takeCarPose(t, wheel, ground, car.drop);
   }
   function park() {
+    recoil = collision = undefined;
     const resume = borrowed;
     if (resume) {
       parked.delete(resume.car);
@@ -414,6 +418,17 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       update(0);
     }
   }
+  // Door clearance and pedestrian right of way can also stop a car.
+  // Reserve the impact response for contact with solid geometry.
+  function hit(x: number, z: number) {
+    if (time !== seated || Math.abs(speed) < 4.6) return false;
+    const power = Math.min(1, (Math.abs(speed) - 1.8) / 22) * (Math.abs(x) < 1.65 ? 0.62 : 1);
+    const end = Math.sign(speed);
+    recoil = { age: 0, power, side: z, end, flank: 0, incoming: Math.abs(speed) };
+    collision = { kind: 'car', ...at(x, z), yaw: state.yaw - half * end, power };
+    car.dent(x, z, power);
+    return false;
+  }
   // Sweep the body in small increments. The rear axle follows an arc,
   // so a reversing car backs out on the same line it drove in on.
   function roll(nav: WalkGrid, road: Road, dt: number) {
@@ -422,20 +437,42 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     const mid = state.yaw + da / 2,
       yaw = state.yaw + da;
     const p = world(state, mid - engine.slip, d, -2 * axle * Math.sin(da / 2));
-    if (blockedByTraffic(road, p, yaw, false) || (atDoor(p, yaw) && !atDoor())) return false;
+    const contact = blockedByTraffic(road, p, yaw, false);
+    const halfLength = tall ? van.halfLength : 2.22, halfWidth = tall ? van.halfWidth : 0.93;
+    if (contact && contact !== true) {
+      const q = local(p, yaw, contact);
+      return hit(T.MathUtils.clamp(q.x, -halfLength, halfLength), T.MathUtils.clamp(q.z, -halfWidth, halfWidth));
+    }
+    if (contact || (atDoor(p, yaw) && !atDoor())) return false;
     for (let i = -6; i <= 6; i++)
       for (let j = -3; j <= 3; j++) {
         if (Math.abs(i) < 6 && Math.abs(j) < 3) continue;
-        const test = world(p, yaw, i * (tall ? van.halfLength / 6 : 0.37), j * (tall ? van.halfWidth / 3 : 0.31));
-        if (!nav.positionOpen(test) || road.service.covers(test)) return false;
+        const x = i * (halfLength / 6), z = j * (halfWidth / 3);
+        const test = world(p, yaw, x, z);
+        if (!nav.positionOpen(test) || road.service.covers(test)) {
+          // A flat wall often hits the whole bumper within one tick.
+          // Average the contacts so it doesn't always dent the left lamp.
+          let sum = z, count = 1;
+          if (Math.abs(i) === 6 && Math.abs(speed) >= 4.6)
+            for (let k = j + 1; k <= 3; k++) {
+              const offset = k * (halfWidth / 3);
+              const q = world(p, yaw, x, offset);
+              if (!nav.positionOpen(q) || road.service.covers(q)) {
+                sum += offset;
+                count++;
+              }
+            }
+          return hit(x, sum / count);
+        }
         if (Math.abs(i) === 6 && Math.abs(j) === 3 && Math.abs(floor(test.x, test.z) - root.position.y) > 0.58)
-          return false;
+          return hit(x, z);
       }
     Object.assign(state, p, { yaw });
     return true;
   }
   function step(person: Explorer, input: RoadInput, nav: WalkGrid, road: Road, dt: number) {
     if (!active) return;
+    if (recoil && (recoil.age += dt) > 1.48) recoil = undefined;
     const driving = time === seated && !leaving;
     // Allow time to step up to the cab without slowing the approach.
     const actionTime = tall && time >= 0 ? dt * 0.828 : dt;
@@ -491,6 +528,15 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       if (time <= 0) car.controls(0, steer * 1.41);
     } else if (time > 0)
       frame = tall ? vanPose(time, steer * 1.41, ground) : carPose(time, steer * 1.41, ground, car.drop);
+    if (recoil && frame) {
+      const { age, power, end, side } = recoil;
+      const dip = power * Math.exp(-5.3 * age) * Math.sin(17 * age);
+      body.rotation.z -= 0.104 * end * dip;
+      body.rotation.x += 0.11 * side * dip;
+      const belt = power * Math.exp(-6 * age) * Math.sin(19 * age);
+      frame.pose.pitch += 0.71 * end * belt;
+      frame.pose.twist -= 0.24 * side * belt;
+    }
     if (time >= seated && borrowed) {
       // Only transfer the recovered person after commit. Until then a
       // travel action can still return this driver to the same seat.
@@ -568,7 +614,8 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         view.set(lerp(-3.71, -6.59, follow), lerp(2.42, 3.32, follow), lerp(-4.36, -0.48, follow));
       }
       if (!still) {
-        const fast = smoothstep(Math.abs(speed), 2, 30) * follow;
+        const approach = recoil ? recoil.incoming * Math.exp(-recoil.age * 8) : 0;
+        const fast = smoothstep(Math.max(approach, Math.abs(speed)), 2, 30) * follow;
         const bend = engine.turn * fast;
         // Look through the turn and pull back under boost. Apply these
         // offsets before the occlusion sweep so the camera stays outside.
@@ -577,6 +624,20 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         view.x -= fast * (engine.boosting ? 1.32 : 0.62);
         view.y -= fast * 0.31;
         view.z += follow * (engine.slip * 4.8 - bend * 2);
+        if (recoil) {
+          // Carry the chase camera past the rear corner under deceleration.
+          // Bias towards the open side, then settle behind the car again.
+          if (!recoil.flank) {
+            const preferred = Math.sign(recoil.side || 1);
+            recoil.flank = nav.wallClear(at(-1, preferred * 3.8)) ? preferred : -preferred;
+          }
+          const sweep = smoothstep(recoil.age, 0, 0.52) * (1 - smoothstep(recoil.age, 0.63, 1.48));
+          const pan = sweep * (0.32 + 0.68 * recoil.power) * (1 - smoothstep(Math.abs(speed), 0.5, 6));
+          view.x += 3.93 * pan;
+          view.z += recoil.flank * 5.84 * pan;
+          view.y += 1.79 * pan;
+          target.x += 0.6 * pan;
+        }
       }
       // A following bus can pull up during the door swing. Tuck
       // the camera in ahead of it, then ease back on departure.
@@ -618,8 +679,20 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     }
     cam.position.lerp(view, blend);
     cam.quaternion.slerp(rotation, blend);
+    if (recoil && !still) {
+      const { age, power, end, side } = recoil;
+      const shake = power * Math.exp(-9 * age) * Math.sin(37 * age);
+      cam.translateZ(-0.31 * end * shake);
+      cam.rotateX(-0.054 * end * shake);
+      cam.rotateZ(0.062 * side * shake);
+    }
   }
   return {
+    takeImpact() {
+      const event = collision;
+      collision = undefined;
+      return event;
+    },
     get engine() {
       return engine;
     },
