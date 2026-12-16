@@ -1302,9 +1302,20 @@ export function argentaLocal(x: number, z: number) {
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
+// W254 • The lean-to and the gable on Blokkenstraat are one restaurant.
+// The white door surround is to the right of the original window marker.
+export const ilDaino = {
+  file: 'IlDaino', x: -2167.71, z: 4030.31, yaw: 1.4994,
+  left: -5.986, right: 5.958, door: 2.045, sign: 3.126,
+  outline: [
+    [-5.986, 0], [5.958, -0.006], [6.134, -8.159], [5.826, -11.905], [-2.234, -11.698],
+    [-1.991, -8.15], [-5.856, -8.074], [-5.986, 0],
+  ],
+};
+
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1584,6 +1595,20 @@ export function fittedFrontFixtures() {
     for (let i = 0; i <= n; i++)
       post(site, u + ((x - u) * i) / n, d + ((z - d) * i) / n, radius, top);
   }
+  // The side passage runs along the outside of the terrace screen.
+  for (let i = 1; i < ilDaino.outline.length; i++) {
+    const [a, b] = ilDaino.outline[i - 1], [c, d] = ilDaino.outline[i];
+    row(ilDaino, a, b, c, d, 0.168, i < 3 ? 5.98 : 3.25);
+  }
+  row(ilDaino, -5.73, -8.074, -5.73, -17.937, 0.155, 1.81);
+  row(ilDaino, -5.73, -17.937, 5.673, -17.937, 0.229, 1.81);
+  row(ilDaino, 5.673, -17.937, 5.715, -11.905, 0.207, 1.97);
+  for (const x of [-5.891, 5.823]) row(ilDaino, x, 0.26, x, 2.063, 0.111, 1.283);
+  row(ilDaino, 3.749, 0.856, 5.139, 0.839, 0.343, 0.891);
+  row(ilDaino, 1.632, 0.123, 2.454, 0.123, 0.126, 0.16);
+  post(ilDaino, -5.982, 2.266, 0.057, 2.532);
+  post(ilDaino, -5.574, 1.385, 0.192, 0.934);
+
   // The display ends before the passage. Its two sides continue into
   // a narrow open court, with daylight beyond the balcony.
   for (const [a, b] of [[-10.195, argenta.passage], [argenta.pier, 10.837]])
