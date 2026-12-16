@@ -1219,6 +1219,30 @@ export const docsBar = {
   tree: [-1.582, 2.552],
 };
 
+// Martelarenplaats, Linden. Number 3 has two recessed glazed bays.
+// The former chip shop pin is on the narrow private house at 5.
+export const nuu = {
+  file: 'Nuu',
+  x: 4757.41,
+  z: -1747.29,
+  yaw: -1.4232,
+  left: -7.41,
+  right: 5.57,
+  edge: [
+    [-9.47, -7.78], [-7.41, -0.81], [-3.52, -1.96], [-3.15, -0.86],
+    [-0.15, -0.9], [-0.36, -1.63], [4.09, -2.91], [4.58, -1], [5.57, -1],
+  ],
+  terrace: [-6.43, -4.17, -1.894],
+};
+export const frietverslinder = {
+  file: 'Frietverslinder',
+  ...frontPoint(nuu, 7.635, -1.425),
+  yaw: nuu.yaw,
+  width: Math.hypot(4.13, 0.85),
+  // Both façades measured from the Nuu. pin.
+  edge: [[5.57, -1], [9.7, -1.85], [13.95, -2.75]],
+};
+
 // Kerkstraat 28. The old display covered the whole building.
 // The salon sign occupies only the pier to the left of the white door.
 export const frisador = {
@@ -1592,7 +1616,7 @@ export const rudi = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2006,6 +2030,17 @@ export function fittedFrontFixtures() {
   row(fikaLab, 3.586, -0.879, 3.586, -0.218, 0.242, 1.821);
   row(fikaLab, 4.258, -0.941, 5.864, -0.941, 0.194, 1.052);
   row(interBikes, -2.781, 0.337, -2.482, 0.337, 0.118, 2.361);
+
+  // The two set-backs lead to the café door and the private door.
+  for (const edge of [nuu.edge, frietverslinder.edge]) {
+    for (let j = 1; j < edge.length; j++) {
+      const [u, d] = edge[j - 1], [x, z] = edge[j];
+      row(nuu, u, d, x, z, 0.121, 5.92);
+    }
+  }
+  for (const x of nuu.terrace) row(nuu, x - 0.58, 0.328, x + 0.58, 0.328, 0.285, 0.817);
+  row(nuu, 12.59, -2.213, 13.488, -2.401, 0.302, 0.437);
+  post(nuu, -5.65, 10.94, 0.087, 5.64);
 
   // The passage alongside number 28 leads to the set-back gable at 26.
   for (const edge of [frisador.edge, frisador.next]) {
