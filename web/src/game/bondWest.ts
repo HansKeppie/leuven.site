@@ -1,4 +1,4 @@
-import { bondDisplays } from '../../../shared/bondWest.ts';
+import { bondDisplays, theatreDisplays } from '../../../shared/bondWest.ts';
 import type { Shop } from './shopSites.ts';
 
 // The survey places the wide Neuhaus pin off centre. Both shop units share
@@ -16,5 +16,23 @@ export function bondCorridor(street: string, x: number, z: number) {
     street === 'Bondgenotenlaan' &&
     ((x === 256.69 && z === 30.57) ||
       bondDisplays.some((site) => Math.abs(site.x - x) < 0.04 && Math.abs(site.z - z) < 0.04))
+  );
+}
+
+// Portobello spans 16 and 18. Its old pin and the diagonal wall face
+// into the party wall. The café pin lies west of the centre of the hotel.
+export function theatreWindow([, streetName, , x, z]: Shop) {
+  return (
+    streetName === 'Bondgenotenlaan' &&
+    ((x === 282.53 && z === 48.48) || theatreDisplays.some((site) => Math.hypot(site.x - x, site.z - z) < 0.64))
+  );
+}
+export function theatreUpper(x: number, z: number) {
+  return (x === 282.21875 && z === 47.03125) || theatreDisplays.some((site) => x === site.x && z === site.z);
+}
+export function theatreCorridor(street: string, x: number, z: number) {
+  return (
+    street === 'Bondgenotenlaan' &&
+    theatreDisplays.some((site) => Math.abs(site.x - x) < 0.04 && Math.abs(site.z - z) < 0.04)
   );
 }

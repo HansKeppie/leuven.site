@@ -3,8 +3,8 @@ import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, a
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
-import { bondDisplays } from '../../../shared/bondWest.ts';
-import { bondWindow } from './bondWest.ts';
+import { allBondDisplays } from '../../../shared/bondWest.ts';
+import { bondWindow, theatreWindow } from './bondWest.ts';
 import { diestReplaced } from './diestWest.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
 
@@ -63,8 +63,8 @@ export async function shopSites(signal: AbortSignal) {
     [827.32, -238.07, 0.415, 16.59],
     [879.64, -241.27, -2.663, 7.32],
   ]) index.add(x, z, ['Diestsestraat', 'Diestsestraat', 'retail', x, z, yaw, width]);
-  shops = shops.filter((shop) => !diestReplaced(shop) && !bondWindow(shop));
-  for (const { name, trade, x, z, yaw, width } of bondDisplays)
+  shops = shops.filter((shop) => !diestReplaced(shop) && !bondWindow(shop) && !theatreWindow(shop));
+  for (const { name, trade, x, z, yaw, width } of allBondDisplays)
     index.add(x, z, [name, 'Bondgenotenlaan', trade, x, z, yaw, width]);
   for (const { name, trade, x, z, yaw, width } of allDiestDisplays)
     index.add(x, z, [name, 'Diestsestraat', trade, x, z, yaw, width]);

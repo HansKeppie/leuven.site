@@ -1,6 +1,6 @@
 import junction from '../../../shared/diestJunction.json';
-import { bondCentre } from '../../../shared/bondWest.ts';
-import { bondUpper } from './bondWest.ts';
+import { bondCentre, theatreCentre } from '../../../shared/bondWest.ts';
+import { bondUpper, theatreUpper } from './bondWest.ts';
 import { gateCentre, gateDisplays, vintageCentre, pianoDisplays, pianoCentre, blauwput, kinepolis, cinemaCentre, sparCentre, coffeeCentre, salonCentre, salonCorners, cornerCentre, cks, gableCentre, sportsCentre, terraceCentre, arcadeCentre, kamina, diestCentre, diestWidth, eastCentre, fashionCentre, junctionCentre } from '../../../shared/diestWest.ts';
 import { upperReplaced } from './diestWest.ts';
 import survey from '../../../shared/diestWest.json';
@@ -99,7 +99,10 @@ const gateWall: StreetWall = [
 const bondWall: StreetWall = [
   bondCentre.x, bondCentre.z, 0, 81, 49, 'BondWest', 0,
 ];
-const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall, pianoWall, vintageWall, gateWall, bondWall]);
+const theatreWall: StreetWall = [
+  theatreCentre.x, theatreCentre.z, 0, 144, 51, 'BondTheatre', 0,
+];
+const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall, pianoWall, vintageWall, gateWall, bondWall, theatreWall]);
 
 // The block tile comes to a sharp point. Clip only the projecting wedge
 // behind the chamfered shop door, and only while its replacement is drawn.
@@ -127,7 +130,7 @@ const modern = [0x9b8270, 0x764d3f, 0xbdb7a9, 0x8e5a44, 0xc0ad95];
 
 export function elevation(row: StreetWall, grade: number, put: Piece) {
   const [x, z, , w, eave, style, ground] = row;
-  if (upperReplaced(x, z) || bondUpper(x, z)) return;
+  if (upperReplaced(x, z) || bondUpper(x, z) || theatreUpper(x, z)) return;
   // The fitted salon includes the full upper elevation on Lepelstraat.
   // Its bevel cuts through the old loft's corner lintel and window sill.
   if (x === 583.03125 && z === -113) return;

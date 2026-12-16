@@ -1,4 +1,4 @@
-import { bondDisplays } from './bondWest.ts';
+import { allBondDisplays, theatreDisplays, theatreStands } from './bondWest.ts';
 import { street } from './shopStreet.ts';
 import gate from './diestGate.json' with { type: 'json' };
 import vintage from './diestVintage.json' with { type: 'json' };
@@ -151,7 +151,7 @@ export function shiftDiestTrees(data: Int16Array, cx: number, cz: number, terrai
 // shorter second line follows the trestle bench outside number 23.
 export function diestWestFixtures() {
   const fixtures: Fixture[] = [];
-  for (const site of [...allDiestDisplays, ...bondDisplays]) {
+  for (const site of [...allDiestDisplays, ...allBondDisplays]) {
     const { name, x, z, yaw, width } = site;
     function line(mid: number, span: number, depth: number, radius: number, top: number) {
       const n = Math.ceil(span / 0.435);
@@ -240,6 +240,7 @@ export function diestWestFixtures() {
   addStands(cinema.stands, cinemaDisplays);
   addStands(piano.stands, pianoDisplays);
   addStands(gate.stands, gateDisplays);
+  addStands(theatreStands, theatreDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;
   for (const [i, u, d] of sports.stands) {
