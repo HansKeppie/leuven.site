@@ -11,7 +11,7 @@ import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWin
 import { diestReplaced } from './diestWest.ts';
 import { bandagisterie, brusselsesteenwegSites, fakbar, orientHerent, pharmanema } from '../../../shared/fittedFronts.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
-import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
 export type Shop = [string, string, string, number, number, number, number];
@@ -115,6 +115,12 @@ export async function shopSites(signal: AbortSignal) {
         const centre = frontPoint(site, u, d);
         index.add(centre.x, centre.z, [shop[0], shop[1], shop[2], centre.x, centre.z, site.yaw + angle, width]);
       }
+      continue;
+    }
+    if (shop[3] === loempia.pin[0] && shop[4] === loempia.pin[1]) {
+      const { x, z, yaw, right, left } = loempia;
+      shop.splice(3, 4, x, z, yaw, right - left);
+      reserveWall(shop, loempia, loempia.edge);
       continue;
     }
     if (shop[3] === medina.x && shop[4] === medina.z) {

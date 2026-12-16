@@ -16,6 +16,7 @@ import {
   goedhuys,
   lagratcia,
   layensSites,
+  loempia,
   minnepoort,
   minnepoortSteps,
   seinhuis,
@@ -39,15 +40,16 @@ const shops = JSON.parse(readFileSync(dir + 'windows.json', 'utf8')) as [
 ][];
 it('has one original window per fitted model, preserving the bearing outside resurveyed sites', () => {
   for (const site of fittedFronts) {
-    // Number 8 was pinned on the corner office. Match the original
-    // survey keys here and check the new wall bearings in layensplein.
-    const correction = layensSites.find(({ walls }) => walls[0] === site);
+    // Number 8 was pinned on the corner office and 72C on the party wall.
+    // Check corrected bearings in the separate street tests.
+    const correction = site === loempia ? loempia : layensSites.find(({ walls }) => walls[0] === site);
     const [sx, sz] = correction?.pin ?? [site.x, site.z];
     const spans = shops.filter(([, , , x, z]) => x === sx && z === sz);
     expect(spans).toHaveLength(1);
     // The curved entrance at 13B originally followed one chord. The
     // building follows the footway, checked separately in wouters.test.
     if (site === crelanDD) expect(spans[0].slice(5)).toEqual([-1.0281, 2.71]);
+    else if (site === loempia) expect(spans[0].slice(5)).toEqual([2.0885, 8.35]);
     else if (!correction) expect(spans[0][5]).toBe(site.yaw);
   }
 });

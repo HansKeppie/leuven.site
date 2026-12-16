@@ -907,6 +907,15 @@ export const tMore = {
   left: -3.556, right: 4.491, entrance: -0.28, depth: 8.431,
 };
 
+// Vlamingenstraat 72C. The survey pin is on the party wall. Follow
+// both projecting houses back to the three leaves in the recess.
+export const loempia = {
+  file: 'Loempialand', x: 271.9125, z: 479.5495, yaw: 0.6287,
+  left: -1.899, right: 1.898, door: -0.898, depth: 8.541,
+  pin: [272.01, 475.87] as const,
+  edge: [[-6.278, 1.173], [-2.023, 1.45], [-1.899, 0], [1.898, 0], [1.727, 1.637], [7.115, 1.905]],
+};
+
 // Guzzi, Frederik Lintsstraat 5. The door is offset towards the grey gate.
 export const guzzi = {
   file: 'Guzzi', x: 284.94, z: 504.18, yaw: -1.224,
@@ -2012,7 +2021,7 @@ export const fittedFronts = [
   ...brusselsesteenwegSites,
   bandagisterie, fakbar, pharmanema,
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua, joker, pureHair, crelanDD, printingShop,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua, joker, pureHair, crelanDD, printingShop, loempia,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2356,6 +2365,10 @@ export function fittedFrontFixtures() {
   for (const x of [-2.329, 1.841]) row(tMore, x, 0.352, x, 1.871, 0.296, 0.85);
   post(tMore, -1.24, 2.08, 0.433, 1.719);
   // The menu is beside the entrance. Leave the tiled hall open to its inner door.
+  for (let i = 1; i < loempia.edge.length; i++) {
+    const [u, d] = loempia.edge[i - 1], [x, z] = loempia.edge[i];
+    row(loempia, u, d, x, z, 0.145, 3.362);
+  }
   row(guzzi, -5.15, 0.077, 0.64, 0.077, 0.131, 3.53);
   row(guzzi, 2.094, 0.077, 6.23, 0.077, 0.131, 3.53);
   for (const x of [0.662, 2.072]) row(guzzi, x, 0, x, -2.982, 0.108, 2.874);
