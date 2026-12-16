@@ -1,4 +1,4 @@
-import { bondDisplays, crossingDisplays, theatreDisplays } from '../../../shared/bondWest.ts';
+import { arcadesDisplays, bondDisplays, crossingDisplays, theatreDisplays } from '../../../shared/bondWest.ts';
 import type { Shop } from './shopSites.ts';
 
 // The survey places the wide Neuhaus pin off centre. Both shop units share
@@ -49,5 +49,20 @@ export function crossingCorridor(street: string, x: number, z: number) {
   return (
     street === 'Bondgenotenlaan' &&
     crossingDisplays.some((site) => Math.abs(site.x - x) < 0.04 && Math.abs(site.z - z) < 0.04)
+  );
+}
+
+// The pins on the long fronts of 54 and 56 are offset towards the doors.
+// The optician at 57 is distinct from the existing eyewear display at 50A.
+export function arcadesWindow([, streetName, , x, z]: Shop) {
+  return streetName === 'Bondgenotenlaan' && arcadesDisplays.some((site) => Math.hypot(site.x - x, site.z - z) < 1.94);
+}
+export function arcadesUpper(x: number, z: number) {
+  return arcadesDisplays.some((site) => x === site.x && z === site.z);
+}
+export function arcadesCorridor(street: string, x: number, z: number) {
+  return (
+    street === 'Bondgenotenlaan' &&
+    arcadesDisplays.some((site) => Math.abs(site.x - x) < 0.04 && Math.abs(site.z - z) < 0.04)
   );
 }

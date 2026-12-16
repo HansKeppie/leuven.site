@@ -68,7 +68,7 @@ it('replaces the eight shop pins around the Theater Hotel and only their fitted 
       'Susula',
       'Twice as Nice',
     ]);
-    for (const name of ['Royal Kapsalon', 'WEAR'])
+    for (const name of ['Bellerose', 'Nike'])
       expect(shops.some(([n, s]) => n === name && s === 'Bondgenotenlaan')).toBe(true);
     for (const [i, { width }] of rows.entries()) {
       for (let u = -width / 2; u <= width / 2; u += 0.22) {

@@ -1,4 +1,4 @@
-import { allBondDisplays, crossingDisplays, crossingStands, theatreDisplays, theatreStands } from './bondWest.ts';
+import { allBondDisplays, arcadesDisplays, arcadesStands, crossingDisplays, crossingStands, theatreDisplays, theatreStands } from './bondWest.ts';
 import { street } from './shopStreet.ts';
 import gate from './diestGate.json' with { type: 'json' };
 import vintage from './diestVintage.json' with { type: 'json' };
@@ -242,6 +242,7 @@ export function diestWestFixtures() {
   addStands(gate.stands, gateDisplays);
   addStands(theatreStands, theatreDisplays);
   addStands(crossingStands, crossingDisplays);
+  addStands(arcadesStands, arcadesDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;
   for (const [i, u, d] of sports.stands) {
