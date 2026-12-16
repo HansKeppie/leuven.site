@@ -7,7 +7,7 @@ import gallery from './bondGallery.json' with { type: 'json' };
 import crossing from './bondCrossing.json' with { type: 'json' };
 import theatre from './bondTheatre.json' with { type: 'json' };
 import plan from './bondWest.json' with { type: 'json' };
-import { street } from './shopStreet.ts';
+import { coveredEntries, street } from './shopStreet.ts';
 
 function block(data: typeof plan | typeof theatre | typeof crossing | typeof arcades | typeof gallery | typeof station | typeof square | typeof boutique | typeof terminus) {
   const line = street(data);
@@ -25,17 +25,7 @@ export const { centre: stationCentre, displays: stationDisplays } = block(statio
 export const { centre: squareCentre, displays: squareDisplays } = block(square);
 export const { centre: boutiqueCentre, displays: boutiqueDisplays } = block(boutique);
 export const { centre: terminusCentre, displays: terminusDisplays } = block(terminus);
-export const bondPassages = terminus.passages.map(([index, left, right, depth, height]) => {
-  const site = terminusDisplays[index];
-  const u = (left + right) / 2;
-  const opening = {
-    ...site,
-    x: site.x + Math.cos(site.yaw) * u,
-    z: site.z - Math.sin(site.yaw) * u,
-    width: right - left,
-  };
-  return { site, opening, left, right, depth, height, grade: Number(terminus.fronts[index][6]) };
-});
+export const bondPassages = coveredEntries(terminus, terminusDisplays);
 export const terminusStands = terminus.stands;
 export const boutiqueStands = boutique.stands;
 export const squareStands = square.stands;

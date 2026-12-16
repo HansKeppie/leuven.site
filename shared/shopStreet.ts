@@ -17,3 +17,21 @@ export function street(plan: { x: number; z: number; yaw: number }) {
   }
   return { point, display };
 }
+
+/** The walking surface, solid returns and the cut in the tile use the same doorway. */
+export function coveredEntries(
+  plan: { passages: number[][]; fronts: (string | number)[][] },
+  displays: ReturnType<ReturnType<typeof street>['display']>[],
+) {
+  return plan.passages.map(([index, left, right, depth, height]) => {
+    const site = displays[index];
+    const u = (left + right) / 2;
+    const opening = {
+      ...site,
+      x: site.x + Math.cos(site.yaw) * u,
+      z: site.z - Math.sin(site.yaw) * u,
+      width: right - left,
+    };
+    return { site, opening, left, right, depth, height, grade: Number(plan.fronts[index][6]) };
+  });
+}

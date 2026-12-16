@@ -1,3 +1,4 @@
+import { berlinCentre, berlinPassages, berlinUpper } from '../../../shared/brusselsBerlin.ts';
 import junction from '../../../shared/diestJunction.json';
 import { bondPassages, terminusCentre, boutiqueCentre, squareCentre, stationCentre, galleryCentre, arcadesCentre, bondCentre, crossingCentre, theatreCentre } from '../../../shared/bondWest.ts';
 import { terminusUpper, boutiqueUpper, squareUpper, stationUpper, galleryUpper, arcadesUpper, bondUpper, crossingUpper, theatreUpper } from './bondWest.ts';
@@ -123,7 +124,10 @@ const boutiqueWall: StreetWall = [
 const terminusWall: StreetWall = [
   terminusCentre.x, terminusCentre.z, 0, 105, 49, 'BondEnd', 0,
 ];
-const surveyed = new Set([diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall, pianoWall, vintageWall, gateWall, bondWall, theatreWall, crossingWall, arcadesWall, galleryWall, stationWall, squareWall, boutiqueWall, terminusWall]);
+const berlinWall: StreetWall = [
+  berlinCentre.x, berlinCentre.z, 0, 86, 39, 'BrusselsBerlin', 0,
+];
+const surveyed = new Set([berlinWall, diestWall, junctionWall, fashionWall, eastWall, arcadeWall, terraceWall, sportsWall, gableWall, cornerWall, salonWall, coffeeWall, sparWall, cinemaWall, pianoWall, vintageWall, gateWall, bondWall, theatreWall, crossingWall, arcadesWall, galleryWall, stationWall, squareWall, boutiqueWall, terminusWall]);
 
 // The block tile comes to a sharp point. Clip only the projecting wedge
 // behind the chamfered shop door, and only while its replacement is drawn.
@@ -151,7 +155,7 @@ const modern = [0x9b8270, 0x764d3f, 0xbdb7a9, 0x8e5a44, 0xc0ad95];
 
 export function elevation(row: StreetWall, grade: number, put: Piece) {
   const [x, z, , w, eave, style, ground] = row;
-  if (upperReplaced(x, z) || bondUpper(x, z) || theatreUpper(x, z) || crossingUpper(x, z) || arcadesUpper(x, z) || galleryUpper(x, z) || stationUpper(x, z) || squareUpper(x, z) || boutiqueUpper(x, z) || terminusUpper(x, z)) return;
+  if (berlinUpper(x, z) || upperReplaced(x, z) || bondUpper(x, z) || theatreUpper(x, z) || crossingUpper(x, z) || arcadesUpper(x, z) || galleryUpper(x, z) || stationUpper(x, z) || squareUpper(x, z) || boutiqueUpper(x, z) || terminusUpper(x, z)) return;
   // FIKA LAB wraps round Riddersstraat and meets the set-back balcony at 200.
   if ((x === -706.21875 && z === -159.5) || (x === -701.03125 && z === -156.8125)
     || (x === -695.21875 && z === -156)) return;
@@ -468,7 +472,7 @@ export function winkelstraten(
     const [x, z, a] = wall;
     const c = Math.cos(a),
       s = Math.sin(a);
-    const y = floor(x + s, z + c);
+    const y = wall === berlinWall ? berlinCentre.grade : floor(x + s, z + c);
     stamp.rotation.y = a;
     const put: Piece = (name, u, h, w = 1, v = 1, colour = 0xffffff, d = 0) => {
       const batch = batches.get(name)!;
@@ -553,6 +557,10 @@ export function winkelstraten(
           fit(wall);
         }
         submit();
+      }
+      if (batches.get('BrusselsBerlin_Frame')?.mesh?.visible) {
+        for (const { opening, grade: pavement, depth, height } of berlinPassages)
+          trimCorner(opening, 0.28, pavement - 0.48, pavement + height, depth + 0.14);
       }
       if (batches.get('BondEnd_Frame')?.mesh?.visible) {
         for (const { opening, grade: pavement, depth, height } of bondPassages)

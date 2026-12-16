@@ -1,3 +1,4 @@
+import { berlinDisplays, berlinPassages, berlinStands } from './brusselsBerlin.ts';
 import { allBondDisplays, bondPassages, arcadesDisplays, arcadesStands, terminusDisplays, terminusStands, boutiqueDisplays, boutiqueStands, squareDisplays, squareStands, stationDisplays, stationStands, galleryDisplays, galleryStands, galleryTables, crossingDisplays, crossingStands, theatreDisplays, theatreStands } from './bondWest.ts';
 import { street } from './shopStreet.ts';
 import gate from './diestGate.json' with { type: 'json' };
@@ -151,7 +152,8 @@ export function shiftDiestTrees(data: Int16Array, cx: number, cz: number, terrai
 // shorter second line follows the trestle bench outside number 23.
 export function diestWestFixtures() {
   const fixtures: Fixture[] = [];
-  for (const site of [...allDiestDisplays, ...allBondDisplays]) {
+  const passages = [...bondPassages, ...berlinPassages];
+  for (const site of [...allDiestDisplays, ...allBondDisplays, ...berlinDisplays]) {
     const { name, x, z, yaw, width } = site;
     function line(mid: number, span: number, depth: number, radius: number, top: number) {
       const n = Math.ceil(span / 0.435);
@@ -165,9 +167,9 @@ export function diestWestFixtures() {
         });
       }
     }
-    const passage = bondPassages.find((p) => p.site === site);
+    const passage = passages.find((p) => p.site === site);
     if (passage) {
-      // The bank drive and the recessed office share the same wall coordinates as the Blender model.
+      // Keep the pavement open up to the back wall of each covered entry.
       const { left, right, depth, height } = passage;
       line((left - width / 2) / 2, left + width / 2, 0.195, 0.31, height);
       line((right + width / 2) / 2, width / 2 - right, 0.195, 0.31, height);
@@ -225,6 +227,8 @@ export function diestWestFixtures() {
         line(u, 0.46, 1.888, 0.256, 0.92);
       }
     }
+    if (site === berlinDisplays[1]) line(-1.893, 4.256, 0.697, 0.24, 0.55);
+    if (site === berlinDisplays[9]) line(0.128, 3.402, 0.702, 0.24, 0.55);
     if (name === 'Kebab side') for (const u of [-1.6, 1.38]) line(u, 1.72, 0.772, 0.302, 0.79);
     if (name === 'Plenty') line(2.653, 1.811, 2.024, 0.312, 0.895);
     if (name === 'LagoMkind') line(-0.769, 2.43, 0.723, 0.224, 0.482);
@@ -260,6 +264,7 @@ export function diestWestFixtures() {
   addStands(stationStands, stationDisplays);
   addStands(squareStands, squareDisplays);
   addStands(boutiqueStands, boutiqueDisplays);
+  addStands(berlinStands, berlinDisplays);
   addStands(terminusStands, terminusDisplays);
   // Four chairs around each coffee table. Leave the corner entrance unobstructed.
   const { chairOffset: offset } = sports;
