@@ -903,6 +903,20 @@ export const postSide = {
   ...frontPoint(postKruidvat, postKruidvat.right, -0.02), yaw: postKruidvat.yaw + Math.atan2(38.53, 3.61),
 };
 
+// The second Lucien shop has an open forecourt on Diestsevest. The
+// width includes the grille and upper-floor stair in the white facade.
+export const lucienVest = {
+  file: 'LucienVest', x: 751.01, z: -585.2, yaw: -1.013,
+  left: -7.89, right: 7.17, door: 2.45, recess: -4.137,
+  bayLeft: -0.472, bayRight: 6.338, depth: 5.313,
+};
+export const midas = {
+  file: 'Midas', x: 757.43, z: -575.65, yaw: -0.9227,
+  left: -4.35, right: 4.35, door: 0.94, recess: -2.218,
+  bayLeft: -1.367, bayRight: 3.677, depth: 7.308,
+};
+export const diestsevestSites = [lucienVest, midas];
+
 // The restaurant sits 1.4 m behind the neighbouring pub. Their walls
 // follow slightly different bearings on this pedestrian lane.
 export const ristoranteRossi = {
@@ -1805,6 +1819,7 @@ export const torfs = {
 };
 
 export const fittedFronts = [
+  ...diestsevestSites,
   ...standonckSites,
   galerieLouisPierre, tweebronnen,
   ...layensSites.map(({ walls }) => walls[0]),
@@ -2609,6 +2624,24 @@ export function fittedFrontFixtures() {
     row(site, board - 0.218, 0.627, board + 0.218, 0.627, 0.266, 1.252);
     post(site, flag, 0.512, 0.249, 3.358);
   }
+  for (const site of diestsevestSites) {
+    const { left, right, bayLeft: a, bayRight: b, recess: d } = site;
+    row(site, left, 0.025, a, 0.025, 0.145, 3.722);
+    row(site, a, 0.015, a, d, 0.146, 3.722);
+    row(site, a, d, b, d, 0.146, site === midas ? 1.543 : 3.722);
+    row(site, b, d, b, 0.015, 0.146, 3.722);
+    row(site, b, 0.025, right, 0.025, 0.145, 3.722);
+  }
+  // Two flags frame Lucien’s open door. Leave a path between the
+  // display bikes to the glazing at the back of the forecourt.
+  for (const u of [-2.526, 6.212]) post(lucienVest, u, 0.451, 0.262, 2.961);
+  row(lucienVest, 0.095, -1.638, 0.997, -2.124, 0.604, 1.189);
+  row(lucienVest, 4.061, -1.43, 5.421, -2.456, 0.804, 1.329);
+  row(midas, -4.003, 0.586, -2.243, 0.586, 0.327, 1.679);
+  row(midas, 3.329, -0.52, 3.329, -2.027, 0.301, 2.588);
+  // The coarse fallback cells straddle both outer side walls.
+  row(lucienVest, -8.28, -0.162, -8.28, -5.485, 0.166, 9.251);
+  row(midas, 4.808, -0.438, 4.808, -7.646, 0.166, 6.376);
   {
     const r = ristoranteRossi, p = thomasStapleton;
     row(r, r.left, 0.021, r.right, 0.021, 0.143, 3.558);

@@ -2,7 +2,7 @@ import { berlinPassages } from './brusselsBerlin.ts';
 import { gatePavements, alexandre, alexandreLocal, pianoPavements, blauwput, blauwputLocal, kinepolis, kinepolisLocal, cks, cksLocal, salonCorners, stair151, stair151Local, kamina, kaminaLocal, vanschoenwinkel, vanschoenwinkelLocal } from './diestWest.ts';
 import { bondPassages } from './bondWest.ts';
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
-import { galerieLouisPierre, harvestSquare, layensSites, louisPierreSide, standonckSites, tweebronnen, tweebronnenRecesses } from './fittedFronts.ts';
+import { diestsevestSites, galerieLouisPierre, harvestSquare, layensSites, louisPierreSide, standonckSites, tweebronnen, tweebronnenRecesses } from './fittedFronts.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
 import { abdijmolen, allure, allureWall, argenta, argentaFace, argentaLocal, barboek, belBo, belBoDoor, belleVue, belleVueLocal, brouwers, celis, celisLocal, clubMet, clubMetSide, colpaert, colpaertLocal, coureur, coureurLocal, deBlick, deBlickSide, deBrugLocal, deBrugWall, demoSpel, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, estiloLocal, excelsior, fietsenBram, fietsenBramLocal, fikaLab, flyBikes, flyBikesLocal, fomar, fomarLocal, footloose, fremozia, frisador, giraffe, giraffeLocal, gloria, go4Local, go4Wall, grotteke, hairConcept, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, ilDaino, interBikes, kastaar, kastaarLocal, kempeneers, kempeneersLocal, kreatos, lagratcia, lekkerbekske, lembrechts, lembrechtsLocal, louis, louisLocal, maes, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, naturel, nieuwBlock, nieuwLocal, nouga, nuu, oliveera, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, postKruidvat, postSide, pypenFarm, pypenLocal, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rijwegBeds, robberechts, rudi, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, tMore, tokio, torfs, vertier, vertierLocal, waypoint, weldadigheid, weldadigheidLocal, xocolata } from './fittedFronts.ts';
@@ -227,6 +227,12 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
     patch(site, hermansLocal(site), 22, (u, d) => {
       if (u > a - 0.27 && u < b + 0.284 && d > -0.262 && d < 1.735) return true;
       if (site === postKruidvat && u > 0.592 && u < 5.17 && d > -3.928 && d < 0.46) return true;
+    });
+  }
+  for (const site of diestsevestSites) {
+    patch(site, hermansLocal(site), 10, (u, d) => {
+      if (u > site.left - 0.13 && u < site.right + 0.13 && d > -0.174 && d < 1.709) return true;
+      if (u > site.bayLeft && u < site.bayRight && d > site.recess - 0.122 && d < 0.244) return true;
     });
   }
   for (const face of standonckSites) {

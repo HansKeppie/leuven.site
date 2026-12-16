@@ -8,7 +8,7 @@ import { allBondDisplays } from '../../../shared/bondWest.ts';
 import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWindow, arcadesWindow, bondWindow, crossingWindow, theatreWindow } from './bondWest.ts';
 import { diestReplaced } from './diestWest.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
-import { galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { diestsevestSites, galerieLouisPierre, layensSites, louisPierreSide, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
 export type Shop = [string, string, string, number, number, number, number];
@@ -819,8 +819,9 @@ export async function shopSites(signal: AbortSignal) {
         continue;
       }
     }
-    if (shop[1] === 'Rijschoolstraat' || shop[1] === 'Standonckstraat') {
-      const site = [galerieLouisPierre, tweebronnen, ...standonckSites].find((s) => s.x === shop[3] && s.z === shop[4]);
+    if (shop[1] === 'Rijschoolstraat' || shop[1] === 'Standonckstraat' || shop[1] === 'Diestsevest') {
+      const site = [galerieLouisPierre, tweebronnen, ...standonckSites, ...diestsevestSites]
+        .find((s) => s.x === shop[3] && s.z === shop[4]);
       if (site) {
         if (site === tweebronnen) {
           shop[0] = 'De Bib Leuven Tweebronnen';
