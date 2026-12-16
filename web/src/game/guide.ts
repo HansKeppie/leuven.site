@@ -1,3 +1,4 @@
+import { runway } from './vaultMotion.ts';
 import { abbeyView } from '../../../shared/parkabdij.ts';
 import { hooverView } from '../../../shared/hooverplein.ts';
 import { hallView, lakenhal } from '../../../shared/lakenhal.ts';
@@ -79,6 +80,8 @@ export const landmarks = [
     'DCLA Daring Club Leuven Atletiek atletiekpiste athletics running track Sportpleinpad Diestsesteenweg',
     { file: 'roelants.webp', caption: 'Atletiekarena · Kessel-Lo' },
   ],
+  ['Pole vault', runway.x, runway.z, runway.yaw, 'Polsstokspringen Gaston Roelants athletics Kessel-Lo',
+    { file: 'roelants.webp', caption: 'Atletiekarena · Kessel-Lo' }],
 ] as const;
 
 export interface Marker extends Point {

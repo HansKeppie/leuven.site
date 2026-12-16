@@ -1,3 +1,4 @@
+import type { VaultPose } from './poleVault.ts';
 import { coinPose } from './coinPose.ts';
 import type { stroke } from './rowing.ts';
 import type { CarPose } from './carPose.ts';
@@ -16,6 +17,7 @@ export type Activity =
   | { kind: 'protest'; time: number }
   | { kind: 'coin'; time: number }
   | ReturnType<typeof stroke>['pose']
+  | VaultPose
   | TakePose
   | CarPose
   | MatchPose
@@ -28,6 +30,7 @@ function targets(frame: Exclude<Activity, { kind: 'protest' | 'coin' }>) {
   switch (frame.kind) {
     case 'scull':
     case 'car':
+    case 'vault':
     case 'takeBike':
       return frame;
     case 'passenger':
@@ -135,6 +138,7 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
         before.copy(j.position);
         rotation.copy(j.quaternion);
         if (frame.kind === 'protest' || j.name.startsWith('f')) continue;
+        if (frame.kind === 'vault' && frame.running && !j.name.startsWith('arm') && !j.name.startsWith('ikhand')) continue;
         if (frame.kind === 'coin' && !j.name.startsWith('arm') && !j.name.startsWith('ikhand')) continue;
         j.position.copy(p);
         j.quaternion.copy(q);
@@ -205,6 +209,7 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
       if (frame.kind === 'balloon') turnJoint(neck, up, frame.motion.look * 0.62);
       for (const chain of chains) {
         const { arm, sign } = chain;
+        if (frame.kind === 'vault' && frame.running && !arm) continue;
         const { hand, foot, tilt } = pose.goal(sign);
         const point = owner.localToWorld(arm ? hand : foot);
         const pole = arm
@@ -214,7 +219,7 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
             : v(0.095 * sign, 0, 1);
         pole.applyQuaternion(rotation);
         const seated = frame.kind === 'passenger';
-        if (chain.palm && (frame.kind === 'takeBike' || frame.kind === 'car' || frame.kind === 'scull'))
+        if (chain.palm && (frame.kind === 'vault' || frame.kind === 'takeBike' || frame.kind === 'car' || frame.kind === 'scull'))
           chain.palm(point, pole);
         else if (chain.grip && frame.kind !== 'strike' && frame.kind !== 'keeper') chain.grip(point, pole);
         else fitLimb(chain, point, pole);

@@ -98,6 +98,7 @@ import { landingResult, distanceToCentre } from './precisionLanding.ts';
 import { carillon } from './carillon.ts';
 import { organConsole } from './organ.ts';
 import { sintMichiel, naveLayer } from './sintMichiel.ts';
+import { poleVault } from './poleVault.ts';
 import { athletics } from './athletics.ts';
 import { denDreef } from './denDreef.ts';
 import { railway } from './railway.ts';
@@ -663,6 +664,8 @@ export function enterStreet(
   const root = h('div', { class: 'street-ui' });
   const language = navigationLanguage(root, stop);
   const t = language.text;
+  const vault = poleVault(scene, floor, root, t);
+  let vaultOffer = false;
   const look = h('div', {
     class: 'street-look',
     tabIndex: 0,
@@ -817,6 +820,8 @@ export function enterStreet(
     toss = undefined;
     coinOffer = false;
     pendingMatch = undefined;
+    vault.leave(person);
+    vaultOffer = false;
     football.leave();
     rail.leave();
     reading = undefined;
@@ -863,6 +868,8 @@ export function enterStreet(
   function fly(mode: Outing, challenge = false) {
     if (!traversal.walkGrid) return;
     pendingMatch = undefined;
+    vault.leave(person);
+    vaultOffer = false;
     football.leave();
     rail.leave();
     reading = undefined;
@@ -965,6 +972,8 @@ export function enterStreet(
     if (!traversal.walkGrid) return;
     if (tour ? !bus.ready : !bus.platform) return;
     pendingMatch = undefined;
+    vault.leave(person);
+    vaultOffer = false;
     football.leave();
     rail.leave();
     reading = undefined;
@@ -1032,7 +1041,7 @@ export function enterStreet(
     if (fromStation) go(circuit?.start ?? bikeStart);
     if (
       !fromStation &&
-      (throwing() || car.active || football.active || rail.active || lastRoom || flight.mode || seated || bus.onboard || boat || winter.aboard)
+      (vault.active || throwing() || car.active || football.active || rail.active || lastRoom || flight.mode || seated || bus.onboard || boat || winter.aboard)
     )
       return;
     if (cycle?.taken) cycle.taken.dismount();
@@ -1920,6 +1929,11 @@ export function enterStreet(
     look.focus();
   };
   jump.onclick = () => {
+    if (vault.active) {
+      vault.press(person);
+      look.focus();
+      return;
+    }
     if (throwing()) return;
     if (car.active) {
       car.brake();
@@ -2210,6 +2224,13 @@ export function enterStreet(
     return { here, action: 'Balloon (E)', primary: boardingLawn, zip: 'Watermill (Z)', secondary: millBank };
   }
   action.onclick = () => {
+    if (vault.active || vaultOffer) {
+      stop();
+      vault.press(person);
+      vaultOffer = false;
+      look.focus();
+      return;
+    }
     if (throwing()) return;
     if (coinOffer) {
       const aim = coinAim(person, musician.casePosition);
@@ -2468,6 +2489,12 @@ export function enterStreet(
     );
   }
   zip.onclick = () => {
+    if (vault.active) {
+      stop();
+      vault.leave(person);
+      look.focus();
+      return;
+    }
     if (cycle?.circuit) {
       stop();
       cycle.circuit.assist = !cycle.circuit.assist;
@@ -2636,6 +2663,7 @@ export function enterStreet(
       if (!root.classList.contains('clean-view') && players.chat.key(e)) return;
       if (e.code === 'Escape') {
         if (options.open) options.open = false;
+        else if (vault.active) zip.click();
         else if (document.pointerLockElement !== look) leave();
         return;
       }
@@ -2901,7 +2929,8 @@ export function enterStreet(
       }
       person.velocity = 0;
     }
-    if (car.active) {
+    if (vault.active) vault.step(person, dt);
+    else if (car.active) {
       input.strafe = THREE.MathUtils.clamp(input.strafe + down('ArrowRight') - down('ArrowLeft'), -1, 1);
       if (bindings.jumpHeld(keys) || pad?.lift) car.brake();
       car.step(person, input, nav, people, dt);
@@ -3019,6 +3048,7 @@ export function enterStreet(
       !winter.aboard &&
       !rail.active &&
       !car.active &&
+      !vault.active &&
       ((bus.covers(person) && !bus.covers({ x: ox, z: oz })) ||
         (people.blocksBike(person) && !people.blocksBike({ x: ox, z: oz })) ||
         (car.blocks(person, 'walking') && !car.blocks({ x: ox, z: oz }, 'walking')))
@@ -3091,7 +3121,7 @@ export function enterStreet(
       ? church
       : (reading ?? indoors?.site ?? (greenhouse?.inside ? greenhouse.house : gallery?.inside ? museum : shopRoom));
     if (
-      dt > 0 && !room && !flight.mode && !seated && !boat && !rail.active && !bus.onboard &&
+      dt > 0 && !vault.active && !room && !flight.mode && !seated && !boat && !rail.active && !bus.onboard &&
       !football.active && !winter.aboard && !currentJump && !cycle && !person.riding && !car.active
     ) {
       pavement.record(nav, person, dt);
@@ -3221,7 +3251,9 @@ export function enterStreet(
       dt, speed, ground, ground + lift,
     );
     cam.position.set(x, ground + STREET_EYE_HEIGHT + lift + (stairs?.camera ?? 0), z);
-    follow.update(
+    const atVault = vault.update(person);
+    if (vault.active) vault.render(cam, follow.model, dt, reduced);
+    else follow.update(
       cam,
       nav,
       dt,
@@ -3362,6 +3394,7 @@ export function enterStreet(
     const round = cycle?.round;
     const lap = cycle?.circuit;
     const onFoot =
+      !vault.active &&
       !car.active &&
       !rail.active &&
       !seated &&
@@ -3388,7 +3421,8 @@ export function enterStreet(
     pottery.update(x, z, standing);
     remount.hidden = !standing || !nearbyBike();
     const prior = take?.target;
-    const canTake = standing && !coinOffer;
+    vaultOffer = standing && atVault;
+    const canTake = standing && !coinOffer && !vaultOffer;
     parkedOffer = undefined;
     take = canTake && prior ? people.offer(person, nav, prior) : undefined;
     carOffer = (canTake && !take) || car.active ? car.prompt(person, nav, people) : undefined;
@@ -3519,7 +3553,7 @@ export function enterStreet(
     balloonStops.hidden = !balloon;
     root.classList.toggle('on-rings', flight.course.active || !!target);
     root.classList.toggle('on-boat', !!boat);
-    stick.element.hidden = (rail.onboard && !rail.walking) || balloon || !!seated || winter.aboard || bus.onboard;
+    stick.element.hidden = vault.active || (rail.onboard && !rail.walking) || balloon || !!seated || winter.aboard || bus.onboard;
     setText(
       view,
       rail.onboard
@@ -3546,7 +3580,7 @@ export function enterStreet(
       'compact-actions',
       !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
     );
-    view.hidden = football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
+    view.hidden = vault.active || football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
     jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
     ride.hidden =
       jump.hidden || !!boat || churchLift > 0.01 || entranceLift > 0.01 || stageHeight > 0.01 || passage > 0.01;
@@ -3636,7 +3670,19 @@ export function enterStreet(
       setText(action, factory.exhibit.action);
     }
     if (gesture) action.hidden = jump.hidden = ride.hidden = true;
+    if (vaultOffer || vault.active) {
+      const offer = vaultOffer ? 'Pole vault (E)' : vault.action;
+      action.hidden = !offer;
+      action.disabled = false;
+      if (offer) setText(action, offer);
+      if (vault.active) {
+        jump.hidden = ride.hidden = true;
+        zip.hidden = false;
+        setText(zip, 'Leave runway (Z)');
+      }
+    }
     const subject =
+      (vault.active || vaultOffer ? vault : undefined) ??
       (visiting ? factory.exhibit : undefined) ??
       boat ??
       ship ??
@@ -3697,6 +3743,7 @@ export function enterStreet(
     }
     setText(
       detail,
+      (vault.active ? 'Pole vault' : undefined) ??
       car.status ??
         (waitingForChurch && sanctuary.failed ? 'Church download failed' : undefined) ??
         (football.active ? football.status : undefined) ??
@@ -3765,6 +3812,7 @@ export function enterStreet(
     );
     setText(
       help,
+      vault.active ? 'E or Space plant   ·   Z leave runway' :
       brouwzaal ? 'WASD walk   ·   Drag to look   ·   Main stairs to Sluisstraat   ·   P postcard' :
       cafe ? 'WASD walk   ·   Drag to look   ·   E sit or stand   ·   Leave through the glass doors' :
       indoors ? indoors.help : car.active
@@ -4267,6 +4315,7 @@ export function enterStreet(
   en.resize();
   function dispose() {
     rememberOutside();
+    vault.dispose();
     car.dispose();
     players.dispose();
     rooms.dispose();
