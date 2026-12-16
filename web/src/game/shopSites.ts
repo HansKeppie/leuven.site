@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, duigem, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, duigem, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, clubMet, clubMetSide, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -530,6 +530,23 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(fomar, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, width]);
+      }
+      continue;
+    }
+    if (shop[3] === clubMet.x && shop[4] === clubMet.z) {
+      // The sandwich shop now lists Maria-Theresiastraat 12A. Only
+      // two white residential doorways face Brabançonnestraat.
+      shop[0] = 'Brabançonnestraat 117';
+      shop[2] = 'residential';
+      const { left, seam, right } = clubMet;
+      shop[6] = right - left;
+      for (const [site, u, d, width] of [
+        [clubMet, 0, 0, seam - left], [clubMet, (seam + right) / 2, 0.074, right - seam],
+        [clubMetSide, clubMet.returnEnd / 4, 0, -clubMet.returnEnd / 2],
+        [clubMetSide, 3 * clubMet.returnEnd / 4, 0, -clubMet.returnEnd / 2],
+      ] as const) {
+        const { x, z } = frontPoint(site, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, site.yaw, width]);
       }
       continue;
     }

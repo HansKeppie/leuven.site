@@ -872,6 +872,19 @@ export const fomar = {
   kerb: [-4.396, -6.591, -8.786],
 };
 
+// Brabançonnestraat 117. The former shop faces Frederik Lintsstraat.
+// Its doorway is under the oriel, around the corner from the white doors.
+export const clubMet = {
+  file: 'ClubMet', x: 459.24, z: 1030.52, yaw: -2.2709,
+  left: -4.055, seam: 4.059, right: 9.99, offset: -0.029, end: 0.152,
+  sideYaw: -Math.atan2(4.37, 2.864), door: -2.717, homes: [-1.017, 5.273],
+  returnEnd: -20.456,
+};
+
+export const clubMetSide = {
+  ...frontPoint(clubMet, clubMet.left, clubMet.offset), yaw: clubMet.yaw + clubMet.sideYaw,
+};
+
 // Arnould Nobelstraat. Two entrances in the same projecting block.
 export const gloria = {
   file: 'Gloria', x: 928.19, z: 245.54, yaw: -2.2562,
@@ -1339,7 +1352,7 @@ export const ilDaino = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, gloria,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1878,6 +1891,21 @@ export function fittedFrontFixtures() {
     post(fomar, -13.093, -1.947, 0.082, 2.945);
     post(fomar, 8.688, 0.028, 0.103, 7.075);
     post(fomar, -2.739, 0.157, 0.164, 0.432);
+  }
+  // Brabançonnestraat. Two raised white doors on the long wall
+  // and a third set of steps around the corner on Frederik Lintsstraat.
+  {
+    const { left, seam, right, door, homes } = clubMet;
+    row(clubMet, left, -0.06, seam, -0.06, 0.163, 3.78);
+    row(clubMet, seam, -0.06, right, 0.101, 0.163, 3.78);
+    for (const x of homes) row(clubMet, x - 0.808, 0.345, x + 0.808, 0.345, 0.25, 0.669);
+    row(clubMetSide, clubMet.returnEnd, -0.045, 0, -0.045, 0.147, 3.78);
+    row(clubMetSide, -7.179, 0.279, -6.208, 0.279, 0.187, 0.411);
+    row(clubMetSide, door - 0.743, 0.339, door + 0.743, 0.339, 0.256, 0.567);
+    row(clubMet, 0.881, 0.321, 3.418, 0.321, 0.173, 1.074);
+    row(clubMet, -4.381, 0.264, -3.109, 0.264, 0.158, 0.984);
+    post(clubMet, -4.721, 0.388, 0.062, 3.476);
+    post(clubMetSide, -4.449, 0.723, 0.052, 3.241);
   }
   // Gloria. Both sets of doors are behind the cladding. Keep the
   // through walk clear of the menu stand, cycle and three poles.
