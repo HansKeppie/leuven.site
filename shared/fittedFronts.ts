@@ -1364,6 +1364,28 @@ export const frietverslinder = {
   edge: [[5.57, -1], [9.7, -1.85], [13.95, -2.75]],
 };
 
+// Boekhandelstraat. Edge coordinates run south from the travel
+// agency, including the first straight bay of the Cera building.
+// The shop spans themselves use their respective snapshot frames.
+export const joker = {
+  file: 'Joker',
+  x: 84.05,
+  z: 122.01,
+  yaw: -2.0567,
+  left: -4.18,
+  right: 4.07,
+  edge: [[-4.18, 0.03], [4.07, -0.02]],
+};
+export const pureHair = {
+  file: 'PureHair',
+  x: 81.27,
+  z: 127.32,
+  yaw: -2.0444,
+  left: -1.924,
+  right: 1.886,
+  edge: [[4.07, -0.02], [7.88, 0], [18.1, -0.07]],
+};
+
 // Eikstraat. The GRB edges run west in the frame of number 10.
 // Keep the snapshot names even when the street door has no sign.
 export const terEycken = {
@@ -1894,7 +1916,7 @@ export const fittedFronts = [
   ...brusselsesteenwegSites,
   fakbar,
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua, joker, pureHair,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2371,6 +2393,18 @@ export function fittedFrontFixtures() {
   for (const x of nuu.terrace) row(nuu, x - 0.58, 0.328, x + 0.58, 0.328, 0.285, 0.817);
   row(nuu, 12.59, -2.213, 13.488, -2.401, 0.302, 0.437);
   post(nuu, -5.65, 10.94, 0.087, 5.64);
+
+  // Boekhandelstraat. Follow the inset entrance at 3 and the
+  // dark fluted wall set back under the screen south of number 5.
+  row(joker, -4.18, 0.03, 2.19, 0, 0.127, 3.34);
+  for (const x of [2.19, 3.55]) row(joker, x, 0, x, -1.164, 0.063, 3.34);
+  row(joker, 2.19, -1.164, 3.55, -1.164, 0.076, 3.34);
+  row(joker, 3.55, 0, 7.88, 0, 0.148, 3.67);
+  row(joker, 5.34, 0.119, 6.61, 0.119, 0.117, 0.187);
+  post(joker, 7.979, 0.107, 0.151, 0.422);
+  row(joker, 7.88, 0, 7.88, -0.739, 0.114, 3.79);
+  row(joker, 7.88, -0.739, 15.573, -1.094, 0.115, 3.79);
+  row(joker, 15.573, -1.094, 18.1, -0.07, 0.115, 3.79);
 
   // Eikstraat. The steps at the green pedestrian door project
   // over the paving. The two sets of steps at 8 and 10 turn inward.
