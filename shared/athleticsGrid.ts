@@ -2,7 +2,7 @@ import { alexandre, alexandreLocal, pianoPavements, blauwput, blauwputLocal, kin
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, estilo, estiloLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, kastaar, kastaarLocal, kempeneers, kempeneersLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, nieuwBlock, nieuwLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, vertier, vertierLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, allure, allureWall, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, estilo, estiloLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, kastaar, kastaarLocal, kempeneers, kempeneersLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, nieuwBlock, nieuwLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, vertier, vertierLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -130,6 +130,14 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(fomar, fomarLocal, 17, (u, d) => {
     if (u > -4.22 && u < 9.73 && d > -0.36 && d < 2.67) return true;
     if (u < fomar.left + fomar.slope * d + 0.31 && u > -6.94 && d > -15.37 && d < 1.24) return true;
+  });
+  // Peter Benoitlaan 29. Follow the chamfer around the two pots.
+  // Keep the passage under the neighbouring arch open to its door.
+  patch(allure, hermansLocal(allureWall), 12, (u, d) => {
+    if (u > -2.42 && u < 0.31 && d > -8.67 && d < 2.36) return true;
+    if (u > 0 && u < 13.03 && d > -0.31 && d < 2.37) return true;
+    if (u > 0 && u < allureWall.cut && d > u - allureWall.cut - 0.34 && d < 0) return true;
+    if (Math.abs(u - allureWall.arch) < 1.034 && d > -1.8 && d < 0) return true;
   });
   // Mezenlaan. Remove the old grid teeth across the uphill footway
   // and open the parking bays between the two round concrete piers.

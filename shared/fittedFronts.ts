@@ -872,6 +872,20 @@ export const fomar = {
   kerb: [-4.396, -6.591, -8.786],
 };
 
+// Peter Benoitlaan 29. Keep the original display anchor. Measure
+// the bevel and both rows of windows from the tile's square corner.
+export const allure = { file: 'Allure', x: 1617.69, z: 449.72, yaw: 0.7339 };
+export const allureWall = {
+  x: 1613.1875,
+  z: 453.75,
+  yaw: Math.atan2(8.5, 9.9375),
+  width: Math.hypot(8.5, 9.9375),
+  depth: 9.043,
+  cut: 1.554,
+  arch: 7.873,
+  bollards: [[-2.384, 0.618], [-0.074, 2.597]],
+};
+
 // Mezenlaan 1. The salon door returns behind the round pier between
 // the two displays. The residential entrance is in the parking bay.
 export const estilo = {
@@ -1176,7 +1190,7 @@ export function nieuwLocal(x: number, z: number) {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, estilo, nieuwstraat, paswerkerij,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, estilo, nieuwstraat, paswerkerij, allure,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1603,6 +1617,22 @@ export function fittedFrontFixtures() {
     post(fomar, -13.093, -1.947, 0.082, 2.945);
     post(fomar, 8.688, 0.028, 0.103, 7.075);
     post(fomar, -2.739, 0.157, 0.164, 0.432);
+  }
+  // Peter Benoitlaan. The shop door cuts across the corner, while
+  // the residential arch leads back to a second door by the stairs.
+  {
+    const { cut, width, depth, arch, bollards } = allureWall;
+    const edges = [[0, -depth], [0, -cut], [cut, 0], [arch - 0.704, 0],
+      [arch - 0.704, -1.78], [arch + 0.704, -1.78], [arch + 0.704, 0], [width, 0]];
+    for (let i = 1; i < edges.length; i++) {
+      const [a, b] = edges[i - 1], [x, z] = edges[i];
+      row(allureWall, a, b, x, z, 0.174, 2.71);
+    }
+    for (const [x, d] of bollards) post(allureWall, x, d, 0.099, 0.938);
+    for (const [x, d] of [[-0.276, -1.185], [1.185, 0.276]]) post(allureWall, x, d, 0.312, 0.864);
+    row(allureWall, -0.223, -9.141, -2.656, -9.141, 0.276, 0.971);
+    row(allureWall, -2.656, -9.141, -2.656, -14.589, 0.276, 0.971);
+    post(allureWall, -2.987, -13.492, 0.056, 2.317);
   }
   // Follow the three returns at the salon, then the recessed garage
   // gates and the piers carrying the flats above Mezenlaan.

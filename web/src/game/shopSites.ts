@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -389,6 +389,20 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(fomar, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, width]);
+      }
+      continue;
+    }
+    if (shop[3] === allure.x && shop[4] === allure.z) {
+      // One former salon wrapping the corner. Suppress the generic
+      // doors on both windows, the bevel and the garage.
+      const { width, cut, depth, yaw } = allureWall;
+      shop[6] = width - cut;
+      for (const [u, d, span, angle] of [
+        [(width + cut) / 2, 0, width - cut, 0], [cut / 2, -cut / 2, cut * Math.SQRT2, -Math.PI / 4],
+        [0, -(depth + cut) / 2, depth - cut, -Math.PI / 2], [width / 2, -depth, width, Math.PI],
+      ]) {
+        const { x, z } = frontPoint(allureWall, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, span]);
       }
       continue;
     }
