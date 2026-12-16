@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, celis, colpaert, craquele, davidts, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, estilo, fietsenBram, flyBikes, fomar, frontPoint, gielis, giraffe, groenveld, groenveldCorner, groenveldSide, halveShelter, herbrand, hermans, hermansDoor, hermansSide, kastaar, kempeneers, kwadraat, lagratcia, lama, lamaParijs, louis, lucien, maakleerplek, mamaye, mamayeGable, moeys, motoutlet, multipharma, nectar, nieuwRoute, nijvelseCorner, nobelberg, openBakker, parkpoort, pharmacare, pypenFarm, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, weldadigheid } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -335,6 +335,22 @@ export async function shopSites(signal: AbortSignal) {
         [0.26, -15.06, 9.19, Math.PI],
       ]) {
         const { x, z } = frontPoint(fomar, u, d);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, width]);
+      }
+      continue;
+    }
+    if (shop[3] === estilo.x && shop[4] === estilo.z) {
+      // The stepped corner is a single display. Retire the extra
+      // doors on the old returns now inside the open parking bays.
+      const { left, right, door, turn, road, yaw } = estilo;
+      shop[6] = 3.954 - left;
+      for (const [u, d, width, angle] of [
+        [0, -0.02, shop[6], 0], [door.u, door.d, 1.636, turn], [-5.51, -0.934, 1.812, 0.6125],
+        [-7.053, -1.607, 2.876, road], [3.94, -1.126, 2.202, Math.PI / 2],
+        [4.525, -2.256, 1.183, 0], [5.163, -3.355, 2.138, Math.PI / 2],
+        [8.126, -4.252, 5.829, -0.059], [right, -2.052, 4.065, Math.PI / 2],
+      ]) {
+        const { x, z } = frontPoint(estilo, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw + angle, width]);
       }
       continue;

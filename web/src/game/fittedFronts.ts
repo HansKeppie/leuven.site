@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, davidts, delendeker, delvaux, designDistrict, deVaart, fietsenBram, fietslab, flyBikes, fomar, frituur, frontPoint, gielis, giraffe, goedhuys, groenveld, herbrand, hermans, kastaar, kempeneers, kwadraat, lagratcia, lembrechts, louis, lucien, mamaye, moeys, motoutlet, multipharma, nectar, nieuwRoute, nobelberg, openBakker, parkpoort, pharmacare, pypen, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vertier, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, davidts, delendeker, delvaux, designDistrict, deVaart, estilo, fietsenBram, fietslab, flyBikes, fomar, frituur, frontPoint, gielis, giraffe, goedhuys, groenveld, herbrand, hermans, kastaar, kempeneers, kwadraat, lagratcia, lembrechts, louis, lucien, mamaye, moeys, motoutlet, multipharma, nectar, nieuwRoute, nobelberg, openBakker, parkpoort, pharmacare, pypen, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vertier, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
@@ -314,6 +314,19 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       const i = uRoomCount.value++;
       uRooms.value[i].set(centre.x, centre.z, Math.sin(fomar.yaw), Math.cos(fomar.yaw));
       uRoomSize.value[i].set(7.788, shop.position.y - 1.32, shop.position.y + 9.12, 15.373);
+      return;
+    }
+    if (file === estilo.file) {
+      // The old roof overhangs the Mezenlaan wall by 3.65 m (5.15 m
+      // in the coarse tile). Keep the party wall on Naamsesteenweg.
+      if (uRoomCount.value + 2 > uRooms.value.length) return;
+      const front = 5.15;
+      for (const [a, b, depth] of [[-7.863, 3.97, 2.823], [3.937, 11.049, 5.927]]) {
+        const { x, z } = frontPoint(estilo, (a + b) / 2, front);
+        const i = uRoomCount.value++;
+        uRooms.value[i].set(x, z, Math.sin(estilo.yaw), Math.cos(estilo.yaw));
+        uRoomSize.value[i].set((b - a) / 2, shop.position.y - 1.235, shop.position.y + 8.86, front + depth);
+      }
       return;
     }
     if (file === vertier.file) {
@@ -835,7 +848,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file, gielis.file, kastaar.file, kwadraat.file, pypen.file, vertier.file, davidts.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file, gielis.file, kastaar.file, kwadraat.file, pypen.file, vertier.file, davidts.file, estilo.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {

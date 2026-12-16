@@ -2,7 +2,7 @@ import { blauwput, blauwputLocal, kinepolis, kinepolisLocal, cks, cksLocal, salo
 import { localQuay, quay, onPier, onLookout } from './vaartkom.ts';
 import { provincePoint, provinceLocal, provinceOpen } from './provincieplein.ts';
 import { stationPoint, stationLocal, passageOpen } from './benedenplein.ts';
-import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, kastaar, kastaarLocal, kempeneers, kempeneersLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, vertier, vertierLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
+import { abdijmolen, belleVue, belleVueLocal, celis, celisLocal, colpaert, colpaertLocal, coureur, coureurLocal, estilo, estiloLocal, fietsenBram, fietsenBramLocal, flyBikes, flyBikesLocal, fomar, fomarLocal, giraffe, giraffeLocal, herbrand, herbrandLocal, hermans, hermansDoor, hermansLocal, hermansSide, kastaar, kastaarLocal, kempeneers, kempeneersLocal, lagratcia, lembrechts, lembrechtsLocal, louis, louisLocal, millLocal, moeys, moeysLocal, motoutlet, motoutletLocal, multipharma, multipharmaLocal, openBakker, openBakkerLocal, pharmacare, pharmacareLocal, pypenFarm, pypenLocal, salonLocal, sar, sarLocal, smederij, smederijLocal, sunWash, sunWashLocal, vertier, vertierLocal, weldadigheid, weldadigheidLocal } from './fittedFronts.ts';
 import { kiosk, kioskLocal } from './hogeschoolplein.ts';
 import type { GridFile, Point } from './game.ts';
 import { kapelLocal, kapelPoint } from './kapel.ts';
@@ -121,6 +121,13 @@ export function athleticsGrid(grid: Omit<GridFile, 'bits'>, data: Uint8Array, su
   patch(fomar, fomarLocal, 17, (u, d) => {
     if (u > -4.22 && u < 9.73 && d > -0.36 && d < 2.67) return true;
     if (u < fomar.left + fomar.slope * d + 0.31 && u > -6.94 && d > -15.37 && d < 1.24) return true;
+  });
+  // Mezenlaan. Remove the old grid teeth across the uphill footway
+  // and open the parking bays between the two round concrete piers.
+  patch(estilo, estiloLocal, 14, (u, d) => {
+    if (u > -6.39 && u < 11.39 && d > -0.38 && d < 2.55) return true;
+    if (u > -6.31 && u < estilo.left && d > -1.54 && d < 0) return true;
+    if (u > 3.79 && u < 10.77 && d > -5.82 && d < 0) return true;
   });
   // Kapelstraat. Clear the path between the planted strips at number
   // 20. The fitted sill and the first step keep the door closed.

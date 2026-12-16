@@ -872,6 +872,20 @@ export const fomar = {
   kerb: [-4.396, -6.591, -8.786],
 };
 
+// Mezenlaan 1. The salon door returns behind the round pier between
+// the two displays. The residential entrance is in the parking bay.
+export const estilo = {
+  file: 'Estilo',
+  x: -341.69,
+  z: 2245.88,
+  yaw: 2.529,
+  left: -3.988,
+  right: 11.032,
+  door: { u: -4.379, d: -0.737 },
+  turn: -Math.atan2(1.437, 0.781),
+  road: -Math.atan2(2.388, 1.602),
+};
+
 // Kapelstraat 20. The former stable bends north of the low door.
 // The taller gable facing the road has no windows.
 export const vertier = {
@@ -1122,7 +1136,7 @@ export const pypenFarm = { ...pypen, yaw: pypen.yaw + 0.0165 };
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, estilo,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1205,6 +1219,12 @@ export function multipharmaLocal(x: number, z: number) {
 export function fomarLocal(x: number, z: number) {
   const c = Math.cos(fomar.yaw), s = Math.sin(fomar.yaw);
   const a = x - fomar.x, b = z - fomar.z;
+  return { u: a * c - b * s, v: a * s + b * c };
+}
+
+export function estiloLocal(x: number, z: number) {
+  const c = Math.cos(estilo.yaw), s = Math.sin(estilo.yaw);
+  const a = x - estilo.x, b = z - estilo.z;
   return { u: a * c - b * s, v: a * s + b * c };
 }
 
@@ -1510,6 +1530,23 @@ export function fittedFrontFixtures() {
     post(fomar, -13.093, -1.947, 0.082, 2.945);
     post(fomar, 8.688, 0.028, 0.103, 7.075);
     post(fomar, -2.739, 0.157, 0.164, 0.432);
+  }
+  // Follow the three returns at the salon, then the recessed garage
+  // gates and the piers carrying the flats above Mezenlaan.
+  {
+    const walls = [[-7.854, -2.801], [-6.252, -0.413], [-4.769, -1.455], [estilo.left, -0.018],
+      [3.954, -0.018], [3.954, -5.762], [10.647, -5.762], [10.647, -0.018],
+      [estilo.right, -0.018], [estilo.right, -4.081]];
+    for (let k = 1; k < walls.length; k++) {
+      const [a, b] = walls[k - 1], [x, z] = walls[k];
+      const n = Math.ceil(Math.hypot(x - a, z - b) / 0.364);
+      for (let i = 0; i <= n; i++) post(estilo, a + (x - a) * i / n, b + (z - b) * i / n, 0.128, 2.67);
+    }
+    for (const x of [5.176, 7.847]) post(estilo, x, -0.179, 0.169, 2.68);
+    post(estilo, -6.252, -0.413, 0.186, 2.67);
+    post(estilo, -8.704, -3.09, 0.118, 3.41);
+    post(estilo, -8.315, -2.675, 0.232, 1.03);
+    post(estilo, -1.315, 0.405, 0.053, 3.07);
   }
   // Kapelstraat. Follow the bend to the inset red door. Leave the
   // paved approach between the two patches of ground cover clear.
