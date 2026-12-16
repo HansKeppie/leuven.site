@@ -1,5 +1,5 @@
 import { Neighbourhood } from '../../../shared/livingCity.ts';
-import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, flyBikes, fomar, footloose, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, grotteke, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lama, lamaParijs, lekkerbekske, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, nouga, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, waypoint, weldadigheid, xocolata } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, craquele, davidts, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, designDistrict, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, flyBikes, fomar, footloose, frisador, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, grotteke, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lama, lamaParijs, lekkerbekske, louis, lucien, maakleerplek, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, nouga, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, pypenFarm, rawette, rawetteSide, rebost, reynaert, reynaertEntry, reynaertHouse, reynaertSide, rosetta, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, trente, vanDeMoer, vertier, vleugels, washoek, waypoint, weldadigheid, xocolata } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
 import { allDiestDisplays } from '../../../shared/diestWest.ts';
@@ -108,6 +108,20 @@ export async function shopSites(signal: AbortSignal) {
         const { x, z } = frontPoint(west, (u + a) / 2, (d + b) / 2);
         const yaw = west.yaw + Math.atan2(d - b, a - u);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, Math.hypot(u - a, d - b)]);
+      }
+      continue;
+    }
+    if (shop[3] === frisador.x && shop[4] === frisador.z) {
+      // The detached gables at 28 and 26 share the approach from
+      // Kerkstraat. Both already have their own doors and windows.
+      shop[6] = Math.hypot(frisador.right - frisador.left, 0.26);
+      for (const edge of [frisador.edge, frisador.next]) {
+        for (let i = 1; i < edge.length; i++) {
+          const [u, d] = edge[i - 1], [a, b] = edge[i];
+          const { x, z } = frontPoint(frisador, (u + a) / 2, (d + b) / 2);
+          const yaw = frisador.yaw + Math.atan2(d - b, a - u);
+          index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, Math.hypot(u - a, d - b)]);
+        }
       }
       continue;
     }

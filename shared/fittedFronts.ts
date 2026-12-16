@@ -1199,6 +1199,21 @@ export const docsBar = {
   tree: [-1.582, 2.552],
 };
 
+// Kerkstraat 28. The old display covered the whole building.
+// The salon sign occupies only the pier to the left of the white door.
+export const frisador = {
+  file: 'Frisador',
+  x: -4983.38,
+  z: 2058.5,
+  yaw: 1.9201,
+  left: -3.11,
+  right: 5.86,
+  edge: [
+    [-3.47, -8.77], [-3.13, 0.52], [-3.11, 1.12], [5.86, 0.86], [5.63, -8.45],
+  ],
+  next: [[8.17, -14.3], [8.17, -8.69], [15.41, -8.76], [15.64, -14.14]],
+};
+
 // Weygenstraat 21A. The roll-up shade spans both plots.
 // At the north join, 25 has two closed garage doors again.
 export const xocolata = {
@@ -1550,7 +1565,7 @@ export const nouga = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1961,6 +1976,21 @@ export function fittedFrontFixtures() {
   row(fikaLab, 3.586, -0.879, 3.586, -0.218, 0.242, 1.821);
   row(fikaLab, 4.258, -0.941, 5.864, -0.941, 0.194, 1.052);
   row(interBikes, -2.781, 0.337, -2.482, 0.337, 0.118, 2.361);
+
+  // The passage alongside number 28 leads to the set-back gable at 26.
+  for (const edge of [frisador.edge, frisador.next]) {
+    for (let j = 1; j < edge.length; j++) {
+      const [u, d] = edge[j - 1], [x, z] = edge[j];
+      row(frisador, u, d, x, z, 0.128, 5.78);
+    }
+  }
+  row(frisador, 3.931, 1.252, 4.904, 1.224, 0.163, 0.267);
+  post(frisador, 5.511, 1.085, 0.179, 1.283);
+  row(frisador, -9.421, -0.413, -3.14, 0.631, 0.091, 1.938);
+  row(frisador, -9.421, -0.413, -9.421, -1.174, 0.092, 1.938);
+  row(frisador, 12.786, -8.462, 14.368, -8.482, 0.151, 0.269);
+  row(frisador, 14.565, -8.438, 14.206, 3.845, 0.26, 1.45);
+  post(frisador, -9.01, 6.64, 0.137, 7.417);
 
   // The screen round the terrace runs perpendicular to the long shade.
   // Leave the path to each side door and all the public pavement clear.
