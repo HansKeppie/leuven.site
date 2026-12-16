@@ -872,6 +872,20 @@ export const fomar = {
   kerb: [-4.396, -6.591, -8.786],
 };
 
+// Groenstraat 97–99. Two entrances sit behind square steel posts.
+export const excelsior = {
+  file: 'Excelsior', x: -239.52, z: 1975.06, yaw: -1.4575,
+  left: -8.824, right: 5.083, end: 9.83, reveal: -4.911, inset: 1.552,
+  door: -4.182, second: 0.815, garage: 3.282, posts: [-1.794, 1.391, 4.857],
+};
+
+// Groenstraat 127. Only the left opening is a laundry. Number 129
+// and the flat entrance share the grey wall and the white top floor.
+export const ecoWash = {
+  file: 'EcoWash', x: -235.72, z: 2067.25, yaw: -1.6234,
+  start: -8.191, left: -4.065, right: 7.705, end: 13.223, door: -2.296, academy: 3.779, flat: 6.559,
+};
+
 // Frederik Lintsstraat 162. The café window faces Brabançonnestraat.
 // The door is on the narrow facet between it and the cellar grille.
 export const reynaert = {
@@ -1430,7 +1444,7 @@ export const kreatos = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, kreatos, reynaert,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, kreatos, reynaert, excelsior, ecoWash,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -2016,6 +2030,22 @@ export function fittedFrontFixtures() {
     post(fomar, -13.093, -1.947, 0.082, 2.945);
     post(fomar, 8.688, 0.028, 0.103, 7.075);
     post(fomar, -2.739, 0.157, 0.164, 0.432);
+  }
+  // Groenstraat. The glass blocks and doors are behind the line
+  // of steel posts. Keep the whole covered strip between them open.
+  {
+    const { left, reveal, inset, right, posts } = excelsior;
+    row(excelsior, left, -0.024, reveal, -0.024, 0.145, 3.125);
+    row(excelsior, reveal - 0.074, 0, reveal - 0.074, -inset, 0.126, 3.125);
+    row(excelsior, reveal, -inset, right, -inset, 0.142, 3.125);
+    row(excelsior, right - 0.082, -inset, right - 0.082, 0, 0.126, 3.125);
+    row(excelsior, right, -0.024, excelsior.end, -0.024, 0.145, 3.125);
+    for (const u of posts) post(excelsior, u, -0.034, 0.135, 3.125);
+    row(ecoWash, ecoWash.left, -0.028, ecoWash.right, -0.028, 0.152, 3.7);
+    row(ecoWash, ecoWash.start, 0.143, ecoWash.left, 0.143, 0.159, 3.7);
+    row(ecoWash, ecoWash.right, 0.123, ecoWash.end, 0.123, 0.149, 3.7);
+    row(ecoWash, -5.356, 0.327, -4.33, 0.327, 0.179, 0.285);
+    row(ecoWash, 4.472, 0.143, 5.724, 0.143, 0.123, 1.974);
   }
   // De Reynaert. Keep the corner stairs clear of the parked cycles.
   {
