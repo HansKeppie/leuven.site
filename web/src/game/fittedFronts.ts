@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { abdijmolen, allure, allureWall, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, davidts, deBrug, delendeker, delvaux, designDistrict, deVaart, estilo, fietsenBram, fietslab, flyBikes, fomar, frituur, frontPoint, gielis, giraffe, goedhuys, groenveld, herbrand, hermans, kastaar, kempeneers, kwadraat, lagratcia, lembrechts, louis, lucien, mamaye, martens, moeys, motoutlet, multipharma, nectar, nieuwRoute, nieuwstraat, nobelberg, openBakker, parkpoort, paswerkerij, pharmacare, pypen, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vertier, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
+import { abdijmolen, allure, allureWall, alma, antonius, artBarber, belleVue, biotoop, boule, celis, colpaert, coureur, craquele, davidts, deBrug, delendeker, delvaux, designDistrict, deVaart, estilo, fietsenBram, fietslab, flyBikes, fomar, frituur, frontPoint, gielis, giraffe, goedhuys, grensstraat, groenveld, herbrand, hermans, kastaar, kempeneers, kwadraat, lagratcia, lembrechts, louis, lucien, mamaye, martens, moeys, motoutlet, multipharma, nectar, nieuwRoute, nieuwstraat, nobelberg, openBakker, parkpoort, paswerkerij, pharmacare, pypen, rawette, rawetteSide, rebost, rosetta, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, vertier, vleugels, washoek, weldadigheid, wiering } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { historicSurface } from './begijnhof.ts';
@@ -172,6 +172,22 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   function opening() {
     tradingHours?.();
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
+    if (file === grensstraat.file) {
+      // Clip both old roof halves together. Reveal the sloping garage
+      // only while its floor and both retaining walls are loaded.
+      U.uGrensDrive.value.set(0, 0, 0, 0);
+      if (uRoomCount.value + 2 > uRooms.value.length) return;
+      const { x, z, yaw } = grensstraat;
+      const s = Math.sin(yaw), c = Math.cos(yaw);
+      for (const [a, b, depth] of [[-11.506, -3.69, 15.486], [-3.765, 3.804, 12.067]]) {
+        const centre = frontPoint(grensstraat, (a + b) / 2, 0);
+        const i = uRoomCount.value++;
+        uRooms.value[i].set(centre.x, centre.z, s, c);
+        uRoomSize.value[i].set((b - a) / 2, shop.position.y - 2.126, shop.position.y + 8.19, depth);
+      }
+      U.uGrensDrive.value.set(x, z, s, c);
+      return;
+    }
     if (uRoomCount.value >= uRooms.value.length) return;
     if (file === davidts.file) {
       // The old roof halves have their ridges facing the road. Cut
@@ -904,7 +920,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file, gielis.file, kastaar.file, kwadraat.file, pypen.file, vertier.file, davidts.file, estilo.file, nieuwstraat.file, paswerkerij.file, allure.file, deBrug.file, martens.file].includes(file))
+      if ([boule.file, abdijmolen.file, frituur.file, deVaart.file, goedhuys.file, ruimtevaart.file, biotoop.file, antonius.file, fietslab.file, alma.file, washoek.file, lagratcia.file, wiering.file, seinhuis.file, tajPassage.file, craquele.file, lucien.file, rawette.file, mamaye.file, designDistrict.file, rosetta.file, weldadigheid.file, parkpoort.file, coureur.file, vleugels.file, delendeker.file, giraffe.file, lembrechts.file, groenveld.file, rebost.file, celis.file, herbrand.file, colpaert.file, artBarber.file, sunWash.file, sar.file, openBakker.file, nectar.file, belleVue.file, multipharma.file, fietsenBram.file, superClean.file, smederij.file, pharmacare.file, delvaux.file, nieuwRoute.file, louis.file, motoutlet.file, flyBikes.file, tenHalve.file, moeys.file, hermans.file, nobelberg.file, fomar.file, kempeneers.file, gielis.file, kastaar.file, kwadraat.file, pypen.file, vertier.file, davidts.file, grensstraat.file, estilo.file, nieuwstraat.file, paswerkerij.file, allure.file, deBrug.file, martens.file].includes(file))
         openings.add(opening);
     })
     .catch((e) => {
@@ -915,6 +931,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
     stock: undefined,
     dispose() {
       disposed = true;
+      if (file === grensstraat.file) U.uGrensDrive.value.set(0, 0, 0, 0);
       openings.delete(opening);
       shop.removeFromParent();
       for (const finish of materials.values()) finish.dispose();

@@ -1057,6 +1057,19 @@ export const kempeneers = {
   base: 69.188,
 };
 
+// Grensstraat 14 and the adjoining brick half at 16.
+// The basement drive is skewed by 28 cm between the garage and the pavement.
+export const grensstraat = {
+  file: 'Grensstraat',
+  x: 2241.29,
+  z: 734.25,
+  yaw: -2.0533,
+  adjoining: -11.41,
+  left: -3.72,
+  right: 3.73,
+  ramp: [[-3.72, 0.01], [-3.99, 4.68], [0.32, 4.68], [0.6, 0]],
+};
+
 // Jan Davidtsstraat 70 and 72 share a roofline, raised terrace
 // and two below-street garages. There is no shop window at this pin.
 export const davidts = {
@@ -1227,7 +1240,7 @@ export function deBrugLocal(x: number, z: number) {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, estilo, nieuwstraat, paswerkerij, allure, deBrug,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1516,6 +1529,28 @@ export function fittedFrontFixtures() {
   post(deBrugWall, 9.317, 1.874, 0.055, 2.74);
   post(deBrugWall, 9.789, -0.596, 0.04, 1.56);
   post(deBrugWall, -10.711, -0.604, 0.05, 2.74);
+
+  // The private garage descends under the street terrain. Keep both
+  // ends of the pavement and the path between the white piers clear.
+  for (const [edge, height] of [
+    [[[grensstraat.adjoining, -15.36], [grensstraat.adjoining, 0], [grensstraat.right, 0], [3.73, -11.96]], 4.62],
+    [[[-10.08, 4.427], [-4.18, 4.427], [-4.051, 0]], 1.36],
+    [[[0.32, 4.529], [3.411, 4.509], [3.713, 0]], 0.37],
+    [[[6.214, 4.45], [6.379, 0.021], [6.266, -11.432]], 1.89],
+  ] as const) {
+    for (let j = 1; j < edge.length; j++) {
+      const [x, z] = edge[j - 1], [u, d] = edge[j];
+      row(grensstraat, x, z, u, d, 0.163, height);
+    }
+  }
+  for (let j = 1; j < grensstraat.ramp.length; j++) {
+    const [x, z] = grensstraat.ramp[j - 1], [u, d] = grensstraat.ramp[j];
+    row(grensstraat, x, z, u, d, 0.146, j === 2 ? 0.16 : 0.68);
+  }
+  post(grensstraat, 3.415, 4.36, 0.323, 1.11);
+  post(grensstraat, 6.114, 4.365, 0.317, 1.07);
+  row(grensstraat, 4.061, -5.835, 5.749, -5.824, 0.319, 2.64);
+  row(grensstraat, 6.443, 3.213, 6.498, -10.817, 0.413, 1.687);
 
   // The two raised private gardens meet the terrace at the garages.
   // Leave the full driveway and the pavements around the bend open.

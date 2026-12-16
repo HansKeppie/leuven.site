@@ -43,7 +43,7 @@ const FRAG = COMMON_FRAG + /* glsl */ `
 varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying float vCourse; varying vec2 vL;
 uniform vec3 uPal[41]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo;
 uniform float uStreetMaterials,uGroundOverlay,uPedestrianGrade;
-uniform vec4 uReceptionFloor;
+uniform vec4 uReceptionFloor,uGrensDrive;
 uniform sampler2D uSetts,uSettsRelief,uPavers,uPaversRelief,uAsphalt,uAsphaltRelief,uStreetSurface; uniform vec4 uStreetSurfaceBox;
 uniform sampler2D uTurf,uTurfRelief;
 uniform float uTurfReady;
@@ -93,6 +93,14 @@ void main(){
     vec2 p=vW.xz-uReceptionFloor.xy;
     float d=dot(p,uReceptionFloor.zw);
     if(d<-.45 && d>-${hallPlan.depth} && abs(dot(p,vec2(uReceptionFloor.w,-uReceptionFloor.z)))<${hallPlan.halfWidth})discard;
+  }
+  // GRB 219003. Stay inside the retaining walls as the driveway
+  // shifts left towards the footway at Grensstraat 14.
+  if(uStreet>.5 && uGrensDrive.w!=0.){
+    vec2 p=vW.xz-uGrensDrive.xy;
+    float d=dot(p,uGrensDrive.zw);
+    float x=dot(p,vec2(uGrensDrive.w,-uGrensDrive.z));
+    if(d>-.368 && d<4.64 && abs(x+1.56+.059*d)<2.132)discard;
   }
   float px=max(length(dFdx(vW)),length(dFdy(vW)));
   bool streetTexture=uStreet>.5 && uStreetMaterials>.5;
