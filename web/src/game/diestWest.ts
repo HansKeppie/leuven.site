@@ -290,9 +290,40 @@ const salonWalls = new Map([
 export function salonUpper(x: number, z: number) {
   return salonWalls.get(x) === z;
 }
+// Follow the original pins even where the tenant has changed. At 136 the
+// survey's café pin spans two separate entrances on the same brick frontage.
+const coffeePins = new Map([
+  [598.28, -169.73],
+  [601.56, -170.97],
+  [607.09, -163.99],
+  [637.7, -173.34],
+  [644.19, -175.34],
+  [644.1, -183.92],
+  [650.53, -185.77],
+  [652.6, -177.79],
+]);
+export function coffeeWindow([, street, , x, z]: Shop) {
+  return street === 'Diestsestraat' && coffeePins.get(x) === z;
+}
+const coffeeWalls = new Map([
+  [598.28125, -169.71875],
+  [605.125, -172.21875],
+  [611.15625, -165.21875],
+  [614.84375, -175.21875],
+  [626.28125, -169.8125],
+  [632.375, -180.46875],
+  [637.28125, -173.21875],
+  [643.0625, -175],
+  [644.125, -183.9375],
+  [648.46875, -176.59375],
+  [652.59375, -177.78125],
+]);
+export function coffeeUpper(x: number, z: number) {
+  return coffeeWalls.get(x) === z;
+}
 export function diestReplaced(shop: Shop) {
-  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop) || salonWindow(shop);
+  return diestWindow(shop) || junctionWindow(shop) || fashionWindow(shop) || eastWindow(shop) || arcadeWindow(shop) || terraceWindow(shop) || sportsWindow(shop) || gableWindow(shop) || cornerWindow(shop) || salonWindow(shop) || coffeeWindow(shop);
 }
 export function upperReplaced(x: number, z: number) {
-  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z) || salonUpper(x, z);
+  return diestUpper(x, z) || junctionUpper(x, z) || fashionUpper(x, z) || eastUpper(x, z) || arcadeUpper(x, z) || terraceUpper(x, z) || sportsUpper(x, z) || gableUpper(x, z) || cornerUpper(x, z) || salonUpper(x, z) || coffeeUpper(x, z);
 }

@@ -49,7 +49,7 @@ it('removes all eight old labels and the sixteen duplicate upper walls on both s
     expect(rows).toHaveLength(22);
     expect(rows[11].name).toBe('Planet Store');
     expect(rows[12].name).toBe('Kapsalon N.B.A.');
-    expect(shops.some(([name, street]) => street === 'Diestsestraat' && name === 'Falafel TOP')).toBe(true);
+    expect(raw.filter(salonWindow).some(([name]) => name === 'Falafel TOP')).toBe(false);
     for (const shop of raw.filter(salonWindow)) expect(hasDisplay(shop[3], shop[4]), shop[0]).toBe(true);
     for (const [i, { width }] of rows.entries()) {
       for (let u = -width / 2; u <= width / 2; u += 0.22) {
