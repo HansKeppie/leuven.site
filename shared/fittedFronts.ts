@@ -1199,6 +1199,22 @@ export const docsBar = {
   tree: [-1.582, 2.552],
 };
 
+// Weygenstraat 21A. The roll-up shade spans both plots.
+// At the north join, 25 has two closed garage doors again.
+export const xocolata = {
+  file: 'Xocolata',
+  x: -4655.8,
+  z: 1030.38,
+  yaw: 1.4269,
+  left: -3.97,
+  right: 12.48,
+  edge: [
+    [-3.95, -9.37], [-3.97, 0.04], [4.23, 0.06], [12.48, 0.08],
+    [20, 0.06], [27.54, 0.04], [25.78, -9.39],
+  ],
+  flags: [[-7.397, 1.405], [-5.511, 1.754], [-3.784, 2.111], [-0.074, 3.039], [10.726, 3.61]],
+};
+
 // Brouwersstraat. The former salon pin spans the last bay of 5
 // and the first two bays of 7. Both have a black carriage entrance.
 export const brouwers = {
@@ -1526,7 +1542,7 @@ export const lekkerbekske = {
 
 export const fittedFronts = [
   brasserie, minnepoort, smidse, frituur, trente, deVaart, goedhuys, salons, paus, werf,
-  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke,
+  ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata,
 ];
 type Front = Pick<(typeof fittedFronts)[number], 'x' | 'z' | 'yaw'>;
 
@@ -1925,6 +1941,21 @@ export function fittedFrontFixtures() {
   row(fikaLab, 3.586, -0.879, 3.586, -0.218, 0.242, 1.821);
   row(fikaLab, 4.258, -0.941, 5.864, -0.941, 0.194, 1.052);
   row(interBikes, -2.781, 0.337, -2.482, 0.337, 0.118, 2.361);
+
+  // The screen round the terrace runs perpendicular to the long shade.
+  // Leave the path to each side door and all the public pavement clear.
+  for (let j = 1; j < xocolata.edge.length; j++) {
+    const [u, d] = xocolata.edge[j - 1], [x, z] = xocolata.edge[j];
+    row(xocolata, u, d, x, z, 0.122, 5.94);
+  }
+  post(xocolata, -9.6, 2.48, 0.118, 7.136);
+  for (const [u, d] of xocolata.flags) post(xocolata, u, d, 0.071, 2.19);
+  for (const d of [-8.44, -6.152]) row(xocolata, -4.455, d - 0.371, -4.455, d + 0.371, 0.411, 1.21);
+  row(xocolata, -0.213, 0.807, -0.213, 3.008, 0.201, 0.681);
+  row(xocolata, 0.342, 1.369, 0.342, 2.681, 0.244, 0.912);
+  post(xocolata, 1.088, 0.641, 0.302, 0.899);
+  row(xocolata, 2.278, 0.556, 5.997, 0.556, 0.273, 0.918);
+  row(xocolata, 12.348, 0.326, 12.348, 3.929, 0.301, 0.63);
 
   // The straight footprint misses both doorways under the red canopy.
   for (let j = 1; j < docsBar.edge.length; j++) {
