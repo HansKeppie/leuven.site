@@ -197,7 +197,7 @@ export function moveRunner(nav: Pick<WalkGrid, 'move'>, player: Explorer, input:
 }
 
 /** Test the same floor and fixture clearances as movement, including diagonal shortcuts. */
-export function clearPath(nav: WalkGrid, from: Point, to: Point, spacing = .24) {
+export function clearPath(nav: Pick<WalkGrid, 'positionOpen'>, from: Point, to: Point, spacing = .24) {
   const dx = to.x - from.x, dz = to.z - from.z;
   const steps = Math.ceil(Math.hypot(dx, dz) / spacing);
   for (let i = 1; i <= steps; i++) {

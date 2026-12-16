@@ -1,3 +1,4 @@
+import { spiral, spiralProjection } from '../../../shared/stationSpiral.ts';
 import { nearEngels, onEngelsDeck } from '../../../shared/engelsPlein.ts';
 import { onStationDeck } from '../../../shared/benedenplein.ts';
 import { hooverWalk } from '../../../shared/hooverplein.ts';
@@ -92,6 +93,7 @@ export function population(
   footing: (x: number, z: number) => Footing,
   streetLevel: (x: number, z: number) => number,
   parked?: Pick<ReturnType<typeof parkedCar>, 'blocks' | 'root'>,
+  riderFloor = floor,
 ) {
   const seats = [platformSeats[0], platformSeats[2], treeSeats[0]];
   const passengers = [...waitingAtShelter, ...seats];
@@ -103,9 +105,12 @@ export function population(
   const zebra = new RectorCrossing();
   const service = buses(scene, lowerRoad, signal, audio, zebra);
   const onBridge = new WeakSet<Path>();
-  const elevation = (path: Path) => onBridge.has(path) ? streetLevel : floor;
+  const ramp = new Path(spiral.map(p => [p.x, p.z]));
+  const elevation = (path: Path, at: number) => path === ramp
+    ? (x: number, z: number) => spiralProjection({ x, z }, at).y
+    : onBridge.has(path) ? streetLevel : floor;
   function open(nav: WalkGrid, path: Path, p: Point) {
-    return (onBridge.has(path) && (onStationDeck(p) || onEngelsDeck(p))) || nav.positionOpen(p);
+    return path === ramp || (onBridge.has(path) && (onStationDeck(p) || onEngelsDeck(p))) || nav.positionOpen(p);
   }
   const routes = new Map<number, Set<Route>>();
   let turns = stationTurns([]), cycleTurns = stationTurns([], 'cycling');
@@ -299,7 +304,7 @@ export function population(
     }
     for (const actor of actors) {
       if (!actor.bike || actor.passing) continue;
-      const path = bikeApproach(actor.bike, p, nav, floor, actor.bike === preferred);
+      const path = bikeApproach(actor.bike, p, nav, riderFloor, actor.bike === preferred);
       if (!path || (actor.bike !== preferred && path.distance >= distance)) continue;
       if (!openSpace(actor.bike, path)) {
         // Let a pedestrian clear the space before offering a moving
@@ -318,10 +323,10 @@ export function population(
     if (!selected?.bike) return;
     const bike = selected.bike;
     const accept = (facing: number) => {
-      const path = bikeApproach(bike, p, nav, floor, true);
+      const path = bikeApproach(bike, p, nav, riderFloor, true);
       if (!path || !openSpace(bike, path) || !claim(selected)) return;
       boarding = path;
-      const ride = takeBike(bike, path, p, facing, floor, {
+      const ride = takeBike(bike, path, p, facing, riderFloor, {
         clear: () => openSpace(bike, path),
         stepClearance: service.stepClearance,
         depart: (side) => depart(cyclistWalk(bike, side, floor), nav, bike.root, bike),
@@ -375,6 +380,7 @@ export function population(
           continue;
         }
         const path =
+          name === 'Fietsspiraal Station Leuven' ? ramp :
           name === 'Oudebaan' ? new OudebaanPath(points) :
           name === 'Philipslaan' ? new PhilipsPath(points) :
           name === 'Kapelstraat' ? new KapelstraatPath(points) :
@@ -453,7 +459,7 @@ export function population(
     }
     root.name = kind;
     if (source) root.userData.trafficId = source;
-    root.position.set(p.x, elevation(path)(p.x, p.z) + (bike ? 0.003 : 0.018), p.z);
+    root.position.set(p.x, elevation(path, at)(p.x, p.z) + (bike ? 0.003 : 0.018), p.z);
     root.rotation.y = p.heading + (walk ? 0 : -Math.PI / 2);
     motor?.update(p.x, p.z, 0);
     scene.add(root);
@@ -808,8 +814,9 @@ export function population(
       }
       const { path, root, kind, side, departure } = a;
       if (departure) departure.age += dt;
-      const level = elevation(path);
-      const above = onBridge.has(path) && (onStationDeck(root.position) || onEngelsDeck(root.position));
+      const level = elevation(path, a.at);
+      const above = path === ramp ? Math.abs(root.position.y - riderFloor(p.x, p.z)) > 2.3 :
+        onBridge.has(path) && (onStationDeck(root.position) || onEngelsDeck(root.position));
       const { x, z } = root.position,
         d = Math.hypot(x - p.x, z - p.z);
       if (departure?.cycle && d > reach.cycling + 18) {

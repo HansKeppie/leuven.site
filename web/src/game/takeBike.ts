@@ -239,7 +239,7 @@ export type TakenBike = {
   interrupt(): void;
   dismount(): void;
   remount(p: Explorer, facing: number): void;
-  step(nav: WalkGrid, person: Explorer, input: GameInput, dt: number, reduced?: boolean): void;
+  step(nav: Pick<WalkGrid, 'positionOpen'>, person: Explorer, input: GameInput, dt: number, reduced?: boolean): void;
 };
 export function takeBike(
   bike: StreetBike,
@@ -380,7 +380,7 @@ export function takeBike(
       time = 1.42 - pickup.duration;
       person.velocity = 0;
     },
-    step(nav: WalkGrid, person: Explorer, input: GameInput, dt: number, reduced = false) {
+    step(nav: Pick<WalkGrid, 'positionOpen'>, person: Explorer, input: GameInput, dt: number, reduced = false) {
       if (parked) return;
       if (!leftBehind && time < 0.218 && !unwinding && reservation && !reservation.clear()) unwinding = true;
       const previous = time;

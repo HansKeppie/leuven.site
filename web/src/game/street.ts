@@ -1,3 +1,5 @@
+import { SpiralTravel, spiralHeading } from '../../../shared/stationSpiral.ts';
+import { stationSpiral } from './stationSpiral.ts';
 import { cafeSeat, cafeLift, grandCafe, hoornWalk, inCafe, nearHoorn, cafeOpening, brewingHall, inHall, hallOpening, hallLift } from '../../../shared/hoornVisit.ts';
 import { brewerySeats, breweryLocal } from '../../../shared/deHoorn.ts';
 import { abbeySeats } from '../../../shared/parkabdij.ts';
@@ -318,7 +320,10 @@ export function enterStreet(
     if (!vlinderHouse?.parent) vlinderHouse = scene.children.find(child => child.name === bandagisterie.file);
     return vlinderHouse?.children.length ? vlinderPaving(x, z, vlinderHouse.position.y, ground) : ground;
   };
-  const follow = followCamera(scene, floor),
+  const spiral = new SpiralTravel();
+  const playerFloor = (x: number, z: number) => spiral.height(x, z) ?? floor(x, z);
+  const clearSpiral = stationSpiral(scene);
+  const follow = followCamera(scene, playerFloor),
     rain = streetRain(scene);
   const turf = streetTurf(scene, floor, (x, z) => traversal.canPlant(x, z));
   // The full 30CC building replaces the old ground-floor shopfront.
@@ -583,7 +588,7 @@ export function enterStreet(
   const people = population(
     scene, floor, signal, audio, (x, z) => traversal.footing(x, z),
     (x, z) => traversal.streetLevel(x, z, en.city.height(x, z)),
-    car,
+    car, playerFloor,
   );
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r, follow.model.root);
@@ -791,6 +796,7 @@ export function enterStreet(
     drag = undefined;
   }
   function go(drop: RoamDrop) {
+    spiral.at = undefined;
     if (drop === marketEntrance || drop === openSquare) traversal.remyMarket = drop === marketEntrance;
     const nav = winter.grid ?? traversal.walkGrid;
     if (!nav) return;
@@ -989,11 +995,12 @@ export function enterStreet(
   }
   const bikePaths = {
     positionOpen: (p: Point) =>
-      !!(winter.grid ?? traversal.walkGrid)?.positionOpen(p) && !bus.covers(p) && !car.blocks(p, 'walking'),
+      (spiral.at !== undefined ? spiral.contains(p) :
+        !!(winter.grid ?? traversal.walkGrid)?.positionOpen(p)) && !bus.covers(p) && !car.blocks(p, 'walking'),
   };
   const nearbyBike = () =>
     people.pickup(person, bikePaths) ??
-    (parkedBike && canRemount(bikePaths, floor, person, parkedBike) ? parkedBike : undefined);
+    (parkedBike && canRemount(bikePaths, playerFloor, person, parkedBike) ? parkedBike : undefined);
   const remount = h('button', { class: 'roam-action', hidden: true, onclick: () => cycleRide() }, 'Remount bike (C)');
   const loop = circuitMenu(() => {
     card.close();
@@ -1015,7 +1022,7 @@ export function enterStreet(
     else if (cycle) {
       person.velocity = 0;
       if (!cycle.round) {
-        const stop = dismount(bikePaths, floor, person, cycle.yaw);
+        const stop = dismount(bikePaths, playerFloor, person, cycle.yaw);
         if (!stop) {
           bikeHint = performance.now() + 2400;
           look.focus();
@@ -1039,7 +1046,7 @@ export function enterStreet(
         look.focus();
         return;
       }
-      const heading = pickup?.bike.yaw ?? mount(nav, person, person.yaw);
+      const heading = pickup?.bike.yaw ?? mount(spiral.at === undefined ? nav : bikePaths, person, person.yaw);
       if (heading !== undefined) {
         if (pickup) {
           person.x = pickup.x;
@@ -1923,7 +1930,7 @@ export function enterStreet(
       return;
     }
     const now = performance.now();
-    if (!jump.hidden && !currentJump?.airborne) currentJump = jumpFrom(now, floor(person.x, person.z));
+    if (!jump.hidden && !currentJump?.airborne) currentJump = jumpFrom(now, playerFloor(person.x, person.z));
     look.focus();
   };
   function pierAction() {
@@ -2852,6 +2859,12 @@ export function enterStreet(
     }
     const ox = person.x,
       oz = person.z;
+    const onRamp = spiral.at !== undefined;
+    // The map's ground mask represents the buildings below the bridge.
+    // Constrain the actual step against the railings after steering.
+    const ridingSpace = onRamp ? { positionOpen: () => true } : nav;
+    if (spiral.at !== undefined && input.forward > 0 && !input.strafe)
+      input.yaw = spiralHeading(person, spiral.at, input.yaw, dt);
     // A competing local reach can only be cancelled before it has
     // become a ride. Never take control from an established driver.
     const attempt = car.exchanging ? car.root : cycle?.taken?.exchanging ? cycle.taken.bike.root : undefined;
@@ -2900,7 +2913,7 @@ export function enterStreet(
     } else if (rail.active) rail.follow(person, input, dt);
     else if (bus.onboard) bus.follow(person, dt);
     else if (cycle?.taken) {
-      cycle.taken.step(nav, person, input, dt, reduced);
+      cycle.taken.step(ridingSpace, person, input, dt, reduced);
       if (cycle.taken.parked) {
         if (!cycle.taken.exchanging) lastRide = cycle.taken;
         cycle = undefined;
@@ -2908,11 +2921,13 @@ export function enterStreet(
     } else if (cycle) {
       const lap = cycle.circuit;
       lap?.guide(nav, person, input, cycle.yaw, dt);
-      cycleStep(cycle, nav, floor, person, input, dt);
+      cycleStep(cycle, ridingSpace, playerFloor, person, input, dt);
       if (lap?.advance(nav, person, dt)) {
         audio.bell();
         speech.announce(t(lap.finished ? lap.status : 'Next stop ' + t(lap.pin.name)));
       }
+    } else if (onRamp && !gesture && !seated && !flight.mode && !winter.aboard) {
+      moveRunner({ move(p, dx, dz) { p.x += dx; p.z += dz; } }, person, input, dt);
     } else if (nave) moveRunner({ move: naveWalk }, person, input, dt);
     else if (reading) {
       const visit = reading;
@@ -2987,6 +3002,8 @@ export function enterStreet(
       person.z = oz;
       person.velocity = 0;
     }
+    if (flight.mode || car.active || bus.onboard || boat || winter.aboard || rail.active) spiral.at = undefined;
+    else spiral.update(person);
     const completed = flight.course.finished;
     const aiming = flight.precision.target;
     const viewpoint = sunset.view ?? person;
@@ -3092,7 +3109,7 @@ export function enterStreet(
       : greenhouse && (greenhouse.inside || Math.abs(gardenHere.u - greenhouse.house.u) < 1.55)
         ? (greenhouse.house.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(gardenHere.d, 9.3, 10.36))
         : 0;
-    const airborne = currentJump?.sample(now, floor(x, z));
+    const airborne = currentJump?.sample(now, playerFloor(x, z));
     if (airborne?.phase === undefined) currentJump = undefined;
     const lift = football.active
       ? field.y - floor(x, z)
@@ -3171,7 +3188,7 @@ export function enterStreet(
       }
     }
     cam.rotation.set(person.pitch, yaw, 0, 'YXZ');
-    const ground = floor(x, z);
+    const ground = playerFloor(x, z);
     const stairs = stepMotion(
       person, facing,
       sanctuary.ready && atChurch(person) && !car.active && !cycle && !person.riding && !bus.onboard &&
@@ -3207,6 +3224,7 @@ export function enterStreet(
       flight.wing,
       car.posed,
       stairs,
+      spiral.at !== undefined ? { length: 0.79, open: p => p.y < ground + 2.92 } :
       breweryPosition ? visitorCamera(person) : park.ready ? gateCamera(person) : undefined,
       reduced,
       gesture?.time,
@@ -3276,7 +3294,7 @@ export function enterStreet(
     cam.getWorldDirection(forwards);
     audio.updateListener(cam.position, forwards);
     audio.board(boat ? Math.abs(boat.speed) * 0.67 : person.riding ? Math.abs(person.velocity) : bus.speed * 0.57);
-    const feetY = floor(x, z) + lift;
+    const feetY = ground + lift;
     U.uTorch.value.set(
       x,
       feetY + 1.43,
@@ -4103,9 +4121,9 @@ export function enterStreet(
     if (follow.model.root.visible) {
       shadowCasters.push(follow.model.root);
       if (follow.board.root.visible)
-        contacts.add(x, floor(x, z), z, yaw, false, 1.65 * jumpShadow(airborne?.phase), 0.62, 1.51);
+        contacts.add(x, ground, z, yaw, false, 1.65 * jumpShadow(airborne?.phase), 0.62, 1.51);
       else if (!car.driving && !flight.mode && !boat && !winter.aboard && !football.active)
-        contacts.add(x, floor(x, z) + entranceLift, z, yaw, false, 1.2 * jumpShadow(airborne?.phase), 1.08, 1.23);
+        contacts.add(x, ground + entranceLift, z, yaw, false, 1.2 * jumpShadow(airborne?.phase), 1.08, 1.23);
     }
     people.update(
       person,
@@ -4201,6 +4219,7 @@ export function enterStreet(
     stadium.dispose();
     clearProvince();
     clearLowerSquare();
+    clearSpiral();
     tracks.dispose();
     playFountain.dispose();
     rail.dispose();

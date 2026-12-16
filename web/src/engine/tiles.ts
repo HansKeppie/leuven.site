@@ -1,3 +1,4 @@
+import { removeSpiralTile } from '../../../shared/stationSpiral.ts';
 import { centreRoofs } from '../../../shared/korbeekHomes.ts';
 import { dykeTrees } from '../../../shared/parkabdij.ts';
 import { pondGround } from './parkabdij.ts';
@@ -273,6 +274,7 @@ export class City {
       }
       if (this.meta.city === 'leuven' && t.tx === -1 && t.ty === -1) brusselsestraatTile(s);
       if (this.meta.city === 'leuven' && s.sp && t.cx === 1500 && Math.abs(t.cz) === 500) {
+        if (t.cz === -500 && s.si) s.si = removeSpiralTile(s);
         for (let i = 0; i < s.sp.length; i += 4) {
           const x = t.cx + s.sp[i] / 16, z = t.cz + s.sp[i + 2] / 16;
           s.sp[i + 1] += 16 * cycleBridgeRise(x, z);
