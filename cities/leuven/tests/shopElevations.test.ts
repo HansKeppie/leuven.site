@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clearPath } from '../../../shared/game.ts';
-import { frontPoint, lukemieke } from '../../../shared/fittedFronts.ts';
+import { filosofia, frontPoint, lukemieke } from '../../../shared/fittedFronts.ts';
 import { checkBlender } from './checkBlender.ts';
 import { playableGrid } from './playableGrid.ts';
 
@@ -32,8 +32,32 @@ it('puts the door at the left of Vlamingenstraat 55 below three arched lights', 
   expect(ray(0.959, 5.65)).toBe('Lukemieke_Sign');
 });
 
+it('locates the restaurant at Parkstraat 2 and leaves the next house free', async () => {
+  const { shopSites } = await import('../../../web/src/game/shopSites.ts');
+  vi.stubGlobal('__GAME_ASSET_REVISIONS__', {});
+  vi.stubGlobal('fetch', async () => new Response(readFileSync('cities/leuven/static/game/windows.json', 'utf8')));
+  try {
+    const sites = await shopSites(new AbortController().signal);
+    const rows = sites.shops.filter(([name]) => name === 'La Filosofia');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].slice(3, 6)).toEqual([filosofia.x, filosofia.z, filosofia.yaw]);
+    expect(sites.hasDisplay(-25.14, 631.54)).toBe(false);
+    for (const u of [-4, 0, 4]) {
+      const { x, z } = frontPoint(filosofia, u, 0);
+      expect(sites.hasDisplay(x, z)).toBe(true);
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  const ray = await elevation(filosofia.file, [8.19, 7.79, 0.56], ['Brick', 'Joinery', 'Stone', 'Glass', 'Sign']);
+  expect(ray(filosofia.door, 0.74)).toBe('Filosofia_Joinery');
+  expect(ray(filosofia.door, 3.48)).toBe('Filosofia_Sign');
+  for (const x of [-1.78, 1.46, 3.08]) expect(ray(x, 1.45)).toBe('Filosofia_Glass');
+  expect(ray(0.14, 4.84)).toBe('Filosofia_Glass');
+});
+
 const nav = playableGrid();
-for (const site of [lukemieke]) {
+for (const site of [lukemieke, filosofia]) {
   it('keeps both approaches and the door clear at ' + site.file, () => {
     const at = (u: number, d: number) => frontPoint(site, u, d);
     for (const depth of [1.6, 1.85, 2.1]) {

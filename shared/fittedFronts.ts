@@ -2015,7 +2015,14 @@ export const meiers = {
 
 export const lukemieke = { file: 'Lukemieke', x: 175.03, z: 548.26, yaw: -2.5957, left: -2.895, right: 2.882, door: -1.91 };
 
+// The old window landed on Parkstraat 4. Number 2 is the corner building.
+export const filosofia = {
+  file: 'Filosofia', pin: [-25.14, 631.54],
+  x: -32.2174, z: 632.0314, yaw: -3.11877, left: -4.093, right: 4.096, door: -0.16,
+};
+
 export const fittedFronts = [
+  filosofia,
   lukemieke,
   ...diestsevestSites,
   ...standonckSites,

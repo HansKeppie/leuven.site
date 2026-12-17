@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
-import { frontPoint, lukemieke } from '../../../shared/fittedFronts.ts';
+import { filosofia, frontPoint, lukemieke } from '../../../shared/fittedFronts.ts';
 
 // Run with node --import tsx, the game origin, a capture directory and the shop file name.
 const studies = [
+  [filosofia, 'Parkstraat · La Filosofia', '-25.71,627.58,-2.9986'],
   [lukemieke, 'Vlamingenstraat · Lukemieke', '172.95,544.84,-2.5952'],
 ];
 const [site, original, link] = studies.find(([s]) => s.file === (process.argv[4] ?? 'Lukemieke')) ?? [];

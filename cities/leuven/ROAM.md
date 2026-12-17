@@ -152,6 +152,10 @@ node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:
 
 [Start on the pavement](https://leuven.site/?roam=172.95,544.84,-2.5952). The restaurant door is on the left, below the first of three arches. From either end of the street, look for the narrow green lettering on the projecting board. The old canvas awning covered the windows and the map roof started just above it. The two dormers and higher roof now meet the adjoining walls. The tile gives a 5.78 m frontage. The roof pitch, depth of the upper floor and heights of the arches are estimates. Use `Lukemieke` for the walk.
 
+### La Filosofia at Parkstraat 2
+
+[Start on the pavement](https://leuven.site/?roam=-32.3543,626.033,-3.11877&camera=first&pitch=0.25&light=day). The restaurant is on the Naamsestraat corner. The old window was about seven metres east, at number 4. Look for the olive door between one window on the left and two on the right, with a second entrance at the far left. The glass blocks and crossed balcony rails follow the photographs. The 8.19 m span follows the tile. The storey heights and rail spacing are estimates. Use `Filosofia` for the walk.
+
 ## Photo studies
 
 See the [storefront source index](STOREFRONTS.md) for individual buildings and [street details](STREET_DETAILS.md) for stop placement and signage.
