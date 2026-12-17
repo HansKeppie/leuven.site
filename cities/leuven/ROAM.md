@@ -180,6 +180,16 @@ node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:
 
 [Start on the pavement](https://leuven.site/?roam=581.14,430.04,-2.2623). Walk past the books to the double doors below the blue letters. The smaller entrance at the right leads to the flats. Look up for the bowed rails, grouped windows and the small projecting sign. The wall spans 32.32 m in the city mesh. The unseen end, storey spacing and depth of the recess are estimates. This depicts a book display during the selling season. Use `Acco` for the walk.
 
+### Acco window lights
+
+Compare the same shelf in [summer daylight](https://leuven.site/?roam=579.7894,431.9413,-2.2608&camera=first&pitch=0.038&light=day&torch=off), [at sunset](https://leuven.site/?roam=579.7894,431.9413,-2.2608&camera=first&pitch=0.038&light=dusk&torch=off) and [at midnight](https://leuven.site/?roam=579.7894,431.9413,-2.2608&camera=first&pitch=0.038&light=night&torch=off). The six shades cast pools of light across the covers as the street lamps come on. The display dims between 22:00 and 23:00 and brightens between 07:00 and 08:00. These times are artistic choices for the game.
+
+The [lighting check](bake/verify-acco-lights.mjs) turns off the torch, compares the same angle in three lighting modes and walks back to include the flats. It also checks the old link and the night and dusk settings on a narrow touch screen. [Tests](tests/bookshopLights.test.ts) cover both summer and winter sunsets.
+
+```sh
+node --import tsx cities/leuven/bake/verify-acco-lights.mjs http://127.0.0.1:8787 shots/acco-lights
+```
+
 ## Photo studies
 
 See the [storefront source index](STOREFRONTS.md) for individual buildings and [street details](STREET_DETAILS.md) for stop placement and signage.
