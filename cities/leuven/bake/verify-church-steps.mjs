@@ -27,10 +27,10 @@ await streetWalk('church-steps', async ({ page, arrive, shot }) => {
     const s = Math.sin(church.yaw),
       c = Math.cos(church.yaw);
     const depth = (p) => s * (p.x - church.x) + c * (p.z - church.z);
-    const height = (d) =>
+    const height = (d, floor) =>
       d <= 2.2095
         ? church.y + 0.001
-        : Math.max(37.26, church.y - 0.001 - 0.176 * (1 + Math.ceil((d - 2.6815) / 0.437)));
+        : Math.max(floor, church.y - 0.001 - 0.176 * (1 + Math.ceil((d - 2.6815) / 0.437)));
     window.steps = [];
     post.render = function (scene, cam, ...args) {
       const result = render.call(this, scene, cam, ...args);
@@ -42,7 +42,10 @@ await streetWalk('church-steps', async ({ page, arrive, shot }) => {
         for (let i = 0; i < shoes.geometry.attributes.position.count; i++) {
           shoes.getVertexPosition(i, vertex).applyMatrix4(shoes.matrixWorld);
           const j = vertex.distanceToSquared(a) < vertex.distanceToSquared(b) ? 0 : 1;
-          gap[j] = Math.min(gap[j], vertex.y - height(depth(vertex)));
+          // The street crosses the last tread on a slope. Measure the actual
+          // surface under the sole even when both feet are on the pavement.
+          const floor = window.lb.e.city.height(vertex.x, vertex.z);
+          gap[j] = Math.min(gap[j], vertex.y - height(depth(vertex), floor));
         }
       }
       window.steps.push({ d, y: cam.position.y, gap, visible: player.visible, time: performance.now() });

@@ -182,7 +182,8 @@ import { liftControls, ceiling } from './gliderLift.ts';
 import { byBrewery, inBrewery, localBrewery, stella, visitorCamera, visitorWalk } from '../../../shared/stella.ts';
 import { brewery as stellaTour } from './stella.ts';
 import { werf } from '../../../shared/fittedFronts.ts';
-import { deWerf } from '../../../shared/werf.ts';
+import { cafePace, deWerf } from '../../../shared/werf.ts';
+import { cafeCamera, cafeLevel, cafeMotion } from './cafeStairs.ts';
 import { chipShop, pepas } from '../../../shared/pepas.ts';
 import { orderCounter } from './chipOrders.ts';
 import { shopExposure } from './shopExposure.ts';
@@ -372,7 +373,8 @@ export function enterStreet(
   );
   const motion = travelMotion();
   let reduced = motion.reduced;
-  const stepMotion = stairMotion();
+  const stepMotion = stairMotion(playerFloor);
+  const werfMotion = cafeMotion(playerFloor);
   const stadium = denDreef(
     scene,
     audio,
@@ -3173,7 +3175,10 @@ export function enterStreet(
                 if (arts.nearby(p.x, p.z)) return galleryWalk(nav, p, dx, dz);
                 if (arts.ready && foyer.nearby(p)) return foyer.walk(nav, p, dx, dz);
                 if (mainSquare.entrance && entranceHall.nearby(p)) return entranceHall.walk(nav, p, dx, dz);
-                if (deWerf.nearby(p) && windows.loadedHeight(werf.file) !== undefined) return deWerf.walk(nav, p, dx, dz);
+                if (deWerf.nearby(p) && windows.loadedHeight(werf.file) !== undefined) {
+                  const pace = currentJump ? 1 : cafePace(p, input.sprint);
+                  return deWerf.walk(nav, p, dx * pace, dz * pace);
+                }
                 if (fries.ready && chipShop.nearby(p)) return chipShop.walk(nav, p, dx, dz);
                 return shopWalk(nav, p, dx, dz);
               },
@@ -3343,11 +3348,14 @@ export function enterStreet(
         ? 1 - THREE.MathUtils.smoothstep(shop.d, 0.42, 1.52)
         : 0;
     const shopLift = shop && step ? (rooms.elevation(shop.v) - floor(x, z)) * step : 0;
-    const climbSteps = publicRoom
-      ? (publicRoom.height - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(publicRoom.d, 0.46, publicRoom.pavement))
-      : gallery && (gallery.inside || Math.abs(gallery.u) < 1.132)
-        ? (museum.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(gallery.d, 0.32, 2.638))
-        : 0;
+    const atWerf = publicRoom?.room === deWerf ? publicRoom : undefined;
+    const climbSteps = atWerf
+      ? cafeLevel(atWerf.d, floor(x, z), atWerf.height) - floor(x, z)
+      : publicRoom
+        ? (publicRoom.height - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(publicRoom.d, 0.46, publicRoom.pavement))
+        : gallery && (gallery.inside || Math.abs(gallery.u) < 1.132)
+          ? (museum.y - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(gallery.d, 0.32, 2.638))
+          : 0;
     const visitorLift = breweryPosition && (visiting || (Math.abs(breweryPosition.u) < 1.17 && breweryPosition.depth < 0))
       ? (stella.y - floor(x, z)) * THREE.MathUtils.smoothstep(breweryPosition.depth, -1.34, 0)
       : 0;
@@ -3444,12 +3452,17 @@ export function enterStreet(
     }
     cam.rotation.set(person.pitch, yaw, 0, 'YXZ');
     const ground = playerFloor(x, z);
-    const stairs = stepMotion(
+    const churchStairs = stepMotion(
       person, facing,
       sanctuary.ready && atChurch(person) && !car.active && !cycle && !person.riding && !bus.onboard &&
         !room && !flight.mode && !currentJump && !seated,
       dt, speed, ground, ground + lift,
     );
+    const cafeStairs = werfMotion(
+      person, facing, !!atWerf && !cycle && !person.riding && !currentJump,
+      dt, speed, ground, ground + lift, atWerf?.height,
+    );
+    const stairs = cafeStairs ?? churchStairs;
     cam.position.set(x, ground + STREET_EYE_HEIGHT + lift + (stairs?.camera ?? 0), z);
     const atVault = vault.update(person);
     if (vault.active) vault.render(cam, follow.model, dt, reduced);
@@ -3481,6 +3494,7 @@ export function enterStreet(
       flight.wing,
       car.posed || fall.active,
       stairs,
+      atWerf ? cafeCamera(atWerf) :
       spiral.at !== undefined ? { length: 0.79, open: p => p.y < ground + 2.92 } :
       breweryPosition ? visitorCamera(person) : park.ready ? gateCamera(person) : undefined,
       reduced,
@@ -4518,7 +4532,7 @@ export function enterStreet(
       if (follow.board.root.visible)
         contacts.add(x, ground, z, yaw, false, 1.65 * jumpShadow(airborne?.phase), 0.62, 1.51);
       else if (!car.driving && !flight.mode && !boat && !winter.aboard && !football.active)
-        contacts.add(x, ground + entranceLift, z, yaw, false, 1.2 * jumpShadow(airborne?.phase), 1.08, 1.23);
+        contacts.add(x, ground + entranceLift + (atWerf ? climbSteps : 0), z, yaw, false, 1.2 * jumpShadow(airborne?.phase), 1.08, 1.23);
     }
     people.update(
       person,

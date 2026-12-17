@@ -294,6 +294,8 @@ node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:
 
 The yellow shelf edges, hanging lights, cups, ceiling beams and kitchen rolls come from [reference photos](SOURCES.md). The layout, steps, posters and colours of the chairs are estimates. The floor clears the rising ground under the back corner. [Check both entrances and the path between the chairs](tests/hogeschoolFronts.test.ts), [walk to the window and return on a phone](bake/verify-werf.mjs) and [compare the awning with the open square in rain](bake/verify-rain-cover.mjs).
 
+[Approach in third person](https://leuven.site/?roam=75.19551,294.52474,2.481&camera=third&pitch=0). Stop on the stone steps, walk inside and return to the terrace. The camera moves in smoothly before the doorway. Your pace and foot placement follow the three treads. [Replay both views and check shoe contact](bake/verify-werf-steps.mjs). On the same walk in Chrome the largest single frame change in third person fell from 3.43 m to 10.3 cm. The largest vertical change in first person fell from 4.3 to 1.1 cm. [Try 30, 60 and 120 fps with a 100 ms stall](tests/cafeStairs.test.ts) and [check the sloping pavement by Sint-Michielskerk](bake/verify-church-steps.mjs).
+
 ### Pepas at Naamsestraat 36
 
 [Face the corner door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or search for **Pepas Vegan Frituur** under **Explore**. Walk straight through the doorway. Turn towards the lit snack case, look right for the neon above the bench and look back at Collegeberg through the side window. Walk back out or use **E** to return to the street. In third person, the view switches to first person inside and returns to the previous view outside.
