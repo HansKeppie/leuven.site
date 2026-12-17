@@ -288,6 +288,12 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### De Werf at Hogeschoolplein 5
+
+[Stand beneath the lanterns](https://leuven.site/?roam=75.19551,294.52474,2.481&camera=first&pitch=0.16) or choose **De Werf** in Explore. Walk between the benches to the counter. Turn left at the first row of chairs, then look back across the window table towards the square. Walk out or use **E** to return to the terrace.
+
+The yellow shelf edges, hanging lights, cups, ceiling beams and kitchen rolls come from [reference photos](SOURCES.md). The layout, steps, posters and colours of the chairs are estimates. The floor clears the rising ground under the back corner. [Check both entrances and the path between the chairs](tests/hogeschoolFronts.test.ts), [walk to the window and return on a phone](bake/verify-werf.mjs) and [compare the awning with the open square in rain](bake/verify-rain-cover.mjs).
+
 ### Pepas at Naamsestraat 36
 
 [Face the corner door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or search for **Pepas Vegan Frituur** under **Explore**. Walk straight through the doorway. Turn towards the lit snack case, look right for the neon above the bench and look back at Collegeberg through the side window. Walk back out or use **E** to return to the street. In third person, the view switches to first person inside and returns to the previous view outside.

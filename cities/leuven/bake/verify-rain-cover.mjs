@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { mediterranee, frontPoint } from '../../../shared/fittedFronts.ts';
+import { deWerf } from '../../../shared/werf.ts';
 import { chipShop, shopPoint } from '../../../shared/pepas.ts';
 import { stationDoor, railPoint } from '../../../shared/spoorlijn.ts';
 import { gateway, castlePoint } from '../../../shared/arenberg.ts';
@@ -105,6 +106,13 @@ try {
     [sample(u, .3, 2.84), sample(u, 1.05, 1.65), sample(u, 1.32, 2.55)]));
   for (const point of [sample(0, 1.44, 1), sample(-2.09, .6, 1), sample(0, 1.3, 2.69)])
     assert.equal(await page.evaluate(p => window.covered(p), point), false);
+  await arrive(deWerf.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Werf_Room'));
+  await checks('terrace', false, [deWerf.point(0,2.1), deWerf.point(-4,1.81)].map(p => ({...p, y:35})));
+  await button('Enter De Werf (E)').click();
+  await button('Back to Hogeschoolplein (E)').waitFor();
+  await checks('cafe', true, [deWerf.point(-4,-1.34), deWerf.point(1,-4), deWerf.point(0,1.38)]
+    .map(p => ({...p, y:35})));
   await arrive(chipShop.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Pepas_Counter'));
   await checks('corner', false, [chipShop.point(0,.15), shopPoint(1,.2), shopPoint(-1.41,-2)]

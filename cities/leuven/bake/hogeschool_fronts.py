@@ -3,6 +3,7 @@ blender -b --factory-startup --python cities/leuven/bake/hogeschool_fronts.py
 """
 from math import cos, sin, pi
 from pathlib import Path
+import json
 import sys
 import bpy
 
@@ -312,11 +313,20 @@ export("SalonsGeorges", "Salons")
 # De Werf. The left half keeps three upper windows. The right pair
 # includes the shallow three-sided oriel on the first floor.
 a, b, top = -9.4, 7.44, 9.8975
-strip(a, b, 1.445, 0.016, 4.152, 0.201, "96553c")
+# Keep the street door and four dining windows clear through all layers.
+tables = json.loads((here.parents[2] / "shared/werf.json").read_text())
+bays = [(-7.81, 2.145), (-4.773, 2.145), (-2.29, 2.145), (3.813, 2.821)]
+piers = [(a, -8.88), (-6.74, -5.843), (-3.702, -3.361), (-1.22, -0.69), (0.69, 2.403), (5.223, b)]
+for left, right in piers:
+    strip(left, right, 1.445, 0.016, 4.152, 0.201, "96553c")
+for u, w in bays:
+    box(u, 0.148, 0.016, w + 0.012, 1.436, 0.201, "96553c")
+strip(a, b, 3.232, 0.011, 0.49, 0.201, "96553c")
 save("Werf_Brick")
 strip(a, b, (top + 3.38) / 2, 0.012, top - 3.38, 0.212, cream)
 save("Werf_Lime")
-strip(a, b, -0.092, 0.132, 1.018, 0.165, grey)
+for left, right in ((a, -0.69), (0.69, b)):
+    strip(left, right, -0.092, 0.132, 1.018, 0.165, grey)
 cornice(a, b, top, 0.221)
 for u in (-6.36, -0.371, 4.67):
     dormer(u, top + 0.249, 1.511, 1.412)
@@ -345,20 +355,33 @@ for y in (4.11, 6.52):
     box(x, y, 0.373, 3.182, 0.156, 0.604, warm)
 for u in (a + 0.061, b - 0.074):
     rod((u, -0.177, 0.194), (u, top, 0.194), 0.06, grey)
-for u in (-7.81, -4.773, -2.29, 3.813):
-    panes(u, 0.869, 0.161, 2.145 if u != 3.813 else 2.821, 2.131, 2, 2, chalk, thick=0.061)
-    box(u, 0.788, 0.218, 2.327 if u != 3.813 else 2.981, 0.137, 0.315, stone)
+for u, w in bays:
+    panes(u, 0.869, 0.161, w, 2.131, 2, 2, chalk, thick=0.061)
+    glazing.pop()
+    box(u, 0.788, 0.218, w + 0.17, 0.137, 0.315, stone)
 save("Werf_Frame")
+for u, w in bays:
+    box(u, 1.935, 0.161, w, 2.131, 0.018, "798b95")
+save("Werf_ShopGlass")
 
 wood = "875131"
-box(0, 1.337, 0.161, 1.239, 3.489, 0.141, "4c3325")
-panes(0, 2.399, 0.262, 1.096, 0.601, 3, 2, cream)
-box(0, 1.059, 0.249, 1.057, 2.498, 0.108, wood)
-panes(0, 1.021, 0.317, 0.837, 1.153, 2, 1, wood)
-for u in (-0.223, 0.223):
-    box(u, 0.595, 0.32, 0.378, 0.611, 0.091, "624128")
-rod((0.439, 1.04, 0.43), (0.439, 1.48, 0.43), 0.018, bronze)
-box(0, 0.018, 0.286, 1.318, 0.13, 0.534, stone)
+for u in (-0.691, 0.691):
+    box(u, 1.219, 0.161, 0.102, 2.648, 0.252, wood)
+panes(0, 2.749, 0.262, 1.327, 0.251, 3, 1, cream)
+floor_y = tables["floor"]
+lift = floor_y - 0.14
+start = len(vertices)
+# Oak leaf folded back against the inside of the left jamb.
+box(-0.641, 1.251, -0.555, 0.071, 2.223, 1.289, wood)
+for z in (-0.842, -0.266):
+    box(-0.598, 1.631, z, 0.025, 1.197, 0.52, glass)
+    box(-0.598, 0.586, z, 0.023, 0.704, 0.52, "624128")
+rod((-0.532, 1.04, -1.08), (-0.532, 1.48, -1.08), 0.018, bronze)
+move(start, 0, lift, 0)
+for i in range(3):
+    rise = floor_y - i * 0.166
+    box(0, rise - 0.108, 0.276 + i * 0.325, 1.315, 0.216, 0.332, stone)
+    box(0, rise - 0.024, 0.438 + i * 0.325, 1.323, 0.046, 0.036, grey)
 # Separate curtained doorway on the right, with a round-bar grille.
 box(6.37, 1.327, 0.171, 1.356, 3.468, 0.139, charcoal)
 strips = ("cc7b72", "b35748", "eeab5a", "689b76", "4b729a", "76578b", "e6ba87")
@@ -407,4 +430,168 @@ sign("knabbel- en babbelcafé", 1.352, 1.489, 0.31, 0.921, 0.087, cream)
 for i in range(5):
     sign("VEDETT", -7.553 + i * 3.277, 3.082, 1.653, 0.688, 0.116, charcoal)
 save("Werf_Letters")
+# The old café's published photos show both the glassware wall and the
+# opposite tables. The distances between them are estimated.
+left, right, back = tables["left"], tables["right"], -tables["depth"]
+bar_a, bar_b, bar_d = tables["counter"]
+oak = "b87640"
+dark = "3a251d"
+mustard = "e8b541"
+floor_start = len(vertices)
+strip(left, right, 0.044, back / 2, 0.184, -back + 0.26, dark)
+for k in range(25):
+    strip(left, right, 0.133, -0.137 - 0.273 * k, 0.014, 0.269, ("9b6846", "ad7950", "b67b50", "a7734b")[k % 4])
+move(floor_start, 0, lift, 0)
+strip(left, right, 3.258, back / 2, 0.198, -back, "987158")
+strip(left, right, 1.65, back, 3.302, 0.154, "e0c393")
+for u in (left, right):
+    box(u, 1.641, back / 2, 0.144, 3.276, -back, cream)
+for i in range(17):
+    box(left + 0.31 + i * 0.869, 3.079, back / 2, 0.142, 0.17, -back, dark)
+for l, r in piers:
+    strip(max(l, left), min(r, right), 1.598, -0.107, 3.204, 0.076, "eed8ae")
+for u, w in bays:
+    box(u, 0.404, -0.112, w, 0.9, 0.059, "eed8ae")
+    box(u, 0.858, -0.121, w + 0.087, 0.057, 0.343, wood)
+    for i in (-1, 0, 1):
+        box(u + i * w / 2, 1.935, 0.079, 0.049, 2.141, 0.124, dark)
+    for y in (0.881, 1.935, 2.99):
+        box(u, y, 0.079, w, 0.055, 0.124, dark)
+strip(left, right, 3.08, -0.113, 0.18, 0.073, dark)
+# Frames and coat hooks on the plaster piers. A red pail hangs near the window.
+for i, u in enumerate((-6.29, -3.523, 1.55)):
+    box(u, 1.79, -0.162, 0.247, 0.442, 0.063, wood)
+    box(u, 1.79, -0.199, 0.201, 0.384, 0.016, cream)
+    sign("MENU", u, 1.876, -0.213, 0.161, 0.043, dark, pi)
+    for j in range(4):
+        box(u, 1.8 - j * 0.039, -0.211, 0.124, 0.008, 0.01, dark)
+    rod((u, 2.4, -0.14), (u, 2.4, -0.271), 0.022, bronze)
+    rod((u, 2.4, -0.271), (u, 2.471, -0.271), 0.021, bronze)
+for u in (-7.23, -4.01, 4.37):
+    rod((u, 3.187, -0.402), (u, 2.753, -0.402), 0.007, charcoal)
+    rod((u, 2.506, -0.402), (u, 2.765, -0.402), 0.139, "b72220", 12)
+    for y in (2.502, 2.719, 2.762):
+        rod((u, y, -0.402), (u, y + 0.019, -0.402), 0.146, cream, 12)
+for side, wall in ((1, left), (-1, right)):
+    for i in range(4):
+        x = wall + side * 0.081
+        z = -1.32 - i * 1.418
+        box(x, 1.936, z, 0.061, 1.328, 0.964, wood)
+        box(x + side * 0.035, 1.936, z, 0.017, 1.225, 0.861, cream)
+        box(x + side * 0.047, 1.936, z, 0.013, 1.119, 0.764, strips[(i + side) % 7])
+        oval(x + side * 0.056, 2.072, z, 0.012, 0.239, 0.237, mustard)
+        for k in range(6):
+            box(x + side * 0.073, 1.562, z - 0.301 + 0.119 * k, 0.012, 0.233 + 0.172 * sin(i + 2 * k), 0.103, dark)
+# Shelves, yellow edging, patterned backs and a high red enamel panel.
+bar_start = len(vertices)
+strip(bar_a, bar_b, 1.188, -6.73, 2.205, 0.107, "a97643")
+for i in range(32):
+    for j in range(6):
+        k = len(vertices)
+        box(0, 0, 0, 0.113, 0.113, 0.014, "dbc48a")
+        for t in range(k, len(vertices)):
+            x, z, y = vertices[t]
+            vertices[t] = (
+                bar_a + 0.097 + i * 0.199 + (x - y) * 0.707,
+                z + 6.665,
+                1.18 + j * 0.184 + (x + y) * 0.707,
+            )
+for i in range(7):
+    box(bar_a + i * 1.065, 1.74, -6.484, 0.046, 1.622, 0.363, dark)
+    box(bar_a + i * 1.065, 1.74, -6.298, 0.041, 1.622, 0.016, mustard)
+for row in range(5):
+    y = 0.963 + row * 0.396
+    strip(bar_a, bar_b, y, -6.48, 0.048, 0.391, dark)
+    strip(bar_a, bar_b, y, -6.271, 0.034, 0.024, mustard)
+    for i in range(6):
+        cups = row == 3 or (i == 2 and row == 0)
+        if row == 4 and i not in (0, 5):
+            continue
+        for j in range(5 if cups else 8):
+            x = bar_a + i * 1.065 + (j + 0.5) * (0.213 if cups else 0.133)
+            h = y + 0.025
+            if cups:
+                rod((x, h, -6.41), (x, h + 0.137, -6.41), 0.062, (chalk, cream, mustard, "62a8a2")[j % 4])
+                rod((x + 0.073, h + 0.035, -6.41), (x + 0.073, h + 0.11, -6.41), 0.018, chalk)
+            elif (i + row) % 4 == 0 or row == 4:
+                shade = ("387358", "7c3522", "749a64", "883826")[j % 4]
+                rod((x, h, -6.42), (x, h + 0.208, -6.42), 0.05, shade, 6)
+                rod((x, h + 0.208, -6.42), (x, h + 0.303, -6.42), 0.022, shade, 6)
+                box(x, h + 0.1, -6.37, 0.072, 0.076, 0.008, cream)
+            else:
+                rod((x, h, -6.42), (x, h + 0.162, -6.42), 0.045, "99afae", 6)
+                rod((x, h + 0.156, -6.42), (x, h + 0.17, -6.42), 0.046, chalk, 6)
+move(bar_start, 0, 0.118, 0)
+box(1.418, 2.835, -6.33, 3.621, 0.401, 0.136, "ac2e25")
+sign("STELLA ARTOIS", 1.418, 2.835, -6.254, 3.233, 0.307, cream)
+# Counter, slats, black serving trays and brass taps.
+furniture_start = len(vertices)
+strip(bar_a, bar_b, 0.615, bar_d - 0.391, 0.97, 0.735, dark)
+strip(bar_a, bar_a + 0.14, 0.615, (bar_d + back) / 2, 0.97, bar_d - back, wood)
+for i in range(53):
+    box(bar_a + 0.07 + i * 0.12, 0.629, bar_d - 0.02, 0.11, 0.986, 0.046, ("825137", "946443", wood)[i % 3])
+strip(bar_a - 0.025, bar_b + 0.025, 1.139, bar_d - 0.354, 0.093, 0.818, oak)
+for i in range(6):
+    x = -0.299 + i * 0.553
+    rod((x, 1.187, -4.927), (x, 1.209, -4.927), 0.215, charcoal, 16)
+for x in (-1.18, 3.35, 3.69):
+    rod((x, 1.185, -5.17), (x, 1.58, -5.17), 0.044, bronze)
+    rod((x, 1.562, -5.34), (x, 1.562, -5.012), 0.03, bronze)
+    rod((x, 1.553, -5.312), (x, 1.693, -5.312), 0.024, dark)
+
+
+def chair(x, z, tint, angle):
+    start = len(vertices)
+    for i in (-1, 1):
+        for j in (-1, 1):
+            rod((i * 0.193, 0.14, j * 0.194), (i * 0.171, 0.586, j * 0.17), 0.019, dark, 5)
+        rod((i * 0.179, 0.572, 0.164), (i * 0.183, 1.044, 0.246), 0.021, dark, 5)
+    box(0, 0.596, 0, 0.423, 0.059, 0.424, tint)
+    for y in (0.844, 0.987):
+        box(0, y, 0.211, 0.427, 0.094, 0.035, tint)
+    move(start, x, 0, z, angle)
+
+
+for i, (x, z) in enumerate(tables["tables"]):
+    for side in (-1, 1):
+        for k in (-1, 1):
+            box(x + side * 0.358, 0.514, z + k * 0.518, 0.069, 0.75, 0.069, dark)
+            chair(
+                x + side * 0.611,
+                z + k * 0.314,
+                strips[(i + side + 2 * k) % 7],
+                side * pi / 2 + 0.116 * sin(i * 7 + k),
+            )
+    box(x, 0.916, z, 0.917, 0.087, 1.236, ("c0854b", "a96e39", "c69463")[i % 3])
+    box(x, 0.842, z, 0.824, 0.069, 1.125, wood)
+    # A roll of kitchen paper, folded menu, two tumblers and enamel bowls.
+    rod((x, 0.96, z + 0.24), (x, 1.186, z + 0.24), 0.071, cream, 10)
+    rod((x, 1.186, z + 0.24), (x, 1.19, z + 0.24), 0.022, wood)
+    box(x, 1.045, z - 0.085, 0.126, 0.17, 0.061, mustard)
+    for k in (-1, 1):
+        rod((x + 0.226 * k, 0.96, z + 0.06 * k), (x + 0.226 * k, 1.09, z + 0.06 * k), 0.043, "db7a5c", 8)
+        rod((x + 0.241 * k, 0.96, z + 0.312 * k), (x + 0.241 * k, 1.02, z + 0.312 * k), 0.109, chalk, 12)
+        rod((x + 0.241 * k, 1.02, z + 0.312 * k), (x + 0.241 * k, 1.024, z + 0.312 * k), 0.089, "cd762b", 12)
+move(furniture_start, 0, lift, 0)
+for i in range(4):
+    x = -7.605 + i * 1.486
+    box(x, 1.872, -6.69, 1.141, 1.419, 0.08, dark)
+    box(x, 1.872, -6.641, 1.019, 1.29, 0.028, strips[i])
+    sign(("KOFFIE", "SOEP", "TAART", "THEE")[i], x, 2.185, -6.618, 0.784, 0.158, cream)
+    oval(x, 1.705, -6.618, 0.328, 0.289, 0.011, cream)
+    oval(x, 1.705, -6.599, 0.277, 0.236, 0.009, wood)
+lights = tables["tables"] + [[-0.09, -4.64], [1.68, -4.64], [3.86, -4.64]]
+for x, z in lights:
+    rod((x, 3.192, z), (x, 2.73, z), 0.014, charcoal, 5)
+    rod((x, 2.76, z), (x, 2.691, z), 0.083, bronze)
+    # A thin wreath surrounds the exposed lamp, suspended from its fitting.
+    for i in range(12):
+        t = i * pi / 6
+        end = (x + 0.161 * cos(t), 2.562 + sin(t * 3) * 0.033, z + 0.161 * sin(t))
+        rod((x, 2.733, z), end, 0.005, bronze, 4)
+        oval(*end, 0.047, 0.029, 0.041, ("657630", "899239", mustard)[i % 3], 6)
+save("Werf_Room")
+for x, z in lights:
+    oval(x, 2.582, z, 0.118, 0.139, 0.118, "ffdb8d", 10)
+save("Werf_Led")
 export("DeWerf", "Werf")

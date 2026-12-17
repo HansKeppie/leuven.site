@@ -4,11 +4,12 @@ import type { Point, WalkGrid } from './game.ts';
 // stays on the city grid, which still treats the building as solid.
 export function publicRoom(
   site: Point & { yaw: number; y?: number },
-  plan: { halfWidth: number; depth: number; floor: number; opening: number; pavement?: number },
+  plan: { halfWidth: number; depth: number; floor: number; opening: number; pavement?: number; centre?: number },
   blocked: (u: number, d: number) => boolean,
 ) {
   const c = Math.cos(site.yaw), s = Math.sin(site.yaw);
-  const reach = Math.hypot(plan.halfWidth, plan.depth) + 3;
+  const centre = plan.centre ?? 0;
+  const reach = Math.hypot(plan.halfWidth + Math.abs(centre), plan.depth) + 3;
   const nearby = (p: Point) => Math.abs(p.x - site.x) < reach && Math.abs(p.z - site.z) < reach;
   function point(u: number, d: number, turn = 0) {
     return { x: site.x + u * c + d * s, z: site.z - u * s + d * c, yaw: site.yaw + turn };
@@ -20,14 +21,14 @@ export function publicRoom(
   function visit(p: Point) {
     if (!nearby(p)) return;
     const { u, d } = local(p);
-    const inside = d < 0.46 && d > -plan.depth && Math.abs(u) < plan.halfWidth;
+    const inside = d < 0.46 && d > -plan.depth && Math.abs(u - centre) < plan.halfWidth;
     if (inside || (d >= 0.46 && d < 5.3 && Math.abs(u) < plan.opening + 1.2)) return { u, d, inside };
   }
   function access(u: number, d: number) {
-    if (d > (plan.pavement ?? 1.25) || d < -plan.depth - 0.25 || Math.abs(u) > plan.halfWidth + 0.25) return;
+    if (d > (plan.pavement ?? 1.25) || d < -plan.depth - 0.25 || Math.abs(u - centre) > plan.halfWidth + 0.25) return;
     if (d > 1.25 && Math.abs(u) >= plan.opening - 0.39) return;
     if (d > -1.32) return Math.abs(u) < plan.opening - 0.39;
-    return Math.abs(u) < plan.halfWidth - 0.66 && d > -plan.depth + 0.71 && !blocked(u, d);
+    return Math.abs(u - centre) < plan.halfWidth - 0.66 && d > -plan.depth + 0.71 && !blocked(u, d);
   }
   function walk(nav: WalkGrid, p: Point, dx: number, dz: number) {
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.07));

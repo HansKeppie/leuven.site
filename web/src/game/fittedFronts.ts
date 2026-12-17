@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, crelanDD, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, demoSpel, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, guzzi, hairConcept, herbrand, hermans, ilDaino, joker, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, maHua, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, printingShop, pureHair, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
+import { werf } from '../../../shared/fittedFronts.ts';
+import { cafePlan } from '../../../shared/werf.ts';
 import { CITY } from '../../../shared/city.ts';
 import { acco, craenendonck, diestsevestSites, filosofia, galerieLouisPierre, kaminsky, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
@@ -202,6 +204,14 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   function opening() {
     tradingHours?.();
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
+    if (file === werf.file) {
+      if (uRoomCount.value >= uRooms.value.length) return;
+      const i = uRoomCount.value++;
+      const centre = frontPoint(werf, cafePlan.centre, 0);
+      uRooms.value[i].set(centre.x, centre.z, Math.sin(werf.yaw), Math.cos(werf.yaw));
+      uRoomSize.value[i].set(cafePlan.halfWidth, shop.position.y - .38, shop.position.y + 3.24, cafePlan.depth);
+      return;
+    }
     if (file === crelanDD.file) {
       // Only open the garage floor after the new ramp has arrived.
       U.uWilseleDrive.value.set(0, 0, 0, 0);
@@ -1453,6 +1463,35 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
     const cached = materials.get(kind);
     if (cached) return cached;
     const surface = finish(kind);
+    if (file === werf.file && kind === 'ShopGlass') surface.opacity = .15;
+    if (file === werf.file && kind === 'Room') {
+      surface.customProgramCacheKey = () => 'Werf dining room';
+      surface.onBeforeCompile = shader => {
+        shader.vertexShader = 'varying vec3 vCafe;\n' + shader.vertexShader.replace(
+          '#include <begin_vertex>', '#include <begin_vertex>\n vCafe = position;');
+        shader.fragmentShader = 'varying vec3 vCafe;\n' + shader.fragmentShader.replace(
+          '#include <emissivemap_fragment>', `
+          #include <emissivemap_fragment>
+          vec2 pos = vCafe.xz;
+          vec2 lamps = vec2(mod(pos.x+.96,1.94)-.97, pos.y+4.64);
+          float counter = 1. / (1. + 1.2 * dot(lamps,lamps)) * smoothstep(-1.85,-.83,pos.x);
+          float window = smoothstep(-3.,0.,pos.y);
+          vec3 cafeLight = vec3(.51,.338,.202) * (1. + counter) + vec3(.27,.295,.33) * window;
+          float edge = min(min(pos.x+9.1,5.42-pos.x), min(-pos.y, pos.y+6.85));
+          cafeLight *= .6 + .4 * smoothstep(.5, 2.5, edge);
+          if (vCafe.y < ${cafePlan.floor + .01}) {
+            // Distances to the seven tables and their chair backs on the floor only.
+            float distance2 = 100.;
+            vec2 offset;
+            ${cafePlan.tables.map(([u, d]) => `
+              offset = (pos - vec2(${u}, ${d})) * vec2(.93, 1.24);
+              distance2 = min(distance2, dot(offset, offset));`).join('')}
+            float occlusion = .32 + .68 * smoothstep(.04,1.19,distance2);
+            diffuseColor.rgb *= occlusion * (.49 + .51 * smoothstep(.0,.48,edge));
+          }
+          totalEmissiveRadiance += diffuseColor.rgb * cafeLight;`);
+      };
+    }
     if (file === acco.file) bookshopLights(surface, kind);
     if (file === filosofia.file && kind === 'Glass') restaurantWindow(surface);
     if (file === kaminsky.file && kind === 'Glass') windowRain(surface);
@@ -1484,7 +1523,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if (detached || frontage || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
+      if (detached || frontage || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
           file === galerieLouisPierre.file || file === tweebronnen.file || file === meiers.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);

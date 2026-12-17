@@ -1,4 +1,4 @@
-import { mediterranee } from '../../../shared/fittedFronts.ts';
+import { mediterranee, werf } from '../../../shared/fittedFronts.ts';
 import { castle } from '../../../shared/arenberg.ts';
 import { stops } from '../../../shared/spoorlijn.ts';
 import { brusselsestraat } from '../../../shared/streetDetails.ts';
@@ -27,6 +27,9 @@ const arcade = { ...brusselsestraat, yaw: -brusselsestraat.bearing * Math.PI / 1
 export const rainCover = /* glsl */ `
   uniform float uAwningFloor;
   bool underCover(vec3 p) {
+    // Dining room and the slatted awning at Hogeschoolplein 5.
+    vec2 cafe = ${local(werf)};
+    if (p.y < 37.46 && cafe.x > -9.11 && cafe.x < 5.42 && cafe.y > -6.85 && cafe.y < 1.61) return true;
     // Pepas has an angled entrance. Leave both pavements wet right up
     // to the sill but keep the tiles and the counter dry behind the bevel.
     if (p.y < 35.72 && p.z > 294.06 && p.z < 298.5 && p.x < -2.1875 && p.x > -8.38

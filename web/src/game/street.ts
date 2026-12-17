@@ -181,6 +181,8 @@ import { shopSites } from './shopSites.ts';
 import { liftControls, ceiling } from './gliderLift.ts';
 import { byBrewery, inBrewery, localBrewery, stella, visitorCamera, visitorWalk } from '../../../shared/stella.ts';
 import { brewery as stellaTour } from './stella.ts';
+import { werf } from '../../../shared/fittedFronts.ts';
+import { deWerf } from '../../../shared/werf.ts';
 import { chipShop, pepas } from '../../../shared/pepas.ts';
 import { frituur } from './pepas.ts';
 import { shopRooms } from './shopRooms.ts';
@@ -1684,6 +1686,7 @@ export function enterStreet(
       ['tafelrond', visitGuitar, 'mohamed ridouani mayor burgemeester muzikant straatmuzikant gitaar guitar music muziek busker'],
       ['tafelrond', visitRoom('Stadhuis entrance hall', entranceHall),
         'stadhuis antichambre ontvangsthal inkomhal onthaal town hall city hall grote markt bovenlicht fanlight'],
+      ['margherita', visitRoom('De Werf', deWerf), 'dewerf knabbel babbelcafé hogeschoolplein 5 café'],
       ['margherita', visitRoom('Pepas Vegan Frituur', chipShop), 'friet frieten vegan fritkot fries snacks naamsestraat 36 collegeberg'],
       ['leeszaal', visitLibrary],
       ['trein', visitTrain],
@@ -2090,6 +2093,16 @@ export function enterStreet(
   }
   function publicVisit() {
     if (bus.onboard || seated || flight.mode || boat || car.active || rail.active) return;
+    const cafe = deWerf.visit(person);
+    if (cafe) {
+      const height = windows.loadedHeight(werf.file);
+      if (height !== undefined) return {
+        ...cafe, room: deWerf, site: werf, name: 'De Werf',
+        height: height + deWerf.y, pavement: 1.25, detail: 'Tables on Hogeschoolplein',
+        action: cafe.inside ? 'Back to Hogeschoolplein (E)' : 'Enter De Werf (E)',
+        help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+      };
+    }
     const snack = fries.ready && chipShop.visit(person);
     if (snack) return {
       ...snack, room: chipShop, site: pepas, name: 'Pepas Vegan Frituur',
@@ -3153,6 +3166,7 @@ export function enterStreet(
                 if (arts.nearby(p.x, p.z)) return galleryWalk(nav, p, dx, dz);
                 if (arts.ready && foyer.nearby(p)) return foyer.walk(nav, p, dx, dz);
                 if (mainSquare.entrance && entranceHall.nearby(p)) return entranceHall.walk(nav, p, dx, dz);
+                if (deWerf.nearby(p) && windows.loadedHeight(werf.file) !== undefined) return deWerf.walk(nav, p, dx, dz);
                 if (fries.ready && chipShop.nearby(p)) return chipShop.walk(nav, p, dx, dz);
                 return shopWalk(nav, p, dx, dz);
               },
