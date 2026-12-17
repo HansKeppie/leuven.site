@@ -131,6 +131,17 @@ Open **Settings → Sound**. **Effects** controls your own steps and actions. **
 
 The background voices in [Terras.mp3](static/game/Terras.mp3) come from [Crowd walla (french english) EXT by xkeril](https://freesound.org/people/xkeril/sounds/741283/) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). The original was recorded outdoors in Nyon. Two excerpts were mixed to mono, filtered, compressed and retimed for the game. The [glass and cutlery](../../web/src/game/terraceSound.ts) are synthesised separately.
 
+### Inside the station arch
+
+[Approach the ticket hall](https://leuven.site/?roam=1050.907,-167.881,-1.3214), select rain and walk beneath the clock. The rain softens over the first few steps. A pair of short echoes follows each footfall on the marble. The echoes follow **Effects**, while the rain follows **Ambience**.
+
+[Check the transition in both directions](bake/verify-station-sound.mjs) and [compare the levels for your steps and passing walkers](bake/verify-footsteps.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-station-sound.mjs http://127.0.0.1:8787 shots/station-sound
+node --import tsx cities/leuven/bake/verify-footsteps.mjs http://127.0.0.1:8787 shots/footsteps
+```
+
 ## Multiplayer
 
 Open [the town hall side](https://leuven.site/?roam=40.459,83.932,1.39452) and [the opposite view](https://leuven.site/?roam=33.568,82.705,-1.7471) in separate browsers to face each other. Player numbers last for a single connection. **Map** removes your character. **Settings → Multiplayer** remembers your choice on this device. Play continues during an outage and reconnects automatically.

@@ -10,6 +10,18 @@ function local({ x, z, yaw }: { x: number; z: number; yaw: number }) {
 
 const station = stops[0];
 export const stationArch = { x: 1057.69, z: -169.61, yaw: -75.71 * Math.PI / 180 };
+// Sound changes over several steps through the open arch. The hall is
+// narrower than the roof and ends before the passage to the platforms.
+export function ticketHallCover(x: number, z: number) {
+  const dx = x - stationArch.x, dz = z - stationArch.z;
+  if (Math.abs(dx) > 15 || Math.abs(dz) > 15) return 0;
+  const c = Math.cos(stationArch.yaw), s = Math.sin(stationArch.yaw);
+  const u = Math.abs(dx * c - dz * s), depth = -dx * s - dz * c;
+  const edge = Math.min(9 - u, 11 - depth, depth + .5);
+  const t = Math.max(0, Math.min(1, edge / 2.5));
+  return t * t * (3 - 2 * t);
+}
+
 const arcade = { ...brusselsestraat, yaw: -brusselsestraat.bearing * Math.PI / 180 };
 export const rainCover = /* glsl */ `
   bool underCover(vec3 p) {

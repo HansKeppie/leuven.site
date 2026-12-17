@@ -45,6 +45,7 @@ export class GameAudio {
   private air?: GainNode;
   private reflections?: { input: GainNode; taps: { delay: DelayNode; level: GainNode }[] };
   private location: Footing = 'street';
+  private stationCover = 0;
   private ambienceSources: AudioScheduledSourceNode[] = [];
 
   private chimeTimer?: ReturnType<typeof setTimeout>;
@@ -163,7 +164,19 @@ export class GameAudio {
       input.connect(delay).connect(filter).connect(pan).connect(level).connect(output);
       return { delay, level };
     });
+    input.gain.value = this.stationCover;
     this.reflections = { input, taps };
+  }
+
+  stationHall(cover: number) {
+    if (this.stationCover === cover) return;
+    const crossing = Boolean(cover) !== Boolean(this.stationCover);
+    this.stationCover = cover;
+    if (!this.ctx || !this.reflections) return;
+    this.reflections.input.gain.setTargetAtTime(cover, this.ctx.currentTime, .045);
+    // Set delays before the first indoor contact. Ease back to the
+    // outdoor timing on exit, even if the paving stays the same.
+    if (crossing) this.tuneReflections(cover > 0);
   }
 
   private rainfall?: GainNode;
@@ -190,7 +203,7 @@ export class GameAudio {
         this.ambienceSources.push(drops);
       }
     }
-    this.rainfall.gain.value = amount * 0.105;
+    this.rainfall.gain.value = amount * 0.105 * (1 - .78 * this.stationCover);
   }
 
   private startAmbience(ctx: AudioContext, output: GainNode) {
@@ -453,7 +466,14 @@ export class GameAudio {
       ctx.currentTime,
       0.9,
     );
-    const reflection = reflections[footing];
+    this.tuneReflections(force);
+  }
+
+  private tuneReflections(force: boolean) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    // Approximate early returns from the stone walls at 32 and 53 ms.
+    const reflection = this.stationCover ? { time: .032, amount: .26 } : reflections[this.location];
     this.reflections?.taps.forEach(({ delay, level }, i) => {
       const time = reflection.time * (i === 0 ? 1 : 1.65);
       const amount = reflection.amount * (i === 0 ? 1 : 0.53);
@@ -548,6 +568,7 @@ export class GameAudio {
       pan = local;
     }
     source.connect(gain).connect(pan).connect(output);
+    if (!walker && this.stationCover && this.reflections) pan.connect(this.reflections.input);
     source.onended = () => {
       source.disconnect();
       gain.disconnect();

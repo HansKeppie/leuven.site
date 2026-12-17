@@ -213,6 +213,7 @@ import * as THREE from 'three';
 import type { Engine } from '../engine/engine.ts';
 import { STREET_LAMP_LIGHTS, U } from '../engine/env.ts';
 import { h } from '../ui/dom.ts';
+import { ticketHallCover } from '../engine/rainCover.ts';
 import { stationPrints } from './stationPrints.ts';
 import { streetRain } from './streetRain.ts';
 import { impactEffects, type Impact } from './impact.ts';
@@ -3330,6 +3331,7 @@ export function enterStreet(
     U.uFocusDist.value = 20 + Math.min(295, Math.max(0, flightLift)) * 1.28;
     rain.shelter(bus.position, wardrobe.panel.open || !!reading || !!nave || rail.seated);
     const enclosed = (car.driving && !shoulder) || (bus.inside && bus.onboard) || rail.seated;
+    audio.stationHall(enclosed || flight.mode || room || rail.active ? 0 : ticketHallCover(x, z));
     audio.rain(U.uShower.value * (enclosed || room || wardrobe.panel.open ? 0.19 : 1));
     const distance = Math.hypot(x - ox, z - oz),
       speed = distance / Math.max(0.001, dt);
