@@ -116,6 +116,27 @@ export interface Directions {
   metres: number;
 }
 
+// A turn belongs to the path, independent of where the camera points.
+// Measure from the player, but keep the incoming bearing stable as they
+// steer around the corner. Positive angles turn right on the north-up map.
+export function nextBend(player: Point, { path, next }: Directions) {
+  let metres = 0;
+  let previous = player;
+  for (let i = next; i + 1 < path.length; i++) {
+    const corner = path[i], after = path[i + 1], before = path[i - 1] ?? player;
+    metres += distance(previous, corner);
+    if (metres > 100) return;
+    previous = corner;
+    const dx = corner.x - before.x, dz = corner.z - before.z;
+    const x = after.x - corner.x, z = after.z - corner.z;
+    if ((!dx && !dz) || (!x && !z)) continue;
+    const angle = Math.atan2(dx * z - dz * x, dx * x + dz * z);
+    if (Math.abs(angle) < Math.PI / 6) continue;
+    const direction = Math.abs(angle) > Math.PI * 0.75 ? 'Turn back' : angle > 0 ? 'Right' : 'Left';
+    return { direction, metres: Math.round(metres) };
+  }
+}
+
 // Check the actual move on close approaches. There may be no spare shoulder
 // between walls, but the centre of the passage can still be walked.
 function walkable(nav: WalkGrid, from: Point, to: Point) {

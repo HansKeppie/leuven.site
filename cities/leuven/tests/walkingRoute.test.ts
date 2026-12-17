@@ -3,7 +3,7 @@ import { clearPath, moveRunner, WalkGrid, type Point } from '../../../shared/gam
 import { landmarks } from '../../../web/src/game/guide.ts';
 import { riverWalk } from '../../../web/src/game/postcards.ts';
 import { MINIMAP_RADIUS, walkingLine } from '../../../web/src/game/minimap.ts';
-import { walkingDirections, walkingRoute } from '../../../web/src/game/walkingRoute.ts';
+import { nextBend, walkingDirections, walkingRoute } from '../../../web/src/game/walkingRoute.ts';
 import { playableGrid } from './playableGrid.ts';
 
 const nav = playableGrid();
@@ -107,4 +107,26 @@ it('cannot cut diagonally through touching corners or a thin line of fixtures', 
   const a = { x: 8.5, z: 6.5 }, b = { x: 11.5, z: 6.5 };
   expect(clearPath(fence, a, b)).toBe(false);
   expect(plan(fence, a, b)).toBeUndefined();
+});
+
+it('picks the next turn from the forecourt and counts down along the walked path', () => {
+  for (const [name, direction, metres] of [['De Bruul', 'Left', 70], ['Ladeuzeplein', 'Right', 34]] as const) {
+    const path = plan(nav, station, place(name))!;
+    const route = { path, next: 1, metres: 1000 };
+    expect(nextBend(station, route)).toEqual({ direction, metres });
+    const length = Math.hypot(path[1].x - station.x, path[1].z - station.z);
+    const x = station.x + 5 * (path[1].x - station.x) / length;
+    const z = station.z + 5 * (path[1].z - station.z) / length;
+    expect(nextBend({ x, z }, route)).toEqual({ direction, metres: metres - 5 });
+  }
+});
+
+it('skips slight corrections and passed bends, and distinguishes doubling back', () => {
+  const path = [{ x: 0, z: 0 }, { x: 0, z: -10 }, { x: 1, z: -20 }, { x: 11, z: -20 }, { x: 4, z: -19 }];
+  const bend = (next: number) => nextBend(path[next - 1], { path, next, metres: 37 });
+  expect(bend(1)).toEqual({ direction: 'Right', metres: 20 });
+  expect(bend(3)).toEqual({ direction: 'Turn back', metres: 10 });
+  expect(bend(4)).toBeUndefined();
+  expect(nextBend({ x: 0, z: 99 }, { path, next: 1, metres: 136 })).toBeUndefined();
+  expect(nextBend(path[0], { path: [path[1]], next: 0, metres: 10 })).toBeUndefined();
 });

@@ -389,6 +389,35 @@
   padding: 2px 7px;
   border-radius: 12px;
 }
+.minimap-bend {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  width: max-content;
+  max-width: calc(100% + 8px);
+  white-space: pre-line;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.15;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #172f2b;
+  background: #ffdd88;
+  box-shadow: 0 2px 6px #0004;
+  border-radius: 14px;
+}
+.minimap-bend svg { flex: none; }
+.minimap-edge:not([hidden]) + .minimap-bend {
+  bottom: calc(100% + 28px);
+}
+.street-ui.large-text .minimap-bend {
+  font-size: 15px;
+}
 .minimap-self {
   fill: #fff;
   stroke: #122b27;

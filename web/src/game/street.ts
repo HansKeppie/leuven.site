@@ -691,7 +691,7 @@ export function enterStreet(
     'aria-label': 'Street view. Drag to look around.',
   });
   const players = multiplayer(scene, floor, stop, look, signal);
-  const minimap = streetMinimap(traversal);
+  const minimap = streetMinimap(traversal, t);
   const directions = guideDirections();
   const modeName = 'Leuven';
   const locationLabel = h('strong', {}, 'Leuven');
@@ -4104,6 +4104,7 @@ export function enterStreet(
       route,
       !!round?.pin,
       lap?.pin ? lap.path : undefined,
+      onFoot,
     );
     const rhythm = climate?.update(sky.state.time, U.uHour.value, dt, U.uShower.value);
     living?.sound.update(audio, x, z, now / 1000, U.uHour.value, rhythm?.rain ?? 0, (a, b) =>

@@ -5,7 +5,8 @@ import type { Roster } from '../../../shared/presence.ts';
 import { streetPin, type ScreenPoint } from './playerMarkers.ts';
 import { playerColor } from './roamConnection.ts';
 import type { Traversal } from './traversal.ts';
-import type { Directions } from './walkingRoute.ts';
+import { nextBend, type Directions } from './walkingRoute.ts';
+import type { Translate } from './navigationLanguage.ts';
 
 export const MINIMAP_RADIUS = 60;
 export function marker(center: Point, place: Point) {
@@ -130,7 +131,7 @@ function streetRaster(traversal: Traversal) {
   };
 }
 
-export function streetMinimap(traversal: Traversal) {
+export function streetMinimap(traversal: Traversal, t: Translate) {
   const terrain = h('canvas', { width: 240, height: 240 });
   const raster = streetRaster(traversal);
   const overlay = shape('svg', { viewBox: '-72 -72 144 144', 'aria-hidden': 'true' });
@@ -170,20 +171,25 @@ export function streetMinimap(traversal: Traversal) {
   const peers = shape('g', { stroke: '#0c2526', 'stroke-width': '2', 'stroke-linejoin': 'round' });
   const pins = new Map<number, SVGPathElement>();
   overlay.append(thermal, circuit, border, trail, updraft, point, parcel, peers, player);
+  const arrow = shape('path', { fill: 'none', stroke: 'currentColor', 'stroke-width': '2.2',
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  const sign = shape('svg', { viewBox: '0 0 18 18', width: '18', height: '18', 'aria-hidden': 'true' });
+  sign.append(arrow);
+  const instruction = h('span');
+  const bend = h('span', { class: 'minimap-bend', hidden: true }, sign, instruction);
   const edge = h('span', { class: 'minimap-edge', hidden: true });
   const element = h(
     'div',
     { class: 'street-minimap', role: 'img', 'aria-label': 'North-up street map' },
     h('div', { class: 'minimap-disc' }, terrain, overlay, h('span', { class: 'minimap-north' }, 'N')),
-    edge,
+    edge, bend,
   );
-  let title = 'North-up street map';
   let lastX = Infinity,
     lastZ = Infinity,
     lastYaw = NaN;
   function draw(
     center: Point, yaw: number, target?: Point, rising?: Point & { r: number },
-    others?: Roster, route?: Directions, delivery = false, loop?: Point[],
+    others?: Roster, route?: Directions, delivery = false, loop?: Point[], onFoot = false,
   ) {
     if (shown !== loop) {
       shown = loop;
@@ -202,8 +208,6 @@ export function streetMinimap(traversal: Traversal) {
       if (edge.textContent !== text) {
         edge.hidden = !text;
         edge.textContent = text;
-        title = 'North-up street map' + (text ? '. ' + text : '');
-        if (!others?.size) element.setAttribute('aria-label', title);
       }
       lastX = center.x;
       lastZ = center.z;
@@ -220,6 +224,19 @@ export function streetMinimap(traversal: Traversal) {
       thermal.setAttribute('transform', 'translate(' + (rising.x - center.x) + ' ' + (rising.z - center.z) + ')');
       updraft.setAttribute('transform', 'translate(' + hint.x + ' ' + hint.z + ')');
     }
+    const turn = route && onFoot ? nextBend(center, route) : undefined;
+    const cue = turn ? t(turn.direction) + '\n' + turn.metres + ' m' : '';
+    if (instruction.textContent !== cue) {
+      bend.hidden = !turn;
+      instruction.textContent = cue;
+      if (turn) {
+        arrow.setAttribute('d', turn.direction === 'Turn back'
+          ? 'M3 16V8a5 5 0 0 1 10 0v7m-4-4 4 4 4-4'
+          : 'M4 16v-6a4 4 0 0 1 4-4h8m-4-4 4 4-4 4');
+        sign.style.transform = turn.direction === 'Left' ? 'scaleX(-1)' : '';
+      }
+    }
+    const title = 'North-up street map' + (edge.textContent ? '. ' + edge.textContent : '') + (cue ? '. ' + cue.replace('\n', ' · ') : '');
     const line = route ? walkingLine(center, route) : '';
     if (trail.getAttribute('points') !== line) {
       trail.setAttribute('points', line);
@@ -238,10 +255,8 @@ export function streetMinimap(traversal: Traversal) {
       }
     }
     if (!others?.size) {
-      if (element.classList.contains('has-players')) {
-        element.classList.remove('has-players');
-        element.setAttribute('aria-label', title);
-      }
+      if (element.classList.contains('has-players')) element.classList.remove('has-players');
+      if (element.getAttribute('aria-label') !== title) element.setAttribute('aria-label', title);
       return;
     }
     element.classList.add('has-players');

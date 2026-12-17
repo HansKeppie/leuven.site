@@ -60,6 +60,18 @@ Select a building or search for a place on the aerial map. Choose **Set walking 
 
 Use **Map** to check the destination from above, then **Free roam** to continue walking. The marker stays until you arrive, replace it or clear it in Explore or with **×** on the map. A moving vehicle leaves a fixed marker at the position you selected.
 
+## Walking directions at the next bend
+
+From [Leuven station](https://leuven.site/?roam=1013,-142,2.09235), choose **Explore → Set a marker → Ladeuzeplein**. The first right turn is 34 m away. A gold arrow above the minimap counts down to it. Left and right follow the route even if you look behind you.
+
+The cue appears on foot for bends of at least 30° in the next 100 m. It clears when you leave the route while the game finds a new path. A straight-line distance alone gives no turn instructions.
+
+[Check both turns, the skateboard, a detour and Dutch touch controls](bake/verify-walking-bends.mjs) on a local build.
+
+```sh
+node --import tsx cities/leuven/bake/verify-walking-bends.mjs http://127.0.0.1:8787 shots/walking-bends
+```
+
 ## Getting unstuck
 
 Press **M** or open **Explore** and choose **Return to clear pavement**. You step back along your route to a spot with room to move in every direction. If you haven't walked far enough yet, Explore offers **Go to Grote Markt** instead. Either choice keeps your stamps, visits, personal bests and destination marker.
