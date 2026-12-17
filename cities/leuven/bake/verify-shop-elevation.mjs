@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
-import { filosofia, frontPoint, kaminsky, lukemieke } from '../../../shared/fittedFronts.ts';
+import { filosofia, frontPoint, iceMonki, kaminsky, lukemieke } from '../../../shared/fittedFronts.ts';
 
 // Run with node --import tsx, the game origin, a capture directory and the shop file name.
 const studies = [
+  [iceMonki, 'Martelarenlaan · Ice Monki', '1373.17,412.63,-1.4176'],
   [kaminsky, 'Léon Schreursvest · Kaminsky', '987.9,720.66,-2.1387'],
   [filosofia, 'Parkstraat · La Filosofia', '-25.71,627.58,-2.9986'],
   [lukemieke, 'Vlamingenstraat · Lukemieke', '172.95,544.84,-2.5952'],
@@ -40,6 +41,11 @@ await streetWalk(site.file, async ({ page, arrive, walk, look, overhead, positio
   if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
   const height = await page.evaluate(n => window.scene.getObjectByName(n).position.y, baseline ? original : site.file);
   await look('front', centre, 0.25);
+  if (site === iceMonki && !baseline) {
+    await walk(at(-1.85, 7.85));
+    await look('cone', at(site.cone.u, site.cone.d), -0.24);
+    await walk(at(-1.85, 4.1));
+  }
   await walk(at(site.left - 1, 3.8));
   await look('left', centre, 0.29);
   await walk(at(site.door, 1.65));

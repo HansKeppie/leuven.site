@@ -2025,7 +2025,13 @@ export const kaminsky = {
   file: 'Kaminsky', x: 991.27, z: 722.81, yaw: -2.1382, left: -11.535, right: 4.452, door: -5.04,
 };
 
+export const iceMonki = {
+  file: 'IceMonki', x: 1377.12, z: 412.02, yaw: -1.4176, left: -5.455, right: 6.106, door: -0.035,
+  cone: { u: -3.23, d: 7.2 },
+};
+
 export const fittedFronts = [
+  iceMonki,
   kaminsky,
   filosofia,
   lukemieke,
@@ -2227,6 +2233,8 @@ export function fittedFrontFixtures() {
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // The ice cream cone stands on the grass strip beside the approach.
+  post(iceMonki, iceMonki.cone.u, iceMonki.cone.d, 0.398, 2.056);
   // The door follows the small quarter circle under the balcony.
   // Leave the opening in the grey screen accessible from the old pin.
   {

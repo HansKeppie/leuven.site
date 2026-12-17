@@ -11,7 +11,7 @@ import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWin
 import { diestReplaced } from './diestWest.ts';
 import { bandagisterie, brusselsesteenwegSites, fakbar, orientHerent, pharmanema } from '../../../shared/fittedFronts.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
-import { craenendonck, diestsevestSites, filosofia, galerieLouisPierre, kaminsky, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { craenendonck, diestsevestSites, filosofia, galerieLouisPierre, iceMonki, kaminsky, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
 export type Shop = [string, string, string, number, number, number, number];
@@ -1378,7 +1378,7 @@ export async function shopSites(signal: AbortSignal) {
     }
     // The survey points cover only part of these fronts. Keep generic
     // doors off the full walls, including the two showroom returns.
-    const wall = [ruimtevaart, antonius, lagratcia, lucien, mamaye, parkpoort, rawette, vanDeMoer, designDistrict, weldadigheid, openBakker, flyBikes].find((site) => shop[3] === site.x && shop[4] === site.z);
+    const wall = [iceMonki, ruimtevaart, antonius, lagratcia, lucien, mamaye, parkpoort, rawette, vanDeMoer, designDistrict, weldadigheid, openBakker, flyBikes].find((site) => shop[3] === site.x && shop[4] === site.z);
     if (wall) {
       if (wall === flyBikes) shop[6] = wall.right - wall.left;
       if (wall === openBakker) {

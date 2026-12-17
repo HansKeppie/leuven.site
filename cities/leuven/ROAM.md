@@ -160,6 +160,10 @@ node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:
 
 [Start on the pavement](https://leuven.site/?roam=987.9,720.66,-2.1387). Look for the double doors between the broad café windows. Follow the white bands to the left around the angled corner, or to the right where they meet the low wing. The street wall measures 15.99 m on the tile, including the wing. Heights, plaster ornaments and the window spacing down the alley are estimates. The back terrace is outside this study. Use `Kaminsky` for the walk.
 
+### Ice Monki at Martelarenlaan 221
+
+[Start on the pavement](https://leuven.site/?roam=1373.17,412.63,-1.4176). Look for three signed bays in blond brick and a double door between the tables. Pass either side of the waffle cone on the grass strip and walk back along the 11.56 m wall. The upper windows, cone height and distance to the grass are estimates from the street view and the game terrain. The existing roof remains in place. Use `IceMonki` for the walk.
+
 ## Photo studies
 
 See the [storefront source index](STOREFRONTS.md) for individual buildings and [street details](STREET_DETAILS.md) for stop placement and signage.

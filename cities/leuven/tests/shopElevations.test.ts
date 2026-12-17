@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clearPath } from '../../../shared/game.ts';
-import { filosofia, frontPoint, kaminsky, lukemieke } from '../../../shared/fittedFronts.ts';
+import { filosofia, frontPoint, iceMonki, kaminsky, lukemieke } from '../../../shared/fittedFronts.ts';
 import { checkBlender } from './checkBlender.ts';
 import { playableGrid } from './playableGrid.ts';
 
@@ -98,8 +98,26 @@ it('cuts only the upper wing while the Kaminsky replacement is on screen', async
   expect(openings.size).toBe(0);
 });
 
+it('leaves room to pass the Ice Monki cone on the way to the middle bay', async () => {
+  const ray = await elevation(iceMonki.file, [11.56, 6.50, 7.73], ['Brick', 'Glass', 'Joinery', 'Sign', 'Cone', 'Cafe', 'Led']);
+  for (const x of [-3.55, -0.035, 3.48]) {
+    const letters = Array.from({ length: 61 }, (_, i) => ray(x - 0.9 + i * 0.03, 2.82));
+    expect(letters.filter(name => name === 'IceMonki_Sign').length).toBeGreaterThan(10);
+    expect(ray(x + 0.31, 4.5)).toBe('IceMonki_Glass');
+  }
+  expect(ray(iceMonki.door, 1.33)).toBe('IceMonki_Joinery');
+  const { u, d } = iceMonki.cone;
+  const at = (u: number, d: number) => frontPoint(iceMonki, u, d);
+  expect(nav.positionOpen(at(u, d))).toBe(false);
+  for (const side of [-1, 1]) {
+    const through = at(u + side * 0.94, d - 1);
+    expect(clearPath(nav, at(u + side * 0.94, d + 1), through)).toBe(true);
+    expect(clearPath(nav, through, at(iceMonki.door, 1.35))).toBe(true);
+  }
+});
+
 const nav = playableGrid();
-for (const site of [lukemieke, filosofia, kaminsky]) {
+for (const site of [lukemieke, filosofia, kaminsky, iceMonki]) {
   it('keeps both approaches and the door clear at ' + site.file, () => {
     const at = (u: number, d: number) => frontPoint(site, u, d);
     for (const depth of [1.6, 1.85, 2.1]) {
