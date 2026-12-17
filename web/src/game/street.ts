@@ -184,6 +184,7 @@ import { brewery as stellaTour } from './stella.ts';
 import { werf } from '../../../shared/fittedFronts.ts';
 import { deWerf } from '../../../shared/werf.ts';
 import { chipShop, pepas } from '../../../shared/pepas.ts';
+import { shopExposure } from './shopExposure.ts';
 import { frituur } from './pepas.ts';
 import { shopRooms } from './shopRooms.ts';
 import { chocolateCounter } from './chocolates.ts';
@@ -544,6 +545,7 @@ export function enterStreet(
     .catch(() => {});
   const rooms = shopRooms(scene, floor);
   const fries = frituur(scene, floor);
+  const exposure = shopExposure();
   const factory = stellaTour(scene, () => {
     en.sDirty = true;
     propTick = -Infinity;
@@ -4568,6 +4570,8 @@ export function enterStreet(
       footstep, moving && lift < 0.04 ? follow.model : undefined);
     const renderOptions = {
       ...sky.state,
+      expo: sky.state.expo * exposure(dt, cam, fries.height, indoors?.room === chipShop ? -indoors.d : undefined,
+        sky.state.night, U.uShower.value),
       dist: 20,
       time: now / 1000,
       flash: 0,

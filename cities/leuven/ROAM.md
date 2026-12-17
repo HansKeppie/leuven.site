@@ -302,6 +302,8 @@ The entrance follows the bevel between the two mapped walls. The [photographs](S
 
 At the counter, look just left of the card reader. A small tray of fries gives off steam. The wisps rise, spread and bend towards the door in gusts. Daylight from the window makes them fainter. [Check the tray in rain, in reduced motion and from the pavement](bake/verify-steam.mjs). Only the view from inside needs the extra draw.
 
+Walk in from the sun and turn left towards the till. The view brightens gradually, then settles when you face the windows again. The camera estimates the visible area of the two panes and the doorway. It adapts less in rain and protects the menu highlights at night. [Compare sun, rain and dusk at both sides of the door](bake/verify-pepas-light.mjs) and [reverse direction at three frame rates](tests/shopExposure.test.ts).
+
 ### Lukemieke at Vlamingenstraat 55
 
 [Start on the pavement](https://leuven.site/?roam=172.95,544.84,-2.5952). The restaurant door is on the left, below the first of three arches. From either end of the street, look for the narrow green lettering on the projecting board. The old canvas awning covered the windows and the map roof started just above it. The two dormers and higher roof now meet the adjoining walls. The tile gives a 5.78 m frontage. The roof pitch, depth of the upper floor and heights of the arches are estimates. Use `Lukemieke` for the walk.
