@@ -156,7 +156,7 @@
     "searchHint": "Search Leuven",
     "welcome": "Follow the Dijle or select a building to explore. Double-click the map to start walking there."
   },
-  "repo": "https://github.com/bart6114/fps-leuven",
+  "repo": "https://github.com/bart6114/leuven.site",
   "labels": {
     "squares": "^(Grote Markt|Oude Markt|Ladeuzeplein|Herbert Hooverplein)$",
     "water": [

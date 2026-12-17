@@ -46,7 +46,9 @@ function build(ref) {
     assert.equal(installed[name]?.integrity, pkg.integrity, 'Different package contents for ' + name);
   }
   const tiles = 'cities/leuven/tiles.env';
-  assert.ok(readFileSync(join(cwd, tiles)).equals(readFileSync(tiles)), 'Different map package in ' + sha);
+  // A repository rename changes the download URL. Keep comparing all file names and checksums.
+  const mapPackage = path => readFileSync(path, 'utf8').replace(/^CITY_URL=.*$/m, '');
+  assert.equal(mapPackage(join(cwd, tiles)), mapPackage(tiles), 'Different map package in ' + sha);
   symlinkSync(resolve('node_modules'), join(cwd, 'node_modules'), 'dir');
   console.log('Building', sha);
   execFileSync('npm', ['run', 'build'], { cwd, env, stdio: 'inherit' });

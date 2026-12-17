@@ -34,7 +34,7 @@ The installer uses GitHub CLI when authenticated and falls back to a direct down
 
 ```sh
 mkdir -p release
-gh release download leuven-demo-v1 --repo bart6114/fps-leuven --pattern leuven-city.tar --dir release --clobber
+gh release download leuven-demo-v1 --repo bart6114/leuven.site --pattern leuven-city.tar --dir release --clobber
 sh tools/get-city.sh release/leuven-city.tar
 npm run dev
 ```
