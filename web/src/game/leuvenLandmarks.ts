@@ -287,6 +287,9 @@ export function tafelrondFront(width: number, main = false) {
   return m.finish();
 }
 
+// Local height shared by the stone surround, backlit face and moving hands.
+export const stationClockHeight = 15.86;
+
 export function stationFront(width: number, levels: number, bays: number, central = false) {
   const m = streetModel();
   const spacing = width / bays;
@@ -379,8 +382,7 @@ export function stationFront(width: number, levels: number, bays: number, centra
     outline(m, gable, .82, .18, white);
     m.box(0, y, .7, half * 2 + .56, .26, .57, white);
     if (central) {
-      const clock = y + 1.07;
-      disc(m, 0, clock, .87, .92, .14, '#f2e7cb');
+      const clock = stationClockHeight;
       ring(m, 0, clock, .98, .94, .097, darkStone);
       for (let i = 0; i < 12; i++) {
         const a = i * Math.PI / 6;

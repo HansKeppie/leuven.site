@@ -60,6 +60,16 @@ Select a building or search for a place on the aerial map. Choose **Set walking 
 
 Use **Map** to check the destination from above, then **Free roam** to continue walking. The marker stays until you arrive, replace it or clear it in Explore or with **×** on the map. A moving vehicle leaves a fixed marker at the position you selected.
 
+## Station clock at dusk
+
+[Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.
+
+[Compare the forecourt in daylight, at dusk and at night](bake/verify-station-clock.mjs). The check holds the time at 21:10 and approaches the entrance on foot before switching to a narrow screen.
+
+```sh
+node --import tsx cities/leuven/bake/verify-station-clock.mjs http://127.0.0.1:8787 shots/station-clock
+```
+
 ## Walking directions at the next bend
 
 From [Leuven station](https://leuven.site/?roam=1013,-142,2.09235), choose **Explore → Set a marker → Ladeuzeplein**. The first right turn is 34 m away. A gold arrow above the minimap counts down to it. Left and right follow the route even if you look behind you.

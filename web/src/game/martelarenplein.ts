@@ -1,6 +1,8 @@
 import { DEPARTURE_FRESHNESS_MS, type Movements, type StationDeparture } from '../../../shared/streetTransit.ts';
 import * as THREE from 'three';
 import { streetModel } from './streetModel.ts';
+import { stationClockHeight } from './leuvenLandmarks.ts';
+import { U } from '../engine/env.ts';
 
 const cream = '#d4c6a9',
   limestone = '#c4b8a3',
@@ -14,6 +16,10 @@ const iron = '#32393a',
 // are cut into the survey mesh and walking masks in bake/station.py.
 export function stationHall() {
   const m = streetModel();
+  // Batch the dial with the hall lamps. The dark hour and minute marks
+  // stay on the unlit stone elevation, just in front of this face.
+  m.paint(new THREE.CylinderGeometry(0.92, 0.92, 0.14, 40)
+    .rotateX(Math.PI / 2).translate(0, stationClockHeight, 0.87), '#f2e7cb', 2);
   const trim = '#9b8869';
   // Inside face of the entrance, open in the middle.
   for (const sign of [-1, 1]) {
@@ -107,23 +113,30 @@ export function hallLighting() {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
   mat.customProgramCacheKey = () => 'station-hall';
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.stationDusk = U.uLamps;
     shader.vertexShader =
-      'attribute float finishKind; varying float bulb;varying vec3 vHall;\n' +
+      'attribute float finishKind; varying float finish;varying vec3 vHall;\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `
    #include <project_vertex>
-   bulb=finishKind;vHall=position;
+   finish=finishKind;vHall=position;
    `,
       );
     shader.fragmentShader =
-      'varying float bulb;varying vec3 vHall;\n' +
+      'uniform float stationDusk; varying float finish;varying vec3 vHall;\n' +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
-     vec3 toBulb=vec3(abs(vHall.x)-4.25,vHall.y-6.1,vHall.z+6.);
-     float pool=1./(1.+dot(toBulb,toBulb)*.06);
-     outgoingLight+=diffuseColor.rgb*vec3(1.,.839,.645)*(.25+.81*pool+3.1*bulb);
+     if (finish > 1.5) {
+       float radius = length(vHall.xy - vec2(0., ${stationClockHeight}));
+       float glow = 1.32 - .46 * smoothstep(.42, .92, radius);
+       outgoingLight += diffuseColor.rgb * vec3(1., .86, .65) * stationDusk * glow;
+     } else {
+       vec3 toBulb=vec3(abs(vHall.x)-4.25,vHall.y-6.1,vHall.z+6.);
+       float pool=1./(1.+dot(toBulb,toBulb)*.06);
+       outgoingLight+=diffuseColor.rgb*vec3(1.,.839,.645)*(.25+.81*pool+3.1*finish);
+     }
      #include <opaque_fragment>`,
       );
   };
@@ -170,7 +183,7 @@ export function departureBoard() {
   function hand(name: string, length: number, width: number, depth: number) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, length, 0.056).translate(0, length * 0.37, 0), metal);
     mesh.name = name;
-    mesh.position.set(0, 15.86, depth);
+    mesh.position.set(0, stationClockHeight, depth);
     return mesh;
   }
   const short = hand('Station Leuven · hours', 0.61, 0.095, 1.044);
