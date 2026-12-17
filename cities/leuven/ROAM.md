@@ -256,6 +256,10 @@ The [lighting check](bake/verify-acco-lights.mjs) turns off the torch, compares 
 node --import tsx cities/leuven/bake/verify-acco-lights.mjs http://127.0.0.1:8787 shots/acco-lights
 ```
 
+### Méditerranée at Maria-Theresiastraat 52
+
+[Start on the pavement](https://leuven.site/?roam=761.5325,212.1133,-2.26329). The [old link](https://leuven.site/?roam=779.22,185.73,0.8793) faced number 49. The entrance at 52 sits across the street between two sloping stands. Walk between them and look up for the number, blue awning and second sign. The measured wall is 4.33 m wide. The glazing above the sign follows the visible window bases. The return to the roof, precise heights and arrangement of the fruit are estimates. The original spelling stays in the visit record. Use `Mediterranee` for the walk.
+
 ## Photo studies
 
 See the [storefront source index](STOREFRONTS.md) for individual buildings and [street details](STREET_DETAILS.md) for stop placement and signage.

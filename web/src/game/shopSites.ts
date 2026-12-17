@@ -11,7 +11,7 @@ import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWin
 import { diestReplaced } from './diestWest.ts';
 import { bandagisterie, brusselsesteenwegSites, fakbar, orientHerent, pharmanema } from '../../../shared/fittedFronts.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
-import { acco, craenendonck, diestsevestSites, filosofia, galerieLouisPierre, iceMonki, kaminsky, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { acco, craenendonck, diestsevestSites, filosofia, mediterranee, galerieLouisPierre, iceMonki, kaminsky, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
 export type Shop = [string, string, string, number, number, number, number];
@@ -123,6 +123,12 @@ export async function shopSites(signal: AbortSignal) {
     }
     if (shop[3] === kaminsky.x && shop[4] === kaminsky.z) {
       reserveWall(shop, kaminsky, [[0.79, -14.263], [-12.634, -2.152], [kaminsky.left, 0.038], [kaminsky.right, 0]]);
+      continue;
+    }
+    if (shop[3] === mediterranee.pin[0] && shop[4] === mediterranee.pin[1]) {
+      const { x, z, yaw, right, left } = mediterranee;
+      shop.splice(3, 4, x, z, yaw, right - left);
+      reserveWall(shop, mediterranee, [[left, 0], [right, 0]]);
       continue;
     }
     if (shop[3] === filosofia.pin[0] && shop[4] === filosofia.pin[1]) {

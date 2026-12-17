@@ -2016,6 +2016,12 @@ export const meiers = {
 export const lukemieke = { file: 'Lukemieke', x: 175.03, z: 548.26, yaw: -2.5957, left: -2.895, right: 2.882, door: -1.91 };
 
 // The old window landed on Parkstraat 4. Number 2 is the corner building.
+// The survey pin was on the opposite side of the street, at number 49.
+export const mediterranee = {
+  file: 'Mediterranee', pin: [776.14, 183.18],
+  x: 764.6111, z: 214.6671, yaw: -2.26329, left: -2.165, right: 2.165, door: 0,
+};
+
 export const filosofia = {
   file: 'Filosofia', pin: [-25.14, 631.54],
   x: -32.2174, z: 632.0314, yaw: -3.11877, left: -4.093, right: 4.096, door: -0.16,
@@ -2039,6 +2045,7 @@ export const fittedFronts = [
   iceMonki,
   kaminsky,
   filosofia,
+  mediterranee,
   lukemieke,
   ...diestsevestSites,
   ...standonckSites,
@@ -2237,6 +2244,12 @@ export function fittedFrontFixtures() {
   const obstacles: Fixture[] = [];
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
+  }
+  // The two fruit stands sit either side of the grocery entrance.
+  for (const sign of [-1, 1]) {
+    for (const u of [0.85, 1.236, 1.622]) {
+      for (const d of [0.45, 0.864]) post(mediterranee, sign * u, d, 0.217, d < 0.6 ? 1.48 : 1.04);
+    }
   }
   // The ice cream cone stands on the grass strip beside the approach.
   post(iceMonki, iceMonki.cone.u, iceMonki.cone.d, 0.398, 2.056);

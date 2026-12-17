@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
-import { acco, filosofia, frontPoint, iceMonki, kaminsky, lukemieke } from '../../../shared/fittedFronts.ts';
+import { acco, filosofia, frontPoint, iceMonki, kaminsky, lukemieke, mediterranee } from '../../../shared/fittedFronts.ts';
 
 // Run with node --import tsx, the game origin, a capture directory and the shop file name.
 const studies = [
+  [mediterranee, 'Maria-Theresiastraat · Mediteranee', '779.22,185.73,0.8793'],
   [acco, 'Maria-Theresiastraat · Acco', '581.14,430.04,-2.2623'],
   [iceMonki, 'Martelarenlaan · Ice Monki', '1373.17,412.63,-1.4176'],
   [kaminsky, 'Léon Schreursvest · Kaminsky', '987.9,720.66,-2.1387'],

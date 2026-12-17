@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clearPath } from '../../../shared/game.ts';
-import { acco, filosofia, frontPoint, iceMonki, kaminsky, lukemieke } from '../../../shared/fittedFronts.ts';
+import { acco, filosofia, frontPoint, iceMonki, kaminsky, lukemieke, mediterranee } from '../../../shared/fittedFronts.ts';
 import { checkBlender } from './checkBlender.ts';
 import { playableGrid } from './playableGrid.ts';
 
@@ -30,6 +30,32 @@ it('puts the door at the left of Vlamingenstraat 55 below three arched lights', 
     expect(ray(x, 6.48)).toBe('Lukemieke_Arches');
   }
   expect(ray(0.959, 5.65)).toBe('Lukemieke_Sign');
+});
+
+it('moves the grocer across Maria-Theresiastraat to number 52 between the fruit stands', async () => {
+  const { shopSites } = await import('../../../web/src/game/shopSites.ts');
+  vi.stubGlobal('__GAME_ASSET_REVISIONS__', {});
+  vi.stubGlobal('fetch', async () => new Response(readFileSync('cities/leuven/static/game/windows.json', 'utf8')));
+  try {
+    const sites = await shopSites(new AbortController().signal);
+    const rows = sites.shops.filter(([name]) => name === 'Mediteranee');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].slice(3, 6)).toEqual([mediterranee.x, mediterranee.z, mediterranee.yaw]);
+    expect(sites.hasDisplay(776.14, 183.18)).toBe(false);
+    expect(sites.hasDisplay(mediterranee.x, mediterranee.z)).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  const ray = await elevation(mediterranee.file, [4.33, 6.23, 5.41],
+    ['Street', 'Canopy', 'Glass', 'Joinery', 'Sign', 'Trays', 'Produce']);
+  expect(ray(0, 1.05)).toBe('Mediterranee_Glass');
+  const at = (u: number, d: number) => frontPoint(mediterranee, u, d);
+  for (const side of [-1, 1]) {
+    expect(ray(side * 1.236, 0.831)).toBe('Mediterranee_Produce');
+    expect(ray(side * 1.236, 1.843)).toBe('Mediterranee_Glass');
+    expect(nav.positionOpen(at(side * 1.236, 0.87))).toBe(false);
+  }
+  expect(clearPath(nav, at(0, 2.5), at(0, 0.71))).toBe(true);
 });
 
 it('locates the restaurant at Parkstraat 2 and leaves the next house free', async () => {
@@ -136,7 +162,7 @@ it('flanks the double door at Acco with book displays and keeps the residential 
 });
 
 const nav = playableGrid();
-for (const site of [lukemieke, filosofia, kaminsky, iceMonki, acco]) {
+for (const site of [lukemieke, filosofia, kaminsky, iceMonki, acco, mediterranee]) {
   it('keeps both approaches and the door clear at ' + site.file, () => {
     const at = (u: number, d: number) => frontPoint(site, u, d);
     for (const depth of [1.6, 1.85, 2.1]) {
