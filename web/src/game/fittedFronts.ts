@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, crelanDD, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, demoSpel, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, guzzi, hairConcept, herbrand, hermans, ilDaino, joker, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, maHua, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, printingShop, pureHair, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
-import { craenendonck, diestsevestSites, galerieLouisPierre, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { craenendonck, diestsevestSites, galerieLouisPierre, kaminsky, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { bandagisterie, brusselsesteenwegSites, fakbar, pharmanema } from '../../../shared/fittedFronts.ts';
 import { historicSurface } from './begijnhof.ts';
@@ -1191,6 +1191,13 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       return;
     }
     const i = uRoomCount.value++;
+    if (file === kaminsky.file) {
+      // The base map extends the upper floors across the one-storey wing.
+      const centre = frontPoint(kaminsky, 2.72, 0);
+      uRooms.value[i].set(centre.x, centre.z, Math.sin(kaminsky.yaw), Math.cos(kaminsky.yaw));
+      uRoomSize.value[i].set(1.95, shop.position.y + 4, shop.position.y + 9, 9.13);
+      return;
+    }
     if (file === flyBikes.file) {
       // The old roof cuts through the window heads. Stay within
       // the party walls of number 46, up to its original ridge.
@@ -1471,7 +1478,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
         };
       }
       shop.add(model);
-      if (detached || frontage || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
+      if (detached || frontage || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
           file === galerieLouisPierre.file || file === tweebronnen.file || file === meiers.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);

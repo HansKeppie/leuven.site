@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
-import { filosofia, frontPoint, lukemieke } from '../../../shared/fittedFronts.ts';
+import { filosofia, frontPoint, kaminsky, lukemieke } from '../../../shared/fittedFronts.ts';
 
 // Run with node --import tsx, the game origin, a capture directory and the shop file name.
 const studies = [
+  [kaminsky, 'Léon Schreursvest · Kaminsky', '987.9,720.66,-2.1387'],
   [filosofia, 'Parkstraat · La Filosofia', '-25.71,627.58,-2.9986'],
   [lukemieke, 'Vlamingenstraat · Lukemieke', '172.95,544.84,-2.5952'],
 ];
@@ -31,26 +32,28 @@ await streetWalk(site.file, async ({ page, arrive, walk, look, overhead, positio
     });
     await page.context().routeWebSocket('**/*', socket => socket.close());
   }
-  await arrive(at(0, 6), at(0, 0));
+  const mid = (site.left + site.right) / 2;
+  const centre = at(mid, 0);
+  await arrive(at(mid, Math.max(6, (site.right - site.left) * 0.72)), centre);
   const name = baseline ? original : site.file + '_Sign';
   await page.waitForFunction(n => window.scene.getObjectByName(n), name);
   if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
   const height = await page.evaluate(n => window.scene.getObjectByName(n).position.y, baseline ? original : site.file);
-  await look('front', at(0, 0), 0.25);
+  await look('front', centre, 0.25);
   await walk(at(site.left - 1, 3.8));
-  await look('left', at(0, 0), 0.29);
+  await look('left', centre, 0.29);
   await walk(at(site.door, 1.65));
   await look('door', at(site.door, 0), 0.12);
   await walk(at(site.right + 1, 1.85));
   await walk(at(site.right + 1, 3.8));
-  await look('right', at(0, 0), 0.29);
+  await look('right', centre, 0.29);
   await walk(at(site.left - 1, 1.85));
   if (!baseline) {
     const counts = await page.evaluate(names =>
       names.map(n => window.scene.getObjectsByProperty('name', n).length), [original, site.file, name]);
     assert.deepEqual(counts, [0, 1, 1]);
   }
-  await overhead(at(0, -2.2), height + 24, site.yaw);
+  await overhead(at(mid, -2.2), height + 24, site.yaw);
   if (baseline) return;
 
   // Replay the old link with a narrow viewport and a real touch drag.

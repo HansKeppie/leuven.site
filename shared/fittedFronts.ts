@@ -2021,7 +2021,12 @@ export const filosofia = {
   x: -32.2174, z: 632.0314, yaw: -3.11877, left: -4.093, right: 4.096, door: -0.16,
 };
 
+export const kaminsky = {
+  file: 'Kaminsky', x: 991.27, z: 722.81, yaw: -2.1382, left: -11.535, right: 4.452, door: -5.04,
+};
+
 export const fittedFronts = [
+  kaminsky,
   filosofia,
   lukemieke,
   ...diestsevestSites,

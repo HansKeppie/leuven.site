@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clearPath } from '../../../shared/game.ts';
-import { filosofia, frontPoint, lukemieke } from '../../../shared/fittedFronts.ts';
+import { filosofia, frontPoint, kaminsky, lukemieke } from '../../../shared/fittedFronts.ts';
 import { checkBlender } from './checkBlender.ts';
 import { playableGrid } from './playableGrid.ts';
 
@@ -16,7 +16,7 @@ async function elevation(file: string, metres: [number, number, number], parts: 
   });
   const material = new MeshBasicMaterial({ side: DoubleSide });
   scene.traverse((part) => { if (part instanceof Mesh) part.material = material; });
-  return (x: number, y: number) => new Raycaster(new Vector3(x, y, 3), new Vector3(0, 0, -1))
+  return (x: number, y: number, far = Infinity) => new Raycaster(new Vector3(x, y, 3), new Vector3(0, 0, -1), 0, far)
     .intersectObject(scene)[0]?.object.name;
 }
 
@@ -56,8 +56,50 @@ it('locates the restaurant at Parkstraat 2 and leaves the next house free', asyn
   expect(ray(0.14, 4.84)).toBe('Filosofia_Glass');
 });
 
+it('steps down beyond the third bay at Kaminsky and turns the glazing around the corner', async () => {
+  const ray = await elevation(kaminsky.file, [17.59, 11.24, 14.91],
+    ['Render', 'Frames', 'Relief', 'Glass', 'Corner_Glass', 'Alley_Glass', 'Sign']);
+  expect(ray(kaminsky.door + 0.32, 1.82)).toBe('Kaminsky_Glass');
+  for (const x of [-8.49, -5.04, -1.6]) {
+    expect(ray(x + 0.28, 5.26)).toBe('Kaminsky_Glass');
+    expect(ray(x + 0.28, 8.49)).toBe('Kaminsky_Glass');
+  }
+  expect(ray(2.36, 1.83)).toBe('Kaminsky_Glass');
+  expect(ray(2.36, 5.26, 12)).toBeUndefined();
+  expect(ray(2.36, 5.26)).toBe('Kaminsky_Render');
+});
+
+it('cuts only the upper wing while the Kaminsky replacement is on screen', async () => {
+  const { fittedDisplay } = await import('../../../web/src/game/fittedFronts.ts');
+  const { shopUniforms } = await import('../../../web/src/engine/env.ts');
+  const assets = await import('../../../web/src/game/pedestrian.ts');
+  const bytes = readFileSync('cities/leuven/static/game/Kaminsky.glb');
+  const model = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, '');
+  const load = vi.spyOn(assets, 'modelFile').mockResolvedValue(model);
+  const openings = new Set<() => void>();
+  const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
+  const old = uRoomCount.value;
+  const visit = fittedDisplay(kaminsky.file, openings);
+  try {
+    expect(openings.size).toBe(0);
+    await Promise.resolve();
+    expect(openings.size).toBe(1);
+    visit.shop.position.y = 40;
+    for (const reveal of openings) reveal();
+    const centre = frontPoint(kaminsky, 2.72, 0);
+    expect(uRooms.value[old].x).toBeCloseTo(centre.x, 4);
+    expect(uRooms.value[old].y).toBeCloseTo(centre.z, 4);
+    expect(uRoomSize.value[old].toArray()).toEqual([1.95, 44, 49, 9.13]);
+  } finally {
+    visit.dispose();
+    load.mockRestore();
+    uRoomCount.value = old;
+  }
+  expect(openings.size).toBe(0);
+});
+
 const nav = playableGrid();
-for (const site of [lukemieke, filosofia]) {
+for (const site of [lukemieke, filosofia, kaminsky]) {
   it('keeps both approaches and the door clear at ' + site.file, () => {
     const at = (u: number, d: number) => frontPoint(site, u, d);
     for (const depth of [1.6, 1.85, 2.1]) {

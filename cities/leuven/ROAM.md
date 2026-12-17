@@ -156,6 +156,10 @@ node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:
 
 [Start on the pavement](https://leuven.site/?roam=-32.3543,626.033,-3.11877&camera=first&pitch=0.25&light=day). The restaurant is on the Naamsestraat corner. The old window was about seven metres east, at number 4. Look for the olive door between one window on the left and two on the right, with a second entrance at the far left. The glass blocks and crossed balcony rails follow the photographs. The 8.19 m span follows the tile. The storey heights and rail spacing are estimates. Use `Filosofia` for the walk.
 
+### Kaminsky at Léon Schreursvest 1
+
+[Start on the pavement](https://leuven.site/?roam=987.9,720.66,-2.1387). Look for the double doors between the broad café windows. Follow the white bands to the left around the angled corner, or to the right where they meet the low wing. The street wall measures 15.99 m on the tile, including the wing. Heights, plaster ornaments and the window spacing down the alley are estimates. The back terrace is outside this study. Use `Kaminsky` for the walk.
+
 ## Photo studies
 
 See the [storefront source index](STOREFRONTS.md) for individual buildings and [street details](STREET_DETAILS.md) for stop placement and signage.
