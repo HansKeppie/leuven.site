@@ -1,6 +1,7 @@
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
 import { closeUpCamera } from '../engine/closeUp.ts';
+import { fruitStand, marketBag } from './marketBag.ts';
 import { diningSpot, tableMemory } from './tableMemory.ts';
 import { puzzleSpot, windowPuzzle } from './windowPuzzle.ts';
 import { framedShop } from './shopWalk.ts';
@@ -236,7 +237,7 @@ import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { streetActorShadows } from './streetLighting.ts';
-import { bandagisterie, belleVueLamp, filosofia, fomarLamp, lukemieke, vlinderPaving, wilseleLevel } from '../../../shared/fittedFronts.ts';
+import { bandagisterie, belleVueLamp, filosofia, fomarLamp, lukemieke, mediterranee, vlinderPaving, wilseleLevel } from '../../../shared/fittedFronts.ts';
 import { streetSky } from './streetSky.ts';
 import { addShopfronts } from './shopfronts.ts';
 import { addCentralStorefronts } from './leuvenCentralFronts.ts';
@@ -1239,6 +1240,13 @@ export function enterStreet(
     places.setMarker(wafers.run.pin);
   }, () => look.focus());
   const takeCloseUp = closeUpCamera();
+  const shopping = marketBag(t, () => {
+    if (card.open) card.close();
+    pauseAtCounter();
+    places.setMarker();
+    go(fruitStand);
+    person.pitch = .07;
+  }, () => look.focus());
   const diningGame = tableMemory(t, () => {
     if (card.open) card.close();
     pauseAtCounter();
@@ -1697,6 +1705,7 @@ export function enterStreet(
       ['begijnhof', photos.shopfronts, 'shopfronts shops windows winkels etalages foto postcard acco kaminsky lukemieke la filosofia ice monki'],
       ['martelarenplein', hunt.start, 'martelarenplein station landmarks clues find route herkenningspunten zoek raadsel wandeling'],
       ['bakfiets', wafers.visit, 'wafer delivery wafels bezorgen pakje koekjes ice monki station martelarenlaan'],
+      ['woensdag', shopping.start, 'Méditerranée markt boodschappen groenten fruit crates shopping maria-theresiastraat 52 winkel'],
       ['diest', diningGame.start, 'table memory restaurant la filosofia parkstraat missing object tafel geheugen spel verdwenen'],
       ['diest', puzzle.start, 'odd window riddle window puzzle clue lukemieke vlamingenstraat raadsel raam ramen puzzel'],
       ['beiaard', sunset.start, 'sunset zonsondergang uitzicht foto photo postcard dusk'],
@@ -1936,6 +1945,7 @@ export function enterStreet(
     sunset.panel,
     chocolates.panel,
     puzzle.panel,
+    shopping.panel,
     diningGame.panel,
     wafers.panel,
     hunt.panel,
@@ -2738,6 +2748,10 @@ export function enterStreet(
         return;
       }
       if (wafers.panel.open || hunt.panel.open) return;
+      if (shopping.panel.open) {
+        shopping.keyDown(e);
+        return;
+      }
       if (diningGame.panel.open) {
         diningGame.keyDown(e);
         return;
@@ -2902,7 +2916,7 @@ export function enterStreet(
       }
     }
     if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
-        chocolates.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || programme.panel.open) dt = 0;
+        chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -3496,7 +3510,7 @@ export function enterStreet(
       follow.model.root.visible = false;
       U.uFocusDist.value = 80;
     }
-    if (diningGame.panel.open || puzzle.panel.open) follow.model.root.visible = false;
+    if (shopping.panel.open || diningGame.panel.open || puzzle.panel.open) follow.model.root.visible = false;
     cam.updateMatrixWorld(true);
     // The projected dot remains visible above the action buttons if the
     // ground ring drops below the bottom of the view during a steep flare.
@@ -4542,7 +4556,8 @@ export function enterStreet(
       flash: 0,
       contactAO: en.post.aoOn,
     };
-    const closeUp = diningGame.panel.open ? diningGame.frame(windows.loadedHeight(filosofia.file))
+    const closeUp = shopping.panel.open ? shopping.frame(windows.loadedHeight(mediterranee.file))
+      : diningGame.panel.open ? diningGame.frame(windows.loadedHeight(filosofia.file))
       : puzzle.panel.open ? puzzle.frame(windows.loadedHeight(lukemieke.file)) : undefined;
     if (closeUp) takeCloseUp(cam, en.canvas, closeUp, (lens) => en.post.render(scene, lens, renderOptions));
     else en.post.render(scene, cam, renderOptions);

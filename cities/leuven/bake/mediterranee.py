@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 from random import Random
+from math import cos, sin, pi
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from blender_mesh import add, box, oval, rod, save, sign
@@ -78,6 +79,63 @@ for side in (-1, 1):
             box(x, h+0.084, d-0.203, 0.376, 0.146, 0.368, "584536")
 save("Mediterranee_Trays")
 
+# Keep the six close-ups distinguishable by outline as well as by colour.
+# The same mesh and the same stems are visible on the walk past the stall.
+profiles = {
+    "lime": [(-1.06, .12), (-.8, .48), (-.41, .81), (.1, .9), (.65, .63), (1.04, .104)],
+    "lemon": [(-1.14, .09), (-.88, .26), (-.55, .674), (0, .844), (.585, .688), (.908, .242), (1.13, .12)],
+    "bulb": [(-.82, .27), (-.61, .758), (-.16, 1), (.265, .89), (.66, .33), (.78, .18), (1.32, .107)],
+    "tomato": [(-.78, .21), (-.59, .759), (-.11, 1), (.43, .954), (.768, .58), (.582, .122)],
+    "apple": [(-.884, .32), (-.713, .701), (.056, 1), (.639, .915), (.89, .532), (.658, .129)],
+    "orange": [(-.973, .207), (-.656, .756), (-.17, .974), (.328, .944), (.787, .652), (.985, .152)],
+}
+kinds = {(-1,0,0): "orange", (-1,1,0): "lime", (-1,1,1): "bulb",
+         (1,0,0): "lemon", (1,1,0): "tomato", (1,0,1): "apple"}
+detail = Random(528)
+
+
+def produce(x, y, d, radius, colour, kind):
+    if not kind:
+        oval(x, y, d, radius, radius*1.06, radius, colour, 7)
+        return
+    tilt = detail.uniform(-.45, .45)
+    if kind == "lemon":
+        tilt += 1.18
+        radius *= .87
+    def point(a, b, depth):
+        h = a*sin(tilt) + b*cos(tilt)
+        return (x + radius*(a*cos(tilt)-b*sin(tilt)),
+                y + radius*(.9*h - .436*depth), d + radius*(.436*h + .9*depth))
+
+    n = 12 if kind == "bulb" else 9
+    points, faces = [], []
+    for row, (h, r) in enumerate(profiles[kind]):
+        for i in range(n):
+            angle = i*2*pi/n
+            width = r * (.77 if kind == "bulb" and i%2 else 1)
+            points.append(point(width*cos(angle), h, -width*sin(angle)))
+            if row:
+                a = (row-1)*n+i
+                b = (row-1)*n+(i+1)%n
+                faces.append((a,b,b+n,a+n))
+    faces.extend([list(range(n-1,-1,-1)), list(range(len(points)-n,len(points)))])
+    factor = detail.uniform(.88, 1.08)
+    tint = bytes(min(255, round(v*factor)) for v in bytes.fromhex(colour)).hex()
+    add(points, faces, tint, len(faces)-2)
+    if kind == "tomato":
+        for i in range(5):
+            a = 2*pi*i/5
+            add([point(0,.873,0), point(.23*cos(a-.6),.844,.23*sin(a-.6)),
+                 point(.779*cos(a),.731,.779*sin(a)), point(.24*cos(a+.64),.849,.24*sin(a+.64))],
+                [(0,1,2,3)], "47732c")
+    if kind in ("orange","apple","lime"):
+        top = .79 if kind == "apple" else .99
+        rod(point(0,top-.12,0),point(.07,top+.213,.08),.0037,"5c4821",5)
+        if kind == "apple" or detail.random() < .39:
+            add([point(.04,top+.153,.02),point(.37,top+.35,.08),point(.734,top+.311,0),
+                 point(.45,top+.069,.191)], [(0,1,2,3)], "387430")
+
+
 for side, colours in [(-1, ["e18e1e", "dc5039", "8aab41", "eee0ad", "d99f24", "889f45"]),
                       (1, ["edc74c", "b3cf52", "c54025", "f39525", "e06032", "bfcb61"])]:
     for j in range(3):
@@ -88,6 +146,6 @@ for side, colours in [(-1, ["e18e1e", "dc5039", "8aab41", "eee0ad", "d99f24", "8
                     y = 0.723 + k*0.421 + row*0.102
                     d = 1.004 - k*0.35 - row*0.086
                     radius = rng.uniform(0.051, 0.064)
-                    oval(x, y, d, radius, radius*1.06, radius, colours[j*2+k], 7)
+                    produce(x, y, d, radius, colours[j*2+k], kinds.get((side,j,k)))
 save("Mediterranee_Produce")
 export("Mediterranee")

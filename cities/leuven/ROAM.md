@@ -246,6 +246,16 @@ The [puzzle tests](tests/windowPuzzle.test.ts) cover retries and the route from 
 node --import tsx cities/leuven/bake/verify-window-puzzle.mjs http://127.0.0.1:8787 shots/window-puzzle
 ```
 
+## Fill your shopping bag
+
+Pick **Explore → Fill your shopping bag** to visit [Méditerranée at number 52](https://leuven.site/?roam=761.5325,212.1133,-2.26329&camera=first&pitch=0.12). Pick the three products on the list by tapping the crate photos or pressing **1–6**. Tap a crate again to take that item out. **Undo** or **Backspace** reverses the last change. A correct bag offers a new list.
+
+The six pictures are close-ups of the street model. The selection, colours, stems and shapes were designed for the game. [Check both lists, undo and the link](tests/marketBag.test.ts) and [play in English and Dutch](bake/verify-market-bag.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-market-bag.mjs http://127.0.0.1:8787 shots/market-bag
+```
+
 ## Taking close-ups
 
 **Find the odd window** and **What went missing?** share a second camera. It takes the picture without moving the street camera, the listener or the point used to load nearby buildings. If the browser loses the image, **Retry** repeats the shot. [Check the framing](tests/closeUp.test.ts) in portrait and landscape, then [interrupt a capture between pictures](bake/verify-table-memory.mjs).

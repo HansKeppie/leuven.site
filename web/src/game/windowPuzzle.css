@@ -101,3 +101,60 @@
 .street-ui .table-answers button:focus-visible { outline: 2px solid #ffcb89; }
 .table-memory footer .roam-action { margin-left: auto; }
 .table-answers kbd { color: #ffcb89; margin-right: 5px; }
+
+.street-ui .market-bag {
+  width: min(94vw, 494px);
+  background: #193550;
+  border-color: #9dcce962;
+}
+.market-bag ul:not([hidden]), .fruit-crates:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 7px;
+}
+.market-bag ul { padding: 0; margin: 0 0 13px; }
+.market-bag li {
+  list-style: none;
+  background: #fff1d2;
+  color: #38281b;
+  padding: 8px 3px;
+  border-radius: 6px;
+  font-size: .92em;
+  font-weight: 650;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.market-bag li span { display: block; font-size: 1.4em; line-height: 1.3; }
+.market-bag .packed { color: #0e4b38; background: #b6f0cd; }
+.street-ui .fruit-crates button {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #b1c7d4;
+  border-radius: 9px;
+  background: #102b40;
+}
+.fruit-crates canvas { display: block; width: 100%; }
+.fruit-crates kbd {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  padding: 3px 7px;
+  background: #142534f0;
+  color: white;
+  border-radius: 5px;
+  font-weight: 700;
+}
+.street-ui .fruit-crates button:disabled { opacity: 1; }
+.street-ui .fruit-crates button[aria-pressed=true] { border-color: #90ecbb; }
+.fruit-crates [aria-pressed=true] kbd { background: #90ecbb; color: #133924; }
+.street-ui .fruit-crates button.extra { border-color: #ffaf92; }
+.fruit-crates .extra kbd { color: #3a170d; background: #ffaf92; }
+.market-bag p { margin: 14px 0; color: #fff1d2; }
+.market-bag footer button { flex-shrink: 1; }
+@media (max-height: 540px) and (orientation: landscape) {
+  .street-ui .market-bag { width: min(95vw, 660px); }
+  .fruit-crates:not([hidden]) { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  .market-bag h2, .market-bag p, .market-bag ul { margin: 6px 0; }
+  .market-bag li span { display: inline; margin-right: 5px; }
+}
