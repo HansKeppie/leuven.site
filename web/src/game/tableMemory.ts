@@ -1,4 +1,4 @@
-import { MathUtils, type PerspectiveCamera } from 'three';
+import type { CloseUp } from '../engine/closeUp.ts';
 import { filosofia, frontPoint } from '../../../shared/fittedFronts.ts';
 import { h } from '../ui/dom.ts';
 import type { Translate } from './navigationLanguage.ts';
@@ -38,7 +38,7 @@ export function tableRound(random = Math.random) {
 
 export function tableMemory(t: Translate, visit: () => void, focus: () => void) {
   let round = tableRound();
-  let phase: 'intro' | 'loading' | 'study' | 'ask' | 'solved' = 'intro';
+  let phase: 'intro' | 'loading' | 'study' | 'ask' | 'solved' | 'failed' = 'intro';
   let timed = false, deadline = 0;
   const close = h('button', { onclick: () => panel.close() });
   const title = h('h2', { id: 'memory-title' });
@@ -63,9 +63,9 @@ export function tableMemory(t: Translate, visit: () => void, focus: () => void) 
     original.hidden = !study && !won;
     changed.hidden = choices.hidden = !ask;
     count.hidden = !study || !timed;
-    primary.hidden = !intro && !study && !won;
+    primary.hidden = !intro && !study && !won && phase !== 'failed';
     secondary.hidden = !intro && !(won && round.last);
-    primary.textContent = t(intro ? '5 seconds' : study ? 'Ready' : round.last ? 'Back to street' : 'Next table');
+    primary.textContent = t(phase === 'failed' ? 'Retry' : intro ? '5 seconds' : study ? 'Ready' : round.last ? 'Back to street' : 'Next table');
     secondary.textContent = t(intro ? 'No timer' : 'Play again');
     answers.forEach((b, i) => {
       b.disabled = round.missed(i);
@@ -74,6 +74,7 @@ export function tableMemory(t: Translate, visit: () => void, focus: () => void) 
     });
     status.textContent = intro ? t('Study three tables. One item will disappear from each. Can you spot it?') :
       phase === 'loading' ? t('Loading the shopfront…') :
+      phase === 'failed' ? t('This browser couldn’t save the photo.') :
       won ? '✓ ' + t(items[round.missing]) : ask && answers.some(b => b.disabled) ? t('Try again') : '';
     if (ask) answers.find(b => !b.disabled)?.focus();
     else if (!primary.hidden) primary.focus();
@@ -101,6 +102,7 @@ export function tableMemory(t: Translate, visit: () => void, focus: () => void) 
     load();
   };
   primary.onclick = () => {
+    if (phase === 'failed') return load();
     if (phase === 'intro') {
       timed = true;
       load();
@@ -121,7 +123,6 @@ export function tableMemory(t: Translate, visit: () => void, focus: () => void) 
 
   // Capture two consecutive frames with the same lens and lighting. Restore
   // the glass immediately so a paused or closed game never changes the street.
-  let previousFov = 0, crop = 1;
   let target = original;
   return {
     start, panel,
@@ -131,7 +132,7 @@ export function tableMemory(t: Translate, visit: () => void, focus: () => void) 
       e.preventDefault();
       guess(Number(match[1]) - 1);
     },
-    frame(camera: PerspectiveCamera, floor: number | undefined) {
+    frame(floor: number | undefined): CloseUp | undefined {
       if (phase === 'study' && timed) {
         count.value = Math.max(0, deadline - performance.now());
         if (!count.value) {
@@ -142,33 +143,29 @@ export function tableMemory(t: Translate, visit: () => void, focus: () => void) 
       if (phase !== 'loading' || floor === undefined) return;
       const angle = .12 * (round.index - 1);
       const spot = frontPoint(filosofia, tables[round.index] + 1.63 * Math.sin(angle), .87);
-      const lens = Math.max(.22, .44 / camera.aspect);
-      crop = .22 / lens;
-      previousFov = camera.fov;
-      camera.position.set(spot.x, floor + 1.69, spot.z);
-      camera.rotation.set(-.34, filosofia.yaw + angle, 0, 'YXZ');
-      camera.fov = MathUtils.radToDeg(2 * Math.atan(lens));
-      camera.updateProjectionMatrix();
-      tableStudy.value = target === original ? -1 : round.missing + 1;
-    },
-    capture(source: HTMLCanvasElement, camera: PerspectiveCamera) {
-      if (!previousFov) return;
-      tableStudy.value = 0;
-      camera.fov = previousFov;
-      camera.updateProjectionMatrix();
-      previousFov = 0;
-      const h = source.height * crop, w = 2 * h;
-      target.getContext('2d')!.drawImage(source, (source.width-w)/2, (source.height-h)/2, w, h, 0, 0, 900, 450);
-      if (target === original) {
-        target = changed;
-        return;
-      }
-      target = original;
-      deadline = performance.now() + 5000;
-      count.value = 5000;
-      count.setAttribute('aria-label', t('5 seconds'));
-      phase = 'study';
-      display();
+      return {
+        ...spot, y: floor + 1.69, pitch: -.34, yaw: filosofia.yaw + angle,
+        halfHeight: .22, target,
+        variant: { uniform: tableStudy, value: target === original ? -1 : round.missing + 1 },
+        complete(ok) {
+          if (!panel.open) return;
+          if (!ok) {
+            phase = 'failed';
+            display();
+            return;
+          }
+          if (target === original) {
+            target = changed;
+            return;
+          }
+          target = original;
+          deadline = performance.now() + 5000;
+          count.value = 5000;
+          count.setAttribute('aria-label', t('5 seconds'));
+          phase = 'study';
+          display();
+        },
+      };
     },
   };
 }

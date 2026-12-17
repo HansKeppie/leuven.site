@@ -81,6 +81,59 @@ async function play(dutch) {
   assert.ok(Math.hypot(start.x-end.x, start.z-end.z) > .3);
   await shot(name + '-street');
 }
+// Interrupt a real portrait capture, retry it, and cancel between stills.
+// Inspect the camera attached to the street during each render pass.
+async function interruptCloseUp() {
+  await open(true);
+  await page.evaluate(() => {
+    const post = window.lb.e.post;
+    const render = post.render;
+    const copy = CanvasRenderingContext2D.prototype.drawImage;
+    const state = window.checkStill = { frames: [], copies: 0 };
+    post.render = function (scene, camera, ...args) {
+      const street = scene.children.find(child => child.isPerspectiveCamera);
+      if (camera !== street) {
+        const snapshot = () => [street.aspect, street.fov, ...street.position.toArray(),
+          ...street.quaternion.toArray(), ...street.projectionMatrix.elements];
+        const before = snapshot();
+        const result = render.call(this, scene, camera, ...args);
+        state.frames.push({ before, after: snapshot(), lens: camera.fov });
+        return result;
+      }
+      return render.call(this, scene, camera, ...args);
+    };
+    CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+      const panel = this.canvas.closest('.table-memory');
+      if (panel && ++state.copies === 1) throw Error('Simulate lost canvas');
+      const result = copy.apply(this, args);
+      if (panel && state.copies === 2) panel.close();
+      return result;
+    };
+    state.release = () => {
+      CanvasRenderingContext2D.prototype.drawImage = copy;
+      post.render = render;
+    };
+  });
+  await button('Zonder tijdslimiet').tap();
+  await button('Opnieuw proberen').tap();
+  await panel.waitFor({ state: 'hidden' });
+  await page.waitForTimeout(300);
+  const frames = await page.evaluate(() => {
+    window.checkStill.release();
+    return window.checkStill.frames;
+  });
+  assert.equal(frames.length, 2);
+  for (const { before, after, lens } of frames) {
+    assert.deepEqual(after, before);
+    assert.notEqual(lens, before[1]);
+  }
+  await open(true);
+  await button('Zonder tijdslimiet').tap();
+  await panel.locator('canvas').first().waitFor();
+  await button('Sluiten').tap();
+  console.log('Reopened after interrupted portrait capture', frames.map(f => [f.before[1], f.lens]));
+}
+
 try {
   if (new URL(origin).protocol === 'https:') {
     await page.route('**/*', route => {
@@ -108,6 +161,7 @@ try {
   await page.getByLabel('Language / Taal').selectOption('nl');
   await settings.tap();
   await play(true);
+  if (process.argv.includes('--close-up')) await interruptCloseUp();
   assert.equal(await page.evaluate(() => window.lb.e.tier), 'mini');
   assert.deepEqual(await page.evaluate(() => [localStorage['leuven.stamps'], localStorage['leuven.shopfronts.v1']]),
     ['["Boekarest"]', '["acco"]']);

@@ -246,6 +246,14 @@ The [puzzle tests](tests/windowPuzzle.test.ts) cover retries and the route from 
 node --import tsx cities/leuven/bake/verify-window-puzzle.mjs http://127.0.0.1:8787 shots/window-puzzle
 ```
 
+## Taking close-ups
+
+**Find the odd window** and **What went missing?** share a second camera. It takes the picture without moving the street camera, the listener or the point used to load nearby buildings. If the browser loses the image, **Retry** repeats the shot. [Check the framing](tests/closeUp.test.ts) in portrait and landscape, then [interrupt a capture between pictures](bake/verify-table-memory.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-table-memory.mjs http://127.0.0.1:8787 shots/table-camera --close-up
+```
+
 ## Shopfront photo walk
 
 Open **Explore → Shopfront photo walk** and pick a detail. Look up at the arches above Lukemieke, frame the restaurant sign at La Filosofia, find the books at Acco, read the letters above Kaminsky and line up the cone at Ice Monki. Try [the book display](https://leuven.site/?roam=579.4654,431.674,-2.2608&camera=first&pitch=-0.084&light=day) first.

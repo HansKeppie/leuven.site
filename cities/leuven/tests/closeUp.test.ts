@@ -1,0 +1,90 @@
+import { expect, it, vi } from 'vitest';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { closeUpCamera, type CloseUp } from '../../../web/src/engine/closeUp.ts';
+import { U } from '../../../web/src/engine/env.ts';
+
+const sample = (camera: PerspectiveCamera) => [
+  camera.fov,
+  camera.aspect,
+  camera.zoom,
+  ...camera.position.toArray(),
+  ...camera.getWorldDirection(new Vector3()).toArray(),
+  ...camera.projectionMatrix.elements,
+];
+
+function setup(width = 375, height = 760) {
+  const street = new PerspectiveCamera(72, width / height, 0.06, 2300);
+  street.position.set(1, 2, 3);
+  street.rotation.set(0.19, 1.31, 0, 'YXZ');
+  street.updateMatrixWorld(true);
+  const source = { width, height } as HTMLCanvasElement;
+  const drawImage = vi.fn();
+  const target = { width: 900, height: 450, getContext: () => ({ drawImage }) } as unknown as HTMLCanvasElement;
+  const uniform = { value: 3 };
+  const complete = vi.fn();
+  const shot: CloseUp = {
+    x: 4,
+    y: 5,
+    z: 6,
+    yaw: 1.55,
+    pitch: -0.42,
+    halfHeight: 0.22,
+    variant: { uniform, value: -1 },
+    target,
+    complete,
+  };
+  return { street, source, drawImage, uniform, complete, shot };
+}
+
+it.each([
+  [375, 760],
+  [1440, 900],
+  [1920, 720],
+])('holds the same crop in %i by %i and leaves the street view untouched', (w, h) => {
+  const { street, source, drawImage, shot, uniform, complete } = setup(w, h);
+  const before = sample(street);
+  const render = closeUpCamera();
+  render(street, source, shot, (camera) => {
+    expect(camera).not.toBe(street);
+    expect(camera.position.toArray()).toEqual([4, 5, 6]);
+    expect(camera.aspect).toBe(street.aspect);
+    expect(Math.tan((camera.fov * Math.PI) / 360)).toBeCloseTo(0.22 * Math.max(1, 2 / street.aspect));
+    expect(uniform.value).toBe(-1);
+    expect(sample(street)).toEqual(before);
+  });
+  const a = Math.min(w, 2 * h);
+  expect(drawImage).toHaveBeenCalledWith(source, expect.closeTo((w - a) / 2), expect.closeTo((h - a / 2) / 2),
+      expect.closeTo(a), expect.closeTo(a / 2), 0, 0, 900, 450);
+  expect(uniform.value).toBe(3);
+  expect(complete).toHaveBeenCalledWith(true);
+  expect(sample(street)).toEqual(before);
+});
+
+it('restores the shader and pixel size on render failure and permits a retry after a lost canvas', () => {
+  const { street, source, drawImage, shot, uniform, complete } = setup();
+  const before = sample(street);
+  const px = U.uPx.value;
+  const capture = closeUpCamera();
+  expect(() =>
+    capture(street, source, shot, () => {
+      throw Error('interrupted');
+    }),
+  ).toThrow('interrupted');
+  expect(uniform.value).toBe(3);
+  expect(U.uPx.value).toBe(px);
+  expect(complete).not.toHaveBeenCalled();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    drawImage.mockImplementationOnce(() => {
+      throw Error('lost context');
+    });
+    capture(street, source, shot, () => {});
+    expect(complete).toHaveBeenLastCalledWith(false);
+    expect(uniform.value).toBe(3);
+    capture(street, source, shot, () => {});
+    expect(complete).toHaveBeenLastCalledWith(true);
+    expect(sample(street)).toEqual(before);
+  } finally {
+    warn.mockRestore();
+  }
+});

@@ -1,4 +1,4 @@
-import { MathUtils, type PerspectiveCamera } from 'three';
+import type { CloseUp } from '../engine/closeUp.ts';
 import { frontPoint, lukemieke } from '../../../shared/fittedFronts.ts';
 import { h } from '../ui/dom.ts';
 import type { Translate } from './navigationLanguage.ts';
@@ -49,7 +49,7 @@ export function windowPuzzle(t: Translate, visit: () => void, focus: () => void)
   const cases = h('div', { class: 'window-choices' }, photo, ...buttons);
   const panel = h('dialog', { class: 'window-puzzle', 'aria-labelledby': title.id },
     h('header', {}, place, close), title, cases, h('footer', {}, status, hint, next));
-  let waiting = false;
+  let waiting = false, failed = false;
   function refresh() {
     place.textContent = 'Lukemieke · ' + (puzzle.index + 1) + ' / ' + clues.length;
     title.textContent = t(puzzle.clue[0]);
@@ -60,9 +60,9 @@ export function windowPuzzle(t: Translate, visit: () => void, focus: () => void)
       const mark = won ? '✓' : puzzle.missed(i) ? '×' : String(i + 1);
       button.replaceChildren(h('span', {}, h('kbd', { 'aria-hidden': 'true' }, mark), t(labels[i])));
     });
-    next.hidden = !puzzle.solved;
+    next.hidden = !puzzle.solved && !failed;
     hint.hidden = waiting || puzzle.solved;
-    next.textContent = t(puzzle.complete ? 'Back to street' : 'Next clue');
+    next.textContent = t(failed ? 'Retry' : puzzle.complete ? 'Back to street' : 'Next clue');
     if (puzzle.solved) status.textContent = t(puzzle.clue[2]);
   }
   function choose(i: number) {
@@ -73,6 +73,12 @@ export function windowPuzzle(t: Translate, visit: () => void, focus: () => void)
     (puzzle.solved ? next : buttons.find(b => !b.disabled))?.focus();
   }
   next.onclick = () => {
+    if (failed) {
+      failed = false;
+      status.textContent = t('Loading the shopfront…');
+      refresh();
+      return;
+    }
     if (puzzle.complete) return panel.close();
     puzzle.advance();
     status.textContent = '';
@@ -89,6 +95,7 @@ export function windowPuzzle(t: Translate, visit: () => void, focus: () => void)
   const start = h('button', { class: 'roam-bus', onclick() {
     visit();
     puzzle = windowClues();
+    failed = false;
     waiting = true;
     photo.hidden = true;
     close.textContent = t('Close');
@@ -98,33 +105,22 @@ export function windowPuzzle(t: Translate, visit: () => void, focus: () => void)
     panel.showModal();
   } }, 'Find the odd window');
 
-  // Use the rendered frontage, including the player's lighting. Only the
-  // capture frame needs a wider field of view on a narrow phone.
-  let crop = 1;
-  let previousFov = 0;
   return {
     panel, start, keyDown,
-    frame(camera: PerspectiveCamera, floor: number | undefined) {
-      if (!panel.open || !waiting || floor === undefined) return;
-      const lens = Math.max(2.18, 3.27 / camera.aspect);
-      crop = 2.096 / lens;
-      previousFov = camera.fov;
-      camera.position.set(puzzleSpot.x, floor + 1.91, puzzleSpot.z);
-      camera.rotation.set(0, puzzleSpot.yaw, 0, 'YXZ');
-      camera.fov = MathUtils.radToDeg(2 * Math.atan(lens / (distance - 0.16)));
-      camera.updateProjectionMatrix();
-    },
-    capture(source: HTMLCanvasElement, camera: PerspectiveCamera) {
-      if (!previousFov) return;
-      const h = source.height * crop, w = 1.5 * h;
-      photo.getContext('2d')!.drawImage(source, (source.width - w) / 2, (source.height - h) / 2, w, h, 0, 0, 900, 600);
-      camera.fov = previousFov;
-      camera.updateProjectionMatrix();
-      previousFov = 0;
-      waiting = photo.hidden = false;
-      status.textContent = '';
-      refresh();
-      buttons[0].focus();
+    frame(floor: number | undefined): CloseUp | undefined {
+      if (!panel.open || !waiting || failed || floor === undefined) return;
+      return {
+        ...puzzleSpot, y: floor + 1.91, pitch: 0,
+        halfHeight: 2.096 / (distance - .16), overscan: 2.18 / 2.096,
+        target: photo,
+        complete(ok) {
+          if (!panel.open) return;
+          failed = waiting = photo.hidden = !ok;
+          status.textContent = ok ? '' : t('This browser couldn’t save the photo.');
+          refresh();
+          (ok ? buttons[0] : next).focus();
+        },
+      };
     },
   };
 }

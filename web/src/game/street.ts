@@ -1,5 +1,6 @@
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
+import { closeUpCamera } from '../engine/closeUp.ts';
 import { diningSpot, tableMemory } from './tableMemory.ts';
 import { puzzleSpot, windowPuzzle } from './windowPuzzle.ts';
 import { framedShop } from './shopWalk.ts';
@@ -1237,6 +1238,7 @@ export function enterStreet(
     go(waferPickup);
     places.setMarker(wafers.run.pin);
   }, () => look.focus());
+  const takeCloseUp = closeUpCamera();
   const diningGame = tableMemory(t, () => {
     if (card.open) card.close();
     pauseAtCounter();
@@ -3494,14 +3496,7 @@ export function enterStreet(
       follow.model.root.visible = false;
       U.uFocusDist.value = 80;
     }
-    if (diningGame.panel.open) {
-      diningGame.frame(cam, windows.loadedHeight(filosofia.file));
-      follow.model.root.visible = false;
-    }
-    if (puzzle.panel.open) {
-      puzzle.frame(cam, windows.loadedHeight(lukemieke.file));
-      follow.model.root.visible = false;
-    }
+    if (diningGame.panel.open || puzzle.panel.open) follow.model.root.visible = false;
     cam.updateMatrixWorld(true);
     // The projected dot remains visible above the action buttons if the
     // ground ring drops below the bottom of the view during a steep flare.
@@ -4540,15 +4535,17 @@ export function enterStreet(
     prints.update(dt, x, z, facing, U.uShower.value,
       !room && !flight.mode && !boat && !car.active && !bus.onboard && !rail.active && !cycle && !fall.active && !person.riding,
       footstep, moving && lift < 0.04 ? follow.model : undefined);
-    en.post.render(scene, cam, {
+    const renderOptions = {
       ...sky.state,
       dist: 20,
       time: now / 1000,
       flash: 0,
       contactAO: en.post.aoOn,
-    });
-    if (diningGame.panel.open) diningGame.capture(en.canvas, cam);
-    if (puzzle.panel.open) puzzle.capture(en.canvas, cam);
+    };
+    const closeUp = diningGame.panel.open ? diningGame.frame(windows.loadedHeight(filosofia.file))
+      : puzzle.panel.open ? puzzle.frame(windows.loadedHeight(lukemieke.file)) : undefined;
+    if (closeUp) takeCloseUp(cam, en.canvas, closeUp, (lens) => en.post.render(scene, lens, renderOptions));
+    else en.post.render(scene, cam, renderOptions);
     photos.afterFrame(
       person,
       locationLabel.textContent || modeName,
