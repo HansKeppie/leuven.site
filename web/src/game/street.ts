@@ -1,3 +1,4 @@
+import { framedShop } from './shopWalk.ts';
 import { SpiralTravel, spiralHeading } from '../../../shared/stationSpiral.ts';
 import { stationSpiral } from './stationSpiral.ts';
 import { cafeSeat, cafeLift, grandCafe, hoornWalk, inCafe, nearHoorn, cafeOpening, brewingHall, inHall, hallOpening, hallLift } from '../../../shared/hoornVisit.ts';
@@ -1201,6 +1202,7 @@ export function enterStreet(
       showPrint = true;
     },
     t,
+    (person) => framedShop(person, cam, windows.loadedHeight),
   );
   function pauseAtCounter() {
     if (document.pointerLockElement === look) document.exitPointerLock();
@@ -1647,6 +1649,7 @@ export function enterStreet(
       ['diest', pottery.visit, 'parijsstraat pottery pottenbakken keramiek wheel rood huys'],
       ['begijnhof', photos.start],
       ['begijnhof', photos.dijle, 'dijle river rivier wandeling fotos foto postcard banmolen brusselsestraat'],
+      ['begijnhof', photos.shopfronts, 'shopfronts shops windows winkels etalages foto postcard acco kaminsky lukemieke la filosofia ice monki'],
       ['beiaard', sunset.start, 'sunset zonsondergang uitzicht foto photo postcard dusk'],
       ['salon', photos.anywhere],
     ],
@@ -4454,6 +4457,7 @@ export function enterStreet(
         !seated &&
         !room &&
         !cycle &&
+        !car.active &&
         !person.riding,
       hof.ready,
       winter.aboard || !!indoors,

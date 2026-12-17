@@ -1,3 +1,4 @@
+import { shopWalk } from './shopWalk.ts';
 import type { exhibition } from './exhibition.ts';
 import { h } from '../ui/dom.ts';
 import type { Point, RoamDrop } from '../../../shared/game.ts';
@@ -12,7 +13,7 @@ export const photoWalk = [
   { id: 'benedenstraat', name: 'Benedenstraat', x: -304.8, z: 882.85, yaw: -1.95, pitch: 0.115 },
   { id: 'spaans-kwartier', name: 'Spaans Kwartier', x: -335.96, z: 882.37, yaw: -2.06, pitch: 0.052 },
 ] as const;
-type Site = RoamDrop & { id: string; name: string; pitch: number };
+type Site = RoamDrop & { id: string; name: string; pitch: number; detail?: string };
 
 // The northern bridge keeps both photo walks independent. The existing
 // Begijnhof stamps are on Rechtestraat and the bridge at Spaans Kwartier.
@@ -84,21 +85,23 @@ export function viewpoint({ x, z }: Point) {
   return photoWalk.find((site) => Math.hypot(site.x - x, site.z - z) < 4);
 }
 
-export function riverProgress(store?: Pick<Storage, 'getItem' | 'setItem'>) {
-  const key = 'leuven.dijle.v1';
+type ProgressStore = Pick<Storage, 'getItem' | 'setItem'>;
+
+function album(name: string, sites: readonly Site[], key: string, store?: ProgressStore) {
   const seen = new Set<string>();
   try {
     store ??= localStorage;
     const saved = savedList(store.getItem(key));
-    for (const site of riverWalk) if (saved.includes(site.id)) seen.add(site.id);
+    for (const site of sites) if (saved.includes(site.id)) seen.add(site.id);
   } catch {
     /* A private session can still complete the walk. */
   }
   return {
-    seen,
-    count: () => seen.size + ' / ' + riverWalk.length,
-    next: () => riverWalk.find((site) => !seen.has(site.id)),
-    capture(site: (typeof riverWalk)[number]) {
+    name, sites, seen,
+    count: () => seen.size + ' / ' + sites.length,
+    next: () => sites.find((site) => !seen.has(site.id)),
+    capture(site: Site) {
+      if (!sites.includes(site)) return;
       seen.add(site.id);
       try {
         store?.setItem(key, JSON.stringify([...seen]));
@@ -107,6 +110,14 @@ export function riverProgress(store?: Pick<Storage, 'getItem' | 'setItem'>) {
       }
     },
   };
+}
+
+export function riverProgress(store?: ProgressStore) {
+  return album('Dijle photo walk', riverWalk, 'leuven.dijle.v1', store);
+}
+
+export function shopProgress(store?: ProgressStore) {
+  return album('Shopfront photo walk', shopWalk, 'leuven.shopfronts.v1', store);
 }
 
 // Read the finished WebGL frame before the browser discards its drawing buffer.
@@ -163,9 +174,11 @@ export function postcards(
   gallery: ReturnType<typeof exhibition>,
   visit: () => void,
   t: Translate,
+  framedShop: (person: Point) => Site | undefined,
 ) {
   const { visits, save: saveVisits } = postcardProgress();
   const river = riverProgress();
+  const shops = shopProgress();
   const count = () => visits.size + ' / ' + photoWalk.length;
   const next = () => photoWalk.find((site) => !visits.has(site.name));
   let pending = false;
@@ -205,33 +218,39 @@ export function postcards(
     'aria-label': 'Begijnhof photo walk',
     onclick: () => go(next() ?? photoWalk[0]),
   });
-  const riverName = 'Dijle photo walk';
-  const dijle = h('button', { class: 'roam-bus', 'aria-label': riverName, onclick: riverMenu });
-  function riverMenu() {
+  type Walk = ReturnType<typeof album>;
+  function walkButton(walk: Walk) {
+    return h('button', { class: 'roam-bus', 'aria-label': walk.name, onclick: () => menu(walk) });
+  }
+  const dijle = walkButton(river);
+  const shopfronts = walkButton(shops);
+  function menu(walk: Walk) {
     stop();
-    title.textContent = t(riverName) + ' · ' + river.count();
-    preview.setAttribute('aria-label', t(riverName));
+    title.textContent = t(walk.name) + ' · ' + walk.count();
+    preview.setAttribute('aria-label', t(walk.name));
     close.textContent = t('Back to game');
-    note.textContent = t('Choose a view. Take a postcard at each stop in any order.');
+    note.textContent = walk === shops
+      ? t('Face each detail on foot. When the postcard button appears, take your picture.')
+      : t('Choose a view. Take a postcard at each stop in any order.');
     image.hidden = footer.hidden = true;
     stops.hidden = false;
-    stops.replaceChildren(...riverWalk.map(site => {
-      const done = river.seen.has(site.id);
+    stops.replaceChildren(...walk.sites.map(site => {
+      const done = walk.seen.has(site.id);
       return h('button', {
         class: done ? '' : 'roam-action',
         onclick: () => {
           preview.close();
           go(site);
         },
-      }, site.name, h('span', {}, done ? '✓ ' + t('Photographed') : t('Go to view')));
+      }, site.detail ? site.name + ' · ' + t(site.detail) : site.name, h('span', {}, done ? '✓ ' + t('Photographed') : t('Go to view')));
     }));
     if (!preview.open) preview.showModal();
     (stops.querySelector<HTMLButtonElement>('.roam-action') ?? close).focus();
   }
-  choose.onclick = riverMenu;
   function refresh() {
     start.textContent = 'Begijnhof photo walk · ' + (next() ? count() : 'Replay');
-    dijle.textContent = riverName + ' · ' + river.count();
+    dijle.textContent = river.name + ' · ' + river.count();
+    shopfronts.textContent = shops.name + ' · ' + shops.count();
   }
   refresh();
   let active: Site | undefined;
@@ -245,14 +264,18 @@ export function postcards(
     if (sunset) walking = false;
     const site = walking ? viewpoint(person) : undefined;
     const bank = walking ? riverWalk.find(p => Math.hypot(p.x - person.x, p.z - person.z) < 3.5) : undefined;
-    quick.hidden = !scenicRide && !bank && (!site || !ready);
+    const shop = walking ? framedShop(person) : undefined;
+    quick.hidden = !scenicRide && !shop && !bank && (!site || !ready);
     if (!pending) return;
     pending = false;
-    const name = sunset || bank?.name || site?.name || label || 'Leuven';
+    const subject = shop ?? bank;
+    const collection = shop ? shops : river;
+    const name = sunset || subject?.name || site?.name || label || 'Leuven';
     stops.hidden = true;
     image.hidden = footer.hidden = false;
     preview.setAttribute('aria-label', t('Postcard preview'));
-    choose.hidden = !bank;
+    choose.hidden = !subject;
+    choose.onclick = () => menu(collection);
     choose.textContent = t('Choose view');
     close.textContent = t(sunset ? 'Back to outing' : 'Back to game');
     hang.hidden = !!sunset;
@@ -262,11 +285,11 @@ export function postcards(
     print(image, source, name);
     image.setAttribute('aria-label', t('View of') + ' ' + name);
     title.textContent = 'Groeten uit Leuven';
-    if (bank) {
-      river.capture(bank);
-      active = river.next();
+    if (subject) {
+      collection.capture(subject);
+      active = collection.next();
       refresh();
-      note.textContent = (active ? t(riverName) : t('Photo walk complete')) + ' · ' + river.count();
+      note.textContent = (active ? t(collection.name) : t('Photo walk complete')) + ' · ' + collection.count();
     } else if (site) {
       visits.add(site.name);
       refresh();
@@ -318,5 +341,5 @@ export function postcards(
     preview.close();
     if (active) go(active);
   };
-  return { preview, quick, anywhere, start, dijle, afterFrame, request };
+  return { preview, quick, anywhere, start, dijle, shopfronts, afterFrame, request };
 }

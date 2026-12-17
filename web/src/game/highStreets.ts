@@ -346,6 +346,11 @@ export function highStreets(
   const dist = (shop: Shop, x: number, z: number) => Math.hypot(shop[3] - x, shop[4] - z);
   return {
     lights,
+    loadedHeight(file: string) {
+      for (const { shop } of visible.values()) {
+        if (shop.name === file && shop.children.length) return shop.position.y;
+      }
+    },
     update(x: number, z: number, heightRevision: number) {
       const moved = heightRevision !== revision || Math.hypot(x - lastX, z - lastZ) >= 4;
       if (!moved && !queue.length) return revealInteriors();

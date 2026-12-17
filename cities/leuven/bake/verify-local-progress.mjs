@@ -16,6 +16,8 @@ try {
     'leuven.jacket': '3',
     'leuven.postcards.v1': '["kerk"]',
     'leuven.postcards': '["Sint-Jan-de-Doperkerk"]',
+    'leuven.shopfronts.v1': '["acco","ice-monki"]',
+    'leuven.dijle.v1': '["banmolen"]',
     'leuven.contius': '[{"note":0,"stops":2,"at":0,"duration":250}]',
     'leuven.denDreef': '2',
     otherApp: 'keep',
@@ -77,6 +79,12 @@ try {
   assert.ok(await button('Clear this activity').isDisabled());
   await selector.selectOption('contius');
   assert.equal(await state.innerText(), 'Notes saved · 1');
+  await selector.selectOption('shopfronts.v1');
+  assert.equal(await state.innerText(), 'Items saved · 2');
+  await clear();
+  await confirm();
+  saved['leuven.shopfronts.v1'] = null;
+  await check();
   await selector.selectOption('postcards.v1');
   await clear();
   await confirm();
@@ -105,7 +113,7 @@ try {
   await button('Paraglide').waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    '320 px · cancel, selection change, isolated quiz and legacy postcard clear, reload, denied removal and denied storage passed.',
+    '320 px · cancel, selection change, isolated quiz, shopfront and legacy postcard clear, reload, denied removal and denied storage passed.',
   );
 } finally {
   await browser.close();
