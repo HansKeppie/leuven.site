@@ -1,6 +1,9 @@
 import { MathUtils, type Material } from 'three';
 import { U } from '../engine/env.ts';
 
+// Only the two stills used by the memory game override the restaurant.
+export const tableStudy = { value: 0 };
+
 // Scene timing only. Use the same dusk transition as the street lamps,
 // but leave the dining room dark after the last sitting.
 export function restaurantLight(hour: number, lamps: number) {
@@ -20,6 +23,7 @@ export function restaurantWindow(glass: Material) {
   glass.onBeforeCompile = function (shader, renderer) {
     reflect.call(this, shader, renderer);
     shader.uniforms.uDiningLight = evening;
+    shader.uniforms.uTableStudy = tableStudy;
     shader.vertexShader = 'varying vec3 vDiningRay, vDiningWindow;\n' + shader.vertexShader.replace(
       '#include <project_vertex>',
       `#include <project_vertex>
@@ -28,14 +32,17 @@ export function restaurantWindow(glass: Material) {
     );
     shader.fragmentShader = `
       varying vec3 vDiningRay, vDiningWindow;
-      uniform float uDiningLight;
+      uniform float uDiningLight, uTableStudy;
       // The centre bay is a solid door. Leave a double space for it.
       float tableX(float x) {
         float centre = clamp(floor((x + .97) / 1.62), -1., 2.);
         return centre == 0. ? 2. : x + .16 - 1.62 * centre;
       }
+      vec3 runner(float x) {
+        return x < 0. ? vec3(.24,.41,.26) : x > 2.26 ? vec3(.13,.21,.46) : vec3(.65,.12,.08);
+      }
       vec3 diningRoom(vec2 pane, vec2 ray, float px, float lamps) {
-        float dusk = uDiningLight;
+        float dusk = uTableStudy == 0. ? uDiningLight : 1.;
         float warmth = .18 * (1. - lamps) + dusk;
         vec3 amber = vec3(1., .48, .16);
         vec2 wall = pane + ray * 2.8;
@@ -67,9 +74,9 @@ export function restaurantWindow(glass: Material) {
           float x = tableX(pane.x + ray.x * depth);
           if (abs(x) < .595) {
             room = vec3(.59,.435,.242) * warmth;
-            if (abs(x) < .115) room *= vec3(.65,.12,.08);
+            if (abs(x) < .115) room *= runner(pane.x + ray.x * depth);
             vec2 plate = vec2(abs(x) - .325, depth - .728);
-            float r = length(plate);
+            float r = uTableStudy == 1. && x < 0. ? 1. : length(plate);
             if (r < .153) room = vec3(.103,.051,.023) * warmth;
             if (r < .143) room = vec3(.91,.813,.617) * warmth * (r > .108 ? 1.12 : .86);
             if (abs(abs(plate.x) - .182) < .011 && abs(plate.y) < .135) room = vec3(.84) * warmth;
@@ -79,17 +86,23 @@ export function restaurantWindow(glass: Material) {
         float fold = tableX(front.x);
         if (abs(fold) < .595 && front.y < 1.01 && front.y > .72) {
           room = vec3(.39,.256,.127) * warmth * (.75 + .23 * cos(fold * 43.));
-          if (abs(fold) < .115) room *= vec3(.65,.12,.08);
+          if (abs(fold) < .115) room *= runner(front.x);
         }
         // A green bottle and two glasses between the diners.
         vec2 setting = pane + ray * .93;
         float bottle = abs(tableX(setting.x));
         float h = setting.y - 1.01;
-        if (h > 0. && h < .32 && bottle < .02 + .03 * (1. - smoothstep(.16,.225,h)))
+        if (uTableStudy != 2. && h > 0. && h < .32 && bottle < .02 + .03 * (1. - smoothstep(.16,.225,h)))
           room = vec3(.027,.073,.021) * warmth + vec3(.14,.073,.02) * warmth * step(.04,h) * step(h,.145);
         float stem = abs(bottle - .237);
-        if (h > 0. && h < .184 && (stem < px + .004 || (h > .084 && stem < .043)))
-          room += vec3(.32,.204,.085) * warmth;
+        if (!(uTableStudy == 3. && tableX(setting.x) > 0.) && h > 0. && h < .184) {
+          float bowl = .044 * smoothstep(.063,.113,h) - .009 * smoothstep(.141,.184,h);
+          float width = max(max(px,.004), max(bowl, .032 * (1.-smoothstep(.006,.013,h))));
+          if (stem < width) {
+            float shine = step(width - max(px,.005),stem) + step(.175,h);
+            room = room * .65 + vec3(.26,.205,.135) * warmth * (1. + 2. * shine);
+          }
+        }
         return room;
       }
     ` + shader.fragmentShader.replace(

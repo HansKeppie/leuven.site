@@ -80,3 +80,24 @@
   color: #d3eee2;
 }
 .window-puzzle footer button { flex-shrink: 0; }
+
+.street-ui .table-memory { background: #301f1b; border-color: #eabe7b75; }
+.table-memory header span { color: #ffcb89; }
+.table-memory canvas, .table-memory progress {
+  width: 100%;
+  border-radius: 9px;
+  accent-color: #fec270;
+}
+.table-memory progress { height: 7px; }
+.table-memory p { margin: 12px 0 16px; line-height: 1.5; color: #fff0cd; }
+.table-memory p:empty { display: none; }
+.table-memory .table-answers:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+.street-ui .table-answers button { padding: 8px 4px; background: #694532; justify-content: center; text-align: center; }
+.street-ui .table-answers button:focus-visible { outline: 2px solid #ffcb89; }
+.table-memory footer .roam-action { margin-left: auto; }
+.table-answers kbd { color: #ffcb89; margin-right: 5px; }

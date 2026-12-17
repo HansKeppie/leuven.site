@@ -197,6 +197,16 @@ The [route tests](tests/waferDelivery.test.ts) follow both legs through the walk
 node --import tsx cities/leuven/bake/verify-wafer-delivery.mjs http://127.0.0.1:8787 shots/wafer-delivery --receipt
 ```
 
+## What went missing
+
+Open Explore and search for La Filosofia. Choose **What went missing?** for three tables at Parkstraat 2. Study each table for five seconds or choose **No timer** and press **Ready** when you want to move on. Tap the missing item or press 1, 2 or 3. A wrong guess leaves the other choices open. A correct answer brings the item back.
+
+The game takes two close-ups through each window under the dining room lights. Each round removes one plate, one bottle and one glass in a shuffled order. The street keeps its own time and lighting. [Check both settings and compare the pictures on desktop and phone](bake/verify-table-memory.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-table-memory.mjs http://127.0.0.1:8787 shots/table-memory
+```
+
 ## Find the odd window
 
 Open **Explore → Find the odd window** to visit [Lukemieke](https://leuven.site/?roam=172.95,544.84,-2.5952). The game frames the entrance and its two neighbouring panes in the current light. Read the clue, then tap a pane or press **1**, **2** or **3**. Choose **Hint** for another detail. You can try another pane after a miss. After the third clue, return to the street or open the puzzle again for a new attempt.
