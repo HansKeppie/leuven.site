@@ -3256,7 +3256,7 @@ export function enterStreet(
     harbour.update(viewpoint.x, viewpoint.z, boat, dt, reduced);
     car.refresh(traversal.heightRevision, dt);
     rooms.update(x, z, dt, traversal.heightRevision);
-    fries.update(x, z, traversal.heightRevision);
+    fries.update(x, z, traversal.heightRevision, dt, reduced);
     factory.update(x, z, dt);
     stadium.update(person, dt);
     tracks.update(x, z);

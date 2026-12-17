@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { chipShop, pepas, shopPoint } from '../../../shared/pepas.ts';
 import { shopUniforms } from '../engine/env.ts';
+import { chipSteam } from './chipSteam.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 
@@ -38,6 +39,7 @@ function shopFinish() {
 
 export function frituur(scene: T.Scene, floor: (x: number, z: number) => number) {
   const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
+  const steam = chipSteam();
   const root = new T.Group();
   root.name = 'Pepas Vegan Frituur';
   root.rotation.y = Math.PI / 2;
@@ -77,7 +79,7 @@ export function frituur(scene: T.Scene, floor: (x: number, z: number) => number)
               : (materials[key as keyof typeof materials] ?? materials.Front);
       });
       receiveStreetSun(model);
-      root.add(model);
+      root.add(model, steam.mesh);
     } catch (error) {
       retry = performance.now() + 30000;
       console.warn('Pepas unavailable', error);
@@ -96,7 +98,7 @@ export function frituur(scene: T.Scene, floor: (x: number, z: number) => number)
     get height() {
       return root.position.y;
     },
-    update(x: number, z: number, heightRevision: number) {
+    update(x: number, z: number, heightRevision: number, dt: number, reduced: boolean) {
       const distance = Math.hypot(x - pepas.x, z - pepas.z);
       if (distance > 98) {
         if (active) root.removeFromParent();
@@ -122,12 +124,14 @@ export function frituur(scene: T.Scene, floor: (x: number, z: number) => number)
       }
       if (!active) scene.add(root);
       active = true;
+      steam.update(x, z, dt, reduced);
       const i = uRoomCount.value++;
       uRooms.value[i].set(centre.x, centre.z, 1, 0);
       uRoomSize.value[i].set(2.319, root.position.y - 0.38, root.position.y + 2.66, 6.1);
     },
     dispose() {
       disposed = true;
+      steam.dispose();
       root.removeFromParent();
       for (const mat of Object.values(materials)) mat.dispose();
     },

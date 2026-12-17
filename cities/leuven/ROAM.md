@@ -300,6 +300,8 @@ The yellow shelf edges, hanging lights, cups, ceiling beams and kitchen rolls co
 
 The entrance follows the bevel between the two mapped walls. The [photographs](SOURCES.md) show the shop windows, counter, menus, brick, ventilation duct and seats. The room depth, furniture spacing, menu selection, night lighting and view behind the till are estimates. The projecting sign has a new fries symbol. The neighbouring window stays closed. [Check both streets, the counter and a return visit](bake/verify-pepas.mjs), [test the walkable area](tests/pepas.test.ts) and [compare the dry room with the rainy pavement](bake/verify-rain-cover.mjs).
 
+At the counter, look just left of the card reader. A small tray of fries gives off steam. The wisps rise, spread and bend towards the door in gusts. Daylight from the window makes them fainter. [Check the tray in rain, in reduced motion and from the pavement](bake/verify-steam.mjs). Only the view from inside needs the extra draw.
+
 ### Lukemieke at Vlamingenstraat 55
 
 [Start on the pavement](https://leuven.site/?roam=172.95,544.84,-2.5952). The restaurant door is on the left, below the first of three arches. From either end of the street, look for the narrow green lettering on the projecting board. The old canvas awning covered the windows and the map roof started just above it. The two dormers and higher roof now meet the adjoining walls. The tile gives a 5.78 m frontage. The roof pitch, depth of the upper floor and heights of the arches are estimates. Use `Lukemieke` for the walk.

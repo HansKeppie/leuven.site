@@ -173,8 +173,25 @@ for x in (.41,.95,1.49):
 box(1.58,1.98,-5.845,2.82,.38,.48,steel)
 for i in range(5):
     turned(2.231+i*.141,1.034,-5.57,[(0,.053),(.225,.053),(.263,.028),(.31,.016)], (red,cream,"e9a130")[i%3])
+# A weighted stand holds the paper cones beside the till.
+turned(-.113, .995, -4.55, [(0, .097), (.012, .097), (.019, .042),
+                           (.128, .082), (.139, .082)], steel, 16)
 for i in range(9):
-    turned(.145,.988+i*.019,-4.51,[(0,.024),(.195,.109),(.2,.109)],warm,10)
+    turned(-.113, 1.029 + i * .019, -4.55, [(0, .024), (.195, .109), (.2, .109)], warm, 10)
+# Fresh tray on the customer side of the stack. The warm air in
+# chipSteam.ts starts just above the top layer of fries.
+x, z = 0.19, -4.269
+box(x, 1.001, z, .284, .009, .149, warm)
+for side in (-1, 1):
+    box(x, 1.023, z + side * .073, .288, .046, .005, cream)
+    box(x + side * .141, 1.023, z, .005, .046, .146, warm)
+for row in range(4):
+    for i in range(9-row):
+        start = len(vertices)
+        box(0, 0, 0, .013, .013, rng.uniform(.066, .116),
+            rng.choice(("df892f", "eeab41", "efa234", "ffca60", "fab24e")))
+        move(start, x + (i - 4 + .5*row)*.027, 1.012+row*.014, z + rng.uniform(-.012, .012),
+             rng.uniform(-1.04, 1.04))
 box(.644,1.006,-4.57,.304,.036,.204,ink)
 box(.644,1.087,-4.57,.068,.142,.08,charcoal)
 box(.644,1.187,-4.57,.316,.196,.035,ink)

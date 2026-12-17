@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { chipShop, pepas, shopPoint } from '../../../shared/pepas.ts';
+import { chipSteam, draught } from '../../../web/src/game/chipSteam.ts';
 import { checkBlender } from './checkBlender.ts';
 import { playableGrid } from './playableGrid.ts';
 
@@ -70,5 +71,45 @@ it('aligns the open door, street pane and snack display with the walkable route'
   for (const p of [shopPoint(1.8, 2), shopPoint(1.26, -3)]) {
     const ray = new Raycaster(new Vector3(p.x, 1.12, p.z), new Vector3(-1, 0, 0));
     expect(ray.intersectObject(scene)[0].object.name).toBe('Pepas_Glass');
+  }
+});
+
+it('keeps the tray warm only indoors, stops on pause and honours reduced motion', () => {
+  const steam = chipSteam();
+  const tray = shopPoint(0.19, -4.269);
+  const { mesh } = steam;
+  expect(mesh.position.toArray()).toEqual([0.19, 1.076, -4.269]);
+  expect(mesh.geometry.instanceCount).toBe(12);
+  for (const p of [chipShop.approach, shopPoint(0.72, 0.62), chipShop.exit]) {
+    steam.update(p.x, p.z, 1, false);
+    expect(mesh.visible).toBe(false);
+  }
+  const clock = mesh.material.uniforms.time;
+  expect(clock.value).toBe(0);
+  steam.update(tray.x + 1, tray.z, 0.016, false);
+  expect(mesh.visible).toBe(true);
+  steam.update(tray.x + 1, tray.z, 0, false);
+  expect(clock.value).toBe(0.016);
+  steam.update(tray.x + 1, tray.z, 0.016, true);
+  expect(mesh.visible).toBe(false);
+  expect(clock.value).toBe(0.016);
+  steam.dispose();
+});
+
+it('carries the highest wisps towards the doorway without crossing the till', () => {
+  let peak = 0;
+  for (let i = 0; i < 300; i++) {
+    const still = draught(i / 30, 0, 0),
+      storm = draught(i / 30, 1, 1);
+    expect(storm).toBeGreaterThanOrEqual(still);
+    expect(storm).toBeLessThan(0.21);
+    peak = Math.max(peak, storm);
+  }
+  expect(peak).toBeGreaterThan(0.19);
+  for (const fps of [30, 60, 120]) {
+    const steam = chipSteam();
+    for (let i = 0; i < fps; i++) steam.update(chipShop.entry.x, chipShop.entry.z, 1 / fps, false);
+    expect(steam.mesh.material.uniforms.time.value).toBeCloseTo(1);
+    steam.dispose();
   }
 });
