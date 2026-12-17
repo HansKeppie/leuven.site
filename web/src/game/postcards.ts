@@ -1,4 +1,4 @@
-import { shopWalk } from './shopWalk.ts';
+import { nearbyShop, shopWalk } from './shopWalk.ts';
 import type { exhibition } from './exhibition.ts';
 import { h } from '../ui/dom.ts';
 import type { Point, RoamDrop } from '../../../shared/game.ts';
@@ -101,7 +101,7 @@ function album(name: string, sites: readonly Site[], key: string, store?: Progre
     count: () => seen.size + ' / ' + sites.length,
     next: () => sites.find((site) => !seen.has(site.id)),
     capture(site: Site) {
-      if (!sites.includes(site)) return;
+      if (!sites.includes(site) || seen.has(site.id)) return;
       seen.add(site.id);
       try {
         store?.setItem(key, JSON.stringify([...seen]));
@@ -189,8 +189,9 @@ export function postcards(
   const stroll = h('button', {}, 'Walk to next');
   const travel = h('button', {}, 'Next view');
   const choose = h('button', { hidden: true });
+  const retry = h('button', { hidden: true });
   const stops = h('div', { class: 'photo-stops', hidden: true });
-  const footer = h('footer', {}, save, hang, stroll, travel, choose);
+  const footer = h('footer', {}, save, retry, hang, stroll, travel, choose);
   const title = h('h2', {}, 'Your postcard');
   const note = h('p', { 'aria-live': 'polite' });
   const preview = h(
@@ -269,6 +270,13 @@ export function postcards(
     if (!pending) return;
     pending = false;
     const subject = shop ?? bank;
+    const missed = walking && !subject && !site ? nearbyShop(person) : undefined;
+    retry.hidden = !missed;
+    retry.textContent = t('Frame this detail');
+    retry.onclick = missed ? () => {
+      preview.close();
+      go(missed);
+    } : null;
     const collection = shop ? shops : river;
     const name = sunset || subject?.name || site?.name || label || 'Leuven';
     stops.hidden = true;
@@ -299,7 +307,9 @@ export function postcards(
       note.textContent = (next() ? 'Groot Begijnhof' : t('Photo walk complete')) + ' · ' + count();
     } else {
       active = undefined;
-      note.textContent = t('Save this view as a JPEG on your device.');
+      note.textContent = missed
+        ? t('Try another angle') + ' · ' + missed.name + ' · ' + t(missed.detail)
+        : t('Save this view as a JPEG on your device.');
     }
     if (active) note.textContent += '   ·   ' + t('Next up,') + ' ' + active.name;
     stroll.hidden = travel.hidden = !active;

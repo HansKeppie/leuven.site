@@ -190,6 +190,8 @@ Open **Explore → Shopfront photo walk** and pick a detail. Look up at the arch
 
 On foot, keep the detail near the middle of the frame until **Take postcard** appears. Press **P** or tap the button. **Save postcard** downloads the picture. **Walk to next** marks the next missing view on the map. **Choose view** lets you change the order or revisit a favourite. Each shop counts once. Clear this walk under **Settings → Saved progress** without losing the Dijle or Begijnhof photos.
 
+If you take a postcard beside a detail and miss it, the preview names the shop and the subject. **Save postcard** still downloads the original. Choose **Frame this detail** to return to the viewpoint, then take another photo to collect it. Try [looking away from Acco](https://leuven.site/?roam=581.14,430.04,0.8793) and pressing **P**.
+
 The [browser check](bake/verify-shop-walk.mjs) takes a picture looking the wrong way, saves a JPEG, repeats a stop, resumes after a reload and finishes in Dutch on a 375 px touch screen. The [framing checks](tests/shopWalk.test.ts) cover both camera shapes and missing models.
 
 ```sh

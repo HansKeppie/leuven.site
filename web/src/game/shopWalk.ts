@@ -23,16 +23,19 @@ export const shopWalk = [
   stop(iceMonki, 'ice-monki', 'Ice Monki', 'Ice cream cone', iceMonki.cone.u, 10.6, 1.25, iceMonki.cone.d),
 ];
 
+export function nearbyShop(person: Point) {
+  return shopWalk.find(site => (person.x - site.x) ** 2 + (person.z - site.z) ** 2 <= 3.5 ** 2);
+}
+
 // Project the actual detail, including the wall's local ground height. A
 // location alone cannot tell whether a portrait camera has the subject in view.
 const projected = new Vector3();
 export function framedShop(person: Point, camera: Camera, loadedHeight: (file: string) => number | undefined) {
-  for (const site of shopWalk) {
-    if ((person.x - site.x) ** 2 + (person.z - site.z) ** 2 > 3.5 ** 2) continue;
-    const floor = loadedHeight(site.file);
-    if (floor === undefined) continue;
-    const { x, z, height } = site.target;
-    projected.set(x, floor + height, z).project(camera);
-    if (Math.abs(projected.x) < 0.8 && Math.abs(projected.y) < 0.8 && Math.abs(projected.z) <= 1) return site;
-  }
+  const site = nearbyShop(person);
+  if (!site) return;
+  const floor = loadedHeight(site.file);
+  if (floor === undefined) return;
+  const { x, z, height } = site.target;
+  projected.set(x, floor + height, z).project(camera);
+  if (Math.abs(projected.x) < 0.8 && Math.abs(projected.y) < 0.8 && Math.abs(projected.z) <= 1) return site;
 }

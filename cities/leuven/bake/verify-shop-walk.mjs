@@ -52,19 +52,38 @@ try {
     localStorage.setItem('leuven.dijle.v1', '["banmolen"]');
     localStorage.setItem('leuven.stamps', '["Boekarest"]');
   });
-  // Enter at the old Acco coordinates facing across the street. An ordinary
-  // postcard is still possible, but it does not earn this stop.
-  await page.goto(origin + '/?roam=581.14,430.04,0.8793', { waitUntil: 'domcontentloaded' });
-  await button('Explore').waitFor();
+  const station = origin + '/?roam=1013,-142,0';
+  const backwards = origin + '/?roam=581.14,430.04,0.8793';
+  await page.goto(station, { waitUntil: 'domcontentloaded' });
+  await button('Explore').and(page.locator(':enabled')).waitFor();
   if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
   await page.waitForFunction(() => window.lb.e.city.pending === 0);
+  console.log('Station ready');
   await page.keyboard.press('p');
+  assert.match(await preview.locator('p').innerText(), /Save this view/);
+  assert.equal(await button('Frame this detail').count(), 0);
   await button('Back to game').click();
   await menu(0);
   await shot('menu');
-  await button(/^Acco/).click();
+  await button('Back to game').click();
+  // An old link beside Acco faces away from the books. Keep the shot
+  // downloadable, then line up the detail without awarding it yet.
+  await page.goto(backwards, { waitUntil: 'domcontentloaded' });
+  await button('Explore').and(page.locator(':enabled')).waitFor();
+  await page.waitForFunction(() => window.lb.e.city.pending === 0);
+  console.log('Facing away from Acco');
+  await page.keyboard.press('p');
+  assert.match(await preview.locator('p').innerText(), /Try another angle · Acco · Book display/);
+  await shot('miss');
+  const original = page.waitForEvent('download');
+  await button('Save postcard').click();
+  await (await original).saveAs(join(out, 'miss-original.jpg'));
+  assert.equal((await readFile(join(out, 'miss-original.jpg'))).readUInt16BE(), 0xffd8);
+  await button('Frame this detail').press('Enter');
   await arrive(2);
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage['leuven.shopfronts.v1'] || '[]')), []);
   await photograph(2, 1);
+  assert.equal(await button('Frame this detail').count(), 0);
   const download = page.waitForEvent('download');
   await button('Save postcard').click();
   const file = await download;
@@ -100,6 +119,24 @@ try {
   assert.equal(await preview.locator('.photo-stops button').filter({ hasText: 'Gefotografeerd' }).count(), 5);
   await shot('completed');
   await button('Terug naar het spel').tap();
+  for (const url of [station, backwards]) {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await button('Verken').tap();
+    await page.getByRole('searchbox').fill('postkaart');
+    await button(/^Maak hier een postkaart/).tap();
+    const retry = button('Breng dit detail in beeld');
+    if (url === station) {
+      assert.match(await preview.locator('p').innerText(), /Bewaar dit uitzicht/);
+      assert.equal(await retry.count(), 0);
+    } else {
+      assert.match(await preview.locator('p').innerText(), /Probeer een andere hoek · Acco · Boeken in de etalage/);
+      await shot('phone-miss');
+      await retry.tap();
+      await button(/^Maak een postkaart/).tap();
+      assert.match(await preview.locator('p').innerText(), /Fotowandeling voltooid · 5 \/ 5/);
+    }
+    await button('Terug naar het spel').tap();
+  }
   const saved = await page.evaluate(() => ['postcards', 'dijle.v1', 'stamps', 'shopfronts.v1']
     .map(key => JSON.parse(localStorage.getItem('leuven.' + key))));
   assert.deepEqual(saved, [['Rechtestraat'], ['banmolen'], ['Boekarest'],
