@@ -2855,7 +2855,7 @@ export function enterStreet(
     const localWeather = weather.value === 'live' ? en.streetWeather?.() : undefined;
     const { conditions, missing } = streetConditions(weather.value, localWeather);
     setText(weatherNotice, missing ? 'Local weather unavailable · Clear skies' : '');
-    rain.update(dt, weather.value, rainLevel(conditions));
+    rain.update(dt, weather.value, rainLevel(conditions), reduced);
 
     if (sky.update(mode, Date.now(), conditions)) {
       en.sDirty = true;

@@ -61,6 +61,7 @@ export const U = {
   uTownHallRelief: map(), uTownHallReady: f(0),
   uQuayReady: f(0), uQuayStone: map(), uQuayNormal: map(),
   uShower: f(0),
+  uPaneTime: f(0),
   uFootfalls: { value: Array.from({length: 4}, () => new THREE.Vector4(0,0,0,0)) },
   uStreet: f(0), uSunDir: v3(0.4, 0.7, 0.3), uSunCol: v3(2.6, 2.4, 2.1), uSkyCol: v3(0.5, 0.6, 0.75), uGndCol: v3(0.3, 0.28, 0.25),
   uHorizon: v3(0.8, 0.85, 0.9), uZenith: v3(0.3, 0.5, 0.8), uFogCol: v3(0.8, 0.85, 0.9), uFogDen: f(0.00002), uHaze: f(0), uFocusDist: f(5000),

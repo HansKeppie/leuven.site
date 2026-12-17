@@ -95,7 +95,7 @@ export function streetRain(scene: T.Scene) {
       );
       step = (step + 1) % footprints.length;
     },
-    update(dt: number, mode: string, localRain: number) {
+    update(dt: number, mode: string, localRain: number, still = reduced) {
       elapsed += dt;
       const strength =
         mode === 'live'
@@ -107,13 +107,16 @@ export function streetRain(scene: T.Scene) {
               : T.MathUtils.clamp(0.38 + 0.38 * Math.sin(elapsed * 0.071) + 0.21 * Math.sin(elapsed * 0.123), 0, 1);
       U.uShower.value = T.MathUtils.damp(U.uShower.value, strength, 2.4, dt);
       drops.visible = U.uShower.value > 0.01;
+      // All three rivulet speeds repeat after twelve seconds. Pause the
+      // clock under reduced motion, keeping the wet highlights in place.
+      if (drops.visible && !still) U.uPaneTime.value = (U.uPaneTime.value + dt) % 12;
       geometry.instanceCount = Math.floor(count * U.uShower.value);
     },
     dispose() {
       drops.removeFromParent();
       geometry.dispose();
       drops.material.dispose();
-      U.uShower.value = 0;
+      U.uShower.value = U.uPaneTime.value = 0;
       for (const foot of U.uFootfalls.value) foot.w = 0;
     },
   };

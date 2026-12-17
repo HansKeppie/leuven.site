@@ -6,6 +6,7 @@ import { U, shopUniforms } from '../engine/env.ts';
 import { bandagisterie, brusselsesteenwegSites, fakbar, pharmanema } from '../../../shared/fittedFronts.ts';
 import { historicSurface } from './begijnhof.ts';
 import { bookshopLights } from './bookshopLights.ts';
+import { windowRain } from './windowRain.ts';
 import { marketWindows } from './marketWindows.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
@@ -1452,6 +1453,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
     if (cached) return cached;
     const surface = finish(kind);
     if (file === acco.file) bookshopLights(surface, kind);
+    if (file === kaminsky.file && kind === 'Glass') windowRain(surface);
     materials.set(kind, surface);
     return surface;
   }
