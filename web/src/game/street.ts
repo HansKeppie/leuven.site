@@ -184,6 +184,7 @@ import { brewery as stellaTour } from './stella.ts';
 import { werf } from '../../../shared/fittedFronts.ts';
 import { deWerf } from '../../../shared/werf.ts';
 import { chipShop, pepas } from '../../../shared/pepas.ts';
+import { orderCounter } from './chipOrders.ts';
 import { shopExposure } from './shopExposure.ts';
 import { frituur } from './pepas.ts';
 import { shopRooms } from './shopRooms.ts';
@@ -1268,6 +1269,7 @@ export function enterStreet(
     person.pitch = 0.19;
   }, () => look.focus());
   const chocolates = chocolateCounter(t, pauseAtCounter, () => look.focus());
+  const orders = orderCounter(t, pauseAtCounter, () => look.focus());
   const programme = theatreProgramme(pauseAtCounter, () => look.focus());
   let inspecting = false;
   const fanlight = h('button', { hidden: true, onclick() {
@@ -1932,6 +1934,7 @@ export function enterStreet(
       flowers.give,
       chocolates.start,
       programme.start,
+      orders.start,
       fanlight,
       butterflies.observe,
       pottery.start,
@@ -1957,6 +1960,7 @@ export function enterStreet(
     wafers.panel,
     hunt.panel,
     programme.panel,
+    orders.panel,
     loop.panel,
     loop.badge,
     photos.preview,
@@ -1976,7 +1980,7 @@ export function enterStreet(
       look, explore, ride, view, back, options, tips.element, flyingTips.element,
       limitLabel, cancelWalk, balloonStops, remount, readBook, fromTower, playBells, photos.quick, hallGuide.button,
       chocolates.start,
-      programme.start, programme.panel,
+      programme.start, programme.panel, orders.start,
       loop.panel,
     );
     propTick = -Infinity;
@@ -2110,7 +2114,7 @@ export function enterStreet(
       ...snack, room: chipShop, site: pepas, name: 'Pepas Vegan Frituur',
       height: fries.height, pavement: 1.38, detail: 'Vegan snack counter',
       action: snack.inside ? 'Back to Naamsestraat (E)' : 'Enter Pepas (E)',
-      help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+      help: snack.d <= -1.04 ? 'WASD move   ·   Drag to look   ·   F pack orders   ·   E exit' : 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
     };
     const wing = mainSquare.entrance;
     const reception = wing && entranceHall.visit(person);
@@ -2743,7 +2747,7 @@ export function enterStreet(
         e.preventDefault();
         return;
       }
-      if (landingScore.panel.open || pottery.panel.open || loop.panel.open || programme.panel.open) return;
+      if (landingScore.panel.open || pottery.panel.open || loop.panel.open || orders.panel.open || programme.panel.open) return;
       if (tower.panel.open) {
         tower.key(e);
         return;
@@ -2832,6 +2836,7 @@ export function enterStreet(
         if (e.code === 'KeyF' && !fromTower.hidden) fromTower.click();
         if (e.code === 'KeyF' && !flowers.give.hidden) flowers.give.click();
         if (e.code === 'KeyF' && !chocolates.start.hidden) chocolates.start.click();
+        if (e.code === 'KeyF' && !orders.start.hidden) orders.start.click();
         if (e.code === 'KeyF' && !programme.start.hidden) programme.start.click();
         if (e.code === 'KeyF' && !fanlight.hidden) fanlight.click();
         if (e.code === 'KeyF' && !walk.hidden) walk.click();
@@ -2933,7 +2938,7 @@ export function enterStreet(
       }
     }
     if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
-        chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || programme.panel.open) dt = 0;
+        chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || orders.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -3285,6 +3290,7 @@ export function enterStreet(
     const publicRoom = publicVisit();
     const indoors = publicRoom?.inside ? publicRoom : undefined;
     programme.start.hidden = indoors?.room !== foyer;
+    orders.start.hidden = indoors?.room !== chipShop || indoors.d > -1.04;
     fanlight.hidden = indoors?.room !== entranceHall;
     if (inspecting && (fanlight.hidden || !inspectingFanlight(person))) inspecting = false;
     if (!fanlight.hidden) setText(fanlight, inspecting ? 'See whole hall (F)' : 'Inspect fanlight (F)');

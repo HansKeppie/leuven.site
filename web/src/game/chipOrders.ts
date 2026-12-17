@@ -1,0 +1,170 @@
+import { h } from '../ui/dom.ts';
+import type { Translate } from './navigationLanguage.ts';
+import './chipOrders.css';
+
+// Fictional combinations for the game. The snack changes on every ticket.
+const choices = [
+  ['Croquette', 'Veggie balls', 'Spring roll'],
+  ['Small fries', 'Medium fries', 'Large fries'],
+  ['Ketchup', 'Vegan mayo', 'Curry sauce'],
+] as const;
+const labels = ['Snack', 'Fries', 'Sauce'] as const;
+
+export function chipOrders(random = Math.random) {
+  const offset = Math.floor(random() * 3),
+    direction = random() < 0.5 ? 1 : 2;
+  const tickets = [0, 1, 2].map((i) => [
+    (offset + i * direction) % 3,
+    Math.floor(random() * 3),
+    Math.floor(random() * 3),
+  ]);
+  const tray = [-1, -1, -1];
+  let at = 0,
+    served = false,
+    mistake = false,
+    perfect = 0;
+  return {
+    tray,
+    get ticket() {
+      return tickets[at];
+    },
+    get number() {
+      return at + 1;
+    },
+    get served() {
+      return served;
+    },
+    get finished() {
+      return at === tickets.length - 1 && served;
+    },
+    get perfect() {
+      return perfect;
+    },
+    get ready() {
+      return tray.every((i) => i >= 0);
+    },
+    add(row: number, i: number) {
+      if (!served && choices[row]?.[i]) tray[row] = i;
+    },
+    handOver() {
+      if (served || !this.ready) return;
+      const miss = tray.findIndex((i, k) => i !== this.ticket[k]);
+      if (miss >= 0) {
+        mistake = true;
+        return labels[miss];
+      }
+      served = true;
+      if (!mistake) perfect++;
+    },
+    next() {
+      if (!served || this.finished) return;
+      at++;
+      tray.fill(-1);
+      served = mistake = false;
+    },
+  };
+}
+
+export function orderCounter(t: Translate, stop: () => void, focus: () => void) {
+  let round = chipOrders();
+  let reading = true;
+  const start = h('button', { hidden: true }, 'Pack orders (F)');
+  const close = h('button', { onclick: () => panel.close() });
+  const title = h('h2', { id: 'takeaway-title' });
+  const number = h('span');
+  const ticket = h('ul');
+  const comment = h('p', { role: 'status' });
+  const reveal = h('button', {
+    onclick: () => {
+      reading = true;
+      show();
+      action.focus();
+    },
+  });
+  const action = h('button', { class: 'roam-action', onclick: submit });
+  const rows = choices.map((row, k) => row.map((_, i) => h('button', { onclick: () => pick(k, i) })));
+  const legend = labels.map(() => h('legend'));
+  const contents = h(
+    'div',
+    { class: 'takeaway-picker' },
+    rows.map((buttons, k) => h('fieldset', {}, legend[k], buttons)),
+  );
+  const panel = h(
+    'dialog',
+    { class: 'takeaway', 'aria-labelledby': title.id, onclose: focus },
+    h('header', {}, h('b', {}, 'Pepas'), number, close),
+    title,
+    ticket,
+    contents,
+    comment,
+    h('footer', {}, reveal, action),
+  );
+
+  function show() {
+    const served = round.served;
+    const complete = round.finished;
+    title.textContent = t(
+      complete ? 'Three orders served!' : served ? 'Order ready!' : reading ? 'Read the ticket' : 'Pack the order',
+    );
+    number.textContent = t('Ticket') + ' 0' + round.number + ' / 03';
+    close.textContent = t('Close');
+    ticket.hidden = !reading && !served;
+    ticket.replaceChildren(
+      ...round.ticket.map((i, k) => h('li', {}, h('small', {}, t(labels[k])), h('strong', {}, t(choices[k][i])))),
+    );
+    contents.hidden = !ticket.hidden;
+    reveal.hidden = reading || served;
+    reveal.textContent = t('Check ticket');
+    for (let k = 0; k < rows.length; k++) {
+      legend[k].textContent = t(labels[k]);
+      rows[k].forEach((b, i) => {
+        b.textContent = t(choices[k][i]);
+        b.setAttribute('aria-pressed', String(round.tray[k] === i));
+      });
+    }
+    comment.textContent = complete
+      ? t('Right first time') + ' · ' + round.perfect + ' / 3'
+      : served
+        ? t('The next customer is waiting.')
+        : reading
+          ? t('Remember all three items. You can check the ticket again.')
+          : t('Choose one from each row.');
+    action.textContent = t(complete ? 'Play again' : served ? 'Next order' : reading ? 'Start packing' : 'Hand over');
+    action.disabled = !served && !reading && !round.ready;
+  }
+  function pick(k: number, i: number) {
+    round.add(k, i);
+    show();
+  }
+  function submit() {
+    if (round.finished) return begin();
+    if (round.served) {
+      round.next();
+      reading = true;
+    } else if (reading) {
+      reading = false;
+    } else {
+      const wrong = round.handOver();
+      if (wrong) {
+        comment.textContent = t('Check this part of the order') + ' · ' + t(wrong);
+        rows[labels.indexOf(wrong)][0].focus();
+        return;
+      }
+    }
+    show();
+    if (reading || round.served) action.focus();
+    else rows[0][0].focus();
+  }
+  function begin() {
+    round = chipOrders();
+    reading = true;
+    show();
+    if (!panel.open) panel.showModal();
+    action.focus();
+  }
+  start.onclick = () => {
+    stop();
+    begin();
+  };
+  return { start, panel };
+}

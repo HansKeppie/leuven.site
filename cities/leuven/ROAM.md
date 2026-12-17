@@ -306,6 +306,12 @@ Walk in from the sun and turn left towards the till. The view brightens graduall
 
 With sound on, pause on the doormat. Traffic and rain recede as the fryer becomes audible behind the till. The tile gives a shorter tap than the pavement. **Ambience** controls the fryer and **Effects** controls your footsteps. [Cross the threshold ten times, check the levels and mute both channels](bake/verify-fryer.mjs).
 
+#### Pack orders at Pepas
+
+At the counter, press **F** or tap **Pack orders**. Read the ticket, choose **Start packing**, then pick a snack, a portion of fries and a sauce. **Check ticket** lets you look again without losing your choices. **Hand over** checks the tray and points out the first item to fix. Finish all three orders to see how many you got right on the first attempt. You can close the game at any time.
+
+The combinations are fictional. [Check the scoring and corrections](tests/chipOrders.test.ts) and [play in English and Dutch on keyboard and touch](bake/verify-orders.mjs).
+
 ### Lukemieke at Vlamingenstraat 55
 
 [Start on the pavement](https://leuven.site/?roam=172.95,544.84,-2.5952). The restaurant door is on the left, below the first of three arches. From either end of the street, look for the narrow green lettering on the projecting board. The old canvas awning covered the windows and the map roof started just above it. The two dormers and higher roof now meet the adjoining walls. The tile gives a 5.78 m frontage. The roof pitch, depth of the upper floor and heights of the arches are estimates. Use `Lukemieke` for the walk.
