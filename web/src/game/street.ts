@@ -545,7 +545,7 @@ export function enterStreet(
     })
     .catch(() => {});
   const rooms = shopRooms(scene, floor);
-  const fries = frituur(scene, floor);
+  const fries = frituur(scene, floor, (mesh) => en.r.compileAsync(mesh, cam, scene));
   const exposure = shopExposure();
   const factory = stellaTour(scene, () => {
     en.sDirty = true;

@@ -113,3 +113,27 @@ it('carries the highest wisps towards the doorway without crossing the till', ()
     steam.dispose();
   }
 });
+
+it('prepares just the steam on approach without drawing or scheduling work on each visit', async () => {
+  const requests: Mesh[] = [];
+  const steam = chipSteam(async (mesh) => {
+    requests.push(mesh);
+    throw new Error('warm-up unavailable');
+  });
+  const step = (p: { x: number; z: number }, reduced = false) => steam.update(p.x, p.z, 1 / 60, reduced);
+  step(chipShop.point(0, 9));
+  step(chipShop.point(2.5, 3));
+  step(chipShop.approach, true);
+  expect(requests).toHaveLength(0);
+  step(chipShop.approach);
+  step(chipShop.point(0, 9));
+  await Promise.resolve();
+  step(chipShop.approach);
+  expect(steam.mesh.visible).toBe(false);
+  expect(requests).toEqual([steam.mesh]);
+  step(chipShop.entry);
+  expect(steam.mesh.visible).toBe(true);
+  step(chipShop.exit);
+  expect(requests).toHaveLength(1);
+  steam.dispose();
+});

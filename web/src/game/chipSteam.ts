@@ -11,7 +11,7 @@ export function draught(time: number, wind: number, rain: number) {
   return 0.025 + (0.035 + wind * 0.088 + 0.056 * rain) * pulse * pulse;
 }
 
-export function chipSteam() {
+export function chipSteam(prepare?: (mesh: T.Mesh) => Promise<unknown>) {
   const geometry = new T.InstancedBufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
   geometry.setIndex([0, 1, 2, 2, 1, 3]);
@@ -59,15 +59,26 @@ export function chipSteam() {
   mesh.name = 'Pepas · hot tray';
   mesh.position.set(0.19, 1.076, -4.269);
   mesh.visible = false;
+  let requested = false;
   return {
     mesh,
     update(x: number, z: number, dt: number, reduced: boolean) {
       mesh.visible = false;
-      if (reduced || Math.abs(x - tray.x) > 5 || Math.abs(z - tray.z) > 5) return;
+      if (reduced) return;
       const visit = chipShop.visit({ x, z });
-      if (!visit?.inside) return;
+      if (!visit) return;
+      if (!visit.inside) {
+        // Only the approach to the door needs this variant. Leave the mesh
+        // hidden and let the normal first draw handle a failed warm-up.
+        if (!requested && prepare) {
+          requested = true;
+          void prepare(mesh).catch(() => {});
+        }
+        return;
+      }
       const distance = Math.hypot(x - tray.x, z - tray.z);
       if (distance >= 4) return;
+      requested = true;
       mesh.visible = true;
       time.value += dt;
       breeze.value = draught(time.value, U.uWave.value, U.uShower.value);

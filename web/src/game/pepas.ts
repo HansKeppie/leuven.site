@@ -37,9 +37,13 @@ function shopFinish() {
   return mat;
 }
 
-export function frituur(scene: T.Scene, floor: (x: number, z: number) => number) {
+export function frituur(
+  scene: T.Scene,
+  floor: (x: number, z: number) => number,
+  prepare: (mesh: T.Mesh) => Promise<unknown>,
+) {
   const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
-  const steam = chipSteam();
+  const steam = chipSteam(prepare);
   const root = new T.Group();
   root.name = 'Pepas Vegan Frituur';
   root.rotation.y = Math.PI / 2;
