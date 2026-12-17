@@ -102,7 +102,8 @@ try {
   await p.waitForSelector('.street-head span:text("Free roam")');
   assert.ok(travel(seat, await position(p)) > 0.35);
   await explore(p, 'Diestsestraat');
-  await p.waitForFunction(() => window.roamTest.scene.children.some((o) => o.name.includes('Diestsestraat ·')));
+  // The fitted shopfronts replace generic shop signs along this block.
+  await p.waitForFunction(() => window.roamTest.scene.getObjectByName('DiestArcade_Frame')?.visible);
   await shot(p, 'diestsestraat');
   await explore(p, 'Bondgenotenlaan');
   await p.waitForFunction(() =>
@@ -158,11 +159,14 @@ try {
   assert.ok(stops.includes('Vismarkt'));
   for (const name of stops) {
     await explore(p, name);
-    await p.waitForFunction((label) => document.querySelector('.street-head strong').textContent === label, name);
+    // Outside market hours the Kessel-Lo stop shows the square's name.
+    const labels = name === 'Kessel-Lo' ? [name, 'De Becker Remyplein'] : [name];
+    await p.waitForFunction((expected) => expected.includes(document.querySelector('.street-head strong').textContent), labels);
     console.log('Visited', name);
   }
   assert.equal(await p.locator('.roam-marker').isVisible(), false);
-  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('leuven.visited')).length), stops.length);
+  const visited = await p.evaluate(() => JSON.parse(localStorage.getItem('leuven.visited')));
+  assert.deepEqual(visited.sort(), stops.sort());
   await p.getByRole('button', { name: 'Map', exact: true }).click();
   await p.waitForFunction(() => !window.lb.e.streetFrame && !location.search.includes('roam='));
   await p.close();
