@@ -84,10 +84,12 @@ node --import tsx cities/leuven/bake/verify-station-clock.mjs http://127.0.0.1:8
 
 In Explore, search for Martelarenplein and choose **Find three landmarks**. Follow the sketch and clue on foot. Only the current stop counts. **Show gold route** adds directions for this stop and clears them when the next clue appears. **Cancel** leaves you where you are. A ride ends the walk.
 
+Tap the chevron on the sketch to fold it into a numbered tab. Tap the tab to open it again. The gold route stays visible when the clue is folded, and reaching a landmark opens the next sketch. With a keyboard, focus the chevron and press Enter.
+
 After the last stop you can see how many routes you used and play again. [Check an early visit, a hint and a full Dutch walk on a narrow screen](bake/verify-square-clues.mjs).
 
 ```sh
-node --import tsx cities/leuven/bake/verify-square-clues.mjs http://127.0.0.1:8787 shots/square-clues
+node --import tsx cities/leuven/bake/verify-square-clues.mjs http://127.0.0.1:8787 shots/square-clues --tabs
 ```
 
 ## Wet footprints at Leuven station

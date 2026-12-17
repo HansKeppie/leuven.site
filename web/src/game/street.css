@@ -2920,14 +2920,40 @@
 }
 
 .square-walk {
-  width: min(292px, 85vw);
+  position: relative;
+  box-sizing: border-box;
+  width: min(326px, 91vw);
   margin-top: 8px;
   padding: 10px 12px;
   background: #102b28f0;
   border: 1px solid #ffe5ac47;
   border-radius: 15px;
 }
+.square-walk.folded {
+  width: fit-content;
+  padding: 0;
+  border-radius: 24px;
+}
+.street-ui .square-walk .clue-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 44px;
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: #ffe5ac;
+  box-shadow: none;
+}
+.street-ui .square-walk .clue-tab:hover { background: #ffe5ac1f; }
+.square-walk:not(.folded) .clue-tab { position: absolute; right: 4px; top: 4px; }
+.street-ui .square-walk.folded .clue-tab { padding: 0 13px; }
+.square-walk.folded .clue-tab svg { transform: rotate(180deg); }
 .square-clue {
+  min-height: 39px;
+  padding-right: 36px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2945,4 +2971,13 @@
 .street-ui .square-walk .bus-cancel:first-of-type {
   color: #291f11;
   background: #ffe5ac;
+}
+
+.street-ui.large-text .square-walk :is(.square-clue,button) { font-size: 16px; }
+@media (max-height: 500px) and (min-width: 721px) {
+  .square-walk { width: min(360px, 46vw); }
+  .street-ui .square-walk .bus-cancel { margin-top: 4px; }
+  .street-ui:not(.left-handed) .square-walk:not([hidden], .folded) ~ :is(.street-transit, .street-weather:not(:empty)) {
+    margin-left: calc(clamp(94px, 24vmin, 118px) + 10px);
+  }
 }

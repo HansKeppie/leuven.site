@@ -84,7 +84,18 @@ export function squareClues(t: Translate, open: () => void, begin: () => void,
     cancel();
     focus();
   } });
-  const card = h('section', { class: 'square-walk', hidden: true }, clue, hint, quit);
+  const details = h('div', { id: 'square-details' }, clue, hint, quit);
+  const number = h('b');
+  const toggle = h('button', { class: 'clue-tab', 'aria-controls': details.id,
+    onclick: () => fold(!details.hidden) }, number, svg('M5 15l7-7 7 7', 19));
+  const card = h('section', { class: 'square-walk', hidden: true }, toggle, details);
+  function fold(folded: boolean) {
+    details.hidden = folded;
+    number.hidden = !folded;
+    card.classList.toggle('folded', folded);
+    toggle.setAttribute('aria-expanded', String(!folded));
+    toggle.setAttribute('aria-label', t(folded ? 'Show clue' : 'Hide clue') + ' ' + number.textContent);
+  }
   function show(complete: boolean) {
     open();
     title.textContent = t(complete ? 'All three landmarks found!' : 'Find three landmarks');
@@ -97,7 +108,9 @@ export function squareClues(t: Translate, open: () => void, begin: () => void,
   function refresh() {
     card.hidden = !walk.clue;
     if (card.hidden) return;
-    const label = (walk.index+1) + ' / 3';
+    const label = (walk.index + 1) + ' / 3';
+    number.textContent = label;
+    fold(false);
     clue.replaceChildren(svg(walk.clue.path, 39),
       h('div', {}, h('b', {}, label), '  ', t(walk.clue.text)));
     hint.hidden = walk.hinted;
