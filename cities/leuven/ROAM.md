@@ -318,10 +318,12 @@ node --import tsx cities/leuven/bake/verify-acco-lights.mjs http://127.0.0.1:878
 
 [Face the stall](https://leuven.site/?roam=761.5325,212.1133,-2.26329&camera=first&pitch=0.12) and set the weather to rain. The fruit stays under cover. Drops gather along the hem and fall just beyond the crates. Reduced travel motion keeps the beads in place.
 
+In a local Chrome walk on an M4, the droplet instances requested 120 buffer updates over 120 frames in steady rain with reduced motion. Reusing the stationary bead positions brought that to zero. With motion enabled the same check still recorded 30 updates over 30 frames. The check counts changes to the instance buffer.
+
 [Compare the left and right approaches](bake/verify-awning.mjs) and [sample the rain above the trays and outside the canopy](bake/verify-rain-cover.mjs).
 
 ```sh
-node --import tsx cities/leuven/bake/verify-awning.mjs http://127.0.0.1:8787 shots/awning
+node --import tsx cities/leuven/bake/verify-awning.mjs http://127.0.0.1:8787 shots/awning --buffers
 node --import tsx cities/leuven/bake/verify-rain-cover.mjs http://127.0.0.1:8787 shots/rain-cover
 ```
 

@@ -30,6 +30,13 @@ await streetWalk('Méditerranée canopy', async ({ page, arrive, walk, look, sho
       drops: Array.from({ length: mesh.count }, (_, i) => mesh.instanceMatrix.array[i*16+13]),
     };
   });
+  const uploads = (frames) => page.evaluate(async frames => {
+    const data = window.scene.getObjectByName('Méditerranée · canopy drips').instanceMatrix;
+    const before = data.version;
+    for (let i=0; i<frames; i++) await new Promise(resolve => requestAnimationFrame(resolve));
+    return data.version - before;
+  }, frames);
+  const measure = process.argv.includes('--buffers');
   await select(motion, 'full');
   await select(weather, 'clear');
   await page.waitForFunction(() => window.lb.U.uShower.value < .01);
@@ -41,6 +48,11 @@ await streetWalk('Méditerranée canopy', async ({ page, arrive, walk, look, sho
   assert.ok(a.visible && a.height > 0 && Math.abs(a.x-mediterranee.x) < .001);
   assert.equal(a.drops.length, 12);
   assert.ok(a.drops.some(y => y < 2.25) && a.drops.some(y => y > 2.28));
+  if (measure) {
+    const moving = await uploads(30);
+    console.log('Changes in 30 moving frames', moving);
+    assert.ok(moving > 20);
+  }
   await look('rain', at(0,0), .12);
   assert.notDeepEqual((await sample()).drops, a.drops);
   await walk(at(-2.2, 2.6));
@@ -51,6 +63,12 @@ await streetWalk('Méditerranée canopy', async ({ page, arrive, walk, look, sho
   await page.waitForTimeout(500);
   const beads = await sample();
   assert.ok(beads.drops.every(y => Math.abs(y-2.284)<.001));
+  if (measure) {
+    await page.waitForFunction(() => window.lb.U.uShower.value > .9999);
+    const steady = await uploads(120);
+    console.log('Changes in 120 reduced-motion frames', steady);
+    if (!process.argv.includes('--baseline')) assert.equal(steady, 0);
+  }
   await look('beads', at(.9, 1.36), .28);
   assert.deepEqual((await sample()).drops, beads.drops);
   await select(weather, 'clear');

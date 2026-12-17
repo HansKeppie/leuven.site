@@ -32,7 +32,7 @@ export function awningRain(scene: T.Scene) {
   drops.boundingSphere = new T.Sphere(new T.Vector3(0, 1.15, 1.37), 2.4);
   const matrix = new T.Matrix4();
   scene.add(drops);
-  let time = 0;
+  let time = 0, stationaryRain = -1;
   return {
     update(dt: number, x: number, z: number, height: (file: string) => number | undefined, reduced: boolean) {
       const rain = U.uShower.value;
@@ -41,13 +41,21 @@ export function awningRain(scene: T.Scene) {
       // The same loaded front controls both rain and the puddle pass.
       U.uAwningFloor.value = floor ?? -100;
       drops.visible = false;
-      if (floor === undefined || Math.hypot(x - mediterranee.x, z - mediterranee.z) > 18) return;
+      if (floor === undefined || Math.hypot(x - mediterranee.x, z - mediterranee.z) > 18) {
+        stationaryRain = -1;
+        return;
+      }
       if (!reduced) time += dt;
       drops.visible = true;
       drops.position.set(mediterranee.x, floor, mediterranee.z);
       drops.material.opacity = (.82 - U.uNight.value * .37) * Math.min(1, rain * 3);
+      // Damped rain approaches its target asymptotically. Quantise only
+      // the stationary bead scale, leaving light and placement independent.
+      const intensity = reduced ? Math.round(rain * 1000) / 1000 : rain;
+      if (reduced && stationaryRain === intensity) return;
+      stationaryRain = reduced ? intensity : -1;
       for (let i = 0; i < beads; i++) {
-        const d = awningDrop(i, time, rain, reduced);
+        const d = awningDrop(i, time, intensity, reduced);
         matrix.makeScale(d.size, d.length, d.size).setPosition(d.x, d.y, d.z);
         drops.setMatrixAt(i, matrix);
       }

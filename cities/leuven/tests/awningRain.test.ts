@@ -45,3 +45,37 @@ it('tracks the loaded awning and stops rendering in clear weather or away from t
   expect(scene.children).toHaveLength(0);
   expect(U.uAwningFloor.value).toBe(-100);
 });
+
+it('reuses a stationary buffer but updates weather, motion, grade and visibility independently', () => {
+  const scene = new T.Scene();
+  const rain = awningRain(scene);
+  const drops = scene.children[0] as T.InstancedMesh;
+  const { x, z } = mediterranee;
+  let floor = 31;
+  const frame = (reduced = true, offset = 0) => {
+    rain.update(1/60, x + offset, z, () => floor, reduced);
+    return drops.instanceMatrix.version;
+  };
+  try {
+    U.uShower.value = .99997;
+    const initial = frame();
+    floor = 31.25;
+    U.uShower.value = 1;
+    for (let i=0; i<120; i++) expect(frame()).toBe(initial);
+    expect(drops.position.y).toBe(floor);
+    U.uShower.value = .5;
+    expect(frame()).toBe(initial + 1);
+    expect(frame()).toBe(initial + 1);
+    expect(frame(false)).toBe(initial + 2);
+    expect(frame(false)).toBe(initial + 3);
+    expect(frame()).toBe(initial + 4);
+    expect(frame(true, 26)).toBe(initial + 4);
+    expect(drops.visible).toBe(false);
+    expect(frame()).toBe(initial + 5);
+    expect(drops.visible).toBe(true);
+    expect(frame()).toBe(initial + 5);
+  } finally {
+    U.uShower.value = 0;
+    rain.dispose();
+  }
+});
