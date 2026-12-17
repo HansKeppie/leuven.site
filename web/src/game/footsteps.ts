@@ -3,6 +3,7 @@ import type { Footing } from '../../../shared/streetGround.ts';
 
 export type StepFoot = 'left' | 'right';
 export type StepActor = 'runner' | 'walker';
+export type StepSurface = Footing | 'tile';
 
 interface Passer {
   position: Vector3;
@@ -44,7 +45,9 @@ export class PassingSteps {
 }
 
 // Original sole-contact foley. Bake a few short mono buffers on demand.
+const tile = { bodyHz: 183, slapHz: 2550, slap: 0.53, gritHz: 2270, grit: 0.03, grains: 13, tail: 0.034 };
 const surfaces = {
+  tile,
   street: { bodyHz: 102, slapHz: 1360, slap: 0.32, gritHz: 1850, grit: 0.32, grains: 115, tail: 0.095 },
   square: { bodyHz: 139, slapHz: 2130, slap: 0.64, gritHz: 2600, grit: 0.16, grains: 75, tail: 0.07 },
   grass: { bodyHz: 71, slapHz: 610, slap: 0.13, gritHz: 3300, grit: 0.49, grains: 240, tail: 0.143 },
@@ -54,6 +57,7 @@ const surfaces = {
 // Walking shoes land with a short, light tap on the paved squares and a
 // more diffuse rustle on grass. The city's "path" also covers paved walks.
 const walking = {
+  tile,
   street: { bodyHz: 104, slapHz: 1120, slap: 0.21, gritHz: 1440, grit: 0.13, grains: 68, tail: 0.067 },
   square: { bodyHz: 144, slapHz: 2040, slap: 0.4, gritHz: 2200, grit: 0.07, grains: 41, tail: 0.041 },
   grass: { bodyHz: 73, slapHz: 540, slap: 0.08, gritHz: 2700, grit: 0.49, grains: 225, tail: 0.128 },
@@ -80,7 +84,7 @@ function resonator(hz: number, decay: number) {
   };
 }
 
-function synthesize(ctx: AudioContext, actor: StepActor, footing: Footing, variant: number) {
+function synthesize(ctx: AudioContext, actor: StepActor, footing: StepSurface, variant: number) {
   const walker = actor === 'walker';
   const surface = (walker ? walking : surfaces)[footing];
   const random = Math.random;
@@ -148,7 +152,7 @@ function synthesize(ctx: AudioContext, actor: StepActor, footing: Footing, varia
 export class FootstepBank {
   private buffers = new Map<string, AudioBuffer>();
 
-  contact(ctx: AudioContext, actor: StepActor, footing: Footing, foot: StepFoot) {
+  contact(ctx: AudioContext, actor: StepActor, footing: StepSurface, foot: StepFoot) {
     // Offset the two soles' resonances. Random playback detuning adds further
     // variation on repeated contacts without generating additional buffers.
     const variant = (foot === 'left' ? 0 : 1) + (Math.random() < 0.5 ? 0 : 1);

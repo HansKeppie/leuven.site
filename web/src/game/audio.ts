@@ -8,7 +8,7 @@ import { TerraceSound } from './terraceSound.ts';
 import { DijleSound } from './dijleSound.ts';
 import type { Point3 } from '../../../shared/game.ts';
 import { Vector3 } from 'three';
-import { FootstepBank, PassingSteps, type StepFoot } from './footsteps.ts';
+import { FootstepBank, PassingSteps, type StepFoot, type StepSurface } from './footsteps.ts';
 import type { Footing } from '../../../shared/streetGround.ts';
 type Channel = 'effects' | 'ambience';
 const settingsKey = 'leuven.street.audio.v1';
@@ -46,6 +46,8 @@ export class GameAudio {
   private reflections?: { input: GainNode; taps: { delay: DelayNode; level: GainNode }[] };
   private location: Footing = 'street';
   private stationCover = 0;
+  private counterCover = 0;
+  private fryer?: GainNode;
   private ambienceSources: AudioScheduledSourceNode[] = [];
 
   private chimeTimer?: ReturnType<typeof setTimeout>;
@@ -177,6 +179,41 @@ export class GameAudio {
     // Set delays before the first indoor contact. Ease back to the
     // outdoor timing on exit, even if the paving stays the same.
     if (crossing) this.tuneReflections(cover > 0);
+  }
+
+  // Keep the fryer on the ambience channel. Reuse its source and filter
+  // across visits so turning around on the sill cannot stack loops.
+  chipShop(cover: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.ambience || !this.noise || cover === this.counterCover) return;
+    if (!this.fryer) {
+      const hiss = ctx.createBufferSource(), oil = ctx.createBiquadFilter();
+      const gain = ctx.createGain(), pan = ctx.createPanner();
+      const heat = ctx.createOscillator(), shimmer = ctx.createGain();
+      hiss.buffer = this.noise;
+      hiss.loop = true;
+      hiss.playbackRate.value = .88;
+      oil.type = 'bandpass';
+      oil.frequency.value = 3640;
+      oil.Q.value = .73;
+      // Modulate the filter rather than the output so the exit stays silent.
+      heat.frequency.value = .71;
+      shimmer.gain.value = 255;
+      heat.connect(shimmer).connect(oil.frequency);
+      gain.gain.value = 0;
+      pan.panningModel = 'equalpower';
+      pan.refDistance = 2.45;
+      pan.rolloffFactor = .88;
+      // Centre of the fry range behind the till in pepas.py.
+      pan.setPosition(-7.91, 34.11, 296.30);
+      hiss.connect(oil).connect(gain).connect(pan).connect(this.ambience);
+      heat.start();
+      hiss.start();
+      this.ambienceSources.push(heat, hiss);
+      this.fryer = gain;
+    }
+    this.counterCover = cover;
+    this.fryer.gain.setTargetAtTime(.104 * cover, ctx.currentTime, .065);
   }
 
   private rainfall?: GainNode;
@@ -516,7 +553,7 @@ export class GameAudio {
     if (!this.ctx || !this.traffic || !this.noise) return;
     // Keep existing vehicles moving and sounding as the doors close. Only
     // their shared output fades, leaving the player's effects level untouched.
-    const level = inNave ? 0.08 : inside ? 0.48 : 1;
+    const level = inNave ? 0.08 : inside ? 0.48 : 1 - .77 * this.counterCover;
     if (level !== this.cabin) {
       this.cabin = level;
       this.traffic.gain.setTargetAtTime(level, this.ctx.currentTime, 0.12);
@@ -541,7 +578,7 @@ export class GameAudio {
     }
   }
 
-  footstep(foot: StepFoot, speed: number, footing: Footing, walker?: { position: Vector3; level: number }) {
+  footstep(foot: StepFoot, speed: number, footing: StepSurface, walker?: { position: Vector3; level: number }) {
     const ctx = this.ctx;
     const output = walker ? this.ambience : this.effects;
     if (!ctx || ctx.state !== 'running' || !output || this.muted || !this.levels[walker ? 'ambience' : 'effects'])
@@ -596,6 +633,7 @@ export class GameAudio {
     this.master = undefined;
     this.traffic = undefined;
     this.rainfall = undefined;
+    this.fryer = undefined;
     this.noise = undefined;
     this.reflections = undefined;
   }

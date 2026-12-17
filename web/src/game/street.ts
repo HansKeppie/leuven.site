@@ -3381,7 +3381,11 @@ export function enterStreet(
     rain.shelter(bus.position, wardrobe.panel.open || !!reading || !!nave || rail.seated);
     const enclosed = (car.driving && !shoulder) || (bus.inside && bus.onboard) || rail.seated;
     audio.stationHall(enclosed || flight.mode || room || rail.active ? 0 : ticketHallCover(x, z));
-    audio.rain(U.uShower.value * (enclosed || room || wardrobe.panel.open ? 0.19 : 1));
+    const atCounter = publicRoom?.room === chipShop;
+    const cover = atCounter ? 1 - THREE.MathUtils.smoothstep(publicRoom.d, -1.7, .59) : 0;
+    audio.chipShop(cover);
+    const rainLevelHere = enclosed || wardrobe.panel.open || (room && !atCounter) ? .19 : 1 - .81 * cover;
+    audio.rain(U.uShower.value * rainLevelHere);
     const distance = Math.hypot(x - ox, z - oz),
       speed = distance / Math.max(0.001, dt);
     // Let the feet follow the actual displacement after collision resolution,
@@ -4545,7 +4549,7 @@ export function enterStreet(
     mirror.draw(cam, diningGame.panel.open ? undefined : windows.loadedHeight(filosofia.file), shadowCasters, U.uLamps.value);
     let footstep: 'left' | 'right' | undefined;
     if (
-      ((!room && lift < 0.04) || (!!nave && !organ.panel.open)) &&
+      ((!room && lift < 0.04) || (!!nave && !organ.panel.open) || indoors?.room === chipShop) &&
       !flight.mode &&
       !boat &&
       !car.active &&
@@ -4559,9 +4563,9 @@ export function enterStreet(
       stride += distance;
       if (stride > 0.65 + speed * 0.08) {
         stride = 0;
-        if (!nave) rain.footprint(x, z, yaw, left ? -0.14 : 0.14, speed);
+        if (!nave && !indoors) rain.footprint(x, z, yaw, left ? -0.14 : 0.14, speed);
         footstep = left ? 'left' : 'right';
-        audio.footstep(footstep, speed, nave ? 'square' : traversal.footing(x, z));
+        audio.footstep(footstep, speed, atCounter && publicRoom.d < -.16 ? 'tile' : nave ? 'square' : traversal.footing(x, z));
         left = !left;
       }
     }

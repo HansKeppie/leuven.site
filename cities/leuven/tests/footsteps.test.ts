@@ -50,13 +50,15 @@ it('softens a slow step, fades smoothly to silence and ignores people at rest', 
   expect(level(1, 0)).toBe(0);
 });
 
+const rms = (row: Float32Array) => Math.sqrt(row.reduce((total, x) => total + x * x, 0) / row.length);
+const ctx = {
+  createBuffer(_channels: number, count: number, rate: number) {
+    const samples = new Float32Array(count);
+    return { duration: count / rate, getChannelData: () => samples };
+  },
+} as unknown as AudioContext;
+
 it('keeps individual sole sounds short, with different tails for stone, asphalt, paths and grass', ({ onTestFinished }) => {
-  const ctx = {
-    createBuffer(_channels: number, count: number, rate: number) {
-      const samples = new Float32Array(count);
-      return { duration: count / rate, getChannelData: () => samples };
-    },
-  } as unknown as AudioContext;
   // Exercise both ends of the random toe delay and sole drag, including
   // rounding up to the next 24 kHz sample. Keep the noise reproducible.
   let seed = 42;
@@ -83,7 +85,6 @@ it('keeps individual sole sounds short, with different tails for stone, asphalt,
       variants.add(sound);
       expect(sound.duration).toBe((foot === 'left' ? shortest : longest) / 24000);
       const samples = sound.getChannelData(0);
-      const rms = (row: Float32Array) => Math.sqrt(row.reduce((total, x) => total + x * x, 0) / row.length);
       expect(rms(samples)).toBeGreaterThan(0.005);
       expect(rms(samples)).toBeLessThan(0.05);
       if (material !== 'grass') expect(rms(samples.slice(2400))).toBeLessThan(0.017);
@@ -92,4 +93,19 @@ it('keeps individual sole sounds short, with different tails for stone, asphalt,
     for (let i = 0; i < 20; i++) variants.add(bank.contact(ctx, 'walker', material, i % 2 ? 'left' : 'right'));
     expect(variants.size).toBe(3);
   }
+});
+
+it('gives the dry tile a short contact and reuses the same shoe samples on return', () => {
+  const bank = new FootstepBank();
+  const variants = new Set<AudioBuffer>();
+  for (let visit = 0; visit < 10; visit++) {
+    for (const foot of ['left', 'right'] as const) {
+      const sound = bank.contact(ctx, 'runner', 'tile', foot);
+      variants.add(sound);
+      expect(sound.duration).toBeLessThan(.134);
+      expect(sound.duration).toBeGreaterThan(.1);
+      expect(rms(sound.getChannelData(0))).toBeGreaterThan(.005);
+    }
+  }
+  expect(variants.size).toBeLessThanOrEqual(3);
 });

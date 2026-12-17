@@ -304,6 +304,8 @@ At the counter, look just left of the card reader. A small tray of fries gives o
 
 Walk in from the sun and turn left towards the till. The view brightens gradually, then settles when you face the windows again. The camera estimates the visible area of the two panes and the doorway. It adapts less in rain and protects the menu highlights at night. [Compare sun, rain and dusk at both sides of the door](bake/verify-pepas-light.mjs) and [reverse direction at three frame rates](tests/shopExposure.test.ts).
 
+With sound on, pause on the doormat. Traffic and rain recede as the fryer becomes audible behind the till. The tile gives a shorter tap than the pavement. **Ambience** controls the fryer and **Effects** controls your footsteps. [Cross the threshold ten times, check the levels and mute both channels](bake/verify-fryer.mjs).
+
 ### Lukemieke at Vlamingenstraat 55
 
 [Start on the pavement](https://leuven.site/?roam=172.95,544.84,-2.5952). The restaurant door is on the left, below the first of three arches. From either end of the street, look for the narrow green lettering on the projecting board. The old canvas awning covered the windows and the map roof started just above it. The two dormers and higher roof now meet the adjoining walls. The tile gives a 5.78 m frontage. The roof pitch, depth of the upper floor and heights of the arches are estimates. Use `Lukemieke` for the walk.
