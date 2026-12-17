@@ -23,6 +23,7 @@ export function streetRain(scene: T.Scene) {
         ...shopUniforms,
         clock: U.uTime,
         rain: U.uShower,
+        uAwningFloor: U.uAwningFloor,
         night: U.uNight,
         torch: U.uTorch,
         aim: U.uTorchDir,

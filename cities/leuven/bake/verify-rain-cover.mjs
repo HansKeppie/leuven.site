@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { mediterranee, frontPoint } from '../../../shared/fittedFronts.ts';
 import { stationDoor, railPoint } from '../../../shared/spoorlijn.ts';
 import { gateway, castlePoint } from '../../../shared/arenberg.ts';
 import { brusselsestraat, storefrontPoint } from '../../../shared/streetDetails.ts';
@@ -64,6 +65,7 @@ async function arrive({ x, z, yaw }) {
     window.covered = ({ x, y, z }) => {
       // The drop volume wraps every 26 metres around the camera.
       const seed = v => (v / 26 + 0.5) - Math.floor(v / 26 + 0.5);
+      gl.uniform1f(gl.getUniformLocation(program, 'uAwningFloor'), window.lb.U.uAwningFloor.value);
       gl.uniform3f(gl.getUniformLocation(program, 'cameraPosition'), x, y, z);
       gl.vertexAttrib4f(gl.getAttribLocation(program, 'seed'), seed(x), seed(y), seed(z), 0.5);
       gl.beginTransformFeedback(gl.POINTS);
@@ -94,6 +96,14 @@ async function walk(x) {
 
 try {
   await page.addInitScript(() => localStorage.setItem('leuven.multiplayer', 'off'));
+  await arrive({ ...frontPoint(mediterranee, 0, .8), yaw: mediterranee.yaw });
+  await page.waitForFunction(() => window.lb.U.uAwningFloor.value > 0);
+  const floor = await page.evaluate(() => window.lb.U.uAwningFloor.value);
+  const sample = (u, d, y) => ({ ...frontPoint(mediterranee, u, d), y: floor + y });
+  await checks('trays', true, [-1.76,-.85,.85,1.76].flatMap(u =>
+    [sample(u, .3, 2.84), sample(u, 1.05, 1.65), sample(u, 1.32, 2.55)]));
+  for (const point of [sample(0, 1.44, 1), sample(-2.09, .6, 1), sample(0, 1.3, 2.69)])
+    assert.equal(await page.evaluate(p => window.covered(p), point), false);
   await arrive(stationDoor);
   await checks('hall', true, [{ x: 1059, y: 33, z: -170 }, { x: 1066, y: 34, z: -173 }]);
   await button('Platform 1 (E)').click();

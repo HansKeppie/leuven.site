@@ -1,3 +1,4 @@
+import { mediterranee } from '../../../shared/fittedFronts.ts';
 import { castle } from '../../../shared/arenberg.ts';
 import { stops } from '../../../shared/spoorlijn.ts';
 import { brusselsestraat } from '../../../shared/streetDetails.ts';
@@ -24,7 +25,14 @@ export function ticketHallCover(x: number, z: number) {
 
 const arcade = { ...brusselsestraat, yaw: -brusselsestraat.bearing * Math.PI / 180 };
 export const rainCover = /* glsl */ `
+  uniform float uAwningFloor;
   bool underCover(vec3 p) {
+    // The fold-out canopy slopes 398 mm over 1.201 m of pavement.
+    if (uAwningFloor > -99.) {
+      vec2 stall = ${local(mediterranee)};
+      if (abs(stall.x) < 1.99 && stall.y > .14 && stall.y < 1.36
+          && p.y < uAwningFloor + 2.986 - .398 * (stall.y - .159) / 1.201) return true;
+    }
     // Use the same roof for falling drops and puddles on the ticket hall floor.
     vec2 hall = ${local(stationArch)};
     if (abs(hall.x) < 11.16 && hall.y < 0. && hall.y > -19.5 && p.y < 45.1) return true;

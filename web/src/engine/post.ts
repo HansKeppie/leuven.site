@@ -198,7 +198,7 @@ export class Post {
     const { uStreet, uFogCol, uFogDen, uHaze, uFocusDist, uHeightBox, uNoise } = U;
     Object.assign(this.mGrade.uniforms, {
       uFootfalls: U.uFootfalls, streetClock: U.uTime, uShadowMap: U.uShadowMap, uShadowMat: U.uShadowMat, uShadowOn: U.uShadowOn,
-      uSunCol: U.uSunCol, uSunDir: U.uSunDir, uShower: U.uShower, uStreet, uFogCol, uFogDen, uHaze, uFocusDist, uHeightBox, uNoise });
+      uSunCol: U.uSunCol, uSunDir: U.uSunDir, uShower: U.uShower, uAwningFloor: U.uAwningFloor, uStreet, uFogCol, uFogDen, uHaze, uFocusDist, uHeightBox, uNoise });
     this.quad.frustumCulled = false; this.scene.add(this.quad);
   }
   private mat(fs: string, u: Record<string, any>) { return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: Object.fromEntries(Object.entries(u).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false, toneMapped: false }); }

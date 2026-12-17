@@ -215,6 +215,7 @@ import { STREET_LAMP_LIGHTS, U } from '../engine/env.ts';
 import { h } from '../ui/dom.ts';
 import { ticketHallCover } from '../engine/rainCover.ts';
 import { stationPrints } from './stationPrints.ts';
+import { awningRain } from './awningRain.ts';
 import { streetRain } from './streetRain.ts';
 import { impactEffects, type Impact } from './impact.ts';
 import { riderFall } from './riderFall.ts';
@@ -349,6 +350,7 @@ export function enterStreet(
   const clearSpiral = stationSpiral(scene);
   const follow = followCamera(scene, playerFloor),
     rain = streetRain(scene),
+    canopy = awningRain(scene),
     prints = stationPrints(scene, floor);
   const turf = streetTurf(scene, floor, (x, z) => traversal.canPlant(x, z));
   // The full 30CC building replaces the old ground-floor shopfront.
@@ -4156,6 +4158,7 @@ export function enterStreet(
     mechelsestraat.update(x, z, traversal.heightRevision, U.uLamps.value);
     mechelsestraatShops.update(x, z, traversal.heightRevision);
     windows.update(x, z, traversal.heightRevision);
+    canopy.update(dt, x, z, windows.loadedHeight, reduced);
     areas.update(x, z);
     flock.visible = sky.state.night < 0.5 && Math.hypot(x - 424, z - 144) < 81;
     townHall.update(x, z);
@@ -4619,6 +4622,7 @@ export function enterStreet(
     follow?.dispose();
     rain?.dispose();
     prints.dispose();
+    canopy.dispose();
     turf.dispose();
     actorShadows.dispose();
     shopfronts.dispose();
