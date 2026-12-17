@@ -1,11 +1,12 @@
 import * as T from 'three';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, crelanDD, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, demoSpel, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, guzzi, hairConcept, herbrand, hermans, ilDaino, joker, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, maHua, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, printingShop, pureHair, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
 import { CITY } from '../../../shared/city.ts';
-import { acco, craenendonck, diestsevestSites, galerieLouisPierre, kaminsky, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { acco, craenendonck, diestsevestSites, filosofia, galerieLouisPierre, kaminsky, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
 import { bandagisterie, brusselsesteenwegSites, fakbar, pharmanema } from '../../../shared/fittedFronts.ts';
 import { historicSurface } from './begijnhof.ts';
 import { bookshopLights } from './bookshopLights.ts';
+import { restaurantWindow } from './restaurantWindow.ts';
 import { windowRain } from './windowRain.ts';
 import { marketWindows } from './marketWindows.ts';
 import { modelFile } from './pedestrian.ts';
@@ -1453,6 +1454,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
     if (cached) return cached;
     const surface = finish(kind);
     if (file === acco.file) bookshopLights(surface, kind);
+    if (file === filosofia.file && kind === 'Glass') restaurantWindow(surface);
     if (file === kaminsky.file && kind === 'Glass') windowRain(surface);
     materials.set(kind, surface);
     return surface;

@@ -216,6 +216,14 @@ node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:
 
 [Start on the pavement](https://leuven.site/?roam=-32.3543,626.033,-3.11877&camera=first&pitch=0.25&light=day). The restaurant is on the Naamsestraat corner. The old window was about seven metres east, at number 4. Look for the olive door between one window on the left and two on the right, with a second entrance at the far left. The glass blocks and crossed balcony rails follow the photographs. The 8.19 m span follows the tile. The storey heights and rail spacing are estimates. Use `Filosofia` for the walk.
 
+[Step up to the windows at dusk](https://leuven.site/?roam=-33.7272,629.8653,-3.11877&light=dusk&camera=first&pitch=-0.07). Move sideways and watch the nearest table shift against the chairs and the panelling. The three dining windows share a scene. The table settings, bottles and pendant lights are imagined. The lamps fade between 22:30 and 23:30 in the game.
+
+[Check both approaches, the door and three lighting conditions](bake/verify-restaurant-window.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-restaurant-window.mjs http://127.0.0.1:8787 shots/restaurant-window
+```
+
 ### Kaminsky at Léon Schreursvest 1
 
 [Start on the pavement](https://leuven.site/?roam=987.9,720.66,-2.1387). Look for the double doors between the broad café windows. Follow the white bands to the left around the angled corner, or to the right where they meet the low wing. The street wall measures 15.99 m on the tile, including the wing. Heights, plaster ornaments and the window spacing down the alley are estimates. The back terrace is outside this study. Use `Kaminsky` for the walk.
