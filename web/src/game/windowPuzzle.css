@@ -1,0 +1,82 @@
+.street-ui .window-puzzle {
+  width: min(94vw, 574px);
+  max-height: 94dvh;
+  box-sizing: border-box;
+  overflow: auto;
+  margin: auto;
+  padding: clamp(12px, 2.2vw, 22px);
+  border: 1px solid #fff3;
+  border-radius: 20px;
+  background: #102b28;
+  color: #fff7e6;
+  box-shadow: 0 20px 70px #06151688;
+  pointer-events: auto;
+}
+.window-puzzle::backdrop {
+  background: #06161699;
+  backdrop-filter: blur(7px);
+}
+.window-puzzle header, .window-puzzle footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.window-puzzle header span {
+  color: #ffda84;
+  font-weight: 650;
+}
+.window-puzzle h2 {
+  margin: 14px 0;
+  font: 500 clamp(22px, 3vw, 30px)/1.1 Newsreader, Georgia, serif;
+}
+.window-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  position: relative;
+  aspect-ratio: 3 / 2;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0a1c1a;
+}
+.window-choices canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.street-ui .window-choices button {
+  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  background: transparent;
+  border: 2px solid transparent;
+  padding: 0 0 7px;
+  border-radius: 8px;
+  box-shadow: none;
+  color: #fff7e6;
+}
+.street-ui .window-choices button:is(:hover, :focus-visible):enabled {
+  background: #ffda8417;
+  border-color: #ffda84;
+  outline-offset: -4px;
+}
+.window-choices span {
+  background: #102b28f7;
+  padding: 6px 9px;
+  font-size: clamp(12px, 2vw, 14px);
+  border-radius: 18px;
+}
+.window-choices kbd { color: #ffda84; margin-right: 5px; }
+.street-ui .window-choices .found {
+  opacity: 1;
+  border-color: #96f2cc;
+  background: #96f2cc25;
+}
+.window-puzzle footer p {
+  margin: 0;
+  font-size: 14px;
+  color: #d3eee2;
+}
+.window-puzzle footer button { flex-shrink: 0; }

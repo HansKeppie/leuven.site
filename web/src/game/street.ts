@@ -1,3 +1,4 @@
+import { puzzleSpot, windowPuzzle } from './windowPuzzle.ts';
 import { framedShop } from './shopWalk.ts';
 import { SpiralTravel, spiralHeading } from '../../../shared/stationSpiral.ts';
 import { stationSpiral } from './stationSpiral.ts';
@@ -221,11 +222,12 @@ import { loadStreetMaterials, loadStreetStone, loadTownHallRelief } from './mate
 import { streetTurf } from './streetTurf.ts';
 import './street.css';
 import './chocolates.css';
+import './windowPuzzle.css';
 import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { streetActorShadows } from './streetLighting.ts';
-import { bandagisterie, belleVueLamp, fomarLamp, vlinderPaving, wilseleLevel } from '../../../shared/fittedFronts.ts';
+import { bandagisterie, belleVueLamp, fomarLamp, lukemieke, vlinderPaving, wilseleLevel } from '../../../shared/fittedFronts.ts';
 import { streetSky } from './streetSky.ts';
 import { addShopfronts } from './shopfronts.ts';
 import { addCentralStorefronts } from './leuvenCentralFronts.ts';
@@ -1209,6 +1211,13 @@ export function enterStreet(
     options.open = false;
     stop();
   }
+  const puzzle = windowPuzzle(t, () => {
+    if (card.open) card.close();
+    pauseAtCounter();
+    places.setMarker();
+    go(puzzleSpot);
+    person.pitch = 0.19;
+  }, () => look.focus());
   const chocolates = chocolateCounter(t, pauseAtCounter, () => look.focus());
   const programme = theatreProgramme(pauseAtCounter, () => look.focus());
   let inspecting = false;
@@ -1650,6 +1659,7 @@ export function enterStreet(
       ['begijnhof', photos.start],
       ['begijnhof', photos.dijle, 'dijle river rivier wandeling fotos foto postcard banmolen brusselsestraat'],
       ['begijnhof', photos.shopfronts, 'shopfronts shops windows winkels etalages foto postcard acco kaminsky lukemieke la filosofia ice monki'],
+      ['diest', puzzle.start, 'odd window riddle window puzzle clue lukemieke vlamingenstraat raadsel raam ramen puzzel'],
       ['beiaard', sunset.start, 'sunset zonsondergang uitzicht foto photo postcard dusk'],
       ['salon', photos.anywhere],
     ],
@@ -1883,6 +1893,7 @@ export function enterStreet(
     pottery.panel,
     sunset.panel,
     chocolates.panel,
+    puzzle.panel,
     programme.panel,
     loop.panel,
     loop.badge,
@@ -2674,6 +2685,10 @@ export function enterStreet(
         flowers.key(e);
         return;
       }
+      if (puzzle.panel.open) {
+        puzzle.keyDown(e);
+        return;
+      }
       if (chocolates.panel.open) {
         chocolates.key(e);
         return;
@@ -2830,7 +2845,7 @@ export function enterStreet(
       }
     }
     if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
-        chocolates.panel.open || pottery.panel.open || loop.panel.open || programme.panel.open) dt = 0;
+        chocolates.panel.open || puzzle.panel.open || pottery.panel.open || loop.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -3420,6 +3435,10 @@ export function enterStreet(
       cam.rotation.set(pitch, yaw, 0, 'YXZ');
       follow.model.root.visible = false;
       U.uFocusDist.value = 80;
+    }
+    if (puzzle.panel.open) {
+      puzzle.frame(cam, windows.loadedHeight(lukemieke.file));
+      follow.model.root.visible = false;
     }
     cam.updateMatrixWorld(true);
     // The projected dot remains visible above the action buttons if the
@@ -4446,6 +4465,7 @@ export function enterStreet(
       flash: 0,
       contactAO: en.post.aoOn,
     });
+    if (puzzle.panel.open) puzzle.capture(en.canvas, cam);
     photos.afterFrame(
       person,
       locationLabel.textContent || modeName,

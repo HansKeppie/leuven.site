@@ -140,6 +140,16 @@ The [Rozenlaan link looking east](https://www.google.com/maps/@?api=1&map_action
 
 The game places an imaginary, level visitor route in the mapped factory at [number 20](https://geo.api.vlaanderen.be/geolocation/v4/Location?q=Aarschotsesteenweg%2020%20Leuven). The west doorway is on the street for easy access. The real tour enters elsewhere. The [Blender model](bake/stella.py) brings the reception and hall close together, with four kettles and rotating amber indicators behind the glass. The fittings, spacing and motion are illustrative. See the [photo studies](#photo-studies), [clearance tests](tests/stella.test.ts) and [two walks](bake/verify-stella.mjs).
 
+## Find the odd window
+
+Open **Explore → Find the odd window** to visit [Lukemieke](https://leuven.site/?roam=172.95,544.84,-2.5952). The game frames the entrance and its two neighbouring panes in the current light. Read the clue, then tap a pane or press **1**, **2** or **3**. Choose **Hint** for another detail. You can try another pane after a miss. After the third clue, return to the street or open the puzzle again for a new attempt.
+
+The [puzzle tests](tests/windowPuzzle.test.ts) cover retries and the route from the viewpoint to the entrance. The [browser check](bake/verify-window-puzzle.mjs) plays the three clues in English and Dutch and verifies that the postcard album and shop stamps stay intact.
+
+```sh
+node --import tsx cities/leuven/bake/verify-window-puzzle.mjs http://127.0.0.1:8787 shots/window-puzzle
+```
+
 ## Shopfront photo walk
 
 Open **Explore → Shopfront photo walk** and pick a detail. Look up at the arches above Lukemieke, frame the restaurant sign at La Filosofia, find the books at Acco, read the letters above Kaminsky and line up the cone at Ice Monki. Try [the book display](https://leuven.site/?roam=579.4654,431.674,-2.2608&camera=first&pitch=-0.084&light=day) first.
