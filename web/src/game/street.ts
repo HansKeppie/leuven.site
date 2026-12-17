@@ -1,3 +1,4 @@
+import { waferMenu, waferPickup } from './waferDelivery.ts';
 import { puzzleSpot, windowPuzzle } from './windowPuzzle.ts';
 import { framedShop } from './shopWalk.ts';
 import { SpiralTravel, spiralHeading } from '../../../shared/stationSpiral.ts';
@@ -1211,6 +1212,13 @@ export function enterStreet(
     options.open = false;
     stop();
   }
+  const wafers = waferMenu(t, () => {
+    if (card.open) card.close();
+    pauseAtCounter();
+  }, () => {
+    go(waferPickup);
+    places.setMarker(wafers.run.pin);
+  }, () => look.focus());
   const puzzle = windowPuzzle(t, () => {
     if (card.open) card.close();
     pauseAtCounter();
@@ -1659,6 +1667,7 @@ export function enterStreet(
       ['begijnhof', photos.start],
       ['begijnhof', photos.dijle, 'dijle river rivier wandeling fotos foto postcard banmolen brusselsestraat'],
       ['begijnhof', photos.shopfronts, 'shopfronts shops windows winkels etalages foto postcard acco kaminsky lukemieke la filosofia ice monki'],
+      ['bakfiets', wafers.visit, 'wafer delivery wafels bezorgen pakje koekjes ice monki station martelarenlaan'],
       ['diest', puzzle.start, 'odd window riddle window puzzle clue lukemieke vlamingenstraat raadsel raam ramen puzzel'],
       ['beiaard', sunset.start, 'sunset zonsondergang uitzicht foto photo postcard dusk'],
       ['salon', photos.anywhere],
@@ -1765,7 +1774,10 @@ export function enterStreet(
     class: 'bus-cancel',
     hidden: true,
     onclick: () => {
-      if (places.marker === platformMarker) places.setMarker();
+      if (wafers.run.pin && places.marker === wafers.run.pin) {
+        wafers.run.cancel();
+        places.setMarker();
+      } else if (places.marker === platformMarker) places.setMarker();
       look.focus();
     },
   }, 'Cancel walk');
@@ -1894,6 +1906,7 @@ export function enterStreet(
     sunset.panel,
     chocolates.panel,
     puzzle.panel,
+    wafers.panel,
     programme.panel,
     loop.panel,
     loop.badge,
@@ -2685,6 +2698,7 @@ export function enterStreet(
         flowers.key(e);
         return;
       }
+      if (wafers.panel.open) return;
       if (puzzle.panel.open) {
         puzzle.keyDown(e);
         return;
@@ -2845,7 +2859,7 @@ export function enterStreet(
       }
     }
     if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
-        chocolates.panel.open || puzzle.panel.open || pottery.panel.open || loop.panel.open || programme.panel.open) dt = 0;
+        chocolates.panel.open || puzzle.panel.open || wafers.panel.open || pottery.panel.open || loop.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -3858,7 +3872,7 @@ export function enterStreet(
     transferPress(boat ?? bus.actionBus, bus.here);
     orderPress(order);
     flyingTips.update(flight.mode === 'glide' && !flight.course.status, bindings.label('jump'), usingPad);
-    tips.update(onFoot && !football.active && !card.open && !photos.preview.open, distance, yaw);
+    tips.update(onFoot && !wafers.run.pin && !football.active && !card.open && !photos.preview.open, distance, yaw);
     copy.hidden = !onFoot || football.active || !!currentJump || winter.active;
     setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');
     setText(jump, car.active || cycle?.engine ? 'Brake' : boat ? 'Horn' : cycle ? 'Bell' : 'Jump');
@@ -4037,6 +4051,17 @@ export function enterStreet(
                                             ? 'W accelerate   ·   S brake or reverse   ·   A / D steer   ·   Shift boost   ·   Space jump   ·   B dismount'
                                             : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
     );
+    const parcel = wafers.run.pin;
+    if (parcel) {
+      const canDeliver = !cycle && !person.riding && !car.active && !bus.onboard &&
+        !rail.active && !winter.aboard && !flight.mode && !boat && !room;
+      const progress = wafers.run.advance(nav, person, canDeliver, places.marker);
+      if (progress === 'delivered') places.setMarker(wafers.run.pin);
+      else if (progress === 'complete') {
+        places.arrive();
+        wafers.finish();
+      } else if (progress === 'cancelled' && places.marker === parcel) places.setMarker();
+    }
     const pin = boat ? undefined : (round?.pin ?? lap?.pin ?? places.marker);
     const walking = !flight.mode && !bus.onboard && !rail.active && !winter.aboard && !room && pin === places.marker;
     const route = lap?.pin ? lap.route(nav, person) : rail.station === 1 && !rail.onboard && pin && pin === platformMarker
@@ -4056,7 +4081,8 @@ export function enterStreet(
     }
     loop.badge.hidden = !gateVisible;
     destination.hidden = !!flight.mode || !pin;
-    cancelWalk.hidden = destination.hidden || pin !== platformMarker;
+    cancelWalk.hidden = destination.hidden || (pin !== platformMarker && pin !== wafers.run.pin);
+    if (!cancelWalk.hidden) setText(cancelWalk, pin === platformMarker ? 'Cancel walk' : 'End delivery');
     if (pin && !flight.mode) {
       const metres = Math.round(route?.metres ?? Math.hypot(pin.x - x, pin.z - z));
       const distance = metres < 1000 ? metres + ' m' : (metres / 1000).toFixed(1) + ' km';

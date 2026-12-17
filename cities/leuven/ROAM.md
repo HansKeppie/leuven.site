@@ -140,6 +140,18 @@ The [Rozenlaan link looking east](https://www.google.com/maps/@?api=1&map_action
 
 The game places an imaginary, level visitor route in the mapped factory at [number 20](https://geo.api.vlaanderen.be/geolocation/v4/Location?q=Aarschotsesteenweg%2020%20Leuven). The west doorway is on the street for easy access. The real tour enters elsewhere. The [Blender model](bake/stella.py) brings the reception and hall close together, with four kettles and rotating amber indicators behind the glass. The fittings, spacing and motion are illustrative. See the [photo studies](#photo-studies), [clearance tests](tests/stella.test.ts) and [two walks](bake/verify-stella.mjs).
 
+## Deliver wafers to Ice Monki
+
+Choose **Explore → Deliver wafers to Ice Monki → Pick up wafers**. You start at [Leuven station](https://leuven.site/?roam=1013,-142,-2.356). Walk or run along the gold line on the minimap. It updates after a detour. The outward walk is about 720 m. When you get to [the cone on the grass strip](https://leuven.site/?roam=1366.15,410.45,-1.4176&camera=first&pitch=-0.137), the parcel changes hands and the marker points back to the station. Return to the square for the finish.
+
+Choose **End delivery** to stop. Boarding a vehicle or setting another destination also ends the run. Pick up another parcel in Explore whenever you like. A delivery lasts for this visit and leaves stamps and photo walks alone.
+
+The [route tests](tests/waferDelivery.test.ts) follow both legs through the walking grid. The [browser walk](bake/verify-wafer-delivery.mjs) takes several minutes. It includes a detour, boarding a bus, a round trip, another pickup and cancellation on a narrow touch screen.
+
+```sh
+node --import tsx cities/leuven/bake/verify-wafer-delivery.mjs http://127.0.0.1:8787 shots/wafer-delivery
+```
+
 ## Find the odd window
 
 Open **Explore → Find the odd window** to visit [Lukemieke](https://leuven.site/?roam=172.95,544.84,-2.5952). The game frames the entrance and its two neighbouring panes in the current light. Read the clue, then tap a pane or press **1**, **2** or **3**. Choose **Hint** for another detail. You can try another pane after a miss. After the third clue, return to the street or open the puzzle again for a new attempt.
