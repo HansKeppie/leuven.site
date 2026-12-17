@@ -2918,3 +2918,31 @@
 @media (max-height: 500px) {
   .drive-meter { transform: scale(.63); bottom: calc(105px + env(safe-area-inset-bottom)); }
 }
+
+.square-walk {
+  width: min(292px, 85vw);
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: #102b28f0;
+  border: 1px solid #ffe5ac47;
+  border-radius: 15px;
+}
+.square-clue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.35;
+  font-size: 14px;
+  text-shadow: none;
+}
+.square-clue svg { flex: none; color: #ffe5ac; }
+.square-clue b { color: #ffe5ac; margin-right: 5px; }
+.street-ui .square-walk .bus-cancel {
+  padding: 8px 10px;
+  margin: 8px 5px 0 0;
+  font-size: 13px;
+}
+.street-ui .square-walk .bus-cancel:first-of-type {
+  color: #291f11;
+  background: #ffe5ac;
+}

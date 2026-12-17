@@ -80,6 +80,16 @@ node cities/leuven/bake/verify-board-lights.mjs http://127.0.0.1:8787 shots/boar
 node --import tsx cities/leuven/bake/verify-station-clock.mjs http://127.0.0.1:8787 shots/station-clock
 ```
 
+## Find three landmarks
+
+In Explore, search for Martelarenplein and choose **Find three landmarks**. Follow the sketch and clue on foot. Only the current stop counts. **Show gold route** adds directions for this stop and clears them when the next clue appears. **Cancel** leaves you where you are. A ride ends the walk.
+
+After the last stop you can see how many routes you used and play again. [Check an early visit, a hint and a full Dutch walk on a narrow screen](bake/verify-square-clues.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-square-clues.mjs http://127.0.0.1:8787 shots/square-clues
+```
+
 ## Wet footprints at Leuven station
 
 Set the weather to rain and walk from Martelarenplein through the central arch. Turn around inside the ticket hall to see the tread on the marble. The first six steps shed progressively less water. Each mark fades within nine seconds. The hall roof keeps the tiles free of raindrop ripples.

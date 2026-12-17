@@ -57,12 +57,19 @@ export async function streetWalk(name, check) {
       const delta = bearing(await position(), to) - yaw;
       const dx = Math.round(Math.atan2(Math.sin(delta), Math.cos(delta)) / 0.004),
         dy = Math.round((height - pitch) / 0.0036);
-      const x = 720 + Math.round(dx / 2),
-        y = 440 + Math.round(dy / 2);
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x - dx, y - dy);
-      await page.mouse.up();
+      // Split long turns so each drag starts on the street even on a phone.
+      const { width, height: screenHeight } = page.viewportSize();
+      const parts = Math.max(1, Math.ceil(Math.abs(dx) / (width * .71)), Math.ceil(Math.abs(dy) / (screenHeight * .56)));
+      for (let i = 0; i < parts; i++) {
+        const partX = Math.round(dx*(i+1)/parts) - Math.round(dx*i/parts);
+        const partY = Math.round(dy*(i+1)/parts) - Math.round(dy*i/parts);
+        const x = Math.round((width + partX) / 2);
+        const y = Math.round((screenHeight + partY) / 2) - 10;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x - partX, y - partY);
+        await page.mouse.up();
+      }
       yaw += dx * 0.004;
       pitch += dy * 0.0036;
     }

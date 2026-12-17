@@ -1,3 +1,4 @@
+import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
 import { diningSpot, tableMemory } from './tableMemory.ts';
 import { puzzleSpot, windowPuzzle } from './windowPuzzle.ts';
@@ -835,6 +836,7 @@ export function enterStreet(
     drag = undefined;
   }
   function go(drop: RoamDrop) {
+    hunt.cancel();
     spiral.at = undefined;
     if (drop === marketEntrance || drop === openSquare) traversal.remyMarket = drop === marketEntrance;
     const nav = winter.grid ?? traversal.walkGrid;
@@ -1215,6 +1217,13 @@ export function enterStreet(
     options.open = false;
     stop();
   }
+  const hunt = squareClues(t, () => {
+    if (card.open) card.close();
+    pauseAtCounter();
+  }, () => {
+    places.setMarker();
+    go(squareStart);
+  }, pin => places.setMarker(pin), () => look.focus());
   const wafers = waferMenu(t, () => {
     if (card.open) card.close();
     pauseAtCounter();
@@ -1677,6 +1686,7 @@ export function enterStreet(
       ['begijnhof', photos.start],
       ['begijnhof', photos.dijle, 'dijle river rivier wandeling fotos foto postcard banmolen brusselsestraat'],
       ['begijnhof', photos.shopfronts, 'shopfronts shops windows winkels etalages foto postcard acco kaminsky lukemieke la filosofia ice monki'],
+      ['martelarenplein', hunt.start, 'martelarenplein station landmarks clues find route herkenningspunten zoek raadsel wandeling'],
       ['bakfiets', wafers.visit, 'wafer delivery wafels bezorgen pakje koekjes ice monki station martelarenlaan'],
       ['diest', diningGame.start, 'table memory restaurant la filosofia parkstraat missing object tafel geheugen spel verdwenen'],
       ['diest', puzzle.start, 'odd window riddle window puzzle clue lukemieke vlamingenstraat raadsel raam ramen puzzel'],
@@ -1873,7 +1883,7 @@ export function enterStreet(
     look,
     players.speech.layer,
     speech.element,
-    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, balloonStops, destination, cancelWalk, transitNotice, weatherNotice),
+    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, balloonStops, hunt.card, destination, cancelWalk, transitNotice, weatherNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     players.chat.panel,
     minimap.element,
@@ -1919,6 +1929,7 @@ export function enterStreet(
     puzzle.panel,
     diningGame.panel,
     wafers.panel,
+    hunt.panel,
     programme.panel,
     loop.panel,
     loop.badge,
@@ -2710,7 +2721,7 @@ export function enterStreet(
         flowers.key(e);
         return;
       }
-      if (wafers.panel.open) return;
+      if (wafers.panel.open || hunt.panel.open) return;
       if (diningGame.panel.open) {
         diningGame.keyDown(e);
         return;
@@ -2875,7 +2886,7 @@ export function enterStreet(
       }
     }
     if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
-        chocolates.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || pottery.panel.open || loop.panel.open || programme.panel.open) dt = 0;
+        chocolates.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -3892,7 +3903,7 @@ export function enterStreet(
     transferPress(boat ?? bus.actionBus, bus.here);
     orderPress(order);
     flyingTips.update(flight.mode === 'glide' && !flight.course.status, bindings.label('jump'), usingPad);
-    tips.update(onFoot && !wafers.run.pin && !football.active && !card.open && !photos.preview.open, distance, yaw);
+    tips.update(onFoot && !hunt.walk.clue && !wafers.run.pin && !football.active && !card.open && !photos.preview.open, distance, yaw);
     copy.hidden = !onFoot || football.active || !!currentJump || winter.active;
     setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');
     setText(jump, car.active || cycle?.engine ? 'Brake' : boat ? 'Horn' : cycle ? 'Bell' : 'Jump');
@@ -4071,6 +4082,7 @@ export function enterStreet(
                                             ? 'W accelerate   ·   S brake or reverse   ·   A / D steer   ·   Shift boost   ·   Space jump   ·   B dismount'
                                             : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
     );
+    hunt.update(nav, person, onFoot, places.marker);
     const parcel = wafers.run.pin;
     if (parcel) {
       const canDeliver = !cycle && !person.riding && !car.active && !bus.onboard &&
