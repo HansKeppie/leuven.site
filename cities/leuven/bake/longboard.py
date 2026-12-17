@@ -108,12 +108,16 @@ for s in (-1, 1):
     box(s * 0.101, 0.081, 0, 0.002, 0.006, 0.095, orange)
     rod((s * 0.093, 0.079, 0.084), (s * 0.101, 0.079, 0.084), 0.009, alloy, 16)
     rod((s * 0.101, 0.079, 0.084), (s * 0.103, 0.079, 0.084), 0.006, carbon, 16)
-# Twin recessed tail lights beneath the raised rear lip.
-box(0, 0.111, -0.454, 0.137, 0.025, 0.028, carbon)
+# Brackets below the two kick tails follow the bank of the deck.
+for end in (-1, 1):
+    box(0, 0.122, end * 0.479, 0.143, 0.027, 0.045, carbon)
+    box(0, 0.132, end * 0.493, 0.112, 0.021, 0.018, "34434c")
 save("Deck")
-for s in (-1, 1):
-    box(s * 0.036, 0.111, -0.469, 0.053, 0.012, 0.005, "ff4020")
-save("Tail")
+for end, part, lens in [(-1, "Tail", "e3331c"), (1, "Headlight", "e6f4ff")]:
+    for s in (-1, 1):
+        box(s * 0.038, 0.124, end * 0.505, 0.057, 0.017, 0.008, lens)
+        box(s * 0.068, 0.124, end * 0.497, 0.007, 0.017, 0.024, lens)
+    save(part)
 
 # The matching trucks share a pivot at axle height. Mirror the front truck
 # about Y when instancing. Both rear motors sit inboard of the urethane.

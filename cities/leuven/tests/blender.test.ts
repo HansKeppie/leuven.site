@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { BoxGeometry, Float32BufferAttribute, Group, Mesh } from 'three';
+import { Box3, Vector3, BoxGeometry, Float32BufferAttribute, Group, Mesh } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { checkBlender, type BlenderSpec } from './checkBlender.ts';
 
@@ -13,8 +13,18 @@ it('checks the electric longboard kit before the game instances its wheels and t
   checkBlender(scene, {
     metres: [0.268, 0.223, 1.02],
     tolerance: 0.003,
-    parts: { Deck: 1, Tail: 1, Truck: 1, Wheel: 1, Motors: 1 },
+    parts: { Deck: 1, Tail: 1, Headlight: 1, Truck: 1, Wheel: 1, Motors: 1 },
   });
+  for (const [part, sign] of [['Tail', -1], ['Headlight', 1]] as const) {
+    const lens = new Box3().setFromObject(scene.getObjectByName(part)!);
+    const centre = lens.getCenter(new Vector3());
+    expect(centre.x).toBeCloseTo(0);
+    expect(centre.z * sign).toBeCloseTo(0.497);
+    expect(lens.min.y).toBeGreaterThan(0.11);
+    expect(lens.max.y).toBeLessThan(0.14);
+    expect(lens.min.x).toBeLessThan(-0.06);
+    expect(lens.max.x).toBeGreaterThan(0.06);
+  }
 });
 
 function fixture() {

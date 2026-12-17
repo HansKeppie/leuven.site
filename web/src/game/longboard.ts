@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { U } from '../engine/env.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { boardMotion } from './boardStance.ts';
@@ -16,7 +17,8 @@ export function electricBoard(floor: (x: number, z: number) => number) {
   root.name = 'Leuven · electric longboard';
   root.visible = false;
   const finish = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.57, metalness: 0.2 });
-  const lamp = new T.MeshBasicMaterial({ color: new T.Color(4, 0.045, 0.01) });
+  const headlight = new T.MeshStandardMaterial({ vertexColors: true, emissive: new T.Color(4.5, 4.8, 5) });
+  const tail = new T.MeshStandardMaterial({ vertexColors: true, emissive: new T.Color(4, 0.045, 0.01) });
   const trucks = [new T.Group(), new T.Group()];
   const wheels: T.Mesh[] = [];
   let loading = false,
@@ -27,16 +29,17 @@ export function electricBoard(floor: (x: number, z: number) => number) {
     loading = true;
     const { scene } = await modelFile('Longboard');
     if (disposed) return;
-    function part(name: string, parent: T.Group) {
+    function part(name: string, parent: T.Group, material = finish) {
       const source = scene.getObjectByName(name);
       if (!(source instanceof T.Mesh)) throw Error('Missing longboard part ' + name);
-      const mesh = new T.Mesh(source.geometry, name === 'Tail' ? lamp : finish);
+      const mesh = new T.Mesh(source.geometry, material);
       mesh.name = name;
       parent.add(mesh);
       return mesh;
     }
     part('Deck', deck);
-    part('Tail', deck);
+    part('Tail', deck, tail);
+    part('Headlight', deck, headlight);
     for (const [i, truck] of trucks.entries()) {
       truck.position.set(0, wheelRadius, i ? halfWheelbase : -halfWheelbase);
       part('Truck', truck).rotation.y = i ? Math.PI : 0;
@@ -84,6 +87,7 @@ export function electricBoard(floor: (x: number, z: number) => number) {
       trucks[0].rotation.y = -0.43 * lean;
       trucks[1].rotation.y = 0.43 * lean;
       deck.rotation.z = -lean;
+      headlight.emissiveIntensity = tail.emissiveIntensity = U.uLamps.value;
       rider.position
         .set(0, deckHeight, 0)
         .applyQuaternion(deck.quaternion)
@@ -101,7 +105,8 @@ export function electricBoard(floor: (x: number, z: number) => number) {
       disposed = true;
       root.removeFromParent();
       finish.dispose();
-      lamp.dispose();
+      headlight.dispose();
+      tail.dispose();
     },
   };
 }

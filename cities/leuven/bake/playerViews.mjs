@@ -11,7 +11,7 @@ export async function playerViews(name, check) {
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL ?? 'chrome' });
   const errors = [];
   try {
-    async function enter(drop = '419,122,1.82', multiplayer = false) {
+    async function enter(drop = '419,122,1.82', multiplayer = false, prepare) {
       const page = await browser.newPage({ viewport: { width: 660, height: 720 } });
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (m) => {
@@ -22,6 +22,7 @@ export async function playerViews(name, check) {
         localStorage.setItem('lb.quality', JSON.stringify(quality));
         if (!multiplayer) localStorage.setItem('leuven.multiplayer', 'off');
       }, { multiplayer, quality: process.env.LB_QUALITY || 'medium' });
+      await prepare?.(page);
       await page.goto(origin + '/?roam=' + drop, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('.street-head span:text("Free roam")');
       await page.keyboard.press('h');

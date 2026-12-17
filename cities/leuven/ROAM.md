@@ -60,6 +60,16 @@ Select a building or search for a place on the aerial map. Choose **Set walking 
 
 Use **Map** to check the destination from above, then **Free roam** to continue walking. The marker stays until you arrive, replace it or clear it in Explore or with **×** on the map. A moving vehicle leaves a fixed marker at the position you selected.
 
+## Skateboard lights
+
+[Start on Ladeuzeplein at night](https://leuven.site/?roam=413,140,1.82&light=night). Press **B** or choose **Ride board**. The lamps brighten at dusk, white in front and red behind. They lean with the deck, stay attached when you jump and disappear when you step off.
+
+[Watch both ends on the lowest quality setting](bake/verify-board-lights.mjs). The local check opens two players, rides into a turn, jumps and dismounts by touch.
+
+```sh
+node cities/leuven/bake/verify-board-lights.mjs http://127.0.0.1:8787 shots/board-lights
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.
