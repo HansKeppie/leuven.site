@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { mediterranee, frontPoint } from '../../../shared/fittedFronts.ts';
+import { chipShop, shopPoint } from '../../../shared/pepas.ts';
 import { stationDoor, railPoint } from '../../../shared/spoorlijn.ts';
 import { gateway, castlePoint } from '../../../shared/arenberg.ts';
 import { brusselsestraat, storefrontPoint } from '../../../shared/streetDetails.ts';
@@ -104,6 +105,14 @@ try {
     [sample(u, .3, 2.84), sample(u, 1.05, 1.65), sample(u, 1.32, 2.55)]));
   for (const point of [sample(0, 1.44, 1), sample(-2.09, .6, 1), sample(0, 1.3, 2.69)])
     assert.equal(await page.evaluate(p => window.covered(p), point), false);
+  await arrive(chipShop.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Pepas_Counter'));
+  await checks('corner', false, [chipShop.point(0,.15), shopPoint(1,.2), shopPoint(-1.41,-2)]
+    .map(p => ({...p, y:34})));
+  await button('Enter Pepas (E)').click();
+  await button('Back to Naamsestraat (E)').waitFor();
+  await checks('counter', true, [chipShop.point(0,-.15), shopPoint(1,-4), shopPoint(-.79,-2)]
+    .map(p => ({...p, y:34})));
   await arrive(stationDoor);
   await checks('hall', true, [{ x: 1059, y: 33, z: -170 }, { x: 1066, y: 34, z: -173 }]);
   await button('Platform 1 (E)').click();

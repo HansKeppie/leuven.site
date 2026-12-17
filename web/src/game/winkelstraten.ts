@@ -172,6 +172,8 @@ export function elevation(row: StreetWall, grade: number, put: Piece) {
   // The fitted salon includes the full upper elevation on Lepelstraat.
   // Its bevel cuts through the old loft's corner lintel and window sill.
   if (x === 583.03125 && z === -113) return;
+  // Pepas wraps both faces of the bevel above the Collegeberg door.
+  if (x === -2.125 && z === 295.65625) return;
   // Lama's corner bay continues above the shutter on Parijsstraat.
   if (x === -162.0625 && z === 275.875) return;
   const height = eave - grade;
@@ -256,7 +258,8 @@ export function elevation(row: StreetWall, grade: number, put: Piece) {
     }
     if (style === 'band' || style === 'crown') put('Speklaag', 0, y + step * 0.789, w, 0.618);
   }
-  if (ground) {
+  // The next glazed bay retains its upper floor.
+  if (ground && !(x === -2.28125 && z === 291.65625)) {
     const count = Math.max(1, Math.round(w / 2.673));
     for (let i = 0; i < count; i++)
       put(!curve && i === seed % count ? 'Huisdeur' : 'Beneden', ((i + 0.5) / count - 0.5) * w, 0, w / count / 2.5);

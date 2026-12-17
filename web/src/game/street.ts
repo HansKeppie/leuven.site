@@ -179,6 +179,8 @@ import { shopSites } from './shopSites.ts';
 import { liftControls, ceiling } from './gliderLift.ts';
 import { byBrewery, inBrewery, localBrewery, stella, visitorCamera, visitorWalk } from '../../../shared/stella.ts';
 import { brewery as stellaTour } from './stella.ts';
+import { chipShop, pepas } from '../../../shared/pepas.ts';
+import { frituur } from './pepas.ts';
 import { shopRooms } from './shopRooms.ts';
 import { chocolateCounter } from './chocolates.ts';
 import { doorstep, nearVenue, shopWalk, type Venue } from './venues.ts';
@@ -536,11 +538,12 @@ export function enterStreet(
     })
     .catch(() => {});
   const rooms = shopRooms(scene, floor);
+  const fries = frituur(scene, floor);
   const factory = stellaTour(scene, () => {
     en.sDirty = true;
     propTick = -Infinity;
   });
-  let lastRoom: typeof grandCafe | typeof stella | Venue | Glasshouse | typeof museum | LibraryVisit | typeof church | undefined;
+  let lastRoom: typeof pepas | typeof grandCafe | typeof stella | Venue | Glasshouse | typeof museum | LibraryVisit | typeof church | undefined;
   let showPrint = false;
   const windows = highStreets(scene, baseFloor, signal, storefronts);
   const areas = districts(scene, floor);
@@ -1587,7 +1590,7 @@ export function enterStreet(
       go(openSquare);
     },
   }, 'Ordinary square · Kessel-Lo');
-  function visitRoom(name: string, room: typeof foyer) {
+  function visitRoom(name: string, room: Pick<typeof foyer, 'approach'>) {
     return h('button', {
       class: 'roam-bus',
       onclick() {
@@ -1669,6 +1672,7 @@ export function enterStreet(
       ['tafelrond', visitGuitar, 'mohamed ridouani mayor burgemeester muzikant straatmuzikant gitaar guitar music muziek busker'],
       ['tafelrond', visitRoom('Stadhuis entrance hall', entranceHall),
         'stadhuis antichambre ontvangsthal inkomhal onthaal town hall city hall grote markt bovenlicht fanlight'],
+      ['margherita', visitRoom('Pepas Vegan Frituur', chipShop), 'friet frieten vegan fritkot fries snacks naamsestraat 36 collegeberg'],
       ['leeszaal', visitLibrary],
       ['trein', visitTrain],
       ['dreef', visitStadium],
@@ -2072,6 +2076,13 @@ export function enterStreet(
   }
   function publicVisit() {
     if (bus.onboard || seated || flight.mode || boat || car.active || rail.active) return;
+    const snack = fries.ready && chipShop.visit(person);
+    if (snack) return {
+      ...snack, room: chipShop, site: pepas, name: 'Pepas Vegan Frituur',
+      height: fries.height, pavement: 1.38, detail: 'Vegan snack counter',
+      action: snack.inside ? 'Back to Naamsestraat (E)' : 'Enter Pepas (E)',
+      help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+    };
     const wing = mainSquare.entrance;
     const reception = wing && entranceHall.visit(person);
     if (wing && reception) return {
@@ -3124,6 +3135,7 @@ export function enterStreet(
                 if (arts.nearby(p.x, p.z)) return galleryWalk(nav, p, dx, dz);
                 if (arts.ready && foyer.nearby(p)) return foyer.walk(nav, p, dx, dz);
                 if (mainSquare.entrance && entranceHall.nearby(p)) return entranceHall.walk(nav, p, dx, dz);
+                if (fries.ready && chipShop.nearby(p)) return chipShop.walk(nav, p, dx, dz);
                 return shopWalk(nav, p, dx, dz);
               },
             },
@@ -3212,6 +3224,7 @@ export function enterStreet(
     harbour.update(viewpoint.x, viewpoint.z, boat, dt, reduced);
     car.refresh(traversal.heightRevision, dt);
     rooms.update(x, z, dt, traversal.heightRevision);
+    fries.update(x, z, traversal.heightRevision);
     factory.update(x, z, dt);
     stadium.update(person, dt);
     tracks.update(x, z);
@@ -4563,6 +4576,7 @@ export function enterStreet(
     car.dispose();
     players.dispose();
     rooms.dispose();
+    fries.dispose();
     windows.dispose();
     areas.dispose();
     flock.material.dispose();

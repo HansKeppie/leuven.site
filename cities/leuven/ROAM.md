@@ -268,6 +268,12 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### Pepas at Naamsestraat 36
+
+[Face the corner door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or search for **Pepas Vegan Frituur** under **Explore**. Walk straight through the doorway. Turn towards the lit snack case, look right for the neon above the bench and look back at Collegeberg through the side window. Walk back out or use **E** to return to the street. In third person, the view switches to first person inside and returns to the previous view outside.
+
+The entrance follows the bevel between the two mapped walls. The [photographs](SOURCES.md) show the shop windows, counter, menus, brick, ventilation duct and seats. The room depth, furniture spacing, menu selection, night lighting and view behind the till are estimates. The projecting sign has a new fries symbol. The neighbouring window stays closed. [Check both streets, the counter and a return visit](bake/verify-pepas.mjs), [test the walkable area](tests/pepas.test.ts) and [compare the dry room with the rainy pavement](bake/verify-rain-cover.mjs).
+
 ### Lukemieke at Vlamingenstraat 55
 
 [Start on the pavement](https://leuven.site/?roam=172.95,544.84,-2.5952). The restaurant door is on the left, below the first of three arches. From either end of the street, look for the narrow green lettering on the projecting board. The old canvas awning covered the windows and the map roof started just above it. The two dormers and higher roof now meet the adjoining walls. The tile gives a 5.78 m frontage. The roof pitch, depth of the upper floor and heights of the arches are estimates. Use `Lukemieke` for the walk.

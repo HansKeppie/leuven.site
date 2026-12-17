@@ -27,6 +27,10 @@ const arcade = { ...brusselsestraat, yaw: -brusselsestraat.bearing * Math.PI / 1
 export const rainCover = /* glsl */ `
   uniform float uAwningFloor;
   bool underCover(vec3 p) {
+    // Pepas has an angled entrance. Leave both pavements wet right up
+    // to the sill but keep the tiles and the counter dry behind the bevel.
+    if (p.y < 35.72 && p.z > 294.06 && p.z < 298.5 && p.x < -2.1875 && p.x > -8.38
+        && p.z < min(297.25 - (p.x + 2.1875) * .74074, 298.5 + (p.x + 3.875) * .2894)) return true;
     // The fold-out canopy slopes 398 mm over 1.201 m of pavement.
     if (uAwningFloor > -99.) {
       vec2 stall = ${local(mediterranee)};
