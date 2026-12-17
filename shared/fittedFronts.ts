@@ -2030,7 +2030,12 @@ export const iceMonki = {
   cone: { u: -3.23, d: 7.2 },
 };
 
+export const acco = {
+  file: 'Acco', x: 584.22, z: 432.59, yaw: -2.2608, left: -21.575, right: 10.747, door: -1.72,
+};
+
 export const fittedFronts = [
+  acco,
   iceMonki,
   kaminsky,
   filosofia,

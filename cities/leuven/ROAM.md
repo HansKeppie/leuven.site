@@ -164,6 +164,10 @@ node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:
 
 [Start on the pavement](https://leuven.site/?roam=1373.17,412.63,-1.4176). Look for three signed bays in blond brick and a double door between the tables. Pass either side of the waffle cone on the grass strip and walk back along the 11.56 m wall. The upper windows, cone height and distance to the grass are estimates from the street view and the game terrain. The existing roof remains in place. Use `IceMonki` for the walk.
 
+### Acco on Maria-Theresiastraat
+
+[Start on the pavement](https://leuven.site/?roam=581.14,430.04,-2.2623). Walk past the books to the double doors below the blue letters. The smaller entrance at the right leads to the flats. Look up for the bowed rails, grouped windows and the small projecting sign. The wall spans 32.32 m in the city mesh. The unseen end, storey spacing and depth of the recess are estimates. This depicts a book display during the selling season. Use `Acco` for the walk.
+
 ## Photo studies
 
 See the [storefront source index](STOREFRONTS.md) for individual buildings and [street details](STREET_DETAILS.md) for stop placement and signage.

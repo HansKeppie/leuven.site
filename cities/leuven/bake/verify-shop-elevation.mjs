@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
-import { filosofia, frontPoint, iceMonki, kaminsky, lukemieke } from '../../../shared/fittedFronts.ts';
+import { acco, filosofia, frontPoint, iceMonki, kaminsky, lukemieke } from '../../../shared/fittedFronts.ts';
 
 // Run with node --import tsx, the game origin, a capture directory and the shop file name.
 const studies = [
+  [acco, 'Maria-Theresiastraat · Acco', '581.14,430.04,-2.2623'],
   [iceMonki, 'Martelarenlaan · Ice Monki', '1373.17,412.63,-1.4176'],
   [kaminsky, 'Léon Schreursvest · Kaminsky', '987.9,720.66,-2.1387'],
   [filosofia, 'Parkstraat · La Filosofia', '-25.71,627.58,-2.9986'],
@@ -35,7 +36,9 @@ await streetWalk(site.file, async ({ page, arrive, walk, look, overhead, positio
   }
   const mid = (site.left + site.right) / 2;
   const centre = at(mid, 0);
-  await arrive(at(mid, Math.max(6, (site.right - site.left) * 0.72)), centre);
+  // Limit the setback on the long Acco block to stay on this side of the opposite wall.
+  const setback = site === acco ? 11 : Math.max(6, (site.right - site.left) * 0.72);
+  await arrive(at(mid, setback), centre);
   const name = baseline ? original : site.file + '_Sign';
   await page.waitForFunction(n => window.scene.getObjectByName(n), name);
   if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
@@ -59,7 +62,7 @@ await streetWalk(site.file, async ({ page, arrive, walk, look, overhead, positio
       names.map(n => window.scene.getObjectsByProperty('name', n).length), [original, site.file, name]);
     assert.deepEqual(counts, [0, 1, 1]);
   }
-  await overhead(at(mid, -2.2), height + 24, site.yaw);
+  await overhead(at(mid, -2.2), height + (site === acco ? 40 : 24), site.yaw);
   if (baseline) return;
 
   // Replay the old link with a narrow viewport and a real touch drag.

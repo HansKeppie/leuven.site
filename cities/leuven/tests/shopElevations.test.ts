@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clearPath } from '../../../shared/game.ts';
-import { filosofia, frontPoint, iceMonki, kaminsky, lukemieke } from '../../../shared/fittedFronts.ts';
+import { acco, filosofia, frontPoint, iceMonki, kaminsky, lukemieke } from '../../../shared/fittedFronts.ts';
 import { checkBlender } from './checkBlender.ts';
 import { playableGrid } from './playableGrid.ts';
 
@@ -116,8 +116,27 @@ it('leaves room to pass the Ice Monki cone on the way to the middle bay', async 
   }
 });
 
+it('flanks the double door at Acco with book displays and keeps the residential door distinct', async () => {
+  const ray = await elevation(acco.file, [32.32, 16.165, 1.51],
+    ['Brick', 'Street', 'Glass', 'Books', 'Apartments', 'Sign', 'Led']);
+  for (const x of [acco.door - 0.41, acco.door + 0.41, 5.516]) {
+    expect(ray(x, 1.41)).toBe('Acco_Glass');
+  }
+  for (const bay of [-5.76, 2.32]) {
+    expect(ray(bay, 1.75)).toBe('Acco_Glass');
+    for (const side of [-1, 1]) {
+      expect(ray(bay + side * 1.193, 0.529)).toBe('Acco_Books');
+    }
+  }
+  for (const x of [acco.door, 5.615]) {
+    const strip = Array.from({ length: 60 }, (_, i) => ray(x - 1 + i / 30, 3.78));
+    expect(strip.filter(name => name === 'Acco_Sign').length).toBeGreaterThan(6);
+  }
+  expect(ray(-3.765, 8.07)).toBe('Acco_Apartments');
+});
+
 const nav = playableGrid();
-for (const site of [lukemieke, filosofia, kaminsky, iceMonki]) {
+for (const site of [lukemieke, filosofia, kaminsky, iceMonki, acco]) {
   it('keeps both approaches and the door clear at ' + site.file, () => {
     const at = (u: number, d: number) => frontPoint(site, u, d);
     for (const depth of [1.6, 1.85, 2.1]) {

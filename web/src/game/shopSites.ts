@@ -11,7 +11,7 @@ import { terminusWindow, boutiqueWindow, squareWindow, stationWindow, galleryWin
 import { diestReplaced } from './diestWest.ts';
 import { bandagisterie, brusselsesteenwegSites, fakbar, orientHerent, pharmanema } from '../../../shared/fittedFronts.ts';
 import { marketFronts } from '../../../shared/vismarkt.ts';
-import { craenendonck, diestsevestSites, filosofia, galerieLouisPierre, iceMonki, kaminsky, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
+import { acco, craenendonck, diestsevestSites, filosofia, galerieLouisPierre, iceMonki, kaminsky, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 
 // Name, street, trade, centre of the wall, yaw towards the pavement, span.
 export type Shop = [string, string, string, number, number, number, number];
@@ -115,6 +115,10 @@ export async function shopSites(signal: AbortSignal) {
         const centre = frontPoint(site, u, d);
         index.add(centre.x, centre.z, [shop[0], shop[1], shop[2], centre.x, centre.z, site.yaw + angle, width]);
       }
+      continue;
+    }
+    if (shop[3] === acco.x && shop[4] === acco.z) {
+      reserveWall(shop, acco, [[acco.left, 0], [acco.right, 0]]);
       continue;
     }
     if (shop[3] === kaminsky.x && shop[4] === kaminsky.z) {
