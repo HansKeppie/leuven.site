@@ -183,6 +183,7 @@ import { byBrewery, inBrewery, localBrewery, stella, visitorCamera, visitorWalk 
 import { brewery as stellaTour } from './stella.ts';
 import { werf } from '../../../shared/fittedFronts.ts';
 import { cafePace, deWerf } from '../../../shared/werf.ts';
+import { aislePoint, cafeArrival, seatTaken, windowSeat, type WindowChair } from '../../../shared/werfSeats.ts';
 import { cafeCamera, cafeLevel, cafeMotion } from './cafeStairs.ts';
 import { chipShop, pepas } from '../../../shared/pepas.ts';
 import { orderCounter } from './chipOrders.ts';
@@ -486,7 +487,7 @@ export function enterStreet(
   );
   type Order = { table: DiningTable; side: number; served: boolean };
   let order: Order | undefined;
-  let seated: RoamDrop | undefined;
+  let seated: (RoamDrop & { window?: { chair: WindowChair; pitch: number } }) | undefined;
   let seatFacing = 0;
   let cycle: Cycle | undefined;
   let lastRide: Cycle['taken'];
@@ -686,6 +687,8 @@ export function enterStreet(
   let shoulder = initialView.shoulder,
     torch = initialView.torch,
     placed = false;
+  const aisle = !resuming && cafeArrival(start);
+  let cafeWait = 0;
   let currentJump: ReturnType<typeof jumpFrom> | undefined,
     stride = 0,
     left = true;
@@ -1060,6 +1063,24 @@ export function enterStreet(
       velocity: 0,
     });
     currentJump = undefined;
+    propTick = -Infinity;
+    look.focus();
+  }
+  let seatView: { from: THREE.Vector3; yaw: number; pitch: number; time: number } | undefined;
+  function changeSeatView() {
+    seatView = { from: cam.position.clone(), yaw: cam.rotation.y, pitch: cam.rotation.x, time: 0 };
+  }
+  function leaveWindow() {
+    if (!seated?.window) return;
+    const point = aislePoint(seated, players.others);
+    if (!point) {
+      speech.announce('Wait for a gap in the aisle');
+      return;
+    }
+    changeSeatView();
+    const { pitch } = seated.window;
+    seated = undefined;
+    Object.assign(person, { x: point.x, z: point.z, yaw: point.yaw, pitch });
     propTick = -Infinity;
     look.focus();
   }
@@ -2100,16 +2121,23 @@ export function enterStreet(
     if (!bus.onboard && !seated && !flight.mode) return arts.location(person.x, person.z, person.yaw);
   }
   function publicVisit() {
-    if (bus.onboard || seated || flight.mode || boat || car.active || rail.active) return;
+    if (bus.onboard || (seated && !seated.window) || flight.mode || boat || car.active || rail.active) return;
     const cafe = deWerf.visit(person);
     if (cafe) {
       const height = windows.loadedHeight(werf.file);
-      if (height !== undefined) return {
-        ...cafe, room: deWerf, site: werf, name: 'De Werf',
-        height: height + deWerf.y, pavement: 1.25, detail: 'Tables on Hogeschoolplein',
-        action: cafe.inside ? 'Back to Hogeschoolplein (E)' : 'Enter De Werf (E)',
-        help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
-      };
+      if (height !== undefined) {
+        const chair = cafe.inside && !seated ? windowSeat(person) : undefined;
+        const taken = chair && seatTaken(chair, players.others);
+        return {
+          ...cafe, room: deWerf, site: werf, name: 'De Werf', chair, taken,
+          height: height + deWerf.y, pavement: 1.25, detail: seated ? 'Window seat' : 'Tables on Hogeschoolplein',
+          action: seated ? 'Stand up (E)' : taken ? 'Seat taken' : chair ? 'Window seat (E)'
+            : cafe.inside ? 'Back to Hogeschoolplein (E)' : 'Enter De Werf (E)',
+          help: seated ? 'Drag to look around   ·   E stand up   ·   H hide'
+            : chair ? 'WASD move   ·   Drag to look   ·   P postcard   ·   E window seat'
+              : 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+        };
+      }
     }
     const snack = fries.ready && chipShop.visit(person);
     if (snack) return {
@@ -2553,6 +2581,18 @@ export function enterStreet(
     const destination = publicVisit();
     if (destination) {
       stop();
+      if (seated?.window) return leaveWindow();
+      if ('chair' in destination && destination.chair) {
+        if (destination.taken) return;
+        const { chair } = destination;
+        const pitch = person.pitch;
+        changeSeatView();
+        sit({ ...chair, yaw: chair.yaw + Math.PI, occupied: false });
+        if (seated) seated.window = { chair, pitch };
+        person.yaw = chair.look;
+        person.pitch = -0.084;
+        return;
+      }
       if (destination.inside) go(destination.room.exit);
       else {
         cycle = undefined;
@@ -2947,9 +2987,16 @@ export function enterStreet(
       audio.streetSound('carillon', 493.5, floor(493.5, 189) + 46.5, 189, false, true);
     }
     if (!placed) {
+      // The city grid is solid beneath the café. Only use an indoor link
+      // once its replacement has loaded. Fall back outdoors on failure.
+      if (aisle && windows.loadedHeight(werf.file) === undefined && (cafeWait += dt) < 4) {
+        windows.update(start.x, start.z, traversal.heightRevision);
+        return;
+      }
       const drop = resuming || car.blocks(start, 'walking') ? resumeGround(nav, start, occupied) : start;
       flight.place(person, nav, drop);
-      if (drop !== start) {
+      if (aisle && windows.loadedHeight(werf.file) !== undefined) Object.assign(person, aisle);
+      else if (drop !== start) {
         person.yaw = drop.yaw;
         link(drop);
       }
@@ -3264,6 +3311,7 @@ export function enterStreet(
     }
     const target = flight.precision.target;
     if (!completed && flight.course.finished) speech.announce('Glider rings · ' + flight.course.status);
+    if (seated?.window && seatTaken(seated.window.chair, players.others, players.id)) leaveWindow();
     const { x, z, yaw } = person;
     harbour.update(viewpoint.x, viewpoint.z, boat, dt, reduced);
     car.refresh(traversal.heightRevision, dt);
@@ -3464,6 +3512,17 @@ export function enterStreet(
     );
     const stairs = cafeStairs ?? churchStairs;
     cam.position.set(x, ground + STREET_EYE_HEIGHT + lift + (stairs?.camera ?? 0), z);
+    if (seatView) {
+      seatView.time += dt;
+      if (reduced || !atWerf?.inside || seatView.time >= .4) seatView = undefined;
+      else {
+        const t = THREE.MathUtils.smoothstep(seatView.time, 0, .4);
+        const turn = yaw - seatView.yaw;
+        cam.position.lerp(seatView.from, 1 - t);
+        cam.rotation.y = seatView.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * t;
+        cam.rotation.x = THREE.MathUtils.lerp(seatView.pitch, person.pitch, t);
+      }
+    }
     const atVault = vault.update(person);
     if (vault.active) vault.render(cam, follow.model, dt, reduced);
     else follow.update(
@@ -3631,7 +3690,7 @@ export function enterStreet(
     const atDock = ship || pierAction();
     const gate = boat && gates[boat.gate];
     const seat: CafeSeat | false | undefined = !boat && !flight.mode && !bus.onboard && (cafe ? cafeSeat(person) : cafes.nearby(person));
-    action.disabled = football.busy;
+    action.disabled = football.busy || !!(publicRoom && 'taken' in publicRoom && publicRoom.taken);
 
     stand.hidden = !rail.seated;
     if (!stand.hidden) setText(stand, rail.walking ? 'Window seat (F)' : 'Walk aisle (F)');
@@ -4483,7 +4542,7 @@ export function enterStreet(
         vehicle,
         x,
         // The seated camera is already lowered. Send the floor to other players.
-        y: seated ? floor(x, z) : feetY,
+        y: seated ? (atWerf?.height ?? floor(x, z)) : feetY,
         z,
         yaw: seated ? seatFacing : fall.facing ?? facing,
         fall: fall.snapshot,

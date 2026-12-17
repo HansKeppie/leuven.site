@@ -298,6 +298,10 @@ The yellow shelf edges, hanging lights, cups, ceiling beams and kitchen rolls co
 
 Look down at the chairs by the window, then follow the shadow along the bottom of the bar. [Compare daylight with dusk on mini](bake/verify-cafe-shadows.mjs). The room still takes one draw per frame. [Check the floor against the feet of all 28 chairs and seven tables](tests/cafeShadows.test.ts). The generator uses the stronger shadow at each point where two feet overlap.
 
+[Start beside a window table](https://leuven.site/?roam=72.61357,300.04602,-0.66059&camera=first&pitch=-0.34). Press **E** or tap **Window seat**, then drag to look across Hogeschoolplein. Use **E** again to stand. Turn towards the door to leave. From the entrance, step left and face the nearest chair to see the same prompt.
+
+[Check all eight chairs](tests/werfSeats.test.ts) and [try the aisle with two visitors](bake/verify-window-seat.mjs). Shared positions mark a chair as taken. If two visitors sit at once, the lower player number keeps it. Standing returns you to a free spot on your side of the table. Opening a seated visitor’s link places you in the aisle facing the chair.
+
 ### Pepas at Naamsestraat 36
 
 [Face the corner door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or search for **Pepas Vegan Frituur** under **Explore**. Walk straight through the doorway. Turn towards the lit snack case, look right for the neon above the bench and look back at Collegeberg through the side window. Walk back out or use **E** to return to the street. In third person, the view switches to first person inside and returns to the previous view outside.
