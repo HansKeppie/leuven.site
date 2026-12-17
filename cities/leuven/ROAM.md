@@ -140,6 +140,18 @@ The [Rozenlaan link looking east](https://www.google.com/maps/@?api=1&map_action
 
 The game places an imaginary, level visitor route in the mapped factory at [number 20](https://geo.api.vlaanderen.be/geolocation/v4/Location?q=Aarschotsesteenweg%2020%20Leuven). The west doorway is on the street for easy access. The real tour enters elsewhere. The [Blender model](bake/stella.py) brings the reception and hall close together, with four kettles and rotating amber indicators behind the glass. The fittings, spacing and motion are illustrative. See the [photo studies](#photo-studies), [clearance tests](tests/stella.test.ts) and [two walks](bake/verify-stella.mjs).
 
+## Shopfront walks
+
+Use the [street check](bake/verify-shop-elevation.mjs) with the model name in each entry. It walks past the door in both directions, checks for a duplicate window, looks down from above and opens the original link on a narrow touch screen with saved progress. The [geometry tests](tests/shopElevations.test.ts) check the model and the walking grid.
+
+```sh
+node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
+```
+
+### Lukemieke at Vlamingenstraat 55
+
+[Start on the pavement](https://leuven.site/?roam=172.95,544.84,-2.5952). The restaurant door is on the left, below the first of three arches. From either end of the street, look for the narrow green lettering on the projecting board. The old canvas awning covered the windows and the map roof started just above it. The two dormers and higher roof now meet the adjoining walls. The tile gives a 5.78 m frontage. The roof pitch, depth of the upper floor and heights of the arches are estimates. Use `Lukemieke` for the walk.
+
 ## Photo studies
 
 See the [storefront source index](STOREFRONTS.md) for individual buildings and [street details](STREET_DETAILS.md) for stop placement and signage.

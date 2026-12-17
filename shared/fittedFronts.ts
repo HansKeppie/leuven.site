@@ -2013,7 +2013,10 @@ export const meiers = {
   aisle: 0.493, door: 6.67,
 };
 
+export const lukemieke = { file: 'Lukemieke', x: 175.03, z: 548.26, yaw: -2.5957, left: -2.895, right: 2.882, door: -1.91 };
+
 export const fittedFronts = [
+  lukemieke,
   ...diestsevestSites,
   ...standonckSites,
   medina, craenendonck, galerieLouisPierre, tweebronnen, meiers,
