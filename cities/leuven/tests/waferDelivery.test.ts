@@ -53,3 +53,26 @@ it('tolerates a detour, cancels on boarding or replacing the marker and restarts
   expect(run.advance(nav, cone, true, cone)).toBe('delivered');
   expect(run.advance(nav, cone, true, run.pin)).toBeUndefined();
 });
+
+it('receipts include detours on each leg and discard unfinished trips', () => {
+  const run = new WaferDelivery();
+  run.collect();
+  const cone = run.pin!;
+  const detour = { x: 1010, z: -146 };
+  run.advance(nav, detour, true, cone, 5);
+  run.advance(nav, detour, true, cone, 0);
+  expect(run.receipt.total).toBe(5);
+  run.cancel();
+  expect(run.receipt.total).toBe(0);
+  run.collect();
+  run.advance(nav, detour, true, cone, 5);
+  expect(run.advance(nav, cone, true, cone, 718.6)).toBe('delivered');
+  run.advance(nav, detour, true, run.pin, 740.6);
+  expect(run.advance(nav, waferPickup, true, run.pin, 5)).toBe('complete');
+  expect(run.receipt).toEqual({ outward: 724, inward: 746, total: 1470 });
+  run.collect();
+  expect(run.receipt).toEqual({ outward: 0, inward: 0, total: 0 });
+  run.advance(nav, cone, true, cone, 722);
+  expect(run.advance(nav, detour, false, run.pin, 85)).toBe('cancelled');
+  expect(run.receipt.total).toBe(0);
+});

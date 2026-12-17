@@ -4055,7 +4055,7 @@ export function enterStreet(
     if (parcel) {
       const canDeliver = !cycle && !person.riding && !car.active && !bus.onboard &&
         !rail.active && !winter.aboard && !flight.mode && !boat && !room;
-      const progress = wafers.run.advance(nav, person, canDeliver, places.marker);
+      const progress = wafers.run.advance(nav, person, canDeliver, places.marker, distance);
       if (progress === 'delivered') places.setMarker(wafers.run.pin);
       else if (progress === 'complete') {
         places.arrive();

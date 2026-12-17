@@ -166,12 +166,14 @@ The game places an imaginary, level visitor route in the mapped factory at [numb
 
 Choose **Explore → Deliver wafers to Ice Monki → Pick up wafers**. You start at [Leuven station](https://leuven.site/?roam=1013,-142,-2.356). Walk or run along the gold line on the minimap. It updates after a detour. The outward walk is about 720 m. When you get to [the cone on the grass strip](https://leuven.site/?roam=1366.15,410.45,-1.4176&camera=first&pitch=-0.137), the parcel changes hands and the marker points back to the station. Return to the square for the finish.
 
+Your receipt lists the metres you walked to Ice Monki and back, including wrong turns. It adds the two rounded distances. **Deliver again** starts a fresh count.
+
 Choose **End delivery** to stop. Boarding a vehicle or setting another destination also ends the run. Pick up another parcel in Explore whenever you like. A delivery lasts for this visit and leaves stamps and photo walks alone.
 
 The [route tests](tests/waferDelivery.test.ts) follow both legs through the walking grid. The [browser walk](bake/verify-wafer-delivery.mjs) takes several minutes. It includes a detour, boarding a bus, a round trip, another pickup and cancellation on a narrow touch screen.
 
 ```sh
-node --import tsx cities/leuven/bake/verify-wafer-delivery.mjs http://127.0.0.1:8787 shots/wafer-delivery
+node --import tsx cities/leuven/bake/verify-wafer-delivery.mjs http://127.0.0.1:8787 shots/wafer-delivery --receipt
 ```
 
 ## Find the odd window

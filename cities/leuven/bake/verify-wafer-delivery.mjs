@@ -85,11 +85,22 @@ await streetWalk('Wafer delivery', async ({ page, arrive, walk, aim, shot, posit
     await shot('handoff');
     await follow(waferPickup, true);
     await shot('complete');
-    await button('Deliver again').click();
-    await button('End delivery').waitFor();
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await page.setViewportSize({ width: 375, height: 760 });
+    if (process.argv.includes('--receipt')) {
+      const receipt = page.locator('.wafer-receipt');
+      const [outward, inward, total] = (await receipt.locator('dd').allTextContents()).map(s => parseInt(s, 10));
+      assert.ok(outward > 700 && outward < 760);
+      assert.ok(inward > 650 && inward < 740);
+      assert.equal(outward + inward, total);
+      const bounds = await receipt.boundingBox();
+      assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 375 && bounds.y + bounds.height < 760);
+      console.log('Metres walked', { outward, inward, total });
+      await shot('phone-receipt');
+    }
+    await button('Deliver again').click();
+    await button('End delivery').waitFor();
     async function tap(name) {
       const item = button(name);
       await item.scrollIntoViewIfNeeded();
@@ -103,6 +114,7 @@ await streetWalk('Wafer delivery', async ({ page, arrive, walk, aim, shot, posit
     await tap('Explore');
     await page.getByRole('searchbox').fill('wafer');
     await tap('Deliver wafers to Ice Monki');
+    assert.equal(await page.locator('.wafer-receipt:visible').count(), 0);
     await tap('Pick up wafers');
     await marker.filter({ hasText: /Wafers for Ice Monki.*m on foot/ }).waitFor();
     assert.equal(await page.locator('.street-tips:visible').count(), 0);

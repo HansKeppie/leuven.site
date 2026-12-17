@@ -542,6 +542,46 @@
   padding: 0;
   font-size: 15px;
 }
+.wafer-receipt {
+  background: #fff3d4;
+  color: #233831;
+  border-radius: 4px;
+  padding: 14px 18px 20px;
+  mask: radial-gradient(5px at 50% 100%, transparent 93%, black) 0 0 / 12px 100%;
+  font-variant-numeric: tabular-nums;
+}
+.wafer-receipt header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: 600 23px/1.1 Newsreader, Georgia, serif;
+}
+.wafer-receipt svg {
+  color: #a44f24;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.wafer-receipt dl { margin: 8px 0 0; }
+.wafer-receipt dl > div {
+  padding: 3px 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wafer-receipt dd {
+  margin: 0;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.wafer-receipt dl > div:last-child {
+  border-top: 1px dashed #716a52;
+  font-weight: 750;
+  margin-top: 6px;
+  padding-top: 8px;
+}
 .circuit-menu footer, .circuit-menu label {
   display: flex;
   align-items: center;
