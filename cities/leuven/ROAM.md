@@ -92,6 +92,8 @@ In Explore, search for Martelarenplein and choose **Find three landmarks**. Foll
 
 Tap the chevron on the sketch to fold it into a numbered tab. Tap the tab to open it again. The gold route stays visible when the clue is folded, and reaching a landmark opens the next sketch. With a keyboard, focus the chevron and press Enter.
 
+[Replay the turn towards the clock](tests/clockApproach.test.ts) at 15, 30 and 60 fps, with and without a 100 ms frame at the last bend. In the 17 December map check, all six runs arrived once between 7.95 and 7.99 seconds and finished within a millimetre of the clock pin. Keeping the old heading missed the pin and eventually reached a wall at every rate. No run crossed the wall. The missed turn is one possible explanation for a failed phone walk.
+
 After the last stop you can see how many routes you used and play again. [Check an early visit, a hint and a full Dutch walk on a narrow screen](bake/verify-square-clues.mjs).
 
 ```sh
