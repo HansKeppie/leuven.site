@@ -68,6 +68,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       sleeve.hide();
       grips.hide();
       if (!enabled || !nav) {
+        walking.resetReturn();
         if (cycle?.engine && cycle.taken && !cycle.taken.busy && nav) {
           const take = cycle.taken;
           model.root.position.copy(take.position);
@@ -146,7 +147,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
         const travelled = Math.hypot(origin.x - start.x, origin.z - start.z);
         clear = Math.min(clear, (3.8 + travelled * (wing ? 0.98 : 0.76)) / distance);
       }
-      length = Math.min(clear, length + dt * 2.7);
+      length = walking.extend(length, clear, dt, streetView && !still);
       if (!streetView && length < 0.31) return;
       cam.position.addScaledVector(boom, length);
       if (streetView && !walking.showBody(length * boom.length(), dt)) return;

@@ -20,13 +20,23 @@ async function sweep(tier, [mode, drop, start, end]) {
   page.on('pageerror', (err) => failures.push(err.message));
   const tag = tier + '-' + mode;
   try {
+    if (new URL(base).protocol === 'https:') {
+      await page.route('**/*', route => {
+        const req = route.request(), url = new URL(req.url());
+        if (req.method() !== 'GET' || url.origin !== base || url.pathname === '/api/stream') return route.abort();
+        return route.continue();
+      });
+      await page.context().routeWebSocket('**/*', socket => socket.close());
+    }
     await page.addInitScript((tier) => {
       sessionStorage.setItem('lb.force', '1');
       localStorage.setItem('leuven.multiplayer', 'off');
+      localStorage.setItem('leuven.stamps', '["Boekarest"]');
       localStorage.setItem('lb.quality', JSON.stringify(tier));
     }, tier);
     await page.goto(base + '/?roam=' + drop, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.street-head span:text("Free roam")');
+    if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
     if (mode === 'bike') {
       await page.keyboard.press('c');
       await page.waitForSelector('.street-head span:text("Cycling")');
@@ -90,6 +100,23 @@ async function sweep(tier, [mode, drop, start, end]) {
       'one hide and restore per turn',
     );
     assert.ok(rows.at(-1).body);
+    if (mode === 'walk') {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.getByLabel('Travel motion').selectOption('reduced', { force: true });
+      const cdp = await page.context().newCDPSession(page);
+      const before = rows.at(-1).yaw;
+      for (let i = 0; i <= 16; i++) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: i === 0 ? 'touchStart' : 'touchMove',
+          touchPoints: [{ x: 317 - i * 13, y: 370 }],
+        });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForFunction(a => Math.abs(window.traceBody.at(-1).yaw - a) > 0.3, before);
+      assert.ok((await trace()).slice(rows.length).every(r => nav.positionOpen(r)));
+      await page.screenshot({path: join(out, tag + '-touch.jpg')});
+    }
+    assert.equal(await page.evaluate(() => localStorage.getItem('leuven.stamps')), '["Boekarest"]');
   } finally {
     await page.close();
   }

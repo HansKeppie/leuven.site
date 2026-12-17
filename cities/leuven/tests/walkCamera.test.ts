@@ -38,3 +38,36 @@ it.each([15, 30, 60, 120])('keeps the player out of brief gaps between corners a
   expect(rig.showBody(1.6, frame)).toBe(true);
   expect(rig.showBody(1.5, frame)).toBe(false);
 });
+
+it.each([30, 60, 120])('eases out without a kick or bounce and settles at the same time at %i fps', (fps) => {
+  const rig = walkCamera();
+  let length = rig.extend(1, 0, 1 / fps);
+  expect(length).toBe(0);
+  let speed = 0, biggestChange = 0;
+  for (let i = 1; i <= 2 * fps; i++) {
+    const next = rig.extend(length, 1, 1 / fps);
+    const outgoing = (next - length) * fps;
+    expect(outgoing).toBeGreaterThanOrEqual(0);
+    expect(outgoing).toBeLessThan(2.7);
+    biggestChange = Math.max(biggestChange, Math.abs(outgoing - speed));
+    speed = outgoing;
+    length = next;
+    if (i === fps / 2) expect(length).toBeCloseTo(1 - 4.4 * Math.exp(-3.4), 10);
+  }
+  expect(length).toBe(1);
+  expect(biggestChange).toBeLessThan(42 / fps);
+});
+
+it('stays clear through a second corner, a long frame and a mode switch', () => {
+  const rig = walkCamera();
+  const start = () => rig.extend(0.1, 1, 0.1);
+  const a = start();
+  expect(rig.extend(a, a + 0.002, 0.25)).toBe(a + 0.002);
+  expect(start()).toBe(a);
+  expect(rig.extend(a, 0.1, 1 / 120)).toBe(0.1);
+  expect(start()).toBe(a);
+  rig.resetReturn();
+  expect(start()).toBe(a);
+  expect(rig.extend(0.1, 1, 0.1, false)).toBeCloseTo(0.37);
+  expect(start()).toBe(a);
+});

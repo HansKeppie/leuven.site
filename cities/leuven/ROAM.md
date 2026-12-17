@@ -42,6 +42,12 @@ In **Settings → Action keys**, choose a key for interacting, the secondary act
 
 With a standard controller, move with the left stick and look with the right. **A** interacts, **B** takes the second action, **X** jumps or lifts, **Y** changes camera and the left bumper runs or descends. **Menu** opens Explore. Use the directional pad to focus a button, **A** to choose it or **B** to close the menu. **View** returns to the map. Release sticks and buttons after reconnecting.
 
+### Turning past a wall
+
+[Start on ’s Meiersstraat](https://leuven.site/?roam=139.454,182.78,1.3&camera=third). Hold **←** until the camera pulls in and clears the corner, then turn back with **→**. On foot and on a bike, the camera moves in immediately and eases back into position. Reduced motion keeps the previous constant return speed.
+
+On one local [two-way sweep](bake/verify-close-camera.mjs) at minimum quality, the largest frame-to-frame change in outward speed fell from 10.8 to 1.7 m/s on foot and from 12.8 to 0.6 m/s on the bike. Those numbers depend on the exact frames sampled. [The timing tests](tests/walkCamera.test.ts) compare the same opening at 30, 60 and 120 fps.
+
 ## Spoken directions
 
 The live status regions announce a new marker, arrival, boarding and each stop change. Bus and train announcements stay separate from the speed, distance and countdown displays. Activity updates include shop stamps, the tasting trail, the bread run, bouquet delivery, penalties, the boat course, zipline, landing and flight rings. Clearing a marker silently cancels the route.

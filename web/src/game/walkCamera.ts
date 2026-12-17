@@ -6,7 +6,32 @@ export function walkCamera() {
   const sample = new Vector3();
   let body = true;
   let clearTime = 0;
+  let velocity = 0;
   return {
+    resetReturn() {
+      velocity = 0;
+    },
+    extend(length: number, clear: number, dt: number, smooth = true) {
+      // Retraction always wins. Carry no momentum through a new obstruction
+      // or into another camera mode.
+      if (clear <= length || !smooth) {
+        velocity = 0;
+        return Math.min(clear, length + 2.7 * dt);
+      }
+      // Exact critically damped spring for this frame's available distance.
+      // Measure in fractions of the arm so bicycles settle as quickly as walkers.
+      const gap = clear - length;
+      const rate = 6.8;
+      const slope = velocity - rate * gap;
+      const decay = Math.exp(-rate * dt);
+      const remaining = (gap - slope * dt) * decay;
+      if (remaining <= 0.00005) {
+        velocity = 0;
+        return clear;
+      }
+      velocity = (velocity - rate * slope * dt) * decay;
+      return clear - remaining;
+    },
     clearance(origin: Vector3, arm: Vector3, radius: number, blocked: (p: Vector3) => boolean) {
       const length = arm.length();
       const count = Math.ceil(length / 0.125);
