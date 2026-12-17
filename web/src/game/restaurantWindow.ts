@@ -1,4 +1,5 @@
 import { MathUtils, type Material } from 'three';
+import { paneBounds, reflectedPeople, reflectionStrength } from './shopMirror.ts';
 import { U } from '../engine/env.ts';
 
 // Only the two stills used by the memory game override the restaurant.
@@ -24,6 +25,9 @@ export function restaurantWindow(glass: Material) {
     reflect.call(this, shader, renderer);
     shader.uniforms.uDiningLight = evening;
     shader.uniforms.uTableStudy = tableStudy;
+    shader.uniforms.uMirrorBounds = { value: paneBounds };
+    shader.uniforms.uMirrorPeople = reflectedPeople;
+    shader.uniforms.uMirrorStrength = reflectionStrength;
     shader.vertexShader = 'varying vec3 vDiningRay, vDiningWindow;\n' + shader.vertexShader.replace(
       '#include <project_vertex>',
       `#include <project_vertex>
@@ -32,7 +36,9 @@ export function restaurantWindow(glass: Material) {
     );
     shader.fragmentShader = `
       varying vec3 vDiningRay, vDiningWindow;
-      uniform float uDiningLight, uTableStudy;
+      uniform float uDiningLight, uTableStudy, uMirrorStrength;
+      uniform sampler2D uMirrorPeople;
+      uniform vec4 uMirrorBounds;
       // The centre bay is a solid door. Leave a double space for it.
       float tableX(float x) {
         float centre = clamp(floor((x + .97) / 1.62), -1., 2.);
@@ -116,6 +122,12 @@ export function restaurantWindow(glass: Material) {
         float view = (1. - smoothstep(1., 3., abs(ray.x))) * (1. - smoothstep(.02, .035, diningPixel));
         vec3 room = diningRoom(vDiningWindow.xy, ray, diningPixel, uLitWindows);
         outgoingLight = mix(outgoingLight, room + outgoingLight * (.34 - .23 * uLitWindows), view);
+        if (uTableStudy == 0. && uMirrorStrength > 0.) {
+          vec2 uv = (vDiningWindow.xy - uMirrorBounds.xy) / (uMirrorBounds.zw - uMirrorBounds.xy);
+          vec4 person = texture2D(uMirrorPeople, vec2(1. - uv.x, uv.y));
+          vec3 street = vec3(.022, .035, .063) * (.4 + person.g * 1.5);
+          outgoingLight = mix(outgoingLight, street, person.a * uMirrorStrength * view);
+        }
       }
       #include <opaque_fragment>`,
     );

@@ -236,6 +236,7 @@ import './windowPuzzle.css';
 import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
+import { shopMirror } from './shopMirror.ts';
 import { streetActorShadows } from './streetLighting.ts';
 import { bandagisterie, belleVueLamp, filosofia, fomarLamp, lukemieke, mediterranee, vlinderPaving, wilseleLevel } from '../../../shared/fittedFronts.ts';
 import { streetSky } from './streetSky.ts';
@@ -629,6 +630,7 @@ export function enterStreet(
   );
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r, follow.model.root);
+  const mirror = shopMirror(en.r, follow.model.root);
   const shadowCasters: THREE.Object3D[] = [];
   const projection = new THREE.Matrix4(),
     shadowCentre = new THREE.Vector3(),
@@ -4524,6 +4526,7 @@ export function enterStreet(
     streetDetails.shadePlants(contacts);
     contacts.finish();
     actorShadows.draw(cam.position, shadowCasters, en.quality, now);
+    mirror.draw(cam, diningGame.panel.open ? undefined : windows.loadedHeight(filosofia.file), shadowCasters, U.uLamps.value);
     let footstep: 'left' | 'right' | undefined;
     if (
       ((!room && lift < 0.04) || (!!nave && !organ.panel.open)) &&
@@ -4650,6 +4653,7 @@ export function enterStreet(
     prints.dispose();
     canopy.dispose();
     turf.dispose();
+    mirror.dispose();
     actorShadows.dispose();
     shopfronts.dispose();
     centralStorefronts.dispose();

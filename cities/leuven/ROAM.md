@@ -304,6 +304,8 @@ The entrance follows the bevel between the two mapped walls. The [photographs](S
 
 [Step up to the windows at dusk](https://leuven.site/?roam=-33.7272,629.8653,-3.11877&light=dusk&camera=first&pitch=-0.07). Move sideways and watch the nearest table shift against the chairs and the panelling. The three dining windows share a scene. The table settings, bottles and pendant lights are imagined. The lamps fade between 22:30 and 23:30 in the game.
 
+[Stand in front of the red table runner](https://leuven.site/?roam=-33.7272,629.8653,-3.11877&light=dusk&camera=third&pitch=-0.07). Sidestep to see your reflection cross the glass. Passing pedestrians appear too. At dusk and after dark the three panes share one 256 × 96 image of nearby people. The memory game leaves them out. [Check both angles on the lowest setting](bake/verify-glass-walk.mjs) and [compare the reflection against the position of a walker](tests/restaurantWindow.test.ts).
+
 [Check both approaches, the door and three lighting conditions](bake/verify-restaurant-window.mjs).
 
 ```sh
