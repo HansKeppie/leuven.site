@@ -211,6 +211,7 @@ import * as THREE from 'three';
 import type { Engine } from '../engine/engine.ts';
 import { STREET_LAMP_LIGHTS, U } from '../engine/env.ts';
 import { h } from '../ui/dom.ts';
+import { stationPrints } from './stationPrints.ts';
 import { streetRain } from './streetRain.ts';
 import { impactEffects, type Impact } from './impact.ts';
 import { riderFall } from './riderFall.ts';
@@ -344,7 +345,8 @@ export function enterStreet(
   const playerFloor = (x: number, z: number) => spiral.height(x, z) ?? floor(x, z);
   const clearSpiral = stationSpiral(scene);
   const follow = followCamera(scene, playerFloor),
-    rain = streetRain(scene);
+    rain = streetRain(scene),
+    prints = stationPrints(scene, floor);
   const turf = streetTurf(scene, floor, (x, z) => traversal.canPlant(x, z));
   // The full 30CC building replaces the old ground-floor shopfront.
   const central = (layouts.details?.centralStorefronts ?? []).filter((s) => s.id !== 'schouwburg');
@@ -4465,6 +4467,7 @@ export function enterStreet(
     streetDetails.shadePlants(contacts);
     contacts.finish();
     actorShadows.draw(cam.position, shadowCasters, en.quality, now);
+    let footstep: 'left' | 'right' | undefined;
     if (
       ((!room && lift < 0.04) || (!!nave && !organ.panel.open)) &&
       !flight.mode &&
@@ -4481,10 +4484,14 @@ export function enterStreet(
       if (stride > 0.65 + speed * 0.08) {
         stride = 0;
         if (!nave) rain.footprint(x, z, yaw, left ? -0.14 : 0.14, speed);
-        audio.footstep(left ? 'left' : 'right', speed, nave ? 'square' : traversal.footing(x, z));
+        footstep = left ? 'left' : 'right';
+        audio.footstep(footstep, speed, nave ? 'square' : traversal.footing(x, z));
         left = !left;
       }
     }
+    prints.update(dt, x, z, facing, U.uShower.value,
+      !room && !flight.mode && !boat && !car.active && !bus.onboard && !rail.active && !cycle && !fall.active && !person.riding,
+      footstep, moving && lift < 0.04 ? follow.model : undefined);
     en.post.render(scene, cam, {
       ...sky.state,
       dist: 20,
@@ -4578,6 +4585,7 @@ export function enterStreet(
     contacts.dispose();
     follow?.dispose();
     rain?.dispose();
+    prints.dispose();
     turf.dispose();
     actorShadows.dispose();
     shopfronts.dispose();

@@ -80,6 +80,17 @@ node cities/leuven/bake/verify-board-lights.mjs http://127.0.0.1:8787 shots/boar
 node --import tsx cities/leuven/bake/verify-station-clock.mjs http://127.0.0.1:8787 shots/station-clock
 ```
 
+## Wet footprints at Leuven station
+
+Set the weather to rain and walk from Martelarenplein through the central arch. Turn around inside the ticket hall to see the tread on the marble. The first six steps shed progressively less water. Each mark fades within nine seconds. The hall roof keeps the tiles free of raindrop ripples.
+
+[Compare shoes and a skateboard in the hall](bake/verify-station-prints.mjs) and [check the edge of the roof](bake/verify-rain-cover.mjs) on a local build.
+
+```sh
+node --import tsx cities/leuven/bake/verify-station-prints.mjs http://127.0.0.1:8787 shots/station-prints
+node --import tsx cities/leuven/bake/verify-rain-cover.mjs http://127.0.0.1:8787 shots/rain-cover
+```
+
 ## Walking directions at the next bend
 
 From [Leuven station](https://leuven.site/?roam=1013,-142,2.09235), choose **Explore → Set a marker → Ladeuzeplein**. The first right turn is 34 m away. A gold arrow above the minimap counts down to it. Left and right follow the route even if you look behind you.

@@ -9,9 +9,13 @@ function local({ x, z, yaw }: { x: number; z: number; yaw: number }) {
 }
 
 const station = stops[0];
+export const stationArch = { x: 1057.69, z: -169.61, yaw: -75.71 * Math.PI / 180 };
 const arcade = { ...brusselsestraat, yaw: -brusselsestraat.bearing * Math.PI / 180 };
 export const rainCover = /* glsl */ `
   bool underCover(vec3 p) {
+    // Use the same roof for falling drops and puddles on the ticket hall floor.
+    vec2 hall = ${local(stationArch)};
+    if (abs(hall.x) < 11.16 && hall.y < 0. && hall.y > -19.5 && p.y < 45.1) return true;
     // The 25 vaults and glazing between their trusses in perrons.py.
     // Wrap into the nearest bay so rain can still fall onto the curved roof.
     vec2 track = ${local(station)};

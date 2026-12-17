@@ -95,6 +95,7 @@ async function walk(x) {
 try {
   await page.addInitScript(() => localStorage.setItem('leuven.multiplayer', 'off'));
   await arrive(stationDoor);
+  await checks('hall', true, [{ x: 1059, y: 33, z: -170 }, { x: 1066, y: 34, z: -173 }]);
   await button('Platform 1 (E)').click();
   await button('Ride to Heverlee (E)').waitFor();
   const roof = [];

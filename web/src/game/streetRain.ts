@@ -46,12 +46,9 @@ export function streetRain(scene: T.Scene) {
       vec3 velocity=vec3(1.7+.6*seed.x,-9.-5.*seed.w,.55);
       vec3 delta=mod(seed.xyz*26.+velocity*clock-cameraPosition,26.)-13.;
       vec3 world=delta+cameraPosition;
-      // Keep the concourse dry while rain remains visible through the doorway.
-      vec2 station=world.xz-vec2(1057.69,-169.61);
-      vec2 hall=vec2(dot(station,vec2(.24683,.96908)),dot(station,vec2(.96908,-.24683)));
       vec2 fromBus=world.xz-bus.xy;
       bool aboard=dot(bus.zw,bus.zw)>.5 && abs(dot(bus.zw,fromBus))<6.12 && abs(dot(vec2(bus.w,-bus.z),fromBus))<1.34;
-      if(aboard || underCover(world) || shopOpening(world) || (abs(hall.x)<11.16 && hall.y>0. && hall.y<19.5 && world.y<45.1)){
+      if(aboard || underCover(world) || shopOpening(world)){
         gl_Position=vec4(2.,2.,2.,1.);
         return;
       }
