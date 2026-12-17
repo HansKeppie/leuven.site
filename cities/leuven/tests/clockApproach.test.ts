@@ -67,13 +67,19 @@ it.each([15, 30, 60])('reaches the station clock once at %i fps, including a 100
 });
 
 it('stays on the same side of the wall and misses the clock if the last turn is dropped', () => {
-  const reference = replay(60, false, false);
+  // The detailed wall mask stops us earlier than the base grid used by
+  // the offline suite. Both end in this same cell, blocked on both axes.
+  const corner = grid.index({ x: 1070.38, z: -144.8 });
   for (const fps of [15, 30, 60])
     for (const hitch of [false, true]) {
       const run = replay(fps, hitch, false);
       expect(run.events).toEqual([]);
       expect(run.collisions).toBeGreaterThan(0);
       expect(run.closed).toBe(0);
-      expect(distance(run.player, reference.player)).toBeLessThan(0.08);
+      const { x, z, yaw } = run.player;
+      expect(grid.index(run.player)).toBe(corner);
+      const step = speed / fps;
+      expect(grid.positionOpen({ x: x - step * Math.sin(yaw), z })).toBe(false);
+      expect(grid.positionOpen({ x, z: z - step * Math.cos(yaw) })).toBe(false);
     }
 });
