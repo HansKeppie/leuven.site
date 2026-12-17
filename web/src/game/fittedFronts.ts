@@ -1465,11 +1465,14 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
     const surface = finish(kind);
     if (file === werf.file && kind === 'ShopGlass') surface.opacity = .15;
     if (file === werf.file && kind === 'Room') {
+      const contact = new T.TextureLoader().load('/game/materials/werf-floor.png');
+      surface.addEventListener('dispose', () => contact.dispose());
       surface.customProgramCacheKey = () => 'Werf dining room';
       surface.onBeforeCompile = shader => {
+        shader.uniforms.uCafeContact = { value: contact };
         shader.vertexShader = 'varying vec3 vCafe;\n' + shader.vertexShader.replace(
           '#include <begin_vertex>', '#include <begin_vertex>\n vCafe = position;');
-        shader.fragmentShader = 'varying vec3 vCafe;\n' + shader.fragmentShader.replace(
+        shader.fragmentShader = 'uniform sampler2D uCafeContact;\nvarying vec3 vCafe;\n' + shader.fragmentShader.replace(
           '#include <emissivemap_fragment>', `
           #include <emissivemap_fragment>
           vec2 pos = vCafe.xz;
@@ -1479,15 +1482,13 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
           vec3 cafeLight = vec3(.51,.338,.202) * (1. + counter) + vec3(.27,.295,.33) * window;
           float edge = min(min(pos.x+9.1,5.42-pos.x), min(-pos.y, pos.y+6.85));
           cafeLight *= .6 + .4 * smoothstep(.5, 2.5, edge);
-          if (vCafe.y < ${cafePlan.floor + .01}) {
-            // Distances to the seven tables and their chair backs on the floor only.
-            float distance2 = 100.;
-            vec2 offset;
-            ${cafePlan.tables.map(([u, d]) => `
-              offset = (pos - vec2(${u}, ${d})) * vec2(.93, 1.24);
-              distance2 = min(distance2, dot(offset, offset));`).join('')}
-            float occlusion = .32 + .68 * smoothstep(.04,1.19,distance2);
-            diffuseColor.rgb *= occlusion * (.49 + .51 * smoothstep(.0,.48,edge));
+          if (abs(vCafe.y - ${cafePlan.floor}) < .002) {
+            // The first row of the baked mask faces the windows. The bar,
+            // chair feet and table legs share one floor sample.
+            vec2 uvFloor = vec2((pos.x - (${cafePlan.centre})) / ${2 * cafePlan.halfWidth} + .5,
+                                1. + pos.y / ${cafePlan.depth});
+            float contact = texture2D(uCafeContact, uvFloor).r;
+            diffuseColor.rgb *= (1. - .94 * contact) * (.49 + .51 * smoothstep(.0,.48,edge));
           }
           totalEmissiveRadiance += diffuseColor.rgb * cafeLight;`);
       };

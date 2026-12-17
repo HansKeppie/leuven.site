@@ -296,6 +296,8 @@ The yellow shelf edges, hanging lights, cups, ceiling beams and kitchen rolls co
 
 [Approach in third person](https://leuven.site/?roam=75.19551,294.52474,2.481&camera=third&pitch=0). Stop on the stone steps, walk inside and return to the terrace. The camera moves in smoothly before the doorway. Your pace and foot placement follow the three treads. [Replay both views and check shoe contact](bake/verify-werf-steps.mjs). On the same walk in Chrome the largest single frame change in third person fell from 3.43 m to 10.3 cm. The largest vertical change in first person fell from 4.3 to 1.1 cm. [Try 30, 60 and 120 fps with a 100 ms stall](tests/cafeStairs.test.ts) and [check the sloping pavement by Sint-Michielskerk](bake/verify-church-steps.mjs).
 
+Look down at the chairs by the window, then follow the shadow along the bottom of the bar. [Compare daylight with dusk on mini](bake/verify-cafe-shadows.mjs). The room still takes one draw per frame. [Check the floor against the feet of all 28 chairs and seven tables](tests/cafeShadows.test.ts). The generator uses the stronger shadow at each point where two feet overlap.
+
 ### Pepas at Naamsestraat 36
 
 [Face the corner door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or search for **Pepas Vegan Frituur** under **Explore**. Walk straight through the doorway. Turn towards the lit snack case, look right for the neon above the bench and look back at Collegeberg through the side window. Walk back out or use **E** to return to the street. In third person, the view switches to first person inside and returns to the previous view outside.

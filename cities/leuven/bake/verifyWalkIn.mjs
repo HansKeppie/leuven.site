@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
 const origin = process.argv[2] ?? 'http://localhost:8787';
-export async function verifyWalkIn({ name, site, room, mesh, lookAt, explore, enter, exit, old, tour }) {
+export async function verifyWalkIn({ name, site, room, mesh, lookAt, explore, enter, exit, old, tour, small = false }) {
   await streetWalk(name, async (controls) => {
     const { page, arrive, aim, look, position, shot, overhead, syncAim } = controls;
     await page.addInitScript(() => {
@@ -40,7 +40,7 @@ export async function verifyWalkIn({ name, site, room, mesh, lookAt, explore, en
       console.log(view, 'median, p95 ms', intervals[45].toFixed(1), intervals[85].toFixed(1));
     }
     const lighting = (phase) => page.getByLabel('Street lighting').selectOption(phase, { force: true });
-    await arrive(room.approach, site, ready);
+    await arrive(room.approach, site, ready, small);
     if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
     await lighting('day');
     await look('front', site, 0.18);

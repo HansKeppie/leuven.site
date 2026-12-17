@@ -5,7 +5,10 @@ from math import cos, sin, pi
 from pathlib import Path
 import json
 import sys
+import struct
+import zlib
 import bpy
+import numpy as np
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
@@ -540,12 +543,49 @@ for x in (-1.18, 3.35, 3.69):
     rod((x, 1.553, -5.312), (x, 1.693, -5.312), 0.024, dark)
 
 
+# One floor mask for the whole room. Light from the front windows softens
+# behind the chair seats. The darkest part stays directly under each foot.
+cols, rows = 768, 384
+floor_x = left + (np.arange(cols) + 0.5) * (right - left) / cols
+floor_z = (np.arange(rows)[:, None] + 0.5) * back / rows
+shade = np.zeros((rows, cols))
+
+
+def shadow(x, z, w, h, opacity):
+    # Combine overlapping penumbras by maximum so close feet keep one shadow.
+    r2 = ((floor_x - x) / w) ** 2 + ((floor_z - z) / h) ** 2
+    np.maximum(shade, opacity * np.exp(-r2), out=shade)
+
+
+def foot(x, z, radius):
+    shadow(x, z - 0.025, radius * 2.8, radius * 3.9, 0.47)
+    shadow(x, z, radius, radius, 0.95)
+
+
+def write_floor():
+    # 8-bit grayscale, unfiltered scanlines. The first row faces the street.
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    bar = np.maximum(0, np.maximum(bar_a - floor_x, floor_x - bar_b))
+    dist = np.hypot(bar, np.maximum(0, floor_z - bar_d))
+    np.maximum(shade, 0.83 * np.exp(-dist / 0.153), out=shade)
+    pixels = np.rint(shade * 255).astype(np.uint8)
+    raw = b"".join(b"\x00" + row.tobytes() for row in pixels)
+    header = struct.pack(">IIBBBBB", cols, rows, 8, 0, 0, 0, 0)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+    (here.parent / "static/game/materials/werf-floor.png").write_bytes(png)
+
+
 def chair(x, z, tint, angle):
     start = len(vertices)
     for i in (-1, 1):
         for j in (-1, 1):
+            u, d = i * 0.193, j * 0.194
+            foot(x + u * cos(angle) + d * sin(angle), z - u * sin(angle) + d * cos(angle), 0.052)
             rod((i * 0.193, 0.14, j * 0.194), (i * 0.171, 0.586, j * 0.17), 0.019, dark, 5)
         rod((i * 0.179, 0.572, 0.164), (i * 0.183, 1.044, 0.246), 0.021, dark, 5)
+    shadow(x, z - 0.075, 0.343, 0.318, 0.42)
     box(0, 0.596, 0, 0.423, 0.059, 0.424, tint)
     for y in (0.844, 0.987):
         box(0, y, 0.211, 0.427, 0.094, 0.035, tint)
@@ -553,8 +593,10 @@ def chair(x, z, tint, angle):
 
 
 for i, (x, z) in enumerate(tables["tables"]):
+    shadow(x, z - 0.12, 0.72, 0.86, 0.69)
     for side in (-1, 1):
         for k in (-1, 1):
+            foot(x + side * 0.358, z + k * 0.518, 0.077)
             box(x + side * 0.358, 0.514, z + k * 0.518, 0.069, 0.75, 0.069, dark)
             chair(
                 x + side * 0.611,
@@ -572,6 +614,7 @@ for i, (x, z) in enumerate(tables["tables"]):
         rod((x + 0.226 * k, 0.96, z + 0.06 * k), (x + 0.226 * k, 1.09, z + 0.06 * k), 0.043, "db7a5c", 8)
         rod((x + 0.241 * k, 0.96, z + 0.312 * k), (x + 0.241 * k, 1.02, z + 0.312 * k), 0.109, chalk, 12)
         rod((x + 0.241 * k, 1.02, z + 0.312 * k), (x + 0.241 * k, 1.024, z + 0.312 * k), 0.089, "cd762b", 12)
+write_floor()
 move(furniture_start, 0, lift, 0)
 for i in range(4):
     x = -7.605 + i * 1.486
