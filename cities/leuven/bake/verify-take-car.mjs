@@ -208,14 +208,16 @@ async function run(label, touch, rolling, drop) {
       await release();
     }
     await page.waitForFunction(() => window.carTrial.rows.at(-1)?.player[0] < 0.46, null, { timeout: 16000 });
-    await button('Take vehicle (E)').waitFor({ timeout: 16000 });
+    const offer = high ? 'Take van (E)' : 'Take car (E)';
+    await button(offer).waitFor({ timeout: 16000 });
+    assert.equal(await page.locator('.rider-pin:not([hidden]), .rider-hint:not([hidden])').count(), 1);
     if (!rolling)
       await page.waitForFunction(
         () => window.carTrial.rows.at(-1)?.speed === 0 && window.carTrial.rows.at(-1).player[0] < 0,
         null,
         { timeout: 3500 },
       );
-    await click('Take vehicle (E)', 'e');
+    await click(offer, 'e');
     await peer?.enter();
     await page.waitForSelector('.street-head span:text("Driving")', { timeout: 14000 });
     if (windscreen) await click('First person', 'v');
@@ -353,7 +355,7 @@ try {
     kerbvan: '-1877.266,-602.421,-1.889',
     'cameras-van': '840,-111.48,-1.318',
     kerb: '-1879.268,-603.080,-1.889',
-    avenue: '832.04,-109.45,.35',
+    avenue: '830,-108.95,-1.318',
     estate: '857,-115.8,-1.318',
   };
   for (const [site, drop] of Object.entries(routes))

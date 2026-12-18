@@ -18,7 +18,7 @@ async function trial(label, kind, touch, mode) {
       : '963,-138.912,-1.318'
     : kind === 'van'
       ? '840,-111.48,-1.318'
-      : '832.04,-109.45,.35';
+      : '830,-108.95,-1.318';
   const page = await browser.newPage({ viewport: { width: 540, height: 600 }, hasTouch: touch, isMobile: touch });
   try {
     page.setDefaultTimeout(18000);
@@ -132,8 +132,9 @@ async function trial(label, kind, touch, mode) {
       if (touch) await finger('touchEnd');
       else await page.keyboard.up('d');
     } else await page.waitForFunction(() => window.trial.rows.at(-1)?.pose[0] < 0.46);
-    await button('Take vehicle (E)').waitFor({ timeout: 4200 });
-    await click('Take vehicle (E)', 'e');
+    const offer = bike ? 'Take bicycle (E)' : kind === 'van' ? 'Take van (E)' : 'Take car (E)';
+    await button(offer).waitFor({ timeout: 4200 });
+    await click(offer, 'e');
     if (!touch) await page.keyboard.press('e');
     await page.waitForFunction(() => window.trial.claim, null, { timeout: 2100 });
     await button('Cancel (E)').waitFor({ timeout: 2100 });

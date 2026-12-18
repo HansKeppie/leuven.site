@@ -381,11 +381,24 @@ The north-up minimap shows other players in their nameplate colours. Coloured ar
 node --import tsx cities/leuven/bake/verify-take-bike.mjs http://127.0.0.1:8787 shots/station-return 'station-(left|right)' --return
 ```
 
+### Choosing a vehicle at the station
+
+[Stand beside the van route on Bondgenotenlaan](https://leuven.site/?roam=840,-111.48,-1.318&camera=third). A bicycle may pass first. Wait for **Take van** and the green marker by the driver’s mirror. If the van has no room to open its door, an approaching cyclist can still offer **Take bicycle**. The chevron then points at the cyclist. [Look for a car farther down the avenue](https://leuven.site/?roam=830,-108.95,-1.318&camera=third). The traffic mix and arrival times can vary.
+
+When the marker falls outside the screen, a hint gives the side or says the vehicle is behind you. Press **E** or tap to take the vehicle shown. If it leaves reach during a press, lift your finger and tap the new prompt. [The press tracks the actual vehicle](../../web/src/game/actionPress.ts) even when another car replaces it with the same label.
+
+[Check all three prompts on a phone viewport](bake/verify-ride-offer.mjs), [test a blocked door and a change of target](tests/takeCar.test.ts) and [watch the van from a second browser](bake/verify-take-car.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-ride-offer.mjs http://127.0.0.1:8787 shots/ride-offer
+node --import tsx cities/leuven/bake/verify-take-car.mjs http://127.0.0.1:8787 shots/ride-peer '^cameras-van-stopped-touch$' --peer
+```
+
 ### Watching a vehicle handover
 
-With **Multiplayer** on, meet on Ramberg or Bondgenotenlaan. Let one player choose **Take vehicle**. Both players see the same bicycle, car or delivery van, the occupant stepping away and the player taking the seat. The second player can join partway through and see the action in progress. After dismount, the last vehicle remains visible to nearby players while its owner stays on foot within 85 metres of it.
+With **Multiplayer** on, meet on Ramberg or Bondgenotenlaan. Let one player choose **Take bicycle**, **Take car** or **Take van**. Both players see the same bicycle, car or delivery van, the occupant stepping away and the player taking the seat. The second player can join partway through and see the action in progress. After dismount, the last vehicle remains visible to nearby players while its owner stays on foot within 85 metres of it.
 
-An occupied vehicle from another player never offers **Take vehicle**. If two players choose the same local traffic vehicle at once, the first claim received by the room wins. The other player stays on foot. Disconnecting removes that player's vehicle and both characters from the other view. A reconnect uses the current pose and a new player number.
+Vehicles occupied by other players stay under their control. If two players choose the same local traffic vehicle at once, the first claim received by the room wins. The other player stays on foot. Disconnecting removes that player's vehicle and both characters from the other view. A reconnect uses the current pose and a new player number.
 
 The [second-browser check](bake/verify-shared-ride.mjs) records four views and tracks both characters, one vehicle per traffic slot, door and wheel movement and the final parking position. It disconnects and reconnects the owner before leaving through Map. Append `--late` to join during the action. Run each check separately on a local server.
 

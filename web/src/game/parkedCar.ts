@@ -21,6 +21,12 @@ const square = { x: 967.821, z: -151.85, yaw: 0.42 };
 const south = { x: 1044, z: -66, yaw: 0.249 };
 type Floor = (x: number, z: number) => number;
 type Car = ReturnType<typeof estate>;
+type VehiclePrompt = {
+  target: Car['root'];
+  label: string;
+  blocked?: boolean;
+  marker?: Car;
+};
 type Traffic = { kind: string; root: T.Object3D; occupied?: Occupied; passing?: boolean };
 type Road = {
   blocksBike?: (p: Point, kind: string, facing: number) => boolean;
@@ -251,7 +257,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   function atDoor(p: Point = state, yaw = state.yaw) {
     return blocksEntrance(p, yaw, tall ? van.halfLength : 2.24, tall ? van.halfWidth : 0.936);
   }
-  function prompt(person: Explorer, nav: WalkGrid, road: Road) {
+  function prompt(person: Explorer, nav: WalkGrid, road: Road): VehiclePrompt | undefined {
     const previous = selected;
     selected = undefined;
     if (active) {
@@ -281,7 +287,11 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       }
       if (!valid()) return;
       selected = { target, occupied, valid };
-      return { target: target.root, label: occupied ? 'Take vehicle (E)' : high ? 'Drive van (E)' : 'Drive car (E)' };
+      return {
+        target: target.root,
+        label: occupied ? (high ? 'Take van (E)' : 'Take car (E)') : high ? 'Drive van (E)' : 'Drive car (E)',
+        marker: occupied ? target : undefined,
+      };
     }
     // Keep an offered neighbour until it goes out of reach, even
     // when another lane gets closer during the same touch.

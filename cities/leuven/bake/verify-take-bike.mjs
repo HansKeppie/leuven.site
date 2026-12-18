@@ -178,8 +178,8 @@ async function run(label, drop, style, side, touch) {
     );
     if (touch) await finger('touchEnd');
     else await page.keyboard.up(strafe);
-    await button('Take vehicle (E)').waitFor({ timeout: 5000 });
-    if (touch) await button('Take vehicle (E)').tap();
+    await button('Take bicycle (E)').waitFor({ timeout: 5000 });
+    if (touch) await button('Take bicycle (E)').tap();
     else await page.keyboard.press('e');
     await peer?.enter();
     await page.waitForFunction(() => window.take.rows.at(-1).taken, null, { timeout: 5000 });

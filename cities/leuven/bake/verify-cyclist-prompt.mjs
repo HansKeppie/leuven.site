@@ -27,7 +27,7 @@ async function run([label, drop, touch]) {
     hasTouch: touch,
   });
   const shot = (name) => page.screenshot({ path: join(out, label + '-' + name + '.jpg'), quality: 86 });
-  const button = page.getByRole('button', { name: 'Take vehicle (E)', exact: true });
+  const button = page.getByRole('button', { name: 'Take bicycle (E)', exact: true });
   page.setDefaultTimeout(28000);
   page.on('pageerror', (err) => errors.push(err.message));
   await page.addInitScript(() => {
@@ -56,7 +56,7 @@ async function run([label, drop, touch]) {
           }))
           .sort((a, b) => a.distance - b.distance);
         const visible = [...document.querySelectorAll('.roam-interact button')].some(
-          (b) => b.textContent === 'Take vehicle (E)' && b.offsetWidth > 0 && !b.disabled,
+          (b) => b.textContent === 'Take bicycle (E)' && b.offsetWidth > 0 && !b.disabled,
         );
         rows.push({ time: e.time - started, visible, ...cyclists[0] });
         return render.call(this, scene, cam, ...args);

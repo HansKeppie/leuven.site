@@ -69,7 +69,7 @@ try {
     } finally {
       await p.keyboard.up(key);
     }
-    await p.getByRole('button', { name: 'Take vehicle (E)', exact: true }).waitFor({ timeout: 3500 });
+    await p.getByRole('button', { name: 'Take bicycle (E)', exact: true }).waitFor({ timeout: 3500 });
   });
   await both((p) => p.keyboard.press('e'));
   await both((p) =>

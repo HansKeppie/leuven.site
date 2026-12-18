@@ -52,7 +52,7 @@ it('cancels a held touch when another car reaches the same position with the sam
     const actors = new Set([{ kind: 'driving', root: car.root, occupied }]);
     const offer = drive.prompt(p, nav, { traffic: () => actors, service: { covers: () => false } });
     expect(offer?.target).toBe(car.root);
-    expect(offer?.label).toBe('Take vehicle (E)');
+    expect(offer?.label).toBe('Take car (E)');
     button.textContent = offer!.label;
     update(offer!.target);
     if (slot === 0) event('pointerdown');
@@ -93,7 +93,10 @@ it.each([15, 120])(
         const head = driver.root.getWorldPosition(new T.Vector3());
         expect(wheel).toBeLessThan(-2);
         expect(drive.prompt({ ...p, z: -106.55 }, nav, road)).toBeUndefined();
-        expect(drive.prompt(p, nav, road)?.label).toBe('Take vehicle (E)');
+        const offer = drive.prompt(p, nav, road);
+        expect(offer?.label).toBe(high ? 'Take van (E)' : 'Take car (E)');
+        expect(offer?.marker?.body).toBe(occupied.car.body);
+        expect(offer?.marker?.slot).toBe(slot);
         drive.action(p);
         expect(claim).toHaveBeenCalledTimes(1);
         expect(actors.size).toBe(0);
@@ -344,7 +347,7 @@ it.each([15, 120])('holds the outer corner clear through a tight van turn at %i 
     traffic: () => traffic,
     service: { covers: ({ x, z }: { x: number; z: number }) => Math.hypot(x - obstacle.x, z - obstacle.z) < 0.155 },
   };
-  expect(drive.prompt(p, nav, road)?.label).toBe('Take vehicle (E)');
+  expect(drive.prompt(p, nav, road)?.label).toBe('Take van (E)');
   drive.action(p);
   const move = (seconds: number, forward: number) => {
     for (let i = 0; i < Math.round(seconds * hz); i++)
@@ -363,4 +366,39 @@ it.each([15, 120])('holds the outer corner clear through a tight van turn at %i 
   expect(root.rotation.y).toBeLessThan(0.2);
   expect(p.velocity).toBeLessThan(-2);
   drive.dispose();
+});
+
+it.each([15, 60])('discards the van press when a blocked door leaves a bicycle available at %i Hz', (hz) => {
+  const floor = () => 29;
+  const drive = parkedCar(new T.Scene(), floor);
+  const p: Explorer = { x: 832, z: -109.5, yaw: -1.571, pitch: 0, riding: false, velocity: 0 };
+  const button = Object.assign(new EventTarget(), { textContent: '', hidden: false, disabled: false });
+  const update = actionPress(button as unknown as HTMLButtonElement);
+  const event = (type: string) =>
+    button.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { pointerType: 'touch', pointerId: 7 }));
+  const occupied = trafficCar(3, floor, vi.fn());
+  occupied.car.update(832, -108, 0);
+  occupied.seat(1 / hz);
+  const bike = new T.Group();
+  const traffic = [{ kind: 'driving', root: occupied.car.root, occupied }];
+  const select = (blocked: boolean) => {
+    const offer = drive.prompt(p, nav, { traffic: () => traffic, service: { covers: () => blocked } });
+    button.textContent = offer?.label ?? 'Take bicycle (E)';
+    update(offer?.target ?? bike);
+  };
+  select(false);
+  expect(button.textContent).toBe('Take van (E)');
+  event('pointerdown');
+  select(true);
+  expect(button.textContent).toBe('Take bicycle (E)');
+  expect(event('click')).toBe(false);
+  event('pointerdown');
+  select(true);
+  expect(event('click')).toBe(true);
+  event('pointerdown');
+  select(false);
+  expect(event('click')).toBe(false);
+  expect(occupied.claim).not.toHaveBeenCalled();
+  drive.dispose();
+  occupied.dispose();
 });

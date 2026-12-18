@@ -76,7 +76,7 @@ await streetWalk('Entrances', async ({ page, arrive, aim, shot, position }) => {
     assert.equal(result.wrong, 0);
     await shot(name + '-door');
     await aim(frame.point(0, 9), -0.11);
-    await button('Take vehicle (E)').waitFor({ timeout: 65000 });
+    await button('Take bicycle (E)').waitFor({ timeout: 65000 });
     await shot(name + '-street');
     await aim(site, 0.06);
     await press(enter, touch);

@@ -138,7 +138,7 @@ export function population(
   const claimed = new Set<string>();
   const walkers = new WeakMap<T.Object3D, Traveller>();
   // The travelling avatar owns its draw. Only remove matching local
-  // traffic. Neither replica can become a target for Take vehicle.
+  // traffic. Neither replica can be taken from its driver.
   let shared: SharedVehicle[] = [];
   function occupiedByPeer(p: Point, kind: string, yaw?: number, key?: string) {
     return shared.some((v) => {

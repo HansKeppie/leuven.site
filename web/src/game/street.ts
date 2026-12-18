@@ -4184,22 +4184,35 @@ export function enterStreet(
       }
     }
     if (!take && canTake && !carOffer && !parkedOffer) take = people.offer(person, nav);
-    // At crossings several riders can be in reach. Mark only the one
-    // the button will actually select, and only while in camera view.
+    // A cyclist and a driver can share the same button. Project the
+    // selected vehicle only. The mirror stays with the sprung body.
     riderPin.hidden = riderHint.hidden = true;
-    if (take) {
-      take.target.head.getWorldPosition(riderScreen);
-      riderScreen.y += 0.34;
+    const marker = carOffer?.marker;
+    if (take || marker) {
+      if (marker) {
+        if (marker.slot === 3) riderScreen.set(1.11, 1.84, -1.08);
+        else riderScreen.set(.74, 1.51, -.997);
+        marker.body.localToWorld(riderScreen);
+      } else if (take) {
+        take.target.head.getWorldPosition(riderScreen);
+        riderScreen.y += 0.34;
+      }
+      // A mirror just behind the shoulder is still beside the player.
+      // Use the vehicle centre and a 90 degree rear sector. Projected
+      // X reverses sign when the point passes behind the camera.
+      const centre = marker?.root.position ?? riderScreen;
+      const dx = centre.x - person.x, dz = centre.z - person.z;
+      const right = dz * forwards.x - dx * forwards.z;
+      const behind = dx * forwards.x + dz * forwards.z < -Math.abs(right);
       riderScreen.project(cam);
       const { x, y, z } = riderScreen;
-      if (Math.abs(z) < 1 && Math.abs(x) < 1 && Math.abs(y) < 1) {
+      if (Math.abs(z) < 1 && Math.abs(x) < 1 - 18 / innerWidth && Math.abs(y) < 1 - 24 / innerHeight) {
         riderPin.hidden = false;
         riderPin.style.transform = `translate(${(1 + x) * innerWidth / 2}px,${(1 - y) * innerHeight / 2}px)`;
       } else {
-        const pos = take.target.root.position;
-        const behind = (pos.x - person.x) * forwards.x + (pos.z - person.z) * forwards.z < 0;
         riderHint.hidden = false;
-        setText(riderHint, behind ? 'Bicycle behind you' : x < 0 ? 'Bicycle on your left' : 'Bicycle on your right');
+        const vehicle = marker ? (marker.slot === 3 ? 'Van' : 'Car') : 'Bicycle';
+        setText(riderHint, vehicle + (behind ? ' behind you' : right < 0 ? ' on your left' : ' on your right'));
       }
     }
     action.hidden = rail.onboard
@@ -4333,7 +4346,7 @@ export function enterStreet(
               ? 'Ride motorcycle (E)'
               : 'Steal bicycle (E)'
           : undefined) ??
-        (take ? 'Take vehicle (E)' : undefined) ??
+        (take ? 'Take bicycle (E)' : undefined) ??
         handoff ??
         bread ??
         (balloon ? (trip.canGlide ? 'Paraglide (E)' : 'Step off (E)') : excursion?.action) ??
