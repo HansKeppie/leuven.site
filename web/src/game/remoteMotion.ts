@@ -7,11 +7,47 @@ const reserve = interval + 0.02;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const turn = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
-function blendVehicle(a: Pose['vehicle'], b: Pose['vehicle'], u: number): Pose['vehicle'] {
+type Segment = { to: Pose; duration: number; exitRate?: number };
+
+// Use the two known steering speeds at a packet boundary. Their harmonic
+// mean stays within twice the slower speed. At a reversal, stop or gap,
+// ease to rest without predicting the position of the next tyre.
+function steeringRate(a: Pose, segment: Segment, next?: Segment) {
+  const l = a.vehicle,
+    m = segment.to.vehicle,
+    r = next?.to.vehicle;
+  if (
+    !l ||
+    !m ||
+    !r ||
+    !next ||
+    !m.key.startsWith('driving:') ||
+    l.phase !== 'ride' ||
+    m.phase !== 'ride' ||
+    r.phase !== 'ride' ||
+    l.key !== m.key ||
+    m.key !== r.key ||
+    l.slot !== m.slot ||
+    m.slot !== r.slot ||
+    !segment.to.speed
+  )
+    return 0;
+  const before = (m.steer - l.steer) / segment.duration;
+  const after = (r.steer - m.steer) / next.duration;
+  return before * after > 0 ? (2 * before * after) / (before + after) : 0;
+}
+
+function blendVehicle(a: Pose['vehicle'], b: Pose['vehicle'], u: number, entry: number, exit: number): Pose['vehicle'] {
   const pose = u < 0.5 ? a : b;
   if (!a || !b || !pose || a.key !== b.key || a.slot !== b.slot) return pose;
   const mix = (l: number, r: number) => l + (r - l) * u;
   const angle = (l: number, r: number) => l + turn(r - l) * u;
+  // Cubic Hermite interpolation in segment time. One angle drives the
+  // steering column, the wrists and both front wheel contact directions.
+  const steer =
+    a.phase === 'ride' && b.phase === 'ride' && a.key.startsWith('driving:')
+      ? a.steer + (b.steer - a.steer) * u * u * (3 - 2 * u) + u * (1 - u) * ((1 - u) * entry - u * exit)
+      : mix(a.steer, b.steer);
   const h = a.walker,
     k = b.walker;
   return {
@@ -24,7 +60,7 @@ function blendVehicle(a: Pose['vehicle'], b: Pose['vehicle'], u: number): Pose['
     bank: mix(a.bank, b.bank),
     grade: mix(a.grade, b.grade),
     weight: mix(a.weight, b.weight),
-    steer: mix(a.steer, b.steer),
+    steer,
     wheel: angle(a.wheel, b.wheel),
     crank: angle(a.crank, b.crank),
     support: mix(a.support ?? 0, b.support ?? 0),
@@ -41,7 +77,8 @@ export function remoteMotion(start: Pose) {
     elapsed = 0,
     remaining = 0,
     rate = 1;
-  const queue: { to: Pose; duration: number }[] = [];
+  let entryRate = 0;
+  const queue: Segment[] = [];
   const pose = { ...start };
   const frame = { pose, travel: 0, stride: 0, warped: false };
   return (next: Pose, dt: number) => {
@@ -97,9 +134,11 @@ export function remoteMotion(start: Pose) {
     while (queue.length && elapsed >= queue[0].duration - 1e-8) {
       const segment = queue.shift()!;
       elapsed -= segment.duration;
+      entryRate = segment.exitRate ?? 0;
       from = segment.to;
     }
     if (!queue.length) {
+      entryRate = 0;
       Object.assign(pose, from);
       pose.vehicle = from.vehicle;
       pose.bike = from.bike;
@@ -117,7 +156,16 @@ export function remoteMotion(start: Pose) {
       pose.speed = from.speed + (to.speed - from.speed) * u;
       pose.mode = u < 0.5 ? from.mode : to.mode;
       pose.jacket = to.jacket;
-      pose.vehicle = blendVehicle(from.vehicle, to.vehicle, u);
+      // Choose the end tangent only once, when playback actually starts.
+      // A late packet must not reshape a turn already on screen.
+      if (u > 0 && from.vehicle) queue[0].exitRate ??= steeringRate(from, queue[0], queue[1]);
+      pose.vehicle = blendVehicle(
+        from.vehicle,
+        to.vehicle,
+        u,
+        entryRate * duration,
+        (queue[0].exitRate ?? 0) * duration,
+      );
       // Blend into takeoff and out of recovery, but never play a landing
       // backwards if the player jumps again on the first frame of contact.
       const begin = from.jump ?? 0,
@@ -125,11 +173,14 @@ export function remoteMotion(start: Pose) {
       if (from.mode !== to.mode || end < begin) pose.jump = u < 0.5 ? from.jump : to.jump;
       else if (from.jump === undefined && to.jump === undefined) pose.jump = undefined;
       else pose.jump = begin + (end - begin) * u;
-      const fall = from.fall, targetFall = to.fall;
+      const fall = from.fall,
+        targetFall = to.fall;
       pose.fall =
         fall && targetFall && targetFall[0] >= fall[0]
           ? [fall[0] + (targetFall[0] - fall[0]) * u, fall[1], fall[2]]
-          : u < 0.5 ? fall : targetFall;
+          : u < 0.5
+            ? fall
+            : targetFall;
       const wing = from.wing,
         target = to.wing;
       pose.wing =

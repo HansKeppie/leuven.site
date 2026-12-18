@@ -144,3 +144,48 @@ it('retains the reach and the supporting shoe through a burst of delayed poses',
   }
   expect(last).toBeCloseTo(0.6, 9);
 });
+
+it.each([30, 60, 120])('eases through a late steering packet at %i fps and holds the last reported angle', (fps) => {
+  const values = [0, 0.032, 0.141, 0.246, 0.279, 0.221, 0.116, -0.02, -0.158, -0.26, -0.226, -0.156, -0.044, 0, 0, 0];
+  const snapshot = (i: number): Pose => ({
+    ...start,
+    tick: i * 100,
+    speed: i < 13 ? 4 : 0,
+    vehicle: { ...car, phase: 'ride', steer: values[i] },
+  });
+  let current = snapshot(0),
+    packet = 0,
+    angle = 0,
+    velocity = 0,
+    peak = 0,
+    excursion = 0;
+  const advance = remoteMotion(current);
+  for (let i = 0; i < fps * 2.4; i++) {
+    const ms = (i * 1000) / fps;
+    if (packet + 1 < values.length && ms >= (packet + 1) * 100 + (packet === 5 ? 80 : 0)) current = snapshot(++packet);
+    const wheel = advance(current, 1 / fps).pose.vehicle!.steer * 1.41;
+    const rate = (wheel - angle) * fps;
+    peak = Math.max(peak, Math.abs(rate - velocity) * fps);
+    excursion = Math.max(excursion, Math.abs(wheel));
+    if (ms > 1700) expect(wheel).toBe(0);
+    velocity = rate;
+    angle = wheel;
+  }
+  expect(peak).toBeLessThan(fps === 30 ? 39 : 55);
+  expect(excursion).toBeGreaterThan(0.35);
+  expect(excursion).toBeLessThanOrEqual(0.279 * 1.41);
+});
+
+it('stays between reported steering angles through a stop, a gap and a vehicle switch', () => {
+  const moving: Pose = { ...start, vehicle: { ...car, phase: 'ride' } };
+  const held: Pose = { ...moving, tick: 100, speed: 0, vehicle: { ...car, phase: 'ride', steer: 0.25 } };
+  const advance = remoteMotion(moving);
+  for (let i = 0; i < 70; i++) {
+    const angle = advance(held, 0.01).pose.vehicle!.steer;
+    expect(angle).toBeGreaterThanOrEqual(0);
+    expect(angle).toBeLessThanOrEqual(0.25);
+    if (i > 22) expect(angle).toBe(0.25);
+  }
+  const newer: Pose = { ...moving, tick: 800, vehicle: { ...car, phase: 'ride', key: 'driving:122:2', steer: -0.18 } };
+  for (let i = 0; i < 50; i++) expect([0.25, -0.18]).toContain(advance(newer, 0.01).pose.vehicle!.steer);
+});

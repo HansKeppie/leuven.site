@@ -22,6 +22,20 @@ Choose **Explore → Pole vault** or [go to the runway at Gaston Roelants](https
 
 [Replay the van handover](bake/verify-take-car.mjs) with the filter `cameras-van` for the touch and keyboard views. On a [simulated 9 cm crossing](tests/vanSuspension.test.ts), the largest vertical step of the chase camera fell from 12.6 to 6.9 cm at 30 fps, from 7.3 to 3.7 cm at 60 fps and from 3.7 to 1.8 cm at 120 fps. The wheels stayed on the road and the van settled within 0.65 seconds of coming to a stop.
 
+#### Steering in multiplayer
+
+With multiplayer on, [watch from the opposite pavement](https://leuven.site/?roam=838.4993,-117.2893,0.2528&camera=first&pitch=-0.12) while another player [takes the van](https://leuven.site/?roam=840,-111.48,-1.318&camera=third). Watch their hands as they turn the front tyres, straighten up and brake. A late steering update leaves the current turn intact. With no further updates, the driver holds the last reported angle.
+
+[Replay one 80 ms delay at the station](bake/verify-steering.mjs) locally. The observer measures both grips in steering wheel coordinates and compares the column rotation with the front right tyre. The peak error at the grips stayed under 0.2 mm. These are simulation rates, with the time to submit a frame measured separately in desktop Chrome.
+
+| Simulation rate | Peak wheel acceleration before | After | Frame submission p95 before | After |
+| --- | ---: | ---: | ---: | ---: |
+| 30 fps | 41.2 rad/s² | 35.7 rad/s² | 6.5 ms | 6.6 ms |
+| 60 fps | 86.0 rad/s² | 41.9 rad/s² | 6.2 ms | 5.9 ms |
+| 120 fps | 116.6 rad/s² | 46.5 rad/s² | 6.3 ms | 6.2 ms |
+
+[Check the stop, packet gap and vehicle switch](tests/sharedRide.test.ts). For live local traffic use [the van handover](bake/verify-take-car.mjs) with the filter `cameras-van-stopped-keys` and `--peer`.
+
 ### Reflections on the station approach
 
 [Look down Bondgenotenlaan at night](https://leuven.site/?roam=1001.8,-141.8,0.89855&camera=first&pitch=-0.16&light=night&torch=off). Select **Rain** and wait for a car to turn onto Tiensevest. The two strips of light follow its headlamps across wet asphalt. The paint on the crossing and the pavement texture break up each reflection.
