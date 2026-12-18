@@ -43,3 +43,36 @@ it.each([0, 0.45, 0.75, 0.999])('gives each customer a different snack and stops
   expect(retry.perfect).toBe(0);
   expect(retry.ready).toBe(false);
 });
+
+it.each([0, 1, 2])('lets a returning customer change only row %i and approve the tray before paying', (row) => {
+  const guest = chipOrders(() => (row + 0.2) / 3, true);
+  const first = [...guest.ticket];
+  guest.pay();
+  expect(guest.served).toBe(false);
+  first.forEach((v, i) => guest.add(i, v));
+  guest.handOver();
+  expect(guest.approved).toBe(true);
+  guest.next();
+  expect(guest.number).toBe(1);
+  guest.add(0, (first[0] + 1) % 3);
+  expect(guest.tray).toEqual(first);
+  guest.pay();
+  guest.pay();
+  expect(guest.perfect).toBe(1);
+  guest.next();
+  expect(guest.number).toBe(2);
+  expect(guest.approved).toBe(false);
+  expect(guest.tray).toEqual(first);
+  expect(guest.ticket.filter((v, i) => v !== first[i])).toEqual([guest.ticket[row]]);
+  expect(guest.handOver()).toBe(['Snack', 'Fries', 'Sauce'][row]);
+  guest.pay();
+  expect(guest.served).toBe(false);
+  expect(guest.tray).toEqual(first);
+  guest.add(row, guest.ticket[row]);
+  guest.handOver();
+  expect(guest.approved).toBe(true);
+  expect(guest.finished).toBe(false);
+  guest.pay();
+  expect(guest.finished).toBe(true);
+  expect(guest.perfect).toBe(1);
+});

@@ -215,7 +215,7 @@ export function pedestrian(
       dt: number,
       speed: number,
       backwards = false,
-      activity?: string | Activity | { phase: number; floor: (x: number, z: number) => number; parcel?: Greeting } | { stairs: StairFrame } | { chair: ChairStep } | { glance: number },
+      activity?: string | Activity | { phase: number; floor: (x: number, z: number) => number; parcel?: Greeting } | { stairs: StairFrame } | { chair: ChairStep } | { glance: number; nod?: number },
       pedalAngle = 0,
       stance?: BoardWeights,
       steering = 0,
@@ -335,8 +335,8 @@ export function pedestrian(
         settleWrists?.();
       } else if (standing && rest) {
         const idle = rest.isRunning() ? rest.getEffectiveWeight() : 0;
-        const glance = typeof activity === 'object' && 'glance' in activity ? activity.glance : undefined;
-        standing.apply(dt, idle, next === actions.get('Walk') ? next.getEffectiveWeight() : 0, glance);
+        const glance = typeof activity === 'object' && 'glance' in activity ? activity : undefined;
+        standing.apply(dt, idle, next === actions.get('Walk') ? next.getEffectiveWeight() : 0, glance?.glance, glance?.nod);
         if (idle || fade > 0) settleWrists?.();
       } else if (pose === 'board' || (fade > 0 && !pose)) settleWrists?.();
       if (fade > 0) fade -= dt;

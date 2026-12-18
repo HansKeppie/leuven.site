@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { chipShop } from '../../../shared/pepas.ts';
-import { ChipQueue } from '../../../web/src/game/chipQueue.ts';
+import { ChipQueue, guestResponse } from '../../../web/src/game/chipQueue.ts';
 import { playableGrid } from './playableGrid.ts';
 
 const nav = playableGrid();
@@ -98,4 +98,42 @@ it('keeps separation when the visitor stops on the corner or at the game arrival
   }
   expect(gap).toBeGreaterThan(0.66);
   expect(clearance).toBeGreaterThan(0.56);
+});
+
+it.each([30, 60, 120])('keeps the same customer on their second trip at %i Hz', (hz) => {
+  const served = new Set<number>();
+  for (const seconds of [0, 4, 8, 14, 21, 28]) {
+    const queue = new ChipQueue();
+    for (let i = 0; i < hz * seconds; i++) queue.advance(1 / hz, chipShop.approach);
+    const i = queue.nextVisit();
+    expect(i).toBeGreaterThanOrEqual(0);
+    served.add(i);
+    const customer = queue.walkers[i];
+    for (let visit = 0; visit < 2; visit++) {
+      if (visit) expect(queue.nextVisit(i)).toBe(i);
+      expect(queue.walkers[i]).toBe(customer);
+      expect(customer.wait).toBeGreaterThan(0.95);
+      expect(customer.at).toBeLessThan(-2.49);
+      expect(Math.cos(customer.heading - 1.45)).toBeGreaterThan(0.999);
+      expect(customer.pace).toBeLessThan(0.01);
+    }
+    expect(queue.nextVisit(2)).toBe(-1);
+  }
+  expect(served).toEqual(new Set([0, 1]));
+});
+
+it('nods forward or shakes both ways, settling even across a missed frame', () => {
+  for (const hz of [30, 60, 120]) {
+    const signal = (answer: number) => Array.from({ length: hz }, (_, i) => guestResponse(answer, i / hz));
+    const yes = signal(1),
+      no = signal(-1);
+    expect(Math.max(...yes)).toBeGreaterThan(0.13);
+    expect(Math.min(...yes)).toBe(0);
+    expect(Math.min(...no)).toBeLessThan(-0.25);
+    expect(Math.max(...no)).toBeGreaterThan(0.25);
+    for (const answer of [-1, 0, 1]) {
+      expect(guestResponse(answer, 0.84)).toBe(0);
+      expect(guestResponse(answer, 1.67)).toBe(0);
+    }
+  }
 });

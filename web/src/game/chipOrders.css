@@ -122,7 +122,7 @@
   margin-right: .18em;
   color: #762019;
 }
-.street-ui .takeaway .roam-action {
+.street-ui .takeaway button.roam-action {
   flex: 1;
   background: #a8291e;
   color: white;
@@ -179,5 +179,104 @@
   .street-ui .takeaway fieldset button {
     min-height: 44px;
     padding: 4px;
+  }
+}
+
+.street-ui .takeaway.usual {
+  width: min(440px, 46vw);
+  margin: auto auto auto 4vw;
+}
+.takeaway.usual::backdrop {
+  background: linear-gradient(90deg, #26100ead, #26100e0d 62%);
+  backdrop-filter: none;
+}
+.takeaway.usual .changed {
+  color: #962819;
+  background: #ffe3a2;
+  margin-inline: -12px;
+  padding-inline: 12px;
+  border-radius: 6px;
+}
+.takeaway.usual .changed small {
+  font-weight: bold;
+}
+.street-ui .takeaway.usual header span {
+  font-size: .88em;
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .street-ui .takeaway.usual {
+    width: min(94vw, 450px);
+    margin: auto auto max(2dvh, env(safe-area-inset-bottom));
+    max-height: 67dvh;
+  }
+  .takeaway.usual::backdrop {
+    background: linear-gradient(0deg, #26100ead, #26100e00 80%);
+  }
+}
+@media (max-height: 730px), (max-width: 900px) {
+  .street-ui .takeaway.usual {
+    font-size: 14px;
+    padding-bottom: 10px;
+    --ticket-gutter: 12px;
+  }
+  .takeaway.usual::before {
+    height: 10px;
+    margin-bottom: 4px;
+  }
+  .takeaway.usual h2 {
+    margin: 4px 0;
+    font-size: 1.21em;
+  }
+  .takeaway.usual p {
+    min-height: 0;
+    margin: 7px 0;
+  }
+  .takeaway.usual li {
+    padding-block: 9px;
+  }
+  .takeaway.usual fieldset {
+    margin: 3px 0;
+    position: relative;
+    padding-left: 17%;
+  }
+  .takeaway.usual legend {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+    padding: 0;
+  }
+  .street-ui .takeaway.usual fieldset button {
+    min-height: 44px;
+    padding: 3px 2px;
+  }
+}
+@media (orientation: landscape) and (max-width: 720px) {
+  .street-ui .takeaway.usual {
+    width: min(64vw, 335px);
+    margin-left: 2vw;
+  }
+}
+.street-ui:has(.takeaway.usual[open]) > :not(.takeaway) {
+  visibility: hidden;
+}
+@media (max-width: 425px) and (orientation: portrait) {
+  .takeaway.usual fieldset {
+    padding-left: 0;
+  }
+  .takeaway.usual legend {
+    position: static;
+    transform: none;
+    font-size: .85em;
+  }
+  .street-ui .takeaway.usual fieldset button {
+    position: relative;
+    font-size: clamp(12px, 3.45vw, 14px);
+  }
+  .street-ui .takeaway.usual fieldset button[aria-pressed='true']::before {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 10px;
   }
 }

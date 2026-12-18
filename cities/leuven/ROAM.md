@@ -974,6 +974,18 @@ At the counter, press **F** or tap **Pack orders**. Read the ticket, choose **St
 
 The combinations are fictional. [Check the scoring and corrections](tests/chipOrders.test.ts) and [play in English and Dutch on keyboard and touch](bake/verify-orders.mjs).
 
+#### A regular at Pepas
+
+[Enter from Naamsestraat](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) with **E**, press **F** and choose **Serve a regular** on the first ticket. On touch, tap **Enter Pepas**, **Pack orders** and **Serve a regular**. Sam or Jules comes up from the queue. Pick a snack, fries and sauce. **Show the tray** to your customer. A head shake comes with a hint about the row to fix. **Check ticket** keeps your selections. After a nod, choose **Take payment** and **Next visit**.
+
+The same customer returns. Their last order is already on the tray. Change one item, show it to them and collect the second payment. The score counts trays accepted on the first try. **Play again** returns to the choice of games. The names, orders and payments are fictional. Reduced motion keeps the portrait still and gives the same written response.
+
+[Check the queue and gestures](tests/chipQueue.test.ts) at 30, 60 and 120 Hz, [test each substitution](tests/chipOrders.test.ts) and [play both visits](bake/verify-regular.mjs) in English and Dutch. The browser check follows the same character from the street into both visits, measures neck rotation, checks portrait and landscape layouts and reopens the original game.
+
+```sh
+node --import tsx cities/leuven/bake/verify-regular.mjs http://127.0.0.1:8787 shots/regular
+```
+
 #### Fries for Noor
 
 [Start at the Pepas door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16). Press **E** to enter, then **G** or **Deliver fries** at the counter. Pick up a cone, leave the shop and follow the gold line on foot. Look for Noor in yellow under the awning at De Werf on Hogeschoolplein.

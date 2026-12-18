@@ -65,7 +65,7 @@ export function standingMotion(figure: Object3D, seed: number) {
       }
       applied = false;
     },
-    apply(dt: number, weight: number, walk = 0, towards?: number) {
+    apply(dt: number, weight: number, walk = 0, towards?: number, nod = 0) {
       if (!weight && !walk) return;
       for (const { bone, position, rotation } of saved) {
         position.copy(bone.position);
@@ -75,6 +75,7 @@ export function standingMotion(figure: Object3D, seed: number) {
       time += dt * rate;
       if (towards !== undefined) {
         neck.quaternion.premultiply(turn.setFromAxisAngle(yaw, towards * 0.84));
+        if (nod) neck.quaternion.premultiply(turn.setFromAxisAngle(pitch, nod));
         waist.quaternion.premultiply(turn.setFromAxisAngle(twist, towards * 0.16));
       } else if (walk) {
         const look = walk * (0.78 + 0.22 * Math.sin(time * 1.6));

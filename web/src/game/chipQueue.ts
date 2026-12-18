@@ -142,4 +142,37 @@ export class ChipQueue {
       advance(back, out, visitor, dt / steps);
     }
   }
+
+  // "Next visit" skips the rest of the customer's walk out to the
+  // window and back. Advance both routes together until service.
+  nextVisit(returning?: number) {
+    if (returning !== undefined && !this.walkers[returning]) return -1;
+    const away = chipShop.approach;
+    let left = returning === undefined;
+    for (let i = 0; i < 600; i++) {
+      if (returning !== undefined && this.walkers[returning].at > 1) left = true;
+      const guest = this.walkers.findIndex(
+        (a, k) =>
+          (returning === undefined || returning === k) &&
+          a.at < counter + 0.08 &&
+          a.wait > 0.95 &&
+          a.pace < 0.01 &&
+          Math.cos(a.heading - 1.45) > 0.999,
+      );
+      if (left && guest >= 0) return guest;
+      this.advance(0.1, away);
+    }
+    return -1;
+  }
+}
+
+// Drive the gesture from elapsed time so a missed frame cannot add
+// a second nod. Start and finish with the neck at rest.
+export function guestResponse(answer: number, elapsed: number) {
+  const progress = Math.min(1, Math.max(0, elapsed / 0.84));
+  const wave = Math.sin(progress * Math.PI);
+  if (!answer || progress === 1) return 0;
+  return answer > 0
+    ? 0.25 * wave * wave * (0.51 - 0.49 * Math.cos(progress * Math.PI * 4))
+    : 0.399 * wave * wave * Math.sin(progress * Math.PI * 4);
 }

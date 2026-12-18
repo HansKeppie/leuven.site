@@ -1375,7 +1375,7 @@ export function enterStreet(
   const booking = reservationCard(t, pauseAtCounter, () => look.focus());
   const plates = tableCards(t, scene, pauseAtCounter, () => look.focus());
   const bookmark = bookmarkGame(t, scene, pauseAtCounter, () => look.focus());
-  const orders = orderCounter(t, pauseAtCounter, () => look.focus());
+  const orders = orderCounter(t, pauseAtCounter, () => look.focus(), customers);
   const delivery = friesTicket(t, scene, pauseAtCounter, () => look.focus(),
     () => places.setMarker(delivery.run.pin), () => go(chipShop.approach));
   const programme = theatreProgramme(pauseAtCounter, () => look.focus());
@@ -3271,6 +3271,7 @@ export function enterStreet(
         }
       }
     }
+    const counterDt = orders.panel.open && !document.hidden ? dt : 0;
     const brewStep = barista.panel.open && !document.hidden ? dt : 0;
     const ovenStep = oven.panel.open && !document.hidden ? dt : 0;
     // Keep a passing shower in sync with open clue photos while walks,
@@ -4995,7 +4996,7 @@ export function enterStreet(
       else if (!car.driving && !flight.mode && !boat && !winter.aboard && !football.active)
         contacts.add(x, ground + entranceLift + (stepped ? climbSteps : 0), z, yaw, false, 1.2 * jumpShadow(airborne?.phase), 1.08, 1.23);
     }
-    customers.update(person, dt, fries.ready ? fries.height : undefined, U.uShower.value, contacts, shadowCasters);
+    customers.update(person, dt, fries.ready ? fries.height : undefined, U.uShower.value, contacts, shadowCasters, counterDt, reduced);
     const friend = delivery.friend;
     if (friend) {
       const { root } = friend;
@@ -5088,7 +5089,17 @@ export function enterStreet(
     // the street view back before the browser presents the frame, even
     // if the player cancels between two shelf photographs.
     const drawStreet = !closeUp || issues.panel.open || booking.panel.open || bookmark.panel.open;
-    if (drawStreet && indoors && en.city.group.visible && streetHidden(indoors.room, cam.position, en.frustum, indoors.height)) {
+    const guestView = customers.portrait(cam, orders.panel);
+    if (guestView) {
+      // The counter camera looks back across the player's normal position.
+      const body = follow.model.root, visible = body.visible;
+      body.visible = false;
+      try {
+        en.post.render(scene, guestView, renderOptions);
+      } finally {
+        body.visible = visible;
+      }
+    } else if (drawStreet && indoors && en.city.group.visible && streetHidden(indoors.room, cam.position, en.frustum, indoors.height)) {
       // Only the main view is occluded. Keep loading, shadow and reflection
       // passes intact and restore the tiles before any second camera runs.
       en.city.group.visible = false;

@@ -1,3 +1,4 @@
+import type { chipCustomers } from './chipCustomers.ts';
 import { h } from '../ui/dom.ts';
 import type { Translate } from './navigationLanguage.ts';
 import './chipOrders.css';
@@ -10,7 +11,7 @@ const choices = [
 ] as const;
 const labels = ['Snack', 'Fries', 'Sauce'] as const;
 
-export function chipOrders(random = Math.random) {
+export function chipOrders(random = Math.random, regular = false) {
   const offset = Math.floor(random() * 3),
     direction = random() < 0.5 ? 1 : 2;
   const tickets = [0, 1, 2].map((i) => [
@@ -18,13 +19,27 @@ export function chipOrders(random = Math.random) {
     Math.floor(random() * 3),
     Math.floor(random() * 3),
   ]);
+  // The returning customer changes just one item. The old order
+  // goes back on the tray so only that row needs to be corrected.
+  const changed = regular ? Math.floor(random() * 3) : -1;
+  if (regular) {
+    const second = [...tickets[0]];
+    second[changed] = (second[changed] + 1 + Math.floor(random() * 2)) % choices[changed].length;
+    tickets.splice(1, 2, second);
+  }
   const tray = [-1, -1, -1];
   let at = 0,
     served = false,
+    accepted = false,
     mistake = false,
     perfect = 0;
   return {
     tray,
+    changed,
+    regular,
+    get approved() {
+      return accepted && !served;
+    },
     get ticket() {
       return tickets[at];
     },
@@ -44,30 +59,51 @@ export function chipOrders(random = Math.random) {
       return tray.every((i) => i >= 0);
     },
     add(row: number, i: number) {
-      if (!served && choices[row]?.[i]) tray[row] = i;
+      if (!accepted && !served && choices[row]?.[i]) tray[row] = i;
     },
     handOver() {
-      if (served || !this.ready) return;
+      if (accepted || served || !this.ready) return;
       const miss = tray.findIndex((i, k) => i !== this.ticket[k]);
       if (miss >= 0) {
         mistake = true;
         return labels[miss];
       }
+      accepted = true;
+      if (!regular) this.pay();
+    },
+    pay() {
+      if (!accepted || served) return;
       served = true;
       if (!mistake) perfect++;
     },
     next() {
       if (!served || this.finished) return;
       at++;
-      tray.fill(-1);
-      served = mistake = false;
+      if (!regular) tray.fill(-1);
+      accepted = served = mistake = false;
     },
   };
 }
 
-export function orderCounter(t: Translate, stop: () => void, focus: () => void) {
+export function orderCounter(
+  t: Translate,
+  stop: () => void,
+  focus: () => void,
+  guests: ReturnType<typeof chipCustomers>,
+) {
   let round = chipOrders();
   let reading = true;
+  let name: string | undefined;
+  const regular = h('button', {
+    onclick: () => {
+      name = guests.visit(false);
+      if (!name) return;
+      round = chipOrders(Math.random, true);
+      reading = true;
+      show();
+      action.focus();
+    },
+  });
   const start = h('button', { hidden: true }, 'Pack orders (F)');
   const close = h('button', { onclick: () => panel.close() });
   const title = h('h2', { id: 'takeaway-title' });
@@ -91,29 +127,62 @@ export function orderCounter(t: Translate, stop: () => void, focus: () => void) 
   );
   const panel = h(
     'dialog',
-    { class: 'takeaway', 'aria-labelledby': title.id, onclose: focus },
+    {
+      class: 'takeaway',
+      'aria-labelledby': title.id,
+      onclose: () => {
+        guests.leave();
+        focus();
+      },
+    },
     h('header', {}, h('b', {}, 'Pepas'), number, close),
     title,
     ticket,
     contents,
     comment,
-    h('footer', {}, reveal, action),
+    h('footer', {}, regular, reveal, action),
   );
 
   function show() {
     const served = round.served;
     const complete = round.finished;
-    title.textContent = t(
-      complete ? 'Three orders served!' : served ? 'Order ready!' : reading ? 'Read the ticket' : 'Pack the order',
-    );
-    number.textContent = t('Ticket') + ' 0' + round.number + ' / 03';
+    const known = round.regular;
+    const approved = round.approved;
+    panel.classList.toggle('usual', known);
+    regular.hidden = known || !reading || round.number !== 1 || served;
+    regular.textContent = t('Serve a regular');
+    let heading: string;
+    if (known) {
+      if (complete) heading = 'See you next time!';
+      else if (served) heading = 'Paid. Thank you!';
+      else if (approved) heading = 'That’s right!';
+      else if (!reading) heading = 'Check the tray';
+      else heading = round.number === 1 ? 'First visit' : 'The usual, with one change';
+    } else {
+      heading = complete
+        ? 'Three orders served!'
+        : served
+          ? 'Order ready!'
+          : reading
+            ? 'Read the ticket'
+            : 'Pack the order';
+    }
+    title.textContent = t(heading);
+    number.textContent = known ? name + ' · ' + round.number + ' / 2' : t('Ticket') + ' 0' + round.number + ' / 03';
     close.textContent = t('Close');
-    ticket.hidden = !reading && !served;
+    ticket.hidden = !reading && !served && !approved;
     ticket.replaceChildren(
-      ...round.ticket.map((i, k) => h('li', {}, h('small', {}, t(labels[k])), h('strong', {}, t(choices[k][i])))),
+      ...round.ticket.map((i, k) =>
+        h(
+          'li',
+          { class: k === round.changed && round.number === 2 ? 'changed' : '' },
+          h('small', {}, t(labels[k])),
+          h('strong', {}, t(choices[k][i])),
+        ),
+      ),
     );
     contents.hidden = !ticket.hidden;
-    reveal.hidden = reading || served;
+    reveal.hidden = reading || served || approved;
     reveal.textContent = t('Check ticket');
     for (let k = 0; k < rows.length; k++) {
       legend[k].textContent = t(labels[k]);
@@ -121,6 +190,32 @@ export function orderCounter(t: Translate, stop: () => void, focus: () => void) 
         b.textContent = t(choices[k][i]);
         b.setAttribute('aria-pressed', String(round.tray[k] === i));
       });
+    }
+    if (known) {
+      const swap = choices[round.changed][round.ticket[round.changed]];
+      if (complete) {
+        comment.textContent = t('Right first time') + ' · ' + round.perfect + ' / 2';
+        action.textContent = t('Play again');
+      } else if (served) {
+        comment.textContent = t('Remember this order for my next visit.');
+        action.textContent = t('Next visit');
+      } else if (approved) {
+        comment.textContent = t('Looks good. Can I pay?');
+        action.textContent = t('Take payment');
+      } else if (reading) {
+        comment.textContent =
+          round.number === 1
+            ? t('I’ll have these three, please.')
+            : t('Just one change today.') + ' ' + t(labels[round.changed]) + ' · ' + t(swap);
+        action.textContent = t('Start packing');
+      } else {
+        comment.textContent = t(
+          round.number === 2 ? 'My usual is on the tray. Swap one item.' : 'Choose one from each row.',
+        );
+        action.textContent = t('Show the tray');
+      }
+      action.disabled = !served && !reading && !round.ready;
+      return;
     }
     comment.textContent = complete
       ? t('Right first time') + ' · ' + round.perfect + ' / 3'
@@ -138,24 +233,30 @@ export function orderCounter(t: Translate, stop: () => void, focus: () => void) 
   }
   function submit() {
     if (round.finished) return begin();
-    if (round.served) {
+    if (round.approved) {
+      round.pay();
+    } else if (round.served) {
+      if (round.regular && !guests.visit(true)) return;
       round.next();
       reading = true;
     } else if (reading) {
       reading = false;
     } else {
       const wrong = round.handOver();
+      if (round.regular) guests.react(!wrong);
       if (wrong) {
-        comment.textContent = t('Check this part of the order') + ' · ' + t(wrong);
+        comment.textContent =
+          (round.regular ? t('That’s not quite right.') : t('Check this part of the order')) + ' · ' + t(wrong);
         rows[labels.indexOf(wrong)][0].focus();
         return;
       }
     }
     show();
-    if (reading || round.served) action.focus();
+    if (reading || round.served || round.approved) action.focus();
     else rows[0][0].focus();
   }
   function begin() {
+    guests.leave();
     round = chipOrders();
     reading = true;
     show();
