@@ -541,6 +541,17 @@ node --import tsx cities/leuven/bake/verify-rennes.mjs http://localhost:8787 sho
 node --import tsx cities/leuven/bake/verify-rennes-ride.mjs http://localhost:8787 shots/rennes-ride
 ```
 
+### Checking steep approaches
+
+[The approach survey](bake/approachSurvey.ts) ranks the original road segments by terrain slope in three tiles between the ring and Gasthuisberg. It checks the twelve steepest qualifying segments per tile and three full crossings at Brusselsepoort. Samples are at most 10 cm apart along each wheel path and the centre line. The marks on the ground follow the land triangles even under the bridge. The wheels must follow the visible road on their own level.
+
+Run the report after changing a ramp or rebaking the city. Each new gap or step over 12 cm gets a location link. Append `--check` to fail on any such step. The [regression test](tests/approachSurvey.test.ts) records the existing motorway joint west of the ring separately.
+
+```sh
+node --import tsx cities/leuven/bake/approach-survey.mjs
+npm test -- cities/leuven/tests/approachSurvey.test.ts
+```
+
 ## Spoed at Gasthuisberg
 
 Open [Herestraat](https://leuven.site/?roam=-2043.59968,378.36394,0.45595&camera=first&pitch=0.18&light=day&torch=off) or search for **Gasthuisberg** in Explore. Follow the arrows through the right-hand lane of **Spoed UZ Leuven** on foot. Continue through the sliding doors to [reception](https://leuven.site/?roam=-2051.96127,361.31390,0.45595&camera=first&pitch=-0.11&light=day&torch=off). Turn left for the orange seats and the children's corner. Follow **Uitgang** to walk out. Press **E** or tap the action to jump between reception and the street.
