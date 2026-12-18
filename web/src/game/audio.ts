@@ -1,3 +1,4 @@
+import { prepareOutput } from './audioOutput.ts';
 import { impactSound, type Impact } from './impact.ts';
 import { driveSound, type RideSound } from './driveSound.ts';
 import { pipeOrgan } from './organSound.ts';
@@ -24,6 +25,7 @@ const reflections = {
 
 export class GameAudio {
   private ctx?: AudioContext;
+  private opening?: ReturnType<typeof prepareOutput>;
   private master?: DynamicsCompressorNode;
   private noise?: AudioBuffer;
   private steps = new FootstepBank();
@@ -130,10 +132,22 @@ export class GameAudio {
       playStreetSound(this.ctx, this.ambience, this.noise, kind, x, y, z, covered, short);
   }
 
-  async unlock() {
-    if (this.disposed) return;
+  async unlock(navigation = false) {
+    if (this.disposed || this.muted) return;
+    let prepared: AudioContext | undefined;
+    if (!this.ctx && navigation) this.opening ??= prepareOutput();
+    if (this.opening) {
+      const request = this.opening;
+      prepared = await request.ready;
+      if (this.disposed) return;
+      if (request === this.opening) this.opening = undefined;
+      if (this.muted) {
+        request.cancel();
+        return;
+      }
+    }
     if (!this.ctx) {
-      const ctx = new AudioContext();
+      const ctx = prepared ?? new AudioContext();
       this.ctx = ctx;
       this.master = ctx.createDynamicsCompressor();
       this.master.threshold.value = -16;
@@ -628,6 +642,8 @@ export class GameAudio {
 
   dispose() {
     this.disposed = true;
+    this.opening?.cancel();
+    this.opening = undefined;
     this.riding();
     this.road.dispose();
     this.tables.dispose();

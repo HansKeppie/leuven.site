@@ -887,7 +887,8 @@ export function enterStreet(
   };
   lighting.onchange = weather.onchange = () => look.focus();
   const unlock = () => void audio.unlock().catch(() => {});
-  const stick = moveStick(unlock);
+  const listen = () => void audio.unlock(true).catch(() => {});
+  const stick = moveStick(listen);
   function stop() {
     keys.clear();
     controller.reset();
@@ -2915,7 +2916,7 @@ export function enterStreet(
     usingPad = false;
     if (drag) return;
     options.open = false;
-    unlock();
+    listen();
     look.focus();
     if (document.pointerLockElement === look) return;
     look.setPointerCapture(e.pointerId);
@@ -3027,8 +3028,11 @@ export function enterStreet(
       )
         return;
       if (!e.repeat) {
-        unlock();
-        if (bindings.matches('camera', e.code)) view.click();
+        const cameraKey = bindings.matches('camera', e.code);
+        const clueKey = e.code === 'KeyF' && (!booking.start.hidden || !bookmark.start.hidden);
+        if (cameraKey || clueKey || /^(Key[WASD]|Arrow|Shift)/.test(e.code)) listen();
+        else unlock();
+        if (cameraKey) view.click();
         if (keyboard.explore(e.code)) {
           // The dialog focuses Search immediately. Don't type the shortcut
           // into it and hide activities such as the balloon on opening.

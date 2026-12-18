@@ -206,6 +206,18 @@ Open **Settings → Sound**. **Effects** controls your own steps and actions. **
 
 The background voices in [Terras.mp3](static/game/Terras.mp3) come from [Crowd walla (french english) EXT by xkeril](https://freesound.org/people/xkeril/sounds/741283/) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). The original was recorded outdoors in Nyon. Two excerpts were mixed to mono, filtered, compressed and retimed for the game. The [glass and cutlery](../../web/src/game/terraceSound.ts) are synthesised separately.
 
+### First sound and first key press
+
+Open [Raffat](https://leuven.site/?roam=7.45359,334.43347,-1.6543&camera=first&pitch=-0.16) in a fresh browser. Press **F** before moving. [The input check](bake/verify-first-input.mjs) compares that first press with clicking the button, tapping on a narrow screen, starting muted and simulating a browser without audio routing.
+
+On one Mac mini in desktop Chrome at 375 px the first **F** took 114 ms to show the photo. The audio constructor took 94 ms and the photo draw took 1.2 ms. With [asynchronous output setup](../../web/src/game/audioOutput.ts) the picture appeared in 14 ms and the longest frame fell from 100 to 16.8 ms. The first signal at the game's compressor arrived after 157 ms, previously 153 ms. This measures the game mix before speaker playback. Simulating the original constructor path still gave a 100 ms frame.
+
+Movement, looking, camera changes and the two photo clues can use [the browser's default output](https://developer.chrome.com/blog/audiocontext-setsinkid) asynchronously. The game waits for a gesture and skips startup when muted. Immediate musical notes and browsers without this option keep the existing audio path. [Test cancellation and fallback](tests/audioOutput.test.ts) and [return to the map twenty times](bake/verify-street-cleanup.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-first-input.mjs http://127.0.0.1:8787 shots/first-input
+```
+
 ### Inside the station arch
 
 [Approach the ticket hall](https://leuven.site/?roam=1050.907,-167.881,-1.3214), select rain and walk beneath the clock. The rain softens over the first few steps. A pair of short echoes follows each footfall on the marble. The echoes follow **Effects**, while the rain follows **Ambience**.
