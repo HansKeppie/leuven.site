@@ -1,0 +1,96 @@
+.street-ui .lunch-game {
+  background: #193732;
+  color: #fff7da;
+  border-color: #e6ca82;
+}
+.lunch-game .lunch-menu:not([hidden]) {
+  display: grid;
+  gap: 12px;
+}
+.street-ui .lunch-menu button,
+.lunch-game .lunch-ticket:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-items: stretch;
+  align-items: start;
+  padding: 12px 6px;
+  background: #fff3d4;
+  color: #2b3b32;
+  position: relative;
+  border: 2px solid #e6ca82;
+  border-radius: 12px;
+  gap: 2px;
+}
+.street-ui .lunch-menu button:is(:hover, :focus-visible) {
+  background: #ffe9af;
+  outline: 2px solid #f5bf4a;
+}
+.lunch-game .lunch-menu span,
+.lunch-game .lunch-ticket span {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  white-space: normal;
+  font-size: clamp(12px, 3.4vw, 16px);
+  font-weight: 650;
+  gap: 5px;
+  line-height: 1.15;
+}
+.lunch-game .served {
+  color: #296443;
+}
+.lunch-game kbd {
+  font: 700 12px system-ui;
+  color: #ffdf89;
+  margin-right: 5px;
+}
+.lunch-game .lunch-menu kbd {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  color: #804430;
+}
+.lunch-menu canvas,
+.lunch-ticket canvas {
+  width: min(74%, 80px);
+  height: auto;
+}
+.lunch-bowls:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 14px;
+}
+.street-ui .lunch-bowls button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 7px;
+  padding: 4px 4px 10px;
+  font-size: 13px;
+  white-space: normal;
+  background: #102922;
+  border: 2px solid #91af94;
+}
+.street-ui .lunch-bowls button:disabled {
+  border-color: #79d7ad;
+  opacity: 0.64;
+}
+.lunch-bowls canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.lunch-game p {
+  line-height: 1.4;
+  margin: 14px 0 6px;
+}
+@media (max-width: 470px) {
+  .lunch-bowls:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lunch-bowls canvas {
+    max-width: min(100%, 14dvh);
+  }
+}

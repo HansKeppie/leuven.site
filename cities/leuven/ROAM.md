@@ -487,6 +487,12 @@ The [interior photographs](SOURCES.md) show the hanging lamps, woven seats, vege
 
 [Check the hinge, aisle and furniture](tests/lukemieke.test.ts), [walk to the buffet and back](bake/verify-lukemieke.mjs) and [check the rain cover](bake/verify-rain-cover.mjs). The [three window clues](#find-the-odd-window) and the [shopfront photo walk](bake/verify-shop-walk.mjs) use the same façade.
 
+#### Choose lunch at Lukemieke
+
+[Stand at the buffet](https://leuven.site/?roam=179.55071,556.39528,2.11669&camera=first&pitch=-0.28&light=dusk) and press **F** or tap **Choose lunch**. Choose **1** or **2** for an illustrated order. Match all three dishes in any order by tapping the photos or pressing **1** to **4**. A wrong guess leaves your other choices in place. Choose another card for two new orders, or close the game to clear the plate.
+
+[Check all serving orders](tests/lunchOrder.test.ts) and [play in English and Dutch](bake/verify-lunch.mjs) with the keyboard and touch.
+
 ### La Filosofia at Parkstraat 2
 
 [Start on the pavement](https://leuven.site/?roam=-32.3543,626.033,-3.11877&camera=first&pitch=0.25&light=day). The restaurant is on the Naamsestraat corner. The old window was about seven metres east, at number 4. Look for the olive door between one window on the left and two on the right, with a second entrance at the far left. The glass blocks and crossed balcony rails follow the photographs. The 8.19 m span follows the tile. The storey heights and rail spacing are estimates. Use `Filosofia` for the walk.
