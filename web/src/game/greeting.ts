@@ -1,3 +1,4 @@
+import type { ConeCarry } from './coneCarry.ts';
 import type { TurnSteps } from './greetingFeet.ts';
 import { MathUtils } from 'three';
 import type { Point } from '../../../shared/game.ts';
@@ -17,6 +18,7 @@ export type Greeting = {
   sweep: number;
   reach: number;
   reply?: boolean;
+  carry?: ConeCarry;
   span?: number;
   guide?: number;
   direction?: number;

@@ -1,11 +1,12 @@
+import { ConeCarry } from './coneCarry.ts';
 import { Mesh, MeshStandardMaterial, type Object3D, type Scene } from 'three';
 import { deliverySurface, lanternFinish } from './cafeLanterns.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { WaveBack } from './waveBack.ts';
 import type { Point, RoamDrop, WalkGrid } from '../../../shared/game.ts';
 import { GreetingFeet } from './greetingFeet.ts';
-import { GreetingMotion } from './greeting.ts';
-import { streetModel } from './streetModel.ts';
+import { GreetingMotion, type Greeting } from './greeting.ts';
+import { paperConeGeometry } from './paperCone.ts';
 import { h } from '../ui/dom.ts';
 import { FriesDelivery } from './friesDelivery.ts';
 import { pedestrian } from './pedestrian.ts';
@@ -15,23 +16,7 @@ import './friesTicket.css';
 type Result = 'hot' | 'warm' | 'cold' | 'delivered';
 
 function paperCone() {
-  const m = streetModel();
-  m.disk(0, 0, 0, 0.098, 0.013, 0.224, '#fff1c8');
-  m.disk(0, 0.071, 0, 0.088, 0.079, 0.022, '#c7432b');
-  for (let i = 0; i < 18; i++) {
-    const a = 2.4 * i,
-      r = 0.016 * Math.sqrt(i);
-    const x = r * Math.cos(a),
-      z = r * Math.sin(a);
-    m.rod(
-      [x, 0.101, z],
-      [x * 1.25, 0.148 + 0.034 * Math.sin(i * 3.2), z * 1.25],
-      0.012,
-      i % 3 ? '#ffc033' : '#d48a24',
-      4,
-    );
-  }
-  const mesh = new Mesh(m.finish(), new MeshStandardMaterial({ vertexColors: true }));
+  const mesh = new Mesh(paperConeGeometry(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }));
   receiveStreetSun(mesh);
   lanternFinish(mesh.material);
   mesh.name = 'Noor’s fries';
@@ -67,6 +52,8 @@ export function friesTicket(
   );
   const lit = new Map<MeshStandardMaterial, MeshStandardMaterial>();
   let hand: Object3D | undefined;
+  let carry: ConeCarry | undefined;
+  const walking: Greeting = { kind: 'greeting', look: 0, wave: 0, sweep: 0, reach: 0 };
   let cone: ReturnType<typeof paperCone> | undefined;
   let received: Result | undefined;
   let handoffDistance = 0;
@@ -133,7 +120,9 @@ export function friesTicket(
     mark();
     greeting = new GreetingMotion();
     feet = new GreetingFeet();
-    reply = new WaveBack();
+    cone = paperCone();
+    carry = new ConeCarry(cone);
+    scene.add(cone);
     friend = pedestrian(5, 'greeter');
     friend.root.name = 'Noor';
     scene.add(friend.root);
@@ -161,6 +150,9 @@ export function friesTicket(
     badge.hidden = true;
     for (const surface of lit.values()) surface.dispose();
     lit.clear();
+    walking.carry = carry = undefined;
+    reply = new WaveBack();
+    cone?.removeFromParent();
     cone?.geometry.dispose();
     cone?.material.dispose();
     cone = undefined;
@@ -173,8 +165,17 @@ export function friesTicket(
     run,
     start,
     wave,
-    get hand() {
-      return run.pin ? reply.hand : undefined;
+    hand(available: boolean) {
+      if (received && carry && carry.weight > 0.001) {
+        walking.carry = carry;
+        return walking;
+      }
+      if (!run.pin || !cone) return;
+      cone.visible = false;
+      if (!available) return;
+      const pose = reply.hand ?? walking;
+      pose.carry = carry;
+      return pose;
     },
     panel,
     badge,
@@ -184,8 +185,6 @@ export function friesTicket(
       wave.hidden = true;
       received = result;
       handoffDistance = Math.max(0.54, Math.hypot(person.x - greeting.x, person.z - greeting.z) - 0.23);
-      cone = paperCone();
-      friend?.root.add(cone);
     },
     greet(
       p: Point,
@@ -209,20 +208,9 @@ export function friesTicket(
       friend.root.rotation.y = yaw;
       pose.feet = feet.update(greeting, dt, floor);
       friend.update(dt, Math.abs(speed), speed < 0, pose);
-      if (cone) {
+      if (received && carry) {
         hand ??= friend.root.getObjectByName('armloR');
-        if (hand) {
-          // Anchor the folded sleeve beside the actual skinned right palm.
-          const grip = hand.localToWorld(cone.position.set(0.03943, 0.58793, 0.01044));
-          friend.root.worldToLocal(grip);
-          // Follow the delivery from the player's side. Ease to a stop
-          // at the fold, then carry it with the moving palm.
-          const t = greeting.passed;
-          grip.x = -0.21 * (1 - t) + (grip.x + 0.048) * t;
-          grip.y = 1.12 * (1 - t) + (grip.y + 0.026) * t + 0.092 * Math.sin(Math.PI * t);
-          grip.z = handoffDistance * (1 - t) + grip.z * t;
-          cone.visible = true;
-        }
+        if (hand) carry.pass(friend.root, hand, greeting.passed, handoffDistance);
       }
       if (ready) {
         show(received);

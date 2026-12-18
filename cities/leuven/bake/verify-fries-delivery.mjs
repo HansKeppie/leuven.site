@@ -12,6 +12,7 @@ const origin = process.argv[2] ?? 'http://localhost:8787';
 const grid = playableGrid();
 const lights = process.env.LANTERNS === '1';
 const answer = process.env.WAVE_BACK === '1';
+const carrying = process.env.CARRY === '1';
 
 await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, position, syncAim }) => {
   await page.addInitScript(() => {
@@ -47,6 +48,26 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
     });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   }
+  async function grip(first = true) {
+    await page.waitForFunction(() => window.scene.getObjectByName('Noor’s fries')?.visible);
+    const result = await page.evaluate(() => {
+      const cone = window.scene.getObjectByName('Noor’s fries');
+      const player = window.scene.getObjectByName('Local player');
+      const arm = player.getObjectByName('armloL');
+      const palm = arm.localToWorld(cone.position.clone().set(-.05271,.53703,-.03821));
+      const top = cone.localToWorld(palm.clone().set(0,.15,0)).project(window.cam);
+      return {
+        gap: cone.position.distanceTo(palm),
+        sleeve: window.scene.getObjectByName('Carry Hands')?.visible,
+        body: player.visible,
+        top: top.toArray(),
+      };
+    });
+    console.log('Left hand',result);
+    assert.ok(Math.abs(result.gap - Math.hypot(.048,.022)) < .002);
+    assert.ok(result.sleeve === first && result.body !== first);
+    assert.ok(Math.abs(result.top[0])<1 && Math.abs(result.top[1])<1);
+  }
   async function collect() {
     await take.waitFor();
     await page.keyboard.press('g');
@@ -75,6 +96,26 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
     await walk({ x: 1, z: 306 });
     const wet = await steam();
     assert.ok(wet < full && wet > 0);
+    if (carrying) {
+      await page.waitForTimeout(360);
+      await grip();
+      await aim({x:1.04,z:308},-.34);
+      await page.waitForTimeout(450);
+      await shot('paper');
+      await page.keyboard.press('v');
+      await page.waitForTimeout(580);
+      await grip(false);
+      await shot('carry-third');
+      const height = await page.evaluate(() => window.scene.getObjectByName('Local player').position.y);
+      await page.keyboard.press('Space');
+      await page.waitForFunction(y=>window.scene.getObjectByName('Local player').position.y>y+.17,height,{timeout:2100});
+      await grip(false);
+      await shot('carry-jump');
+      await page.waitForTimeout(960);
+      await grip(false);
+      await page.keyboard.press('v');
+      await syncAim();
+    }
     await shot('wet-detour');
     await button('End delivery').click();
     await marker.waitFor({ state: 'hidden' });
@@ -167,6 +208,7 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
         const hand = window.scene.getObjectByName('Local player').getObjectByName('ikhandR');
         return hand.getWorldPosition(hand.position.clone()).project(window.cam).toArray();
       });
+      if (carrying) await grip();
       console.log('Projected wrist', wrist);
       assert.ok(wrist && Math.abs(wrist[0]) < .79 && Math.abs(wrist[1]) < .79);
       if (!touch) {
@@ -230,6 +272,10 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
     await tap('Back to Naamsestraat (E)');
     await marker.filter({ hasText: /m on foot/ }).waitFor();
     await badge.filter({ hasText: 'No timer' }).waitFor();
+    if (carrying) {
+      await page.waitForTimeout(450);
+      await grip();
+    }
     await shot('phone');
     assert.equal(await steam(), 1);
     if (answer) {
@@ -250,6 +296,8 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
     await tap('End delivery');
     await marker.waitFor({ state: 'hidden' });
     await page.waitForFunction(() => !window.scene.getObjectByName('Noor'));
+    if (carrying) await page.waitForFunction(() =>
+      !window.scene.getObjectByName('Noor’s fries') && !window.scene.getObjectByName('Carry Hands')?.visible);
     assert.deepEqual(await page.evaluate(() => [localStorage['leuven.stamps'], localStorage['leuven.shopfronts.v1']]), [
       '["Boekarest"]',
       '["acco"]',

@@ -1,3 +1,4 @@
+import type { Greeting } from './greeting.ts';
 import { activityPose, type Activity } from './activityPose.ts';
 import type { ChairStep } from './chairMotion.ts';
 import type { StairFrame } from './churchStairs.ts';
@@ -183,7 +184,7 @@ export function pedestrian(
       dt: number,
       speed: number,
       backwards = false,
-      activity?: string | Activity | { phase: number; floor: (x: number, z: number) => number } | { stairs: StairFrame } | { chair: ChairStep },
+      activity?: string | Activity | { phase: number; floor: (x: number, z: number) => number; parcel?: Greeting } | { stairs: StairFrame } | { chair: ChairStep },
       pedalAngle = 0,
       stance?: BoardWeights,
       steering = 0,
@@ -207,6 +208,7 @@ export function pedestrian(
             playing.kind === 'fall' ||
             playing.kind === 'takeBike' ||
             playing.kind === 'car' ||
+            (playing.kind === 'greeting' && !!playing.carry) ||
             playing.kind === 'coin' ||
             playing.kind === 'protest') &&
           (!pose || pose === 'board' || pose === 'cycle');
@@ -290,6 +292,9 @@ export function pedestrian(
         if (playing.kind === 'greeting') activityRig.wave(playing);
       } else if (jump && spring) {
         spring.apply(jump.phase, jump.floor);
+        // Keep the landing pose from the waist down. Fit the parcel
+        // after the jump has shifted the shoulders.
+        if (jump.parcel) activityRig?.apply(jump.parcel);
         settleWrists?.();
       } else if (chair && spring) {
         spring.plant(chair);

@@ -18,7 +18,8 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
   const model = pedestrian(3, undefined, true);
   model.root.name = 'Local player';
   const sleeve = coinSleeve(scene, model.root);
-  const grips = coinSleeve(scene, model.root, true);
+  const left = coinSleeve(scene, model.root, 'left');
+  const grips = coinSleeve(scene, model.root, 'both');
   const up = new T.Vector3(0, 1, 0);
   const board = electricBoard(floor);
   const glider = paraglider(scene);
@@ -61,7 +62,10 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       reply?: Greeting,
     ) {
       // Keep the full wave in view on a narrow portrait screen.
-      if (reply) reply.span = enabled ? 1 : Math.min(1, cam.aspect * .91);
+      if (reply) {
+        reply.span = enabled ? 1 : Math.min(1, cam.aspect * .91);
+        reply.carry?.update(dt, speed, facing, still, !enabled, reply.span);
+      }
       origin.copy(cam.position);
       if (!riding) board.dismount();
       bike.root.visible = board.root.visible = model.root.visible = false;
@@ -70,6 +74,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       if (wing) glider.update(model.root, origin.x, floor(origin.x, origin.z) + lift, origin.z, facing, wing);
       if (cycle && !cycle.taken) bike.update(cycle, origin.x, floor(origin.x, origin.z), origin.z, still);
       sleeve.hide();
+      left.hide();
       grips.hide();
       if (!enabled || !nav) {
         walking.resetReturn();
@@ -89,7 +94,8 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
           model.root.position.set(origin.x, floor(origin.x, origin.z) + lift, origin.z);
           model.root.rotation.set(0, facing + Math.PI, 0, 'YXZ');
           model.update(dt, 0, false, coinTime !== undefined ? { kind: 'coin', time: coinTime } : reply);
-          sleeve.show();
+          if (coinTime !== undefined || reply?.wave) sleeve.show();
+          if (reply?.carry && coinTime === undefined) left.show();
         }
         return;
       }
@@ -202,11 +208,13 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
         backwards,
         coinTime !== undefined
           ? { kind: 'coin', time: coinTime }
+          : phase !== undefined && reply?.carry ? { phase, floor, parcel: reply }
           : reply ? reply : stairs ? { stairs } : (flight ?? (phase === undefined ? undefined : { phase, floor })),
       );
     },
     dispose() {
       sleeve.dispose();
+      left.dispose();
       grips.dispose();
       model.dispose();
       bike.dispose();

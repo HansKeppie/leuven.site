@@ -2,7 +2,8 @@ import * as T from 'three';
 
 // Borrow the player's own arms and current jacket without exposing
 // the inside of the head. Build the indices on the first use of each view.
-export function coinSleeve(scene: T.Scene, player: T.Group, both = false) {
+export function coinSleeve(scene: T.Scene, player: T.Group, side: 'left' | 'right' | 'both' = 'right') {
+  const both = side === 'both';
   const parts: { source: T.SkinnedMesh; part: T.SkinnedMesh }[] = [];
   function attach(source: T.SkinnedMesh, hand: boolean) {
     const geometry = source.geometry.clone();
@@ -27,7 +28,9 @@ export function coinSleeve(scene: T.Scene, player: T.Group, both = false) {
     const selected = new Set<number>();
     const select = hand ? /^(?:handR|armloR|f[12]R)/ : /^armloR$/;
     const chosen = source.skeleton.bones.map(
-      ({ name }) => select.test(name) || (both && select.test(name.replace('L', 'R'))),
+      ({ name }) =>
+        (side !== 'left' && select.test(name)) ||
+        (side !== 'right' && name.includes('L') && select.test(name.replace('L', 'R'))),
     );
     for (let i = 0; i < skinIndex.count; i++) {
       for (let j = 0; j < 4; j++)
@@ -43,14 +46,18 @@ export function coinSleeve(scene: T.Scene, player: T.Group, both = false) {
       // while leaving the moving elbow, cuff and hand on their own joints.
       const p = geometry.attributes.position;
       for (let i = 0; i < p.count; i++) {
-        const shoulder = T.MathUtils.smoothstep(both ? -Math.abs(p.getX(i)) : p.getX(i), -0.86, -0.48);
+        const shoulder = T.MathUtils.smoothstep(
+          both ? -Math.abs(p.getX(i)) : side === 'left' ? -p.getX(i) : p.getX(i),
+          -0.86,
+          -0.48,
+        );
         p.setZ(i, p.getZ(i) - (both ? 0.75 : 0.52) * shoulder);
         p.setY(i, p.getY(i) + (both ? -0.28 : 0.34) * shoulder);
       }
     }
     geometry.setIndex(keep);
     const part = new T.SkinnedMesh(geometry, source.material);
-    part.name = (both ? 'Handlebars ' : 'Toss ') + source.name;
+    part.name = (both ? 'Handlebars ' : side === 'left' ? 'Carry ' : 'Toss ') + source.name;
     part.frustumCulled = false;
     part.bind(source.skeleton, source.bindMatrix);
     scene.add(part);

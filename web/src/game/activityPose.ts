@@ -127,6 +127,10 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
     before: new T.Vector3(),
     rotation: new T.Quaternion(),
   }));
+  const leftPalm = chains.find((c) => c.arm && c.sign > 0)!.palm!;
+  const leftArm = bone('armloL');
+  const left = bones.filter(({ j }) => j === leftArm || j.name === 'armupL');
+  const carryPoint = new T.Vector3(), carryPole = new T.Vector3();
   const right = bones.find(({ j }) => j.name === 'ikhandR')!;
   let active = false;
   return {
@@ -169,9 +173,19 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
         j.quaternion.copy(q);
       }
       if (frame.kind === 'greeting') {
-        // Preserve the walk and the counter-swing of the free arm. Only
-        // the right palm leaves its gait, then reaches towards the cone.
+        // The courier carries on the left. The right arm can keep its
+        // gait, wave independently or reach to receive the cone.
         const turn = owner.getWorldQuaternion(new T.Quaternion());
+        if (frame.carry) {
+          leftPalm(
+            owner.localToWorld(carryPoint.copy(frame.carry.palm)),
+            carryPole.set(.47, -.77, -.44).applyQuaternion(turn),
+          );
+          if (frame.carry.weight < 1)
+            for (const { j, rotation } of left) j.quaternion.slerp(rotation, 1 - frame.carry.weight);
+          frame.carry.grip(leftArm);
+          if (!frame.wave) return;
+        }
         const up = v(0, 1, 0).applyQuaternion(turn);
         const across = v(1, 0, 0).applyQuaternion(turn);
         turnJoint(neck, up, frame.look);

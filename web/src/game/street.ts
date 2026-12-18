@@ -3698,7 +3698,7 @@ export function enterStreet(
       breweryPosition ? visitorCamera(person) : park.ready ? gateCamera(person) : undefined,
       reduced,
       gesture?.time,
-      !airborne && !cycle && !person.riding ? delivery.hand : undefined,
+      delivery.hand(!cycle && !person.riding),
     );
     if (cycle?.engine && !reduced && !cycle.taken?.busy) cam.rotateZ(0.088 * cycle.bank);
     if (fall.active) fall.render(cam, follow.model, dt, bikePaths, reduced, shoulder);

@@ -488,6 +488,8 @@ The combinations are fictional. [Check the scoring and corrections](tests/chipOr
 
 [Start at the Pepas door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16). Press **E** to enter, then **G** or **Deliver fries** at the counter. Pick up a cone, leave the shop and follow the gold line on foot. Look for Noor in yellow under the awning at De Werf on Hogeschoolplein.
 
+Look down slightly to see the striped cone in your left hand. Take a corner, stop and watch the fries settle. Use **V** to see how the elbow follows the stride. The right hand stays free to wave. Reduced motion keeps the cone upright. [Check both grips through the transfer](tests/coneCarry.test.ts) at 30, 60 and 120 fps. Add `CARRY=1 WAVE_BACK=1` to the delivery walk below to check both cameras, the jump, the phone view and the return to empty hands after cancellation.
+
 The steam fades over 90 seconds of play in dry weather. Full rain speeds up cooling by 70% outside the shop and the café awning. Above half heat the fries arrive hot. Below that they stay warm until the steam runs out. **No timer** keeps the cone hot for the whole walk. Taking a ride, changing destinations or choosing **End delivery** cancels the trip. After the handoff, **Back to Pepas** returns you to the front door.
 
 Approach from the square. Noor turns to look, waves and steps half a metre towards you when the path is clear. The paper cone moves into Noor’s hand under the lanterns. Your score uses the heat on arrival. Reduced motion skips the wave and hands over the cone immediately. [Check both approaches, a passing pedestrian and a sudden retreat](tests/greeting.test.ts) at 30 and 120 fps.
