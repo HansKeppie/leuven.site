@@ -6,16 +6,23 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from blender_mesh import add, box, rod, save, sign
 from shop_elevation import begin, export, pane
+from lukemieke_interior import interior
 
 begin()
 wood, brick, ivory, grey, iron = "482820", "905340", "f7f0d7", "898789", "33302b"
 bays = [-1.91, 0, 1.91]
 # The tile has just one storey here. Extend the front up to the party walls,
 # closing the roof behind the parapet before it meets the lower rear wing.
-box(-0.006, 3.38, -0.035, 5.77, 7.24, 0.208, brick)
+box(-0.006, 5.28, -0.035, 5.77, 3.44, 0.208, brick)
+# Cut all three openings. The two brick aprons stop below their sills.
+for x, w in [(-2.732, .316), (-.955, .582), (.955, .582), (2.721, .294)]:
+    box(x, 1.66, -.035, w, 3.8, .208, brick)
+for x in (0, 1.91):
+    box(x, .418, -.035, 1.33, 1.316, .208, brick)
 for x in (-2.82, 2.81):
     box(x, 5.02, -3.64, 0.13, 3.94, 7.25, brick)
-box(-0.006, 5.02, -7.24, 5.77, 3.94, 0.14, brick)
+# Start above the ceiling so no brick crosses the panel over the buffet.
+box(-0.006, 5.32, -7.24, 5.77, 3.36, 0.14, brick)
 save("Lukemieke_Brick")
 
 slate = "44454a"
@@ -57,15 +64,30 @@ for x in bays:
     for side in (-1, 1):
         box(x + side*0.794, 5.833, 0.116, 0.323, 0.131, 0.106, ivory)
 save("Lukemieke_Arches")
+lights = []
 for x in bays:
     glass.append(pane(x, 4.28, 5.79, 1.293, wood))
-    glass.append(pane(x, 0.145 if x < 0 else 1.076, 3.56, 1.328, wood,
-                      mullions=0 if x < 0 else 1, transom=2.92))
-box(-1.91, 0.258, 0.158, 1.29, 0.215, 0.081, wood)
+    if x == bays[0]:
+        lights.append(pane(x, 2.917, 3.56, 1.328, wood, mullions=0))
+        for dx in (-.633,.633):
+            box(x+dx,1.53,.15,.062,2.77,.077,wood)
+    else:
+        lights.append(pane(x, 1.076, 3.56, 1.328, wood, transom=2.92))
+save("Lukemieke_Joinery")
+for panel in lights:
+    box(*panel)
+save("Lukemieke_ShopGlass")
+box(-1.91, 0.266, 0.158, 1.198, 0.215, 0.081, wood)
+for x in (-2.47, -1.35):
+    box(x, 1.541, .15, .076, 2.766, .077, wood)
+box(-1.91,2.874,.15,1.198,.083,.077,wood)
 rod((-2.347, 1.15, 0.244), (-2.347, 1.96, 0.244), 0.019, "c4c0af")
 for y in (1.24, 1.87):
     rod((-2.347, y, 0.244), (-2.347, y, 0.16), 0.02, grey)
-save("Lukemieke_Joinery")
+sign("LUKEMIEKE", -1.91, 2.106, 0.157, 1.032, 0.194, ivory)
+save("Lukemieke_Door")
+box(-1.91,1.59,.131,1.05,2.5,.024,"394349")
+save("Lukemieke_Pane")
 for panel in glass:
     box(*panel)
 for x in bays:
@@ -91,6 +113,6 @@ for y in (1.314, 1.64):
     box(-0.955, y, 0.18, 0.25, 0.023, 0.016, grey)
 box(-0.955, 2.27, 0.119, 0.188, 0.186, 0.077, ivory)
 sign("55", -0.955, 2.27, 0.165, 0.132, 0.086, iron)
-sign("LUKEMIEKE", -1.91, 2.106, 0.157, 1.032, 0.194, ivory)
 save("Lukemieke_Sign")
+interior()
 export("Lukemieke")

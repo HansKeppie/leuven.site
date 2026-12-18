@@ -441,6 +441,12 @@ Approach from the square. Noor turns to look, waves and steps half a metre towar
 
 [Start on the pavement](https://leuven.site/?roam=172.95,544.84,-2.5952). The restaurant door is on the left, below the first of three arches. From either end of the street, look for the narrow green lettering on the projecting board. The old canvas awning covered the windows and the map roof started just above it. The two dormers and higher roof now meet the adjoining walls. The tile gives a 5.78 m frontage. The roof pitch, depth of the upper floor and heights of the arches are estimates. Use `Lukemieke` for the walk.
 
+[Face the left door](https://leuven.site/?roam=174.48185,543.67877,-2.5957&camera=first&pitch=0.16) or search **Explore** for **Lukemieke**. Walk forward to open the glass door. Turn right beyond the handle, then left into [the tiled aisle](https://leuven.site/?roam=176.00606,549.86677,-2.5957&camera=first&pitch=0.05). Walk past the books to the buffet. Look back at the park through the two tall windows. You can also use **E** or the entrance button to go in and out.
+
+The [interior photographs](SOURCES.md) show the hanging lamps, woven seats, vegetable panels and coloured bands in the floor. The wall illustrations are original. The room depth, table spacing and arrangement behind the passage are estimates. Only the guest area is open.
+
+[Check the hinge, aisle and furniture](tests/lukemieke.test.ts), [walk to the buffet and back](bake/verify-lukemieke.mjs) and [check the rain cover](bake/verify-rain-cover.mjs). The [three window clues](#find-the-odd-window) and the [shopfront photo walk](bake/verify-shop-walk.mjs) use the same façade.
+
 ### La Filosofia at Parkstraat 2
 
 [Start on the pavement](https://leuven.site/?roam=-32.3543,626.033,-3.11877&camera=first&pitch=0.25&light=day). The restaurant is on the Naamsestraat corner. The old window was about seven metres east, at number 4. Look for the olive door between one window on the left and two on the right, with a second entrance at the far left. The glass blocks and crossed balcony rails follow the photographs. The 8.19 m span follows the tile. The storey heights and rail spacing are estimates. Use `Filosofia` for the walk.

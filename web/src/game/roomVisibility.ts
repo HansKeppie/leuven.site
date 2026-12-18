@@ -1,14 +1,15 @@
 import type { Frustum, Object3D } from 'three';
 import type { Point } from '../../../shared/game.ts';
 import { chipShop, shopPoint } from '../../../shared/pepas.ts';
+import { lunchRoom } from '../../../shared/lukemieke.ts';
 import { taproom } from '../../../shared/domus.ts';
 import { bookshop } from '../../../shared/barboek.ts';
 import { deWerf } from '../../../shared/werf.ts';
 
-export type StreetView = { eye: Point; frustum: Frustum };
+export type StreetView = { eye: Point; visitor?: Point; frustum: Frustum };
 export type RevealShop = (view?: StreetView) => void;
 
-type PublicRoom = typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
+type PublicRoom = typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
 type Opening = readonly [Point, Point, number, number];
 
 // Looking in from the street, list the left jamb first. The same
@@ -25,6 +26,10 @@ export const cafeBays = [
   [-2.29, 2.145],
   [3.813, 2.821],
 ] as const;
+const lunchWindows: readonly Opening[] = [
+  [lunchRoom.point(-0.66, 0.15), lunchRoom.point(0.66, 0.15), 0.14, 3.56],
+  ...[0, 1.91].map((x): Opening => [lunchRoom.at(x - 0.66, 0.15), lunchRoom.at(x + 0.66, 0.15), 1.076, 3.56]),
+];
 const taproomWindows: readonly Opening[] = [[taproom.at(-2.39, 0.51), taproom.at(2.39, 0.51), 0, 2.5]];
 const readingWindows: readonly Opening[] = [
   [bookshop.point(-1.32, 0), bookshop.point(1.32, 0), 0, 2.98],
@@ -54,13 +59,15 @@ function through([a, b, bottom, top]: Opening, { eye, frustum }: StreetView, lev
 export function roomVisible(room: PublicRoom, view: StreetView, level: number) {
   if (room.visit(view.eye)?.inside) return true;
   const windows =
-    room === chipShop
-      ? chipWindows
-      : room === bookshop
-        ? readingWindows
-        : room === taproom
-          ? taproomWindows
-          : cafeWindows;
+    room === lunchRoom
+      ? lunchWindows
+      : room === chipShop
+        ? chipWindows
+        : room === bookshop
+          ? readingWindows
+          : room === taproom
+            ? taproomWindows
+            : cafeWindows;
   for (const window of windows) if (through(window, view, level)) return true;
   return false;
 }
@@ -69,13 +76,15 @@ export function roomVisible(room: PublicRoom, view: StreetView, level: number) {
 // its façade or remove the opening cut in the underlying street tile.
 export function roomDisplay(model: Object3D, room: PublicRoom) {
   const names =
-    room === chipShop
-      ? ['Pepas_Room', 'Pepas_Counter', 'Pepas_Light', 'Pepas_Neon']
-      : room === bookshop
-        ? ['Barboek_Room', 'Barboek_Led']
-        : room === taproom
-          ? ['Domus_Room', 'Domus_Led', 'Domus_Goblets']
-          : ['Werf_Room', 'Werf_Led'];
+    room === lunchRoom
+      ? ['Lukemieke_Room', 'Lukemieke_Led']
+      : room === chipShop
+        ? ['Pepas_Room', 'Pepas_Counter', 'Pepas_Light', 'Pepas_Neon']
+        : room === bookshop
+          ? ['Barboek_Room', 'Barboek_Led']
+          : room === taproom
+            ? ['Domus_Room', 'Domus_Led', 'Domus_Goblets']
+            : ['Werf_Room', 'Werf_Led'];
   const meshes = names.map((name) => model.getObjectByName(name)).filter((m): m is Object3D => !!m);
   return (view: StreetView, level: number) => {
     const show = roomVisible(room, view, level);

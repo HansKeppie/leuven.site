@@ -1,0 +1,74 @@
+import { Group, MathUtils, type MeshStandardMaterial, type Object3D } from 'three';
+import { lunchRoom, lunchPlan } from '../../../shared/lukemieke.ts';
+import { U } from '../engine/env.ts';
+import type { Point } from '../../../shared/game.ts';
+
+// Hinge at the right jamb. Open before the leading shoulder gets to
+// the handle. The glass, lettering and pull follow the same pivot.
+export function lunchSwing(p: Point) {
+  const { u, d } = lunchRoom.local(p);
+  const approach = Math.hypot(d, Math.max(0, Math.abs(u) - 0.28) * 1.6);
+  return -Math.PI * 0.5 * (1 - MathUtils.smoothstep(approach, 1.34, 2.77));
+}
+export function glassDoor(model: Object3D) {
+  const hinge = new Group();
+  hinge.position.set(-1.313, 0, 0.15);
+  hinge.name = 'Lukemieke hinge';
+  model.add(hinge);
+  for (const name of ['Lukemieke_Door', 'Lukemieke_Pane']) {
+    const part = model.getObjectByName(name)!;
+    part.position.sub(hinge.position);
+    hinge.add(part);
+  }
+  return (visitor: Point) => {
+    hinge.rotation.y = lunchSwing(visitor);
+  };
+}
+
+export function lunchLight(surface: MeshStandardMaterial) {
+  surface.customProgramCacheKey = () => 'Lukemieke tiled aisle';
+  surface.onBeforeCompile = (shader) => {
+    shader.uniforms.uLamps = U.uLamps;
+    shader.uniforms.uGrain = U.uNoise;
+    shader.vertexShader =
+      'varying vec3 vLunch;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLunch=position;');
+    shader.fragmentShader =
+      'varying vec3 vLunch; uniform float uLamps; uniform sampler2D uGrain;\n' +
+      shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `
+      #include <emissivemap_fragment>
+      vec3 p=vLunch-vec3(0.,${lunchPlan.floor},0.);
+      float bay=clamp(floor((-p.z-.315)/2.31),p.x>0.?0.:1.,2.);
+      vec2 q=abs(vec2(abs(p.x)-1.87,p.z+1.47+bay*2.31));
+      float shade=.56+.44*smoothstep(0.,.49,min(2.76-abs(p.x),p.z+10.96));
+      float grain=texture2D(uGrain,(p.xz+p.y*vec2(.17,1.))*vec2(.38,2.08)).r;
+      if(abs(p.y)<.002){
+        // Narrow bands of small blue and red squares between cream tiles.
+        vec2 uv=vec2(p.x-p.z,p.x+p.z)*2.699;
+        float strip=mod(floor(uv.y),5.);
+        bool mosaic=strip<1.;
+        vec2 cell=mosaic?uv*2.:uv;
+        vec2 f=abs(fract(cell)-.5);
+        float grout=1.-smoothstep(.461,.499,max(f.x,f.y));
+        float alt=mod(floor(cell.x)+floor(cell.y),2.);
+        vec3 tile=mosaic?mix(vec3(.35,.47,.54),vec3(.58,.315,.249),alt):vec3(.924,.887,.835);
+        diffuseColor.rgb=tile*(.56+.44*grout)*(.89+.21*texture2D(uGrain,floor(cell)*.21).r);
+        float legs=length(vec2(abs(q.x-.355)-.167,abs(q.y-.563)-.159));
+        float base=length(max(q-vec2(.53,.71),0.));
+        shade*=(.45+.55*smoothstep(.018,.138,legs))*(.51+.49*smoothstep(0.,.59,base));
+        shade*=.64+.36*smoothstep(.04,.44,abs(p.z+7.46)+max(0.,1.02-abs(p.x-.37)));
+      }
+      float wood=1.-smoothstep(.76,.80,p.y);
+      diffuseColor.rgb*=shade*mix(.947+.096*grain,.76+.44*grain,wood);
+      float well=(1.-uLamps)*smoothstep(6.7,8.4,-p.z);
+      if(p.y>3.37 && p.y<3.44 && -p.z>7.54) totalEmissiveRadiance+=vec3(.78,.88,.99)*well;
+      float sun=(1.-uLamps)*(1.-smoothstep(.0,7.,-p.z));
+      float pool=min(length(vec3(q,p.y-2.)),length(vec3(p.x-1.69,p.y-2.,abs(p.z+9.285)-.875)));
+      float glow=(.74+.39*uLamps)*(1.-smoothstep(.02,2.58,pool));
+      totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.22,.19,.17)+vec3(1.,.72,.44)*glow+vec3(.52,.56,.63)*(sun+.79*well));
+      `,
+      );
+  };
+}

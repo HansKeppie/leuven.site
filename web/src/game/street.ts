@@ -182,6 +182,7 @@ import { liftControls, ceiling } from './gliderLift.ts';
 import { byBrewery, inBrewery, localBrewery, stella, visitorCamera, visitorWalk } from '../../../shared/stella.ts';
 import { brewery as stellaTour } from './stella.ts';
 import { barboek, werf } from '../../../shared/fittedFronts.ts';
+import { lunchRoom, lunchArrival, lunchDoor } from '../../../shared/lukemieke.ts';
 import { domus, domusArrival, domusDoor, taproom, tapSteps } from '../../../shared/domus.ts';
 import { tableCards } from './tableCards.ts';
 import { bookmarkGame } from './bookmarkGame.ts';
@@ -552,7 +553,6 @@ export function enterStreet(
     .catch(() => {});
   const rooms = shopRooms(scene, floor);
   const reflectHeadlights = wetHeadlights();
-  const shopView = { eye: cam.position, frustum: en.frustum };
   const fries = frituur(scene, floor, (mesh) => en.r.compileAsync(mesh, cam, scene));
   const exposure = shopExposure();
   const factory = stellaTour(scene, () => {
@@ -693,9 +693,11 @@ export function enterStreet(
     torch = initialView.torch,
     placed = false;
   const bookLink = !resuming && bookArrival(start);
+  const shopView = { eye: cam.position, frustum: en.frustum, visitor: person };
+  const lunchLink = !resuming && lunchArrival(start);
   const tapLink = !resuming && domusArrival(start);
-  const aisle = tapLink || bookLink || (!resuming && cafeArrival(start));
-  const entryFile = tapLink ? domus.file : bookLink ? barboek.file : werf.file;
+  const aisle = lunchLink || tapLink || bookLink || (!resuming && cafeArrival(start));
+  const entryFile = lunchLink ? lukemieke.file : tapLink ? domus.file : bookLink ? barboek.file : werf.file;
   let entranceWait = 0;
   let coffee: THREE.Object3D | undefined;
   let currentJump: ReturnType<typeof jumpFrom> | undefined,
@@ -1727,6 +1729,7 @@ export function enterStreet(
       ['tafelrond', visitGuitar, 'mohamed ridouani mayor burgemeester muzikant straatmuzikant gitaar guitar music muziek busker'],
       ['tafelrond', visitRoom('Stadhuis entrance hall', entranceHall),
         'stadhuis antichambre ontvangsthal inkomhal onthaal town hall city hall grote markt bovenlicht fanlight'],
+      ['margherita', visitRoom('Lukemieke', lunchRoom), 'lukemieke vegetarian veggie groenten buffet vlamingenstraat 55'],
       ['margherita', visitRoom('Domus', taproom), 'domus huisbrouwerij brasserie toog taproom tiensestraat 8'],
       ['margherita', visitRoom('Barbóék', bookshop), 'barboek boekhandel lezers koffie books coffee schrijnmakersstraat 17'],
       ['margherita', visitRoom('De Werf', deWerf), 'dewerf knabbel babbelcafé hogeschoolplein 5 café'],
@@ -2145,6 +2148,16 @@ export function enterStreet(
   }
   function publicVisit() {
     if (bus.onboard || (seated && !seated.window) || flight.mode || boat || car.active || rail.active) return;
+    const lunch = lunchRoom.visit(person);
+    if (lunch) {
+      const height = windows.loadedHeight(lukemieke.file);
+      if (height !== undefined) return {
+        ...lunch, room: lunchRoom, site: lunchDoor, name: 'Lukemieke',
+        height: height + lunchRoom.y, pavement: 1.25, detail: 'Vegetarian dining room',
+        action: lunch.inside ? 'Back to Vlamingenstraat (E)' : 'Enter Lukemieke (E)',
+        help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+      };
+    }
     const taps = taproom.visit(person);
     if (taps) {
       const height = windows.loadedHeight(domus.file);
@@ -2380,6 +2393,8 @@ export function enterStreet(
         };
     }
     if (person.x > 62 && person.x < 191 && person.z > 439 && person.z < 544 && !cafes.nearby(person)) {
+      // The park rectangle overlaps the restaurant approach across the street.
+      if (lunchRoom.visit(person) && windows.loadedHeight(lukemieke.file) !== undefined) return;
       const { u, d } = localStage(person);
       if (Math.abs(u) < 16 && d > -8.13 && d < 25)
         return {
@@ -3277,6 +3292,8 @@ export function enterStreet(
                 if (arts.nearby(p.x, p.z)) return galleryWalk(nav, p, dx, dz);
                 if (arts.ready && foyer.nearby(p)) return foyer.walk(nav, p, dx, dz);
                 if (mainSquare.entrance && entranceHall.nearby(p)) return entranceHall.walk(nav, p, dx, dz);
+                if (lunchRoom.nearby(p) && windows.loadedHeight(lukemieke.file) !== undefined)
+                  return lunchRoom.walk(nav, p, dx, dz);
                 if (taproom.nearby(p) && windows.loadedHeight(domus.file) !== undefined) {
                   const pace = currentJump ? 1 : tapSteps.pace(p, input.sprint);
                   return taproom.walk(nav, p, dx * pace, dz * pace);
@@ -3627,7 +3644,7 @@ export function enterStreet(
       flight.wing,
       car.posed || fall.active,
       stairs,
-      publicRoom?.room === bookshop ? cafeCamera({ u: 0, d: publicRoom.d }) :
+      publicRoom?.room === bookshop || publicRoom?.room === lunchRoom ? cafeCamera({ u: 0, d: publicRoom.d }) :
       atWerf ? cafeCamera(atWerf) :
       taproom.nearby(person) ? taproomCamera(person, windows.loadedHeight(domus.file)) :
       spiral.at !== undefined ? { length: 0.79, open: p => p.y < ground + 2.92 } :

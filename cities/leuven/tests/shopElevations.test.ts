@@ -21,9 +21,9 @@ async function elevation(file: string, metres: [number, number, number], parts: 
 }
 
 it('puts the door at the left of Vlamingenstraat 55 below three arched lights', async () => {
-  const ray = await elevation(lukemieke.file, [5.78, 9.38, 8.30],
-    ['Brick', 'Arches', 'Glass', 'Joinery', 'Stone', 'Sign', 'Slate']);
-  expect(ray(lukemieke.door, 0.84)).toBe('Lukemieke_Glass');
+  const ray = await elevation(lukemieke.file, [5.78, 9.38, 11.968],
+    ['Brick', 'Arches', 'Glass', 'Joinery', 'Stone', 'Sign', 'Slate', 'Room', 'Door', 'Pane', 'ShopGlass', 'Led']);
+  expect(ray(lukemieke.door, 0.84)).toBe('Lukemieke_Pane');
   for (const x of [0, 1.91]) expect(ray(x, 0.84)).toBe('Lukemieke_Brick');
   for (const x of [-1.91, 0, 1.91]) {
     expect(ray(x, 6.17)).toBe('Lukemieke_Glass');

@@ -1,5 +1,6 @@
 import { domus, domusPlan } from '../../../shared/domus.ts';
-import { barboek, mediterranee, werf } from '../../../shared/fittedFronts.ts';
+import { lunchPlan } from '../../../shared/lukemieke.ts';
+import { barboek, lukemieke, mediterranee, werf } from '../../../shared/fittedFronts.ts';
 import { castle } from '../../../shared/arenberg.ts';
 import { stops } from '../../../shared/spoorlijn.ts';
 import { brusselsestraat } from '../../../shared/streetDetails.ts';
@@ -30,6 +31,8 @@ export const cafeCover = { left: -9.11, right: 5.42, back: -6.85, front: 1.61 };
 export const rainCover = /* glsl */ `
   uniform float uAwningFloor;
   bool underCover(vec3 p) {
+    vec2 lunch = ${local(lukemieke)};
+    if (p.y < 42.86 && abs(lunch.x) < ${lunchPlan.halfWidth} && lunch.y > -${lunchPlan.depth} && lunch.y < .15) return true;
     vec2 taps = ${local(domus)};
     if (p.y < 35.85 && abs(taps.x) < ${domusPlan.halfWidth} && taps.y > -${domusPlan.depth} && taps.y < .44) return true;
     // The bookshop includes the covered passage off Schrijnmakersstraat.
