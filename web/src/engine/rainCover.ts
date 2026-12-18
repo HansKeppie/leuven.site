@@ -1,3 +1,4 @@
+import { raffat, raffatPlan } from '../../../shared/raffat.ts';
 import { baracca, baraccaPlan } from '../../../shared/baracca.ts';
 import { domus, domusPlan } from '../../../shared/domus.ts';
 import { lunchPlan } from '../../../shared/lukemieke.ts';
@@ -34,6 +35,9 @@ export const rainCover = /* glsl */ `
   bool underCover(vec3 p) {
     vec2 lunch = ${local(lukemieke)};
     if (p.y < 42.86 && abs(lunch.x) < ${lunchPlan.halfWidth} && lunch.y > -${lunchPlan.depth} && lunch.y < .15) return true;
+    vec2 dining = ${local(raffat)};
+    if (p.y < 41.16 && abs(dining.x + min(0.,dining.y)*${raffatPlan.skew}) < ${raffatPlan.halfWidth}
+        && dining.y > -${raffatPlan.depth} && dining.y < .11) return true;
     vec2 pizza = ${local(baracca)};
     if (p.y < 34.78 && abs(pizza.x) < ${baraccaPlan.halfWidth} && pizza.y > -${baraccaPlan.depth} && pizza.y < .49) return true;
     vec2 taps = ${local(domus)};

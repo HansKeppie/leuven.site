@@ -1,3 +1,4 @@
+import { peacockRoom } from '../../../shared/raffat.ts';
 import { pizzeria } from '../../../shared/baracca.ts';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -116,6 +117,12 @@ try {
   await button('Enter Lukemieke (E)').click();
   await button('Back to Vlamingenstraat (E)').waitFor();
   await checks('lunch', true, [lunchRoom.point(0,-2),lunchRoom.at(0,-9),lunchRoom.at(-2,-3)].map(p=>({...p,y:40.85})));
+  await arrive(peacockRoom.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Raffat_Room'));
+  await checks('raffat-street', false, [peacockRoom.point(0,.62), peacockRoom.at(2.8,-8)].map(p=>({...p,y:36.4})));
+  await button('Enter Raffat (E)').click();
+  await button('Back to Naamsestraat (E)').waitFor();
+  await checks('raffat', true, [peacockRoom.at(0,-2),peacockRoom.at(-1.46,-5),peacockRoom.at(.02,-12)].map(p=>({...p,y:40.55})));
   await arrive(pizzeria.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Baracca_Room'));
   await checks('pizza-street', false, [pizzeria.point(0,.62), pizzeria.at(5.42,-3)].map(p=>({...p,y:32.3})));

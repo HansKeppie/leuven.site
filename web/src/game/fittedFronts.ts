@@ -1,3 +1,5 @@
+import { raffat, raffatPlan, peacockRoom } from '../../../shared/raffat.ts';
+import { raffatLight } from './raffatLight.ts';
 import { baracca, baraccaPlan, pizzeria } from '../../../shared/baracca.ts';
 import { counterLight, ovenFire, ovenFlames } from './counterLight.ts';
 import * as T from 'three';
@@ -230,6 +232,14 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       const i = uRoomCount.value++;
       uRooms.value[i].set(lukemieke.x, lukemieke.z, Math.sin(lukemieke.yaw), Math.cos(lukemieke.yaw));
       uRoomSize.value[i].set(lunchPlan.halfWidth, shop.position.y - .38, shop.position.y + 3.64, lunchPlan.depth);
+      return;
+    }
+    if (file === raffat.file) {
+      if (uRoomCount.value >= uRooms.value.length) return;
+      const i = uRoomCount.value++;
+      const yaw = raffat.yaw - Math.atan(raffatPlan.skew);
+      uRooms.value[i].set(raffat.x, raffat.z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set(raffatPlan.halfWidth + .08, shop.position.y - .38, shop.position.y + 6.62, raffatPlan.depth + .51);
       return;
     }
     if (fire) {
@@ -1519,6 +1529,8 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       if (kind === 'Pane') doorReflection(surface, rail);
       if (kind === 'Pane' || kind === 'ShopGlass') surface.opacity = .19;
     }
+    if (file === raffat.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
+      raffatLight(surface);
     if (fire) {
       if (kind === 'Room' && surface instanceof T.MeshStandardMaterial) counterLight(surface, fire);
       if (kind === 'Led') ovenFlames(surface, fire);
@@ -1578,6 +1590,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         swing = glassDoor(model, rail);
         diningRoom = roomDisplay(model, lunchRoom);
       }
+      if (file === raffat.file) diningRoom = roomDisplay(model, peacockRoom);
       if (fire) {
         oven = model.getObjectByName('Baracca_Led');
         diningRoom = roomDisplay(model, pizzeria);
@@ -1614,7 +1627,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         };
       }
       shop.add(model);
-      if (detached || frontage || file === lukemieke.file || file === domus.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
+      if (detached || frontage || file === lukemieke.file || file === domus.file || file === raffat.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
           file === galerieLouisPierre.file || file === tweebronnen.file || file === meiers.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);

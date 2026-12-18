@@ -343,6 +343,17 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### Raffat at Naamsestraat 45
+
+[Face the planted sign at dusk](https://leuven.site/?roam=1.43463,333.92969,-1.6543&camera=first&pitch=0.28&light=dusk) or search **Explore** for **Raffat**. Walk under the hanging plants, up three low steps and past the [peacock mural](https://leuven.site/?roam=11.67999,335.49243,-3.1243&camera=first&pitch=-0.10). Follow the diagonal floorboards to the bar. Turn left, then left again and climb the 17 steps to [look down into the entrance](https://leuven.site/?roam=10.15541,333.68519,1.48729&camera=first&pitch=-0.42&light=dusk&torch=off). The stair and the upper table share a landing. The rail stops a sprint. Walk back down or press **E** to return to the street.
+
+The [reference photographs](SOURCES.md) show the view into the gallery, the brick wall, the return staircase and the light grid over the tables. The stair pitch, furniture spacing, height of the landing and depth are estimates. [Check both sides of the rail, the treads and 990 terrain samples](tests/raffat.test.ts). [Walk from both ends of the street, climb and descend, then open a saved view on a phone](bake/verify-raffat.mjs). [Check rain below the ceiling and on the pavement](bake/verify-rain-cover.mjs).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/raffat.py
+node --import tsx cities/leuven/bake/verify-raffat.mjs http://127.0.0.1:8787 shots/raffat
+```
+
 ### Baracca at Tiensestraat 34
 
 [Face the left door under the green awning](https://leuven.site/?roam=217.19699,196.40788,1.86663&camera=first&pitch=0.11) or search **Explore** for **Baracca**. Walk straight towards the oven, then turn right just inside. At the end of the short row of stools turn left down [the counter aisle at dusk](https://leuven.site/?roam=209.70806,193.65144,1.86663&camera=first&pitch=-0.06&light=dusk). Look left at the red slicer and the open kitchen. Turn back at the last lamp. The booths are on the far side of the timber screen, reached from the front. Use **E** or the entrance button to go in or out.

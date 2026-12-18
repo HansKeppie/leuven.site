@@ -1,3 +1,4 @@
+import { raffat } from '../../../shared/raffat.ts';
 import { baracca } from '../../../shared/baracca.ts';
 import { domus } from '../../../shared/domus.ts';
 import { eastDisplays } from '../../../shared/diestWest.ts';
@@ -53,7 +54,7 @@ const diestLights = eastDisplays.flatMap(({ name, x, z, width, yaw }) => {
   }));
 });
 
-const displaysBySite = [...fittedFronts, baracca, domus, frietverslinder, martens, motoutlet, tajPassage, torfs];
+const displaysBySite = [...fittedFronts, raffat, baracca, domus, frietverslinder, martens, motoutlet, tajPassage, torfs];
 
 function windowDisplay(
   [name, street, type, x, z, rotation, width]: Shop,
