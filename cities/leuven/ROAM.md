@@ -612,6 +612,17 @@ npm test -- cities/leuven/tests/trente.test.ts
 node --import tsx cities/leuven/bake/verify-trente-room.mjs http://127.0.0.1:8787 shots/trente-room
 ```
 
+#### Grain in the dining rooms
+
+Compare the terrazzo at [Trente](https://leuven.site/?roam=-709.69387,340.16660,-2.52807&camera=first&pitch=-0.68&light=day&torch=off) to the boards at [Otomat](https://leuven.site/?roam=237.75958,199.16112,-1.14618&camera=first&pitch=-0.68&light=day&torch=off) and [Taste](https://leuven.site/?roam=-19.26986,443.61657,0.0859&camera=first&pitch=-0.68&light=day&torch=off). At [Nosh](https://leuven.site/?roam=10.10565,146.45980,1.29974&camera=first&pitch=-0.16&light=day&torch=off), take a ticket and compare the cut surface of the sesame bagel with the paper around the finished order.
+
+The [shared noise texture](../../web/src/engine/env.ts) has one byte per pixel. [Check that each shader reads red](tests/roomGrain.test.ts) and [capture the same four views](bake/verify-room-grain.mjs). Each main room mesh draws once per frame with the same 256 × 256 texture.
+
+```sh
+npm test -- cities/leuven/tests/roomGrain.test.ts
+node cities/leuven/bake/verify-room-grain.mjs http://127.0.0.1:8787 shots/grain
+```
+
 ### Taste at Naamsestraat 62
 
 [Start on Naamsestraat](https://leuven.site/?roam=-13.26969,444.30902,1.4559&camera=first&pitch=0.16). Walk up two steps beneath the flowers or press **E**. Turn right just inside the door for the [curved bench and chandelier](https://leuven.site/?roam=-19.26986,443.61657,0.0859&camera=first&pitch=0.01&light=dusk&torch=off). Continue under the brass arch, turn left before the stairs, then right behind the round table. Walk under the branches to the [cheese trolley](https://leuven.site/?roam=-26.90941,445.55452,3.546&camera=first&pitch=-0.394&light=dusk&torch=off).

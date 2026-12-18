@@ -36,7 +36,7 @@ export function otomatLight(surface: MeshStandardMaterial) {
           vec2 uv=abs(fract(seam)-.5);
           float gap=max(smoothstep(.475,.499,uv.x),smoothstep(.492,.5,uv.y));
           float grain=texture2D(uGrain,vec2(p.x*3.47,p.z*.21)).r;
-          float tint=texture2D(uGrain,floor(seam)*.035).g;
+          float tint=texture2D(uGrain,floor(seam)*.035).r;
           diffuseColor.rgb=vec3(.409,.254,.156)*(.35+grain*.64+tint*.51);
           diffuseColor.rgb*=1.-.49*gap*(1.-smoothstep(.02,.23,px.x));
           shade*=.24+.76*smoothstep(.02,.81,3.18-side);

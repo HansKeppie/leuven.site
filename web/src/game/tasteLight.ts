@@ -33,7 +33,7 @@ export function tasteLight(surface: MeshStandardMaterial) {
       if(abs(p.y)<.003) {
         vec2 st=abs(fract(seam)-.5);
         float gap=max(smoothstep(.475,.499,st.x),smoothstep(.492,.5,st.y));
-        float tint=texture2D(uGrain,floor(seam)*.035).g;
+        float tint=texture2D(uGrain,floor(seam)*.035).r;
         diffuseColor.rgb=vec3(.459,.293,.177)*(.37+grain*.66+tint*.49);
         diffuseColor.rgb*=1.-.52*gap*(1.-smoothstep(.02,.23,px.x));
         float leg=length(vec2(p.x+3.272,p.z+1.31+1.56*clamp(floor(.5-(p.z+1.31)/1.56),0.,3.)));

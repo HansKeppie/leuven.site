@@ -34,9 +34,9 @@ export function trenteLight(surface: MeshStandardMaterial) {
       vec3 p=vTrente;
       float shade=1.;
       vec2 wall=vec2(p.x+p.z,p.y);
-      float plaster=texture2D(uGrain,wall*2.7).g;
+      float plaster=texture2D(uGrain,wall*2.7).r;
       float ash=texture2D(uGrain,vec2(p.z*4.82+p.y,p.x*.26)).r;
-      float chips=texture2D(uGrain,p.xz*.617).g;
+      float chips=texture2D(uGrain,p.xz*2.93).r;
       vec2 speck=floor(p.xz*123.);
       float terrazzo=fract(52.982*fract(dot(speck,vec2(.06711,.005837))));
       float fleck=1.-smoothstep(.002,.021,length(fwidth(p.xz)));
@@ -48,7 +48,7 @@ export function trenteLight(surface: MeshStandardMaterial) {
         float bar=length(max(abs(p.xz-vec2(.689,-4.019))-vec2(2.341,.376),0.));
         shade*=.21+.79*smoothstep(.01,.61,min(bar,screen));
         shade*=.16+.84*smoothstep(.02,.865,min(p.z+7.035,abs(p.x+13.54)));
-        diffuseColor.rgb*=.688+.714*chips+fleck*(terrazzo-.5)*.51;
+        diffuseColor.rgb*=.814+.308*chips+fleck*(terrazzo-.5)*.51;
       }else if((p.x< -8.816 && p.z>-.37 && p.z<-.181) ||
                (abs(p.x+13.306)<.079 && (p.z< -6.29 || p.z> -1.12))) {
         float fold=.86+.159*cos((p.x+p.z)*40.29);

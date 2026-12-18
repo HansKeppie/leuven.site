@@ -36,7 +36,7 @@ export function noshLight(surface: MeshStandardMaterial) {
       vec2 pixel=fwidth(tile);
       // The paper mesh uses local coordinates around the centre of the board.
       if(uWrap>0. && abs(p.z)<.83 && side<.5 && p.y<.04){
-        diffuseColor.rgb*=.89+.15*texture2D(uGrain,p.xz*4.2).g;
+        diffuseColor.rgb*=.89+.15*texture2D(uGrain,p.xz*4.2).r;
       }else if(abs(p.y)<.003) {
         vec2 f=abs(fract(tile)-.5);
         float petal=length(vec2(min(f.x,f.y),max(f.x,f.y)-.258));
@@ -92,7 +92,7 @@ export function noshLight(surface: MeshStandardMaterial) {
           shade*=.28+.72*smoothstep(.017,.041,bread);
         }else if((p.x>.32 && p.y<1.143) || (p.x<.12 && p.y>1.132)){
           vec2 uvBread=p.xz+vec2(.43,.91)*p.y;
-          float crumb=texture2D(uGrain,uvBread*5.7).g;
+          float crumb=texture2D(uGrain,uvBread*5.7).r;
           float toast=texture2D(uGrain,uvBread*1.15).r;
           diffuseColor.rgb*=.36+.65*crumb+.54*toast;
           shade*=.42+.58*smoothstep(1.11,1.128,p.y);
