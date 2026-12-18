@@ -433,6 +433,8 @@ The combinations are fictional. [Check the scoring and corrections](tests/chipOr
 
 The steam fades over 90 seconds of play in dry weather. Full rain speeds up cooling by 70% outside the shop and the café awning. Above half heat the fries arrive hot. Below that they stay warm until the steam runs out. **No timer** keeps the cone hot for the whole walk. Taking a ride, changing destinations or choosing **End delivery** cancels the trip. After the handoff, **Back to Pepas** returns you to the front door.
 
+Approach from the square. Noor turns to look, waves and steps half a metre towards you when the path is clear. The paper cone moves into Noor’s hand under the lanterns. Your score uses the heat on arrival. Reduced motion skips the wave and hands over the cone immediately. [Check both approaches, a passing pedestrian and a sudden retreat](tests/greeting.test.ts) at 30 and 120 fps.
+
 [Check cooling, shelter and the clear approach](tests/friesDelivery.test.ts). [Walk the route, take a wet detour and retry on touch](bake/verify-fries-delivery.mjs).
 
 ### Lukemieke at Vlamingenstraat 55

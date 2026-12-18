@@ -1,3 +1,4 @@
+import type { Greeting } from './greeting.ts';
 import type { FallPose } from './riderFall.ts';
 import type { VaultPose } from './poleVault.ts';
 import { coinPose } from './coinPose.ts';
@@ -15,6 +16,7 @@ import { flyingPose } from './wingMotion.ts';
 import type { Wing } from '../../../shared/presence.ts';
 
 export type Activity =
+  | Greeting
   | { kind: 'protest'; time: number }
   | { kind: 'coin'; time: number }
   | ReturnType<typeof stroke>['pose']
@@ -28,7 +30,7 @@ export type Activity =
   | { kind: 'balloon'; motion: Balance }
   | { kind: 'zip'; motion: ZipMotion }
   | { kind: 'glide'; wing: Wing };
-function targets(frame: Exclude<Activity, { kind: 'protest' | 'coin' }>) {
+function targets(frame: Exclude<Activity, Greeting | { kind: 'protest' | 'coin' }>) {
   switch (frame.kind) {
     case 'scull':
     case 'car':
@@ -140,11 +142,30 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
       for (const { j, p, q, before, rotation } of bones) {
         before.copy(j.position);
         rotation.copy(j.quaternion);
-        if (frame.kind === 'protest' || j.name.startsWith('f')) continue;
+        if (frame.kind === 'protest' || frame.kind === 'greeting' || j.name.startsWith('f')) continue;
         if (frame.kind === 'vault' && frame.running && !j.name.startsWith('arm') && !j.name.startsWith('ikhand')) continue;
         if (frame.kind === 'coin' && !j.name.startsWith('arm') && !j.name.startsWith('ikhand')) continue;
         j.position.copy(p);
         j.quaternion.copy(q);
+      }
+      if (frame.kind === 'greeting') {
+        // Preserve the walk and the counter-swing of the free arm. Only
+        // the right palm leaves its gait, then reaches towards the cone.
+        const turn = owner.getWorldQuaternion(new T.Quaternion());
+        const up = v(0, 1, 0).applyQuaternion(turn);
+        const across = v(1, 0, 0).applyQuaternion(turn);
+        turnJoint(neck, up, frame.look);
+        turnJoint(waist, across, .092 * frame.reach);
+        turnJoint(neck, across, .13 * frame.reach);
+        const weight = Math.min(1, frame.wave + frame.reach);
+        if (!weight) return;
+        const hand = v(-.435 + frame.sweep, 1.64, .29).lerp(v(-.183, 1.19, .485), frame.reach / (frame.reach + frame.wave));
+        for (const { sign, palm } of chains) {
+          if (sign < 0 && palm) palm(owner.localToWorld(hand), v(-.53, -.75, -.44).applyQuaternion(turn));
+        }
+        for (const { j, rotation } of bones)
+          if (j.name === 'armupR' || j.name === 'armloR') j.quaternion.slerp(rotation, 1 - weight);
+        return;
       }
       if (frame.kind === 'protest') {
         // Look over the right shoulder, hold an open arm up after

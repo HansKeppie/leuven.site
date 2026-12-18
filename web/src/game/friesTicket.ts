@@ -1,9 +1,37 @@
-import type { Scene } from 'three';
+import { Mesh, MeshStandardMaterial, type Object3D, type Scene } from 'three';
+import type { Point } from '../../../shared/game.ts';
+import { GreetingMotion } from './greeting.ts';
+import { streetModel } from './streetModel.ts';
 import { h } from '../ui/dom.ts';
 import { FriesDelivery } from './friesDelivery.ts';
 import { pedestrian } from './pedestrian.ts';
 import type { Translate } from './navigationLanguage.ts';
 import './friesTicket.css';
+
+type Result = 'hot' | 'warm' | 'cold' | 'delivered';
+
+function paperCone() {
+  const m = streetModel();
+  m.disk(0, 0, 0, 0.098, 0.013, 0.224, '#fff1c8');
+  m.disk(0, 0.071, 0, 0.088, 0.079, 0.022, '#c7432b');
+  for (let i = 0; i < 18; i++) {
+    const a = 2.4 * i,
+      r = 0.016 * Math.sqrt(i);
+    const x = r * Math.cos(a),
+      z = r * Math.sin(a);
+    m.rod(
+      [x, 0.101, z],
+      [x * 1.25, 0.148 + 0.034 * Math.sin(i * 3.2), z * 1.25],
+      0.012,
+      i % 3 ? '#ffc033' : '#d48a24',
+      4,
+    );
+  }
+  const mesh = new Mesh(m.finish(), new MeshStandardMaterial({ vertexColors: true }));
+  mesh.name = 'Noor’s fries';
+  mesh.visible = false;
+  return mesh;
+}
 
 export function friesTicket(
   t: Translate,
@@ -14,6 +42,11 @@ export function friesTicket(
   retry: () => void,
 ) {
   const run = new FriesDelivery();
+  let greeting = new GreetingMotion();
+  let hand: Object3D | undefined;
+  let cone: ReturnType<typeof paperCone> | undefined;
+  let received: Result | undefined;
+  let handoffDistance = 0;
   let friend: ReturnType<typeof pedestrian> | undefined;
   const start = h('button', { class: 'fries-start', hidden: true, onclick: () => show() }, 'Deliver fries (G)');
   const title = h('h2', { id: 'fries-title' });
@@ -41,7 +74,7 @@ export function friesTicket(
   const icon = h('div', { class: 'fries-cone', 'aria-hidden': 'true' }, steam);
   const badge = h('div', { class: 'fries-heat', hidden: true }, icon, label);
 
-  function show(result?: 'hot' | 'warm' | 'cold' | 'delivered') {
+  function show(result?: Result) {
     pause();
     badge.hidden = true;
     const message = {
@@ -75,6 +108,7 @@ export function friesTicket(
     panel.close();
     run.collect(timed);
     mark();
+    greeting = new GreetingMotion();
     friend = pedestrian(5, 'bystander');
     friend.root.name = 'Noor';
     scene.add(friend.root);
@@ -95,6 +129,11 @@ export function friesTicket(
   }
   function clear() {
     badge.hidden = true;
+    cone?.geometry.dispose();
+    cone?.material.dispose();
+    cone = undefined;
+    hand = undefined;
+    received = undefined;
     friend?.dispose();
     friend = undefined;
   }
@@ -103,7 +142,47 @@ export function friesTicket(
     start,
     panel,
     badge,
-    show,
+    receive(result: Result, person: Point) {
+      pause();
+      badge.hidden = true;
+      received = result;
+      handoffDistance = Math.max(0.54, Math.hypot(person.x - greeting.x, person.z - greeting.z) - 0.23);
+      cone = paperCone();
+      friend?.root.add(cone);
+    },
+    greet(
+      p: Point,
+      dt: number,
+      occupied: (p: Point) => boolean,
+      reduced: boolean,
+      floor: (x: number, z: number) => number,
+    ) {
+      if (!friend || panel.open) return;
+      const ready = greeting.update(p, dt, occupied, !!received, reduced);
+      const { x, z, yaw, speed, pose } = greeting;
+      friend.root.position.set(x, floor(x, z), z);
+      friend.root.rotation.y = yaw;
+      friend.update(dt, Math.abs(speed), speed < 0, pose);
+      if (cone) {
+        hand ??= friend.root.getObjectByName('armloR');
+        if (hand) {
+          // Anchor the folded sleeve beside the actual skinned right palm.
+          const grip = hand.localToWorld(cone.position.set(0.03943, 0.58793, 0.01044));
+          friend.root.worldToLocal(grip);
+          // Follow the delivery from the player's side. Ease to a stop
+          // at the fold, then carry it with the moving palm.
+          const t = greeting.passed;
+          grip.x = -0.21 * (1 - t) + (grip.x + 0.048) * t;
+          grip.y = 1.12 * (1 - t) + (grip.y + 0.026) * t + 0.092 * Math.sin(Math.PI * t);
+          grip.z = handoffDistance * (1 - t) + grip.z * t;
+          cone.visible = true;
+        }
+      }
+      if (ready) {
+        show(received);
+        received = undefined;
+      }
+    },
     update,
     clear,
     get friend() {

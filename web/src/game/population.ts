@@ -1362,6 +1362,14 @@ export function population(
           !nearby.some(({ root, slot }) => overlaps(slot, root.position, root.rotation.y, p, 'walking')),
       };
     },
+    walkerNear(p: Point) {
+      for (const a of actors) {
+        if (!a.walk || a.departure?.cycle || !a.root.visible) continue;
+        const q = a.root.position;
+        if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 0.67 ** 2) return true;
+      }
+      return false;
+    },
     walkers: () =>
       Array.from(actors)
         .filter((a) => a.walk && !a.departure?.cycle && a.root.visible)

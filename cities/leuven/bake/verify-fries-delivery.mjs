@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { writeFile } from 'node:fs/promises';
 import { streetWalk } from './streetWalk.mjs';
 import { playableGrid } from '../tests/playableGrid.ts';
 import { walkingRoute } from '../../../web/src/game/walkingRoute.ts';
@@ -99,6 +100,39 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
     const dry = await steam();
     assert.ok(dry < 0.9 && dry > 0.5);
     await shot('friend');
+    await page.evaluate(() => {
+      const root = window.scene.getObjectByName('Noor');
+      const arm = root.getObjectByName('armloR');
+      const { e } = window.lb;
+      const draw = e.post.render;
+      const pt = root.position.clone();
+      const poses = (window.greeting = []);
+      window.greetingShots = {};
+      const start = root.position.clone();
+      e.post.render = function (...args) {
+        const result = draw.apply(this, args);
+        const point = arm.localToWorld(pt.set(0.03943, 0.58793, 0.01044));
+        root.worldToLocal(point);
+        const cone = root.getObjectByName('Noor’s fries');
+        const step = root.position.distanceTo(start);
+        const gap = cone?.visible ? point.distanceTo(cone.position) : undefined;
+        const height = point.y;
+        poses.push({ height, step, gap, depth: point.z });
+        const caught = gap !== undefined && gap < 0.065;
+        const name = caught
+          ? 'cone'
+          : gap !== undefined && gap < 0.75
+            ? 'passing'
+            : height > 1.47
+              ? 'wave'
+              : step > 0.375
+                ? 'step'
+                : null;
+        if (name && !window.greetingShots[name]) window.greetingShots[name] = e.canvas.toDataURL('image/jpeg', 0.91);
+        if (poses.length > 1400 || caught) e.post.render = draw;
+        return result;
+      };
+    });
     await page.keyboard.down('w');
     try {
       await menu.filter({ hasText: 'Still piping hot!' }).waitFor({ timeout: 15000 });
@@ -106,6 +140,18 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
       await page.keyboard.up('w');
     }
     await shot('arrival');
+    const { poses, images } = await page.evaluate(() => ({ poses: window.greeting, images: window.greetingShots }));
+    for (const [name, url] of Object.entries(images))
+      await writeFile((process.argv[3] ?? '/tmp') + '/' + name + '.jpg', Buffer.from(url.split(',')[1], 'base64'));
+    const highest = Math.max(...poses.map((p) => p.height));
+    const covered = Math.max(...poses.map((p) => p.step));
+    const handoff = poses.filter((p) => p.gap !== undefined);
+    assert.ok(handoff.length >= 4 && handoff[0].gap > 0.7);
+    const receive = handoff.at(-1);
+    console.log('Wave, distance, handoff', poses.length, highest, covered, receive);
+    assert.ok(highest > 1.47);
+    assert.ok(covered > 0.45 && covered < 0.56);
+    assert.ok(receive?.gap < 0.065 && receive.depth > 0.29);
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await page.setViewportSize({ width: 375, height: 760 });
     await tap('Back to Pepas');

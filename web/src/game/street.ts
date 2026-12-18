@@ -4296,7 +4296,7 @@ export function enterStreet(
         delivery.clear();
       } else if (result) {
         places.arrive();
-        delivery.show(result);
+        delivery.receive(result, person);
       } else delivery.update(reduced);
     }
     const parcel = wafers.run.pin;
@@ -4680,13 +4680,10 @@ export function enterStreet(
       const { root } = friend;
       root.visible = Math.hypot(noor.x - x, noor.z - z) < 50;
       if (root.visible) {
-        const y = floor(noor.x, noor.z);
-        root.position.set(noor.x, y, noor.z);
-        root.rotation.y = Math.atan2(x - noor.x, z - noor.z);
-        friend.update(dt, 0);
+        delivery.greet(person, dt, people.walkerNear, reduced, floor);
         shadowCasters.push(root);
-        contacts.add(noor.x, y, noor.z, root.rotation.y, false);
-      }
+        contacts.add(root.position.x, root.position.y, root.position.z, root.rotation.y, false);
+      } else if (!delivery.run.pin) delivery.clear();
     }
     people.update(
       person,
