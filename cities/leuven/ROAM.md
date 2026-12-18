@@ -410,6 +410,20 @@ blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/ma
 node --import tsx cities/leuven/bake/verify-madmum.mjs http://127.0.0.1:8787 shots/madmum
 ```
 
+#### Dial in the espresso at Madmum
+
+[Stand at the blue machine](https://leuven.site/?roam=211.03545,204.38792,0.70016&camera=first&pitch=-0.16&light=dusk) and press **F** or tap **Dial in the espresso**. Aim for 34–38 g in 26–30 seconds. The scale and timer turn green independently. Both have to be in range when you stop. The recipe and grinder numbers belong to the game.
+
+Press **1** to start and again to stop. The clock runs four times as fast. If water runs through too quickly, choose **Next shot** and grind finer with **3**. For a slow pour, use **4** to go coarser. Each new shot keeps the grind. **E**, **Esc** or **Close** stops the pump and returns you to the counter.
+
+For practice, start at setting 4. Press **2** to start practice and **2** seven more times to advance in four-second steps. Press **1** to stop at 36 g and 28 seconds. Try setting 6 to see how quickly the cup reaches the same weight.
+
+[Check the timing, cutoffs and displayed precision](tests/espresso.test.ts) and [play both modes with keyboard and touch](bake/verify-espresso.mjs). Check that leaving midway clears the scale and restores the camera.
+
+```sh
+node --import tsx cities/leuven/bake/verify-espresso.mjs http://127.0.0.1:8787 shots/espresso
+```
+
 ### Het Besloten Land at Parijsstraat 16
 
 [Start at the yellow shopfront](https://leuven.site/?roam=-74.57267,102.77953,1.00897&camera=first&pitch=0.11). Look for a paper plane in a red circle above two rows of comics. Walk through the entrance on the right or press **E**. Follow the [oak shelves to the till](https://leuven.site/?roam=-82.60424,97.98724,1.16897&camera=first&pitch=-0.08&light=dusk), turn left before the red stool and come back past the wall of covers. Search **Explore** for **stripwinkel**, **Parijsstraat 14** or **Parijsstraat 16**.

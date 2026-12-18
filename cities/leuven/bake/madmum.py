@@ -181,6 +181,86 @@ def cup(x, y, z, colour, full=False):
         rod(pt(i * pi / 7), pt((i + 1) * pi / 7), 0.006, colour, 5)
 
 
+def brew_group(x, y, z, active):
+    # Work from the barista side. The outlets share a centre with the cup.
+    dark, silver = "1e262b", "b4bebe"
+    box(x, y + 0.307, z + 0.161, 0.552, 0.455, 0.072, "293c45")
+    box(x, y + 0.441, z + 0.098, 0.527, 0.133, 0.206, steel)
+    box(x, y + 0.457, z - 0.009, 0.491, 0.072, 0.013, dark)
+    for i in range(-2, 3):
+        box(x + i * 0.078, y + 0.461, z - 0.022, 0.049, 0.032, 0.018, brass if i == 0 else silver)
+        box(x + i * 0.078, y + 0.462, z - 0.032, 0.028, 0.004, 0.006, ivory)
+    turned(
+        x, y + 0.305, z, [(0, 0.077), (0.019, 0.084), (0.035, 0.076), (0.046, 0.089), (0.082, 0.083)], silver, 24
+    )
+    turned(x, y + 0.29, z, [(0, 0.064), (0.023, 0.077)], dark, 24)
+    turned(x, y + 0.256, z, [(0, 0.026), (0.017, 0.044), (0.028, 0.062), (0.045, 0.065)], steel, 24)
+    for side in (-1, 1):
+        a = x + side * 0.021
+        rod((x, y + 0.268, z), (a, y + 0.248, z), 0.008, silver, 10)
+        turned(a, y + 0.228, z, [(0, 0.005), (0.005, 0.007), (0.023, 0.007)], brass, 12)
+        turned(a, y + 0.227, z, [(0, 0.0036), (0.002, 0.0036)], dark, 10)
+    outward = 1 if active else -1
+    rod((x, y + 0.311, z), (x + outward * 0.112, y + 0.298, z - 0.105), 0.019, steel)
+    rod((x + outward * 0.094, y + 0.3, z - 0.087), (x + outward * 0.226, y + 0.275, z - 0.221), 0.026, walnut, 14)
+    oval(x + outward * 0.226, y + 0.275, z - 0.221, 0.027, 0.027, 0.027, black, 10)
+    box(x, y + 0.032, z, 0.541, 0.052, 0.319, steel)
+    box(x, y + 0.06, z, 0.525, 0.01, 0.309, dark)
+    for j in range(22):
+        box(x + 0.023 * (j - 10.5), y + 0.066, z, 0.008, 0.01, 0.311, silver)
+    if not active:
+        return
+    box(x, y + 0.083, z - 0.012, 0.191, 0.024, 0.185, dark)
+    box(x, y + 0.096, z, 0.167, 0.006, 0.136, black)
+    for s in (-1, 1):
+        box(x + 0.082 * s, y + 0.096, z - 0.085, 0.013, 0.003, 0.012, brass)
+    # Thick glazed porcelain and a recessed, open bowl.
+    base = y + 0.099
+    turned(
+        x,
+        base,
+        z,
+        [
+            (0, 0.029),
+            (0.006, 0.034),
+            (0.019, 0.042),
+            (0.049, 0.05),
+            (0.068, 0.052),
+            (0.071, 0.05),
+            (0.071, 0.046),
+            (0.069, 0.045),
+            (0.032, 0.041),
+            (0.012, 0.029),
+        ],
+        ivory,
+        40,
+    )
+    turned(x, base + 0.009, z, [(0, 0.037), (0.008, 0.04)], blue, 36)
+
+    def rim(k, h):
+        a = pi * k / 20
+        return x + 0.0521 * cos(a), base + h, z + 0.0521 * sin(a)
+
+    for k in range(40):
+        add([rim(k, 0.066), rim(k, 0.068), rim(k + 1, 0.068), rim(k + 1, 0.066)], [(0, 1, 2, 3)], brass)
+    for i in range(12):
+
+        def end(k):
+            a = pi * k / 12
+            return (x - 0.043 - 0.035 * sin(a), base + 0.038 + 0.022 * cos(a), z)
+
+        rod(end(i), end(i + 1), 0.0062, ivory, 8)
+    for i in range(7):
+        a = pi + i * pi / 6
+        rod(
+            (x + 0.05 * sin(a), base + 0.035, z + 0.05 * cos(a)),
+            (x + 0.051 * sin(a), base + 0.041 + 0.005 * (i % 2), z + 0.051 * cos(a)),
+            0.0027,
+            blue,
+            6,
+        )
+
+
 def espresso(x, y, z):
     # Curved blue body, chrome rails, two groups, three rows of cups.
     box(x, y + 0.042, z, 1.283, 0.084, 0.646, black)
@@ -204,7 +284,7 @@ def espresso(x, y, z):
         for d in (-0.269, 0.269):
             rod((x + k * 0.591, y + 0.557, z + d), (x + k * 0.591, y + 0.691, z + d), 0.012, steel)
         rod((x + k * 0.591, y + 0.686, z - 0.274), (x + k * 0.591, y + 0.686, z + 0.274), 0.013, steel)
-        rod((x + k * 0.284, y + 0.376, z - 0.277), (x + k * 0.39, y + 0.376, z - 0.631), 0.027, black)
+        brew_group(x + k * p["group"], y, p["counter"] - p["tray"], k == 1)
     rod((x - 0.59, y + 0.688, z + 0.275), (x + 0.59, y + 0.688, z + 0.275), 0.013, steel)
     for j in range(3):
         for i in range(6):
@@ -226,7 +306,7 @@ def counter():
     for j in range(64):
         box(-0.712 + j * 0.1, 0.529, z - 0.028, 0.068, 1.018, 0.081, rng.choice([oak, cane, "b47437"]))
     box(2.442, 1.039, z - 0.448, 6.472, 0.093, 0.947, "cbb297")
-    espresso(p["machine"], 1.086, z - 0.447)
+    espresso(p["machine"], p["worktop"], z - 0.447)
     for i in range(4):
         pack(1.47 + 0.217 * i, 1.086, z - 0.196, ["e19082", "faac9b", "d55c46", "618493"][i])
     # Two shelves, a row of buns and a cut cake in the pastry case.

@@ -964,7 +964,7 @@
 .street-ui.clean-view {
   background: none;
 }
-.clean-view > :not(.street-speech, .street-look, .roam-guide, .circuit-menu, .postcard-preview, .sunset-view, .pottery-view, .pizza-oven, .field-journal, .fitting-room, .picture-quiz) {
+.clean-view > :not(.street-speech, .street-look, .roam-guide, .circuit-menu, .postcard-preview, .sunset-view, .pottery-view, .pizza-oven, .espresso-bar, .field-journal, .fitting-room, .picture-quiz) {
   visibility: hidden;
 }
 @media (any-pointer: coarse) {
@@ -1336,13 +1336,13 @@
   }
 }
 
-.street-ui:has(:is(.sunset-view, .pottery-view, .pizza-oven)[open]) {
+.street-ui:has(:is(.sunset-view, .pottery-view, .pizza-oven, .espresso-bar)[open]) {
   background: none;
 }
-.street-ui:has(:is(.sunset-view, .pottery-view, .pizza-oven)[open]) > :not(:is(.sunset-view, .pottery-view, .pizza-oven), .postcard-preview, .street-speech) {
+.street-ui:has(:is(.sunset-view, .pottery-view, .pizza-oven, .espresso-bar)[open]) > :not(:is(.sunset-view, .pottery-view, .pizza-oven, .espresso-bar), .postcard-preview, .street-speech) {
   visibility: hidden;
 }
-:is(.sunset-view, .pottery-view, .pizza-oven)[open] {
+:is(.sunset-view, .pottery-view, .pizza-oven, .espresso-bar)[open] {
   width: 100vw;
   height: 100dvh;
   max-width: none;
@@ -1357,28 +1357,28 @@
   flex-direction: column;
   justify-content: space-between;
 }
-:is(.sunset-view, .pottery-view, .pizza-oven)::backdrop {
+:is(.sunset-view, .pottery-view, .pizza-oven, .espresso-bar)::backdrop {
   background: transparent;
 }
-:is(.sunset-view, .pottery-view, .pizza-oven) header,
-:is(.sunset-view, .pottery-view, .pizza-oven) footer {
+:is(.sunset-view, .pottery-view, .pizza-oven, .espresso-bar) header,
+:is(.sunset-view, .pottery-view, .pizza-oven, .espresso-bar) footer {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
 }
-:is(.sunset-view, .pottery-view, .pizza-oven) header {
+:is(.sunset-view, .pottery-view, .pizza-oven, .espresso-bar) header {
   justify-content: space-between;
 }
-:is(.sunset-view, .pottery-view, .pizza-oven) header div {
+:is(.sunset-view, .pottery-view, .pizza-oven, .espresso-bar) header div {
   display: grid;
   gap: 2px;
   border-radius: 16px;
   padding: 10px 16px;
   background: var(--glass);
 }
-:is(.sunset-view, .pottery-view, .pizza-oven) small {
+:is(.sunset-view, .pottery-view, .pizza-oven, .espresso-bar) small {
   color: #cee4d9;
 }
 .pottery-view footer div {
@@ -2431,16 +2431,16 @@
 
 /* Keep the thumbstick above both rows of actions at the counter. */
 @media (any-pointer: coarse) and (max-width: 650px) {
-  .street-ui.compact-actions:has(:is(.fries-start, .album-start):not([hidden])) .roam-interact {
+  .street-ui.compact-actions:has(:is(.fries-start, .album-start, .espresso-start):not([hidden])) .roam-interact {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
-  .street-ui.compact-actions:has(:is(.fries-start, .album-start):not([hidden])) .roam-interact button {
+  .street-ui.compact-actions:has(:is(.fries-start, .album-start, .espresso-start):not([hidden])) .roam-interact button {
     white-space: normal;
     padding: 6px;
   }
-  .street-ui.compact-actions:has(:is(.fries-start, .album-start):not([hidden])) .street-pad {
+  .street-ui.compact-actions:has(:is(.fries-start, .album-start, .espresso-start):not([hidden])) .street-pad {
     bottom: calc(132px + env(safe-area-inset-bottom));
   }
 }

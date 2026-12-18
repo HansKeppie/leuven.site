@@ -193,6 +193,7 @@ import { brewery as stellaTour } from './stella.ts';
 import { barboek, werf } from '../../../shared/fittedFronts.ts';
 import { lunchRoom, lunchArrival, lunchDoor } from '../../../shared/lukemieke.ts';
 import { domus, domusArrival, domusDoor, taproom, tapSteps } from '../../../shared/domus.ts';
+import { espressoBar } from './espressoBar.ts';
 import { pizzaOven } from './pizzaOven.ts';
 import { lunchGame } from './lunchGame.ts';
 import { comicAlbum } from './comicAlbum.ts';
@@ -1339,6 +1340,7 @@ export function enterStreet(
     person.pitch = 0.19;
   }, () => look.focus());
   const chocolates = chocolateCounter(t, pauseAtCounter, () => look.focus());
+  const barista = espressoBar(t, pauseAtCounter, () => look.focus());
   const oven = pizzaOven(t, () => {
     unlock();
     pauseAtCounter();
@@ -2026,6 +2028,7 @@ export function enterStreet(
       flowers.give,
       chocolates.start,
       programme.start,
+      barista.start,
       oven.start,
       lunch.start,
       issues.start,
@@ -2061,6 +2064,7 @@ export function enterStreet(
     wafers.panel,
     hunt.panel,
     programme.panel,
+    barista.panel,
     oven.panel,
     lunch.panel,
     issues.panel,
@@ -2985,6 +2989,10 @@ export function enterStreet(
         return;
       }
       if (landingScore.panel.open || pottery.panel.open || loop.panel.open || booking.panel.open || plates.panel.open || bookmark.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) return;
+      if (barista.panel.open) {
+        barista.key(e);
+        return;
+      }
       if (oven.panel.open) {
         oven.key(e);
         return;
@@ -3061,7 +3069,7 @@ export function enterStreet(
         return;
       if (!e.repeat) {
         const cameraKey = bindings.matches('camera', e.code);
-        const clueKey = e.code === 'KeyF' && (!issues.start.hidden || !booking.start.hidden || !bookmark.start.hidden);
+        const clueKey = e.code === 'KeyF' && (!barista.start.hidden || !issues.start.hidden || !booking.start.hidden || !bookmark.start.hidden);
         if (cameraKey || clueKey || (e.code === 'KeyG' && !album.start.hidden) || /^(Key[WASD]|Arrow|Shift)/.test(e.code)) listen();
         else unlock();
         if (cameraKey) view.click();
@@ -3084,6 +3092,7 @@ export function enterStreet(
         if (e.code === 'KeyF' && !fromTower.hidden) fromTower.click();
         if (e.code === 'KeyF' && !flowers.give.hidden) flowers.give.click();
         if (e.code === 'KeyF' && !chocolates.start.hidden) chocolates.start.click();
+        if (e.code === 'KeyF' && !barista.start.hidden) barista.start.click();
         if (e.code === 'KeyF' && !oven.start.hidden) oven.start.click();
         if (e.code === 'KeyF' && !lunch.start.hidden) lunch.start.click();
         if (e.code === 'KeyF' && !issues.start.hidden) issues.start.click();
@@ -3194,12 +3203,13 @@ export function enterStreet(
         }
       }
     }
+    const brewStep = barista.panel.open && !document.hidden ? dt : 0;
     const ovenStep = oven.panel.open && !document.hidden ? dt : 0;
     // Keep a passing shower in sync with open clue photos while walks,
     // timers and other activities remain paused behind the dialog.
     if (album.panel.open) album.step(dt);
     const clueStep = booking.panel.open || bookmark.panel.open ? dt : 0;
-    if (oven.panel.open || butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
+    if (barista.panel.open || oven.panel.open || butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
         chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || lunch.panel.open || issues.panel.open || album.panel.open || booking.panel.open || plates.panel.open || bookmark.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
@@ -3595,6 +3605,7 @@ export function enterStreet(
       coffee = undefined;
     }
     programme.start.hidden = indoors?.room !== foyer;
+    barista.update(indoors?.room === coffeeHouse ? indoors : undefined);
     oven.update(indoors?.room === pizzeria ? indoors : undefined);
     lunch.update(indoors?.room === lunchRoom ? indoors : undefined);
     const atComics = indoors?.room === comicShop ? indoors : undefined;
@@ -3874,6 +3885,10 @@ export function enterStreet(
     rail.update(person, dt);
     rail.camera(cam, person);
     stadium.camera(cam, person, follow.model, shoulder, dt, speed);
+    if (barista.panel.open) {
+      U.uFocusDist.value = barista.frame(cam, brewStep) ?? .5;
+      follow.model.root.visible = false;
+    }
     if (oven.panel.open) {
       U.uFocusDist.value = oven.frame(cam, ovenStep, reduced) ?? .6;
       follow.model.root.visible = false;
@@ -4184,7 +4199,7 @@ export function enterStreet(
     if (waitingForChurch) action.disabled = !sanctuary.failed;
     root.classList.toggle(
       'compact-actions',
-      !oven.start.hidden || !lunch.start.hidden || !issues.start.hidden || !booking.start.hidden || !plates.start.hidden || !bookmark.start.hidden || !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
+      !barista.start.hidden || !oven.start.hidden || !lunch.start.hidden || !issues.start.hidden || !booking.start.hidden || !plates.start.hidden || !bookmark.start.hidden || !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
     );
     view.hidden = fall.active || vault.active || football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
     jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
@@ -5020,6 +5035,7 @@ export function enterStreet(
     rooms.dispose();
     lunch.clear();
     issues.clear();
+    barista.dispose();
     album.dispose();
     booking.clear();
     plates.clear();

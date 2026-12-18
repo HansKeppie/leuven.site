@@ -1,5 +1,6 @@
 {
   "floor": 0.105, "halfWidth": 3.344, "depth": 6.812, "door": 1.844, "opening": 0.76,
   "splay": 0.41815, "counter": -4.792, "machine": 0.37, "roaster": [-2.341, -1.274],
+  "group": 0.284, "tray": 0.959, "worktop": 1.086,
   "tables": [-3.23, -5.26]
 }
