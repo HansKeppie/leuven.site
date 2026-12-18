@@ -1,0 +1,62 @@
+import type { Frustum, Object3D } from 'three';
+import type { Point } from '../../../shared/game.ts';
+import { chipShop, shopPoint } from '../../../shared/pepas.ts';
+import { deWerf } from '../../../shared/werf.ts';
+
+export type StreetView = { eye: Point; frustum: Frustum };
+export type RevealShop = (view?: StreetView) => void;
+
+type Opening = readonly [Point, Point, number, number];
+
+// Looking in from the street, list the left jamb first. The same
+// three openings supply the daylight estimate at the counter.
+export const chipWindows: readonly Opening[] = [
+  [chipShop.point(-0.66, 0), chipShop.point(0.66, 0), 0.02, 2.49],
+  [shopPoint(0.16, 0), shopPoint(3.02, 0), 0.48, 2.51],
+  [{ x: -7.44, z: 297.47 }, { x: -4.06, z: 298.45 }, 0.48, 2.51],
+];
+
+const cafeWindows: readonly Opening[] = [
+  [deWerf.point(-0.69, 0.16), deWerf.point(0.69, 0.16), 0.53, 3.0],
+  ...[
+    [-8.88, -6.74],
+    [-5.843, -3.702],
+    [-3.361, -1.22],
+    [2.403, 5.223],
+  ].map(([left, right]): Opening => [deWerf.point(left, 0.16), deWerf.point(right, 0.16), 0.869, 3.0]),
+];
+
+// Test the whole rectangle against each plane of the current view.
+// Allow for deep sills and the camera near plane at a grazing angle.
+// A false positive only costs a draw. A false negative would leave
+// a blank window, even if it lasted for only one frame of a turn.
+function through([a, b, bottom, top]: Opening, { eye, frustum }: StreetView, level: number) {
+  const dx = b.x - a.x,
+    dz = b.z - a.z;
+  if ((eye.z - a.z) * dx - (eye.x - a.x) * dz < -0.24 * Math.hypot(dx, dz)) return false;
+  for (const plane of frustum.planes) {
+    const { x, y, z } = plane.normal;
+    const edge = Math.max(a.x * x + a.z * z, b.x * x + b.z * z);
+    if (edge + (level + (y > 0 ? top : bottom)) * y + plane.constant < -0.16) return false;
+  }
+  return true;
+}
+
+export function roomVisible(room: typeof chipShop | typeof deWerf, view: StreetView, level: number) {
+  if (room.visit(view.eye)?.inside) return true;
+  const windows = room === chipShop ? chipWindows : cafeWindows;
+  for (const window of windows) if (through(window, view, level)) return true;
+  return false;
+}
+
+// Bind only the indoor meshes from this copy of the model. Never hide
+// its façade or remove the opening cut in the underlying street tile.
+export function roomDisplay(model: Object3D, room: typeof chipShop | typeof deWerf) {
+  const names =
+    room === chipShop ? ['Pepas_Room', 'Pepas_Counter', 'Pepas_Light', 'Pepas_Neon'] : ['Werf_Room', 'Werf_Led'];
+  const meshes = names.map((name) => model.getObjectByName(name)).filter((m): m is Object3D => !!m);
+  return (view: StreetView, level: number) => {
+    const show = roomVisible(room, view, level);
+    for (const mesh of meshes) mesh.visible = show;
+  };
+}

@@ -548,6 +548,7 @@ export function enterStreet(
     })
     .catch(() => {});
   const rooms = shopRooms(scene, floor);
+  const shopView = { eye: cam.position, frustum: en.frustum };
   const fries = frituur(scene, floor, (mesh) => en.r.compileAsync(mesh, cam, scene));
   const exposure = shopExposure();
   const factory = stellaTour(scene, () => {
@@ -4280,7 +4281,8 @@ export function enterStreet(
     leuvenStreetscape.update(x, z, traversal.heightRevision);
     mechelsestraat.update(x, z, traversal.heightRevision, U.uLamps.value);
     mechelsestraatShops.update(x, z, traversal.heightRevision);
-    windows.update(x, z, traversal.heightRevision);
+    windows.update(x, z, traversal.heightRevision, shopView);
+    fries.reveal(shopView);
     canopy.update(dt, x, z, windows.loadedHeight, reduced);
     areas.update(x, z);
     flock.visible = sky.state.night < 0.5 && Math.hypot(x - 424, z - 144) < 81;

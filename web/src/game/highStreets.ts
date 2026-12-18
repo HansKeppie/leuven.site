@@ -1,5 +1,6 @@
 import { eastDisplays } from '../../../shared/diestWest.ts';
 import { fittedFronts, frietverslinder, martens, motoutlet, tajPassage, torfs } from '../../../shared/fittedFronts.ts';
+import type { StreetView, RevealShop } from './roomVisibility.ts';
 import { fittedDisplay } from './fittedFronts.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hotels } from '../../../shared/martelarenplein.ts';
@@ -54,7 +55,7 @@ const displaysBySite = [...fittedFronts, frietverslinder, martens, motoutlet, ta
 
 function windowDisplay(
   [name, street, type, x, z, rotation, width]: Shop,
-  openings: Set<() => void>,
+  openings: Set<RevealShop>,
   atlas?: HTMLImageElement,
 ) {
   const fitted = displaysBySite.find((site) => x === site.x && z === site.z);
@@ -291,9 +292,9 @@ export function highStreets(
   const visible = new Map<Shop, ReturnType<typeof windowDisplay>>();
   const lights: { x: number; y: number; z: number; strength: number }[] = [];
   const goods = shopGoods(scene);
-  const openings = new Set<() => void>();
-  function revealInteriors() {
-    for (const reveal of openings) reveal();
+  const openings = new Set<RevealShop>();
+  function revealInteriors(view?: StreetView) {
+    for (const reveal of openings) reveal(view);
   }
   let atlas: HTMLImageElement | undefined;
   const image = new Image();
@@ -351,9 +352,9 @@ export function highStreets(
         if (shop.name === file && shop.children.length) return shop.position.y;
       }
     },
-    update(x: number, z: number, heightRevision: number) {
+    update(x: number, z: number, heightRevision: number, view?: StreetView) {
       const moved = heightRevision !== revision || Math.hypot(x - lastX, z - lastZ) >= 4;
-      if (!moved && !queue.length) return revealInteriors();
+      if (!moved && !queue.length) return revealInteriors(view);
       if (moved) {
         lastX = x;
         lastZ = z;
@@ -398,7 +399,7 @@ export function highStreets(
         }
       }
       goods.submit();
-      revealInteriors();
+      revealInteriors(view);
       revision = heightRevision;
     },
     dispose() {

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { chipShop, pepas, shopPoint } from '../../../shared/pepas.ts';
 import { shopUniforms } from '../engine/env.ts';
+import { roomDisplay, type StreetView } from './roomVisibility.ts';
 import { chipSteam } from './chipSteam.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
@@ -62,6 +63,7 @@ export function frituur(
     Light: new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(1.42, 1.39, 1.33), side: T.DoubleSide }),
     Neon: new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(4.5, 3.2, 3.1), side: T.DoubleSide }),
   };
+  let kitchen: ReturnType<typeof roomDisplay> | undefined;
   let loading = false,
     disposed = false,
     active = false,
@@ -82,6 +84,7 @@ export function frituur(
               ? materials.Light
               : (materials[key as keyof typeof materials] ?? materials.Front);
       });
+      kitchen = roomDisplay(model, chipShop);
       receiveStreetSun(model);
       root.add(model, steam.mesh);
     } catch (error) {
@@ -96,6 +99,9 @@ export function frituur(
   const centre = shopPoint(0.96875, 0);
   let revision = -1;
   return {
+    reveal(view: StreetView) {
+      if (active) kitchen?.(view, root.position.y);
+    },
     get ready() {
       return active;
     },

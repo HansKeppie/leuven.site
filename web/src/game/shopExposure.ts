@@ -1,13 +1,7 @@
 import { MathUtils, type PerspectiveCamera } from 'three';
-import { chipShop, shopPoint } from '../../../shared/pepas.ts';
+import { chipShop } from '../../../shared/pepas.ts';
+import { chipWindows } from './roomVisibility.ts';
 
-// The clear door on the bevel and the two panes in pepas.py. A projection
-// of their screen area avoids reading pixels back from the GPU every frame.
-const openings = [
-  [chipShop.point(-0.66, 0), chipShop.point(0.66, 0), 0.02, 2.49],
-  [shopPoint(0.16, 0), shopPoint(3.02, 0), 0.48, 2.51],
-  [{ x: -7.44, z: 297.47 }, { x: -4.06, z: 298.45 }, 0.48, 2.51],
-] as const;
 const clamp = (x: number) => MathUtils.clamp(x, -1, 1);
 
 export function shopDaylight(camera: PerspectiveCamera, floor: number) {
@@ -18,7 +12,7 @@ export function shopDaylight(camera: PerspectiveCamera, floor: number) {
   const halfY = Math.tan(MathUtils.degToRad(camera.fov) / 2);
   const halfX = halfY * camera.aspect;
   let coverage = 0;
-  for (const [a, b, sill, top] of openings) {
+  for (const [a, b, sill, top] of chipWindows) {
     // Clip the horizontal span at the eye. Use the middle depth of the
     // clipped span to estimate how much lies above and below the frame.
     let ua = (a.x - x) * c - (a.z - z) * s,

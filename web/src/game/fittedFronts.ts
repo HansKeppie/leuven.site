@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, crelanDD, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, demoSpel, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, guzzi, hairConcept, herbrand, hermans, ilDaino, joker, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, maHua, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, printingShop, pureHair, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
 import { werf } from '../../../shared/fittedFronts.ts';
-import { cafePlan } from '../../../shared/werf.ts';
+import { roomDisplay, type StreetView, type RevealShop } from './roomVisibility.ts';
+import { cafePlan, deWerf } from '../../../shared/werf.ts';
 import { CITY } from '../../../shared/city.ts';
 import { acco, craenendonck, diestsevestSites, filosofia, galerieLouisPierre, kaminsky, layensSites, loempia, louisPierreSide, medina, meiers, standonckSites, tweebronnen } from '../../../shared/fittedFronts.ts';
 import { U, shopUniforms } from '../engine/env.ts';
@@ -187,7 +188,7 @@ function delvauxHours(model: T.Object3D) {
 
 // Follow the same approach, terrain resampling and eviction as a
 // normal display. modelFile retains the geometry for the return walk.
-export function fittedDisplay(file: string, openings: Set<() => void>) {
+export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   const shop = new T.Group();
   shop.name = file;
   const materials = new Map<string, T.Material>();
@@ -201,10 +202,12 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
   // Wait for the replacement geometry before clipping a city tile.
   // The kiosk takes the entire shell. The two entrances only open
   // below their lintels. The brick rows only replace the old roof.
-  function opening() {
+  let diningRoom: ReturnType<typeof roomDisplay> | undefined;
+  function opening(view?: StreetView) {
     tradingHours?.();
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (file === werf.file) {
+      if (view) diningRoom?.(view, shop.position.y);
       if (uRoomCount.value >= uRooms.value.length) return;
       const i = uRoomCount.value++;
       const centre = frontPoint(werf, cafePlan.centre, 0);
@@ -1506,6 +1509,7 @@ export function fittedDisplay(file: string, openings: Set<() => void>) {
       model.traverse((o) => {
         if (o instanceof T.Mesh) o.material = material(o.name.split('_').at(-1)!);
       });
+      if (file === werf.file) diningRoom = roomDisplay(model, deWerf);
       if (file === delvaux.file) tradingHours = delvauxHours(model);
       receiveStreetSun(model);
       const roofs = file === xocolata.file ? ['Roof', 'Solar']
