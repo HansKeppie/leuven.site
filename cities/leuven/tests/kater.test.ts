@@ -45,6 +45,16 @@ it('leaves room for shoulders beneath the awning and between the posts to the ba
   scene.traverse((m) => {
     if (m instanceof Mesh) m.material = new MeshBasicMaterial({ side: DoubleSide });
   });
+  // The printed notes must stay on the side walls on both levels.
+  // A poster viewed edge-on can pass the lengthwise clearance checks.
+  for (const [y, z] of [[2.06, -1.661], [2.06, -6.329], [4.668, -6.234], [4.668, -6.975]]) {
+    for (const side of [-1, 1]) {
+      const ray = new Raycaster(new Vector3(0, y, z), new Vector3(side, 0, 0));
+      const hit = ray.intersectObject(scene)[0];
+      expect(hit.distance).toBeGreaterThan(4.59);
+      expect(hit.distance).toBeLessThan(4.7);
+    }
+  }
   for (const y of [0.35, 0.51, 0.888, 1.176, 1.781, 2.095]) {
     for (const offset of [-0.29, 0, 0.29]) {
       const ray = (x: number, z: number, dx: number, dz: number) =>
