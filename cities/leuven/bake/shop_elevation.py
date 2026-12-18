@@ -39,7 +39,7 @@ def valance(x, top, z, width, height, colour):
         add(points, quads, colour if end < 1 else '414039')
 
 
-def export(name):
+def export(name, *, instances=False):
     for mesh in bpy.data.meshes:
         if mesh.users and mesh.validate():
             raise ValueError(f"Invalid mesh {mesh.name}")
@@ -49,4 +49,5 @@ def export(name):
         export_yup=True,
         export_vertex_color="ACTIVE",
         export_materials="NONE",
+        **({"export_gpu_instances": True} if instances else {}),
     )

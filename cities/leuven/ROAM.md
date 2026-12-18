@@ -622,10 +622,15 @@ The [probe check](bake/verify-spoed-probes.mjs) samples the installed shader eve
 
 The [Blender generator](bake/spoed.py) fits two sloping aprons to the street. The right portal is the walkable route. The public bay is level behind it. The [shared plan](../../shared/spoed.json) sets the floor height and the opening in the hillside. See [building references](SOURCES.md) for the shortened approach.
 
+The building loads first. Three batches share window sections and rows of chairs through `EXT_mesh_gpu_instancing`. The two parked vehicles join within 55 metres, the visitors within 36 metres and the moving crew near the doors in Full motion. Leaving the neighbourhood detaches the building. One copy stays ready until the street session ends.
+
+Run the [Spoed profiler](bake/profile-spoed.mjs) against a local production build with Chrome. It walks into the bay, turns, backs out and returns from line 11 five times on each quality setting. Compare the median, 95th percentile and maximum frame intervals and CPU render times in milliseconds. Check preparation links separately from links on first draw. Geometry bytes cover the model arrays and instance matrices. Program, geometry and texture counts cover the entire renderer.
+
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/spoed.py
 blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/spoed_transfer.py
 npm test -- cities/leuven/tests/spoed.test.ts cities/leuven/tests/spoedVisitors.test.ts cities/leuven/tests/spoedTransfer.test.ts
+node --import tsx cities/leuven/bake/profile-spoed.mjs http://localhost:8787 5
 node --import tsx cities/leuven/bake/verify-spoed-transfer.mjs http://localhost:8787 shots/spoed-transfer
 npm test -- cities/leuven/tests/spoedSound.test.ts cities/leuven/tests/roadSound.test.ts
 node --import tsx cities/leuven/bake/verify-spoed-sound.mjs http://localhost:8787 shots/spoed-sound

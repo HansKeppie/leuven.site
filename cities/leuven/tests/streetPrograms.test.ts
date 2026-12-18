@@ -68,6 +68,7 @@ it('prepares the existing station estate before the road graph arrives without d
   const link: ReturnType<typeof prepareLanding> = (m, resolve) => {
     expect(resolve).toBe('uniforms');
     calls.push(m);
+    return Promise.resolve(m);
   };
   try {
     expect(prepareStationTraffic(door, [car], link)).toBe(false);

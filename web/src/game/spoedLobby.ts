@@ -86,7 +86,14 @@ export function receptionLight(
     Object.assign(shader.uniforms, { chairPose: chair }, arrivals);
     shader.vertexShader =
       'varying vec3 vLobby;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLobby=position;');
+      shader.vertexShader.replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vLobby=(instanceMatrix*vec4(position,1.)).xyz;
+        #else
+          vLobby=position;
+        #endif
+      `);
     shader.fragmentShader =
       chairContact +
       'varying vec3 vLobby;\n' +
@@ -182,7 +189,7 @@ const contactShadows = /* glsl */ `
         diffuseColor.rgb*=shade;
         totalEmissiveRadiance*=shade;
       }
-      if(abs(vBay.y-${spoedPlan.floor})<.025 && vBay.x<-2.9) {
+      if(abs(vBay.y-${spoedPlan.floor})<.025 && vBay.x<-2.9 && fleetReady>.5) {
         vec2 p=abs(vec2(min(abs(vBay.x-(${spoedPlan.ambulances[0]})),abs(vBay.x-(${spoedPlan.ambulances[1]}))),
                         vBay.z-(${spoedPlan.vehicleDepth})));
         float chassis=length(max(p-vec2(.65,2.56),vec2(0.)));
@@ -199,6 +206,7 @@ const contactShadows = /* glsl */ `
 // wet concrete gets a reflected image of the overhead strips.
 const warningLights = /* glsl */ `
   uniform vec4 transferLights;
+  uniform float fleetReady;
   // Front and rear pairs share the exact blink and wheel heading.
   float signalSpot(vec2 p,float width) {
     vec2 gap=onAxles(p,transferVan)-vec2(.903,2.922);

@@ -241,7 +241,11 @@ function delvauxHours(model: T.Object3D) {
 
 // Follow the same approach, terrain resampling and eviction as a
 // normal display. modelFile retains the geometry for the return walk.
-export function fittedDisplay(file: string, openings: Set<RevealShop>) {
+export function fittedDisplay(
+  file: string,
+  openings: Set<RevealShop>,
+  prepareBay?: (group: T.Object3D) => Promise<unknown>,
+) {
   const shop = new T.Group();
   shop.name = file;
   const materials = new Map<string, T.Material>();
@@ -267,29 +271,44 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   const chair = file === spoed.file ? { value: new T.Vector4(0, -100, 1, 0) } : undefined;
   const arrivals = chair ? transferContacts() : undefined;
   let transfer: ReturnType<typeof ambulanceTransfer> | undefined;
-  let requestedTransfer = false;
-  function approach(view: StreetView) {
-    if (!requestedTransfer && arrivals && !view.reduced && emergencyRoom.nearby(view.visitor ?? view.eye)) {
-      requestedTransfer = true;
-      void modelFile('SpoedTransfer').then(({ scene }) => {
-        if (disposed) return;
-        const crew = scene.clone();
-        crew.traverse((o) => {
-          if (o instanceof T.Mesh) o.material = material(o.name.split('_').at(-1)!);
-        });
-        receiveStreetSun(crew);
-        transfer = ambulanceTransfer(crew, arrivals);
-        shop.add(crew);
-      }).catch((e) => {
-        if (!disposed) console.warn('Spoed transfer unavailable', e);
+  let visitors: ReturnType<typeof waitingRoom> | undefined;
+  const requested = chair ? new Set<string>() : undefined;
+  const failed = chair ? new Set<string>() : undefined;
+  function loadBay(name: string) {
+    if (!requested || !chair || !arrivals || requested.has(name)) return;
+    requested.add(name);
+    void modelFile(name).then(async ({ scene }) => {
+      if (disposed) return;
+      const group = scene.clone();
+      group.traverse(o => {
+        if (o instanceof T.Mesh) o.material = material(o.name.split('_').at(-1)!);
       });
-    }
+      receiveStreetSun(group);
+      if (prepareBay) await prepareBay(group);
+      if (disposed) return;
+      if (name === 'SpoedVisitors') visitors = waitingRoom(group, chair.value);
+      if (name === 'SpoedTransfer') transfer = ambulanceTransfer(group, arrivals);
+      if (name === 'SpoedFleet') arrivals.fleetReady.value = 1;
+      shop.add(group);
+    }).catch((e) => {
+      if (shop.parent) failed?.add(name);
+      else requested.delete(name);
+      if (!disposed) console.warn(name + ' unavailable', e);
+    });
+  }
+  function approach(view: StreetView) {
+    const person = view.visitor ?? view.eye;
+    const distance = Math.hypot(person.x - spoed.x, person.z - spoed.z);
+    if (distance < 55) loadBay('SpoedFleet');
+    if (distance < 36) loadBay('SpoedVisitors');
+    if (!view.reduced && emergencyRoom.nearby(person)) loadBay('SpoedTransfer');
     return transfer?.(view);
   }
   let slides: ReturnType<typeof slidingDoors> | undefined;
   let swing: ReturnType<typeof glassDoor> | undefined;
   let diningRoom: ReturnType<typeof roomDisplay> | undefined;
   function opening(view?: StreetView) {
+    if (chair && !shop.parent) return;
     tradingHours?.();
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (view) {
@@ -1830,7 +1849,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     return surface;
   }
   void modelFile(file)
-    .then(({ scene }) => {
+    .then(async ({ scene }) => {
       if (disposed) return;
       const model = scene.clone();
       model.traverse((o) => {
@@ -1842,7 +1861,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         if (file === valck.file) o.layers.enable(musselLayer);
         if (file === raffat.file) o.layers.enable(reservationLayer);
       });
-      if (chair) slides = slidingDoors(model, model.getObjectByName('Spoed_Rider_Visitor') ? waitingRoom(model, chair.value) : undefined);
+      if (chair) slides = slidingDoors(model, view => visitors?.(view) ?? Infinity);
       if (rail) {
         swing = glassDoor(model, rail);
         diningRoom = roomDisplay(model, lunchRoom);
@@ -1907,6 +1926,8 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
           shader.uniforms.uShadowOn = { value: 0 };
         };
       }
+      if (prepareBay) await prepareBay(model);
+      if (disposed) return;
       shop.add(model);
       if (detached || frontage || file === lukemieke.file || file === domus.file || file === raffat.file || file === mok.file || file === staal.file || file === trente.file || file === taste.file || file === spoed.file || file === kater.file || file === via.file || file === stan.file || file === zarza.file || file === valck.file || file === otomat.file || file === nosh.file || file === madmum.file || file === besloten.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
           file === galerieLouisPierre.file || file === tweebronnen.file || file === meiers.file ||
@@ -1923,9 +1944,19 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   return {
     shop,
     stock: undefined,
+    detachBay() {
+      // Retry failed downloads on the next visit, never every frame.
+      failed?.forEach(name => requested?.delete(name));
+      failed?.clear();
+      shop.removeFromParent();
+      U.uSpoedFloor.value.set(0, 0, 0, 0);
+    },
     dispose() {
       disposed = true;
-      if (file === spoed.file) U.uSpoedFloor.value.set(0, 0, 0, 0);
+      if (file === spoed.file) {
+        U.uSpoedFloor.value.set(0, 0, 0, 0);
+        shop.traverse(o => { if (o instanceof T.InstancedMesh) o.dispose(); });
+      }
       if (file === crelanDD.file) U.uWilseleDrive.value.set(0, 0, 0, 0);
       if (file === grensstraat.file) U.uGrensDrive.value.set(0, 0, 0, 0);
       if (file === werf.file) cafeLanterns(-100, 0);

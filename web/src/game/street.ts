@@ -634,7 +634,7 @@ export function enterStreet(
   });
   let lastRoom: typeof pepas | typeof grandCafe | typeof stella | Venue | Glasshouse | typeof museum | LibraryVisit | typeof church | undefined;
   let showPrint = false;
-  const windows = highStreets(scene, baseFloor, signal, storefronts);
+  const windows = highStreets(scene, baseFloor, signal, storefronts, prepareMesh);
   const areas = districts(scene, floor);
   const flock = rooks();
   flock.position.set(424, floor(424, 144) + 18, 144);

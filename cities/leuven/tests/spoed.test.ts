@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
+import { DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { emergencyRoom as room, spoedPlan as p, spoedArrival } from '../../../shared/spoed.ts';
 import { playableGrid } from './playableGrid.ts';
 
@@ -110,6 +110,11 @@ it('rests all eight tyres on the concrete and keeps the foot route around the st
     Uint8Array.from(readFileSync('cities/leuven/static/game/Spoed.glb')).buffer,
     '',
   );
+  const fleet = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/SpoedFleet.glb')).buffer,
+    '',
+  );
+  scene.add(fleet.scene);
   const bay = scene.getObjectByName('Spoed_Room')!;
   const material = new MeshBasicMaterial({ side: DoubleSide });
   scene.traverse((m) => {
@@ -151,4 +156,31 @@ it('matches all twelve overhead strip reflections to the installed fixtures', as
       expect(ray.intersectObject(lights)[0].point.y).toBeCloseTo(p.floor + bayStrips.y - 0.0215, 3);
     }
   mat.dispose();
+});
+
+it('shares the repeated window ribbons and seating rows while the bay can load independently', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Spoed.glb')).buffer,
+    '',
+  );
+  expect(scene.getObjectByName('Spoed_Rider_Visitor')).toBeUndefined();
+  expect(scene.getObjectByName('Spoed_Unit1_Fleet')).toBeUndefined();
+  function transforms(name: string) {
+    const mesh = scene.getObjectByName('Spoed_' + name);
+    if (!(mesh instanceof InstancedMesh)) throw new Error('Missing instances for ' + name);
+    return Array.from({ length: mesh.count }, (_, i) => {
+      const m = new Matrix4();
+      mesh.getMatrixAt(i, m);
+      return new Vector3().setFromMatrixPosition(m);
+    });
+  }
+  const seats = transforms('Seats_Lobby');
+  expect(seats.map(at => +at.z.toFixed(2)).sort()).toEqual([...p.rows].sort());
+  const bays = [-50.6, -40.3, -30, -19.7, -9.4, .75];
+  for (const [name, levels] of [['Slats_Front', [5.47]], ['Windows_Front', [9.43, 13.43]]] as const) {
+    const windows = transforms(name);
+    expect(windows).toHaveLength(bays.length * levels.length);
+    for (const y of levels) for (const x of bays)
+      expect(windows.some(at => at.distanceTo(new Vector3(x, y, 0)) < 1e-4)).toBe(true);
+  }
 });

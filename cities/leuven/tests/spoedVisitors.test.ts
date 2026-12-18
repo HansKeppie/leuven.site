@@ -11,6 +11,11 @@ async function reception() {
     Uint8Array.from(readFileSync('cities/leuven/static/game/Spoed.glb')).buffer,
     '',
   );
+  const visitors = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/SpoedVisitors.glb')).buffer,
+    '',
+  );
+  scene.add(visitors.scene);
   const get = (name: string) => scene.getObjectByName('Spoed_' + name + '_Visitor')!;
   const tick = slidingDoors(scene, waitingRoom(scene));
   const panel = scene.getObjectByName('Spoed_West_Lobby')!;

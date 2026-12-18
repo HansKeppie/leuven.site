@@ -9,6 +9,7 @@ const hidden = () => ({ value: new Vector4(0, -100, 1, 0) });
 export function transferContacts() {
   // Light state holds lamp intensity, chassis height, signed speed and presence.
   return {
+    fleetReady: { value: 0 },
     transferLights: { value: new Vector4(0, 0, 0, 0) },
     transferVan: hidden(),
     transferCot: hidden(),

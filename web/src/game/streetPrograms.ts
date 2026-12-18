@@ -30,6 +30,7 @@ export function prepareLanding(
       if (fresh) void ready.then(() => {
         if (!signal.aborted && fresh.program) fresh.getUniforms();
       });
+      return ready;
     } finally {
       renderer.setRenderTarget(previous);
     }

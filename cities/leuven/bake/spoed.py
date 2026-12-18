@@ -5,6 +5,8 @@ import sys
 from math import pi, cos, sin
 from pathlib import Path
 
+import bpy
+
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from blender_mesh import add, box, loft, turned, move, oval, rod, save, sign, vertices
@@ -65,9 +67,6 @@ def facade():
     for x in range(-55, 9, 3):
         low = 3.54 if -7 < x < 3 else 0.03
         box(x, (16.59 + low) / 2, 0.108, 0.018, 16.59 - low, 0.013, "c1caca")
-    for y in [5.47, 9.43, 13.43]:
-        for x in [-50.6, -40.3, -30, -19.7, -9.4, 0.75]:
-            ribbon(x, y, 8.54 if y == 5.47 else 5.41, y == 5.47)
     # Split lanes. Low clearance strip, recessed return and green central pier.
     for x in [-6.74, 2.38]:
         box(x, 1.21, -0.37, 0.26, 4.91, 1.09, silver)
@@ -368,7 +367,6 @@ def desk():
         box(x, h + 0.292, -19.462, 0.513, 0.333, 0.053, charcoal)
         box(x, h + 0.292, -19.421, 0.21, 0.115, 0.033, blue)
     box(-0.895, 0.805, -19.65, 0.42, 0.015, 0.151, trim)
-    staff(-0.859, -20.061)
     for i in range(3):
         box(-1.15, 0.823 + 0.032 * i, -19.154, 0.186, 0.031, 0.194, [azure, cream, green][i])
     # Glass partitions between the staff stations.
@@ -422,8 +420,6 @@ def lobby():
         box(0, 0.028, -12.807 - 0.06 * i, 3.07, 0.009, 0.018, slab)
     box(0, 2.816, -12.849, 2.883, 0.482, 0.149, green)
     sign("Uitgang", 0, 2.824, -12.941, 1.242, 0.251, white, pi)
-    for d in plan["rows"]:
-        seats(-4.53, d, pi, 4)
     seats(4.361, -16.31, -pi / 2, 7)
     # Direction board above the side row, matching the overhead desk signs.
     start = len(vertices)
@@ -448,17 +444,47 @@ def lights():
     finish("Led")
 
 
+def repeated(name, positions):
+    # Blender emits linked copies as one EXT_mesh_gpu_instancing batch.
+    finish(name + "_Template")
+    source = bpy.data.objects["Spoed_" + name + "_Template"]
+    group = bpy.data.objects.new("Spoed_" + name, None)
+    bpy.context.collection.objects.link(group)
+    for i, (x, y, z) in enumerate(positions):
+        obj = source
+        if i:
+            obj = source.copy()
+            bpy.context.collection.objects.link(obj)
+        obj.parent = group
+        obj.location = x, -z, y
+
+
 begin()
 facade()
 bay()
 entrance()
 lobby()
+lights()
+bays = [-50.6, -40.3, -30, -19.7, -9.4, 0.75]
+ribbon(0, 0, 8.54, True)
+repeated("Slats_Front", [(x, 5.47, 0) for x in bays])
+ribbon(0, 0, 5.41, False)
+repeated("Windows_Front", [(x, y, 0) for y in [9.43, 13.43] for x in bays])
+seats(-4.53, 0, pi, 4)
+repeated("Seats_Lobby", [(0, 0, d) for d in plan["rows"]])
+export("Spoed", instances=True)
+
+begin()
+staff(-0.859, -20.061)
+finish("Staff_Visitor")
 receptionist()
 visitors(plan)
+export("SpoedVisitors")
+
+begin()
 for i, x in enumerate(plan["ambulances"]):
     ambulance(x, plan["vehicleDepth"], i == 1, str(21 + i))
     finish("Unit" + str(i + 1) + "_Fleet")
 trolley(*plan["trolley"])
 finish("Trolley_Fleet")
-lights()
-export("Spoed")
+export("SpoedFleet")

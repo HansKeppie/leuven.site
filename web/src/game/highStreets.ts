@@ -67,7 +67,7 @@ const diestLights = eastDisplays.flatMap(({ name, x, z, width, yaw }) => {
   }));
 });
 
-const displaysBySite = [...fittedFronts, spoed, kater, via, stan, zarza, valck, taste, otomat, nosh, staal, mok, madmum, besloten, raffat, baracca, domus, frietverslinder, martens, motoutlet, tajPassage, torfs];
+const displaysBySite = [...fittedFronts, kater, via, stan, zarza, valck, taste, otomat, nosh, staal, mok, madmum, besloten, raffat, baracca, domus, frietverslinder, martens, motoutlet, tajPassage, torfs];
 
 function windowDisplay(
   [name, street, type, x, z, rotation, width]: Shop,
@@ -302,11 +302,16 @@ export function highStreets(
   floor: (x: number, z: number) => number,
   signal: AbortSignal,
   sites: ShopSites,
+  prepareBay?: (group: T.Object3D) => Promise<unknown>,
 ) {
   let shops: Shop[] = [],
     lastX = Infinity,
     lastZ = Infinity;
   const visible = new Map<Shop, ReturnType<typeof windowDisplay>>();
+  // Retain one hospital per street session. The geometry is already
+  // cached. Disposing its materials forced a synchronous relink every
+  // time someone jumped back from the bus stop.
+  let hospital: ReturnType<typeof fittedDisplay> | undefined;
   const lights: { x: number; y: number; z: number; strength: number }[] = [];
   const goods = shopGoods(scene);
   const openings = new Set<RevealShop>();
@@ -392,7 +397,11 @@ export function highStreets(
         lastZ = z;
         for (const [shop, display] of visible)
           if (dist(shop, x, z) > 92) {
-            display.dispose();
+            if (hospital && display === hospital && hospital.shop.children.length) hospital.detachBay();
+            else {
+              display.dispose();
+              if (display === hospital) hospital = undefined;
+            }
             visible.delete(shop);
           }
         queue = shops
@@ -406,7 +415,9 @@ export function highStreets(
       while (queue.length) {
         const shop = queue.pop()!;
         const [, , , a, b, yaw] = shop;
-        const display = windowDisplay(shop, openings, atlas);
+        const display = a === spoed.x && b === spoed.z
+          ? (hospital ??= fittedDisplay(spoed.file, openings, prepareBay))
+          : windowDisplay(shop, openings, atlas);
         display.shop.rotation.y = yaw;
         display.shop.position.set(a, floor(a + Math.sin(yaw), b + Math.cos(yaw)), b);
         scene.add(display.shop);
@@ -436,7 +447,8 @@ export function highStreets(
     },
     dispose() {
       goods.dispose();
-      for (const display of visible.values()) display.dispose();
+      for (const display of visible.values()) if (display !== hospital) display.dispose();
+      hospital?.dispose();
       visible.clear();
     },
   };
