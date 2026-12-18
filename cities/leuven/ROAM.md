@@ -439,10 +439,12 @@ node --import tsx cities/leuven/bake/verify-baracca.mjs http://127.0.0.1:8787 sh
 
 For a round without a timer, choose **Practice** with **2** at the start. Only **Add heat** or **3** advances the bake. Try three taps, a half turn and another three taps. **New pizza** offers both modes again. **Close** or **Escape** returns you to the kitchen. Reduced motion skips the slide and spin.
 
-The [oven model](bake/baracca.py) keeps the peel and dough in the room mesh. The pizza turns independently of the handle and the browned spots move with the crust. With the new toppings and rim the room has 61,294 triangles and still uses two draws. [Check clearance, the two edges and a 100 ms delay at 30, 60 and 120 fps](tests/pizza.test.ts). [Bake on keyboard and touch, check a burnt and an underdone pizza, replay and leave](bake/verify-pizza.mjs).
+The [oven model](bake/baracca.py) keeps the peel and dough in the room mesh. The pizza turns independently of the handle. Watch the far edge rise and the highest spots toast first. Turn once while the near edge is still pale. The same blisters should now face you. Look for their short shadows on the cheese as they pass the flames. Reduced motion applies each practice step immediately.
+
+The [oven shader](../../web/src/game/counterLight.ts) lifts the middle of the folded rim while both seams stay attached. The room and lights total 61,374 triangles across two draws on mini. [Check clearance, the two edges and a 100 ms delay at 30, 60 and 120 fps](tests/pizza.test.ts). [Bake on keyboard and touch, check a burnt and an underdone pizza, replay and leave](bake/verify-pizza.mjs).
 
 ```sh
-node --import tsx cities/leuven/bake/verify-pizza.mjs http://127.0.0.1:8787 shots/pizza
+RISE=1 node --import tsx cities/leuven/bake/verify-pizza.mjs http://127.0.0.1:8787 shots/pizza
 ```
 
 #### Listen to the open kitchen

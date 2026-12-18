@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
-import { pizzeria } from '../../../shared/baracca.ts';
+import { baraccaPlan, pizzeria } from '../../../shared/baracca.ts';
 import { hearth } from '../../../web/src/game/pizza.ts';
 
 const origin = process.argv[2] ?? 'http://localhost:8787';
@@ -19,6 +19,75 @@ await streetWalk('Bake a pizza', async ({ page, arrive, walk, shot }) => {
       return route.continue();
     });
     await page.context().routeWebSocket('**/*', (socket) => socket.close());
+  }
+  // Compare identical lighting and baking with the rim flat and raised.
+  // Count darkened samples well inside the cheese, away from the crust.
+  async function bubbles(back) {
+    if (process.env.RISE !== '1') return;
+    const result = await page.evaluate(
+      ({ x, z, floor }) =>
+        new Promise((resolve) => {
+          const e = window.lb.e;
+          const room = window.scene.getObjectByName('Baracca_Room');
+          const lamps = window.scene.getObjectByName('Baracca_Led');
+          const { uRise } = e.r.properties.get(room.material).uniforms;
+          const draw = e.post.render;
+          e.post.render = function (...args) {
+            e.post.render = draw;
+            const cam = args[1];
+            const canvas = document.createElement('canvas');
+            const w = (canvas.width = e.canvas.width),
+              h = (canvas.height = e.canvas.height);
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const rise = uRise.value.clone();
+            function render() {
+              draw.apply(e.post, args);
+              ctx.drawImage(e.canvas, 0, 0);
+              return ctx.getImageData(0, 0, w, h).data;
+            }
+            uRise.value.set(0, 0);
+            const flat = render();
+            uRise.value.copy(rise);
+            let calls = 0;
+            const direct = e.r.renderBufferDirect;
+            e.r.renderBufferDirect = function (...a) {
+              if (a[4] === room || a[4] === lamps) calls++;
+              return direct.apply(this, a);
+            };
+            const raised = render();
+            e.r.renderBufferDirect = direct;
+            let near = 0,
+              far = 0,
+              shade = 0;
+            const p = room.position.clone();
+            for (let i = -90; i <= 90; i++) {
+              for (let j = -90; j <= 90; j++) {
+                const dx = i * 0.002,
+                  dz = j * 0.002;
+                const radius = Math.hypot(dx, dz);
+                if (radius > 0.18) continue;
+                p.set(x + dx, floor + (radius > 0.12 ? 1.314 : 1.302), z + dz);
+                room.localToWorld(p).project(cam);
+                const k = 4 * (Math.floor(((p.x + 1) * w) / 2) + w * Math.floor(((1 - p.y) * h) / 2)) + 1;
+                if (radius < 0.108 && flat[k] > 115 && flat[k] - raised[k] > 18) shade++;
+                if (radius < 0.14 || Math.abs(raised[k] - flat[k]) < 22) continue;
+                if (dz < -0.07) far++;
+                if (dz > 0.07) near++;
+              }
+            }
+            resolve({ calls, near, far, shade, rise: rise.toArray(), tier: e.tier });
+          };
+        }),
+      { x: hearth.x, z: hearth.z - hearth.travel, floor: baraccaPlan.floor },
+    );
+    console.log(back ? 'By fire' : 'After turning', result);
+    assert.equal(result.tier, 'mini');
+    assert.equal(result.calls, 2);
+    assert.ok(result.rise[0] > 0.96 && result.rise[1] < 0.05);
+    if (back) {
+      assert.ok(result.far > result.near + 200);
+      assert.ok(result.shade > 20);
+    } else assert.ok(result.near > result.far + 200);
   }
   const button = (name) => page.getByRole('button', { name, exact: true });
   const panel = page.locator('.pizza-oven[open]');
@@ -55,6 +124,7 @@ await streetWalk('Bake a pizza', async ({ page, arrive, walk, shot }) => {
     await see('By the fire · Golden');
     await page.waitForTimeout(400);
     await shot('gold');
+    await bubbles(true);
     await press('Digit1');
     await page.waitForTimeout(224);
     await shot('turn');
@@ -65,6 +135,7 @@ await streetWalk('Bake a pizza', async ({ page, arrive, walk, shot }) => {
     assert.equal(turned[2], 3);
     await see('Near edge · Golden');
     await shot('turned');
+    await bubbles(false);
     for (let i = 0; i < 3; i++) await press('Digit3');
     await see('Both edges are golden. Pull it out!');
     await press('Digit2');
@@ -72,6 +143,18 @@ await streetWalk('Bake a pizza', async ({ page, arrive, walk, shot }) => {
     await page.waitForTimeout(300);
     await shot('serve');
     assert.equal((await pose())[0], 0);
+    if (process.env.RISE === '1') {
+      await press('Digit1');
+      await press('Digit2');
+      await settle();
+      await press('Digit3');
+      await press('Digit1');
+      await settle();
+      await shot('early-turn');
+      assert.deepEqual(await pose(), [hearth.travel, Math.PI, 1, 0.12]);
+      await press('Digit2');
+      await see('Still pale. Give both edges more heat.');
+    }
     await press('Digit1');
     await press('Digit2');
     await settle();

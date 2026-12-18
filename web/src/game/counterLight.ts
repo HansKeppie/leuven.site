@@ -1,4 +1,4 @@
-import { Vector4, type Material, type MeshStandardMaterial } from 'three';
+import { Vector2, Vector4, type Material, type MeshStandardMaterial } from 'three';
 import { hearth, type Pizza } from './pizza.ts';
 import { baraccaPlan } from '../../../shared/baracca.ts';
 import { U } from '../engine/env.ts';
@@ -9,13 +9,29 @@ export function ovenFire() {
   const phase = { value: 0 };
   const heat = { value: 1 };
   const pizza = { value: new Vector4(0, 0, -1, -1) };
+  const rise = { value: new Vector2(1, 1) };
+  function puff(heat: number) {
+    const t = Math.min(1, heat / 3);
+    return t * t * (3 - 2 * t);
+  }
   return {
     phase,
     heat,
     pizza,
-    bake(pie?: Pizza) {
-      if (pie) pizza.value.set(pie.slide, pie.angle, pie.heat[0], pie.heat[1]);
-      else pizza.value.set(0, 0, -1, -1);
+    rise,
+    bake(pie?: Pizza, dt = 0) {
+      if (!pie) {
+        pizza.value.set(0, 0, -1, -1);
+        rise.value.set(1, 1);
+        return;
+      }
+      const [a, b] = pie.heat;
+      pizza.value.set(pie.slide, pie.angle, a, b);
+      // Practice heat arrives in discrete steps. Let each edge expand
+      // gradually, except on reset or with motion disabled.
+      const k = dt > 0 && (a || b) ? -Math.expm1(-12 * dt) : 1;
+      rise.value.x += (puff(a) - rise.value.x) * k;
+      rise.value.y += (puff(b) - rise.value.y) * k;
     },
     advance(dt: number) {
       if (dt <= 0) return;
@@ -70,6 +86,20 @@ export function ovenFlames(surface: Material, fire: Fire) {
   };
 }
 
+const dough = /* glsl */ `
+uniform vec2 uRise;
+varying float vBlister;
+// The uneven spacing follows the original dough, even mid-turn.
+// Sample the same ridge for the silhouette and the light it blocks.
+float blister(vec2 edge) {
+  float a = atan(edge.y, edge.x);
+  float wave = .5 + .5*cos(13.*a+1.6*sin(3.*a)-.81*cos(5.*a));
+  float lift = mix(uRise.x,uRise.y,smoothstep(-.072,.072,edge.y));
+  float size = .81 + .19*sin(7.*a+1.);
+  return lift*size*smoothstep(.15,1.,wave);
+}
+`;
+
 // Reuse the spacing in the mesh to light all the bays in one pass.
 // A matching noise sample veers across the top and edge of the stone.
 export function counterLight(surface: MeshStandardMaterial, fire: Fire) {
@@ -78,8 +108,10 @@ export function counterLight(surface: MeshStandardMaterial, fire: Fire) {
     shader.uniforms.uHeat = fire.heat;
     shader.uniforms.uDusk = U.uLamps;
     shader.uniforms.uPizza = fire.pizza;
+    shader.uniforms.uRise = fire.rise;
     shader.uniforms.uGrain = U.uNoise;
     shader.vertexShader =
+      dough +
       'uniform vec4 uPizza; varying vec3 vDining, vPie;\n' +
       shader.vertexShader
         .replace(
@@ -90,7 +122,21 @@ export function counterLight(surface: MeshStandardMaterial, fire: Fire) {
         bool peel = abs(local.x)<.27 && local.y>1.239 && local.y<1.34 && local.z>-.23 && local.z<.66;
         bool pie = peel && length(local.xz)<.19;
         mat2 spin = mat2(1.);
+        vBlister = 0.;
+        float lift = 0.;
         if (pie) {
+          float r = length(local.xz);
+          if (r > .135 && local.y > 1.293) {
+            // Anchor both seams. The compressed dough begins 13 mm
+            // below its baked height and the crowns rise above it.
+            float rim = smoothstep(.136,.151,r)*smoothstep(1.293,1.31,local.y);
+            float raised = mix(uRise.x,uRise.y,smoothstep(-.072,.072,local.z));
+            vBlister = rim*blister(local.xz);
+            lift = .011*vBlister - .013*rim*(1.-raised);
+            vec2 along = vec2(-local.z,local.x)/r;
+            float slope = blister(local.xz+.004*along)-blister(local.xz-.004*along);
+            objectNormal.xz -= along*(1.375*rim*slope*objectNormal.y);
+          }
           float s = sin(uPizza.y), c = cos(uPizza.y);
           spin = mat2(c,s,-s,c);
           objectNormal.xz = spin * objectNormal.xz;
@@ -106,6 +152,7 @@ export function counterLight(surface: MeshStandardMaterial, fire: Fire) {
           transformed.z -= uPizza.x;
           vPie = vec3(local.xz,-1.);
           if(pie) {
+            transformed.y += lift;
             transformed.xz += spin * local.xz - local.xz;
             vPie = vec3(local.xz,1.);
           }
@@ -114,6 +161,7 @@ export function counterLight(surface: MeshStandardMaterial, fire: Fire) {
       `,
         );
     shader.fragmentShader =
+      dough +
       'varying vec3 vDining, vPie; uniform vec4 uPizza; uniform float uDusk, uHeat; uniform sampler2D uGrain;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
@@ -153,7 +201,7 @@ export function counterLight(surface: MeshStandardMaterial, fire: Fire) {
         float fleck = texture2D(uGrain, vPie.xy*1.6).r;
         float radius = length(vPie.xy);
         float dough = smoothstep(.136,.148,radius);
-        float toast = smoothstep(.95,3.55,bake+fleck-.5);
+        float toast = smoothstep(.95,3.55,bake+fleck-.5+.82*vBlister);
         float charred = smoothstep(4.91,6.42,bake+2.7*(fleck-.5));
         vec3 crust = mix(vec3(1.,.86,.59),vec3(.62,.184,.023),toast);
         // Keep the toasted spots and flour fixed to the crust.
@@ -162,11 +210,24 @@ export function counterLight(surface: MeshStandardMaterial, fire: Fire) {
         float spot = 1.-smoothstep(.06,.32,length(fract(cell)-.5));
         crust *= 1.-.84*spot*smoothstep(.55,.93,hash)*toast;
         crust *= .45 + .55*smoothstep(.001,.043,p.y-1.273);
+        // The tops see more heat than the folds around them.
+        crust *= 1.-.83*smoothstep(.36,.97,vBlister+.72*(fleck-.5))*toast;
         // Brown the edges of the mozzarella and darken the sauce
         // where it meets the raised rim.
         float cheese = smoothstep(.39,.73,diffuseColor.g);
         vec3 topping = diffuseColor.rgb * (.75+.25*smoothstep(1.295,1.305,p.y));
         topping *= 1.-.44*smoothstep(.117,.139,radius);
+        if (radius < .142) {
+          // Follow the light back to the far rim in oven coordinates.
+          // Undo the spin there so the shadow follows the same crown.
+          vec2 pos = p.xz - vec2(${hearth.x},${hearth.z}-uPizza.x);
+          vec2 rim = vec2(pos.x,-sqrt(max(0.,.0256-pos.x*pos.x)));
+          float c = cos(uPizza.y), s = sin(uPizza.y);
+          float height = blister(mat2(c,-s,s,c)*rim);
+          float reach = .028+.080*height-1.6*max(0.,p.y-1.299);
+          float shade = 1.-smoothstep(reach-.012,reach+.014,pos.y-rim.y);
+          topping *= 1.-.61*shade*smoothstep(.08,.51,height);
+        }
         topping *= mix(vec3(1.),vec3(.99,.69,.34),cheese*toast*smoothstep(.32,.68,fleck));
         diffuseColor.rgb = mix(mix(topping,crust,dough),vec3(.019,.007,.002),charred*(.39+.61*dough))*(.48+.85*fleck);
       } else if(vPie.z<-.5){

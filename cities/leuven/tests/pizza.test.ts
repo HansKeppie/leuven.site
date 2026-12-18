@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Mesh } from 'three';
 import { baraccaPlan, pizzeria } from '../../../shared/baracca.ts';
+import { ovenFire } from '../../../web/src/game/counterLight.ts';
 import { atOven, crust, hearth, Pizza } from '../../../web/src/game/pizza.ts';
 
 it('offers a turn at the end of the bar and keeps the central aisle clear', () => {
@@ -107,4 +108,35 @@ it('keeps each triangle together on either the pizza, the sliding peel or the fi
   expect(parts[2]).toBeGreaterThan(3000);
   expect(radius).toBeLessThan(0.181);
   expect(back).toBeGreaterThan(-4.384 + 0.034);
+});
+
+it.each([30, 60, 120])('keeps the first blisters on the same dough through an early turn at %i fps', (fps) => {
+  const fire = ovenFire(),
+    pie = new Pizza();
+  pie.start(true);
+  pie.advance(1, false);
+  fire.bake(pie, 1 / fps);
+  const rise = fire.rise.value;
+  expect(rise.toArray()).toEqual([0, 0]);
+  pie.addHeat();
+  for (let i = 0; i < fps / 10; i++) fire.bake(pie, 1 / fps);
+  expect(rise.x).toBeCloseTo((7 / 27) * (1 - Math.exp(-1.2)), 8);
+  expect(rise.y).toBeLessThan(0.01);
+  pie.turn();
+  for (let i = 0; i < fps; i++) {
+    pie.advance(1 / fps, false);
+    fire.bake(pie, 1 / fps);
+    expect(rise.x).toBeGreaterThan(rise.y);
+  }
+  expect(fire.pizza.value.y).toBe(Math.PI);
+  expect(rise.x).toBeCloseTo(7 / 27, 5);
+  for (let i = 0; i < 3; i++) pie.addHeat();
+  fire.bake(pie, 0);
+  expect(rise.x).toBeLessThan(0.5);
+  expect(rise.y).toBe(1);
+  pie.reset();
+  fire.bake(pie, 0.1);
+  expect(rise.toArray()).toEqual([0, 0]);
+  fire.bake();
+  expect(rise.toArray()).toEqual([1, 1]);
 });

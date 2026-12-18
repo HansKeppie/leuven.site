@@ -271,7 +271,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     }
     if (fire) {
       if (oven?.visible && view?.motionStep) fire.advance(view.motionStep);
-      fire.bake(view?.pizza);
+      fire.bake(view?.pizza, view?.motionStep);
       if (uRoomCount.value >= uRooms.value.length) return;
       const i = uRoomCount.value++;
       uRooms.value[i].set(baracca.x, baracca.z, Math.sin(baracca.yaw), Math.cos(baracca.yaw));

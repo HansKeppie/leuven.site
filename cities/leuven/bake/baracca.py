@@ -267,24 +267,27 @@ def furnace():
 
 
 def fresh_pie(x, y, z):
-    # Slightly uneven folded rim. Use the same wave around adjoining
-    # rings to preserve the edge as it rises out of the tomato base.
-    n = 72
+    # Continuous skin with enough sections for the shader to lift each
+    # blister. The outside foot and inner seam stay joined to the base.
+    n = 160
     points = []
     faces = []
-    for j, (h, r) in enumerate([(0, .155), (.009, .173), (.028, .174), (.044, .16), (.039, .15), (.02, .131)]):
+    profile = [
+        (0, .155), (.007, .171), (.016, .175), (.027, .173), (.036, .168),
+        (.040, .161), (.039, .154), (.035, .148), (.029, .142), (.020, .131),
+    ]
+    for j, (h, r) in enumerate(profile):
         for i in range(n):
             angle = i * 2 * pi / n
-            radius = r + .003 * cos(7 * angle) + .002 * sin(11 * angle)
-            puff = .005 * sin(9 * angle) + .003 * cos(17 * angle)
-            points.append((x + radius * cos(angle), y + h + puff * (j in (2, 3, 4)), z - radius * sin(angle)))
+            radius = r + .0025 * cos(7 * angle) + .002 * sin(11 * angle)
+            puff = .0019 * sin(9 * angle) + .0013 * cos(17 * angle)
+            points.append((x + radius * cos(angle), y + h + puff * (3 <= j <= 7), z - radius * sin(angle)))
             if j:
                 a = (j - 1) * n + i
                 b = (j - 1) * n + (i + 1) % n
                 faces.append((a, b, b + n, a + n))
     add(points, faces, "f3bc75", len(faces))
     turned(x, y + .019, z, [(0, .142), (.006, .142)], "b8331b", 48)
-    dough = Random(82)
     for i in range(10):
         a = i * 2 * pi / 10
         r = .099 if i % 2 else .052
@@ -298,11 +301,6 @@ def fresh_pie(x, y, z):
             move(start, cx, y + .033, cz, a)
         else:
             oval(x + .111 * cos(a), y + .028, z + .111 * sin(a), .017, .011, .017, red, 10)
-    for i in range(26):
-        a = dough.uniform(0, 2 * pi)
-        h = .043 + .005 * sin(9 * a) + .003 * cos(17 * a)
-        size = dough.uniform(.002, .008)
-        oval(x + .16 * cos(a), y + h, z - .16 * sin(a), size, .0025, size, "a16539", 6)
 
 
 def pie(x, y, z):
