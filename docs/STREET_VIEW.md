@@ -8,6 +8,22 @@ mkdir -p shots/local
 HOST=127.0.0.1 PORT=8787 DISABLE_ADAPTERS=. DATA_DIR=shots/local npm start
 ```
 
+## Check street shaders
+
+Before a longer walk, [check the built programs](../cities/leuven/bake/verify-street-shaders.mjs) in a second terminal. The test visits Taste on Naamsestraat in clear weather, starts a shower and waits for the first visible rain. It checks every shader and link requested during that visit, including background preparation. A failure reports the weather, shader, stage and compiler output. If the driver supplies a line number, the report includes that line from the expanded shader.
+
+```sh
+node cities/leuven/bake/verify-street-shaders.mjs http://127.0.0.1:8787 shots/street-shaders
+```
+
+On success, inspect the cumulative counts in `shots/street-shaders/programs.json`. Counts depend on which assets finish loading first. The test browser waits for compiler results, so use a separate run for frame timing.
+
+To check the failure path, run the command below on loopback. Expect a nonzero exit, `rain · Street rain · vertex`, and the line containing the second declaration of `duplicateDrop`. The test changes the vertex source in that browser only.
+
+```sh
+node cities/leuven/bake/verify-street-shaders.mjs http://127.0.0.1:8787 shots/broken-rain --broken-rain
+```
+
 ## Check an interaction
 
 In a second terminal, set the URL and run the relevant checks. The scripts use Playwright and write their captures to the specified directories. The chat tests create an isolated room. Keep multiplayer tests on the local server.
@@ -43,4 +59,4 @@ node --import tsx cities/leuven/bake/verify-navigation-release.mjs 8797
 node --import tsx cities/leuven/bake/verify-rollback.mjs 8798 shots/rollback
 ```
 
-The touch check covers walking, two organ keys held together, and glider lift and release. It deliberately drops release events in its final negative test. The map check pairs an earlier version descriptor with the current navigation assets, verifies rejection before listening, then walks in the matching city. The rollback check switches a single browser between two builds. It checks cached assets, station visits, shop stamps and postcards in both directions. Inspect `shots/rollback/result.json` for the hashes and saved state.
+The [touch check](../tools/check-touch.sh) runs the street shader check first, then covers walking, two organ keys held together, and glider lift and release. It deliberately drops release events in its final negative test. The map check pairs an earlier version descriptor with the current navigation assets, verifies rejection before listening, then walks in the matching city. The rollback check switches a single browser between two builds. It checks cached assets, station visits, shop stamps and postcards in both directions. Inspect `shots/rollback/result.json` for the hashes and saved state.
