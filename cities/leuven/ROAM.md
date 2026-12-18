@@ -659,6 +659,18 @@ npm test -- cities/leuven/tests/musselLid.test.ts
 node --import tsx cities/leuven/bake/verify-mussels.mjs http://127.0.0.1:8787 shots/lid --lid
 ```
 
+#### First serving at De Valck
+
+[Start at the violet flowers](https://leuven.site/?roam=180.58161,137.27449,2.32238&camera=first&pitch=-0.26&light=day&torch=off). Take the order, walk to the bar, collect the pot and back up to the same table. Tap **Lift the lid**. [The timing check](bake/verify-lid-cost.mjs) measures touch to canvas copy and records frame intervals separately. Pass `--repeat` for a second order and `--compact` to check the reduced geometry count.
+
+On an M4 Mac mini in Chrome at 320 × 640, ten pairs of fresh browser launches alternated which build ran first. Median first tap to canvas copy fell from 62.05 to 53.5 ms. Time from setting the first position attribute to attaching the food and steam fell from 12.45 to 3.9 ms. The median longest frame interval changed from 32.0 to 23.05 ms. The mean of each run's five longest intervals had a median of 22.21 and 20.15 ms respectively. The opening can still miss a refresh. These are browser timings on a desktop with touch emulation. They exclude display latency.
+
+[The food mesh](../../web/src/game/musselShells.ts) reuses the two shell halves, a continuous lip, meat and parsley. Position attribute assignments during setup fell from 1,380 to 9. Retained geometry fell from 1,215,440 to 741,966 bytes. Both builds requested two program links during the first lift. Median CPU time per close-up render was 1.03 and 1.04 ms. Total time in canvas copies was 5.4 and 4.8 ms. Neither build created a second food mesh or requested another link for the second order.
+
+```sh
+node --import tsx cities/leuven/bake/verify-lid-cost.mjs http://127.0.0.1:8787 shots/lid-cost --repeat --compact
+```
+
 ### Trente on Grasmushof
 
 [Stand at the side door of Kapucijnenvoer 48](https://leuven.site/?roam=-700.32392,349.99063,-0.12016&camera=first&pitch=0.16). Walk up four steps or press **E**. Turn left at the terracotta counter, then right and left around the wooden screen. Follow the tables beside the blue panels to the [courtyard window](https://leuven.site/?roam=-711.74860,339.99909,1.45064&camera=first&pitch=-0.16&light=day). Turn back towards [the potted plant on the screen](https://leuven.site/?roam=-709.69387,340.16660,-2.52807&camera=first&pitch=-0.24&light=day). Move sideways and watch the shelves appear between the slats.

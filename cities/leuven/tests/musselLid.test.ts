@@ -38,3 +38,18 @@ it('packs both halves of each shell and the garnish under the cover', () => {
   shell.geometry.dispose();
   shell.material.dispose();
 });
+
+it('shares a single indexed shell draw with normalised colours and no unused vertex attributes', () => {
+  const mesh = musselShells();
+  const { attributes, index } = mesh.geometry;
+  expect(Object.keys(attributes).sort()).toEqual(['color', 'normal', 'position']);
+  expect(attributes.color.normalized).toBe(true);
+  expect(index!.array).toBeInstanceOf(Uint16Array);
+  expect(attributes.position.count).toBeLessThan(65536);
+  expect(index!.array.every((i) => i < attributes.position.count)).toBe(true);
+  expect(attributes.normal.array.every(Number.isFinite)).toBe(true);
+  const bytes = Object.values(attributes).reduce((n, a) => n + a.array.byteLength, index!.array.byteLength);
+  expect(bytes).toBeLessThan(800000);
+  mesh.geometry.dispose();
+  mesh.material.dispose();
+});
