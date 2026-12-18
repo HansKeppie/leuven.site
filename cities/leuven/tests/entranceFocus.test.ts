@@ -1,3 +1,4 @@
+import { jazzRoom, katerDoor } from '../../../shared/kater.ts';
 import { travelCafe, viaDoor } from '../../../shared/via.ts';
 import { stanRoom, stan } from '../../../shared/stan.ts';
 import { glassRoom, zarzaDoor } from '../../../shared/zarza.ts';
@@ -33,6 +34,7 @@ it('keeps the approach to each open door available until the visitor turns back 
     [pizzaHall, otomatDoor],
     [stanRoom, stan],
     [travelCafe, viaDoor],
+    [jazzRoom, katerDoor],
     [glassRoom, zarzaDoor],
     [musselRoom, valckDoor],
     [salon, tasteDoor],

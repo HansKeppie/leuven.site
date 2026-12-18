@@ -1,3 +1,4 @@
+import { kater, katerPlan } from '../../../shared/kater.ts';
 import { via, viaPlan } from '../../../shared/via.ts';
 import { stan, stanPlan, stanGlazing } from '../../../shared/stan.ts';
 import { madmum, coffeePlan } from '../../../shared/madmum.ts';
@@ -62,6 +63,7 @@ export async function shopSites(signal: AbortSignal) {
     shops.push([taj[0], 'Muntstraat', taj[2], x, z, yaw, right - left]);
   }
   const index = new Neighbourhood<Shop>();
+  index.add(kater.x, kater.z, ['De Blauwe Kater', 'Mechelsestraat', 'cafe', kater.x, kater.z, kater.yaw, 2 * katerPlan.halfWidth]);
   index.add(via.x, via.z, ['ViaVia', 'Naamsesteenweg', 'cafe', via.x, via.z, via.yaw, 2 * viaPlan.halfWidth]);
   // Split long, angled walls so every point stays inside the 7 m
   // neighbourhood lookup, including the ends of the building.

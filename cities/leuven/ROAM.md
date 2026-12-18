@@ -592,6 +592,18 @@ npm test -- cities/leuven/tests/canvasRunoff.test.ts
 node --import tsx cities/leuven/bake/verify-runoff.mjs http://127.0.0.1:8787 shots/runoff
 ```
 
+### De Blauwe Kater on Mechelsestraat
+
+[Stand across from the cat and balconies](https://leuven.site/?roam=-74.94749,-196.55664,2.03837&camera=first&pitch=0.402&light=day&torch=off). Walk straight under the awning or [start at the door](https://leuven.site/?roam=-79.41081,-194.30303,2.03837&camera=first&pitch=0.16&light=day&torch=off) and press **E**. Turn left after the first pair of posts for the [counter](https://leuven.site/?roam=-85.24632,-188.20870,1.96816&camera=first&pitch=-0.16&light=dusk&torch=off). Return to the aisle, pass the next pair of posts and turn right to see the [bandstand](https://leuven.site/?roam=-89.25196,-189.09770,1.00415&camera=first&pitch=-0.19&light=dusk&torch=off). [Look back towards the street](https://leuven.site/?roam=-90.04735,-189.04672,-1.08762&camera=first&pitch=0.092&light=day&torch=off).
+
+The [building](bake/kater.py) replaces the old beer display at number 51. The gallery is scenery above the ground floor. The [photographs](SOURCES.md) guide the façade and the timber framing. The gig posters and drum kit are fictional. [Check clearance](tests/kater.test.ts) on the [shared plan](../../shared/kater.json), [walk to the music corner](bake/verify-kater.mjs) and [check the rain](bake/verify-rain-cover.mjs).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/kater.py
+npm test -- cities/leuven/tests/kater.test.ts cities/leuven/tests/mechelsestraat-shops.test.ts
+node --import tsx cities/leuven/bake/verify-kater.mjs http://127.0.0.1:8787 shots/kater
+```
+
 ### ViaVia in Heverlee
 
 [Start on Naamsesteenweg](https://leuven.site/?roam=-318.41663,1993.53599,-1.59060&camera=first&pitch=0.16&light=day&torch=off). Walk under the green sign or press **E**. Pass the first wooden post, then turn left to see the [woven shades](https://leuven.site/?roam=-310.91302,1992.62043,-0.31052&camera=first&pitch=0.02&light=day&torch=off) and follow the bench to the [bar at dusk](https://leuven.site/?roam=-307.81959,1991.82154,-1.65227&camera=first&pitch=-0.16&light=dusk&torch=off). Across the aisle, walk around the left end of the [map](https://leuven.site/?roam=-310.73786,1998.21799,-1.62768&camera=first&pitch=0.125&light=day&torch=off) to reach the [travel guides](https://leuven.site/?roam=-305.73992,1996.90773,-3.02265&camera=first&pitch=-0.19&light=day&torch=off).
