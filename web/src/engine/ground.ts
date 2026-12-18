@@ -1,4 +1,5 @@
 import { tower } from '../../../shared/provincieplein.ts';
+import { wetPaving } from './wetPaving.ts';
 import { stationCut } from './benedenplein.ts';
 import { rectorPaint, rectorMarkings } from './rectorPaint.ts';
 import { dreefTrack } from './denDreef.ts';
@@ -44,6 +45,7 @@ const FRAG = COMMON_FRAG + /* glsl */ `
 varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying float vCourse; varying vec2 vL;
 uniform vec3 uPal[41]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo;
 uniform float uStreetMaterials,uGroundOverlay,uPedestrianGrade;
+${wetPaving}
 uniform vec4 uReceptionFloor,uGrensDrive,uWilseleDrive;
 uniform sampler2D uSetts,uSettsRelief,uPavers,uPaversRelief,uAsphalt,uAsphaltRelief,uStreetSurface; uniform vec4 uStreetSurfaceBox;
 uniform sampler2D uTurf,uTurfRelief;
@@ -720,6 +722,9 @@ void main(){
   if(uWet>.02&&!veg&&sn<.5){ vec3 V=normalize(cameraPosition-vW); vec3 R=reflect(-V,normalize(N+vec3(noise(vW.xz*.09)-.5,0.,noise(vW.zx*.09+.4)-.5)*.05)); float fr=.03+.6*pow(1.-max(V.y,0.),5.); float pool=uStreet*smoothstep(.15,.83,uWet)*(1.-smoothstep(.14,.37,noise(vW.xz*.27)+noise(vW.zx*1.16)*.16));
     c=mix(c,c*.67+sky(R)*(.087+.39*fr),pool*.64*film);
     if(uStreet<.5 || !(setts||pavers||asphalt)) c+=sky(R)*fr*uWet*(road>.5?1.:.35); }
+  if(uWetLampCount>0 && uStreet>.5 && (asphalt||setts||pavers) && sn<.5 && uStreetReflPass<.5) {
+    c+=wetHeadlights(vW,geometryNormal,N,film,rough)*surfaceAO;
+  }
   ${'' /* street lamps */}
   if(uStreet<.5&&road>.5&&feature!=33&&feature!=34&&uLamps>.01){
     float sp=feature==32?46.:feature==31?36.:44.; float a=fract(vAlong/sp)-.5; float sd=feature==32?vAcross*.4:vAcross*vW8*.5; float q=exp(-(a*a*sp*sp+sd*sd)/(feature==32?260.:120.));

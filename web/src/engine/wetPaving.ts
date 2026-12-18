@@ -1,0 +1,32 @@
+// The reflection of a low light lies on the line from the lamp to the
+// viewer. Its position on that line depends on both heights above the
+// road plane. The scanned surface relief breaks up the reflected strip.
+export const wetPaving = /* glsl */ `
+uniform int uWetLampCount;
+uniform vec4 uWetLamps[4];
+uniform vec3 uWetLines[4];
+vec3 wetHeadlights(vec3 world,vec3 normal,vec3 surface,float film,float grain) {
+  float sum = 0.;
+  float eyeHeight = dot(cameraPosition - world,normal);
+  if(eyeHeight < .12) return vec3(0.);
+  for (int i=0; i<4; i++) {
+    if(i>=uWetLampCount) break;
+    vec4 lamp = uWetLamps[i];
+    vec3 line = uWetLines[i];
+    vec2 delta = world.xz-lamp.xz;
+    float along = dot(delta,line.xy);
+    float across = dot(delta,vec2(-line.y,line.x));
+    if(abs(across)>.68 || along<.12 || along>min(line.z,14.)) continue;
+    float h = dot(lamp.xyz-world,normal);
+    if(h<.08 || h>1.6) continue;
+    float centre = line.z*h/(h+eyeHeight);
+    float depth = (along-centre)/(.44+.58*centre);
+    float width = (.103+.011*along)*(.74+.52*grain);
+    float lateral = (across+.24*dot((surface-normal).xz,vec2(-line.y,line.x)))/width;
+    float falloff = exp(-1.5*depth*depth-1.6*lateral*lateral);
+    float breakup = .19+1.07*smoothstep(.32,.68,grain+1.8*dot((surface-normal).xz,line.xy));
+    sum += lamp.w*falloff*breakup*smoothstep(.12,.6,along)*(1.-smoothstep(9.,14.,along));
+  }
+  return vec3(1.,.945,.81)*sum*film;
+}
+`;

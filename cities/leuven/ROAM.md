@@ -22,6 +22,12 @@ Choose **Explore → Pole vault** or [go to the runway at Gaston Roelants](https
 
 [Replay the van handover](bake/verify-take-car.mjs) with the filter `cameras-van` for the touch and keyboard views. On a [simulated 9 cm crossing](tests/vanSuspension.test.ts), the largest vertical step of the chase camera fell from 12.6 to 6.9 cm at 30 fps, from 7.3 to 3.7 cm at 60 fps and from 3.7 to 1.8 cm at 120 fps. The wheels stayed on the road and the van settled within 0.65 seconds of coming to a stop.
 
+### Reflections on the station approach
+
+[Look down Bondgenotenlaan at night](https://leuven.site/?roam=1001.8,-141.8,0.89855&camera=first&pitch=-0.16&light=night&torch=off). Select **Rain** and wait for a car to turn onto Tiensevest. The two strips of light follow its headlamps across wet asphalt. The paint on the crossing and the pavement texture break up each reflection.
+
+The ground shader handles the two nearest oncoming traffic vehicles. [Check both lamps, a wall and a stationary car](tests/wetHeadlights.test.ts). [Replay the turn](bake/verify-wet-headlights.mjs) to compare the same view with and without the effect. On mini in desktop Chrome, both runs measured 16.7 ms at the 95th percentile over 90 frames. Clearing the rain disables the effect.
+
 ## Shop placement
 
 The map snapshot contains 972 shop window records across 189 named streets and squares. The bake matches named street-level businesses to nearby walls facing the same street. The [fitting pass](bake/fit-windows.mjs) measures rendered wall triangles, adjusts widths and angles where masonry would hide a shop, and corrects two corner locations. Placement, extent and occupancy are estimates. Individually modeled fronts replace generic windows on Muntstraat, the market squares and at the walk-in shops.

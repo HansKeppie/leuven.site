@@ -243,6 +243,7 @@ import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { shopMirror } from './shopMirror.ts';
+import { wetHeadlights } from './wetHeadlights.ts';
 import { streetActorShadows } from './streetLighting.ts';
 import { bandagisterie, belleVueLamp, filosofia, fomarLamp, lukemieke, mediterranee, vlinderPaving, wilseleLevel } from '../../../shared/fittedFronts.ts';
 import { streetSky } from './streetSky.ts';
@@ -548,6 +549,7 @@ export function enterStreet(
     })
     .catch(() => {});
   const rooms = shopRooms(scene, floor);
+  const reflectHeadlights = wetHeadlights();
   const shopView = { eye: cam.position, frustum: en.frustum };
   const fries = frituur(scene, floor, (mesh) => en.r.compileAsync(mesh, cam, scene));
   const exposure = shopExposure();
@@ -4610,6 +4612,7 @@ export function enterStreet(
       take?.target,
       crash,
     );
+    reflectHeadlights(people.traffic(), cam.position, nav);
     audio.playRoad(soundWall, !!nave, enclosed);
     square.shadows(person, cam.position, shadowCasters, contacts);
     flowers.update(
@@ -4747,6 +4750,7 @@ export function enterStreet(
     U.uPlain.value = previous.plain;
     U.uXray.value = previous.xray;
     U.uFocusDist.value = previous.focus;
+    U.uWetLampCount.value = 0;
     U.uStreetLampCount.value = 0;
     U.uTorch.value.w = 0;
     sky.restore();
