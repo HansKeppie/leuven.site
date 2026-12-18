@@ -1,3 +1,4 @@
+import { nosh, bagelBar, noshOpening } from '../../../shared/nosh.ts';
 import { staal, steelCafe, steelPlan } from '../../../shared/staal.ts';
 import { trattoria } from '../../../shared/guzzi.ts';
 import { guzziLight } from './guzziLight.ts';
@@ -7,6 +8,7 @@ import { coffeeHouse, coffeePlan, coffeeWindows, madmum } from '../../../shared/
 import { mokLight } from './mokLight.ts';
 import { espressoPour } from './espressoPour.ts';
 import { steelLight } from './steelLight.ts';
+import { noshLight } from './noshLight.ts';
 import { coffeeLight } from './coffeeLight.ts';
 import { besloten, comicPlan, comicShop } from '../../../shared/comics.ts';
 import { comicLight } from './comicLight.ts';
@@ -267,6 +269,14 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       const i = uRoomCount.value++;
       uRooms.value[i].set(staal.x, staal.z, Math.sin(staal.yaw), Math.cos(staal.yaw));
       uRoomSize.value[i].set(steelPlan.halfWidth, shop.position.y - .38, shop.position.y + 3.53, steelPlan.depth);
+      return;
+    }
+    if (file === nosh.file) {
+      if (uRoomCount.value >= uRooms.value.length) return;
+      const i = uRoomCount.value++;
+      const { x, z, yaw, width, depth } = noshOpening;
+      uRooms.value[i].set(x, z, Math.sin(yaw), Math.cos(yaw));
+      uRoomSize.value[i].set(width, shop.position.y - .38, shop.position.y + 3.68, depth);
       return;
     }
     if (file === madmum.file) {
@@ -1601,6 +1611,9 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       mokLight(surface);
     if (file === staal.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       steelLight(surface);
+    if (file === nosh.file && kind === 'ShopGlass') surface.opacity = .125;
+    if (file === nosh.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
+      noshLight(surface);
     if (file === madmum.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       coffeeLight(surface);
     if (pour && kind === 'Shot' && surface instanceof T.MeshStandardMaterial) pour.shade(surface);
@@ -1675,6 +1688,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         garden.bind(model);
         diningRoom = roomDisplay(model, trattoria);
       }
+      if (file === nosh.file) diningRoom = roomDisplay(model, bagelBar);
       if (file === staal.file) diningRoom = roomDisplay(model, steelCafe);
       if (file === mok.file) diningRoom = roomDisplay(model, mokBar);
       if (file === madmum.file) {
@@ -1723,7 +1737,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         };
       }
       shop.add(model);
-      if (detached || frontage || file === lukemieke.file || file === domus.file || file === raffat.file || file === mok.file || file === staal.file || file === madmum.file || file === besloten.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
+      if (detached || frontage || file === lukemieke.file || file === domus.file || file === raffat.file || file === mok.file || file === staal.file || file === nosh.file || file === madmum.file || file === besloten.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
           file === galerieLouisPierre.file || file === tweebronnen.file || file === meiers.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);

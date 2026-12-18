@@ -388,6 +388,20 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### Nosh at Naamsestraat 14
+
+[Face the blue door](https://leuven.site/?roam=19.41993,147.01491,1.4981&camera=first&pitch=0.16). Walk through or press **E**. Turn slightly left after the door to pass the long table. Follow the left bench past the flower vase and the amber glass booth. [Look over the sesame bagels](https://leuven.site/?roam=4.09852,144.82506,1.4981&camera=first&pitch=-0.32&light=dusk), then walk around the other side of the booth and look for the round mirror on the brick wall. Take the gap between the booth and the long table to get back to the door.
+
+The [reference photographs](SOURCES.md) show the blue entrance, brass lighting, pay booth and seating. The [plan](../../shared/nosh.json) follows the angled walls at number 14. The distance to the kitchen, exact positions of the furniture and tile pattern are estimates. The mirror shows a simplified reflection of the booth as you move.
+
+[Check the slope, both aisles and the old building cutout](tests/nosh.test.ts). [Walk in from both directions, circle the booth and open a saved link](bake/verify-nosh.mjs). [Compare the rain on the street and at the counter](bake/verify-rain-cover.mjs).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/nosh.py
+npm test -- cities/leuven/tests/nosh.test.ts
+node --import tsx cities/leuven/bake/verify-nosh.mjs http://127.0.0.1:8787 shots/nosh
+```
+
 ### Koffie en Staal at Dirk Boutslaan 12
 
 [Start on the pavement](https://leuven.site/?roam=-56.78918,-48.81654,-0.6041&camera=first&pitch=0.16). Walk through the glass door just right of the hanging menu or press **E**. **Explore** also lists **Koffie en Staal**. After the window stools, turn slightly left towards the aisle between the bench and the round tables. Look right for the steel shelves, then walk to the flowers under the skylights. [Turn from the counter to the window](https://leuven.site/?roam=-50.12695,-62.65070,2.53749&camera=first&pitch=-0.08&light=day) and compare the same view at dusk.
