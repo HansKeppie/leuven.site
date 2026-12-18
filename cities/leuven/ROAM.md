@@ -312,6 +312,8 @@ Look down at the chairs by the window, then follow the shadow along the bottom o
 
 [Start beside a window table](https://leuven.site/?roam=72.61357,300.04602,-0.66059&camera=first&pitch=-0.34). Press **E** or tap **Window seat**, then drag to look across Hogeschoolplein. Use **E** again to stand. Turn towards the door to leave. From the entrance, step left and face the nearest chair to see the same prompt.
 
+While seated, press **P** or tap **Take postcard**. Type a short message and choose whether to include a coffee-cup postmark. **Save postcard** downloads a JPEG. Closing the preview clears the message and leaves you in the same seat looking in the same direction. Append `--postcard` to the [window seat check](bake/verify-window-seat.mjs) to compare the original photo with both prints.
+
 [Check all eight chairs](tests/werfSeats.test.ts) and [try the aisle with two visitors](bake/verify-window-seat.mjs). Shared positions mark a chair as taken. If two visitors sit at once, the lower player number keeps it. Standing returns you to a free spot on your side of the table. Opening a seated visitor’s link places you in the aisle facing the chair.
 
 [Compare the wall, windows and door](bake/verify-room-visibility.mjs) in a 375 px view on mini. When facing the solid brick pier, De Werf went from two interior draws per frame to zero. At the blank wall on Collegeberg, Pepas went from three to zero. The same windows still showed two and four draws respectively. Over 90 frames per view the 95th percentile stayed within 16.7–16.8 ms on this desktop. [Check both thresholds and the edges of the camera view](tests/roomVisibility.test.ts). Inside the doorway the room stays visible throughout a turn.

@@ -10,6 +10,86 @@ const seat = windowSeats[5];
 const start = deWerf.approach;
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const ready = () => window.scene?.getObjectByName('Werf_Room');
+const postcard = process.argv.includes('--postcard');
+async function printCard(page, shot, tap) {
+  const view = () =>
+    page.evaluate(() => [...window.cam.position.toArray(), window.cam.rotation.x, window.cam.rotation.y]);
+  const start = await view();
+  const open = async () => {
+    if (tap) await tap(button(page, 'Take postcard (P)'));
+    else await page.keyboard.press('p');
+    await page.getByLabel('Postcard caption').waitFor({ timeout: 4000 });
+  };
+  await open();
+  const caption = page.getByLabel('Postcard caption');
+  const stamp = page.getByRole('checkbox', { name: 'Café postmark' });
+  const picture = page.locator('.postcard-preview canvas');
+  const parts = () =>
+    picture.evaluate((canvas) => {
+      const c = canvas.getContext('2d');
+      const y = canvas.height - Math.ceil(canvas.width * 0.14);
+      function fingerprint(x, y, width, height) {
+        const data = c.getImageData(x, y, width, height).data;
+        let hash = 0;
+        for (let i = 0; i < data.length; i += 4) hash = (hash * 31 + data[i]) | 0;
+        return hash;
+      }
+      const split = Math.round(canvas.width * 0.825);
+      const stamp = c.getImageData(
+        split,
+        y + Math.ceil(canvas.width * 0.012),
+        canvas.width - split,
+        canvas.height - y,
+      ).data;
+      let coffee = 0;
+      for (let i = 3; i < stamp.length; i += 4) if (stamp[i] && stamp[i - 2] < 162) coffee++;
+      return {
+        image: fingerprint(0, 0, canvas.width, y),
+        label: fingerprint(0, y, split, canvas.height - y),
+        stamp: coffee,
+      };
+    });
+  assert.ok(await stamp.isChecked());
+  const initial = await parts();
+  await caption.fill('Nog één koffie op het plein?');
+  const written = await parts();
+  assert.equal(written.image, initial.image);
+  assert.notEqual(written.label, initial.label);
+  assert.ok(written.stamp > 8 && initial.stamp > 8);
+  const panel = page.locator('.postcard-preview');
+  assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+  await shot(tap ? 'card-phone' : 'card');
+  if (tap) await tap(stamp);
+  else await stamp.uncheck();
+  const plain = await parts();
+  assert.equal(plain.image, written.image);
+  assert.equal(plain.stamp, 0);
+  if (!tap) await stamp.check();
+  const file = page.waitForEvent('download', { timeout: 5000 });
+  const save = button(page, 'Save postcard');
+  if (tap) await tap(save);
+  else await save.click();
+  const download = await file;
+  assert.equal(download.suggestedFilename(), 'leuven-de-werf.jpg');
+  await download.saveAs(process.argv[3] + (tap ? '/phone-print.jpg' : '/print.jpg'));
+  const close = button(page, 'Back to game');
+  if (tap) await tap(close);
+  else await page.keyboard.press('Escape');
+  await panel.waitFor({ state: 'hidden', timeout: 3000 });
+  await open();
+  assert.equal(await caption.inputValue(), '');
+  assert.ok(await stamp.isChecked());
+  await close.click();
+  await page.waitForTimeout(300);
+  const restored = await view();
+  assert.ok(
+    start.every((v, i) => Math.abs(v - restored[i]) < 0.001),
+    JSON.stringify([start, restored]),
+  );
+  await button(page, 'Stand up (E)').waitFor();
+  console.log('Caption, stamp, original photo, download, retry and pose', tap ? 'touch' : 'keyboard');
+}
+
 await streetWalk('Window seat', async ({ page, arrive, walk, aim, syncAim, position, shot }) => {
   await page.addInitScript((local) => {
     localStorage.setItem('leuven.multiplayer', local ? 'on' : 'off');
@@ -44,6 +124,7 @@ await streetWalk('Window seat', async ({ page, arrive, walk, aim, syncAim, posit
   await page.waitForTimeout(550);
   assert.ok(Math.abs((await level()) - height + 0.49) < 0.02);
   await shot('window');
+  if (postcard) await printCard(page, shot);
   await syncAim();
   await aim(werf, 0);
   await page.keyboard.down('w');
@@ -105,6 +186,7 @@ await streetWalk('Window seat', async ({ page, arrive, walk, aim, syncAim, posit
     assert.ok(await taken.isDisabled());
     await other.screenshot({ path: process.argv[3] + '/guest.jpg' });
     await page.waitForTimeout(550);
+    if (postcard) await printCard(page, shot, tap);
     await tap(stand);
     await stand.waitFor({ state: 'hidden', timeout: 4000 });
     const free = await position();
@@ -116,6 +198,8 @@ await streetWalk('Window seat', async ({ page, arrive, walk, aim, syncAim, posit
     await other.close();
     console.log('Second visitor saw occupied seat, blocked the aisle and sat after release');
   } else {
+    await page.waitForTimeout(520);
+    if (postcard) await printCard(page, shot, tap);
     await tap(stand);
     await sit.waitFor({ timeout: 4000 });
   }
@@ -126,6 +210,12 @@ await streetWalk('Window seat', async ({ page, arrive, walk, aim, syncAim, posit
   await shot('exit');
   await button(page, 'Back to Hogeschoolplein (E)').click({ timeout: 4000 });
   await button(page, 'Enter De Werf (E)').waitFor();
+  if (postcard) {
+    await page.keyboard.press('p');
+    await button(page, 'Save postcard').waitFor();
+    assert.ok(await page.getByLabel('Postcard caption').isHidden());
+    await button(page, 'Back to game').click();
+  }
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
   for (const point of [aisle, seat]) {
     const yaw = Math.atan2(aisle.x - seat.x, aisle.z - seat.z);

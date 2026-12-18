@@ -2136,7 +2136,7 @@ export function enterStreet(
           height: height + deWerf.y, pavement: 1.25, detail: seated ? 'Window seat' : 'Tables on Hogeschoolplein',
           action: seated ? 'Stand up (E)' : taken ? 'Seat taken' : chair ? 'Window seat (E)'
             : cafe.inside ? 'Back to Hogeschoolplein (E)' : 'Enter De Werf (E)',
-          help: seated ? 'Drag to look around   ·   E stand up   ·   H hide'
+          help: seated ? 'Drag to look around   ·   P postcard   ·   E stand up   ·   H hide'
             : chair ? 'WASD move   ·   Drag to look   ·   P postcard   ·   E window seat'
               : 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
         };
@@ -4686,6 +4686,7 @@ export function enterStreet(
       hof.ready,
       winter.aboard || !!indoors,
       sunset.view?.name,
+      !!seated?.window,
     );
   };
   en.resize();

@@ -120,19 +120,61 @@ export function shopProgress(store?: ProgressStore) {
   return album('Shopfront photo walk', shopWalk, 'leuven.shopfronts.v1', store);
 }
 
-// Read the finished WebGL frame before the browser discards its drawing buffer.
-// The lettering, paper margin and ink stamp stay separate from the street UI.
-function print(canvas: HTMLCanvasElement, frame: HTMLCanvasElement, name: string) {
-  const w = frame.width,
-    h = frame.height;
-  const border = Math.ceil(w * 0.026),
-    caption = Math.round(w * 0.108);
-  canvas.width = w + 2 * border;
-  canvas.height = h + border + caption;
+// Copy the finished frame before WebGL discards its drawing buffer.
+function paper(canvas: HTMLCanvasElement, frame: HTMLCanvasElement, margin: number) {
+  const w = frame.width, h = frame.height;
+  const border = Math.ceil(w * 0.026);
+  canvas.width = w + border * 2;
+  canvas.height = h + border + Math.round(w * margin);
   const c = canvas.getContext('2d')!;
   c.fillStyle = '#fff7e6';
   c.fillRect(0, 0, canvas.width, canvas.height);
-  c.drawImage(frame, border, border, w, h);
+  c.drawImage(frame, border, border);
+  return { c, w, h, border };
+}
+
+// Edit only the paper margin so visitors walking past the table
+// stay in the original photograph while the player writes.
+function windowPostcard(canvas: HTMLCanvasElement, frame: HTMLCanvasElement) {
+  const { c: ink, w, h, border } = paper(canvas, frame, 0.144);
+  return (caption: string, marked: boolean) => {
+    ink.save();
+    ink.fillRect(0, h + border, canvas.width, canvas.height - h - border);
+    ink.translate(border, h + border);
+    ink.scale(w / 1000, w / 1000);
+    ink.fillStyle = '#984929';
+    ink.font = 'bold 19px "Instrument Sans Variable", sans-serif';
+    ink.fillText('DE WERF    /    HOGESCHOOLPLEIN 5    ·    LEUVEN', 4, 44);
+    ink.fillStyle = '#193c32';
+    ink.font = 'italic 48px Georgia, serif';
+    ink.fillText(caption.trim() || 'Groeten uit Leuven', 2, 103, marked ? 773 : 994);
+    if (marked) {
+      ink.translate(927, 71);
+      ink.rotate(-0.15);
+      ink.strokeStyle = '#984929';
+      ink.lineWidth = 2.4;
+      for (const r of [46, 54]) {
+        ink.beginPath();
+        ink.arc(0, 0, r, 0, 2 * Math.PI);
+        ink.stroke();
+      }
+      ink.stroke(new Path2D(
+        'M-23 -4H17V3Q17 22 -3 22Q-23 22 -23 3Z M17 0C37 -9 33 16 15 13 M-26 26H24 ' +
+        'M-13 -12C-22 -19 -5 -20 -12 -28 M-2 -12C-12 -20 9 -23 -2 -34 M9 -12C1 -17 19 -23 10 -28',
+      ));
+      for (const y of [-8, 0, 8]) {
+        ink.beginPath();
+        ink.moveTo(-110, y);
+        ink.bezierCurveTo(-85, y - 16, -69, y + 14, -41, y);
+        ink.stroke();
+      }
+    }
+    ink.restore();
+  };
+}
+
+function print(canvas: HTMLCanvasElement, frame: HTMLCanvasElement, name: string) {
+  const { c, w, h, border } = paper(canvas, frame, 0.108);
   c.translate(border, h + border);
   c.scale(w / 1000, w / 1000);
   c.fillStyle = '#193c32';
@@ -183,6 +225,10 @@ export function postcards(
   const next = () => photoWalk.find((site) => !visits.has(site.name));
   let pending = false;
   const image = h('canvas', { role: 'img' });
+  const caption = h('input', { type: 'text', maxLength: 42, autocomplete: 'off' });
+  const stamp = h('input', { type: 'checkbox' });
+  const stampLabel = h('span');
+  const message = h('div', { class: 'postcard-message', hidden: true }, caption, h('label', {}, stamp, stampLabel));
   const close = h('button', {}, 'Back to game');
   const save = h('button', { class: 'roam-action' }, 'Save postcard');
   const hang = h('button');
@@ -199,11 +245,15 @@ export function postcards(
     { class: 'postcard-preview', 'aria-label': 'Postcard preview' },
     h('header', {}, title, close),
     image,
+    message,
     note,
     stops,
     footer,
   );
   preview.onclose = () => {
+    message.hidden = true;
+    caption.oninput = stamp.onchange = null;
+    caption.value = '';
     focus();
   };
   close.onclick = () => preview.close();
@@ -261,7 +311,10 @@ export function postcards(
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-zA-Z0-9]+/g, '-')
       .toLowerCase();
-  function afterFrame(person: Point, label: string, walking: boolean, ready: boolean, scenicRide = false, sunset?: string) {
+  function afterFrame(
+    person: Point, label: string, walking: boolean, ready: boolean,
+    scenicRide = false, sunset?: string, atWindow = false,
+  ) {
     if (sunset) walking = false;
     const site = walking ? viewpoint(person) : undefined;
     const bank = walking ? riverWalk.find(p => Math.hypot(p.x - person.x, p.z - person.z) < 3.5) : undefined;
@@ -278,7 +331,7 @@ export function postcards(
       go(missed);
     } : null;
     const collection = shop ? shops : river;
-    const name = sunset || subject?.name || site?.name || label || 'Leuven';
+    const name = atWindow ? 'De Werf' : sunset || subject?.name || site?.name || label || 'Leuven';
     stops.hidden = true;
     image.hidden = footer.hidden = false;
     preview.setAttribute('aria-label', t('Postcard preview'));
@@ -290,8 +343,24 @@ export function postcards(
     save.textContent = t('Save postcard');
     stroll.textContent = t('Walk to next');
     travel.textContent = t('Next view');
-    print(image, source, name);
-    image.setAttribute('aria-label', t('View of') + ' ' + name);
+    const description = t('View of') + ' ' + name;
+    message.hidden = !atWindow;
+    if (atWindow) {
+      const write = windowPostcard(image, source);
+      caption.placeholder = t('Add a short message');
+      caption.setAttribute('aria-label', t('Postcard caption'));
+      stampLabel.textContent = t('Café postmark');
+      stamp.checked = true;
+      const update = () => {
+        write(caption.value, stamp.checked);
+        image.setAttribute('aria-label', [description, caption.value.trim()].filter(Boolean).join(' · '));
+      };
+      caption.oninput = stamp.onchange = update;
+      update();
+    } else {
+      print(image, source, name);
+      image.setAttribute('aria-label', description);
+    }
     title.textContent = 'Groeten uit Leuven';
     if (subject) {
       collection.capture(subject);
