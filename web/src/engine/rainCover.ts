@@ -1,4 +1,4 @@
-import { rennesPoint, rennesBearing } from '../../../shared/rennes.ts';
+import { motorwayPoint, motorwayBearing, rennesPoint, rennesBearing } from '../../../shared/rennes.ts';
 import { spoed, spoedPlan } from '../../../shared/spoed.ts';
 import { kater, katerPlan } from '../../../shared/kater.ts';
 import { via, viaPlan } from '../../../shared/via.ts';
@@ -51,6 +51,8 @@ export const rainCover = /* glsl */ `
   bool underCover(vec3 p) {
     vec2 ring = ${local({ ...rennesPoint(0, 0), yaw: rennesBearing })};
     if (abs(ring.x)<11.04 && abs(-ring.y-.066*ring.x+.284)<10.75 && p.y<53.35+.028*ring.y) return true;
+    vec2 freeway = ${local({ ...motorwayPoint(0, 0), yaw: motorwayBearing })};
+    if (abs(freeway.x)<11.04 && abs(-freeway.y-.108*freeway.x-.41)<21.8 && p.y<64.45+.029*freeway.y) return true;
     vec2 lunch = ${local(lukemieke)};
     if (p.y < 42.86 && abs(lunch.x) < ${lunchPlan.halfWidth} && lunch.y > -${lunchPlan.depth} && lunch.y < .15) return true;
     vec2 dining = ${local(raffat)};

@@ -1,48 +1,86 @@
 import type { Point, WalkGrid } from './game.ts';
 import type { Sections } from './tileCodec.ts';
 
-// OSM 3680456 and 3680457. Follow the northbound ring in u, east
-// towards Brusselsestraat in v. The lower street crosses at a slight skew.
-const angle = Math.atan2(6.9, 14.45),
-  s = Math.sin(angle),
-  c = Math.cos(angle);
-export const rennesBearing = -angle;
-export function rennesPoint(u: number, v: number) {
-  return { x: -1203.294 + u * s + v * c, z: -367.584 - u * c + v * s };
-}
-export function nearRennes(x: number, z: number) {
-  return x > -1246 && x < -1161 && z > -433 && z < -303;
-}
-export function rennesLocal(x: number, z: number) {
-  const u = (x + 1203.294) * s - (z + 367.584) * c;
-  const v = (x + 1203.294) * c + (z + 367.584) * s;
-  return { u, v };
-}
-const centre = (u: number) => Math.max(0, (-u - 9) * 0.026);
-const span = 10.75;
-const edge = 11.04;
-const end = 59;
 type Height = (x: number, z: number) => number;
-function opening(u: number, v: number) {
-  return Math.abs(u - 0.066 * v + 0.284) < span;
+
+// u follows the upper road north, v crosses it towards Leuven. Each
+// lower road is skewed a few degrees from perpendicular.
+function crossing(
+  x: number,
+  z: number,
+  angle: number,
+  span: number,
+  skew: number,
+  bias: number,
+  grade: (u: number) => number,
+  centre: (u: number) => number,
+) {
+  const s = Math.sin(angle),
+    c = Math.cos(angle);
+  const point = (u: number, v: number) => ({ x: x + u * s + v * c, z: z - u * c + v * s });
+  const local = (px: number, pz: number) => ({ u: (px - x) * s - (pz - z) * c, v: (px - x) * c + (pz - z) * s });
+  const axis = (v: number) => skew * v + bias;
+  return { x, z, point, local, axis, bearing: -angle, span, centre, grade };
 }
-export function rennesRoof(x: number, z: number) {
-  if (!nearRennes(x, z)) return -Infinity;
-  const { u, v } = rennesLocal(x, z);
-  return opening(u, v) && Math.abs(v) < edge ? grade(u) + 0.85 : -Infinity;
+// OSM 3680456 and 3680457. The south approach bends toward the east.
+const ring = crossing(
+  -1203.294,
+  -367.584,
+  Math.atan2(6.9, 14.45),
+  10.75,
+  0.066,
+  -0.284,
+  (u) => 53.94 - 0.028 * u,
+  (u) => Math.max(0, (-u - 9) * 0.026),
+);
+// OSM 15215444 and 15215449 carry the motorway across two carriageways
+// of Brusselsesteenweg, with a cycle path outside each.
+const motorway = crossing(
+  -1895.0859375,
+  -614.703125,
+  0.4429,
+  21.8,
+  0.108,
+  0.41,
+  (u) => 65.04 - 0.029 * u,
+  () => 0,
+);
+type Crossing = ReturnType<typeof crossing>;
+export const rennesBearing = ring.bearing,
+  rennesPoint = ring.point,
+  rennesLocal = ring.local;
+export const motorwayPoint = motorway.point,
+  motorwayBearing = motorway.bearing,
+  motorwayLocal = motorway.local;
+const edge = 11.04,
+  end = 59;
+function crossingAt(x: number, z: number) {
+  if (x > -1246 && x < -1161 && z > -433 && z < -303) return ring;
+  if (x > -1939 && x < -1851 && z > -680 && z < -549) return motorway;
 }
-export function rennesCeiling({ x, y, z }: Point & { y: number }) {
-  const roof = rennesRoof(x, z);
+export function nearWestBridge(x: number, z: number) {
+  return crossingAt(x, z) !== undefined;
+}
+export function westBridgeRoof(x: number, z: number) {
+  const road = crossingAt(x, z);
+  if (!road) return -Infinity;
+  const { u, v } = road.local(x, z);
+  return Math.abs(u - road.axis(v)) < road.span && Math.abs(v) < edge ? road.grade(u) + 0.85 : -Infinity;
+}
+export function westBridgeCeiling({ x, y, z }: Point & { y: number }) {
+  const roof = westBridgeRoof(x, z);
   return roof !== -Infinity && y > roof - 1.94 && y < roof;
-}
-function grade(u: number) {
-  return 53.94 - 0.028 * u;
 }
 
 // A single skin for rendering, foot contact and tyre contact. The city
-// height grid follows the trench under the bridge. Interpolate the ring
+// height grid follows the trench under the bridge. Interpolate the deck
 // between its banks, blending back below the surveyed surface at each end.
-function build(ground: Height) {
+function build(bridge: Crossing, ground: Height) {
+  const { point, span, axis, grade, centre } = bridge;
+  const road = bridge === ring ? 31 : 32;
+  const width = bridge === ring ? 34 : 38;
+  const outside = bridge === ring ? 9.76 : 10.23;
+  const inside = bridge === ring ? 1.31 : 0.91;
   const sp: number[] = [],
     sa: number[] = [],
     si: number[] = [],
@@ -50,20 +88,22 @@ function build(ground: Height) {
     top: number[] = [],
     banks: number[] = [];
   function vertex(u: number, v: number, y: number, mat = 38, across = 128, along = 0) {
-    const p = rennesPoint(u, v);
+    const p = point(u, v);
     sp.push(Math.round((p.x + 1500) * 16), Math.round(y * 16), Math.round((p.z + 500) * 16), Math.round(along * 4));
-    sa.push(mat, across, mat === 31 ? 34 : 0, mat === 31 ? 18 : 0);
-    ssurface.push(mat === 31 ? 17 : 0);
+    sa.push(mat, across, mat === road ? width : 0, mat === road ? 18 : 0);
+    ssurface.push(mat === road ? 17 : 0);
   }
   function section(at: number, offset: number) {
     const v = offset + centre(at);
-    const u = at + (0.066 * v - 0.284) * Math.min(1, (end - Math.abs(at)) / 24);
-    const { x, z } = rennesPoint(u, v);
+    const u = at + axis(v) * Math.min(1, (end - Math.abs(at)) / 24);
+    const { x, z } = point(u, v);
     const mix = Math.max(0, (Math.abs(at) - 33) / (end - 33));
     const y = grade(u) * (1 - mix) + (ground(x, z) - 0.1875) * mix;
     return { u, v, y };
   }
-  const stops = [-end, -54, -49, -44, -39, -33, -25, -17, -span, 0, span, 17, 25, 33, 39, 44, 49, 54, end];
+  const inner = bridge === ring ? 17 : 24,
+    outer = bridge === ring ? 25 : 27;
+  const stops = [-end, -54, -49, -44, -39, -33, -outer, -inner, -span, 0, span, inner, outer, 33, 39, 44, 49, 54, end];
   function ribbon(left: number, right: number, mat: number, lift: number, direction: number) {
     const stations = direction === 1 ? stops : [...stops].reverse();
     for (const [i, t] of stations.entries()) {
@@ -85,7 +125,7 @@ function build(ground: Height) {
   }
   // Concrete shoulders, median and two independently marked carriageways.
   ribbon(-edge, edge, 27, -0.0625, 1);
-  for (const direction of [1, -1]) ribbon(1.31, 9.76, 31, 0, direction);
+  for (const direction of [1, -1]) ribbon(inside, outside, road, 0, direction);
   function face(a: number[], b: number[], d: number[], e: number[]) {
     const j = sp.length / 4;
     for (const [at, v, h] of [a, b, d, e]) {
@@ -102,7 +142,7 @@ function build(ground: Height) {
     for (const side of [-1, 1]) {
       const x = edge * side;
       face([a, x, bottom], [b, x, bottom], [b, x, -0.0625], [a, x, -0.0625]);
-      for (const v of [1.31 * side, 9.76 * side]) face([a, v, -0.125], [b, v, -0.125], [b, v, 0], [a, v, 0]);
+      for (const v of [inside * side, outside * side]) face([a, v, -0.125], [b, v, -0.125], [b, v, 0], [a, v, 0]);
       // Taper the parapets into the open verges before the tie-ins.
       const rail = (t: number) => Math.min(0.8125, (52 - Math.abs(t)) * 0.14);
       if (Math.abs(a) >= 54 && Math.abs(b) >= 54) continue;
@@ -114,87 +154,129 @@ function build(ground: Height) {
   for (const t of [-span, span]) face([t, -edge, -8], [t, edge, -8], [t, edge, -0.8125], [t, -edge, -0.8125]);
   return { sp, sa, si, ssurface, top, banks };
 }
-const corners = [
-  [-1206.4375, -360.6875],
-  [-1200.125, -374.5],
+// Each original span has a bed, two parapets, a soffit and the road.
+// The motorway bed is concrete, so only its road has collision triangles.
+const sources = [
+  {
+    bridge: ring,
+    count: 4,
+    bed: 27,
+    road: 31,
+    corners: [
+      [-1206.4375, -360.6875],
+      [-1200.125, -374.5],
+    ],
+    decks: [
+      [-1206.4375, -360.6875],
+      [-1200.125, -374.5],
+    ],
+  },
+  {
+    bridge: motorway,
+    count: 9,
+    bed: 38,
+    road: 32,
+    corners: [
+      [-1906.625, -589.25],
+      [-1883.6875, -640.375],
+    ],
+    decks: [
+      [-1906.25, -589.0625],
+      [-1884.0625, -640.5625],
+    ],
+  },
 ];
-export function rennesTile(tile: Sections, ground: Height) {
+export function westBridgeTile(tile: Sections, ground: Height) {
   const { sp, sa, si, ssurface } = tile;
   if (!sp || !si) return;
-  // Each source span has four stations, two strips and three skirt faces.
-  const starts = corners.map(([x, z]) => {
-    for (let i = 0; i < sp.length; i += 4)
-      if (sp[i] / 16 - 1500 === x && sp[i + 2] / 16 - 500 === z && sa[i] === 27 && sa[i + 4 * 32] === 31) return i / 4;
-    return -1;
-  });
-  if (starts.includes(-1)) return;
-  const g = build(ground);
+  const omit = new Uint8Array(sp.length / 4);
+  const g = { sp: [] as number[], sa: [] as number[], si: [] as number[], ssurface: [] as number[] };
+  for (const { bridge, corners, count, bed, road } of sources) {
+    const starts = corners.map(([x, z]) => {
+      for (let i = 0; i < sp.length; i += 4)
+        if (sp[i] / 16 - 1500 === x && sp[i + 2] / 16 - 500 === z && sa[i] === bed && sa[i + 4 * 8 * count] === road)
+          return i / 4;
+      return -1;
+    });
+    if (starts.includes(-1)) continue;
+    for (const start of starts) omit.fill(1, start, start + count * 10);
+    const part = build(bridge, ground);
+    const offset = g.sp.length / 4;
+    g.sp.push(...part.sp);
+    g.si.push(...part.si.map((i) => i + offset));
+    g.sa.push(...part.sa);
+    g.ssurface.push(...part.ssurface);
+  }
+  if (!g.sp.length) return;
   const base = sp.length / 4;
   tile.sp = Int16Array.from([...sp, ...g.sp]);
   tile.sa = Uint8Array.from([...sa, ...g.sa]);
   tile.ssurface = new Uint8Array(base + g.ssurface.length);
   if (ssurface) tile.ssurface.set(ssurface);
   tile.ssurface.set(g.ssurface, base);
-  const keep = Array.from<number>(si).filter((k) => !starts.some((a) => k >= a && k < a + 40));
+  const keep = Array.from<number>(si).filter((k) => !omit[k]);
   tile.si = Uint32Array.from([...keep, ...g.si.map((i) => i + base)]);
 }
-export function rennesDecks(points: Float32Array, ground: Height, upper?: number[]) {
-  // Four stations per ribbon give three pairs of triangles on each
-  // pavement and roadway. Copy the other spans without unpacking them.
-  const length = 6 * 18;
-  const starts: number[] = [];
-  for (let i = 0; i + length <= points.length; i += 18) {
-    if (points[i + 6] > -1199 || points[i + 6] < -1207) continue;
-    if (corners.some(([x, z]) => points[i + 6] === x && points[i + 7] === z)) starts.push(i);
+export function westBridgeDecks(points: Float32Array, ground: Height, upper?: number[]) {
+  for (const { bridge, count, decks, bed } of sources) {
+    const length = (count - 1) * 18 * (bed === 27 ? 2 : 1);
+    const starts: number[] = [];
+    for (let i = 0; i + length <= points.length; i += 18) {
+      if (Math.abs(points[i + 6] - bridge.x) > 15) continue;
+      if (decks.some(([x, z]) => points[i + 6] === x && points[i + 7] === z)) starts.push(i);
+    }
+    if (starts.length !== 2) continue;
+    const g = build(bridge, ground);
+    upper?.push(...g.top);
+    const [a, b] = starts;
+    const result = new Float32Array(points.length - 2 * length + g.banks.length);
+    result.set(points.subarray(0, a));
+    result.set(points.subarray(a + length, b), a);
+    result.set(points.subarray(b + length), b - length);
+    result.set(g.banks, points.length - 2 * length);
+    points = result;
   }
-  if (starts.length !== 2) return points;
-  const g = build(ground);
-  upper?.push(...g.top);
-  const [a, b] = starts;
-  const result = new Float32Array(points.length - 2 * length + g.banks.length);
-  result.set(points.subarray(0, a));
-  result.set(points.subarray(a + length, b), a);
-  result.set(points.subarray(b + length), b - length);
-  result.set(g.banks, points.length - 2 * length);
-  return result;
+  return points;
 }
 
-// A position on either ramp unambiguously belongs to the ring. Inside
+// A position on either ramp unambiguously belongs to the deck. Inside
 // the overlap keep the side the player came from, even through a U-turn.
 // For a fresh location link in the overlap, use the saved bearing.
-export class RennesTravel {
-  private onRing?: boolean;
+export class WestBridgeTravel {
+  private onDeck?: boolean;
   private edgeDistance = 0;
   private source?: WalkGrid;
   private filtered?: WalkGrid;
   reset() {
-    this.onRing = undefined;
+    this.onDeck = undefined;
   }
   get upper() {
-    return this.onRing === true;
+    return this.onDeck === true;
   }
   update({ x, z, yaw }: Point & { yaw: number }) {
-    if (!nearRennes(x, z)) return this.reset();
-    const { u, v } = rennesLocal(x, z);
-    const across = Math.abs(v - centre(u));
+    const road = crossingAt(x, z);
+    if (!road) return this.reset();
+    const { u, v } = road.local(x, z);
+    const across = Math.abs(v - road.centre(u));
     if (Math.abs(u) > end + 2 || across > edge + 6) return this.reset();
     this.edgeDistance = across;
-    if (across > edge) this.onRing = false;
-    else if (!opening(u, v)) this.onRing = true;
-    else this.onRing ??= Math.abs(Math.cos(yaw - rennesBearing)) > 0.7071;
+    if (across > edge) this.onDeck = false;
+    else if (Math.abs(u - road.axis(v)) >= road.span) this.onDeck = true;
+    else this.onDeck ??= Math.abs(Math.cos(yaw - road.bearing)) > 0.7071;
   }
   permits({ x, z }: Point) {
-    if (!nearRennes(x, z)) return true;
-    const { u, v } = rennesLocal(x, z);
-    const across = Math.abs(v - centre(u));
+    const road = crossingAt(x, z);
+    if (!road) return true;
+    const { u, v } = road.local(x, z);
+    const across = Math.abs(v - road.centre(u));
     if (this.upper) return Math.abs(u) > 46 || across < Math.max(edge - 0.62, this.edgeDistance);
     // Allow a saved position close to the concrete to step back out.
-    if (this.onRing === false && across > this.edgeDistance && this.edgeDistance >= edge) return true;
+    if (this.onDeck === false && across > this.edgeDistance && this.edgeDistance >= edge) return true;
     if (across > edge + 0.36 || Math.abs(u) > 46) return true;
-    return Math.abs(u - 0.066 * v + 0.284) < span - 0.43;
+    return Math.abs(u - road.axis(v)) < road.span - 0.43;
   }
   grid(base: WalkGrid) {
-    if (this.onRing === undefined) return base;
+    if (this.onDeck === undefined) return base;
     if (this.source !== base) {
       this.source = base;
       const selection: WalkGrid = Object.create(base);

@@ -1,4 +1,4 @@
-import { rennesDecks } from './rennes.ts';
+import { westBridgeDecks } from './rennes.ts';
 import { removeSpiralDecks } from './stationSpiral.ts';
 import { wilseleDeck, wilselePath } from './wilsele.ts';
 import { sluisDecks, sluisPavement } from './sluispark.ts';
@@ -90,7 +90,7 @@ function landings(
 // looking up the remaining generic approaches by their source vertices.
 export function leuvenDecks(points: Float32Array, ground: Height, upper?: number[]) {
   const base = brusselsestraatDeck(vaartstraatDeck(cycleBridgeDecks(removeSpiralDecks(removeGardenDecks(points)))));
-  const fitted = rennesDecks(engelsDecks(sluisDecks(approachDecks(base, ground)), ground, upper), ground, upper);
+  const fitted = westBridgeDecks(engelsDecks(sluisDecks(approachDecks(base, ground)), ground, upper), ground, upper);
   return wilseleDeck(hertogenDeck(fitted));
 }
 

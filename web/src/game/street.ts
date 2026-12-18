@@ -1,4 +1,4 @@
-import { nearRennes, rennesRoof, rennesCeiling, RennesTravel } from '../../../shared/rennes.ts';
+import { nearWestBridge, westBridgeRoof, westBridgeCeiling, WestBridgeTravel } from '../../../shared/rennes.ts';
 import { spoed, spoedArrival, emergencyRoom } from '../../../shared/spoed.ts';
 import { kater, katerArrival, jazzRoom, katerDoor, katerSteps } from '../../../shared/kater.ts';
 import { via, viaArrival, travelCafe, viaDoor, viaSteps } from '../../../shared/via.ts';
@@ -416,9 +416,9 @@ export function enterStreet(
     return vlinderHouse?.children.length ? vlinderPaving(x, z, vlinderHouse.position.y, ground) : ground;
   };
   const spiral = new SpiralTravel();
-  const rennes = new RennesTravel();
-  rennes.update(start);
-  const playerFloor = (x: number, z: number) => rennes.upper && nearRennes(x, z)
+  const bridgeTravel = new WestBridgeTravel();
+  bridgeTravel.update(start);
+  const playerFloor = (x: number, z: number) => bridgeTravel.upper && nearWestBridge(x, z)
     ? traversal.streetLevel(x, z, en.city.height(x, z))
     : spiral.height(x, z) ?? floor(x, z);
   const clearSpiral = stationSpiral(scene);
@@ -690,7 +690,7 @@ export function enterStreet(
       garden.height(x, z),
       harbour.height(x, z),
       engelsRoof(x, z),
-      rennesRoof(x, z),
+      westBridgeRoof(x, z),
       winter.height(x, z),
       libraryRoof(x, z),
       stadiumRoof(x, z),
@@ -970,8 +970,8 @@ export function enterStreet(
     drag = undefined;
   }
   function go(drop: RoamDrop) {
-    rennes.reset();
-    rennes.update(drop);
+    bridgeTravel.reset();
+    bridgeTravel.update(drop);
     hunt.cancel();
     spiral.at = undefined;
     if (drop === marketEntrance || drop === openSquare) traversal.remyMarket = drop === marketEntrance;
@@ -1203,7 +1203,7 @@ export function enterStreet(
   const bikePaths = {
     positionOpen: (p: Point) =>
       (spiral.at !== undefined ? spiral.contains(p) :
-        !!(winter.grid ?? traversal.walkGrid)?.positionOpen(p) && rennes.permits(p)) && !bus.covers(p) && !car.blocks(p, 'walking'),
+        !!(winter.grid ?? traversal.walkGrid)?.positionOpen(p) && bridgeTravel.permits(p)) && !bus.covers(p) && !car.blocks(p, 'walking'),
   };
   const nearbyBike = () =>
     people.pickup(person, bikePaths) ??
@@ -3555,8 +3555,8 @@ export function enterStreet(
     }
     const ox = person.x,
       oz = person.z;
-    rennes.update(person);
-    const playerGrid = rennes.grid(nav);
+    bridgeTravel.update(person);
+    const playerGrid = bridgeTravel.grid(nav);
     const onRamp = spiral.at !== undefined;
     // The map's ground mask represents the buildings below the bridge.
     // Constrain the actual step against the railings after steering.
@@ -3658,7 +3658,7 @@ export function enterStreet(
           ? playerGrid
           : {
               move: (p, dx, dz) => {
-                if (nearRennes(p.x, p.z)) return playerGrid.move(p, dx, dz);
+                if (nearWestBridge(p.x, p.z)) return playerGrid.move(p, dx, dz);
                 if (musicPark.ready && nearStage(p)) return stageWalk(nav, p, dx, dz);
                 if (park.ready && nearCastleGate(p)) return castleWalk(nav, p, dx, dz);
                 if (sanctuary.ready && atChurch(p) && !currentJump) {
@@ -4125,7 +4125,7 @@ export function enterStreet(
       flight.mode,
       facing,
       cycle,
-      (p) => bus.covers(p) || underpassCeiling(p) || stationCeiling(p) || engelsCeiling(p) || (!rennes.upper && rennesCeiling(p)),
+      (p) => bus.covers(p) || underpassCeiling(p) || stationCeiling(p) || engelsCeiling(p) || (!bridgeTravel.upper && westBridgeCeiling(p)),
       airborne?.phase,
       flight.wing,
       car.posed || fall.active,

@@ -185,7 +185,7 @@ void main(){
       m=17; feature=m; baseSurface=false; finish=3;
     }
   }
-  ${CITY.id === 'leuven' ? rennesStreet : 'float cover=0.; vec2 gate=vec2(99.);'}
+  ${CITY.id === 'leuven' ? rennesStreet : 'float cover=0.,lane=99.; vec2 gate=vec2(99.),westGate=vec2(99.);'}
   // The Brusselsestraat carriageway turns into Lei at the edge of the
   // pedestrian zone. Carry the same curve across both banks and the deck.
   if(${CITY.id === 'leuven'} && vW.x>=-149.25 && vW.x< -126. && vW.z> -13. && vW.z<4. &&
@@ -480,7 +480,15 @@ void main(){
       alb=mix(alb,vec3(.68,.66,.59),paint*.83);
     }
   }
-  if(abs(gate.y)<10.7 && abs(gate.x)<11.1 && vW.y<52.65 && m!=38){
+  if(lane<99.){
+    if(lane<5.12){
+      float dash=step(.51,fract((westGate.x+1.)/5.));
+      float line=max(band(lane,4.87,.079,px),dash*band(lane,0.,.065,px));
+      alb=mix(alb,vec3(.856,.846,.803),.81*line);
+    }else if(m==28){
+      alb=mix(alb,vec3(.315,.101,.079),.63);
+    }
+  }else if(abs(gate.y)<10.7 && abs(gate.x)<11.1 && vW.y<52.65 && m!=38){
     if(abs(gate.y)<4.32){
       float dash=step(.51,fract((gate.x+1.)/5.));
       float line=max(band(abs(gate.y),4.09,.075,px),dash*band(gate.y,0.,.059,px));
@@ -756,7 +764,8 @@ void main(){
     emit+=lc*lum*k*uLamps*.8*(alb+.12);
   } else if(uStreet<.5&&uLamps>.01&&(feature==27||feature==16||feature==17||feature==19||feature==20||feature==11)) emit+=vec3(1.,.75,.5)*alb*uLamps*(feature==19?.22:feature==27?.09:.045);
   if(cover>0.){
-    float pools=exp(-.29*pow(abs(abs(gate.y)-4.96),2.)-.231*pow(abs(mod(gate.x+2.75,5.5)-2.75),2.));
+    vec2 below=lane<99.?westGate:gate;
+    float pools=exp(-.29*pow(abs(abs(below.y)-(lane<99.?11.9:4.96)),2.)-.231*pow(abs(mod(below.x+2.75,5.5)-2.75),2.));
     c=mix(c,c*.48+alb*vec3(.89,.73,.477)*(.073+.54*pools),cover);
     film*=1.-.94*cover;
   }

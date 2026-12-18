@@ -1,4 +1,4 @@
-import { nearRennes } from '../../../shared/rennes.ts';
+import { nearWestBridge } from '../../../shared/rennes.ts';
 import { knockdown, pedestrianContact, reactToTraffic, type Passage } from './pedestrianImpact.ts';
 import type { Impact } from './impact.ts';
 import { motorsReady } from './motorcycles.ts';
@@ -118,7 +118,7 @@ export function population(
   }
   const passengersA = [rectorSeats[0], rectorSeats[2], rectorSeats[5]];
   // Both directions of line 2 use the junction below the ring road.
-  const lowerRoad = (x: number, z: number) => nearEngels(x, z) || nearRennes(x, z) ? floor(x, z) : streetLevel(x, z);
+  const lowerRoad = (x: number, z: number) => nearEngels(x, z) || nearWestBridge(x, z) ? floor(x, z) : streetLevel(x, z);
   const zebra = new RectorCrossing();
   const service = buses(scene, lowerRoad, signal, audio, zebra, prepareBus);
   const onBridge = new WeakSet<Path>();
@@ -591,7 +591,7 @@ export function population(
     for (const route of routes.get(cell(edge.x, edge.z)) ?? []) {
       if (
         route.path === a.path ||
-        ((nearEngels(edge.x, edge.z) || nearRennes(edge.x, edge.z)) && onBridge.has(a.path) !== onBridge.has(route.path)) ||
+        ((nearEngels(edge.x, edge.z) || nearWestBridge(edge.x, edge.z)) && onBridge.has(a.path) !== onBridge.has(route.path)) ||
         fittedPath(route.path) ||
         (a.walk && (roadTraffic(route.name, edge.x, edge.z) || (route.name === 'Rector De Somerplein' && route.mode === 'road')))
       )

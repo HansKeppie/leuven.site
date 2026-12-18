@@ -541,14 +541,22 @@ node --import tsx cities/leuven/bake/verify-rennes.mjs http://localhost:8787 sho
 node --import tsx cities/leuven/bake/verify-rennes-ride.mjs http://localhost:8787 shots/rennes-ride
 ```
 
-### Checking steep approaches
+### Brusselsesteenweg
 
-[The approach survey](bake/approachSurvey.ts) ranks the original road segments by terrain slope in three tiles between the ring and Gasthuisberg. It checks the twelve steepest qualifying segments per tile and three full crossings at Brusselsepoort. Samples are at most 10 cm apart along each wheel path and the centre line. The marks on the ground follow the land triangles even under the bridge. The wheels must follow the visible road on their own level.
-
-Run the report after changing a ramp or rebaking the city. Each new gap or step over 12 cm gets a location link. Append `--check` to fail on any such step. The [regression test](tests/approachSurvey.test.ts) records the existing motorway joint west of the ring separately.
+Continue west from Brusselsepoort to the [motorway underpass](https://leuven.site/?roam=-1868.72678,-611.94000,1.23548&camera=first&pitch=-0.095&light=day&torch=off). The [cycle path](https://leuven.site/?roam=-1863.81118,-622.30329,1.23548&camera=first&pitch=-0.095&light=day&torch=off) and both carriageways stay below the [upper traffic lanes](https://leuven.site/?roam=-1884.37919,-650.57589,2.69869&camera=first&pitch=-0.095&light=day&torch=off). Try a turn in the middle to check the height.
 
 ```sh
-node --import tsx cities/leuven/bake/approach-survey.mjs
+node --import tsx cities/leuven/bake/verify-west-bridge.mjs http://localhost:8787 shots/west-bridge
+```
+
+### Checking steep approaches
+
+[The approach survey](bake/approachSurvey.ts) ranks the original road segments by terrain slope in three tiles between the ring and Gasthuisberg. It checks the twelve steepest qualifying segments per tile and three full crossings at Brusselsepoort plus six at the motorway. Samples are at most 10 cm apart along each wheel path and the centre line. The marks on the ground follow the land triangles even under the bridge. The wheels must follow the visible road on their own level.
+
+Run the report after changing a ramp or rebaking the city. Each new gap or step over 12 cm gets a location link. Append `--check` to fail on any such step. The [regression test](tests/approachSurvey.test.ts) applies the same limit on all 45 routes.
+
+```sh
+node --import tsx cities/leuven/bake/approach-survey.mjs --check
 npm test -- cities/leuven/tests/approachSurvey.test.ts
 ```
 

@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { tilesDir } from '../../../server/src/core/load.ts';
 import { readStreetGround } from '../../../server/src/game/streetGround.ts';
 import { approachTile, leuvenDecks } from '../../../shared/bridgeApproaches.ts';
-import { nearRennes, rennesBearing, rennesPoint, rennesTile } from '../../../shared/rennes.ts';
+import { motorwayPoint, nearWestBridge, rennesBearing, rennesPoint, westBridgeTile } from '../../../shared/rennes.ts';
 import { sampleStreetTerrain, SurfaceTriangles } from '../../../shared/streetGround.ts';
 import { decodeHeight, decodeTile } from '../../../shared/tileCodec.ts';
 import { drapeOverlay } from '../../../web/src/engine/drapeOverlay.ts';
@@ -89,7 +89,7 @@ export function approachSurvey() {
     const paint = roadMesh([cx], [cz], false, drapeOverlay);
     Object.assign(s, drapeOverlay(s));
     if (s.sp) approachTile(s, cx, cz, ground);
-    if (tx === -2 && ty === 0) rennesTile(s, ground);
+    if (tx === -2 && ty === 0) westBridgeTile(s, ground);
     const tile = { drawn: new TrafficTile(cx, cz, s), paint };
     tiles.set(key, tile);
     return tile;
@@ -98,7 +98,7 @@ export function approachSurvey() {
     const { drawn, paint } = load(Math.floor(x / 1000), Math.floor(-z / 1000));
     const deck = ring ? top.elevation(x, z) : undefined;
     const contact = deck === undefined ? walk(x, z) : Math.max(ground(x, z), deck);
-    const road = drawn.elevation(x, z, ring || !nearRennes(x, z));
+    const road = drawn.elevation(x, z, ring || !nearWestBridge(x, z));
     return { contact, road, soil: soil(x, z), paint: paint.elevation(x, z) };
   };
   const results = [];
@@ -116,12 +116,19 @@ export function approachSurvey() {
       const a = { x: cx + x, z: cz + z },
         b = { x: cx + u, z: cz + v };
       const slope = Math.abs(ground(a.x, a.z) - ground(b.x, b.z)) / len;
-      const ring = nearRennes(a.x, a.z) && Math.abs(Math.cos(Math.atan2(x - u, z - v) - rennesBearing)) > 0.9;
+      const ring = nearWestBridge(a.x, a.z) && Math.abs(Math.cos(Math.atan2(x - u, z - v) - rennesBearing)) > 0.9;
       candidates.push({ a, b, slope, ring });
     }
     const selected: Segment[] = candidates.sort((a, b) => b.slope - a.slope).slice(0, 12);
     if (tx === -2 && ty === 0) {
       selected.push(
+        { a: motorwayPoint(-62, 5.7), b: motorwayPoint(62, 5.7), ring: true },
+        { a: motorwayPoint(62, -5.7), b: motorwayPoint(-62, -5.7), ring: true },
+        ...[6.1, -7.42, 17.57, -16.88].map((u) => ({
+          a: motorwayPoint(u - 2.7, -25),
+          b: motorwayPoint(u + 2.7, 25),
+          ring: false,
+        })),
         { a: rennesPoint(-42, 4), b: rennesPoint(42, 4), ring: true },
         { a: rennesPoint(42, -4), b: rennesPoint(-42, -4), ring: true },
         { a: rennesPoint(1.7, 30), b: rennesPoint(-2.26, -30), ring: false },

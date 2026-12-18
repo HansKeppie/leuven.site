@@ -1,5 +1,7 @@
-import { rennesBearing, rennesPoint } from '../../../shared/rennes.ts';
+import { motorwayPoint, motorwayBearing, rennesBearing, rennesPoint } from '../../../shared/rennes.ts';
 
+const west = motorwayPoint(0,0);
+const cw = Math.cos(motorwayBearing).toFixed(8), sw = (-Math.sin(motorwayBearing)).toFixed(8);
 const centre = rennesPoint(0, 0);
 const c = Math.cos(rennesBearing).toFixed(8);
 const s = (-Math.sin(rennesBearing)).toFixed(8);
@@ -9,6 +11,8 @@ const s = (-Math.sin(rennesBearing)).toFixed(8);
 // out of the street below and carry its kerbs through the whole opening.
 export const rennesStreet = /* glsl */ `
   vec2 gate=vec2(99.);
+  vec2 westGate=vec2(99.);
+  float lane=99.;
   float cover=0.;
   if (all(lessThan(abs(vW.xz-vec2(${centre.x},${centre.z})),vec2(46.)))) {
     vec2 uv=mat2(${c},${s},${s},-${c})*(vW.xz-vec2(${centre.x},${centre.z}));
@@ -18,11 +22,38 @@ export const rennesStreet = /* glsl */ `
       m=abs(gate.y)<4.32 ? 30 : 27;
       feature=m; baseSurface=false; finish=0;
     }
+  } else if (all(lessThan(abs(vW.xz-vec2(${west.x},${west.z})),vec2(49.)))) {
+    vec2 uv=mat2(${cw},${sw},${sw},-${cw})*(vW.xz-vec2(${west.x},${west.z}));
+    westGate=vec2(uv.x,uv.y-.108*uv.x);
+    if(vW.y<63.1 && abs(westGate.y-.41)<21.8 && abs(westGate.x)<11.08 && m!=38) {
+      lane=min(abs(westGate.y-6.1),abs(westGate.y+7.42));
+      float cycle=min(abs(westGate.y-17.57),abs(westGate.y+16.88));
+      cover=1.-smoothstep(5.,11.06,abs(westGate.x));
+      m=lane<5.12?30:cycle<1.46?28:27;
+      feature=m; baseSurface=false; finish=0;
+    }
   }`;
 
 // Original riverside mural. A row of gables, a setting sun and two
 // interwoven ribbons run along the walls below the ring on both sides.
 export const rennesConcrete = /* glsl */ `
+  if(m==38 && abs(westGate.x)<11.16 && abs(westGate.y)<45.){
+    float h=vW.y-64.2275+.029*(westGate.y+.108*westGate.x);
+    bool roof=abs(westGate.y-.41)<21.78 && abs(h)<.066;
+    vec2 p=roof?westGate:vec2(abs(westGate.x)>10.95?westGate.y:westGate.x,h);
+    vec2 seam=abs(fract(p*vec2(.48,.83))-.5);
+    float grout=1.-smoothstep(.006,.011+px*.5,min(seam.x,seam.y));
+    alb=vec3(.29,.284,.272)*(.83+.18*noise(p*15.)+.16*noise(p*.47)-.25*grout);
+    if(roof){
+      vec2 lamp=abs(vec2(abs(westGate.y)-11.9,mod(westGate.x+2.75,5.5)-2.75));
+      float panel=1.-smoothstep(.115,.166+px,max(lamp.x,lamp.y-.79));
+      emit+=vec3(1.,.82,.58)*panel*(1.46+uNight);
+    }else if(h<-.6 && abs(westGate.y-.41)>21.55){
+      float stripe=abs(h+1.93+.49*sin(p.x*.48));
+      alb=mix(alb,vec3(.068,.27,.25),1.-smoothstep(.12,.15+px,stripe));
+      alb=mix(alb,vec3(.79,.54,.11),1.-smoothstep(.026,.05+px,abs(stripe-.25)));
+    }
+  }
   if(m==38 && abs(gate.x)<11.2 && abs(gate.y)<42.){
     float h=vW.y-47.46+.028*gate.y;
     bool soffit=abs(gate.y)<10.69 && h>5.47 && h<5.86;

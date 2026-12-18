@@ -6,7 +6,15 @@ import { expect, it } from 'vitest';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { readStreetGround } from '../../../server/src/game/streetGround.ts';
 import { approachTile, leuvenDecks } from '../../../shared/bridgeApproaches.ts';
-import { rennesPoint as at, rennesBearing, rennesRoof, rennesTile, RennesTravel } from '../../../shared/rennes.ts';
+import {
+  motorwayPoint,
+  motorwayBearing,
+  rennesPoint as at,
+  rennesBearing,
+  westBridgeRoof,
+  westBridgeTile,
+  WestBridgeTravel,
+} from '../../../shared/rennes.ts';
 import { decodeTile, decodeHeight } from '../../../shared/tileCodec.ts';
 import { sampleStreetTerrain, SurfaceTriangles } from '../../../shared/streetGround.ts';
 import { TrafficTile } from '../../../web/src/engine/trafficRoads.ts';
@@ -24,7 +32,7 @@ it.runIf(tilesCity() === 'leuven')(
     const { s } = decodeTile(read('g/-2_0'));
     Object.assign(s, drapeOverlay(s));
     approachTile(s, -1500, -500, ground);
-    rennesTile(s, ground);
+    westBridgeTile(s, ground);
     const rendered = new TrafficTile(-1500, -500, s),
       upper: number[] = [];
     leuvenDecks(new Float32Array(read('bridge-decks')), ground, upper);
@@ -55,7 +63,7 @@ it.runIf(tilesCity() === 'leuven')(
     for (let i = -40; i <= 40; i++) {
       const { x, z } = at(-0.28 + 0.066 * i, i);
       expect(floor(x, z)).toBeCloseTo(ground(x, z), 3);
-      if (Math.abs(i) < 11) expect(rennesRoof(x, z) - ground(x, z)).toBeGreaterThan(6);
+      if (Math.abs(i) < 11) expect(westBridgeRoof(x, z) - ground(x, z)).toBeGreaterThan(6);
     }
   },
 );
@@ -63,7 +71,7 @@ it('keeps walkers and riders on the level they entered even after a turn', () =>
   const base = playableGrid();
   for (const sign of [-1, 1]) {
     for (const upper of [false, true]) {
-      const trip = new RennesTravel();
+      const trip = new WestBridgeTravel();
       const p = upper ? at(-sign * 61, 4 * sign) : at(0, -sign * 18);
       const yaw = rennesBearing + (upper ? 0 : Math.PI / 2);
       trip.update({ ...p, yaw });
@@ -84,7 +92,7 @@ it('keeps walkers and riders on the level they entered even after a turn', () =>
 });
 
 it('stays outside the ramp wall on the uphill approach, with room to retreat', () => {
-  const trip = new RennesTravel();
+  const trip = new WestBridgeTravel();
   trip.update({ ...at(-25, 12.6), yaw: rennesBearing });
   expect(trip.upper).toBe(false);
   expect(trip.permits(at(-25, 11))).toBe(false);
@@ -95,4 +103,31 @@ it('stays outside the ramp wall on the uphill approach, with room to retreat', (
   trip.reset();
   trip.update({ ...at(0, 0), yaw: rennesBearing + Math.PI / 2 });
   expect(trip.upper).toBe(false);
+});
+
+it('retains the lower roads and both cycleways across the motorway without cutting through its banks', () => {
+  const floor = readStreetGround(tilesDir());
+  const grid = playableGrid();
+  for (const u of [6.1, -7.42, 17.57, -16.88]) {
+    const road = (v: number) => motorwayPoint(u + 0.108 * v, v);
+    const trip = new WestBridgeTravel();
+    const p = road(-19);
+    for (let i = -190; i <= 190; i++) {
+      const target = road(i / 10);
+      trip.update({ ...p, yaw: motorwayBearing + Math.PI / 2 });
+      trip.grid(grid).move(p, target.x - p.x, target.z - p.z);
+      if (Math.abs(i) < 109) {
+        expect(trip.upper).toBe(false);
+        const clear = westBridgeRoof(p.x, p.z) - 1.67 - floor(p.x, p.z);
+        expect(clear).toBeGreaterThan(Math.abs(u) < 10 ? 3.65 : 2.45);
+      }
+    }
+    const last = road(19);
+    expect(Math.hypot(last.x - p.x, last.z - p.z)).toBeLessThan(0.05);
+    trip.reset();
+    trip.update({ ...road(0), yaw: motorwayBearing });
+    expect(trip.upper).toBe(true);
+    trip.update({ ...road(0), yaw: motorwayBearing + Math.PI / 2 });
+    expect(trip.upper).toBe(true);
+  }
 });

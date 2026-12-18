@@ -19,27 +19,14 @@ it('separates legitimate crossing heights but flags a split, a step and floating
   }
 });
 it.runIf(tilesCity() === 'leuven')(
-  'checks the steep Gasthuisberg approaches and both levels at Brusselsepoort',
+  'checks the steep Gasthuisberg approaches and both levels at both crossings',
   () => {
     const r = approachSurvey();
-    expect(r.routes).toBe(39);
+    expect(r.routes).toBe(45);
     expect(r.samples).toBeGreaterThan(10000);
     expect(r.painted).toBeGreaterThan(8000);
-    // The survey found one existing motorway joint on the pinned map.
-    // Keep the three published probe positions visible until it is refitted.
-    const known = [
-      [-1887.59162, -642.18435, 1.334],
-      [-1888.3125, -642.53125, 1.414],
-      [-1889.03338, -642.87815, 1.493],
-    ];
-    const unexpected = r.faults.filter(
-      (q) =>
-        !known.some(
-          ([x, z, max]) => q.issue === 'road step' && Math.hypot(q.x - x, q.z - z) < 0.001 && q.error <= max,
-        ),
-    );
-    expect(unexpected).toEqual([]);
-    expect(r.peak).toBeLessThanOrEqual(1.493);
+    expect(r.faults).toEqual([]);
+    expect(r.peak).toBeLessThanOrEqual(0.12);
   },
   20000,
 );

@@ -1,4 +1,4 @@
-import { nearRennes } from '../../../shared/rennes.ts';
+import { nearWestBridge } from '../../../shared/rennes.ts';
 import { fittedFrontFixtures, fittedFrontSteps } from '../../../shared/fittedFronts.ts';
 import { breweryFixtures } from '../../../shared/deHoorn.ts';
 import { heverleeGrade, approachFixtures, rampPath } from '../../../shared/heverlee.ts';
@@ -219,7 +219,7 @@ export class Traversal {
   streetLevel(x: number, z: number, terrain: number, upper = true) {
     if (upper) {
       const road = this.ring?.elevation(x, z);
-      if (road !== undefined) return nearRennes(x, z) ? Math.max(terrain, road) : road;
+      if (road !== undefined) return nearWestBridge(x, z) ? Math.max(terrain, road) : road;
     }
     return this.heverlee.height(x,z) ?? portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? walkingElevation(x, z, terrain, this.grades, this.decks) + bankHeight(x, z);
   }
