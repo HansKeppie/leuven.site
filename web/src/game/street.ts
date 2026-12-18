@@ -294,6 +294,7 @@ import { lookSettings } from './cameraLook.ts';
 import { travelMotion } from './travelMotion.ts';
 import { copyLocation, linkedView } from './locationLink.ts';
 import { stairMotion, stepPace } from './churchStairs.ts';
+import { galleryCamera } from './galleryCamera.ts';
 import { canResume, resumeGround, type returnPoints } from './returnPoint.ts';
 import {
   moveRunner,
@@ -399,6 +400,7 @@ export function enterStreet(
   const motion = travelMotion();
   let reduced = motion.reduced;
   const stepMotion = stairMotion(playerFloor);
+  const galleryEye = galleryCamera();
   const werfMotion = cafeMotion(playerFloor);
   const tapMotion = cafeMotion(playerFloor, tapSteps);
   const stadium = denDreef(
@@ -3709,7 +3711,11 @@ export function enterStreet(
       dt, speed, ground, ground + lift, atDomus?.height,
     );
     const stairs = cafeStairs ?? tapStairs ?? churchStairs;
-    cam.position.set(x, ground + STREET_EYE_HEIGHT + lift + (stairs?.camera ?? 0), z);
+    const galleryOffset = galleryEye(
+      indoors?.room === peacockRoom && indoors.d < -1.5 && !reduced && !currentJump ? indoors.height : undefined,
+      dt,
+    );
+    cam.position.set(x, ground + STREET_EYE_HEIGHT + lift + (stairs?.camera ?? galleryOffset), z);
     if (seatView) {
       seatView.time += dt;
       if (reduced || !atWerf?.inside || seatView.time >= .4) seatView = undefined;

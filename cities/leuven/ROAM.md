@@ -405,6 +405,16 @@ blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/ra
 node --import tsx cities/leuven/bake/verify-raffat.mjs http://127.0.0.1:8787 shots/raffat
 ```
 
+#### Stop halfway up the stairs
+
+[Face up the stairs](https://leuven.site/?roam=18.08406,335.47142,1.35409&camera=first&pitch=0.16) and walk forward. Pause [halfway up](https://leuven.site/?roam=14.91127,334.77287,1.35409&camera=first&pitch=-0.16), turn around, climb to the gallery and come back down. The [camera](../../web/src/game/galleryCamera.ts) eases into a stop while the player follows the original floor height. Pitch, horizontal position and the rail collision stay unchanged. Reduced motion keeps the camera at eye height throughout.
+
+[Compare both directions at 30, 60 and 120 fps](tests/galleryCamera.test.ts), including a 100 ms stall. On the simulated sprint, peak vertical acceleration fell from 32.9, 65.7 and 131.5 m/s² to 10.2, 11.0 and 11.2 m/s². The largest height difference was 7.83 cm. [Trace the actual climb and open the saved view on a narrow screen](bake/verify-gallery-camera.mjs). On the local walk the camera trailed by up to 4.7 cm and settled to within 1 mm in 380 ms on both floors.
+
+```sh
+node --import tsx cities/leuven/bake/verify-gallery-camera.mjs http://127.0.0.1:8787 shots/gallery-camera
+```
+
 #### Find your table at Raffat
 
 [Stand just inside the entrance](https://leuven.site/?roam=7.45359,334.43347,-1.6543&camera=first&pitch=-0.16). Press **F** or tap **Find your table**. The reservation shows the view from your chair. Choose **Keep looking** and follow the picture. In the aisle beside a table, press **F** or tap **Check this table**. Elsewhere **F** brings the photo back. Ask for **Another clue** if you get lost. A wrong guess keeps the reservation.
