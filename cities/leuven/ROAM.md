@@ -405,6 +405,20 @@ node --import tsx cities/leuven/bake/verify-wet-surfaces.mjs http://127.0.0.1:87
 node --import tsx cities/leuven/bake/verify-wet-headlights.mjs http://127.0.0.1:8787 shots/wet-headlights
 ```
 
+## Light under the Grote Markt arcade
+
+[Look through the arches at Grote Markt 16](https://leuven.site/?roam=-16.13501,53.75684,1.23081&camera=first&pitch=0.14&light=day&torch=off). Press **V** and walk towards Brusselsestraat. Compare the paving, the person walking and the pale masonry between the windows. The warm colour becomes more pronounced at sunset and gives way to the street lamps at night.
+
+The [light model](../../web/src/engine/galleryLight.ts) estimates how much sky the roof hides and how much light reaches each bay from the brick buildings across the street. It uses the [same dimensions](../../shared/marketGallery.ts) as the three openings. The cloud shadow on the opposite wall affects the reflected daylight. This changes indirect diffuse light only. The model uses no per-tile data.
+
+The [gallery walk](bake/verify-gallery-light.mjs) samples the ground, wall, piers, upper floor and open street under three lighting presets. It checks both ends of the fade and repeats the wall sample with a fixed cloud shadow. The [longer walk](bake/verify-market-arcade.mjs) checks the height of every step in both directions.
+
+```sh
+npm test -- cities/leuven/tests/galleryLight.test.ts cities/leuven/tests/marketArcade.test.ts
+node --import tsx cities/leuven/bake/verify-gallery-light.mjs http://127.0.0.1:8787 shots/gallery-light
+node --import tsx cities/leuven/bake/verify-market-arcade.mjs http://127.0.0.1:8787 shots/market-arcade
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.

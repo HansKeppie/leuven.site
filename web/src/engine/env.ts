@@ -1,4 +1,5 @@
 import { twilightAir, twilightSky, twilightUniforms } from './twilight.ts';
+import { galleryLight } from './galleryLight.ts';
 import { streetClouds } from './streetClouds.ts';
 import { CITY } from '../../../shared/city.ts';
 import * as THREE from 'three';
@@ -279,6 +280,7 @@ vec3 sky(vec3 d,float variance){
   return c+uSunCol*(filteredGlint(s,350.,variance)*1.2+pow(s,9.)*.055)*(1.-uCloud*.85)*discVisibility(d);
 }
 vec3 sky(vec3 d){return sky(d,0.);}
+${galleryLight}
 vec3 litSurface(vec3 alb, vec3 N, vec3 wp, float ao, vec3 geometryNormal){
   float ndl=max(dot(N,uSunDir),0.); float sh=0.;
   if(ndl>0.){
@@ -287,6 +289,7 @@ vec3 litSurface(vec3 alb, vec3 N, vec3 wp, float ao, vec3 geometryNormal){
     sh*=uStreet>.5 ? cloudLight(wp) : cloudShadow(wp);
   }
   vec3 amb=mix(uGndCol,uSkyCol,N.y*.5+.5);
+  if(uStreet>.5)amb*=galleryFill(wp,geometryNormal,uSunCol);
   vec3 moon=vec3(.10,.14,.24)*uMoon*max(dot(N,uMoonDir),0.);
   vec3 lamps=(uStreetLampCount>0||uTorch.w>0.)?streetLampAt(wp,N):vec3(0.);
   return alb*(uSunCol*ndl*sh+(amb+moon)*ao+lamps+uFlash*vec3(1.6,1.7,2.1));

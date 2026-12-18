@@ -1,3 +1,4 @@
+import { galleryLight } from '../engine/galleryLight.ts';
 import { streetClouds } from '../engine/streetClouds.ts';
 import * as THREE from 'three';
 import type { Tier } from '../engine/device.ts';
@@ -168,6 +169,7 @@ const characterLight = /* glsl */ `
         radiance+=mix(uGndCol,uSkyCol,sky)*(.055+.10*(1.-material.roughness));
       #endif
     }
+    irradiance*=galleryFill(vStreetWorld,streetReceiver,uSunCol);
   #endif
   #include <lights_fragment_end>
 `;
@@ -192,6 +194,7 @@ export function receiveStreetSun(root: THREE.Object3D, character = false) {
           uCloud: U.uCloud,
           uNoise: U.uNoise,
           uSunDir: U.uSunDir,
+          uSunCol: U.uSunCol,
           uSkyCol: U.uSkyCol,
           uGndCol: U.uGndCol,
           uStreetActorFill: { value: character ? 1 : 0 },
@@ -215,10 +218,11 @@ export function receiveStreetSun(root: THREE.Object3D, character = false) {
           uniform sampler2DShadow uShadowMap;
           uniform mat4 uShadowMat;
           uniform float uShadowOn,uShadowTexel,uShadowWorld,uStreetActorFill;
-          uniform vec3 uSunDir,uSkyCol,uGndCol;
+          uniform vec3 uSunDir,uSkyCol,uGndCol,uSunCol;
           uniform sampler2D uNoise;
           uniform float uCloud;
           ${streetClouds}
+          ${galleryLight}
           ${STREET_SOLAR_SHADOW_FRAG}
           float streetSunVisibility(vec3 world, vec3 normal){
             return cloudLight(world)*min(streetSolarAt(world,normal),actorShadowAt(world,normal));

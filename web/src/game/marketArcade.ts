@@ -1,3 +1,4 @@
+import { arcadeDatum, galleryHeight } from '../../../shared/marketGallery.ts';
 import * as T from 'three';
 import { brusselsestraat as gallery, storefrontPoint } from '../../../shared/streetDetails.ts';
 import { Shopfront, sans } from './leuvenShopfrontJoinery.ts';
@@ -13,16 +14,14 @@ const stone = '#f9efdc',
 export const arcadeLevels = {
   spring: 4.06,
   head: 6.25,
-  top: 19.26,
+  top: galleryHeight,
   windows: [
     [7.41, 4.52],
     [13.93, 2.77],
   ],
 };
 
-// The shop window, chamfer and gallery share a level roof. The paving
-// beneath the four piers drops westward by about 26 cm.
-export const arcadeDatum = 44.75 - arcadeLevels.top;
+export { arcadeDatum };
 
 // Pale limestone, a pair of tall lights and a wreath on the spandrel.
 // The single bay repeats on the 3.34 m bevel and on the 4.46 m market bay.

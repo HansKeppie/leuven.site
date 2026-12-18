@@ -1,3 +1,4 @@
+import { brusselsestraat } from './marketGallery.ts';
 import { rectorSeats, rectorSigns, rectorShelter, windbreak } from './rector.ts';
 import { diningTables, outside } from './muntstraat.ts';
 import { flowerBowls, hotels } from './martelarenplein.ts';
@@ -89,12 +90,7 @@ export interface StreetLayouts {
   terraces?: MarketTerraces;
 }
 
-// Wall from the bevel of Grote Markt 16 west along Brusselsestraat.
-// The gallery sits outside the solid wall in the baked city.
-export const brusselsestraat = {
-  x: -21.719, z: 53.5, bearing: 19.48, width: 9.75,
-  piers: [-4.56, -1.52, 1.52, 4.56], depth: 2.98,
-};
+export { brusselsestraat };
 
 // North wing between the two side streets at the end of Oude Markt.
 export const college = { x: -108.75, z: 273.65625, bearing: 21.76, width: 48.05 };
