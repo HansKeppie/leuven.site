@@ -1,6 +1,7 @@
-import { MathUtils, type MeshStandardMaterial, type Object3D } from 'three';
+import { MathUtils, type MeshStandardMaterial, type Object3D, type Vector4 } from 'three';
 import type { Point } from '../../../shared/game.ts';
 import { emergencyRoom, spoed, spoedPlan } from '../../../shared/spoed.ts';
+import type { waitingRoom } from './spoedVisitors.ts';
 import type { StreetView } from './roomVisibility.ts';
 
 function distance(visitor: Point) {
@@ -11,7 +12,7 @@ function distance(visitor: Point) {
 
 // Both panes and frames follow one continuous track. Hold the door for
 // people arriving from either side, including those between network updates.
-export function slidingDoors(model: Object3D) {
+export function slidingDoors(model: Object3D, visitors?: ReturnType<typeof waitingRoom>) {
   const leaves = ['West', 'East'].map((side) =>
     ['Lobby', 'Screen'].map((kind) => model.getObjectByName(`Spoed_${side}_${kind}`)!),
   );
@@ -23,7 +24,8 @@ export function slidingDoors(model: Object3D) {
     others,
     motionStep: dt = 0,
   }: Pick<StreetView, 'visitor' | 'eye' | 'others' | 'motionStep'>) => {
-    let d = distance(visitor ?? eye);
+    const chair = visitors?.({ visitor, eye, others, motionStep: dt }) ?? Infinity;
+    let d = Math.min(distance(visitor ?? eye), chair);
     if (others?.size) {
       for (const p of others.values()) if (p.mode === 'walk') d = Math.min(d, distance(p));
     }
@@ -41,15 +43,31 @@ export function slidingDoors(model: Object3D) {
   };
 }
 
+// One moving footprint crosses the threshold between two floor materials.
+const chairContact = /* glsl */ `
+  uniform vec4 chairPose;
+  float chairShade(vec2 p) {
+    vec2 delta=p-chairPose.xy;
+    vec2 local=mat2(chairPose.z,chairPose.w,-chairPose.w,chairPose.z)*delta;
+    local.x=abs(local.x);
+    float tyre=length(local-vec2(.278,0.));
+    float caster=length(local-vec2(.222,.304));
+    float seat=length((local-vec2(0.,.115))*vec2(1.1,.89));
+    return (.67+.33*smoothstep(.04,.52,seat))*(.36+.64*smoothstep(.021,.153,min(tyre,caster*1.52)));
+  }
+`;
+
 // Pools of light under the ceiling panels, with a continuous falloff at
 // the skirting and soft contact beneath each row of moulded seats.
-export function receptionLight(surface: MeshStandardMaterial) {
+export function receptionLight(surface: MeshStandardMaterial, chair: { value: Vector4 }) {
   surface.customProgramCacheKey = () => 'Spoed reception';
   surface.onBeforeCompile = (shader) => {
+    shader.uniforms.chairPose = chair;
     shader.vertexShader =
       'varying vec3 vLobby;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLobby=position;');
     shader.fragmentShader =
+      chairContact +
       'varying vec3 vLobby;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
@@ -63,6 +81,7 @@ export function receptionLight(surface: MeshStandardMaterial) {
       float edge=min(7.5-abs(p.x+2.35),4.77-abs(p.z+17.54));
       float shade=.68+.32*smoothstep(.04,.77,edge);
       if (p.y<.03){
+        shade*=chairShade(p.xz);
         vec2 rows=p.xz+vec2(4.53,17.51);
         rows.y-=2.26*clamp(floor(rows.y/2.26+.5),-1.,1.);
         float seat=length(max(abs(rows)-vec2(1.224,.144),vec2(0.)));
@@ -137,6 +156,11 @@ export function spoedGlass(surface: MeshStandardMaterial) {
 }
 
 const contactShadows = /* glsl */ `
+      if(abs(vBay.y-${spoedPlan.floor})<.025 && vBay.x>-2.9) {
+        float shade=chairShade(vBay.xz);
+        diffuseColor.rgb*=shade;
+        totalEmissiveRadiance*=shade;
+      }
       if(abs(vBay.y-${spoedPlan.floor})<.025 && vBay.x<-2.9) {
         vec2 p=abs(vec2(min(abs(vBay.x-(${spoedPlan.ambulances[0]})),abs(vBay.x-(${spoedPlan.ambulances[1]}))),
                         vBay.z-(${spoedPlan.vehicleDepth})));
@@ -178,18 +202,21 @@ export function bayLight(
   surface: MeshStandardMaterial,
   kind: 'Room' | 'Entry' | 'Fleet',
   env: Pick<typeof import('../engine/env.ts').U, 'uWet' | 'uLamps'>,
+  chair: { value: Vector4 },
 ) {
   const floor = kind === 'Room';
   const fleet = kind === 'Fleet';
   if (fleet) surface.roughness = 0.46;
   surface.customProgramCacheKey = () => 'Spoed bay ' + kind;
   surface.onBeforeCompile = (shader) => {
+    if (floor) shader.uniforms.chairPose = chair;
     shader.uniforms.bayWet = env.uWet;
     shader.uniforms.bayNight = env.uLamps;
     shader.vertexShader = varyings + shader.vertexShader.replace('#include <begin_vertex>', bayVertex);
     shader.fragmentShader =
       varyings +
       panels +
+      (floor ? chairContact : '') +
       'uniform float bayWet,bayNight;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',

@@ -27,11 +27,11 @@ export async function lightingWalk(name, check) {
     });
     const select = (name, value) => page.getByLabel(name, { exact: true }).selectOption(value, { force: true });
 
-    async function phone(here, facing) {
+    async function phone(here, facing, label) {
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
       await page.setViewportSize({ width: 320, height: 680 });
-      await arrive(here, facing, undefined, true);
+      await arrive(here, facing, undefined, true, label);
       await select('Street lighting', 'day');
       await select('Weather', 'clear');
       await select('Travel motion', 'reduced');

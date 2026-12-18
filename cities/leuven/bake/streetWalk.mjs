@@ -24,13 +24,13 @@ export async function streetWalk(name, check) {
     const bearing = (p, q) => Math.atan2(p.x - q.x, p.z - q.z);
 
     let yaw, pitch;
-    async function arrive(start, facing, ready, small = false) {
+    async function arrive(start, facing, ready, small = false, label = 'Free roam') {
       yaw = bearing(start, facing);
       await page.evaluate((small) => {
         window.name = small ? 'small' : '';
       }, small);
       await page.goto(origin + '/?roam=' + [start.x, start.z, yaw], { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('.street-head span:text("Free roam")');
+      await page.locator('.street-head span').filter({ hasText: label }).first().waitFor();
       await page.evaluate(() => {
         const post = window.lb.e.post,
           draw = post.render;

@@ -1,3 +1,4 @@
+import { waitingRoom } from './spoedVisitors.ts';
 import { slidingDoors, receptionLight, bayLight, spoedGlass } from './spoedLobby.ts';
 import { spoed, spoedPlan, emergencyRoom } from '../../../shared/spoed.ts';
 import { kater, jazzRoom, katerPlan } from '../../../shared/kater.ts';
@@ -261,6 +262,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   const fire = file === baracca.file ? ovenFire() : undefined;
   let oven: T.Object3D | undefined;
   const rail = file === lukemieke.file ? new T.Vector2(-1, 0) : undefined;
+  const chair = file === spoed.file ? { value: new T.Vector4(0, -100, 1, 0) } : undefined;
   let slides: ReturnType<typeof slidingDoors> | undefined;
   let swing: ReturnType<typeof glassDoor> | undefined;
   let diningRoom: ReturnType<typeof roomDisplay> | undefined;
@@ -1723,11 +1725,19 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     if (file === via.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       viaLight(surface);
     if (file === spoed.file && kind === 'Led' && surface instanceof T.MeshBasicMaterial) surface.color.multiplyScalar(2.35);
-    if (file === spoed.file && kind === 'Lobby' && surface instanceof T.MeshStandardMaterial)
-      receptionLight(surface);
-    if (file === spoed.file && surface instanceof T.MeshStandardMaterial) {
-      if (kind === 'Fleet' || kind === 'Room' || kind === 'Entry') bayLight(surface, kind, U);
+    if (chair && surface instanceof T.MeshStandardMaterial) {
+      if (kind === 'Lobby') receptionLight(surface, chair);
+      if (kind === 'Fleet' || kind === 'Room' || kind === 'Entry') bayLight(surface, kind, U, chair);
       if (kind === 'Screen') spoedGlass(surface);
+      if (kind === 'Visitor') {
+        // These articulated parts have local pivots. Give them a soft
+        // diffuse fill independent of the street's position or weather.
+        surface.customProgramCacheKey = () => 'Spoed visitors';
+        surface.onBeforeCompile = (shader) => {
+          shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
+            '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(.46+.12*max(0.,normal.z));');
+        };
+      }
     }
     if (file === kater.file && kind === 'ShopGlass') surface.opacity = .124;
     if (file === kater.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
@@ -1811,7 +1821,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         if (file === valck.file) o.layers.enable(musselLayer);
         if (file === raffat.file) o.layers.enable(reservationLayer);
       });
-      if (file === spoed.file) slides = slidingDoors(model);
+      if (chair) slides = slidingDoors(model, model.getObjectByName('Spoed_Rider_Visitor') ? waitingRoom(model, chair.value) : undefined);
       if (rail) {
         swing = glassDoor(model, rail);
         diningRoom = roomDisplay(model, lunchRoom);

@@ -10,6 +10,7 @@ sys.path.insert(0, str(here))
 from blender_mesh import add, box, loft, turned, move, oval, rod, save, sign, vertices
 from shop_elevation import begin, export
 from spoed_vehicles import ambulance, trolley
+from spoed_visitors import visitors, part
 
 plan = json.loads((here.parents[2] / "shared/spoed.json").read_text())
 left, right = plan["centre"] - plan["halfWidth"], plan["centre"] + plan["halfWidth"]
@@ -302,7 +303,7 @@ def kids():
 
 def staff(x, z):
     # Seated employee in teal scrubs at the lowered check-in counter.
-    skin, hair, teal = "c98c6c", "472e26", "14847f"
+    skin, teal = "c98c6c", "14847f"
     start = len(vertices)
     box(0, 0.454, -0.014, 0.455, 0.09, 0.43, trim)
     box(0, 0.737, -0.213, 0.449, 0.526, 0.086, trim)
@@ -321,20 +322,27 @@ def staff(x, z):
         teal,
     )
     rod((0, 0.951, 0.046), (0, 1.106, 0.054), 0.057, skin)
+    for s in [-1, 1]:
+        rod((s * 0.066, 0.982, 0.12), (0, 0.884, 0.143), 0.009, cream)
+        rod((s * 0.16, 0.917, 0.029), (s * 0.21, 0.781, 0.082), 0.067, teal)
+        rod((s * 0.21, 0.78, 0.08), (s * 0.138, 0.81, 0.324), 0.037, skin)
+        oval(s * 0.13, 0.812, 0.35, 0.041, 0.025, 0.062, skin)
+    box(0.113, 0.878, 0.14, 0.069, 0.043, 0.008, white)
+    move(start, x, 0, z)
+
+
+def receptionist():
+    skin, hair = "c98c6c", "472e26"
     oval(0, 1.155, 0.054, 0.096, 0.134, 0.103, skin, 16)
     oval(0, 1.214, 0.019, 0.106, 0.101, 0.112, hair)
     oval(0.018, 1.245, -0.077, 0.06, 0.073, 0.065, hair)
     for s in [-1, 1]:
         oval(s * 0.037, 1.164, 0.148, 0.009, 0.007, 0.006, charcoal, 8)
         oval(s * 0.093, 1.143, 0.051, 0.016, 0.029, 0.019, skin, 8)
-        rod((s * 0.066, 0.982, 0.12), (0, 0.884, 0.143), 0.009, cream)
-        rod((s * 0.16, 0.917, 0.029), (s * 0.21, 0.781, 0.082), 0.067, teal)
-        rod((s * 0.21, 0.78, 0.08), (s * 0.138, 0.81, 0.324), 0.037, skin)
-        oval(s * 0.13, 0.812, 0.35, 0.041, 0.025, 0.062, skin)
     oval(0, 1.14, 0.155, 0.014, 0.021, 0.015, skin)
     oval(0, 1.107, 0.145, 0.024, 0.004, 0.005, "8d4c43")
-    box(0.113, 0.878, 0.14, 0.069, 0.043, 0.008, white)
-    move(start, x, 0, z)
+    move(0, 0, -1.05, -0.05)
+    part("StaffHead", -0.859, plan["floor"] + 1.05, -20.011)
 
 
 def desk():
@@ -445,6 +453,8 @@ facade()
 bay()
 entrance()
 lobby()
+receptionist()
+visitors(plan)
 for i, x in enumerate(plan["ambulances"]):
     ambulance(x, plan["vehicleDepth"], i == 1, str(21 + i))
     finish("Unit" + str(i + 1) + "_Fleet")

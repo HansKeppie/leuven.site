@@ -596,15 +596,18 @@ Look left in the covered lane to see [the ambulances and folding stretcher](http
 
 [Step into the bay at dusk](https://leuven.site/?roam=-2046.88,371.76445,0.45595&camera=first&pitch=-0.33&light=dusk&torch=off). Select **Rain** and face the sliding doors. Look down at the two damp tracks, then up at the glass as you approach. [The shader](../../web/src/game/spoedLobby.ts) reflects the ceiling fixtures in both surfaces using their local positions. The floor dries toward reception.
 
+[Watch the doors from the orange seats](https://leuven.site/?roam=-2050.27999,359.60949,2.88376&camera=first&pitch=-0.205&light=day&torch=off). Choose **Full motion**. A visitor wheels in from the ambulance bay, stops at the low counter, turns and rolls back outside. The [arms and wheels](../../web/src/game/spoedVisitors.ts) follow the distance travelled on each side of the axle. Stand to one side to let the visitor through. Walk up to the counter and the receptionist looks up. Reduced motion keeps the visitors still and lets the doors open for you.
+
 The [Blender generator](bake/spoed.py) fits two sloping aprons to the street. The right portal is the walkable route. The public bay is level behind it. The [shared plan](../../shared/spoed.json) sets the floor height and the opening in the hillside. See [building references](SOURCES.md) for the shortened approach.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/spoed.py
-npm test -- cities/leuven/tests/spoed.test.ts
+npm test -- cities/leuven/tests/spoed.test.ts cities/leuven/tests/spoedVisitors.test.ts
 node --import tsx cities/leuven/bake/verify-spoed.mjs http://localhost:8787 shots/spoed
 node --import tsx cities/leuven/bake/verify-spoed-reception.mjs http://localhost:8787 shots/spoed-reception
 node --import tsx cities/leuven/bake/verify-spoed-ambulances.mjs http://localhost:8787 shots/spoed-ambulances
 node --import tsx cities/leuven/bake/verify-spoed-light.mjs http://localhost:8787 shots/spoed-light
+node --import tsx cities/leuven/bake/verify-spoed-visitors.mjs http://localhost:8787 shots/spoed-visitors
 ```
 
 ## Station clock at dusk

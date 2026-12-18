@@ -48,6 +48,7 @@ varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; va
 uniform vec3 uPal[41]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo;
 uniform float uStreetMaterials,uGroundOverlay,uPedestrianGrade;
 ${wetPaving}
+uniform float uSpoedInside;
 uniform vec4 uSpoedFloor,uReceptionFloor,uGrensDrive,uWilseleDrive;
 uniform sampler2D uSetts,uSettsRelief,uPavers,uPaversRelief,uAsphalt,uAsphaltRelief,uStreetSurface; uniform vec4 uStreetSurfaceBox;
 uniform sampler2D uTurf,uTurfRelief;
@@ -103,6 +104,10 @@ void main(){
   if(uStreet>.5 && uSpoedFloor.w!=0.){
     vec2 p=vW.xz-uSpoedFloor.xy;
     float d=dot(p,uSpoedFloor.zw);
+    // The hillside crosses eye height behind the desk. A grazing
+    // pavement triangle with negative polygon offset can bleed through
+    // the walls. From inside, only the front portal opens onto a road.
+    if(uSpoedInside>.5 && uGroundOverlay>.5 && d<.03) discard;
     if(d<.03 && d>-${spoedPlan.depth} && abs(dot(p,vec2(uSpoedFloor.w,-uSpoedFloor.z)))<${spoedPlan.halfWidth})discard;
   }
   // GBA 393870. Keep the pavement beyond the two retaining walls.
