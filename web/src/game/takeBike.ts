@@ -128,7 +128,10 @@ export function board(bike: StreetBike, time: number, side: number, ground: Plan
   );
   const centre = place.clone();
   centre.y = 0.764 - 0.059 * load - 0.045 * brace + 0.057 * pivot + 0.34 * push - 0.048 * seat;
-  if (bike.motor) centre.y -= (bike.motor === 'mx' ? 0.027 : 0.069) * seat;
+  if (bike.motor) {
+    centre.y -= (bike.motor === 'mx' ? 0.027 : 0.069) * seat;
+    centre.applyQuaternion(bike.frame.quaternion).add(bike.frame.position);
+  }
   const orientation = lean.clone().slerp(new Quaternion(), 1 - across);
   place.applyQuaternion(orientation);
   centre.applyQuaternion(orientation);
@@ -216,7 +219,8 @@ export function board(bike: StreetBike, time: number, side: number, ground: Plan
       0.23 * brace +
       0.46 * pivot +
       0.16 * push -
-      (bike.motor === 'mx' ? 0.22 : bike.motor ? 0.04 : 0.07) * seat,
+      (bike.motor === 'mx' ? 0.22 : bike.motor ? 0.04 : 0.07) * seat -
+      (bike.motor ? 1.6 * bike.frame.rotation.z : 0),
     twist: side * (-0.22 * load + 0.32 * brace - 0.1 * pivot),
     footTurn(sign) {
       // Pivot on the supporting foot after the other shoe has set down.
@@ -288,6 +292,7 @@ export function takeBike(
   let pose: TakePose | undefined;
   let pickup: { from: Vector3; turn: number; yaw: number; duration: number; bank: number } | undefined;
   let collecting = empty;
+  let dive = 0, bump = 0;
   let entrance = false;
   let unwinding = false,
     retreat = 0;
@@ -301,6 +306,7 @@ export function takeBike(
       parked = true;
       collecting = false;
       state.turn = state.bank = 0;
+      state.dive = state.diveRate = dive = bump = 0;
       if (state.engine) state.engine.turn = 0;
       root.rotation.x = 0;
       bike.drive(-state.wheel, state.crank, 0);
@@ -348,6 +354,7 @@ export function takeBike(
         steer: bike.fork.rotation.y,
         wheel: bike.rear.rotation.z,
         crank: -bike.cranks.rotation.z,
+        ...(bike.motor && (dive >= 0.0005 || Math.abs(bump) >= 0.0005) ? { dive, bump } : {}),
         support: bike.support,
         weight: pose?.weight ?? 0,
         backwards: !!pose?.backwards,
@@ -466,8 +473,17 @@ export function takeBike(
           Object.assign(person, previousPosition, { velocity: 0, yaw: state.yaw });
         }
         entrance = entrance && blocksEntrance(person, state.yaw + half, 0.93, 0.245);
-        root.position.set(person.x, floor(person.x, person.z) + 0.003, person.z);
         root.rotation.set(reduced ? 0 : state.bank, state.yaw + half, state.grade, 'YZX');
+        let height: number;
+        if (bike.motor && state.rearY !== undefined) {
+          // Anchor the rear contact on its axle sample. The slider
+          // takes up any rise that the damped road pitch hasn't reached.
+          const slope = Math.sin(state.grade);
+          height = state.rearY + 0.68 * slope;
+          bump = M.clamp((state.rise - 1.38 * slope) / (Math.cos(state.grade) * Math.cos(root.rotation.x)), -0.09, 0.12);
+          dive = reduced ? 0 : state.dive;
+        } else height = floor(person.x, person.z);
+        root.position.set(person.x, height + 0.003, person.z);
         if (braking && person.velocity === 0 && Math.abs(state.bank) < 0.02) {
           const room = (s: number) => {
             const step = {
@@ -502,7 +518,8 @@ export function takeBike(
           state.grade = root.rotation.z;
           state.turn = -side * 0.23 * tilt;
         }
-        bike.drive(-state.wheel, state.crank, bike.motor ? state.turn : steerAngle(state.turn));
+        if (leaving) dive = M.damp(dive, 0, 18, dt);
+        bike.drive(-state.wheel, state.crank, bike.motor ? state.turn : steerAngle(state.turn), dive, bump);
       }
       let shoulder: Vector3 | undefined;
       if (unwinding && time < 0) pull?.(0);

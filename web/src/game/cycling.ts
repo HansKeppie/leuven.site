@@ -82,6 +82,10 @@ export function cycleMotion(yaw: number, round?: BakeryRound, taken?: TakenBike)
     frontWheel: 0,
     turn: 0,
     grade: 0,
+    rearY: undefined as number | undefined,
+    rise: 0,
+    dive: 0,
+    diveRate: 0,
     bank: 0,
     impact: 0,
     fallen: 0,
@@ -133,7 +137,8 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
         dz = -Math.cos(yaw);
       const x = p.x + v * dt * dx,
         z = p.z + v * dt * dz;
-      const rise = floor(x + 0.7 * dx, z + 0.7 * dz) - floor(x - 0.68 * dx, z - 0.68 * dz);
+      const rear = floor(x - 0.68 * dx, z - 0.68 * dz);
+      const rise = floor(x + 0.7 * dx, z + 0.7 * dz) - rear;
       if (!clear(x, z, yaw) || Math.abs(rise) > 0.64) {
         bike.impact = v;
         if (p.velocity > 1) engine.hit(v);
@@ -143,6 +148,16 @@ export function cycleStep(bike: Cycle, nav: Paths, floor: Height, p: Explorer, i
         bike.bank = M.damp(bike.bank, 0, 10, elapsed - i * dt);
         break;
       }
+      // The chassis loads the front fork under measured deceleration.
+      // Integrate with the wheel sweeps (at most 1/120 s per step), so
+      // even a frame containing the whole stop has a finite rebound.
+      const deceleration = (p.velocity - v) / dt;
+      const travel = engine.kind === 'mx' ? 0.103 : 0.078;
+      const target = travel * M.smoothstep(deceleration, 1, 15);
+      bike.diveRate += ((target - bike.dive) * 256 - 24 * bike.diveRate) * dt;
+      bike.dive = Math.max(0, bike.dive + bike.diveRate * dt);
+      bike.rearY = rear;
+      bike.rise = rise;
       bike.grade = M.damp(bike.grade, Math.atan2(rise, 1.38), 17, dt);
       bike.bank = M.damp(bike.bank, -M.clamp(Math.atan((v * yawRate) / 9.81), -0.66, 0.66), 10, dt);
       bike.turn = engine.turn;

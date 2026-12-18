@@ -111,6 +111,8 @@ export type SharedVehicle = {
   steer: number;
   wheel: number;
   crank: number;
+  dive?: number;
+  bump?: number;
   support?: number;
   weight: number;
   backwards: boolean;
@@ -163,6 +165,8 @@ function readVehicle(p: Pose, v?: SharedVehicle): SharedVehicle | undefined {
     backwards: v.backwards === true,
   };
   if (typeof v.support === 'number' && v.support >= 0 && v.support <= 1) result.support = q(v.support);
+  if (typeof v.dive === 'number' && v.dive >= 0 && v.dive <= 0.12) result.dive = q(v.dive);
+  if (typeof v.bump === 'number' && v.bump >= -0.09 && v.bump <= 0.12) result.bump = q(v.bump);
   const w = v.walker;
   if (
     Array.isArray(w) &&

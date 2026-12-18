@@ -97,6 +97,8 @@ function blendVehicle(
     steer,
     wheel: roll === undefined ? angle(a.wheel, b.wheel) : a.wheel + roll * u,
     crank: angle(a.crank, b.crank),
+    dive: mix(a.dive ?? 0, b.dive ?? 0),
+    bump: mix(a.bump ?? 0, b.bump ?? 0),
     support: mix(a.support ?? 0, b.support ?? 0),
     walker:
       h && k ? [mix(h[0], k[0]), mix(h[1], k[1]), angle(h[2], k[2]), mix(h[3], k[3]), mix(h[4], k[4])] : pose.walker,

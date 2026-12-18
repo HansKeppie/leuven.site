@@ -245,3 +245,19 @@ it('counts whole revolutions on a bend across the yaw wrap, without carrying mot
   for (let i = 0; i < 60; i++) expect(advance(parked, 1 / 60).pose.vehicle!.wheel).toBe(b.wheel);
   for (let i = 0; i < 60; i++) expect([b.wheel, 1.15]).toContain(advance(other, 1 / 60).pose.vehicle!.wheel);
 });
+
+it('bounds fork motion over the wire and blends from an older motorcycle client', () => {
+  const vehicle: SharedVehicle = { ...bike, key: 'cycling:-70000005:18', phase: 'ride' };
+  const p: Pose = { ...start, mode: 'cycle', vehicle };
+  const next = readPose({ ...p, tick: 100, vehicle: { ...vehicle, dive: 0.078, bump: -0.012 } })!;
+  const advance = remoteMotion(p);
+  expect(readPose({ ...p, vehicle: { ...vehicle, dive: 2, bump: NaN } })).toEqual(p);
+  let sample = 0;
+  for (let i = 0; i < 32; i++) {
+    const v = advance(next, 0.01).pose.vehicle!;
+    if (v.dive && v.dive < 0.078) sample++;
+    expect(v.bump ?? 0).toBeCloseTo((-0.012 * (v.dive ?? 0)) / 0.078, 4);
+  }
+  expect(sample).toBeGreaterThan(2);
+  expect(advance(next, 0.01).pose.vehicle!.dive).toBe(0.078);
+});

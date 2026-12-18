@@ -52,6 +52,17 @@ npm test -- cities/leuven/tests/dippedLight.test.ts cities/leuven/tests/wetHeadl
 node --import tsx cities/leuven/bake/verify-dipped-light.mjs http://127.0.0.1:8787 shots/dipped-light
 ```
 
+### Braking on a motorcycle
+
+[Ride from Grote Markt](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=third&pitch=-0.22&light=day&torch=off) or [try the MX bike at Vismarkt](https://leuven.site/?roam=-64.51010,-172.82030,0.69814&camera=third&pitch=-0.22&light=day&torch=off). Press **E**, accelerate for a few metres with **W**, then hold **S**. Watch the rider shift forward over the handlebars as the fork compresses and settles. Reduced travel motion keeps the chassis steady under braking.
+
+The two axle samples position the tyres. The [spring](../../web/src/game/cycling.ts) responds to deceleration in the same short steps as the wheels. In the [browser check](bake/verify-fork.mjs) the road bike dipped about 8 cm and the MX about 10 cm. The lower tubes and brake calliper follow the axle. The handlebars and foot pegs move with the frame. The camera keeps its existing pitch. Client and server accept old ride snapshots without the two optional offsets.
+
+```sh
+npm test -- cities/leuven/tests/driving.test.ts cities/leuven/tests/sharedRide.test.ts
+node --import tsx cities/leuven/bake/verify-fork.mjs http://127.0.0.1:8787 shots/fork
+```
+
 ### Entering a shop in traffic
 
 [Face the Pepas door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or [the green entrance to Domus](https://leuven.site/?roam=184.99668,124.41155,2.36841&camera=first&pitch=0.16). When a bicycle passes, **E** and the touch button still take you inside. To choose a vehicle, turn back towards the street while it is in reach. Small corrections to your aim leave the current choice alone.

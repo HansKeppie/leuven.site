@@ -107,7 +107,7 @@ function remoteBike(scene: T.Scene, slot: number, floor: Floor, key: string) {
       root.position.set(v.x, v.y, v.z);
       root.rotation.set(v.bank, v.yaw, v.grade);
       plane.setFromEuler(new T.Euler(0, v.yaw, v.grade, 'YZX'));
-      bike.drive(v.wheel, v.crank, v.steer);
+      bike.drive(v.wheel, v.crank, v.steer, v.dive, v.bump);
       let shoulder: T.Vector3 | undefined;
       if (pair && !pull) bike.seat(v.steer, v.support ?? 1);
       if (pair && (v.time >= 0 || pull)) {

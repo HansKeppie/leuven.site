@@ -82,15 +82,25 @@ for name, mx in [("Street", False), ("MX", True)]:
     save(name + "Rear")
     wheel(0.7, f, mx)
     save(name + "Front")
-    # Upside-down fork, hydraulic disc calliper, grips and levers.
+    # The sliders and calliper follow the axle. Leave enough tube inside
+    # each sleeve to stay connected when the wheel drops off a kerb.
+    for s in [-1, 1]:
+        z = s * 0.104
+        rod((0.7, f, z), (0.559, 0.746, z), 0.023, alloy)
+        if mx:
+            box(0.683, 0.5, z, 0.052, 0.247, 0.057, snow, 0.36)
+    box(0.587, f + 0.069, -0.088, 0.071, 0.11, 0.053, red, 0.31)
+    if not mx:
+        for i in range(13):
+            a = 0.57 + i * 0.167
+            box(0.7 + 0.352 * cos(a), f + 0.352 * sin(a), 0, 0.027, 0.064, 0.159, paint, a)
+    save(name + "Slider")
+    # Upper fork, grips and levers.
     h = 1.14 if mx else 1.035
     for s in [-1, 1]:
         z = s * 0.104
-        rod((0.7, f, z), (0.592, 0.652, z), 0.023, alloy)
         rod((0.594, 0.643, z), (0.461, 1.012, z), 0.032, gold, 14)
         rod((0.605, 0.617, z), (0.581, 0.688, z), 0.034, black)
-        if mx:
-            box(0.683, 0.5, z, 0.052, 0.247, 0.057, snow, 0.36)
         pipe([(0.46, 0.961, z), (0.4, h - 0.015, s * 0.2), (0.29, h, s * 0.34)], 0.016, steel)
         rod((0.36, h, s * 0.25), (0.286, h, s * 0.353), 0.023, black)
         rod((0.392, h + 0.01, s * 0.22), (0.345, h + 0.015, s * 0.349), 0.008, alloy)
@@ -102,7 +112,6 @@ for name, mx in [("Street", False), ("MX", True)]:
             oval(0.457, 1.19, s * 0.328, 0.024, 0.034, 0.069, "98b4be")
         else:
             box(0.391, 1.149, s * 0.292, 0.045, 0.085, 0.168, paint)
-    box(0.587, f + 0.069, -0.088, 0.071, 0.11, 0.053, red, 0.31)
     box(0.47, 0.956, 0, 0.063, 0.133, 0.252, black)
     box(0.44, 1.064, 0, 0.089, 0.059, 0.16, black, 0.44)
     box(0.398, 1.081, 0, 0.016, 0.034, 0.134, "6be7dc", 0.44)
@@ -113,9 +122,6 @@ for name, mx in [("Street", False), ("MX", True)]:
         for z in [-0.054, 0.054]:
             box(0.6, 0.993, z, 0.015, 0.15, 0.035, black, 0.19)
     else:
-        for i in range(13):
-            a = 0.57 + i * 0.167
-            box(0.7 + 0.352 * cos(a), f + 0.352 * sin(a), 0, 0.027, 0.064, 0.159, paint, a)
         oval(0.561, 0.899, 0, 0.105, 0.147, 0.175, black)
         for s in [-1, 1]:
             oval(0.627, 0.923, s * 0.078, 0.043, 0.043, 0.073, "c7f7ff")

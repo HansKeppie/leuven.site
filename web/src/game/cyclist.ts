@@ -47,6 +47,7 @@ export function frameShape(style: number, parked: boolean, cargo: boolean, motor
     part('Rear wheel', piece('Rear'), -0.68, rear);
     part('Front wheel', piece('Front'), 0.7, front);
     part('Fork', piece('Fork'), 0.46, 0);
+    part('Fork slider', piece('Slider'), 0.7, front);
     part('Frame', piece('Body'));
     // Retain independent foot contacts without rendering pedal arms.
     moving.cranks.box(0, 0, 0, 0.01, 0.01, 0.01, '#282934');
@@ -161,6 +162,8 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
   const bone = (name: string) => bones[shape.names.indexOf(name)];
   const rear = bone('Rear wheel'),
     front = bone('Front wheel'),
+    frame = bone('Frame'),
+    slider = bone('Fork slider'),
     fork = bone('Fork'),
     cranks = bone('Cranks'),
     head = bone('Head'),
@@ -196,17 +199,30 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     steer = 0,
     bank = 0;
   let speed = 0;
-  function drive(wheel: number, angle: number, steering: number) {
+  function drive(wheel: number, angle: number, steering: number, dive = 0, bump = 0) {
     phase = angle;
     fork.rotation.y = steering;
     rear.rotation.z = wheel;
     if (hub) {
+      // Rotate the sprung assembly about the rear axle, independently
+      // of the camera and wheel spin. Pegs and grips travel with it.
+      frame.rotation.z = -Math.atan2(dive, 1.38);
+      frame.position.copy(rear.position).applyQuaternion(frame.quaternion).negate().add(rear.position);
+      fork.position.set(0.46, 0, 0).applyQuaternion(frame.quaternion).add(frame.position);
+      fork.rotation.set(0, steering, frame.rotation.z, 'ZYX');
       front.position
-        .set(0.7 - fork.position.x, hub.front, 0)
-        .applyAxisAngle(spin, steering)
+        .set(0.24, hub.front, 0)
+        .applyQuaternion(fork.quaternion)
         .add(fork.position);
+      // Slide parallel to the baked tubes until the tyre meets the
+      // surface sampled ahead of the chassis. The calliper never spins.
+      span.set(-0.141, 0.746 - hub.front, 0).applyQuaternion(fork.quaternion);
+      front.position.addScaledVector(span, (hub.front + bump - front.position.y) / span.y);
+      slider.position.copy(front.position);
+      slider.quaternion.copy(fork.quaternion);
       front.rotation.set(0, steering, (wheel * hub.rear) / hub.front, 'YXZ');
-      for (const { sign, pedal } of limbs) pedal.position.set(0.062, 0.295, sign * 0.204);
+      for (const { sign, pedal } of limbs)
+        pedal.position.set(0.062, 0.295, sign * 0.204).applyQuaternion(frame.quaternion).add(frame.position);
       return;
     }
     front.position
@@ -314,6 +330,8 @@ export function cyclist(shape: ReturnType<typeof cyclistShape>, material: T.Mate
     torso,
     head,
     limbs,
+    frame,
+    front,
     fork,
     rear,
     cranks,

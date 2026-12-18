@@ -131,6 +131,10 @@ The Fonske basin uses its OSM water outline. The rim height is estimated from th
 
 The walking grid covers outdoor ground across the R23 and extends 450 m beyond its inner carriageway. The ring geometry comes from OSM. The bake uses the rendered building footprint source, the same mapped inland water as the scenery, and the local fountain and atrium solids. The game marks the outer boundary on the ground as players approach. [Walking-grid bake](bake/game_nav.py)
 
+### Motorcycle suspension
+
+The road and MX bikes, paint schemes, fork sliders, mudguards, callipers and two preview renders are original work for this game. The [generator](bake/motorcycles.py) produces [both models](static/game/Motorcycles.glb), the [road preview](static/game/motor-street.webp) and the [MX preview](static/game/motor-mx.webp). Rebuild with `blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/motorcycles.py`. Suspension travel is tuned for the game.
+
 ### Street fixtures
 
 OpenStreetMap supplies the lamp and bicycle-parking nodes. For lamps within 8 cm of a rendered exterior footprint, the placement bake fits a wall bracket facing out onto the street. Bicycles at mapped wall loops and anchors use the same wall bearing, with clearance for the handlebars. The outdoor fixtures exclude markers for indoor and underground bicycle parks, including the facility beneath Rector De Somerplein. The brackets, bicycles and mounting heights are visual interpretations. [Rector De Somerplein bicycle park node](https://www.openstreetmap.org/node/1855240032)

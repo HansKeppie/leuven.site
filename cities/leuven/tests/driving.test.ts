@@ -199,3 +199,73 @@ it.each([0, 1])('grounds both tyres and rides the same articulated model at 15 a
   expect(slow.v).toBeCloseTo(fast.v, 5);
   expect(Math.hypot(slow.x - fast.x, slow.z - fast.z)).toBeLessThan(0.01);
 });
+
+it.each([0, 1])('keeps tyre and grip contacts through a kerb, braking and rebound at site %i', (i) => {
+  const bay = parking.motors[i],
+    motor = bay.motor!;
+  const shape = frameShape(0, true, false, motor);
+  const material = new T.MeshStandardMaterial();
+  const open = { positionOpen: () => true };
+  function run(hz: number, reduced = false) {
+    const p = { ...garageVisit(i), pitch: 0, velocity: 0, riding: false };
+    const bike = cyclist(shape, material, 0),
+      root = bike.root;
+    root.rotation.set(0, bay.yaw, 0, 'YZX');
+    root.position.set(bay.x, 0, bay.z);
+    const path = parkedApproach(bay, p, grid, flat)!;
+    let kerb = Infinity;
+    const floor = (x: number, z: number) => (Math.hypot(x - bay.x, z - bay.z) > kerb ? 0.06 : 0);
+    const ride = takeBike(bike, path, p, p.yaw, floor, undefined, true);
+    const taken = ride.taken!;
+    const frontRadius = bike.front.position.y;
+    let compression = 0,
+      step = 0;
+    const advance = (seconds: number, forward: number, brake = false) => {
+      for (let j = 0; j < Math.round(hz * seconds); j++) {
+        taken.step(open, p, { ...gas, yaw: p.yaw, forward, brake }, 1 / hz, reduced);
+        if (taken.busy) continue;
+        const sample = taken.snapshot();
+        compression = Math.max(compression, sample.dive ?? 0);
+        step = Math.max(step, Math.abs(sample.bump ?? 0));
+        const tyre = bike.front.position.clone();
+        tyre.y -= frontRadius;
+        const d = root.localToWorld(tyre).y - root.position.y;
+        expect(Math.abs(d + 0.68 * Math.sin(ride.grade) - ride.rise)).toBeLessThan(0.002);
+        expect(root.getObjectByName('Fork slider')!.position.equals(bike.front.position)).toBe(true);
+        for (const sign of [-1, 1]) {
+          const hand = taken.pose!.goal(-sign).hand.applyQuaternion(taken.rotation).add(taken.position);
+          const grip = bike.fork.localToWorld(new T.Vector3(-0.14, motor === 'mx' ? 1.14 : 1.035, sign * 0.314));
+          expect(hand.distanceTo(grip)).toBeLessThan(0.0001);
+        }
+      }
+    };
+    try {
+      advance(4, 0);
+      kerb = 2;
+      p.velocity = 1.5;
+      advance(0.2, 0);
+      expect(compression).toBeLessThan(0.0005);
+      advance(1.6, 1);
+      expect(step).toBeGreaterThan(0.006);
+      const pitch = taken.pose!.pitch;
+      advance(0.4, 0, true);
+      expect(taken.pose!.pitch - pitch).toBeCloseTo(reduced ? 0 : 1.6 * Math.atan2(ride.dive, 1.38), 5);
+      advance(2, 0, true);
+      expect(p.velocity).toBe(0);
+      expect(Math.abs(bike.frame.rotation.z)).toBeLessThan(0.001);
+      return compression;
+    } finally {
+      root.skeleton.dispose();
+    }
+  }
+  try {
+    const peak = run(60);
+    expect(peak).toBeGreaterThan(0.07);
+    expect(peak).toBeLessThan(0.11);
+    for (const hz of [15, 30]) expect(run(hz)).toBeCloseTo(peak, 3);
+    expect(run(30, true)).toBe(0);
+  } finally {
+    shape.geometry.dispose();
+    material.dispose();
+  }
+});
