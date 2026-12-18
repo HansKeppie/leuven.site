@@ -529,6 +529,18 @@ node --import tsx cities/leuven/bake/verify-rain-switch.mjs http://127.0.0.1:878
 node --import tsx cities/leuven/bake/verify-rain-switch.mjs http://127.0.0.1:8787 shots/first-shower-fallback --no-parallel
 ```
 
+## Brusselsepoort
+
+[Face uphill on Brusselsestraat](https://leuven.site/?roam=-1194.45,-363.1,0.887&camera=first&pitch=-0.163&light=night&torch=off) to see the lit underpass. To ride the whole crossing, start [east of the bridge](https://leuven.site/?roam=-1182.25108,-360.59656,1.19121&camera=first&pitch=-0.06&light=night&torch=off) or [on the ring](https://leuven.site/?roam=-1210.88788,-342.39803,-0.44549&camera=first&pitch=-0.147&light=day&torch=off). Press **C** for a bicycle and hold **W**. Turning in the overlap keeps you on your current level. A fresh link there uses the saved direction to choose the level, so face along the road before sharing.
+
+[The shared bridge](../../shared/rennes.ts) fits the two approaches to the height grid. The [road and wall shader](../../web/src/engine/rennes.ts) uses the same local axes. See [the source notes](SOURCES.md) for the crossing and the estimated grade.
+
+```sh
+npm test -- cities/leuven/tests/rennes.test.ts
+node --import tsx cities/leuven/bake/verify-rennes.mjs http://localhost:8787 shots/rennes
+node --import tsx cities/leuven/bake/verify-rennes-ride.mjs http://localhost:8787 shots/rennes-ride
+```
+
 ## Spoed at Gasthuisberg
 
 Open [Herestraat](https://leuven.site/?roam=-2043.59968,378.36394,0.45595&camera=first&pitch=0.18&light=day&torch=off) or search for **Gasthuisberg** in Explore. Follow the arrows through the right-hand lane of **Spoed UZ Leuven** on foot. Continue through the sliding doors to [reception](https://leuven.site/?roam=-2051.96127,361.31390,0.45595&camera=first&pitch=-0.11&light=day&torch=off). Turn left for the orange seats and the children's corner. Follow **Uitgang** to walk out. Press **E** or tap the action to jump between reception and the street.

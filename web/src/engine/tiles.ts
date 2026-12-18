@@ -1,3 +1,4 @@
+import { rennesTile } from '../../../shared/rennes.ts';
 import { removeSpiralTile } from '../../../shared/stationSpiral.ts';
 import { centreRoofs } from '../../../shared/korbeekHomes.ts';
 import { dykeTrees } from '../../../shared/parkabdij.ts';
@@ -308,6 +309,7 @@ export class City {
       if (this.meta.city === 'leuven' && s.sp) {
         const original = t.tx === 0 && t.ty === 0 ? engelsTile(s) : undefined;
         approachTile(s, t.cx, t.cz, (x, z) => this.height(x, z), original);
+        if (t.tx === -2 && t.ty === 0) rennesTile(s, (x, z) => this.height(x, z));
         if (t.tx === -1 && t.ty === 0) { sluisTile(s); hertogenTile(s); }
         if (t.tx === 1 && t.ty === 3) wilseleTile(s);
       }

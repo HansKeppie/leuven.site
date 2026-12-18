@@ -1,3 +1,4 @@
+import { rennesStreet, rennesConcrete } from './rennes.ts';
 import { spoedPlan } from '../../../shared/spoed.ts';
 import { tower } from '../../../shared/provincieplein.ts';
 import { wetPaving } from './wetPaving.ts';
@@ -184,6 +185,7 @@ void main(){
       m=17; feature=m; baseSurface=false; finish=3;
     }
   }
+  ${CITY.id === 'leuven' ? rennesStreet : 'float cover=0.; vec2 gate=vec2(99.);'}
   // The Brusselsestraat carriageway turns into Lei at the edge of the
   // pedestrian zone. Carry the same curve across both banks and the deck.
   if(${CITY.id === 'leuven'} && vW.x>=-149.25 && vW.x< -126. && vW.z> -13. && vW.z<4. &&
@@ -478,7 +480,13 @@ void main(){
       alb=mix(alb,vec3(.68,.66,.59),paint*.83);
     }
   }
-  if(!platform && feature>=30 && feature<=32 && vW8>0.){
+  if(abs(gate.y)<10.7 && abs(gate.x)<11.1 && vW.y<52.65 && m!=38){
+    if(abs(gate.y)<4.32){
+      float dash=step(.51,fract((gate.x+1.)/5.));
+      float line=max(band(abs(gate.y),4.09,.075,px),dash*band(gate.y,0.,.059,px));
+      alb=mix(alb,vec3(.856,.846,.803),.81*line);
+    }
+  }else if(!platform && feature>=30 && feature<=32 && vW8>0.){
     float hw=vW8*.5, d=vAcross*hw, aa=px*.9;
     float n=floor(mod(vInfo,16.)+.5), one=step(15.5,mod(vInfo,32.));
       float vis=smoothstep(1.3,.25,px), dash=step(.6,fract(vAlong/12.)); vec3 wl=vec3(.93,.91,.86), yl=vec3(.86,.66,.2);
@@ -486,6 +494,7 @@ void main(){
       if(n>1.5){ for(float k=1.;k<n;k++){ float c=-lw*n*.5+lw*k; bool ctr=one<.5&&abs(k-floor(n*.5))<.1; if(ctr) alb=mix(alb,yl,(band(d,c-.16,.05,aa)+band(d,c+.16,.05,aa))*.8*vis*step(30.5,float(feature)+.6)); else alb=mix(alb,wl,band(d,c,.07,aa)*dash*.75*vis); } }
       if(feature>=31) alb=mix(alb,wl,band(abs(d),hw-.55,.07,aa)*.5*vis);
       }
+  ${CITY.id === 'leuven' ? rennesConcrete : ''}
   // The eight blue stone courses share the square's own setts and grade.
   // Stop the outer bands before the kerbs and café tables on the three sides.
   if(${CITY.id === 'leuven'} && (m==17 || m==28 || baseSurface) &&
@@ -746,6 +755,11 @@ void main(){
     vec3 lc=feature==32?vec3(1.,.70,.40):mix(vec3(1.,.62,.30),vec3(1.,.83,.60),smoothstep(.35,.65,noise(vW.xz*.0006+.37)));
     emit+=lc*lum*k*uLamps*.8*(alb+.12);
   } else if(uStreet<.5&&uLamps>.01&&(feature==27||feature==16||feature==17||feature==19||feature==20||feature==11)) emit+=vec3(1.,.75,.5)*alb*uLamps*(feature==19?.22:feature==27?.09:.045);
+  if(cover>0.){
+    float pools=exp(-.29*pow(abs(abs(gate.y)-4.96),2.)-.231*pow(abs(mod(gate.x+2.75,5.5)-2.75),2.));
+    c=mix(c,c*.48+alb*vec3(.89,.73,.477)*(.073+.54*pools),cover);
+    film*=1.-.94*cover;
+  }
   c+=emit;
   if(uXray>.01){ float g=max(0.,1.-abs(fract(vW.x/200.)-.5)*200./max(px*1.2,.6))*0.; c=mix(c,c*.32+vec3(.012,.018,.026),uXray); }
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { lightingWalk } from './lightingWalk.mjs';
+import { rennesPoint as at } from '../../../shared/rennes.ts';
+
+await lightingWalk('Rennes-Singel', async ({ page, arrive, position, select, look, walk, phone }) => {
+  const high = async () => {
+    const y = await page.evaluate(() => window.cam.position.y);
+    assert.ok(y > 54 && y < 57, 'Expected to be above the underpass at ' + y);
+  };
+  const low = async () => {
+    const y = await page.evaluate(() => window.cam.position.y);
+    assert.ok(y > 47 && y < 50.5, 'Expected to be below the ring at ' + y);
+  };
+  const road = (v) => at(-0.28 + 0.066 * v, v);
+  const here = { x: -1194.45, z: -363.1 };
+  const facing = { x: here.x - 22 * Math.sin(0.887), z: here.z - 22 * Math.cos(0.887) };
+  await arrive(here, facing);
+  assert.ok(Math.hypot((await position()).x - here.x, (await position()).z - here.z) < 0.2);
+  await select('Street lighting', 'night');
+  await select('Weather', 'clear');
+  await look('junction', facing, -0.163);
+  await low();
+  await walk(road(0));
+  await low();
+  await look('below', road(-33), -0.048);
+  await walk(road(-22));
+  await select('Street lighting', 'day');
+  await look('east', road(21), 0.123);
+  await walk(road(20));
+  await select('Weather', 'rain');
+  await page.waitForFunction(() => window.lb.U.uShower.value > 0.85);
+  await look('rain', road(-21), 0.087);
+  await walk(road(0));
+  await low();
+  await look('cover', road(21), 0.097);
+  await arrive(at(-26, 4), at(27, 4));
+  await select('Street lighting', 'day');
+  await select('Weather', 'clear');
+  await look('south', at(20, 4), -0.147);
+  await walk(at(0, 4));
+  await high();
+  await look('west', road(-20), -0.22);
+  await high();
+  await walk(at(17, 4));
+  await walk(at(-2, 4));
+  await high();
+  await look('north', at(-30, 4), -0.077);
+  await phone(road(0), road(-21));
+  await low();
+});

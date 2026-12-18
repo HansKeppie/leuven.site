@@ -1,3 +1,4 @@
+import { nearRennes, rennesRoof, rennesCeiling, RennesTravel } from '../../../shared/rennes.ts';
 import { spoed, spoedArrival, emergencyRoom } from '../../../shared/spoed.ts';
 import { kater, katerArrival, jazzRoom, katerDoor, katerSteps } from '../../../shared/kater.ts';
 import { via, viaArrival, travelCafe, viaDoor, viaSteps } from '../../../shared/via.ts';
@@ -415,7 +416,11 @@ export function enterStreet(
     return vlinderHouse?.children.length ? vlinderPaving(x, z, vlinderHouse.position.y, ground) : ground;
   };
   const spiral = new SpiralTravel();
-  const playerFloor = (x: number, z: number) => spiral.height(x, z) ?? floor(x, z);
+  const rennes = new RennesTravel();
+  rennes.update(start);
+  const playerFloor = (x: number, z: number) => rennes.upper && nearRennes(x, z)
+    ? traversal.streetLevel(x, z, en.city.height(x, z))
+    : spiral.height(x, z) ?? floor(x, z);
   const clearSpiral = stationSpiral(scene);
   const follow = followCamera(scene, playerFloor),
     rain = streetRain(scene),
@@ -685,6 +690,7 @@ export function enterStreet(
       garden.height(x, z),
       harbour.height(x, z),
       engelsRoof(x, z),
+      rennesRoof(x, z),
       winter.height(x, z),
       libraryRoof(x, z),
       stadiumRoof(x, z),
@@ -699,7 +705,7 @@ export function enterStreet(
       pharmacyRoof(x, z),
     ),
   );
-  const car = parkedCar(scene, floor, start);
+  const car = parkedCar(scene, playerFloor, start);
   const trafficReady = prepareStationTraffic(start, car.parked, prepareMesh);
   let carOffer: ReturnType<typeof car.prompt>;
   const people = population(
@@ -964,6 +970,8 @@ export function enterStreet(
     drag = undefined;
   }
   function go(drop: RoamDrop) {
+    rennes.reset();
+    rennes.update(drop);
     hunt.cancel();
     spiral.at = undefined;
     if (drop === marketEntrance || drop === openSquare) traversal.remyMarket = drop === marketEntrance;
@@ -1195,7 +1203,7 @@ export function enterStreet(
   const bikePaths = {
     positionOpen: (p: Point) =>
       (spiral.at !== undefined ? spiral.contains(p) :
-        !!(winter.grid ?? traversal.walkGrid)?.positionOpen(p)) && !bus.covers(p) && !car.blocks(p, 'walking'),
+        !!(winter.grid ?? traversal.walkGrid)?.positionOpen(p) && rennes.permits(p)) && !bus.covers(p) && !car.blocks(p, 'walking'),
   };
   const nearbyBike = () =>
     people.pickup(person, bikePaths) ??
@@ -3547,6 +3555,8 @@ export function enterStreet(
     }
     const ox = person.x,
       oz = person.z;
+    rennes.update(person);
+    const playerGrid = rennes.grid(nav);
     const onRamp = spiral.at !== undefined;
     // The map's ground mask represents the buildings below the bridge.
     // Constrain the actual step against the railings after steering.
@@ -3580,7 +3590,7 @@ export function enterStreet(
     else if (vault.active) vault.step(person, dt);
     else if (car.active) {
       input.strafe = THREE.MathUtils.clamp(input.strafe + down('ArrowRight') - down('ArrowLeft'), -1, 1);
-      car.step(person, input, nav, people, dt);
+      car.step(person, input, playerGrid, people, dt);
       const bump = car.takePedestrianHit();
       if (bump) people.bump(bump.motion, nav, crash, bump.root);
       const event = car.takeImpact();
@@ -3645,9 +3655,10 @@ export function enterStreet(
     } else if (!gesture && !seated && !flight.mode && !winter.aboard)
       moveRunner(
         person.riding
-          ? nav
+          ? playerGrid
           : {
               move: (p, dx, dz) => {
+                if (nearRennes(p.x, p.z)) return playerGrid.move(p, dx, dz);
                 if (musicPark.ready && nearStage(p)) return stageWalk(nav, p, dx, dz);
                 if (park.ready && nearCastleGate(p)) return castleWalk(nav, p, dx, dz);
                 if (sanctuary.ready && atChurch(p) && !currentJump) {
@@ -4114,7 +4125,7 @@ export function enterStreet(
       flight.mode,
       facing,
       cycle,
-      (p) => bus.covers(p) || underpassCeiling(p) || stationCeiling(p) || engelsCeiling(p),
+      (p) => bus.covers(p) || underpassCeiling(p) || stationCeiling(p) || engelsCeiling(p) || (!rennes.upper && rennesCeiling(p)),
       airborne?.phase,
       flight.wing,
       car.posed || fall.active,

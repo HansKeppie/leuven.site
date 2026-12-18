@@ -1,0 +1,98 @@
+import { drapeOverlay } from '../../../web/src/engine/drapeOverlay.ts';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { expect, it } from 'vitest';
+import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
+import { readStreetGround } from '../../../server/src/game/streetGround.ts';
+import { approachTile, leuvenDecks } from '../../../shared/bridgeApproaches.ts';
+import { rennesPoint as at, rennesBearing, rennesRoof, rennesTile, RennesTravel } from '../../../shared/rennes.ts';
+import { decodeTile, decodeHeight } from '../../../shared/tileCodec.ts';
+import { sampleStreetTerrain, SurfaceTriangles } from '../../../shared/streetGround.ts';
+import { TrafficTile } from '../../../web/src/engine/trafficRoads.ts';
+import { playableGrid } from './playableGrid.ts';
+
+it.runIf(tilesCity() === 'leuven')(
+  'separates the two Rennes-Singel carriageways from Brusselsestraat and fits their banks',
+  () => {
+    const dir = tilesDir();
+    const read = (name: string) => Uint8Array.from(gunzipSync(readFileSync(join(dir, name + '.bin.gz')))).buffer;
+    const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
+    const heights = Float32Array.from(decodeHeight(read('height'), meta.gw, meta.gh), (q) => q / 16);
+    const ground = (x: number, z: number) => sampleStreetTerrain(meta, heights, x, z);
+    const floor = readStreetGround(dir);
+    const { s } = decodeTile(read('g/-2_0'));
+    Object.assign(s, drapeOverlay(s));
+    approachTile(s, -1500, -500, ground);
+    rennesTile(s, ground);
+    const rendered = new TrafficTile(-1500, -500, s),
+      upper: number[] = [];
+    leuvenDecks(new Float32Array(read('bridge-decks')), ground, upper);
+    const road = new SurfaceTriangles(Float32Array.from(upper));
+    let err = 0,
+      step = 0,
+      clearance = Infinity;
+    for (const v of [-9, -6, -3, 0, 3, 6, 9]) {
+      let last: number | undefined;
+      for (let i = -650; i <= 650; i++) {
+        const u = i * 0.1,
+          { x, z } = at(u, v);
+        const base = ground(x, z);
+        const y = Math.max(base, road.elevation(x, z) ?? base);
+        err = Math.max(err, Math.abs(y - rendered.elevation(x, z, true)!));
+        if (Math.abs(u) < 9) {
+          clearance = Math.min(clearance, y - 0.82 - floor(x, z));
+          err = Math.max(err, Math.abs(floor(x, z) - rendered.elevation(x, z, false)!));
+        }
+        if (Math.abs(u) > 12) err = Math.max(err, Math.abs(floor(x, z) - y));
+        if (last !== undefined) step = Math.max(step, Math.abs(last - y));
+        last = y;
+      }
+    }
+    expect(clearance).toBeGreaterThan(4.12);
+    expect(step).toBeLessThan(0.081);
+    expect(err).toBeLessThan(0.008);
+    for (let i = -40; i <= 40; i++) {
+      const { x, z } = at(-0.28 + 0.066 * i, i);
+      expect(floor(x, z)).toBeCloseTo(ground(x, z), 3);
+      if (Math.abs(i) < 11) expect(rennesRoof(x, z) - ground(x, z)).toBeGreaterThan(6);
+    }
+  },
+);
+it('keeps walkers and riders on the level they entered even after a turn', () => {
+  const base = playableGrid();
+  for (const sign of [-1, 1]) {
+    for (const upper of [false, true]) {
+      const trip = new RennesTravel();
+      const p = upper ? at(-sign * 61, 4 * sign) : at(0, -sign * 18);
+      const yaw = rennesBearing + (upper ? 0 : Math.PI / 2);
+      trip.update({ ...p, yaw });
+      const n = upper ? 610 : 180;
+      for (let i = 1; i <= n * 2; i++) {
+        const next = upper ? at((sign * (i - n)) / 10, 4 * sign) : at(0, (sign * (i - n)) / 10);
+        trip.grid(base).move(p, next.x - p.x, next.z - p.z);
+        trip.update({ ...p, yaw: yaw + Math.PI });
+        if (i === n) {
+          expect(trip.upper).toBe(upper);
+          expect(trip.permits(upper ? at(0, 11) : at(12, 0))).toBe(false);
+        }
+      }
+      const end = upper ? at(61 * sign, 4 * sign) : at(0, 18 * sign);
+      expect(Math.hypot(end.x - p.x, end.z - p.z)).toBeLessThan(0.05);
+    }
+  }
+});
+
+it('stays outside the ramp wall on the uphill approach, with room to retreat', () => {
+  const trip = new RennesTravel();
+  trip.update({ ...at(-25, 12.6), yaw: rennesBearing });
+  expect(trip.upper).toBe(false);
+  expect(trip.permits(at(-25, 11))).toBe(false);
+  expect(trip.permits(at(-25, 13.3))).toBe(true);
+  trip.reset();
+  trip.update({ ...at(0, 0), yaw: rennesBearing });
+  expect(trip.upper).toBe(true);
+  trip.reset();
+  trip.update({ ...at(0, 0), yaw: rennesBearing + Math.PI / 2 });
+  expect(trip.upper).toBe(false);
+});
