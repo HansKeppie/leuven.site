@@ -11,6 +11,33 @@ const stops = [
 ];
 
 await lightingWalk('Centre motorbikes', async ({ page, position, select, shot }) => {
+  await page.addInitScript(() => {
+    window.outputs = [];
+    const Context = window.AudioContext;
+    window.AudioContext = class extends Context {
+      constructor(...args) {
+        super(...args);
+        window.outputs.push({ context: this, silent: args[0]?.sinkId?.type === 'none' });
+      }
+    };
+  });
+  async function checkSound() {
+    await page.waitForFunction(() => window.outputs.some(({ context }) => context.state === 'running'));
+    const output = await page.evaluate(() => {
+      const [{ context, silent }] = window.outputs;
+      return {
+        count: window.outputs.length,
+        silent,
+        routed: 'setSinkId' in context && 'sinkId' in context,
+        sink: context.sinkId,
+      };
+    });
+    assert.equal(output.count, 1);
+    if (output.routed) {
+      assert.ok(output.silent);
+      assert.equal(output.sink, '');
+    }
+  }
   const button = (name) => page.getByRole('button', { name, exact: true });
   const cdp = await page.context().newCDPSession(page);
   const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
@@ -103,6 +130,7 @@ await lightingWalk('Centre motorbikes', async ({ page, position, select, shot })
     if (phone) await tap(offer);
     else await page.keyboard.press('e');
     await stopped.waitFor({ timeout: 10000 });
+    await checkSound();
     assert.ok(await page.evaluate(() => window.motor.visible && window.motor.name === 'Taken motorcycle'));
     if (!phone) await page.keyboard.press('v');
     await shot(id + '-mounted');
@@ -137,6 +165,11 @@ await lightingWalk('Centre motorbikes', async ({ page, position, select, shot })
   await page.evaluate(() => {
     window.name = 'small';
   });
+  // A direct link allows a first tap without unlocking audio on the stick.
+  await visit(stops[2][1], '&camera=first&pitch=-0.44&light=day&torch=off');
+  await tap(button('Ride MX (E)'));
+  await button('Dismount').waitFor();
+  await checkSound();
   await ride(stops[0], true);
   assert.equal(await page.evaluate(() => window.lb.e.tier), 'mini');
   await select('Language / Taal', 'nl');

@@ -63,6 +63,16 @@ npm test -- cities/leuven/tests/driving.test.ts cities/leuven/tests/sharedRide.t
 node --import tsx cities/leuven/bake/verify-fork.mjs http://127.0.0.1:8787 shots/fork
 ```
 
+### Starting sound at pickup
+
+The [mount profiler](bake/profile-motorcycle-mount.mjs) measures an immediate pickup, a pickup after 2.4 seconds and a walk from the same point. Every run opens a fresh browser. One round covers both high and mini. The trace records key presses, models, slow WebGL calls, audio startup, the first headlamp frame and first motion. Where supported it includes [long animation frames](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming) and their contributing scripts. The browser only observes its own sound graph.
+
+```sh
+node --import tsx cities/leuven/bake/profile-motorcycle-mount.mjs http://127.0.0.1:8787 1 > shots/motorcycle-mount.jsonl
+```
+
+On an M4 Mac mini in Chrome, a CPU profile put the longest key handler in audio startup. In four pickups the old output constructor took 98.8–104.9 ms. Walking already used [deferred output](../../web/src/game/audioOutput.ts). With that path on pickup the constructor took 0.3 ms and the default output connected in 126–149 ms during mounting. The worst frame in the first half second fell from 116.6 to 33.4 ms. The ride still starts with the full mounting animation of about two seconds. Browsers without output selection retain the synchronous fallback.
+
 ### Measuring the first motorcycle turn
 
 [The turn profiler](bake/profile-motorcycle-turn.mjs) starts a new Chrome process for each run. It mounts the Grote Markt motorcycle, sets rain at night, then turns the first-person camera over 120 frames on high. Each output line records link submission, first observed completion if [parallel compilation](https://developer.mozilla.org/en-US/docs/Web/API/KHR_parallel_shader_compile) is available, first actual draw and slow calls. These are CPU observations. The first successful poll is an upper bound on when the GPU program became ready. The fallback leaves that field absent.

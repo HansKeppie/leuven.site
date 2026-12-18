@@ -2801,6 +2801,9 @@ export function enterStreet(
       return;
     }
     if (parkedOffer && !cycle && !person.riding) {
+      // The rider takes time to mount. Connect the audio device during
+      // that motion, including when a tap is the first input on the page.
+      if (parkedOffer.motor) listen();
       const nav = winter.grid ?? traversal.walkGrid;
       if (nav) cycle = people.collect(parkedOffer, parking, person, nav, strideYaw);
       parkedOffer = undefined;
@@ -3277,9 +3280,10 @@ export function enterStreet(
         return;
       if (!e.repeat) {
         const cameraKey = bindings.matches('camera', e.code);
+        const interactKey = bindings.matches('interact', e.code) && !action.hidden;
         const clueKey = e.code === 'KeyF' && (!barista.start.hidden || !issues.start.hidden || !booking.start.hidden || !bookmark.start.hidden);
         if (cameraKey || clueKey || (e.code === 'KeyG' && !album.start.hidden) || /^(Key[WASD]|Arrow|Shift)/.test(e.code)) listen();
-        else unlock();
+        else if (!(interactKey && parkedOffer?.motor)) unlock();
         if (cameraKey) view.click();
         if (keyboard.explore(e.code)) {
           // The dialog focuses Search immediately. Don't type the shortcut
@@ -3292,7 +3296,7 @@ export function enterStreet(
         if (e.code === 'KeyH') root.classList.toggle('clean-view');
         if (e.code === 'KeyB') ride.click();
         if (e.code === 'KeyC') cycleRide();
-        if (bindings.matches('interact', e.code) && !action.hidden) action.click();
+        if (interactKey) action.click();
         if (e.code === 'KeyF' && !switchPlay.hidden) switchPlay.click();
         if (e.code === 'KeyF' && !stand.hidden) stand.click();
         if (e.code === 'KeyF' && !readBook.hidden) readBook.click();
