@@ -7,21 +7,27 @@ const { clamp, damp } = T.MathUtils;
 // Exact critically damped response over a frame. Bound the travel so
 // that the body stays in the wheel arches even on a steep approach.
 // A zero-time placement samples the new street without carrying motion.
-function spring(rate: number, travel: number) {
+function spring(rate: number, travel: number, movingBase = false) {
   let value = 0,
     speed = 0,
+    last = 0,
     placed = false;
   return (goal: number, dt: number) => {
     if (!placed || dt <= 0) {
       placed = true;
       speed = 0;
-      return (value = goal);
+      return (last = value = goal);
     }
-    const error = value - goal,
-      response = speed + rate * error;
+    // When the damper rides on the axle, solve relative to its movement
+    // over this step. Both ends then travel together on a constant grade.
+    const base = movingBase ? (goal - last) / dt : 0;
+    const error = value - (movingBase ? last : goal);
+    const relative = speed - base;
+    const response = relative + rate * error;
+    last = goal;
     const decay = Math.exp(-rate * dt);
     const offset = (error + response * dt) * decay;
-    speed = Math.abs(offset) > travel ? 0 : (speed - rate * response * dt) * decay;
+    speed = Math.abs(offset) > travel ? 0 : base + (relative - rate * response * dt) * decay;
     return (value = goal + clamp(offset, -travel, travel));
   };
 }
@@ -58,14 +64,11 @@ export function roadVehicle(
     }),
   );
   contacts.set(root, wheels);
-  const suspension =
-    slot === 3
-      ? {
-          lift: spring(23, 0.052),
-          pitch: spring(18, 0.052),
-          roll: spring(19, 0.05),
-        }
-      : undefined;
+  const van = slot === 3;
+  const roll = spring(van ? 19 : 23, 0.05);
+  const suspension = van
+    ? { lift: spring(23, 0.052), pitch: spring(18, 0.052) }
+    : { front: spring(15, 0.046, true), rear: spring(17, 0.046, true) };
   let roadPitch = 0;
   let speed = 0,
     lean = 0,
@@ -128,12 +131,20 @@ export function roadVehicle(
     }
     roadPitch = slope;
     root.position.set(x, height, z);
-    if (suspension) {
-      const elapsed = distance > Math.max(2, 55 * dt) ? 0 : dt;
-      if (!elapsed) lean = pitch = speed = 0;
+    const elapsed = distance > Math.max(2, 55 * dt) ? 0 : dt;
+    if (!elapsed) lean = pitch = speed = 0;
+    const camber = roll(bank + lean, elapsed);
+    if (suspension.lift) {
       body.position.y = suspension.lift(height, elapsed) - height;
-      body.rotation.set(suspension.roll(bank + lean, elapsed), 0, suspension.pitch(slope + pitch, elapsed));
-    } else body.rotation.set(bank + lean, 0, slope + pitch);
+      body.rotation.set(camber, 0, suspension.pitch(slope + pitch, elapsed));
+    } else {
+      // The front and rear reach a ridge at different times. Dampen each
+      // axle separately and apply load transfer only to the sprung frame.
+      const front = suspension.front((fl.ground + fr.ground) / 2, elapsed);
+      const rear = suspension.rear((rl.ground + rr.ground) / 2, elapsed);
+      body.position.y = (front + rear) / 2 - height;
+      body.rotation.set(camber, 0, Math.atan((front - rear) / (2 * a)) + pitch);
+    }
     for (const w of wheels) {
       w.mesh.position.set(w.x, tyreRadius + w.ground - height, w.z);
       w.mesh.rotation.x = bank;

@@ -503,8 +503,8 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       const steps = Math.max(1, Math.ceil(dt * 120)),
         tick = dt / steps;
       for (let i = 0; i < steps; i++) {
-        // Only the road grade should affect the van's acceleration.
-        speed = engine.step(speed, input, tick, braking, tall ? car.grade() : body.rotation.z);
+        // Do not feed suspension motion back into the engine.
+        speed = engine.step(speed, input, tick, braking, car.grade());
         steer = engine.turn;
         if (speed && !roll(nav, road, tick)) {
           engine.hit(speed);
@@ -626,10 +626,10 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     const target = new T.Vector3();
     const view = new T.Vector3();
     const rotation = new T.Quaternion();
-    // Keep the reduced-motion boom level while the van moves beneath
+    // Keep the reduced-motion boom level while the cabin moves beneath
     // it. Use this same frame for the wall sweep and final camera.
     const position = (p: T.Vector3) => {
-      if (!third || !still || !tall) return body.localToWorld(p);
+      if (!third || !still) return body.localToWorld(p);
       p.y += body.position.y;
       return root.localToWorld(p);
     };

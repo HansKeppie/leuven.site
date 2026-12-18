@@ -106,6 +106,17 @@ Six more paired turns compared the same route before and after letting the [idle
 node --import tsx cities/leuven/bake/verify-entrance-focus.mjs http://127.0.0.1:8787 shots/entrance-focus
 ```
 
+### Car suspension at raised crossings
+
+[Walk up to the estate by the station](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=third&pitch=-0.16&light=day&torch=off), press **E** when **Drive car** appears, then turn left and brake with **Space**. The cabin leans and pitches while the wheels stay planted. Reduced motion keeps the chase view level.
+
+The [suspension](../../web/src/game/roadMotion.ts) samples each axle separately. It solves the spring motion relative to each moving axle so the cabin settles on a sustained climb. The driveline reads the road grade independently of brake dive. [Crossing tests](tests/carSuspension.test.ts) drive both Gasthuisberg tables at 2 and 11 m/s at 15, 30 and 60 frames per second. They track four tyre contacts, the height of a passenger’s head and the delay between the axles. [The station drive](bake/verify-car-suspension.mjs) checks the seated driver, body travel and both camera settings.
+
+```sh
+npm test -- cities/leuven/tests/carSuspension.test.ts cities/leuven/tests/vanSuspension.test.ts cities/leuven/tests/roadMotion.test.ts
+node --import tsx cities/leuven/bake/verify-car-suspension.mjs http://localhost:8787 shots/car-suspension
+```
+
 ### Van suspension on Bondgenotenlaan
 
 [Wait beside the courier route](https://leuven.site/?roam=840,-111.48,-1.318&camera=third). When the cream van slows beside you, press **E** to take the vehicle. Pull away, turn right and brake. The body pitches, leans and settles over all four wheels. Reduced motion keeps the chase camera level through the suspension movement.

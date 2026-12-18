@@ -28,7 +28,7 @@ function crossing(x: number, z: number) {
   return 29 + 0.09 * T.MathUtils.smoothstep(u, 5.1, 5.57) * (1 - T.MathUtils.smoothstep(u, 8.35, 8.82));
 }
 
-function measure(hz: number) {
+function measure(hz: number, slot = 3) {
   const dt = 1 / hz;
   const scene = new T.Scene();
   const nav = new WalkGrid(
@@ -38,14 +38,14 @@ function measure(hz: number) {
   );
   const drive = parkedCar(scene, crossing);
   const p = { x: 0.25, z: -1.5, yaw: -Math.PI / 2, pitch: 0, riding: false, velocity: 0 };
-  const van = trafficCar(3, crossing, (): boolean => actors.delete(actor));
-  const actor = { kind: 'driving', root: van.car.root, occupied: van };
+  const vehicle = trafficCar(slot, crossing, (): boolean => actors.delete(actor));
+  const actor = { kind: 'driving', root: vehicle.car.root, occupied: vehicle };
   const actors = new Set([actor]);
   const road = { traffic: () => actors, service: { covers: () => false } };
-  const { root, body } = van.car;
+  const { root, body } = vehicle.car;
   scene.add(root);
-  van.car.update(0, 0, 0);
-  van.seat(dt);
+  vehicle.car.update(0, 0, 0);
+  vehicle.seat(dt);
   const player = pedestrian(1);
   const camera = new T.PerspectiveCamera(),
     still = new T.PerspectiveCamera();
@@ -100,7 +100,7 @@ function measure(hz: number) {
 }
 
 it('keeps tyre contact independent from the van and chase camera over an oblique crossing', () => {
-  const results = [30, 60, 120].map(measure);
+  const results = [30, 60, 120].map((hz) => measure(hz));
 
   for (const sample of results) {
     expect(sample.gap).toBeLessThan(0.0001);
@@ -127,5 +127,17 @@ it('restarts on a different surface without carrying the previous suspension tra
     expect(van.body.rotation.z).toBe(0);
   } finally {
     van.dispose();
+  }
+});
+
+it('keeps the reduced chase view level during a passenger car crossing and braking', () => {
+  for (const hz of [15, 30, 60]) {
+    const sample = measure(hz, 1);
+    expect(sample.peak).toBeLessThan(4.5 / hz);
+    expect(sample.gap).toBeLessThan(0.0001);
+    expect(sample.grade).toBeLessThan(0.00001);
+    expect(sample.brake).toBeLessThan(-0.008);
+    expect(sample.travel).toBeGreaterThan(0.005);
+    expect(sample.settle).toBeLessThan(1);
   }
 });
