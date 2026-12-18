@@ -544,6 +544,11 @@ export function winkelstraten(
     changed();
   }
   return {
+    turnDisplays() {
+      const counter = batches.get('DiestWest_Counter')?.mesh;
+      const window = batches.get('DiestWest_Glas')?.mesh;
+      if (counter?.visible && window?.visible) return [counter, window];
+    },
     get fittingRoom() {
       return batches.get('Paskamer')?.geometry;
     },

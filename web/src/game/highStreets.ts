@@ -193,6 +193,7 @@ function windowDisplay(
   receiveStreetSun(shop);
   return {
     shop,
+    face,
     stock,
     dispose() {
       shop.removeFromParent();
@@ -373,6 +374,11 @@ export function highStreets(
   const dist = (shop: Shop, x: number, z: number) => Math.hypot(shop[3] - x, shop[4] - z);
   return {
     lights,
+    // All the painted display windows share a program. Use a single
+    // real pane without compiling its parent or preparing any texture.
+    turnWindow() {
+      for (const display of visible.values()) if ('face' in display) return display.face;
+    },
     loadedHeight(file: string) {
       for (const { shop } of visible.values()) {
         if (shop.name === file && shop.children.length) return shop.position.y;

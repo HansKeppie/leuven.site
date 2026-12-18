@@ -31,6 +31,11 @@ export function prepareTurn(
       while (index < candidates.length) {
         const mesh = candidates[index++];
         if (!mesh.parent || Array.isArray(mesh.material) || renderer.properties.has(mesh.material)) continue;
+        // A fast jump removes the entire storefront. Its window pane
+        // still has a parent but the material may have been disposed.
+        let root = mesh.parent;
+        while (root.parent) root = root.parent;
+        if (root !== scene) continue;
         const previous = renderer.getRenderTarget();
         try {
           renderer.setRenderTarget(hdr);

@@ -84,6 +84,8 @@ Ten turns per row on an M4 Mac mini at 1120 × 710. Frame times are in milliseco
 
 The two spikes above 140 ms did not repeat. In all 40 turns the Margarethaplein shop at Vander Avort linked on frame 71. The Diestsestraat counter and glass both linked on frame 86. All three drew on the same frame they linked. That gives a specific target for earlier preparation. The trace alone cannot explain the original spikes.
 
+Six more paired turns compared the same route before and after letting the [idle scheduler](../../web/src/game/turnPrograms.ts) prepare one pane plus the counter and glass batches after mounting. Three pairs had the extension and three ran without. The turn went from 18 links to zero, with median p95 from 17.8 to 17.6 ms. Both builds finished with 85 programs in the separate mount check. The narrow portrait view keeps its existing list. The immediate start still showed occasional long frames in both builds. The turn trace starts after mounting and does not measure those.
+
 ### Entering a shop in traffic
 
 [Face the Pepas door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or [the green entrance to Domus](https://leuven.site/?roam=184.99668,124.41155,2.36841&camera=first&pitch=0.16). When a bicycle passes, **E** and the touch button still take you inside. To choose a vehicle, turn back towards the street while it is in reach. Small corrections to your aim leave the current choice alone.

@@ -724,6 +724,8 @@ export function enterStreet(
     people.rainwear,
   );
   let firstTurn = true;
+  const marketMotor = garages.find((bay) => bay.square === 'Grote Markt')!;
+  let marketFrames = 60;
   const tileBudget = streetTileBudget();
   const mirror = shopMirror(en.r, follow.model.root);
   const shadowCasters: THREE.Object3D[] = [];
@@ -5345,6 +5347,20 @@ export function enterStreet(
       // measured arc. Leave that narrower view with just the weather.
       const meshes = cam.aspect >= 1 ? streetDetails.turnMeshes() : [];
       prepareSpare([rain.mesh, spray.mesh, ...meshes]);
+    }
+    // On the first wide turn after mounting at Grote Markt these three
+    // programs first drew together on two frames. The shops stream in
+    // separately. Stop looking after one second at 60 Hz and let a late
+    // arrival use its normal first draw.
+    if (marketFrames && drawStreet && cycle?.engine && cam.aspect >= 1 &&
+        Math.hypot(person.x - marketMotor.x, person.z - marketMotor.z) < 9) {
+      marketFrames--;
+      const windowPane = windows.turnWindow();
+      const displays = shoppingStreets.turnDisplays();
+      if (windowPane && displays) {
+        marketFrames = 0;
+        prepareSpare([windowPane, ...displays]);
+      }
     }
     const doorway = publicRoom && publicRoom.d < 2.1 && (publicRoom.room === bookshop || publicRoom.room === taproom);
     prepareStreet(doorway ? publicRoom.site : undefined, dt, en.post.rt,

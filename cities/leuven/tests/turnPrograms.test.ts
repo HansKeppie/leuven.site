@@ -71,7 +71,7 @@ it('links at most one new street mesh per idle slice after the first real draw',
   expect(pending()).toBe(false);
 });
 
-it.each(['exit', 'resize', 'material', 'detached', 'no idle time'])('drops speculative work after %s', (why) => {
+it.each(['exit', 'resize', 'material', 'detached', 'detached group', 'no idle time'])('drops speculative work after %s', (why) => {
   const { start, pending, idle, controller, resize, programs, sign, rain, linked } = street();
   linked.add(rain.material);
   if (why === 'no idle time') vi.stubGlobal('requestIdleCallback', undefined);
@@ -80,6 +80,7 @@ it.each(['exit', 'resize', 'material', 'detached', 'no idle time'])('drops specu
   if (why === 'resize') resize();
   if (why === 'material') linked.add(sign.material);
   if (why === 'detached') sign.removeFromParent();
+  if (why === 'detached group') new T.Group().add(sign);
   idle(16);
   expect(programs).toHaveLength(0);
   expect(pending()).toBe(false);
