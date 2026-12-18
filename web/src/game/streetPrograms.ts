@@ -5,7 +5,12 @@ import type { Point, RoamDrop } from '../../../shared/game.ts';
 // A turn from the counter can reveal the other half of the city in
 // one frame. Ask the renderer to prepare a few of those materials at
 // a time during the approach, using the same HDR target as the street.
-export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera) {
+export function streetPrograms(
+  renderer: T.WebGLRenderer,
+  scene: T.Scene,
+  camera: T.PerspectiveCamera,
+  city?: () => { materials: [T.Material, T.BufferGeometry?][]; images: T.IUniform<T.Texture | null>[] },
+) {
   const view = new T.PerspectiveCamera(90, 2.2);
   const frustum = new T.Frustum();
   const bufferView = new T.Frustum();
@@ -18,6 +23,8 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
   const empty = new T.BufferGeometry();
   const upload = new T.Mesh(empty, []);
   upload.frustumCulled = false;
+  let treeImages: T.IUniform<T.Texture | null>[] = [];
+  let warmFrames = 0;
   const photos: { mesh: T.Mesh; map: T.Texture }[] = [];
   const scheduled = new WeakSet<T.Texture>();
   function collectPhoto(mesh: T.Mesh, map?: T.Texture | null) {
@@ -69,7 +76,9 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
     // Programs are shared across the street. For the larger per-building
     // uploads stay within the actual field of view, without the margin.
     if (panes)
-      bufferView.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, view.matrixWorldInverse));
+      bufferView.setFromProjectionMatrix(
+        projection.multiplyMatrices(camera.projectionMatrix, view.matrixWorldInverse),
+      );
     function consider(obj: T.Object3D, contact?: T.Texture) {
       if (!(obj instanceof T.Mesh) || !obj.layers.test(camera.layers)) return;
       // Use the rider's supplied bounds. Never pose every vertex just
@@ -124,6 +133,40 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
     aisle?: number,
     street?: StreetView,
   ) => {
+    // A cold road, building or tree program can block the first turn
+    // even if all the shops are ready. Start linking while tiles decode.
+    // These are plain meshes, including those with instanced geometry.
+    if (city) {
+      const { materials, images } = city();
+      city = undefined;
+      treeImages = images;
+      for (const [material, geometry] of materials) {
+        if (!renderer.properties.has(material)) batch.children.push(new T.Mesh(geometry ?? empty, material));
+      }
+      if (batch.children.length) {
+        const before = renderer.getRenderTarget();
+        try {
+          renderer.setRenderTarget(target);
+          void renderer.compileAsync(batch, camera, scene);
+        } finally {
+          renderer.setRenderTarget(before);
+          batch.children.length = 0;
+        }
+      }
+    }
+    // Trunks, normals and leaves otherwise all upload on the first
+    // frame with trees. Stop polling if an image failed to load.
+    if (treeImages.length && warmFrames++ < 180) {
+      for (let i = 0; i < treeImages.length; i++) {
+        const map = treeImages[i].value;
+        if (!map) continue;
+        treeImages.splice(i--, 1);
+        if (!renderer.properties.has(map)) {
+          renderer.initTexture(map);
+          break;
+        }
+      }
+    }
     const site = entrance ?? (street && nextWindow(street));
     const panes = entrance ? undefined : street?.hiddenWindows;
     if (site !== door) {
@@ -218,5 +261,24 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
       renderer.setRenderTarget(before);
       items.length = 0;
     }
+  };
+}
+
+// Reserve the first changed view for the camera. Continue processing
+// decoded tiles even through a long drag. A positive budget lets the
+// city start at least one tile, which can itself exceed this limit.
+export function streetTileBudget() {
+  let remaining = 0,
+    moved = false;
+  return {
+    turn() {
+      moved = true;
+    },
+    next(dt: number) {
+      const first = moved && remaining <= 0;
+      remaining = moved ? 0.1 : Math.max(0, remaining - dt);
+      moved = false;
+      return first ? 0 : remaining > 0 ? 0.4 : 2;
+    },
   };
 }

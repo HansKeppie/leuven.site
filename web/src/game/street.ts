@@ -5,7 +5,7 @@ import { peacockRoom, raffat, raffatArrival, raffatLevel, raffatPace } from '../
 import { baracca, pizzaArrival, pizzaDoor, pizzeria } from '../../../shared/baracca.ts';
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
-import { streetPrograms } from './streetPrograms.ts';
+import { streetPrograms, streetTileBudget } from './streetPrograms.ts';
 import { streetHidden, type StreetView, type HiddenWindow } from './roomVisibility.ts';
 import { closeUpCamera } from '../engine/closeUp.ts';
 import { fruitStand, marketBag } from './marketBag.ts';
@@ -664,7 +664,8 @@ export function enterStreet(
   );
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r, follow.model.root);
-  const prepareStreet = streetPrograms(en.r, scene, cam);
+  const prepareStreet = streetPrograms(en.r, scene, cam, () => en.city.streetMaterials());
+  const tileBudget = streetTileBudget();
   const mirror = shopMirror(en.r, follow.model.root);
   const shadowCasters: THREE.Object3D[] = [];
   const projection = new THREE.Matrix4(),
@@ -2912,6 +2913,7 @@ export function enterStreet(
   };
   let drag: { id: number; x: number; y: number } | undefined;
   function turn(dx: number, dy: number) {
+    if (dx || dy) tileBudget.turn();
     if (boat) boat.look = 2.1;
     framingMuseum = false;
     framingChurch = false;
@@ -3286,7 +3288,10 @@ export function enterStreet(
       }
     }
     const wasAirborne = flight.mode;
-    if (boat && down('ArrowLeft', 'ArrowRight')) boat.look = 2.1;
+    if (down('ArrowLeft', 'ArrowRight')) {
+      if (boat) boat.look = 2.1;
+      tileBudget.turn();
+    }
     input.yaw = person.yaw +=
       dt *
       (down('ArrowLeft') -
@@ -4544,7 +4549,7 @@ export function enterStreet(
       traversal.soundOccluded(x, z, a, b),
     );
     en.frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    en.city.update(cam, en.frustum, cam.position, 2);
+    en.city.update(cam, en.frustum, cam.position, traversal.groundReady ? tileBudget.next(dt) : 2);
     if (traversal.groundReady && rhythm) living?.activity.update(x, z, Date.now() / 1000, rhythm, nav);
     if (traversal.groundReady) living?.update(x, z, traversal.heightRevision, rhythm?.day);
     if (traversal.groundReady) transit?.update(x, z, Date.now(), rail.active, bus.onboard);

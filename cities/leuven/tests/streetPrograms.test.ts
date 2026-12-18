@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import * as T from 'three';
 import type { StreetView } from '../../../web/src/game/roomVisibility.ts';
-import { streetPrograms } from '../../../web/src/game/streetPrograms.ts';
+import { streetPrograms, streetTileBudget } from '../../../web/src/game/streetPrograms.ts';
 
 const door = { x: 0, z: 0, yaw: 0 };
 type Program = { program: boolean; getUniforms(): void };
-function fixture(creating: Program[] = []) {
+function fixture(creating: Program[] = [], city?: Parameters<typeof streetPrograms>[3]) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera();
   const screen = new T.WebGLRenderTarget(),
@@ -43,7 +43,7 @@ function fixture(creating: Program[] = []) {
       return Promise.resolve(batch);
     },
   };
-  const prepare = streetPrograms(renderer as unknown as T.WebGLRenderer, scene, camera);
+  const prepare = streetPrograms(renderer as unknown as T.WebGLRenderer, scene, camera, city);
   const step = (at: typeof door | undefined, aisle?: number, street?: StreetView) => {
     scene.updateMatrixWorld();
     prepare(at, 1 / 60, hdr, aisle, street);
@@ -277,4 +277,71 @@ it('waits for linking, resolves one live program per frame and ignores late arri
   await Promise.resolve();
   face(-1);
   expect(resolved).toEqual([0, 2]);
+});
+
+it('prepares distant roads before the first tile, with no mesh upload, draw or repeat', () => {
+  const material = new T.ShaderMaterial();
+  const { step, calls, uploads, buffers, scene } = fixture([], () => ({ materials: [[material]], images: [] }));
+  for (let i = 0; i < 10; i++) step(undefined);
+  expect(calls.map((c) => c.length)).toEqual([1]);
+  const mesh = calls[0][0] as T.Mesh;
+  expect(mesh.material).toBe(material);
+  expect(mesh.geometry.attributes).toEqual({});
+  expect(scene.children).toEqual([]);
+  expect(uploads).toEqual([]);
+  expect(buffers).toEqual([]);
+  const warm = fixture([], () => ({ materials: [[material]], images: [] }));
+  warm.compiled.add(material);
+  warm.step(undefined);
+  expect(warm.calls).toEqual([]);
+});
+
+it.each([30, 60, 120])('keeps processing tiles after the first turn frame at %i fps', (fps) => {
+  const budget = streetTileBudget(),
+    dt = 1 / fps;
+  expect(budget.next(dt)).toBe(2);
+  budget.turn();
+  budget.turn();
+  expect(budget.next(dt)).toBe(0);
+  for (let i = 0; i < fps; i++) {
+    budget.turn();
+    expect(budget.next(dt)).toBe(0.4);
+  }
+  expect(budget.next(dt)).toBe(0.4);
+  expect(budget.next(0.1)).toBe(2);
+  budget.turn();
+  expect(budget.next(0.1)).toBe(0);
+  expect(budget.next(0.1)).toBe(2);
+});
+
+it('stages loaded bark and leaves one per frame while an unavailable texture falls back to drawing normally', () => {
+  const ready = new T.Texture(),
+    leaf = new T.Texture(),
+    bark = new T.Texture(),
+    late = new T.Texture();
+  const normals: T.IUniform<T.Texture | null> = { value: null };
+  const { step, uploads, compiled } = fixture([], () => ({
+    materials: [],
+    images: [normals, { value: ready }, { value: leaf }, { value: bark }],
+  }));
+  compiled.add(ready);
+  step(undefined);
+  expect(uploads).toEqual([leaf]);
+  step(undefined);
+  expect(uploads).toEqual([leaf, bark]);
+  for (let i = 0; i < 180; i++) step(undefined);
+  normals.value = late;
+  step(undefined);
+  expect(uploads).toEqual([leaf, bark]);
+});
+
+it('preserves the position and normal variants of tree programs during early compilation', () => {
+  const tree = new T.Mesh(new T.BoxGeometry(), new T.ShaderMaterial());
+  const { step, calls, buffers } = fixture([], () => ({ materials: [[tree.material, tree.geometry]], images: [] }));
+  step(undefined);
+  const compiled = calls[0][0] as T.Mesh;
+  expect(compiled.geometry).toBe(tree.geometry);
+  expect(compiled.material).toBe(tree.material);
+  expect(buffers).toHaveLength(0);
+  expect(tree.parent).toBeNull();
 });

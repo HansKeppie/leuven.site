@@ -656,6 +656,28 @@ Run the two builds with `BUFFERS=1` before the command above. Add `BASELINE=1` f
 
 The first mouse movement alone took 26.9 and 29.8 ms with the camera still facing the pier. The extended check records it separately from the drag, unlike the original test. Initial loading still took up to 100.2 ms in the new run. Every reveal submitted the complete room on the first frame, including on touch. Frame intervals can still exceed 16.7 ms. Walking past without looking inside left both room materials unprepared.
 
+#### Input while tiles arrive
+
+[Stand at the De Werf sign](https://leuven.site/?roam=72.86276,295.01695,2.481&camera=first&pitch=0&light=day) in a 375 × 760 window. Move the pointer without dragging. Drag right from the brick pier to the window and back. Check the lettering, the prints and the light after pressing **L**. The first moving frame applies the whole turn before starting another tile. While the camera turns and for 100 ms afterwards, new tiles get a 0.4 ms start budget each frame. A tile already started can finish. The normal budget is 2 ms.
+
+The [street renderer](../../web/src/game/streetPrograms.ts) starts linking the distant road, building and tree programs while workers decode the first tiles. It prepares the leaf and two bark images on separate frames. [Check both tree layouts, the binding to the street render target and continuous input at 30, 60 and 120 fps](tests/streetPrograms.test.ts).
+
+The [input check](bake/verify-look.mjs) lets the pavement through and holds real decoded map tiles until the drag. Numbers below are from local Chrome on mini. Touch uses browser emulation. The delay runs from the browser input timestamp through CPU submission. The longest interval covers the first 15 frames. A gap over 25 ms counts as a missed frame on this 60 Hz display.
+
+| Test | Queued tiles | Input to submission (ms) | Longest interval (ms) | Gaps over 25 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Pointer only | 0 → 0 | 6.2 → 14 | 17.6 → 17 | 0 → 0 |
+| Drag with clear queue | 0 → 0 | 20.9 → 17.7 | 29.8 → 30.9 | 1 → 1 |
+| Drag during load | 30 → 33 | 24.8 → 23.8 | 44.6 → 17.6 | 1 → 0 |
+| Touch during load | 30 → 33 | 53.8 → 54.3 | 44.6 → 17.1 | 1 → 0 |
+| Drag back | 0 → 0 | 12.3 → 15.3 | 17 → 17.4 | 0 → 0 |
+
+To release fewer tiles before the drag, set `STRESS=1`. With 35 tiles queued, the longest interval was 17.6 ms for the mouse and 17.3 ms for touch. The browser reported 41.1 ms from the touch timestamp to the handler, before the game could turn the camera. The two builds can be compared by running the same script with `BASELINE=1` against the earlier build. Every drag moved the view by 0.828 radians on the first frame and restored the original heading on return. The window appeared immediately and the queue drained. Input delivery and occasional long frames remain visible even with an empty queue.
+
+```sh
+node --import tsx cities/leuven/bake/verify-look.mjs http://127.0.0.1:8787 shots/first-look
+```
+
 ### Pepas at Naamsestraat 36
 
 [Face the corner door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or search for **Pepas Vegan Frituur** under **Explore**. Walk straight through the doorway. Turn towards the lit snack case, look right for the neon above the bench and look back at Collegeberg through the side window. Walk back out or use **E** to return to the street. In third person, the view switches to first person inside and returns to the previous view outside.

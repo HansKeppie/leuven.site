@@ -133,6 +133,25 @@ export class City {
     if (!this.workers.length) for (let i = 0; i < Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 1)); i++) { const w = new Worker(new URL('./tile.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e) => { const j = this.jobs.get(e.data.id); this.jobs.delete(e.data.id); if (e.data.error) j?.no(e.data.error); else j?.ok(e.data); }; this.workers.push(w); }
     return new Promise((ok, no) => { const id = ++this.jid; this.jobs.set(id, { ok, no }); this.workers[id % this.workers.length].postMessage({ id, url: new URL(url, location.href).href, streetOverlay, roofs, blockTileSize }); });
   }
+  // These shaders can arrive several frames after the local pavement.
+  // Read once after update, when the street trees have been created.
+  streetMaterials() {
+    const materials: [THREE.Material, THREE.BufferGeometry?][] = [];
+    const images: THREE.IUniform<THREE.Texture | null>[] = [];
+    if (this.have.f?.size) materials.push([this.mats.farov]);
+    if (this.have.b?.size || this.have.m?.size) materials.push([this.mats.bld]);
+    const trees = this.streetTrees?.mesh;
+    if (trees && this.showTrees && this.have.t?.size) {
+      // Packed roads have no position or normal attribute. Their
+      // programs differ from both kinds of tree, even without drawing.
+      const distant = this.treeGeo[1];
+      materials.push([treeMaterial, distant], [treeDepth, distant],
+        [trees.material, trees.geometry], [trees.userData.depth, trees.geometry]);
+      const { leafAtlas, barkScan, barkNormals } = trees.material.uniforms;
+      images.push(leafAtlas, barkScan, barkNormals);
+    }
+    return { materials, images };
+  }
   groundLoaded(x: number, z: number) {
     return this.tiles.get(`g${Math.floor(x / 1000)}_${Math.floor(-z / 1000)}`)?.state === 2;
   }
