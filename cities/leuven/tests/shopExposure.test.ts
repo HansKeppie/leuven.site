@@ -1,3 +1,4 @@
+import { jazzRoom, kater } from '../../../shared/kater.ts';
 import { PerspectiveCamera } from 'three';
 import { expect, it } from 'vitest';
 import { chipShop, pepas } from '../../../shared/pepas.ts';
@@ -60,4 +61,51 @@ it('responds less to an overcast street and shields the bright counter at night'
   expect(settled(1, 0)).toBeLessThan(1);
   cam.rotation.y = pepas.yaw + Math.PI;
   expect(settled(0, 0)).toBeCloseTo(1, 2);
+});
+
+it.each([1.6, 0.47])('meters the bar with the actual door and two panes, aspect %s', (aspect) => {
+  const cam = lens(aspect),
+    gain = shopExposure();
+  const set = (d: number, turn = 0) => {
+    const p = jazzRoom.at(0, d);
+    cam.position.set(p.x, 1.65, p.z);
+    cam.rotation.set(0, kater.yaw + turn, 0, 'YXZ');
+  };
+  const adapt = (d: number, night = 0, rain = 0, n = 120) => {
+    let current = 1;
+    for (let i = 0; i < n; i++) current = gain(1 / 60, cam, 0, d, night, rain, jazzRoom);
+    return current;
+  };
+  set(0.6);
+  expect(adapt(2)).toBe(1);
+  set(-3);
+  expect(shopDaylight(cam, 0, jazzRoom)).toBe(0);
+  const sun = adapt(3);
+  expect(sun).toBeGreaterThan(1.35);
+  expect(sun).toBeLessThan(2 ** 0.46);
+  expect(adapt(3, 0, 1)).toBeLessThan(sun);
+  expect(adapt(3, 1)).toBeCloseTo(2 ** -0.13, 2);
+  set(-1.3, Math.PI);
+  expect(shopDaylight(cam, 0, jazzRoom)).toBeGreaterThan(0.38);
+  expect(adapt(1.3)).toBeCloseTo(1, 3);
+});
+
+it('stays stable across two reversals and drops the old gain on a distant jump', () => {
+  const cam = lens(),
+    gain = shopExposure();
+  cam.rotation.set(0, kater.yaw, 0, 'YXZ');
+  let last = 1;
+  for (const target of [-3, 0.6, -3, 0.6, -3]) {
+    const p = jazzRoom.at(0, target);
+    cam.position.set(p.x, 1.65, p.z);
+    for (let i = 0; i < 80; i++) {
+      const y = gain(i === 0 ? 0.4 : 1 / 60, cam, 0, -target, 0, 0, jazzRoom);
+      expect(Math.abs(y - last)).toBeLessThan(0.065);
+      last = y;
+    }
+    expect(target < 0 ? last > 1.3 : last < 1.01).toBe(true);
+  }
+  const p = chipShop.entry;
+  cam.position.set(p.x, 1.65, p.z);
+  expect(gain(1 / 60, cam, 0, undefined, 0, 0)).toBe(1);
 });

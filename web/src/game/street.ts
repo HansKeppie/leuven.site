@@ -5259,10 +5259,11 @@ export function enterStreet(
     prints.update(dt, x, z, facing, U.uShower.value,
       !room && !flight.mode && !boat && !car.active && !bus.onboard && !rail.active && !cycle && !fall.active && !person.riding,
       footstep, moving && lift < 0.04 ? follow.model : undefined);
+    const adapting = indoors?.room === chipShop || indoors?.room === jazzRoom ? indoors : undefined;
     const renderOptions = {
       ...sky.state,
-      expo: sky.state.expo * exposure(dt, cam, fries.height, indoors?.room === chipShop ? -indoors.d : undefined,
-        sky.state.night, U.uShower.value),
+      expo: sky.state.expo * exposure(dt, cam, adapting?.height, adapting && -adapting.d,
+        sky.state.night, U.uShower.value, adapting?.room === jazzRoom ? jazzRoom : chipShop),
       dist: 20,
       time: now / 1000,
       flash: 0,

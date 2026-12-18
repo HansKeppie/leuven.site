@@ -431,6 +431,18 @@ node --import tsx cities/leuven/bake/verify-bloom.mjs http://127.0.0.1:8787 shot
 node --import tsx cities/leuven/bake/verify-wet-rays.mjs http://127.0.0.1:8787 shots/wet-rays
 ```
 
+## Daylight at De Blauwe Kater
+
+[Walk in from Mechelsestraat](https://leuven.site/?roam=-74.94749,-196.55664,2.03837&camera=first&pitch=0.1&light=day&torch=off). Step back and forth through the doorway twice. Inside, turn from the brass taps to the chandelier. The bar should gradually brighten and hold steady as you look up. Look back towards the street and the brightness should settle again before you step out. Compare the [saved bar view](https://leuven.site/?roam=-85.24632,-188.20870,1.96816&camera=first&pitch=-0.16&light=day&torch=off) in clear weather, rain and at night.
+
+The [exposure control](../../web/src/game/shopExposure.ts) estimates the fraction of the view covered by the door and two windows. The daylight lift reaches 0.46 stops in the sheltered part of the room. When following a character it waits for the camera to pass through the doorway too.
+
+```sh
+npm test -- cities/leuven/tests/shopExposure.test.ts cities/leuven/tests/kater.test.ts
+node --import tsx cities/leuven/bake/verify-bar-exposure.mjs http://127.0.0.1:8787 shots/bar-exposure
+node --import tsx cities/leuven/bake/verify-pepas-light.mjs http://127.0.0.1:8787 shots/pepas-light
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.
