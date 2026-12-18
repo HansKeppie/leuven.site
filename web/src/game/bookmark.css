@@ -1,0 +1,34 @@
+.street-ui .window-puzzle.bookmark-game {
+  background: #312229;
+  border-color: #b8814d;
+}
+.bookmark-game .shelf-views {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.bookmark-game canvas:not([hidden]) {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  box-sizing: border-box;
+  border: 3px solid #fff0ca;
+}
+.bookmark-game p {
+  margin: 10px 0 16px;
+  line-height: 1.4;
+}
+.bookmark-game p:last-of-type {
+  color: #ffdf97;
+}
+.bookmark-game footer {
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+@media (max-width: 470px) and (min-height: 580px) {
+  .bookmark-game .shelf-views {
+    grid-template-columns: 1fr;
+    max-width: min(100%, 33dvh);
+    margin-inline: auto;
+  }
+}

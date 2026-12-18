@@ -183,6 +183,7 @@ import { byBrewery, inBrewery, localBrewery, stella, visitorCamera, visitorWalk 
 import { brewery as stellaTour } from './stella.ts';
 import { barboek, werf } from '../../../shared/fittedFronts.ts';
 import { domus, domusArrival, domusDoor, taproom } from '../../../shared/domus.ts';
+import { bookmarkGame } from './bookmarkGame.ts';
 import { serveCoffee } from './coffeeSurface.ts';
 import { atCoffeeBar, bookArrival, bookDoor, bookshop } from '../../../shared/barboek.ts';
 import { cafePace, deWerf } from '../../../shared/werf.ts';
@@ -1299,6 +1300,7 @@ export function enterStreet(
     person.pitch = 0.19;
   }, () => look.focus());
   const chocolates = chocolateCounter(t, pauseAtCounter, () => look.focus());
+  const bookmark = bookmarkGame(t, scene, pauseAtCounter, () => look.focus());
   const orders = orderCounter(t, pauseAtCounter, () => look.focus());
   const delivery = friesTicket(t, scene, pauseAtCounter, () => look.focus(),
     () => places.setMarker(delivery.run.pin), () => go(chipShop.approach));
@@ -1969,6 +1971,7 @@ export function enterStreet(
       flowers.give,
       chocolates.start,
       programme.start,
+      bookmark.start,
       orders.start,
       delivery.start,
       fanlight,
@@ -1996,6 +1999,7 @@ export function enterStreet(
     wafers.panel,
     hunt.panel,
     programme.panel,
+    bookmark.panel,
     orders.panel,
     delivery.panel,
     loop.panel,
@@ -2831,7 +2835,7 @@ export function enterStreet(
         e.preventDefault();
         return;
       }
-      if (landingScore.panel.open || pottery.panel.open || loop.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) return;
+      if (landingScore.panel.open || pottery.panel.open || loop.panel.open || bookmark.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) return;
       if (tower.panel.open) {
         tower.key(e);
         return;
@@ -2920,6 +2924,7 @@ export function enterStreet(
         if (e.code === 'KeyF' && !fromTower.hidden) fromTower.click();
         if (e.code === 'KeyF' && !flowers.give.hidden) flowers.give.click();
         if (e.code === 'KeyF' && !chocolates.start.hidden) chocolates.start.click();
+        if (e.code === 'KeyF' && !bookmark.start.hidden) bookmark.start.click();
         if (e.code === 'KeyF' && !orders.start.hidden) orders.start.click();
         if (e.code === 'KeyG' && !delivery.start.hidden) delivery.start.click();
         if (e.code === 'KeyF' && !programme.start.hidden) programme.start.click();
@@ -3023,7 +3028,7 @@ export function enterStreet(
       }
     }
     if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
-        chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) dt = 0;
+        chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || bookmark.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -3394,6 +3399,7 @@ export function enterStreet(
       coffee = undefined;
     }
     programme.start.hidden = indoors?.room !== foyer;
+    bookmark.update(indoors?.room === bookshop ? indoors : undefined, dt);
     orders.start.hidden = indoors?.room !== chipShop || indoors.d > -1.04 || !!delivery.run.pin;
     delivery.start.hidden = orders.start.hidden;
     fanlight.hidden = indoors?.room !== entranceHall;
@@ -3955,7 +3961,7 @@ export function enterStreet(
     if (waitingForChurch) action.disabled = !sanctuary.failed;
     root.classList.toggle(
       'compact-actions',
-      !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
+      !bookmark.start.hidden || !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
     );
     view.hidden = fall.active || vault.active || football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
     jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
@@ -4735,6 +4741,7 @@ export function enterStreet(
     };
     const closeUp = shopping.panel.open ? shopping.frame(windows.loadedHeight(mediterranee.file))
       : diningGame.panel.open ? diningGame.frame(windows.loadedHeight(filosofia.file))
+      : bookmark.panel.open ? bookmark.frame()
       : puzzle.panel.open ? puzzle.frame(windows.loadedHeight(lukemieke.file)) : undefined;
     if (closeUp) takeCloseUp(cam, en.canvas, closeUp, (lens) => en.post.render(scene, lens, renderOptions));
     else en.post.render(scene, cam, renderOptions);
@@ -4766,6 +4773,7 @@ export function enterStreet(
     car.dispose();
     players.dispose();
     rooms.dispose();
+    bookmark.clear();
     delivery.clear();
     fries.dispose();
     windows.dispose();

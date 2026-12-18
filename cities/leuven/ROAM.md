@@ -359,6 +359,14 @@ The [interior photos](SOURCES.md) guide the finishes. The ground floor is open t
 
 The [photo references](SOURCES.md) show the counter, hanging glasses, book tables and seating. This is a compact interpretation of the shop within the front building. The layout and the route between the rooms are estimates. [Check both doorways and all three windows](tests/schrijnmakersstraat.test.ts), [walk to the till and order on touch](bake/verify-barboek.mjs), [check the passage in rain](bake/verify-rain-cover.mjs) and [walk the street to Vaartstraat](bake/verify-w250.mjs).
 
+#### The lost bookmark
+
+[Meet the reader at the coffee counter](https://leuven.site/?roam=40.03561,-130.99489,0.4766&camera=first&pitch=-0.16). Press **F** or tap **Lost bookmark**. Look at the book spines and the view towards the arch. The two pictures come from the shelf where the reader left a red ribbon. **Another clue** describes the shelf in words.
+
+Walk along the aisle between the low shelves and the book tables. Use **Search shelf** when you spot the ribbon. A wrong shelf leaves the search open. Return to the reader and press **F** to give the bookmark back. The next search takes you to a different shelf. Cancelling or leaving the shop keeps the same shelf for your next attempt during this visit.
+
+[Check all three routes](tests/bookmark.test.ts) and [try the wrong shelf, an extra clue and a Dutch touch journey](bake/verify-bookmark.mjs).
+
 ### De Werf at Hogeschoolplein 5
 
 [Stand beneath the lanterns](https://leuven.site/?roam=75.19551,294.52474,2.481&camera=first&pitch=0.16) or choose **De Werf** in Explore. Walk between the benches to the counter. Turn left at the first row of chairs, then look back across the window table towards the square. Walk out or use **E** to return to the terrace.
