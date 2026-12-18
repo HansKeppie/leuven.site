@@ -191,6 +191,7 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
     else lamp.position.set(-axleOffset(van ? 'van' : 'car', slot) - 0.772, 0.735, 0.578 * side);
     brakes.add(lamp);
   }
+  let lastSpeed = 0, brakeHold = 0;
   brakes.visible = false;
   body.add(brakes);
   const gauge = new T.BoxGeometry(0.008, 0.066, 0.007).translate(0, 0.031, 0);
@@ -211,6 +212,16 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
     drop,
     door,
     rim,
+    brakes,
+    // Use the distance actually travelled through queues and junctions.
+    // Hold the lamps through the stop, and bridge brief gaps in deceleration.
+    follow(x: number, z: number, dt: number) {
+      const speed = drive.update(x, z, dt);
+      if (dt <= 0) return;
+      brakeHold = lastSpeed - speed > .65 * dt ? .22 : Math.max(0, brakeHold - dt);
+      brakes.visible = speed < .08 || brakeHold > 0;
+      lastSpeed = speed;
+    },
     dent(x: number, z: number, power: number) {
       crumple(body, shell, x, z, power);
     },

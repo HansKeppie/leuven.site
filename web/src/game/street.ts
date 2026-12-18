@@ -4678,7 +4678,7 @@ export function enterStreet(
       take?.target,
       crash,
     );
-    reflectHeadlights(people.traffic(), cam.position, nav);
+    reflectHeadlights(people.traffic(), cam.position, nav, car.driven);
     audio.playRoad(soundWall, !!nave, enclosed);
     square.shadows(person, cam.position, shadowCasters, contacts);
     flowers.update(

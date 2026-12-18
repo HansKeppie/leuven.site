@@ -62,7 +62,7 @@ it('cuts each reflection off at a wall and leaves dry pavement and daylight alon
   expect(U.uWetLampCount.value).toBe(0);
 });
 
-it('bounds the work to two nearby oncoming pairs and drops receding and hidden vehicles', () => {
+it('bounds the work to two nearby pairs and drops hidden vehicles and views beside a door', () => {
   place(-8);
   place(-4);
   const nearest = place(4, 0, 3);
@@ -75,4 +75,53 @@ it('bounds the work to two nearby oncoming pairs and drops receding and hidden v
   nearest.root.rotation.y = Math.PI;
   reflect(fleet, new Vector3(-12, 1.6, 0), nav);
   expect(U.uWetLampCount.value).toBe(4);
+});
+
+it('brightens both rear reflections when traffic slows and holds them through a stop', () => {
+  const car = place();
+  const behind = new Vector3(-12, 1.64, 0);
+  car.follow(0.6, 0, 0.1);
+  reflect(fleet, behind, nav);
+  expect(U.uWetLampCount.value).toBe(2);
+  const tail = U.uWetLamps.value[0].w;
+  expect(tail).toBeLessThan(0);
+  car.follow(0.96, 0, 0.1);
+  reflect(fleet, behind, nav);
+  const brake = U.uWetLamps.value[0].w;
+  expect(brake).toBeLessThan(4 * tail);
+  for (const [i, lamp] of car.brakes.children.entries()) {
+    const source = lamp.getWorldPosition(new Vector3());
+    const reflected = U.uWetLamps.value[i];
+    expect(source.distanceTo(new Vector3(reflected.x, reflected.y, reflected.z))).toBeLessThan(1e-6);
+    expect(U.uWetLines.value[i].x).toBeLessThan(0);
+  }
+  car.follow(0.96, 0, 0.1);
+  car.follow(0.96, 0, 1);
+  car.follow(0.96, 0, 0);
+  reflect(fleet, behind, nav);
+  expect(U.uWetLamps.value[0].w).toBeCloseTo(brake);
+  car.follow(1.46, 0, 0.1);
+  reflect(fleet, behind, nav);
+  expect(U.uWetLamps.value[0].w).toBeCloseTo(tail);
+  reflect(fleet, eye, nav);
+  expect(U.uWetLamps.value[0].w).toBeGreaterThan(0);
+});
+
+it('uses the player van once in the same four slots and blocks red light at a wall', () => {
+  const van = place(0, 0, 3);
+  const chase = new Vector3(-8, 2.5, 0);
+  van.instruments(3, 0.3, true);
+  reflect(fleet, chase, nav, van);
+  expect(U.uWetLampCount.value).toBe(2);
+  const left = U.uWetLamps.value[0];
+  expect(left.x).toBeCloseTo(-2.457);
+  expect(left.w).toBeLessThan(-1);
+  reflect([], chase, { wallClear: (p) => p.x > -5 || p.z < 0 }, van);
+  expect(U.uWetLampCount.value).toBe(1);
+  expect(U.uWetLamps.value[0].z).toBeLessThan(0);
+  reflect([], chase, { wallClear: (p) => p.x > -5 }, van);
+  expect(U.uWetLampCount.value).toBe(0);
+  U.uShower.value = 0;
+  reflect([], chase, nav, van);
+  expect(U.uWetLampCount.value).toBe(0);
 });

@@ -1064,7 +1064,7 @@ export function population(
         const limit = a.bike && cycleLimits.get(path);
         if (kind === 'driving' || a.turning || (limit && !throughTraffic(limit, kind, -a.direction, U.uHour.value))) {
           if (d > 20 && !departure) retire(a);
-          else if (a.vehicle) a.vehicle.update(x, z, dt);
+          else if (a.vehicle) a.vehicle.follow(x, z, dt);
           else if (a.bike) a.bike.update(dt, 0, 0);
           else if (a.walk) {
             a.pace = a.lateral = 0;
@@ -1253,7 +1253,7 @@ export function population(
       }
       if (a.vehicle) {
         if (!moving) a.pace = 0;
-        a.vehicle.update(moving ? pos.x : x, moving ? pos.z : z, dt);
+        a.vehicle.follow(moving ? pos.x : x, moving ? pos.z : z, dt);
       }
       // Off-centre walks cover different distances on the inside and outside
       // of a bend. Face the actual travel, including a sidestep off the route.

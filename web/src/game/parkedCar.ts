@@ -752,6 +752,9 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     get root() {
       return root;
     },
+    get driven() {
+      return active ? car : undefined;
+    },
     parked,
     drivers,
     step,

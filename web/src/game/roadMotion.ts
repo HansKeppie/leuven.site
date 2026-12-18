@@ -131,6 +131,7 @@ export function roadVehicle(
       w.mesh.position.set(w.x, tyreRadius + w.ground - height, w.z);
       w.mesh.rotation.x = bank;
     }
+    return speed;
   }
   return {
     root,

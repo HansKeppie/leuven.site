@@ -6,7 +6,7 @@ uniform int uWetLampCount;
 uniform vec4 uWetLamps[4];
 uniform vec3 uWetLines[4];
 vec3 wetHeadlights(vec3 world,vec3 normal,vec3 surface,float film,float grain) {
-  float sum = 0.;
+  vec3 sum = vec3(0.);
   float eyeHeight = dot(cameraPosition - world,normal);
   if(eyeHeight < .12) return vec3(0.);
   for (int i=0; i<4; i++) {
@@ -25,8 +25,9 @@ vec3 wetHeadlights(vec3 world,vec3 normal,vec3 surface,float film,float grain) {
     float lateral = (across+.24*dot((surface-normal).xz,vec2(-line.y,line.x)))/width;
     float falloff = exp(-1.5*depth*depth-1.6*lateral*lateral);
     float breakup = .19+1.07*smoothstep(.32,.68,grain+1.8*dot((surface-normal).xz,line.xy));
-    sum += lamp.w*falloff*breakup*smoothstep(.12,.6,along)*(1.-smoothstep(9.,14.,along));
+    vec3 tint = lamp.w < 0. ? vec3(1.,.026,.009) : vec3(1.,.945,.81);
+    sum += tint*abs(lamp.w)*falloff*breakup*smoothstep(.12,.6,along)*(1.-smoothstep(9.,14.,along));
   }
-  return vec3(1.,.945,.81)*sum*film;
+  return sum*film;
 }
 `;

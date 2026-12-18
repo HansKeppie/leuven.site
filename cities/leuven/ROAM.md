@@ -26,7 +26,11 @@ Choose **Explore → Pole vault** or [go to the runway at Gaston Roelants](https
 
 [Look down Bondgenotenlaan at night](https://leuven.site/?roam=1001.8,-141.8,0.89855&camera=first&pitch=-0.16&light=night&torch=off). Select **Rain** and wait for a car to turn onto Tiensevest. The two strips of light follow its headlamps across wet asphalt. The paint on the crossing and the pavement texture break up each reflection.
 
-The ground shader handles the two nearest oncoming traffic vehicles. [Check both lamps, a wall and a stationary car](tests/wetHeadlights.test.ts). [Replay the turn](bake/verify-wet-headlights.mjs) to compare the same view with and without the effect. On mini in desktop Chrome, both runs measured 16.7 ms at the 95th percentile over 90 frames. Clearing the rain disables the effect.
+The ground shader shares four lamps between the two nearest vehicles facing towards or away from you, including your own car in chase view. [Check both lamps, a wall and a stationary car](tests/wetHeadlights.test.ts). [Replay the turn](bake/verify-wet-headlights.mjs) to compare the same view with and without the effect. On mini in desktop Chrome, both runs measured 16.7 ms at the 95th percentile over 90 frames. Clearing the rain disables the effect.
+
+[Stand behind traffic approaching the junction at dusk](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off). Select **Rain** and watch a van brake. The two red strips on the street brighten as it slows down, hold at the stop and fade to the running lights as it pulls away. The model uses actual deceleration in traffic and the brake pedal in the vehicle you drive.
+
+Pass `--brakes` to [the same walk](bake/verify-wet-headlights.mjs) to check the red component at the stop and through the turn. Over 90 frames of the same turn on mini, the 95th percentile was 16.8 ms with the reflections off and 16.7 ms with them on.
 
 ## Shop placement
 

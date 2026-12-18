@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
 const origin = process.argv[2] ?? 'http://localhost:8787';
-const start = { x: 1001.8, z: -141.8 };
-const to = { x: 992, z: -149.6 };
+const brakes = process.argv.includes('--brakes');
+const start = brakes ? { x: 1005, z: -132 } : { x: 1001.8, z: -141.8 };
+const to = brakes ? { x: 999.63, z: -143.35 } : { x: 992, z: -149.6 };
 await streetWalk('Wet headlights', async ({ page, arrive, aim, shot, position }) => {
   await page.addInitScript(() => {
     localStorage.setItem('leuven.multiplayer', 'off');
@@ -20,7 +21,7 @@ await streetWalk('Wet headlights', async ({ page, arrive, aim, shot, position })
   await arrive(start, to, () => window.scene.children.some((o) => o.name === 'driving'), true);
   if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
   const weather = page.getByLabel('Weather', { exact: true });
-  await page.getByLabel('Street lighting').selectOption('night', { force: true });
+  await page.getByLabel('Street lighting').selectOption(brakes ? 'dusk' : 'night', { force: true });
   await weather.selectOption('clear', { force: true });
   await aim(to, -0.16);
   await page.waitForTimeout(620);
@@ -50,7 +51,7 @@ await streetWalk('Wet headlights', async ({ page, arrive, aim, shot, position })
   const wet = await frames();
   console.log('Wet', wet);
   await shot('rain');
-  await page.evaluate(() => {
+  await page.evaluate((brakes) => {
     const { e, U } = window.lb;
     const post = e.post,
       render = post.render;
@@ -91,16 +92,25 @@ await streetWalk('Wet headlights', async ({ page, arrive, aim, shot, position })
         ctx.drawImage(e.canvas, 0, 0);
         return ctx.getImageData(0, 0, surface.width, surface.height).data;
       };
-      U.uWetLampCount.value = 0;
+      // Isolate just the rear lamps for the red-channel comparison.
+      const lights = U.uWetLamps.value.slice(0, count);
+      const gain = lights.map(lamp => lamp.w);
+      if (brakes) lights.forEach(lamp => { if (lamp.w < 0) lamp.w = 0; });
+      else U.uWetLampCount.value = 0;
       const off = frame();
       U.uWetLampCount.value = count;
+      lights.forEach((lamp, i) => { lamp.w = gain[i]; });
       const on = frame();
       let pixels = 0;
-      for (let i = 0; i < on.length; i += 4) if (on[i] - off[i] > 14) pixels++;
+      for (let i = 0; i < on.length; i += 4) {
+        const red = on[i] - off[i], green = on[i+1] - off[i+1];
+        if (red > 14 && (!brakes || red > 2 * green)) pixels++;
+      }
       window.changed = pixels;
     };
-    window.findCar = () => {
-      for (let i = 0; i < 420; i++) {
+    const previous = new Map();
+    window.findCar = (stop) => {
+      for (let i = 0; i < (brakes ? 900 : 420); i++) {
         e.frame(0.06, (now += 60));
         for (const car of window.scene.children) {
           if (!car.visible || car.name !== 'driving') continue;
@@ -114,20 +124,42 @@ await streetWalk('Wet headlights', async ({ page, arrive, aim, shot, position })
           const facing = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d;
           const centre = (dx * Math.sin(window.cam.rotation.y) + dz * Math.cos(window.cam.rotation.y)) / d;
           const steer = car.getObjectByName('Front right')?.rotation.y;
-          if (facing < 0.68 || centre < 0.65 || Math.abs(steer) < 0.12) continue;
+          let brightness;
+          if (brakes) {
+            const last = previous.get(car);
+            previous.set(car, {x, z});
+            const group = car.getObjectByName('Brake lights');
+            if (!last || centre < .88 || facing > -.65 || group.visible !== stop) continue;
+            const moved = Math.hypot(last.x-x, last.z-z);
+            if (stop ? moved > .0001 : moved < .05 || Math.abs(steer) < .055) continue;
+            const lamps = U.uWetLamps.value.slice(0, U.uWetLampCount.value);
+            const matches = group.children.map(lamp => {
+              const p = lamp.getWorldPosition(car.position.clone());
+              return lamps.find(v => v.w < 0 && Math.hypot(v.x-p.x,v.y-p.y,v.z-p.z) < .01);
+            });
+            if (matches.some(v => !v)) continue;
+            brightness = -matches[0].w;
+          } else if (facing < 0.68 || centre < 0.65 || Math.abs(steer) < 0.12) continue;
           capture = true;
           e.frame(0, now);
           capture = false;
-          if (window.changed < 220) continue;
-          return { x, z, d, steer, facing, centre, changed: window.changed, lamps: U.uWetLampCount?.value ?? 0 };
+          if (window.changed < (brakes ? 75 : 220)) continue;
+          return { x, z, d, steer, facing, centre, brightness, changed: window.changed, lamps: U.uWetLampCount?.value ?? 0 };
         }
       }
     };
-  });
-  const first = await page.evaluate(() => window.findCar());
+  }, brakes);
+  const stopped = brakes && await page.evaluate(() => window.findCar(true));
+  if (brakes) {
+    await shot('stopped');
+    console.log('Stopped', stopped);
+    assert.ok(stopped?.brightness > .5);
+  }
+  const first = await page.evaluate(() => window.findCar(false));
   console.log('Turn', first);
   await shot('turn');
-  assert.ok(first?.lamps >= 2 && first.lamps <= 4 && first.changed >= 220);
+  assert.ok(first?.lamps >= 2 && first.lamps <= 4 && first.changed >= (brakes ? 75 : 220));
+  if (brakes) assert.ok(stopped.brightness > first.brightness * 3);
   const off = await page.evaluate(() => window.timing(false));
   const on = await page.evaluate(() => window.timing(true));
   console.log('Same frame, mini', { off, on });
