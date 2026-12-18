@@ -1,6 +1,7 @@
 import { CITY } from '../../../shared/city.ts';
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
+import { STREET_GUST, streetWind } from './streetWind.ts';
 
 const V_BODY = /* glsl */ `
 attribute vec4 inst; varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp; uniform float uKeep,uLeaf; uniform vec3 uStreetTreeRange;
@@ -83,6 +84,8 @@ const leafAtlas = { value: null as THREE.Texture | null };
 const streetTreeVertex =
   COMMON_VERT +
   `
+${STREET_GUST}
+uniform vec4 uStreetWind;
 attribute vec4 tree;
 attribute float pruning;
 varying vec2 vUV;
@@ -96,7 +99,6 @@ void main(){
   float crown=smoothstep(.22,.62,p.y);
   p.y+=crown*(.025*sin(position.x*11.+position.z*9.+seed*19.)-.014);
   p.xz=rotate*p.xz*(.91+.23*seed)+crown*(seed-.5)*vec2(.035,.025);
-  p.x+=sin(uTime*1.12+tree.x*.19+position.y*4.)*.003*position.y*position.y;
   if(pruning>2.5){
     p.xz*=1.13+seed*.29;
     p.y*=.94+.08*cos(seed*21.6);
@@ -108,6 +110,12 @@ void main(){
     p.xz*=min(1.,cap/max(radius,.001));
     p.y=mix(p.y*.82,.23+(p.y-.27)*1.12,smoothstep(.14,.30,p.y));
   }
+  // The crown bends later and further than the trunk. Use the same
+  // displacement for the near tree, district model and depth pass.
+  float t=uStreetWind.z-.19*position.y;
+  float gust=streetGust(tree.xz,uStreetWind.xy,t);
+  float sway=gust+.16*sin(1.12*t+seed*6.28+position.y*4.);
+  p.xz+=uStreetWind.xy*(uStreetWind.w*.009*sway*position.y*position.y);
   vLocal=position; vW=tree.xyz+p*tree.w; vN=vec3(0.);
   vN.xz=rotate*normal.xz; vN.y=normal.y;
   vShade=seed; vUV=uv;
@@ -283,7 +291,7 @@ export class StreetTrees {
     const barkScan = { value: null as THREE.Texture | null };
     const barkNormals = { value: null as THREE.Texture | null };
     const barkReady = { value: 0 };
-    const uniforms = { ...U, leafAtlas, barkScan, barkNormals, barkReady };
+    const uniforms = { ...U, uStreetWind: streetWind, leafAtlas, barkScan, barkNormals, barkReady };
     const material = new THREE.ShaderMaterial({
       uniforms,
       vertexShader: streetTreeVertex,

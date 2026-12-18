@@ -9,6 +9,7 @@ import { peacockRoom, raffat, raffatArrival, raffatLevel, raffatPace } from '../
 import { baracca, pizzaArrival, pizzaDoor, pizzeria } from '../../../shared/baracca.ts';
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
+import { sampleStreetWind } from '../engine/streetWind.ts';
 import { streetPrograms, streetTileBudget } from './streetPrograms.ts';
 import { streetHidden, type StreetView, type HiddenWindow } from './roomVisibility.ts';
 import { closeUpCamera } from '../engine/closeUp.ts';
@@ -3282,6 +3283,7 @@ export function enterStreet(
       en.sDirty = true;
       propTick = -Infinity;
     }
+    sampleStreetWind(now, reduced);
     if (clueChanged(mode, U.uShower.value, rainTarget, conditions.cloud ?? 0, U.uLamps.value, U.uSunDir.value.y)) {
       booking.lightChanged();
       bookmark.lightChanged();

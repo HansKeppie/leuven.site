@@ -2,6 +2,7 @@ import { Vector4, type MeshStandardMaterial, type Object3D } from 'three';
 import { guzzi } from '../../../shared/fittedFronts.ts';
 import { trattoria } from '../../../shared/guzzi.ts';
 import { U } from '../engine/env.ts';
+import { STREET_GUST, streetWind } from '../engine/streetWind.ts';
 import type { StreetView } from './roomVisibility.ts';
 
 const c = Math.cos(guzzi.yaw),
@@ -21,7 +22,6 @@ export function gardenBreeze() {
     }
     return true;
   }
-  let elapsed = 0;
   let garden: Object3D | undefined, room: Object3D | undefined;
   return {
     wind,
@@ -33,14 +33,7 @@ export function gardenBreeze() {
       if (!garden) return;
       garden.visible = !!room?.visible && visible(view, level);
       if (!garden.visible) return;
-      const speed = view.reduced ? 0 : Math.min(1, Math.sqrt(Math.max(0, U.uWave.value) * 1.8));
-      if (!speed) {
-        wind.set(0, 0, elapsed, 0);
-        return;
-      }
-      const { x, y } = U.uWind.value;
-      elapsed += (view.motionStep ?? 0) * (0.74 + 0.46 * speed);
-      wind.set(c * x - s * y, s * x + c * y, elapsed, speed);
+      wind.copy(streetWind.value);
     },
   };
 }
@@ -58,9 +51,10 @@ export function gardenLight(surface: MeshStandardMaterial, wind: Vector4) {
       attribute float _root, _joint, _weight;
       uniform vec4 uBreeze;
       varying vec2 vGarden;
+      ${STREET_GUST}
       float gust(float x,float time){
-        float phase=time*2.15-.92*x;
-        return .43+.47*sin(phase)+.28*sin(phase*1.74+.9)+.12*sin(5.17*time+.41*x);
+        vec2 root=(modelMatrix*vec4(x,0.,-9.92,1.)).xz;
+        return streetGust(root,uBreeze.xy,time);
       }
     ` +
       shader.vertexShader.replace(
@@ -68,7 +62,8 @@ export function gardenLight(surface: MeshStandardMaterial, wind: Vector4) {
         `
       #include <begin_vertex>
       float t=uBreeze.z, speed=uBreeze.w;
-      vec2 dir=uBreeze.xy;
+      // Project the world wind onto the two local axes of the facade.
+      vec2 dir=uBreeze.xy*mat2(modelMatrix[0].xz,modelMatrix[2].xz);
       vGarden=vec2(0.);
       if(_joint<0.){
         // Compress the shadow grid slightly along the projection
@@ -97,7 +92,7 @@ export function gardenLight(surface: MeshStandardMaterial, wind: Vector4) {
           float lag=gust(_root,t-h*.055-.16);
           float curl=speed*_weight*_weight;
           transformed.y+=curl*(.038*lag+.017*sin(phase));
-          transformed.xz+=dir*curl*(.048*lag+.018*sin(phase*.74));
+          transformed.xz+=dir*curl*(.048*lag+.018*sin(5.77*t+_joint*3.85+_root*.962));
         }
       }
       `,

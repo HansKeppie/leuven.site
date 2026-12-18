@@ -465,12 +465,14 @@ SMALL=1 node --import tsx cities/leuven/bake/verify-w232.mjs http://127.0.0.1:87
 
 [Look across the right table in daylight](https://leuven.site/?roam=291.68443,500.65798,-2.09614&camera=first&pitch=-0.136&light=day). Watch a gust reach the red trim, bend the tall stems and lift the leaf tips. Look down at the patches of shade on the stone sill. They soften in rain and fade towards evening. The flowers on the indoor tables stay still.
 
-[The generator](bake/guzzi_interior.py) attaches each of the 520 leaves to one of 13 stems. It estimates the sill shadows from an angled projection of the leaves. [The shader](../../web/src/game/guzziGarden.ts) uses the street wind to move that pattern, the plants and the parasol fringe in a single extra draw. Turning away skips the draw and pauses the clock. Reduced motion keeps the calm pose.
+[The generator](bake/guzzi_interior.py) attaches each of the 520 leaves to one of 13 stems. It estimates the sill shadows from an angled projection of the leaves. [The shader](../../web/src/game/guzziGarden.ts) uses the street wind to move that pattern, the plants and the parasol fringe in a single extra draw. Turning away skips the draw. The [street wind](../../web/src/engine/streetWind.ts) travels along the weather direction. Street trees, their shadows and the garden use the same time and sample the gust at their own positions. Tree crowns bend later than their trunks. Reduced motion holds the trees and garden still.
+
+Face the dining room for three seconds and turn back. The first visible frame uses the current gust, even if the tab was in the background. The browser check compares that frame with the wind at the nearest street tree and checks that the hidden garden stayed idle.
 
 [Check the joints, still air and narrow views](tests/guzziGarden.test.ts). For the [browser comparison](bake/verify-guzzi.mjs), hold the camera and lighting fixed and render each of two wind speeds at two times. Both calm frames should match. Look for changes on the sills as well as in the canopy.
 
 ```sh
-GARDEN=1 node --import tsx cities/leuven/bake/verify-guzzi.mjs http://127.0.0.1:8787 shots/garden
+WIND=1 node --import tsx cities/leuven/bake/verify-guzzi.mjs http://127.0.0.1:8787 shots/garden
 ```
 
 ### MOK at Diestsestraat 165

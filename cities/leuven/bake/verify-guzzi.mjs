@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { trattoria, guzziDoor } from '../../../shared/guzzi.ts';
 import { verifyWalkIn } from './verifyWalkIn.mjs';
 
-const moving = process.env.GARDEN === '1';
+const gust = process.env.WIND === '1';
+const moving = gust || process.env.GARDEN === '1';
 // Redraw a single instant with an unchanged camera, exposure, grain
 // and room. Only the new garden draw receives the two wind samples.
 async function compareGarden(page, label) {
@@ -76,6 +77,57 @@ async function compareGarden(page, label) {
   if (label !== 'Pavement') assert.ok(result.gust > 85 && result.breeze > 85 && result.sill > 50);
 }
 
+// Look back into the room while the rest of the city stays in view.
+// Capture the very first garden submission on the return turn.
+async function turnAway(page, look) {
+  await look('inside', at(-1.02, -2.03), -0.04);
+  const hidden = await page.evaluate(() => {
+    const { e } = window.lb;
+    const garden = window.scene.getObjectByName('Guzzi_Garden');
+    const wind = e.r.properties.get(garden.material).uniforms.uBreeze.value;
+    const near = window.scene.getObjectByName('Street trees');
+    const far = window.scene.getObjectByName('District trees');
+    const street = near.material.uniforms.uStreetWind.value;
+    if (
+      near.userData.depth.uniforms.uStreetWind.value !== street ||
+      far.material.uniforms.uStreetWind.value !== street
+    )
+      throw new Error('Canopy and depth clocks differ');
+    let nearest = Infinity;
+    const roots = near.geometry.attributes.tree;
+    for (let i = 0; i < near.geometry.instanceCount; i++)
+      nearest = Math.min(
+        nearest,
+        Math.hypot(roots.getX(i) - window.cam.position.x, roots.getZ(i) - window.cam.position.z),
+      );
+    const direct = e.r.renderBufferDirect;
+    window.firstGust = null;
+    e.r.renderBufferDirect = function (camera, scene, g, m, o) {
+      if (o === garden) {
+        window.firstGust = { garden: wind.toArray(), tree: street.toArray(), now: performance.now() };
+        e.r.renderBufferDirect = direct;
+      }
+      return direct.apply(this, arguments);
+    };
+    return { visible: garden.visible, nearest, wind: wind.toArray(), now: performance.now() };
+  });
+  assert.equal(hidden.visible, false);
+  assert.ok(hidden.nearest < 142);
+  await page.waitForTimeout(3000);
+  const still = await page.evaluate(() => {
+    const garden = window.scene.getObjectByName('Guzzi_Garden');
+    return [window.firstGust, window.lb.e.r.properties.get(garden.material).uniforms.uBreeze.value.toArray()];
+  });
+  assert.deepEqual(still, [null, hidden.wind]);
+  await look('gust', at(1.23, -9.43), -0.136);
+  const first = await page.evaluate(() => window.firstGust);
+  console.log('After looking away', { hidden, first });
+  assert.ok(first && first.now - hidden.now >= 3000);
+  assert.deepEqual(first.garden, first.tree);
+  assert.ok(Math.abs(first.garden[2] - hidden.wind[2]) > 2.9);
+  assert.ok(first.garden[3] > 0);
+}
+
 const at = trattoria.at;
 await verifyWalkIn({
   name: 'Ristorante Guzzi',
@@ -132,6 +184,7 @@ await verifyWalkIn({
     await walk(at(-1.02, -7.54));
     await look('terrace', at(1.23, -9.43), -0.136);
     if (moving) {
+      if (gust) await turnAway(page, look);
       await compareGarden(page, 'Through glass');
       await look('sill', at(0.87, -9.18), -0.49);
       await compareGarden(page, 'Sill');
