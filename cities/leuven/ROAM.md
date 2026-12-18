@@ -241,6 +241,16 @@ The north-up minimap shows other players in their nameplate colours. Coloured ar
 
 **Map** shows numbered pins for everyone in free roam. Tap a pin or an edge arrow to move the aerial camera to that position. Drag the map to look around or choose **Free roam** to rejoin the street. Map viewers count towards the city's online total but have no player pin. Aerial markers receive only current player numbers and game coordinates over the city stream. Historical playback does not record them.
 
+### Returning to a taken vehicle
+
+[Start near the station](https://leuven.site/?roam=967,-139.944,-1.318). Take an approaching bicycle, ride a few metres, then press **C** to dismount. Walk west along Bondgenotenlaan and return to the same side of the bicycle. Use **C** or **Remount bike** to ride away again.
+
+[Check the original frame and wheels](bake/verify-return.mjs) during a 127 m walk each way. The keyboard route lines up with the dismount side before the last two metres. The touch walk approaches from the other side. Both walks check the original traffic slot and wheel motion after remounting.
+
+```sh
+node --import tsx cities/leuven/bake/verify-take-bike.mjs http://127.0.0.1:8787 shots/station-return 'station-(left|right)' --return
+```
+
 ### Watching a vehicle handover
 
 With **Multiplayer** on, meet on Ramberg or Bondgenotenlaan. Let one player choose **Take vehicle**. Both players see the same bicycle, car or delivery van, the occupant stepping away and the player taking the seat. The second player can join partway through and see the action in progress. After dismount, the last vehicle remains visible to nearby players while its owner stays on foot within 85 metres of it.

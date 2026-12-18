@@ -59,7 +59,7 @@ export async function returnToVehicle(page, out, label, touch, finger) {
       });
       return draw.call(this, scene, cam, ...args);
     };
-    return { source, axis, yaw, bike: !!bike };
+    return { source, axis, yaw, bike: !!bike, x: parked.x, z: parked.z };
   });
   assert.ok(info.source);
   await page.waitForFunction(() => window.outing.rows.length > 1);
@@ -132,6 +132,14 @@ export async function returnToVehicle(page, out, label, touch, finger) {
   await page.waitForTimeout(1500);
   if (!info.bike) for (let i = 7; i > 0; i--) await waypoint((length * i) / 8, offset, 1.35);
   if (offset) await waypoint(0, offset, 0.35);
+  // Turn onto the dismount side before reaching the parked bicycle.
+  // A diagonal return can approach the opposite pedal and keep trying
+  // to cross the frame to get back to the original dismount point.
+  if (info.bike && !touch) {
+    const side = Math.sign((start.x - info.x) * Math.sin(info.axis) + (start.z - info.z) * Math.cos(info.axis));
+    await waypoint(8, side * 0.62, 0.7);
+    await waypoint(2, side * 0.62, 0.36);
+  }
   await waypoint(0, 0, 0.25);
   const action = info.bike ? 'Remount bike (C)' : label.startsWith('van') ? 'Drive van (E)' : 'Drive car (E)';
   await button(action).waitFor({ timeout: 12000 });
