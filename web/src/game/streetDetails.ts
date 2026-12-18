@@ -1,3 +1,4 @@
+import { streetInstances, type Stamp } from './streetInstances.ts';
 import { trafficSign } from './bierbeekstraat.ts';
 import { rectorSeats, rectorSigns, rectorShelter } from '../../../shared/rector.ts';
 import { platformBench, rectorCanopy } from './rectorShelter.ts';
@@ -17,7 +18,6 @@ const rad = Math.PI / 180;
 const steel = '#48545b',
   rim = '#242b30',
   alloy = '#899296';
-type Stamp = [x: number, z: number, yaw: number, scale?: number, soilElevation?: number];
 
 function face(vertices: number[], indices: number[]) {
   const g = new THREE.BufferGeometry();
@@ -229,14 +229,13 @@ export function addStreetDetails(
   const group = new THREE.Group();
   group.name = 'Leuven street details';
   scene.add(group);
-  const batches: { mesh: THREE.InstancedMesh; stamps: Stamp[]; solid: boolean; roofAnchor?: [number, number] }[] = [];
+  const batches: { mesh: THREE.InstancedMesh; place: (x: number, z: number) => void; solid: boolean }[] = [];
   const roots: Stamp[] = [], localRoots: Stamp[] = [];
   const casters: THREE.Mesh[] = [];
   const clinicLights: { x: number; z: number }[] = [];
   const solidMeshes: THREE.Mesh[] = [];
   const firstTurn: THREE.InstancedMesh[] = [];
   const materials: THREE.MeshStandardMaterial[] = [];
-  const matrix = new THREE.Object3D();
   let lastX = Infinity,
     lastZ = Infinity,
     lastRevision = -1;
@@ -264,7 +263,7 @@ export function addStreetDetails(
       mesh.castShadow = solid && !m.transparent;
       mesh.count = 0;
       mesh.visible = false;
-      batches.push({ mesh, stamps, solid, roofAnchor });
+      batches.push({ mesh, place: streetInstances(mesh, stamps, floor, roofAnchor), solid });
       group.add(mesh);
       return mesh;
     }
@@ -411,30 +410,11 @@ export function addStreetDetails(
       }
       solidMeshes.length = 0;
       casters.length = 0;
-      for (const { mesh, stamps, solid, roofAnchor } of batches) {
-        let n = 0;
-        for (const [px, pz, yaw, scale = 1, soil] of stamps) {
-          const cx = roofAnchor?.[0] ?? px, cz = roofAnchor?.[1] ?? pz;
-          if ((x - cx) ** 2 + (z - cz) ** 2 > 110 ** 2) continue;
-          matrix.position.set(px, soil ?? floor(px, pz), pz);
-          matrix.rotation.y = yaw;
-          matrix.scale.setScalar(scale);
-          if (roofAnchor) {
-            matrix.position.y -= 0.04;
-            matrix.scale.y = floor(...roofAnchor) + 2.68 - matrix.position.y;
-          }
-          matrix.updateMatrix();
-          mesh.setMatrixAt(n++, matrix.matrix);
-        }
-        mesh.count = n;
-        mesh.visible = n > 0;
-        if (n) {
-          mesh.instanceMatrix.needsUpdate = true;
-          mesh.computeBoundingSphere();
-          if (solid) {
-            solidMeshes.push(mesh);
-            if (mesh.castShadow) casters.push(mesh);
-          }
+      for (const { mesh, place, solid } of batches) {
+        place(x, z);
+        if (mesh.visible && solid) {
+          solidMeshes.push(mesh);
+          if (mesh.castShadow) casters.push(mesh);
         }
       }
     },

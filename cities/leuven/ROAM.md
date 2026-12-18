@@ -642,8 +642,10 @@ Get off line 11 at **Gasthuisberg Kliniek perron 1** or [start under the shelter
 
 The [shared platform](../../shared/gasthuisberg.ts) locates the shelter and both ends of the crossing. The [route](../../web/src/game/clinicRoute.ts) keeps those turns while simplifying the rest of the walk. The [test](tests/clinicRoute.test.ts) checks the alighting position and walks both ways on the collision grid. The [browser walk](bake/verify-clinic-route.mjs) covers both marker directions in Dutch and English, the raised signs, wet crossing, lamp positions, touch and saved progress.
 
+The [street furniture batches](../../web/src/game/streetInstances.ts) keep each visible row in layout order. On a walk, the renderer samples the floor again and sends just the span of changed transforms. A change to the number of visible items also refreshes the bounds. The [placement tests](tests/streetInstances.test.ts) cover the edges of the draw radius, a distant jump, terrain changes while away and multiple writes before the next draw.
+
 ```sh
-npm test -- cities/leuven/tests/clinicRoute.test.ts cities/leuven/tests/binnenringbus.test.ts
+npm test -- cities/leuven/tests/clinicRoute.test.ts cities/leuven/tests/binnenringbus.test.ts cities/leuven/tests/streetInstances.test.ts
 node --import tsx cities/leuven/bake/verify-clinic-route.mjs http://localhost:8787 shots/clinic-route
 ```
 
