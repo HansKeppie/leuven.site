@@ -392,6 +392,19 @@ node --import tsx cities/leuven/bake/verify-wet-rays.mjs http://127.0.0.1:8787 s
 node --import tsx cities/leuven/bake/verify-rainy-turn.mjs http://127.0.0.1:8787 shots/rainy-turn
 ```
 
+## Wet cobbles on Naamsestraat
+
+[Face south beside Pepas](https://leuven.site/?roam=-0.53,305,3.10652&camera=first&pitch=-0.31&light=day&torch=off). In the weather settings choose **Showers**. Press **C** to take the bike and ride towards the pale stones in the sunshine. Watch the little patches of reflected light on each stone as the road recedes.
+
+The [paving shader](../../web/src/engine/wetPaving.ts) measures how much the surface slope changes across a pixel. It widens sharp highlights and reduces their peak where the camera can no longer resolve the shape of the stone. The [cycling check](bake/verify-glints.mjs) compares the filtered sun reflection with its original shape on the same stones in the same frame. It counts bright samples that stand out from their four neighbours and from the frames just before and after. The test isolates that highlight from passing traffic and rain, then records the ride with all the effects on.
+
+```sh
+npm test -- cities/leuven/tests/wetHeadlights.test.ts
+node --import tsx cities/leuven/bake/verify-glints.mjs http://127.0.0.1:8787 shots/glints
+node --import tsx cities/leuven/bake/verify-wet-surfaces.mjs http://127.0.0.1:8787 shots/wet-surfaces
+node --import tsx cities/leuven/bake/verify-wet-headlights.mjs http://127.0.0.1:8787 shots/wet-headlights
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.

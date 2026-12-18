@@ -266,11 +266,19 @@ float cloudAt(vec2 xz){
 float cloudShadow(vec3 wp){ return 1.-.5*cloudAt(wp.xz-uSunDir.xz/max(uSunDir.y,.25)*1400.)*smoothstep(0.,.15,uCloud)*(1.-smoothstep(.8,1.,uCloud)); }
 ${twilightAir}
 ${twilightSky}
-vec3 sky(vec3 d){
+// A power lobe has angular variance close to 1 / exponent. Add the
+// unresolved slope variance, then scale the broadened peak to keep its
+// integral over a hemisphere (2 pi / (exponent + 1)) unchanged.
+float filteredGlint(float cosine,float exponent,float variance){
+  float spread=exponent/(1.+exponent*variance);
+  return pow(max(cosine,0.),spread)*((spread+1.)/(exponent+1.));
+}
+vec3 sky(vec3 d,float variance){
   vec3 c=skyGradient(d,mix(uHorizon,uZenith,1.-exp(-max(d.y,0.)*3.6)));
   float s=max(dot(d,uSunDisc),0.);
-  return c+uSunCol*(pow(s,350.)*1.2+pow(s,9.)*.055)*(1.-uCloud*.85)*discVisibility(d);
+  return c+uSunCol*(filteredGlint(s,350.,variance)*1.2+pow(s,9.)*.055)*(1.-uCloud*.85)*discVisibility(d);
 }
+vec3 sky(vec3 d){return sky(d,0.);}
 vec3 litSurface(vec3 alb, vec3 N, vec3 wp, float ao, vec3 geometryNormal){
   float ndl=max(dot(N,uSunDir),0.); float sh=0.;
   if(ndl>0.){

@@ -685,16 +685,21 @@ void main(){
   }
   alb=mix(alb,vec3(.86,.88,.92),clamp(sn,0.,1.)); alb*=1.-absorption*uWet*(1.-sn)*(road>.5||!veg?1.:.45);
   float detail=0.,surfaceAO=quayAO;
+  vec2 slope=vec2(0.);
   if(pavers || setts || asphalt || turf){
     detail=(1.-smoothstep(12.,38.,distance(cameraPosition,vW)))*(1.-smoothstep(.018,.11,px))*(1.-sn);
     // Lift both axes onto the terrain plane before adding the scanned slopes.
     vec3 tangent=normalize(vec3(N.y,-N.x,0.));
     vec3 bitangent=cross(tangent,N);
     float strength=turf?.58:asphalt?1.05:setts?.89:2.1;
-    N=normalize(N+(tangent*pavement.slope.x+bitangent*pavement.slope.y)*detail*strength);
+    slope=pavement.slope*(detail*strength);
+    N=normalize(N+tangent*slope.x+bitangent*slope.y);
     float occlusion=setts?smoothstep(.14,.96,pavement.ao):pavement.ao;
     surfaceAO=mix(1.,occlusion,detail*(turf?.58:.85));
   }
+  // Use only the relief slope. The geometric normal can already contain
+  // derivatives. Evaluate before any material-dependent lighting branch.
+  float spread=uStreet>.5 ? pavingVariance(slope,px)*uWet : 0.;
   vec3 c=litSurface(alb,N,vW,surfaceAO,geometryNormal);
   if(panelGlass>0.){
     vec3 R=reflect(normalize(vW-cameraPosition),N);
@@ -718,13 +723,13 @@ void main(){
     float gloss=pow(1.-clamp(dot(N,V),0.,1.),4.);
     c+=mix(uSkyCol,uHorizon,.35)*gloss*surfaceAO*(.018+.13*uWet*smoothstep(.58,.93,grime));
     vec3 reflection=reflect(-V,N);
-    c+=uSunCol*pow(max(0.,dot(reflection,uSunDisc)),95.)*discVisibility(reflection)*surfaceAO*.26*shadowAt(vW,geometryNormal);
+    c+=uSunCol*filteredGlint(dot(reflection,uSunDisc),95.,spread)*discVisibility(reflection)*surfaceAO*.26*shadowAt(vW,geometryNormal);
   }
   if(uWet>.02&&!veg&&sn<.5){ vec3 V=normalize(cameraPosition-vW); vec3 R=reflect(-V,normalize(N+vec3(noise(vW.xz*.09)-.5,0.,noise(vW.zx*.09+.4)-.5)*.05)); float fr=.03+.6*pow(1.-max(V.y,0.),5.); float pool=uStreet*smoothstep(.15,.83,uWet)*(1.-smoothstep(.14,.37,noise(vW.xz*.27)+noise(vW.zx*1.16)*.16));
-    c=mix(c,c*.67+sky(R)*(.087+.39*fr),pool*.64*film);
+    c=mix(c,c*.67+sky(R,spread)*(.087+.39*fr),pool*.64*film);
     if(uStreet<.5 || !(setts||pavers||asphalt)) c+=sky(R)*fr*uWet*(road>.5?1.:.35); }
   if(uWetLampCount>0 && uStreet>.5 && (asphalt||setts||pavers) && sn<.5 && uStreetReflPass<.5) {
-    c+=wetHeadlights(vW,geometryNormal,N,film,rough)*surfaceAO;
+    c+=wetHeadlights(vW,geometryNormal,N,film,rough,spread)*surfaceAO;
   }
   ${'' /* street lamps */}
   if(uStreet<.5&&road>.5&&feature!=33&&feature!=34&&uLamps>.01){
