@@ -363,6 +363,17 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### MOK at Diestsestraat 165
+
+[Face the open doorway beside the chapel](https://leuven.site/?roam=643.97466,-179.51539,0.28605&camera=first&pitch=0.16) or search **Explore** for **MOK**. Walk straight through the left door and turn right to see the till and [espresso machine at dusk](https://leuven.site/?roam=642.24131,-187.02130,-1.28474&camera=first&pitch=-0.16&light=dusk). Follow the hanging bulbs towards the arch. The pickup end of the bar is beside the two wooden stools. Turn around for the view out to the window seats and Diestsestraat.
+
+The [surveyed street](bake/diest_coffee.py) supplies the piers, transom and display window. The [room](bake/mok_interior.py) fills in behind them. [Test the approach, equipment and floor height](tests/mok.test.ts), [walk both directions and reopen a saved view in Dutch](bake/verify-mok.mjs), then check [the surrounding street](bake/verify-w011.mjs) and [rain cover](bake/verify-rain-cover.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-mok.mjs http://127.0.0.1:8787 shots/mok
+SMALL=1 node --import tsx cities/leuven/bake/verify-w011.mjs http://127.0.0.1:8787 shots/mok-street
+```
+
 ### Madmum at Tiensestraat 38
 
 [Face the corner at Muntstraat](https://leuven.site/?roam=217.22117,209.51946,0.70016&camera=first&pitch=0.16). Take the right arch on foot, press **E** or tap **Enter Madmum**. Find the blue machine behind the wooden counter. From [the espresso bar at dusk](https://leuven.site/?roam=211.03545,204.38792,0.70016&camera=first&pitch=-0.16&light=dusk), turn around for the roaster in the other arch. Look down the window bench towards the cake case. **Explore** finds **Madmum** by **Tiensestraat 38**.

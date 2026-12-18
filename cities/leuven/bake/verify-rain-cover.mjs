@@ -1,3 +1,4 @@
+import { mokBar } from '../../../shared/mok.ts';
 import { coffeeHouse, coffeeWindows } from '../../../shared/madmum.ts';
 import { comicShop } from '../../../shared/comics.ts';
 import { peacockRoom } from '../../../shared/raffat.ts';
@@ -125,6 +126,12 @@ try {
   await button('Enter Raffat (E)').click();
   await button('Back to Naamsestraat (E)').waitFor();
   await checks('raffat', true, [peacockRoom.at(0,-2),peacockRoom.at(-1.46,-5),peacockRoom.at(.02,-12)].map(p=>({...p,y:40.55})));
+  await arrive(mokBar.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Mok_Room'));
+  await checks('mok-street', false, [mokBar.point(0,.71),mokBar.at(2.56,-3.6)].map(p=>({...p,y:27.5})));
+  await button('Enter MOK (E)').click();
+  await button('Back to Diestsestraat (E)').waitFor();
+  await checks('mok', true, [mokBar.point(0,-2),mokBar.at(-1,-8.7),mokBar.at(1.7,-5)].map(p=>({...p,y:27.5})));
   await arrive(coffeeHouse.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Madmum_Room'));
   await checks('madmum-street', false, [coffeeHouse.point(0,.68),frontPoint(coffeeWindows,3,2.24)].map(p=>({...p,y:33.4})));

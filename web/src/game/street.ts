@@ -1,3 +1,4 @@
+import { mok, mokArrival, mokBar, mokDoor } from '../../../shared/mok.ts';
 import { madmum, coffeeArrival, coffeeDoor, coffeeHouse } from '../../../shared/madmum.ts';
 import { besloten, comicArrival, comicDoor, comicShop } from '../../../shared/comics.ts';
 import { peacockRoom, raffat, raffatArrival, raffatLevel, raffatPace } from '../../../shared/raffat.ts';
@@ -718,8 +719,9 @@ export function enterStreet(
   const raffatLink = !resuming && raffatArrival(start);
   const comicLink = !resuming && comicArrival(start);
   const coffeeLink = !resuming && coffeeArrival(start);
-  const aisle = coffeeLink || comicLink || raffatLink || pizzaLink || lunchLink || tapLink || bookLink || (!resuming && cafeArrival(start));
-  const entryFile = coffeeLink ? madmum.file : comicLink ? besloten.file : raffatLink ? raffat.file : pizzaLink ? baracca.file : lunchLink ? lukemieke.file : tapLink ? domus.file : bookLink ? barboek.file : werf.file;
+  const mokLink = !resuming && mokArrival(start);
+  const aisle = mokLink || coffeeLink || comicLink || raffatLink || pizzaLink || lunchLink || tapLink || bookLink || (!resuming && cafeArrival(start));
+  const entryFile = mokLink ? mok.file : coffeeLink ? madmum.file : comicLink ? besloten.file : raffatLink ? raffat.file : pizzaLink ? baracca.file : lunchLink ? lukemieke.file : tapLink ? domus.file : bookLink ? barboek.file : werf.file;
   let entranceWait = 0;
   let coffee: THREE.Object3D | undefined;
   let currentJump: ReturnType<typeof jumpFrom> | undefined,
@@ -1763,6 +1765,7 @@ export function enterStreet(
         'stadhuis antichambre ontvangsthal inkomhal onthaal town hall city hall grote markt bovenlicht fanlight'],
       ['margherita', visitRoom('Lukemieke', lunchRoom), 'lukemieke vegetarian veggie groenten buffet vlamingenstraat 55'],
       ['margherita', visitRoom('Raffat', peacockRoom), 'raffat pakistani food peacock pauw naamsestraat 45'],
+      ['margherita', visitRoom('MOK', mokBar), 'mok koffie espresso coffee diestsestraat 165'],
       ['margherita', visitRoom('Madmum', coffeeHouse), 'madmum mad mum coffee koffie roasters tiensestraat 38 muntstraat'],
       ['margherita', visitRoom('Het Besloten Land', comicShop), 'het besloten land hbl strips stripwinkel comics manga graphic novels parijsstraat 16 parijsstraat 14'],
       ['margherita', visitRoom('Baracca', pizzeria), 'baracca pizzeria italian food fuel marble counter tiensestraat 34'],
@@ -2208,6 +2211,16 @@ export function enterStreet(
         ...guest, room: peacockRoom, site: raffat, name: 'Raffat',
         height: height + raffatLevel(guest), pavement: 1.25, detail: 'Peacock mural and upstairs gallery',
         action: guest.inside ? 'Back to Naamsestraat (E)' : 'Enter Raffat (E)',
+        help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+      };
+    }
+    const espresso = mokBar.visit(person);
+    if (espresso) {
+      const height = windows.loadedHeight(mok.file);
+      if (height !== undefined) return {
+        ...espresso, room: mokBar, site: mokDoor, name: 'MOK',
+        height: height + mokBar.y, pavement: 1.25, detail: 'Espresso bar and window seats',
+        action: espresso.inside ? 'Back to Diestsestraat (E)' : 'Enter MOK (E)',
         help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
       };
     }
@@ -3399,6 +3412,8 @@ export function enterStreet(
                   const pace = raffatPace(peacockRoom.local(p), input.sprint);
                   return peacockRoom.walk(nav, p, dx * pace, dz * pace);
                 }
+                if (mokBar.nearby(p) && windows.loadedHeight(mok.file) !== undefined)
+                  return mokBar.walk(nav, p, dx, dz);
                 if (coffeeHouse.handles(p) && windows.loadedHeight(madmum.file) !== undefined)
                   return coffeeHouse.walk(nav, p, dx, dz);
                 if (comicShop.nearby(p) && windows.loadedHeight(besloten.file) !== undefined)
@@ -3763,7 +3778,7 @@ export function enterStreet(
       flight.wing,
       car.posed || fall.active,
       stairs,
-      publicRoom?.room === bookshop || publicRoom?.room === lunchRoom || publicRoom?.room === coffeeHouse || publicRoom?.room === comicShop || publicRoom?.room === pizzeria || publicRoom?.room === peacockRoom ? cafeCamera({ u: 0, d: publicRoom.d }) :
+      publicRoom?.room === bookshop || publicRoom?.room === lunchRoom || publicRoom?.room === mokBar || publicRoom?.room === coffeeHouse || publicRoom?.room === comicShop || publicRoom?.room === pizzeria || publicRoom?.room === peacockRoom ? cafeCamera({ u: 0, d: publicRoom.d }) :
       atWerf ? cafeCamera(atWerf) :
       taproom.nearby(person) ? taproomCamera(person, windows.loadedHeight(domus.file)) :
       spiral.at !== undefined ? { length: 0.79, open: p => p.y < ground + 2.92 } :

@@ -1,3 +1,4 @@
+import { mok, mokPlan } from '../../../shared/mok.ts';
 import { madmum, coffeePlan, coffeeWindows } from '../../../shared/madmum.ts';
 import { besloten, comicPlan } from '../../../shared/comics.ts';
 import { raffat, raffatPlan } from '../../../shared/raffat.ts';
@@ -40,6 +41,8 @@ export const rainCover = /* glsl */ `
     vec2 dining = ${local(raffat)};
     if (p.y < 41.16 && abs(dining.x + min(0.,dining.y)*${raffatPlan.skew}) < ${raffatPlan.halfWidth}
         && dining.y > -${raffatPlan.depth} && dining.y < .11) return true;
+    vec2 espresso = ${local(mok)};
+    if (p.y < 29.12 && abs(espresso.x) < ${mokPlan.halfWidth} && espresso.y > -${mokPlan.depth} && espresso.y < .5) return true;
     vec2 coffee = ${local(madmum)};
     if (p.y < 35.36 && coffee.y > -${coffeePlan.depth} && coffee.y < .13
         && coffee.x > -${coffeePlan.halfWidth} && coffee.x < ${coffeePlan.halfWidth} - coffee.y * ${coffeePlan.splay}) return true;

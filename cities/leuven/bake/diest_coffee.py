@@ -23,6 +23,8 @@ from diest_terrace import table
 from diest_west import (
     arc,
     blade,
+    case,
+    cornice,
     disc,
     elevation,
     export,
@@ -52,20 +54,7 @@ def doorway(x, w, wall, kind):
         plane(x, 1.078, 0.107, w * 0.68, 2.104, "30282a")
         for u in row(w - 0.14, 3):
             plane(x + u, 2.533, 0.111, 0.095, 0.044, bone)
-        if kind == "coffee":
-            for u in sides:
-                lamp = x + u * 0.247
-                plane(lamp, 2.341, 0.111, 0.01, 0.58, ink)
-                disc(lamp, 2.093, 0.113, 0.083, "ffd799")
-            plane(x, 0.614, 0.11, w * 0.88, 0.688, oak)
-            for u in row(w * 0.83, 12):
-                plane(x + u, 0.604, 0.112, 0.026, 0.64, "6c4231")
-            plane(x, 0.994, 0.114, w * 0.91, 0.08, sand)
-            plane(x - 0.174, 1.201, 0.112, 0.392, 0.381, silver)
-            plane(x - 0.174, 1.213, 0.115, 0.283, 0.193, iron)
-            for j in range(3):
-                plane(x + 0.122 + j * 0.104, 1.083, 0.113, 0.079, 0.119, cream)
-        elif kind == "clothes":
+        if kind == "clothes":
             for i in range(3):
                 plane(x, 2.537 - i * 0.139, 0.116, w * (0.77 - i * 0.14), 0.027, cream)
             for a in sides:
@@ -365,9 +354,21 @@ def chapel(w, h):
 def mok(w, tile):
     h = 10.247
     restore(w, tile, h, bone)
-    e = shop(w, h, bone, silver, 3.015, 3.541, 0.239, stone, False)
-    panes(e, -e + 0.584, 1.168, 3.015, oak)
-    doorway(-e + 0.584, 1.168, "6d4933", "coffee")
+    # No stock backing or opaque shell here. The other side of the glass
+    # and the open left doorway lead into the room built by mok_interior.py.
+    room = json.loads((here.parents[2] / "shared/mok.json").read_text())
+    e = w / 2 - 0.239
+    assert abs(-e + room["opening"] - room["door"]) < 0.001
+    box(0, (3.541 + h) / 2, 0.023, w, h - 3.541, 0.21, bone)
+    box(0, 3.278, 0.245, w - 0.009, 0.526, 0.554, silver)
+    cornice(w, h - 0.24)
+    for side in sides:
+        box(side * (e + 0.1195), 1.3175, 0.263, 0.239, 3.395, 0.548, stone)
+        box(room["door"] + side * 0.558, 1.535, 0.21, 0.052, 2.98, 0.469, oak)
+    box(room["door"], 2.43, 0.207, 1.11, 0.084, 0.401, oak)
+    with finish("Glas"):
+        plane(room["door"], 2.739, 0.126, 1.073, 0.534, "a2b9c9")
+    case(room["opening"], 2 * (e - room["opening"]), False, oak, 3.015)
     for y in (5.162, 8.231):
         for x in (-0.958, 0.958):
             sash(x, y, 1.102, 2.067, 2, 0, lead)
@@ -378,15 +379,11 @@ def mok(w, tile):
             for s in sides:
                 arc(x + s * 0.133, y + 1.359, 0.341, 0.11, 0.08, 0.033, sand)
         course(w, y - 1.446, limestone)
-    with finish("Counter"):
-        box(0.55, 1.006, 0.319, 2.619, 0.077, 0.297, oak)
-        box(0.647, 0.569, 0.187, 2.423, 0.831, 0.117, slate)
-        for x in [-0.356, 0.209, 0.774, 1.339]:
-            turned(x, 1.046, 0.331, [(0, 0.054), (0.106, 0.06), (0.115, 0.046)], cream, 8)
-            box(x, 0.516, 0.381, 0.054, 0.913, 0.053, oak)
-            box(x, 0.867, 0.381, 0.373, 0.059, 0.175, oak)
     for i, words in enumerate(("MOK", "Specialty Coffee", "Roastery & Bar")):
-        text(words, 0.195, 2.067 - i * 0.176, 0.544, 0.38 if i == 0 else 1.15, 0.123, bone)
+        # Dark edge to keep the ivory type legible against a sunlit wall.
+        width, height = (0.566, 0.164) if i == 0 else (1.25, 0.127)
+        text(words, 0.354, 2.131 - i * 0.193, 0.527, width, height, ink)
+        text(words, 0.346, 2.141 - i * 0.193, 0.544, width, height, bone)
     turned(1.67, 0.01, 0.952, [(-0.16, 0.151), (0.45, 0.23), (0.496, 0.238)], ink, 9)
     for i in range(12):
         a = i * 2.39

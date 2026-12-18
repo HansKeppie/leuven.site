@@ -1,3 +1,4 @@
+import { mok } from '../../../shared/mok.ts';
 import { madmum } from '../../../shared/madmum.ts';
 import { besloten } from '../../../shared/comics.ts';
 import { raffat } from '../../../shared/raffat.ts';
@@ -56,7 +57,7 @@ const diestLights = eastDisplays.flatMap(({ name, x, z, width, yaw }) => {
   }));
 });
 
-const displaysBySite = [...fittedFronts, madmum, besloten, raffat, baracca, domus, frietverslinder, martens, motoutlet, tajPassage, torfs];
+const displaysBySite = [...fittedFronts, mok, madmum, besloten, raffat, baracca, domus, frietverslinder, martens, motoutlet, tajPassage, torfs];
 
 function windowDisplay(
   [name, street, type, x, z, rotation, width]: Shop,
@@ -342,6 +343,7 @@ export function highStreets(
           !venues.some((v) => Math.hypot(x - v.x, z - v.z) < 0.5),
       );
       // The central street list supplies the painted shopfront separately.
+      shops.push([mok.name, 'Diestsestraat', mok.trade, mok.x, mok.z, mok.yaw, mok.width]);
       shops.push(['Het Besloten Land', 'Parijsstraat', 'books', besloten.x, besloten.z, besloten.yaw, 5.96]);
       shops.push(['Baracca', 'Tiensestraat', 'restaurant', baracca.x, baracca.z, baracca.yaw, 10.36]);
       shops.push(['Domus', 'Tiensestraat', 'restaurant', domus.x, domus.z, domus.yaw, 4.96]);

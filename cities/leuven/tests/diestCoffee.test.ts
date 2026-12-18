@@ -145,12 +145,16 @@ it('checks the four batches, recessed entrances, glazing and restored upper floo
       0,
       5,
     ).intersectObject(scene);
+    if (!hit && i === 5) return { d: -Infinity, part: 'opening' };
     return { d: 4 - hit.distance, part: hit.object.name };
   };
 
   for (const [i, u] of doors) {
     const hit = ray(i, u + 0.171);
-    if ([2, 3, 4].includes(i)) {
+    if (i === 5) {
+      expect(hit.part).toBe('opening');
+      expect(ray(i, u, 2.67).part).toBe('DiestCoffee_Glas');
+    } else if ([2, 3, 4].includes(i)) {
       expect(hit.part, rows[i].name).toBe('DiestCoffee_Frame');
       expect(hit.d).toBeGreaterThan(0.21);
     } else {

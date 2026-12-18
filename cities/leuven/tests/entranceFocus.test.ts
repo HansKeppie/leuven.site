@@ -1,3 +1,4 @@
+import { mokBar, mokDoor } from '../../../shared/mok.ts';
 import { coffeeDoor, coffeeHouse } from '../../../shared/madmum.ts';
 import { expect, it } from 'vitest';
 import { comicShop, comicDoor } from '../../../shared/comics.ts';
@@ -19,6 +20,7 @@ it('keeps the approach to each open door available until the visitor turns back 
     [chipShop, pepas],
     [comicShop, comicDoor],
     [coffeeHouse, coffeeDoor],
+    [mokBar, mokDoor],
     [taproom, domusDoor],
     [pizzeria, pizzaDoor],
     [bookshop, bookDoor],
