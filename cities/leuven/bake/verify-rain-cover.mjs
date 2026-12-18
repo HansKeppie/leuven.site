@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { mediterranee, frontPoint } from '../../../shared/fittedFronts.ts';
+import { bookshop } from '../../../shared/barboek.ts';
 import { deWerf } from '../../../shared/werf.ts';
 import { chipShop, shopPoint } from '../../../shared/pepas.ts';
 import { stationDoor, railPoint } from '../../../shared/spoorlijn.ts';
@@ -106,6 +107,12 @@ try {
     [sample(u, .3, 2.84), sample(u, 1.05, 1.65), sample(u, 1.32, 2.55)]));
   for (const point of [sample(0, 1.44, 1), sample(-2.09, .6, 1), sample(0, 1.3, 2.69)])
     assert.equal(await page.evaluate(p => window.covered(p), point), false);
+  await arrive(bookshop.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Barboek_Room'));
+  await checks('bookshop-pavement', false, [bookshop.point(0,.35), bookshop.at(6,.5)].map(p=>({...p,y:21.3})));
+  await button('Enter Barbóék (E)').click();
+  await button('Back to Schrijnmakersstraat (E)').waitFor();
+  await checks('reading-room', true, [bookshop.point(0,-2),bookshop.at(2,-9),bookshop.at(4,-2)].map(p=>({...p,y:21.3})));
   await arrive(deWerf.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Werf_Room'));
   await checks('terrace', false, [deWerf.point(0,2.1), deWerf.point(-4,1.81)].map(p => ({...p, y:35})));

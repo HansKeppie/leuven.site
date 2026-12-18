@@ -300,6 +300,14 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### Barbóék at Schrijnmakersstraat 17
+
+[Start at the arch](https://leuven.site/?roam=40.95955,-116.70645,0.4766&camera=first&pitch=0.16) or search Explore for **Barbóék**. Walk between the books in the passage and turn right after the open door. Follow the shelves to the gap by the chandelier. Turn left to [see the blackboard and the book table](https://leuven.site/?roam=39.32815,-127.53473,-0.32899&camera=first&pitch=-0.16).
+
+[At the coffee bar](https://leuven.site/?roam=40.01710,-130.97407,0.44435&camera=first&pitch=-0.48&light=dusk), press **E** or tap **Order coffee** to see a cup appear on the counter. This is a free in-game interaction. Look back across the displays to [the reading table by the windows](https://leuven.site/?roam=42.68525,-126.63452,-1.81845&camera=first&pitch=-0.16). Leave through the passage or use **E** to return to the street.
+
+The [photo references](SOURCES.md) show the counter, hanging glasses, book tables and seating. This is a compact interpretation of the shop within the front building. The layout and the route between the rooms are estimates. [Check both doorways and all three windows](tests/schrijnmakersstraat.test.ts), [walk to the till and order on touch](bake/verify-barboek.mjs), [check the passage in rain](bake/verify-rain-cover.mjs) and [walk the street to Vaartstraat](bake/verify-w250.mjs).
+
 ### De Werf at Hogeschoolplein 5
 
 [Stand beneath the lanterns](https://leuven.site/?roam=75.19551,294.52474,2.481&camera=first&pitch=0.16) or choose **De Werf** in Explore. Walk between the benches to the counter. Turn left at the first row of chairs, then look back across the window table towards the square. Walk out or use **E** to return to the terrace.

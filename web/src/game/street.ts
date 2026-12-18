@@ -181,7 +181,8 @@ import { shopSites } from './shopSites.ts';
 import { liftControls, ceiling } from './gliderLift.ts';
 import { byBrewery, inBrewery, localBrewery, stella, visitorCamera, visitorWalk } from '../../../shared/stella.ts';
 import { brewery as stellaTour } from './stella.ts';
-import { werf } from '../../../shared/fittedFronts.ts';
+import { barboek, werf } from '../../../shared/fittedFronts.ts';
+import { atCoffeeBar, bookArrival, bookDoor, bookshop } from '../../../shared/barboek.ts';
 import { cafePace, deWerf } from '../../../shared/werf.ts';
 import { aislePoint, cafeArrival, seatTaken, windowSeat, type WindowChair } from '../../../shared/werfSeats.ts';
 import { cafeCamera, cafeLevel, cafeMotion } from './cafeStairs.ts';
@@ -690,8 +691,11 @@ export function enterStreet(
   let shoulder = initialView.shoulder,
     torch = initialView.torch,
     placed = false;
-  const aisle = !resuming && cafeArrival(start);
-  let cafeWait = 0;
+  const bookLink = !resuming && bookArrival(start);
+  const aisle = bookLink || (!resuming && cafeArrival(start));
+  const entryFile = bookLink ? barboek.file : werf.file;
+  let entranceWait = 0;
+  let coffee: THREE.Object3D | undefined;
   let currentJump: ReturnType<typeof jumpFrom> | undefined,
     stride = 0,
     left = true;
@@ -1717,6 +1721,7 @@ export function enterStreet(
       ['tafelrond', visitGuitar, 'mohamed ridouani mayor burgemeester muzikant straatmuzikant gitaar guitar music muziek busker'],
       ['tafelrond', visitRoom('Stadhuis entrance hall', entranceHall),
         'stadhuis antichambre ontvangsthal inkomhal onthaal town hall city hall grote markt bovenlicht fanlight'],
+      ['margherita', visitRoom('Barbóék', bookshop), 'barboek boekhandel lezers koffie books coffee schrijnmakersstraat 17'],
       ['margherita', visitRoom('De Werf', deWerf), 'dewerf knabbel babbelcafé hogeschoolplein 5 café'],
       ['margherita', visitRoom('Pepas Vegan Frituur', chipShop), 'friet frieten vegan fritkot fries snacks naamsestraat 36 collegeberg'],
       ['leeszaal', visitLibrary],
@@ -2126,6 +2131,17 @@ export function enterStreet(
   }
   function publicVisit() {
     if (bus.onboard || (seated && !seated.window) || flight.mode || boat || car.active || rail.active) return;
+    const books = bookshop.visit(person);
+    if (books) {
+      const height = windows.loadedHeight(barboek.file);
+      const counter = atCoffeeBar(books.u, books.d);
+      if (height !== undefined) return {
+        ...books, room: bookshop, site: bookDoor, name: 'Barbóék',
+        height: height + bookshop.y, pavement: 1.25, detail: counter && coffee ? 'Coffee is ready' : 'Bookshop and coffee bar',
+        action: counter && !coffee ? 'Order coffee (E)' : books.inside ? 'Back to Schrijnmakersstraat (E)' : 'Enter Barbóék (E)',
+        help: counter && !coffee ? 'WASD move   ·   Drag to look   ·   E order coffee' : 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+      };
+    }
     const cafe = deWerf.visit(person);
     if (cafe) {
       const height = windows.loadedHeight(werf.file);
@@ -2597,6 +2613,13 @@ export function enterStreet(
         person.pitch = -0.084;
         return;
       }
+      if (destination.room === bookshop && !coffee && atCoffeeBar(destination.u, destination.d)) {
+        coffee = scene.getObjectByName('Barboek_Order');
+        if (coffee) coffee.visible = true;
+        speech.announce('Coffee is ready');
+        look.focus();
+        return;
+      }
       if (destination.inside) go(destination.room.exit);
       else {
         cycle = undefined;
@@ -2991,15 +3014,15 @@ export function enterStreet(
       audio.streetSound('carillon', 493.5, floor(493.5, 189) + 46.5, 189, false, true);
     }
     if (!placed) {
-      // The city grid is solid beneath the café. Only use an indoor link
+      // The city grid is solid beneath the shops. Only use an indoor link
       // once its replacement has loaded. Fall back outdoors on failure.
-      if (aisle && windows.loadedHeight(werf.file) === undefined && (cafeWait += dt) < 4) {
+      if (aisle && windows.loadedHeight(entryFile) === undefined && (entranceWait += dt) < 4) {
         windows.update(start.x, start.z, traversal.heightRevision);
         return;
       }
       const drop = resuming || car.blocks(start, 'walking') ? resumeGround(nav, start, occupied) : start;
       flight.place(person, nav, drop);
-      if (aisle && windows.loadedHeight(werf.file) !== undefined) Object.assign(person, aisle);
+      if (aisle && windows.loadedHeight(entryFile) !== undefined) Object.assign(person, aisle);
       else if (drop !== start) {
         person.yaw = drop.yaw;
         link(drop);
@@ -3226,6 +3249,8 @@ export function enterStreet(
                 if (arts.nearby(p.x, p.z)) return galleryWalk(nav, p, dx, dz);
                 if (arts.ready && foyer.nearby(p)) return foyer.walk(nav, p, dx, dz);
                 if (mainSquare.entrance && entranceHall.nearby(p)) return entranceHall.walk(nav, p, dx, dz);
+                if (bookshop.nearby(p) && windows.loadedHeight(barboek.file) !== undefined)
+                  return bookshop.walk(nav, p, dx, dz);
                 if (deWerf.nearby(p) && windows.loadedHeight(werf.file) !== undefined) {
                   const pace = currentJump ? 1 : cafePace(p, input.sprint);
                   return deWerf.walk(nav, p, dx * pace, dz * pace);
@@ -3346,6 +3371,10 @@ export function enterStreet(
     const visitGarden = gardenAction();
     const publicRoom = publicVisit();
     const indoors = publicRoom?.inside ? publicRoom : undefined;
+    if (coffee && indoors?.room !== bookshop) {
+      coffee.visible = false;
+      coffee = undefined;
+    }
     programme.start.hidden = indoors?.room !== foyer;
     orders.start.hidden = indoors?.room !== chipShop || indoors.d > -1.04;
     fanlight.hidden = indoors?.room !== entranceHall;
@@ -3557,6 +3586,7 @@ export function enterStreet(
       flight.wing,
       car.posed || fall.active,
       stairs,
+      publicRoom?.room === bookshop ? cafeCamera({ u: 0, d: publicRoom.d }) :
       atWerf ? cafeCamera(atWerf) :
       spiral.at !== undefined ? { length: 0.79, open: p => p.y < ground + 2.92 } :
       breweryPosition ? visitorCamera(person) : park.ready ? gateCamera(person) : undefined,

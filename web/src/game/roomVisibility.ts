@@ -1,6 +1,7 @@
 import type { Frustum, Object3D } from 'three';
 import type { Point } from '../../../shared/game.ts';
 import { chipShop, shopPoint } from '../../../shared/pepas.ts';
+import { bookshop } from '../../../shared/barboek.ts';
 import { deWerf } from '../../../shared/werf.ts';
 
 export type StreetView = { eye: Point; frustum: Frustum };
@@ -22,6 +23,10 @@ export const cafeBays = [
   [-2.29, 2.145],
   [3.813, 2.821],
 ] as const;
+const readingWindows: readonly Opening[] = [
+  [bookshop.point(-1.32, 0), bookshop.point(1.32, 0), 0, 2.98],
+  ...[0.293, 2.814, 5.418].map((x): Opening => [bookshop.at(x - 0.62, 0), bookshop.at(x + 0.62, 0), 0.78, 2.9]),
+];
 const cafeWindows: readonly Opening[] = [
   [deWerf.point(-0.69, 0.16), deWerf.point(0.69, 0.16), 0.53, 3.0],
   ...cafeBays.map(([x, w]): Opening => [deWerf.point(x - w / 2, 0.16), deWerf.point(x + w / 2, 0.16), 0.869, 3.0]),
@@ -43,18 +48,22 @@ function through([a, b, bottom, top]: Opening, { eye, frustum }: StreetView, lev
   return true;
 }
 
-export function roomVisible(room: typeof chipShop | typeof deWerf, view: StreetView, level: number) {
+export function roomVisible(room: typeof chipShop | typeof deWerf | typeof bookshop, view: StreetView, level: number) {
   if (room.visit(view.eye)?.inside) return true;
-  const windows = room === chipShop ? chipWindows : cafeWindows;
+  const windows = room === chipShop ? chipWindows : room === bookshop ? readingWindows : cafeWindows;
   for (const window of windows) if (through(window, view, level)) return true;
   return false;
 }
 
 // Bind only the indoor meshes from this copy of the model. Never hide
 // its façade or remove the opening cut in the underlying street tile.
-export function roomDisplay(model: Object3D, room: typeof chipShop | typeof deWerf) {
+export function roomDisplay(model: Object3D, room: typeof chipShop | typeof deWerf | typeof bookshop) {
   const names =
-    room === chipShop ? ['Pepas_Room', 'Pepas_Counter', 'Pepas_Light', 'Pepas_Neon'] : ['Werf_Room', 'Werf_Led'];
+    room === chipShop
+      ? ['Pepas_Room', 'Pepas_Counter', 'Pepas_Light', 'Pepas_Neon']
+      : room === bookshop
+        ? ['Barboek_Room', 'Barboek_Led']
+        : ['Werf_Room', 'Werf_Led'];
   const meshes = names.map((name) => model.getObjectByName(name)).filter((m): m is Object3D => !!m);
   return (view: StreetView, level: number) => {
     const show = roomVisible(room, view, level);

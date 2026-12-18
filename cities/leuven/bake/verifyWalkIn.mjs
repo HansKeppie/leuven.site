@@ -1,7 +1,21 @@
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
 const origin = process.argv[2] ?? 'http://localhost:8787';
-export async function verifyWalkIn({ name, site, room, mesh, lookAt, explore, enter, exit, old, tour, small = false }) {
+export async function verifyWalkIn({
+  name,
+  site,
+  room,
+  mesh,
+  lookAt,
+  explore,
+  enter,
+  exit,
+  old,
+  tour,
+  small = false,
+  touchDepth = 1.6,
+  revisit,
+}) {
   await streetWalk(name, async (controls) => {
     const { page, arrive, aim, look, position, shot, overhead, syncAim } = controls;
     await page.addInitScript(() => {
@@ -85,11 +99,11 @@ export async function verifyWalkIn({ name, site, room, mesh, lookAt, explore, en
     await drag('touchMove', { ...finger, y: finger.y - 32 });
     try {
       await page.waitForFunction(
-        ({ x, z, yaw }) => {
+        ({ x, z, yaw, touchDepth }) => {
           const p = window.lb.U.uTorch.value;
-          return (p.x - x) * Math.sin(yaw) + (p.z - z) * Math.cos(yaw) < -1.6;
+          return (p.x - x) * Math.sin(yaw) + (p.z - z) * Math.cos(yaw) < -touchDepth;
         },
-        { x: site.x, z: site.z, yaw: site.yaw },
+        { x: site.x, z: site.z, yaw: site.yaw, touchDepth },
         { timeout: 10000 },
       );
     } finally {
@@ -104,6 +118,7 @@ export async function verifyWalkIn({ name, site, room, mesh, lookAt, explore, en
     await drag('touchEnd');
     await button(enter).waitFor();
     assert.equal(await inside(), false);
+    if (revisit) await revisit({ page, origin, button, shot, drag });
     assert.deepEqual(await page.evaluate(() => [localStorage['leuven.stamps'], localStorage['leuven.postcards']]), [
       '["Boekarest"]',
       '["Rechtestraat"]',

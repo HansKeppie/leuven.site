@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tilesDir } from '../../../server/src/core/load.ts';
+import { atCoffeeBar, bookArrival, bookshop } from '../../../shared/barboek.ts';
 import { clearPath, WalkGrid } from '../../../shared/game.ts';
 import { barboek, tMore, fittedFrontFixtures, frontPoint, deBlick, layensSites } from '../../../shared/fittedFronts.ts';
 import { shopSites } from '../../../web/src/game/shopSites.ts';
@@ -79,7 +80,7 @@ it('keeps the portal to the left of three book windows and the separate panelled
   const ray = await study(
     barboek,
     [16.567, 10.502, 14.687],
-    'Books Brick Entry Glass Name ShopGlass Terrace FlatRoof Trim WestGlass Stonework',
+    'Books Brick Entry Glass Name ShopGlass Terrace FlatRoof Trim WestGlass Stonework Room Led Order',
   );
   const { scene } = await model(barboek);
   for (const x of [-2.814, 0.524, 3.813, 6.686]) {
@@ -87,10 +88,20 @@ it('keeps the portal to the left of three book windows and the separate panelled
     expect(light.object.name).toBe('Barboek_FlatRoof');
     expect(light.point.y).toBeCloseTo(10.061, 2);
   }
-  ray(-3.167, 1.3, 'Entry', -4.771);
+  // Both the street arch and the door behind it are clear up to the
+  // reading room. The books beside the doorway stay behind the jambs.
+  for (const x of [-3.35, -2.968, -2.59]) {
+    const [hit] = new Raycaster(new Vector3(x, 1.34, 1),new Vector3(0,0,-1)).intersectObject(scene);
+    expect(hit.object.name).toBe('Barboek_Room');
+    expect(hit.point.z).toBeLessThan(-6);
+  }
   ray(-2.968, 3.8, 'Name', 0.273);
   ray(-0.113, 0.86, 'Terrace', 1.542);
   for (const x of [0.293, 2.814, 5.418]) expect(ray(x - 0.232, 1.27, 'ShopGlass', -0.015)).toContain('Barboek_Books');
+  for (const x of [0.293, 2.814, 5.418]) {
+    const [window] = new Raycaster(new Vector3(x + .31, 2.174, -1.84), new Vector3(0,0,1)).intersectObject(scene);
+    expect(window.object.name).toBe('Barboek_ShopGlass');
+  }
   ray(4.177, 1.334, 'Brick', 0.046);
   ray(8.628, 1.455, 'Books', -0.068);
   ray(7.665, 8.48, 'Trim', 0.209);
@@ -214,3 +225,26 @@ it.skipIf(!existsSync(join(tilesDir(), 'g/0_0.bin.gz')))(
     }
   },
 );
+
+it('walks down the covered passage, through the stacks and to the till in both directions', () => {
+  const grid=playableGrid();
+  const route=[bookshop.approach,bookshop.point(0,-6.18),bookshop.at(.51,-6.18),bookshop.at(.51,-8.92),bookshop.at(2.78,-8.92)];
+  const p={...route[0]};
+  function go(q:typeof p){
+    bookshop.walk(grid,p,q.x-p.x,q.z-p.z);
+    expect(Math.hypot(p.x-q.x,p.z-q.z)).toBeLessThan(.001);
+  }
+  for(const q of route.slice(1))go(q);
+  const {u,d}=bookshop.local(p);
+  expect(atCoffeeBar(u,d)).toBe(true);
+  expect(bookArrival(p)).toBe(p);
+  expect(bookArrival(bookshop.at(2.67,-7.41))).toBeUndefined();
+  go(route[3]);
+  go(route[2]);
+  go(bookshop.at(3.08,-6.18));
+  go(bookshop.at(3.08,-2.61));
+  go(bookshop.at(3.08,-6.18));
+  for(const q of route.slice(0,3).reverse())go(q);
+  for(const [a,b] of [[-.62,-4.65],[.78,-5.24],[4.29,-5.26],[5.73,-10.18],[7.81,-2.25],[3.32,-1.62],[0,-12.1]])
+    expect(bookshop.access(a,b)).toBe(false);
+});

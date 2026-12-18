@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, crelanDD, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, demoSpel, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, guzzi, hairConcept, herbrand, hermans, ilDaino, joker, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, maHua, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, printingShop, pureHair, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
 import { werf } from '../../../shared/fittedFronts.ts';
+import { bookshop } from '../../../shared/barboek.ts';
+import { readingLight } from './readingLight.ts';
 import { cafeRay, cafeSun } from './cafeSun.ts';
 import { roomDisplay, type StreetView, type RevealShop } from './roomVisibility.ts';
 import { cafePlan, deWerf } from '../../../shared/werf.ts';
@@ -208,8 +210,8 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   function opening(view?: StreetView) {
     tradingHours?.();
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
+    if (view) diningRoom?.(view, shop.position.y);
     if (file === werf.file) {
-      if (view) diningRoom?.(view, shop.position.y);
       if (sunlight) cafeRay(sunlight, U.uSunDir.value, U.uCloud.value, U.uShower.value);
       if (uRoomCount.value >= uRooms.value.length) return;
       const i = uRoomCount.value++;
@@ -1466,9 +1468,12 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     uRoomSize.value[i].set(frituur.right + 0.06, shop.position.y - 0.68, 45.1, frituur.depth + 0.09);
   }
   function material(kind: string) {
+    if (file === barboek.file && kind === 'Order') kind = 'Room';
     const cached = materials.get(kind);
     if (cached) return cached;
     const surface = finish(kind);
+    if (file === barboek.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
+      readingLight(surface);
     if (file === werf.file && kind === 'ShopGlass') surface.opacity = .15;
     if (file === werf.file && kind === 'Room') {
       sunlight = new T.Vector3();
@@ -1517,6 +1522,10 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         if (o instanceof T.Mesh) o.material = material(o.name.split('_').at(-1)!);
       });
       if (file === werf.file) diningRoom = roomDisplay(model, deWerf);
+      if (file === barboek.file) {
+        diningRoom = roomDisplay(model, bookshop);
+        model.getObjectByName('Barboek_Order')!.visible = false;
+      }
       if (file === delvaux.file) tradingHours = delvauxHours(model);
       receiveStreetSun(model);
       const roofs = file === xocolata.file ? ['Roof', 'Solar']

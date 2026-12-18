@@ -1,4 +1,4 @@
-import { mediterranee, werf } from '../../../shared/fittedFronts.ts';
+import { barboek, mediterranee, werf } from '../../../shared/fittedFronts.ts';
 import { castle } from '../../../shared/arenberg.ts';
 import { stops } from '../../../shared/spoorlijn.ts';
 import { brusselsestraat } from '../../../shared/streetDetails.ts';
@@ -27,6 +27,9 @@ const arcade = { ...brusselsestraat, yaw: -brusselsestraat.bearing * Math.PI / 1
 export const rainCover = /* glsl */ `
   uniform float uAwningFloor;
   bool underCover(vec3 p) {
+    // The bookshop includes the covered passage off Schrijnmakersstraat.
+    vec2 books = ${local(barboek)};
+    if (p.y < 24.01 && books.x > -4.4 && books.x < 9.11 && books.y > -12.22 && books.y < 0.) return true;
     // Dining room and the slatted awning at Hogeschoolplein 5.
     vec2 cafe = ${local(werf)};
     if (p.y < 37.46 && cafe.x > -9.11 && cafe.x < 5.42 && cafe.y > -6.85 && cafe.y < 1.61) return true;

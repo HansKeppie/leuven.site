@@ -254,10 +254,15 @@ def arch(x):
     for k in range(4):
         box(x, 2.872, -0.787 - k * 1.19, 0.224, 0.165, 0.271, iron)
         box(x, 2.78, -0.787 - k * 1.19, 0.181, 0.024, 0.233, "ffda8e")
-    box(x, 1.372, -5.015, 2.75, 3.29, 0.223, "342720")
-    box(x, 1.414, -4.841, 1.251, 2.678, 0.14, "493e34")
-    jamb(x, 1.414, -4.739, 1.232, 2.673, ink)
-    pin(x + 0.482, 1.275, -4.612, 0.853)
+    # Open leaf against the left reveal, with a clear 1.23 m opening.
+    for side in (-1, 1):
+        box(x + side * 0.975, 1.452, -5.015, 0.658, 3.13, 0.223, "472f26")
+    box(x, 2.849, -5.015, 1.366, 0.471, 0.223, "493e34")
+    for s in (-1, 1):
+        box(x + s * 0.651, 1.334, -4.897, 0.068, 2.66, 0.111, ink)
+    box(x - 0.731, 1.348, -5.647, 0.063, 2.6, 1.194, "63412e")
+    box(x - 0.691, 1.642, -5.647, 0.027, 1.64, 0.976, "4a3731")
+    pin(x - 0.642, 1.275, -6.091, 0.52)
     for s in [-1, 1]:
         for j in range(6):
             box(x + s * 0.894, 0.278 + j * 0.356, -4.685, 0.47, 0.031, 0.311, "91643d")
@@ -272,7 +277,7 @@ def arch(x):
                     0.117,
                     rng.choice([teal, cream, copper, blue, gold]),
                 )
-    sign("BARBÓÉK", x, 1.724, -4.722, 0.856, 0.157)
+    sign("BARBÓÉK", x, 2.842, -4.89, 0.856, 0.157)
     box(x + 1.723, 1.294, 0.126, 0.184, 0.317, 0.046, silver)
     sign("17", x + 1.723, 1.342, 0.152, 0.113, 0.091, coal)
     for i in range(3):
@@ -327,7 +332,6 @@ def bookshop():
         box(10.207, y, 0.012, 1.112, 2.091, 0.02, "313e46")
     finish("WestGlass")
     face(left, right, 2.994, 10.09, -5.05, ash, 0.194)
-    face(-1.48, right, -0.188, 3.023, -1.238, iron)
     for x in windows:
         for i in range(3):
             box(x, 0.157 + 0.24 * i, 0.078, 1.613, 0.232, 0.116, "c9b394")
@@ -471,6 +475,9 @@ def bookshop():
             for a, b in pairwise(line):
                 rod((*a, z), (*b, z), 0.012, coal, 5)
     finish("Terrace")
+    from barboek_interior import interior
+
+    interior()
     export()
 
 
