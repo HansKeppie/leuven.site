@@ -22,7 +22,10 @@ export function clinicShelter() {
   m.box(0, 3.21, 0, len + 0.27, 0.15, clinicRoof.width, '#606971');
   m.box(0, 3.09, 0, len + 0.26, 0.11, clinicRoof.width - 0.18, '#d7d4ca');
   for (const z of [-1.97, 1.97]) {
-    for (let i = 0; i < 4; i++) m.box(0, 2.978 + i * 0.096, z, len + 0.28, 0.08, 0.105, timber[i % 3]);
+    // A dark backing sits just under the boards. Tag both sides of
+    // the gaps so neighbouring samples resolve to the same coverage.
+    m.box(0, 3.122, Math.sign(z) * 2.004, len + 0.278, 0.366, 0.006, '#3a251d', 1);
+    for (let i = 0; i < 4; i++) m.box(0, 2.978 + i * 0.096, z, len + 0.28, 0.08, 0.105, timber[i % 3], 1);
   }
   m.box(0, 0.27, -1.72, len, 0.8, 0.165, '#a8a797');
   m.box(0, 0.68, -1.72, len, 0.047, 0.21, edge);

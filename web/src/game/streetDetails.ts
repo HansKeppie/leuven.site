@@ -10,6 +10,7 @@ import type { contactShadows } from './contact.ts';
 import { streetModel } from './streetModel.ts';
 import { bikeShelters, campusCrossings, campusSigns, clinicRoof, dropOff } from '../../../shared/gasthuisberg.ts';
 import { bikeParking, bollard, fitCrossing, raisedCrossing, signFaces, wayfinder } from './campusDetails.ts';
+import { filterSlats } from './slats.ts';
 import { clinicShelter } from './clinicShelter.ts';
 import { streetPoster, binPrint, stopPrint, campusPrint, clinicPrint } from './streetPrint.ts';
 import { beausiJoinery, beausiDisplay, beausiFasciaPrint } from './beausi.ts';
@@ -357,7 +358,9 @@ export function addStreetDetails(
       });
       const clinic = clinicShelter();
       const platform: Stamp[] = [[clinicRoof.x, clinicRoof.z, clinicRoof.yaw]];
-      batch('Gasthuisberg platform', clinic.frame, finish, platform);
+      const fascia = material({ vertexColors: true, roughness: .74, metalness: .16, side: THREE.DoubleSide });
+      filterSlats(fascia, 'timber');
+      batch('Gasthuisberg platform', clinic.frame, fascia, platform);
       batch('Gasthuisberg windscreen', clinic.glass, glazing, platform);
       batch('Gasthuisberg ceiling lights', clinic.strips,
         material({ vertexColors: true, emissive: '#ffefd0', emissiveIntensity: 1.85 }), platform, false);

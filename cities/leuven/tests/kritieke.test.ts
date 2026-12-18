@@ -48,3 +48,23 @@ it('keeps the inner court open from above and the plant on the two roof slabs', 
   expect(height(79.14, -10)).toBeGreaterThan(19);
   expect(height(2, -21)).toBeUndefined();
 });
+
+it('tags only the slats and their backing on the lower ventilation bank', async () => {
+  const geometry = ((await wing()).getObjectByName('K1_Metal') as Mesh).geometry;
+  const colors = geometry.getAttribute('color'),
+    p = geometry.getAttribute('position');
+  let marked = 0;
+  const heights = new Set<number>();
+  for (let i = 0; i < colors.count; i++) {
+    if (colors.getW(i) > 0.75) continue;
+    expect(colors.getW(i)).toBeCloseTo(0.5, 2);
+    heights.add(Math.round(p.getY(i) * 1000));
+    marked++;
+  }
+  expect(marked).toBe(29 * 4);
+  expect(heights.size).toBe(58);
+  for (let i = 0; i < 28; i++) {
+    expect(heights.has(600 + i * 102)).toBe(true);
+    expect(heights.has(667 + i * 102)).toBe(true);
+  }
+});

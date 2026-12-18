@@ -41,3 +41,21 @@ it('advects the rain without jumping on a wind change and keeps the shelter slop
   }
   expect(U.uRainSlope.value.length()).toBe(0);
 });
+
+it('keeps both ranks of canopy boards on the same grade as their backing', async () => {
+  const { clinicShelter } = await import('../../../web/src/game/clinicShelter.ts');
+  const { frame, glass, boards, strips } = clinicShelter();
+  const flag = frame.getAttribute('finishKind'),
+    p = frame.getAttribute('position');
+  const edges = new Set<number>();
+  for (let i = 0; i < flag.count; i++) {
+    if (flag.getX(i) !== 1) continue;
+    expect(Math.abs(p.getZ(i))).toBeGreaterThan(1.91);
+    edges.add(Math.round(1000 * (p.getY(i) + 0.045 * p.getX(i))));
+  }
+  for (let i = 0; i < 4; i++) {
+    expect(edges.has(2938 + i * 96)).toBe(true);
+    expect(edges.has(3018 + i * 96)).toBe(true);
+  }
+  for (const g of [frame, glass, ...boards, strips]) g.dispose();
+});

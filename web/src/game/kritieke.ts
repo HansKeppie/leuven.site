@@ -2,6 +2,7 @@ import * as T from 'three';
 import { U } from '../engine/env.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
+import { filterSlats } from './slats.ts';
 import { historicSurface } from './begijnhof.ts';
 
 // Southeast corner to northwest corner of the long wall in the street tiles.
@@ -75,6 +76,7 @@ export function kritieke(scene: T.Scene, changed: () => void, prepare: (model: T
       const model = file.scene.clone();
       const brick = historicSurface('dryClay', true);
       const metal = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.64 });
+      filterSlats(metal, 'grille');
       const glass = glassPanes();
       model.traverse((o) => {
         if (!(o instanceof T.Mesh)) return;

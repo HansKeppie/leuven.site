@@ -724,10 +724,13 @@ Look up at [the red wing on Ring Zuid](https://leuven.site/?roam=-1972.61316,344
 
 The [model](bake/kritieke.py) has three meshes and loads near the campus. The existing city walls still control walking. The [street renderer](../../web/src/game/kritieke.ts) adds flight clearance over the fans. The [browser walk](bake/verify-kritieke.mjs) checks the corner, courtyard, approach, ring, line 11 stop, opposite end and roof. The platforms are several blocks away and the intervening wings can hide K1.
 
+The [slat filter](../../web/src/game/slats.ts) keeps the actual blades and the timber boards at the line 11 shelter in close views. As the gaps become too small to resolve, the shader averages the material over the height of a pixel. The [moving camera check](bake/verify-slat-filter.mjs) compares the red channel of the linear base colour with and without filtering in the same draw. It checks close detail at 3.5 m and movement at 16, 37 and 63 m. It isolates the two surfaces so passing traffic cannot change the comparison.
+
 ```sh
 blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/kritieke.py
 npm test -- cities/leuven/tests/kritieke.test.ts
 node --import tsx cities/leuven/bake/verify-kritieke.mjs http://localhost:8787 shots/kritieke
+node --import tsx cities/leuven/bake/verify-slat-filter.mjs http://localhost:8787 shots/slats
 ```
 
 ## Station clock at dusk

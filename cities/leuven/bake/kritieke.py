@@ -6,7 +6,7 @@ from pathlib import Path
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from blender_mesh import add, box, move, save, turned, vertices
+from blender_mesh import add, box, move, save, turned, vertices, faces
 from shop_elevation import begin, export
 
 # Measured on the quantised city walls. Keep the recessed connector and
@@ -140,6 +140,7 @@ def elevation(a, b, count, stairs, projections, white=False):
 
 
 def facade(length):
+    global grille
     if wall == 0:
         elevation(0, 55, 18, [14], [(1, 7), (8, 13)])
         elevation(55, 70.3, 6, [], [], True)
@@ -156,10 +157,12 @@ def facade(length):
         elevation(0, length, 8, [1], [(3, 8)])
         if batch == "Metal":
             # The low ventilation bank steps into the rising street.
+            first = len(faces)
             panel(13.45, 23.2, 0.52, 3.55, 0.235, trim)
             for i in range(28):
                 y = 0.60 + i * 0.102
                 panel(13.5, 23.15, y, y + 0.067, 0.257, "8e9898")
+            grille = range(first, len(faces))
             for j in range(7):
                 x = 13.45 + j * 1.61
                 box(x + 0.045, 2.035, 0.25, 0.088, 3.03, 0.095, silver)
@@ -214,6 +217,14 @@ for batch in ("Brick", "Metal", "Glass"):
     if batch == "Metal":
         roof()
     save("K1_" + batch)
+
+# Mark the backing sheet and the 28 blades in the unused alpha channel
+# of the opaque metal finish. No extra UV set on the window frames.
+metal = bpy.data.meshes["K1_Metal"]
+rgba = metal.color_attributes["COLOR_0"].data
+for index in grille:
+    for j in metal.polygons[index].loop_indices:
+        rgba[j].color[3] = 0.5
 
 # UVs describe each pane separately, even across a single continuous bay.
 mesh = bpy.data.meshes["K1_Glass"]
