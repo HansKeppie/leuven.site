@@ -1,18 +1,22 @@
-import type { MeshStandardMaterial } from 'three';
+import { TextureLoader, type MeshStandardMaterial } from 'three';
 import { raffatPlan } from '../../../shared/raffat.ts';
 import { U } from '../engine/env.ts';
 
 // Resolve texture and contact in the same skewed frame as the timber floor.
 export function raffatLight(surface: MeshStandardMaterial) {
+  const daylight = new TextureLoader().load('/game/materials/raffat-stairs.png');
+  surface.addEventListener('dispose', () => daylight.dispose());
   surface.customProgramCacheKey = () => 'Raffat dining room';
   surface.onBeforeCompile = (shader) => {
     shader.uniforms.uDusk = U.uLamps;
+    shader.uniforms.uGallerySun = { value: daylight };
+    shader.uniforms.uRainfall = U.uShower;
     shader.uniforms.uGrain = U.uNoise;
     shader.vertexShader =
       'varying vec3 vDining;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDining=position;');
     shader.fragmentShader =
-      'varying vec3 vDining; uniform float uDusk; uniform sampler2D uGrain;\n' +
+      'varying vec3 vDining; uniform float uDusk; uniform sampler2D uGrain, uGallerySun; uniform float uRainfall;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `
@@ -44,6 +48,15 @@ export function raffatLight(surface: MeshStandardMaterial) {
       shade*=mix(.53+.47*smoothstep(.025,.43,2.44-abs(p.x)),1.,wallFoot);
       diffuseColor.rgb*=shade*vec3(.76,.868,.91);
       float daylight=(1.-uDusk)*(1.-smoothstep(.02,5.,-p.z));
+      // Only the inside face of the stair wall receives light from
+      // the high windows. Its front projects 35 mm onto the pavement
+      // beyond the skewed floor, shifting the plane by up to 4.7 mm.
+      if(abs(p.x+${(raffatPlan.halfWidth - .0115).toFixed(4)}) < .006 && p.z < 0.) {
+        vec2 uv=vec2(-p.z/${raffatPlan.depth},p.y/6.634);
+        float beam=texture2D(uGallerySun,uv).r;
+        beam*=(1.-smoothstep(.0,.82,uDusk))*(1.-.84*uRainfall);
+        totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.63)*beam*2.35;
+      }
       float lamps=1.-smoothstep(.0,2.77,length(t-vec3(.15,1.97,0.)));
       float under=1.-smoothstep(.15,2.65,length(p-vec3(.41,2.8,-5.34)));
       float door=1.-smoothstep(.05,3.32,length(p-vec3(.094,4.629,-2.163)));

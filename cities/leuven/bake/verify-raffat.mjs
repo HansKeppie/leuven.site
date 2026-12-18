@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { peacockRoom as room, raffat, raffatLevel, raffatPlan } from '../../../shared/raffat.ts';
 import { verifyWalkIn } from './verifyWalkIn.mjs';
 
+const checkShade = process.env.GALLERY === '1';
 const at = room.at;
 const landing = at(-1.527, -4.47, Math.PI);
 await verifyWalkIn({
@@ -26,6 +27,12 @@ await verifyWalkIn({
     await look('sign', raffat, 0.44);
     await walk(room.entry);
     assert.ok(await inside());
+    if (checkShade) {
+      // Look out of the doorway itself. The landing also has a view
+      // towards the street, but includes the sunlit wall on the right.
+      await look('doorway', raffat, -0.07);
+      await compareShade(page, 'doorway', false);
+    }
     await look('entrance', at(0, -5), 0.44);
     await walk(at(0.04, -5.988));
     await look('peacock', at(2.404, -5.99), -0.1);
@@ -34,9 +41,21 @@ await verifyWalkIn({
     await look('bar', at(0.12, -14), -0.13);
     await walk(turn);
     await look('stairs', at(-1.52, -6.77), 0.395);
+    if (checkShade) {
+      await look('lower-sun', at(-2.44, -11.94), 0.465);
+      await compareShade(page, 'lower', true);
+    }
     await walk(at(-1.52, -7.12));
     await look('down', at(-1.52, -12), -0.48);
     await walk(landing);
+    if (checkShade) {
+      await look('upper-sun', at(-2.44, -5.23), -0.48);
+      await compareShade(page, 'upper', true);
+      await lighting('dusk');
+      await look('upper-dusk', at(-2.44, -5.23), -0.48);
+      await compareShade(page, 'dusk', false);
+      await lighting('day');
+    }
     await look('rail', raffat, -0.32);
     await frames('Gallery');
     await aim(raffat, -0.57);
@@ -90,3 +109,56 @@ await verifyWalkIn({
     await button('Ga Raffat binnen (E)').waitFor({ timeout: 4000 });
   },
 });
+
+async function compareShade(page, label, daylight) {
+  const contrast = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const { e } = window.lb;
+        const room = window.scene.getObjectByName('Raffat_Room');
+        const lights = window.scene.getObjectByName('Raffat_Led');
+        const original = room.material;
+        const plain = original.clone();
+        plain.customProgramCacheKey = () => 'Raffat without sunlight';
+        plain.onBeforeCompile = function (shader, renderer) {
+          original.onBeforeCompile.call(this, shader, renderer);
+          shader.fragmentShader = shader.fragmentShader.replace(
+            'float beam=texture2D(uGallerySun,uv).r;',
+            'float beam=0.;',
+          );
+        };
+        const draw = e.post.render;
+        e.post.render = function (...args) {
+          e.post.render = draw;
+          const canvas = document.createElement('canvas');
+          const w = (canvas.width = e.canvas.width);
+          const h = (canvas.height = e.canvas.height);
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          const direct = e.r.renderBufferDirect;
+          let calls = 0;
+          e.r.renderBufferDirect = function (...parts) {
+            if (parts[4] === room || parts[4] === lights) calls++;
+            return direct.apply(this, parts);
+          };
+          function sample(material) {
+            room.material = material;
+            calls = 0;
+            draw.apply(e.post, args);
+            ctx.drawImage(e.canvas, 0, 0);
+            return { calls, bytes: ctx.getImageData(0, 0, w, h).data };
+          }
+          const flat = sample(plain);
+          const sun = sample(original);
+          e.r.renderBufferDirect = direct;
+          plain.dispose();
+          let pixels = 0;
+          for (let i = 0; i < sun.bytes.length; i += 4) if (sun.bytes[i] - flat.bytes[i] > 9) pixels++;
+          resolve({ pixels, draws: [flat.calls, sun.calls], tier: e.tier });
+        };
+      }),
+  );
+  console.log(label, contrast);
+  assert.equal(contrast.tier, 'mini');
+  assert.deepEqual(contrast.draws, [2, 2]);
+  assert.ok(daylight ? contrast.pixels > 800 : contrast.pixels === 0);
+}

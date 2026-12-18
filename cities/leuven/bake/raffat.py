@@ -8,7 +8,8 @@ from random import Random
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from blender_mesh import add, box, loft, move, oval, rod, save, sign, turned, vertices
+from gallery_shadow import gallery_shadow
+from blender_mesh import add, box, faces, loft, move, oval, rod, save, sign, turned, vertices
 from shop_elevation import begin, export, pane
 
 p = json.loads((here.parents[2] / "shared/raffat.json").read_text())
@@ -21,6 +22,7 @@ iron, gold, walnut, oak, leather = "211817", "c18541", "482e21", "a47247", "8643
 cream, blue, teal, coal, bulb = "ead3a6", "183845", "176061", "1f2421", "ffdc94"
 greens = ["465421", "4f7730", "245236", "62873c", "81813a"]
 lights = []
+casters = []
 
 
 def blade(x, y, z, size, angle, colour):
@@ -142,6 +144,7 @@ def shell():
         x = (i-14)*.162
         box(x,upper-.158,lip+.104,.112,.112,.033,oak,pi/4)
         box(x,upper-.158,lip+.133,.058,.058,.021,gold,pi/4)
+    posts = len(faces)
     baluster((-2.39,upper,lip),(2.39,upper,lip),32)
     baluster((rail,upper,lip),(rail,upper,end),18)
     for i in range(p["treads"]):
@@ -152,6 +155,7 @@ def shell():
     for x in (-2.32,rail):
         rod((x,stage,stair),(x,upper-.086,end),.079,walnut,6)
         baluster((x,stage,stair),(x,upper,end),p["treads"])
+    casters.append(range(posts, len(faces)))
     # Carved screen and a serving console under the landing.
     box(-1.685,2.246,lip+.071,1.268,2.561,.079,teal)
     for j in range(10):
@@ -181,8 +185,10 @@ def shell():
         x=(i-10)*.215
         box(x,6.11,lip+.099,.155,.153,.127,oak,pi/4)
         lights.append((x,6.022,lip+.162,.033))
+    leaves = len(faces)
     for x in (-1.94,-1.52,1.486,1.977):
         plant(x,5.845,lip+.139,rng.uniform(.56,1.034))
+    casters.append(range(leaves, len(faces)))
 
 
 def hanging(x, y, z, ceiling=6.48):
@@ -323,6 +329,7 @@ begin()
 frontage()
 shell()
 dining()
+gallery_shadow(p, casters)
 finish("Raffat_Room")
 for x,y,z,r in lights:
     oval(x,y,z,r,r*1.11,r,bulb,6)
