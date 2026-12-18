@@ -231,6 +231,7 @@ export function addStreetDetails(
   const roots: Stamp[] = [], localRoots: Stamp[] = [];
   const casters: THREE.Mesh[] = [];
   const solidMeshes: THREE.Mesh[] = [];
+  const firstTurn: THREE.InstancedMesh[] = [];
   const materials: THREE.MeshStandardMaterial[] = [];
   const matrix = new THREE.Object3D();
   let lastX = Infinity,
@@ -262,15 +263,22 @@ export function addStreetDetails(
       mesh.visible = false;
       batches.push({ mesh, stamps, solid, roofAnchor });
       group.add(mesh);
+      return mesh;
+    }
+    // The first station and Tiensestraat turns expose these materials
+    // just outside the original view. Keep the actual instance layouts.
+    function turnBatch(...args: Parameters<typeof batch>) {
+      const mesh = batch(...args);
+      if (mesh) firstTurn.push(mesh);
     }
     const bins: Stamp[] = [...(layout?.bins ?? []), ...(market?.baskets ?? [])].map(([x, z, id]) => [
       x,
       z,
       ((id % 12) * Math.PI) / 6,
     ]);
-    batch('Municipal bin', municipalBin(), finish, bins);
+    turnBatch('Municipal bin', municipalBin(), finish, bins);
     const stripe = new THREE.PlaneGeometry(0.099, 0.89).rotateY(Math.PI / 4).translate(0.199, 0.507, 0.174);
-    batch('Bin lettering', stripe, material({ map: binPrint() }), bins, false);
+    turnBatch('Bin lettering', stripe, material({ map: binPrint() }), bins, false);
     if (layout) {
       const signs: Stamp[] = rectorSigns.map(([x, z, yaw]) => [x, z, yaw]);
       const post = streetModel();
@@ -279,7 +287,7 @@ export function addStreetDetails(
       batch('Rector crossing posts', post.finish(), finish, signs);
       const sign = trafficSign('zebra');
       materials.push(sign.material);
-      batch('Rector crossing signs', sign.geometry.translate(0, 2.31, 0.073), sign.material, signs, false);
+      turnBatch('Rector crossing signs', sign.geometry.translate(0, 2.31, 0.073), sign.material, signs, false);
       const paper = (map: THREE.Texture) => material({ map, roughness: 0.89 });
       batch(
         'De Lijn pole',
@@ -348,7 +356,7 @@ export function addStreetDetails(
           batch('Platform A · benches', platformBench(), finish, rectorSeats.map(({x,z,yaw})=>[x,z,yaw]));
         }
         batch('Shelter ' + s.way, model.frame, finish, [[x, z, 0]]);
-        batch('Shelter glazing ' + s.way, model.glass, glazing, [[x, z, 0]], !!s.bench || s.way === rectorShelter);
+        turnBatch('Shelter glazing ' + s.way, model.glass, glazing, [[x, z, 0]], !!s.bench || s.way === rectorShelter);
         // A unit column stretches between each footing and the common roof level.
         const post = streetModel();
         post.disk(0, 0.5, 0, 0.047, 0.061, 1, alloy);
@@ -357,7 +365,7 @@ export function addStreetDetails(
       for (const [x, z, scale] of layout.shrubs) roots.push([x, z, 0, scale]);
       const spray = new THREE.TextureLoader().load(gameAsset('materials/leaf-spray.webp'));
       spray.colorSpace = THREE.SRGBColorSpace;
-      batch(
+      turnBatch(
         'Shrub planting',
         shrub(),
         material({ map: spray, color: '#e5e9c2', alphaTest: 0.38, side: THREE.DoubleSide, roughness: 0.96 }),
@@ -370,6 +378,7 @@ export function addStreetDetails(
   return {
     solidMeshes,
     casters,
+    turnMeshes: () => firstTurn.filter(mesh => mesh.visible),
     shadePlants(contacts: ReturnType<typeof contactShadows>) {
       for (const [x, z, , scale = 1, y = 0] of localRoots)
         contacts.add(x, y, z, 0, true, 2.45, scale * 2.55, scale * 2.55);

@@ -22,7 +22,13 @@ function lanterns() {
   return m.finish();
 }
 
-export function restaurantStreet(scene: T.Scene, floor: Floor, tables: DiningTable[], seats: DiningSeat[]) {
+export function restaurantStreet(
+  scene: T.Scene,
+  floor: Floor,
+  tables: DiningTable[],
+  seats: DiningSeat[],
+  prepareLantern: (mesh: T.InstancedMesh) => void,
+) {
   const root = new T.Group();
   root.name = 'Muntstraat · terraces';
   const facades: ReturnType<typeof restaurantFront>[] = [];
@@ -156,6 +162,9 @@ export function restaurantStreet(scene: T.Scene, floor: Floor, tables: DiningTab
     regrade();
     receiveStreetSun(root);
     scene.add(root);
+    // The terrace model can arrive after the initial street turn queue.
+    const lamps = batches.get('Hanglamp');
+    if (lamps && root.visible) prepareLantern(lamps);
   }
   async function load() {
     loading = true;

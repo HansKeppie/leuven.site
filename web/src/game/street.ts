@@ -18,6 +18,7 @@ import { baracca, pizzaArrival, pizzaDoor, pizzeria } from '../../../shared/bara
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
 import { sampleStreetWind } from '../engine/streetWind.ts';
+import { prepareTurn } from './turnPrograms.ts';
 import { prepareLanding, prepareStationTraffic, streetPrograms, streetTileBudget } from './streetPrograms.ts';
 import { streetHidden, type StreetView, type HiddenWindow } from './roomVisibility.ts';
 import { closeUpCamera } from '../engine/closeUp.ts';
@@ -533,7 +534,8 @@ export function enterStreet(
     en.sDirty = true;
     propTick = -Infinity;
   });
-  const lane = restaurantStreet(scene, floor, diningTables, restaurantSeats);
+  const prepareSpare = (meshes: THREE.Mesh[]) => prepareTurn(en.r, scene, cam, () => en.post.rt, signal, meshes);
+  const lane = restaurantStreet(scene, floor, diningTables, restaurantSeats, (lamps) => prepareSpare([lamps]));
   const dinner = dinnerTrail(restaurantSeats);
   const soundWall = (x: number, z: number, a: number, b: number) => traversal.soundOccluded(x, z, a, b);
   const cafes = terrace(
@@ -713,6 +715,7 @@ export function enterStreet(
     },
     people.rainwear,
   );
+  let firstTurn = true;
   const tileBudget = streetTileBudget();
   const mirror = shopMirror(en.r, follow.model.root);
   const shadowCasters: THREE.Object3D[] = [];
@@ -5306,6 +5309,13 @@ export function enterStreet(
         en.city.group.visible = true;
       }
     } else if (drawStreet) en.post.render(scene, cam, renderOptions);
+    if (firstTurn && drawStreet) {
+      firstTurn = false;
+      // Portrait turns never exposed the extra street batches in the
+      // measured arc. Leave that narrower view with just the weather.
+      const meshes = cam.aspect >= 1 ? streetDetails.turnMeshes() : [];
+      prepareSpare([rain.mesh, spray.mesh, ...meshes]);
+    }
     const doorway = publicRoom && publicRoom.d < 2.1 && (publicRoom.room === bookshop || publicRoom.room === taproom);
     prepareStreet(doorway ? publicRoom.site : undefined, dt, en.post.rt,
       doorway ? publicRoom.room.entry.yaw : undefined, shopView, rainTarget);

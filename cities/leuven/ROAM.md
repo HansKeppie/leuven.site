@@ -477,6 +477,31 @@ node --import tsx cities/leuven/bake/verify-sun-mist.mjs http://127.0.0.1:8787 s
 node --import tsx cities/leuven/bake/verify-wet-rays.mjs http://127.0.0.1:8787 shots/wet-rays
 ```
 
+## First turn and first shower
+
+[Look across the station at dusk](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=0.16&light=dusk&torch=off) and choose **Clear**. Turn from the shopfronts towards the clock. Switch to **Rain**, turn again and watch the spray from the passing tyres. Repeat on [Tiensestraat](https://leuven.site/?roam=203.57685,146.79485,-1.059&camera=first&pitch=0.16&light=day&torch=off).
+
+The post-processing programs were already linked. The first draw of the drops and the tyre spray each took around 4–5 ms on the test Mac. The first turn also exposed signs, shelter glass, plants, bins and a pendant over Muntstraat. During [idle time](../../web/src/game/turnPrograms.ts) the renderer starts one material at a time with the street lights and HDR target. Narrow views skip the extra street fixtures. Changing the render target, exiting or running out of spare time leaves the remaining work for normal drawing.
+
+Ten paired cold starts in local Chrome on an M4 Mac mini covered both locations, two portrait pairs and four pairs with parallel shader compilation disabled. In each run the first 120 frames swept the camera in clear weather. The next 120 repeated the sweep with rain. Times vary with the driver and loaded scenery.
+
+| Measurement | Before | With idle preparation |
+| --- | ---: | ---: |
+| Links for the selected materials during the measured turns, total | 44 | 0 |
+| Median time to the free roam controls | 1,685 ms | 1,665 ms |
+| Median of the slowest frames in the first turn | 24.0 ms | 18.9 ms |
+| Median of the slowest frames after selecting rain | 21.9 ms | 20.0 ms |
+| Final program count, median | 79 | 80 |
+| Median geometry and texture counts | 937 and 122 | 937 and 122 |
+
+The single slowest dry frame rose from 26.3 to 33.8 ms. The latter was frame 73 at the station with parallel compilation disabled. The hall and hour hand still linked on that draw. The [browser walk](bake/verify-rain-switch.mjs) reports fresh programs, the first shower and a small touch view. Omit `--prepared` on a device with no idle callbacks.
+
+```sh
+npm test -- cities/leuven/tests/turnPrograms.test.ts cities/leuven/tests/streetPrograms.test.ts cities/leuven/tests/tyreSpray.test.ts
+node --import tsx cities/leuven/bake/verify-rain-switch.mjs http://127.0.0.1:8787 shots/first-shower --prepared
+node --import tsx cities/leuven/bake/verify-rain-switch.mjs http://127.0.0.1:8787 shots/first-shower-fallback --no-parallel
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.

@@ -76,6 +76,7 @@ export function streetRain(scene: T.Scene) {
     step = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   return {
+    mesh: drops,
     shelter(pos?: { x: number; z: number; heading: number }, indoors = false) {
       if (indoors) drops.visible = false;
       const cover = drops.material.uniforms.bus.value;
