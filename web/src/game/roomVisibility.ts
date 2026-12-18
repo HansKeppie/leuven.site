@@ -1,3 +1,4 @@
+import type { Roster } from '../../../shared/presence.ts';
 import { peacockRoom } from '../../../shared/raffat.ts';
 import { pizzeria } from '../../../shared/baracca.ts';
 import type { Frustum, Object3D } from 'three';
@@ -9,7 +10,7 @@ import bookPlan from '../../../shared/barboek.json' with { type: 'json' };
 import { bookshop } from '../../../shared/barboek.ts';
 import { deWerf } from '../../../shared/werf.ts';
 
-export type StreetView = { eye: Point; visitor?: Point; frustum: Frustum; motionStep?: number };
+export type StreetView = { eye: Point; visitor?: Point; others?: Roster; frustum: Frustum; motionStep?: number };
 export type RevealShop = (view?: StreetView) => void;
 
 type PublicRoom = typeof peacockRoom | typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;

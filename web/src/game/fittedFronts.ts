@@ -227,7 +227,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (view) diningRoom?.(view, shop.position.y);
     if (file === lukemieke.file) {
-      if (view) swing?.(view.visitor ?? view.eye);
+      if (view) swing?.(view.visitor ?? view.eye, view.motionStep, view.others);
       if (uRoomCount.value >= uRooms.value.length) return;
       const i = uRoomCount.value++;
       uRooms.value[i].set(lukemieke.x, lukemieke.z, Math.sin(lukemieke.yaw), Math.cos(lukemieke.yaw));

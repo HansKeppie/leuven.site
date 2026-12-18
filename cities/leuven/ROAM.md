@@ -508,6 +508,15 @@ When **Wave back** appears, tap it or press **G**. Your character waves and Noor
 
 [Pause at the swinging door](https://leuven.site/?roam=175.57213,545.47357,-2.5957&camera=first&pitch=-0.16&light=night&torch=off). Take one step closer and back up. The streak beside the handle moves towards the hinge. Once inside, look down as the bottom rail throws a shadow across the tiles. The highlight is an approximation that follows the hinge and the viewing angle. Run the interior walk with `GLASS=1` for the pavement and dining room comparisons in both daylight and darkness.
 
+Try walking towards the door and turning back just before the threshold. The hinge carries on briefly and settles. Run straight through and the door opens earlier. A second guest on foot can hold it open from the opposite side. Reduced motion removes the extra swing after a stop.
+
+[Replay both approaches](tests/lunchHinge.test.ts) at 30, 60 and 120 fps, with a 100 ms stall during the crossing. In a separate reversal 2.28 m outside the door at walking speed, peak angular acceleration fell from 208, 427 and 864 to 63, 76 and 81 radians per second squared respectively. In a straight sprint it fell from 156, 175 and 196 to 68, 78 and 103. The safety margin for the pull can still make a steady walk speed up briefly near the end of the swing.
+
+```sh
+HINGE=1 GLASS=1 node --import tsx cities/leuven/bake/verify-lukemieke.mjs http://127.0.0.1:8787 shots/lunch-glass
+node --import tsx cities/leuven/bake/verify-lunch-door.mjs http://127.0.0.1:8787 shots/lunch-door
+```
+
 The [interior photographs](SOURCES.md) show the hanging lamps, woven seats, vegetable panels and coloured bands in the floor. The wall illustrations are original. The room depth, table spacing and arrangement behind the passage are estimates. Only the guest area is open.
 
 [Look down at the four serving bowls](https://leuven.site/?roam=179.55071,556.39528,2.11669&camera=first&pitch=-0.28&light=dusk). From left to right the game serves beetroot, rice, roast squash and cucumber. This is an invented lunch. Step closer for the blue rims, striped napkins, wood handles and individual grains. Add `BUFFET=1` to the interior walk to compare the aisle and counter at midday and dusk. The dishes share the dining room's single draw, at 63,448 triangles for the combined mesh on mini.

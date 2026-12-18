@@ -2,14 +2,73 @@ import { Group, MathUtils, type Material, type Vector2, type MeshStandardMateria
 import { lunchRoom, lunchPlan } from '../../../shared/lukemieke.ts';
 import { U } from '../engine/env.ts';
 import type { Point } from '../../../shared/game.ts';
+import type { Roster } from '../../../shared/presence.ts';
 
-// Hinge at the right jamb. Open before the leading shoulder gets to
-// the handle. The glass, lettering and pull follow the same pivot.
-export function lunchSwing(p: Point) {
+function distance(p: Point) {
+  if (!lunchRoom.nearby(p)) return 20;
   const { u, d } = lunchRoom.local(p);
-  const approach = Math.hypot(d, Math.max(0, Math.abs(u) - 0.28) * 1.6);
-  return -Math.PI * 0.5 * (1 - MathUtils.smoothstep(approach, 1.34, 2.77));
+  return Math.hypot(d, Math.max(0, Math.abs(u) - 0.28) * 1.6);
 }
+
+const open = -Math.PI * 0.5;
+const swing = (d: number) => open * (1 - MathUtils.smoothstep(d, 1.34, 2.77));
+// Blend onto the end stop as the shoulder nears the path of the pull.
+// A hard clamp to a changing limit produces a jerk in the last few degrees.
+function clearance(angle: number, d: number) {
+  return d >= 2.02 ? angle : open + (angle - open) * MathUtils.smoothstep(d, 1.3, 2.02);
+}
+export function lunchSwing(p: Point) {
+  const d = distance(p);
+  return clearance(swing(d), d);
+}
+
+// The hinge has inertia, even on a sudden reversal. Lead an approaching
+// shoulder by the settling delay. A late position packet or an arrival
+// link inside the sweep must still clear the physical pull immediately.
+export function lunchHinge() {
+  let angle = 0,
+    speed = 0,
+    last = -1;
+  return (visitor: Point, dt: number, others?: Roster) => {
+    const local = distance(visitor);
+    let closest = local;
+    const moving = dt > 0 && last >= 0;
+    const advance = moving ? MathUtils.clamp((last - local) / dt, 0, 6.8) : 0;
+    last = local;
+    // Normal walking needs less lead. Applying the full sprint allowance
+    // here makes the door swing back noticeably when the visitor stops.
+    const lead = 0.12 + 0.08 * MathUtils.smoothstep(advance, 2.45, 6.8);
+    let target = swing(local - advance * lead);
+    if (others?.size) {
+      for (const p of others.values()) {
+        if (p.mode !== 'walk') continue;
+        const d = distance(p);
+        closest = Math.min(closest, d);
+        // Keep the opening clear between successive 100 ms position updates.
+        target = Math.min(target, swing(d - (moving ? Math.min(6.8, Math.abs(p.speed)) * 0.2 : 0)));
+      }
+    }
+    if (!moving) {
+      speed = 0;
+      angle = target;
+      return clearance(angle, closest);
+    }
+    if (target === angle && speed === 0) return clearance(angle, closest);
+    // Exact critically damped step towards this frame's rest angle.
+    const omega = 14;
+    const decay = Math.exp(-omega * dt);
+    const offset = angle - target;
+    const impulse = speed + omega * offset;
+    angle = target + (offset + impulse * dt) * decay;
+    speed = (speed - omega * impulse * dt) * decay;
+    if (Math.abs(offset) < 0.0001 && Math.abs(speed) < 0.001) {
+      angle = target;
+      speed = 0;
+    }
+    return clearance(angle, closest);
+  };
+}
+
 const jamb = { x: -1.313, z: 0.15 };
 export function glassDoor(model: Object3D, rail: Vector2) {
   const hinge = new Group();
@@ -21,8 +80,9 @@ export function glassDoor(model: Object3D, rail: Vector2) {
     part.position.sub(hinge.position);
     hinge.add(part);
   }
-  return (visitor: Point) => {
-    const angle = lunchSwing(visitor);
+  const tick = lunchHinge();
+  return (visitor: Point, dt = 0, others?: Roster) => {
+    const angle = tick(visitor, dt, others);
     if (angle === hinge.rotation.y) return;
     hinge.rotation.y = angle;
     // Unit vector from jamb to handle, in the floor's local xz plane.

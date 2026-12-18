@@ -699,7 +699,6 @@ export function enterStreet(
     torch = initialView.torch,
     placed = false;
   const bookLink = !resuming && bookArrival(start);
-  const shopView = { eye: cam.position, frustum: en.frustum, visitor: person, motionStep: 0 };
   const lunchLink = !resuming && lunchArrival(start);
   const tapLink = !resuming && domusArrival(start);
   const pizzaLink = !resuming && pizzaArrival(start);
@@ -734,6 +733,7 @@ export function enterStreet(
     'aria-label': 'Street view. Drag to look around.',
   });
   const players = multiplayer(scene, floor, stop, look, signal);
+  const shopView = { eye: cam.position, frustum: en.frustum, visitor: person, others: players.others, motionStep: 0 };
   const minimap = streetMinimap(traversal, t);
   const directions = guideDirections();
   const modeName = 'Leuven';

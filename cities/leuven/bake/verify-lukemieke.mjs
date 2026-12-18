@@ -30,7 +30,8 @@ await verifyWalkIn({
     await drag('touchEnd');
     await button('Ga Lukemieke binnen (E)').waitFor({ timeout: 3000 });
   },
-  async tour({ page, walk, look, frames, inside, lighting }) {
+  async tour({ page, walk, look, frames, inside, lighting, aim, shot }) {
+    if (process.env.HINGE === '1') await checkHinge({ page, aim, shot });
     if (process.env.GLASS === '1') await checkGlass({ page, walk, look, lighting });
     await walk(lunchRoom.point(0, -2.16));
     assert.ok(await inside());
@@ -108,10 +109,7 @@ async function checkGlass({ page, walk, look, lighting }) {
       };
       return { mesh, material, flat };
     }
-    const surfaces = [
-      omit(pane, 'float gleam = ', 'float gleam = 0.*'),
-      omit(room, /shade\s*\*=.*castRail.*;/, ''),
-    ];
+    const surfaces = [omit(pane, 'float gleam = ', 'float gleam = 0.*'), omit(room, /shade\s*\*=.*castRail.*;/, '')];
     window.compareDoor = () =>
       new Promise((resolve) => {
         const draw = e.post.render;
@@ -163,4 +161,61 @@ async function checkGlass({ page, walk, look, lighting }) {
   }
   await page.evaluate(() => window.releaseDoor());
   await lighting('day');
+}
+
+async function checkHinge({ page, aim, shot }) {
+  await aim(lunchDoor, -0.16);
+  await page.evaluate(({ x, z, yaw }) => {
+    const door = window.scene.getObjectByName('Lukemieke hinge');
+    window.motion = [];
+    window.sampleDoor = () => {
+      const p = window.lb.U.uTorch.value;
+      const d = (p.x - x) * Math.sin(yaw) + (p.z - z) * Math.cos(yaw);
+      window.motion.push({ d, angle: door.rotation.y, t: performance.now() });
+      window.tick = requestAnimationFrame(window.sampleDoor);
+    };
+    window.sampleDoor();
+  }, lunchDoor);
+  const approach = async (key, d) => {
+    await page.keyboard.down(key);
+    try {
+      await page.waitForFunction(
+        ({ key, d }) => (key === 'w' ? window.motion.at(-1).d <= d : window.motion.at(-1).d >= d),
+        { key, d },
+        { timeout: 4200 },
+      );
+    } finally {
+      await page.keyboard.up(key);
+    }
+  };
+  await approach('w', 2.32);
+  await page.waitForTimeout(540);
+  await shot('hinge-rest');
+  await approach('s', 3.92);
+  await page.waitForTimeout(670);
+  const turning = await page.evaluate(() => window.motion.splice(0));
+  const stop = turning.findIndex((p, i) => i && p.d < 2.45 && Math.abs(turning[i - 1].d - p.d) < 1e-4);
+  assert.ok(stop > 1);
+  // The first repeated position confirms the previous frame was the
+  // last one with movement. Count the hinge travel since that frame.
+  const angle = turning[stop - 1].angle;
+  const coast = angle - Math.min(...turning.slice(stop).map((p) => p.angle));
+  const drift = turning.at(-1).angle;
+  console.log('After stopping', { d: turning[stop].d, angle, coast, drift });
+  await page.keyboard.down('Shift');
+  try {
+    await approach('w', -1.87);
+    await approach('s', 3.62);
+  } finally {
+    await page.keyboard.up('Shift');
+  }
+  const sprint = await page.evaluate(() => {
+    cancelAnimationFrame(window.tick);
+    return window.motion;
+  });
+  const clear = sprint.filter((p) => Math.abs(p.d) < 1.26);
+  const shut = Math.max(...clear.map((p) => p.angle));
+  console.log('Sprint through and back', clear.length, 'frames, minimum angle', -shut);
+  assert.ok(clear.length > 5 && shut < -1.54);
+  assert.ok(coast > 0.012 && Math.abs(drift) < 0.01);
 }
