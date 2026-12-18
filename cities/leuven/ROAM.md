@@ -571,6 +571,22 @@ The first render measures CPU time to submit the full view. The interval measure
 node --import tsx cities/leuven/bake/verify-window-turn.mjs http://127.0.0.1:8787 shots/window-turn
 ```
 
+#### Geometry during the first turn
+
+[Prepare the large meshes](../../web/src/game/streetPrograms.ts) one per frame using the camera’s actual field of view. The room, college and brick wall previously all uploaded together. A wider margin still helps with shared shaders. Resolve just one linked program’s attributes per frame. Turning away drops pending work.
+
+Run the two builds with `BUFFERS=1` before the command above. Add `BASELINE=1` for the older build. The [extended check](bake/verify-window-turn.mjs) measures WebGL vertex and index buffer allocations and the largest upload during a frame. Textures and driver memory are outside that count. Each pair below gives the earlier and later measurements at 375 × 760 in desktop Chrome on mini.
+
+| Route | Largest upload (KiB) | Peak allocated (KiB) | First full view (ms) | Longest interval (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Walk towards the pier | 32 → 32 | 33,887 → 39,413 | Hidden | 18.8 → 19.2 |
+| Turn at De Werf | 9,256 → 4,569 | 44,866 → 45,706 | 11.6 → 7.9 | 18.6 → 17.9 |
+| Touch drag at De Werf | 9,256 → 4,787 | 43,666 → 43,410 | 19.1 → 12.6 | 21.1 → 19.2 |
+| Walk past facing away | 523 → 523 | 43,474 → 43,474 | Hidden | 17.5 → 18.1 |
+| Turn at Pepas | 13,440 → 3,666 | 62,471 → 62,471 | 11.9 → 5.0 | 17.7 → 18.2 |
+
+The first mouse movement alone took 26.9 and 29.8 ms with the camera still facing the pier. The extended check records it separately from the drag, unlike the original test. Initial loading still took up to 100.2 ms in the new run. Every reveal submitted the complete room on the first frame, including on touch. Frame intervals can still exceed 16.7 ms. Walking past without looking inside left both room materials unprepared.
+
 ### Pepas at Naamsestraat 36
 
 [Face the corner door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or search for **Pepas Vegan Frituur** under **Explore**. Walk straight through the doorway. Turn towards the lit snack case, look right for the neon above the bench and look back at Collegeberg through the side window. Walk back out or use **E** to return to the street. In third person, the view switches to first person inside and returns to the previous view outside.

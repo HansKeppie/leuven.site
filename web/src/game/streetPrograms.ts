@@ -8,9 +8,16 @@ import type { Point, RoamDrop } from '../../../shared/game.ts';
 export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera) {
   const view = new T.PerspectiveCamera(90, 2.2);
   const frustum = new T.Frustum();
+  const bufferView = new T.Frustum();
   const projection = new T.Matrix4();
   const batch = new T.Group();
   const queue: T.Mesh[] = [];
+  const buffers: T.Mesh[] = [];
+  const staged = new WeakSet<T.BufferGeometry>();
+  let linked: NonNullable<T.WebGLRenderer['info']['programs']> = [];
+  const empty = new T.BufferGeometry();
+  const upload = new T.Mesh(empty, []);
+  upload.frustumCulled = false;
   const photos: { mesh: T.Mesh; map: T.Texture }[] = [];
   const scheduled = new WeakSet<T.Texture>();
   function collectPhoto(mesh: T.Mesh, map?: T.Texture | null) {
@@ -41,7 +48,7 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
   let elapsed = 0,
     pass = 0;
 
-  function collect(site: Point, entrance?: RoamDrop, aisle?: number, panes?: HiddenWindow[]) {
+  function collect(site: Point, entrance?: RoamDrop, aisle?: number, panes?: HiddenWindow[], current?: T.Frustum) {
     if (!entrance) {
       // Project from the actual eye through the nearby pane. Keep
       // enough margin for a step to either side during the turn.
@@ -59,6 +66,10 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
     view.updateProjectionMatrix();
     view.updateMatrixWorld();
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse));
+    // Programs are shared across the street. For the larger per-building
+    // uploads stay within the actual field of view, without the margin.
+    if (panes)
+      bufferView.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, view.matrixWorldInverse));
     function consider(obj: T.Object3D, contact?: T.Texture) {
       if (!(obj instanceof T.Mesh) || !obj.layers.test(camera.layers)) return;
       // Use the rider's supplied bounds. Never pose every vertex just
@@ -72,8 +83,26 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
       const map = contact ?? (mat instanceof T.ShaderMaterial ? mat.uniforms.interior?.value : mat.map);
       const ready =
         seen.has(mat) || (seen === plain && !instanced.has(mat) && !skinned.has(mat) && renderer.properties.has(mat));
-      if (ready && (!map || scheduled.has(map) || renderer.properties.has(map))) return;
+      // Buildings sharing a material still have separate vertex buffers.
+      // Skip small meshes and anything already on screen. City tiles
+      // use packed coordinates and release their CPU arrays on upload.
+      const g = obj.geometry;
+      const points = g.attributes.position ?? g.attributes.pos4;
+      const prepare =
+        panes &&
+        current &&
+        !staged.has(g) &&
+        points?.array &&
+        points.count >= 4096 &&
+        points.usage === T.StaticDrawUsage &&
+        (!obj.visible || !current.intersectsObject(obj)) &&
+        bufferView.intersectsObject(obj);
+      if (!prepare && ready && (!map || scheduled.has(map) || renderer.properties.has(map))) return;
       if (!frustum.intersectsObject(obj)) return;
+      if (prepare) {
+        staged.add(g);
+        buffers.push(obj);
+      }
       collectPhoto(obj, map);
       if (ready) return;
       seen.add(mat);
@@ -98,22 +127,35 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
     const site = entrance ?? (street && nextWindow(street));
     const panes = entrance ? undefined : street?.hiddenWindows;
     if (site !== door) {
+      linked = [];
       for (const mesh of queue) {
         variants(mesh).delete(mesh.material);
       }
       for (const { map } of photos) scheduled.delete(map);
+      for (const mesh of buffers) staged.delete(mesh.geometry);
+      buffers.length = 0;
       photos.length = 0;
       queue.length = 0;
       door = site;
       elapsed = pass = 0;
     }
-    if (!site || visited.has(site)) return;
+    if (!site) return;
+    // Compilation is asynchronous. Once linked, Three still has to
+    // query uniforms and attributes on first use. Resolve one program
+    // per frame, even if the final batch linked after the last pass.
+    while (linked.length) {
+      const program = linked.shift()!;
+      if (!program.program) continue;
+      program.getUniforms();
+      return;
+    }
+    if (visited.has(site)) return;
     elapsed += dt;
     // Recheck for models that were still loading at the threshold.
     if (pass < 3 && elapsed >= pass * 0.85) {
       // At Barbóék the return path turns across the shop before
       // turning again to face the street under the arch.
-      collect(site, entrance, pass === 1 ? aisle : undefined, panes);
+      collect(site, entrance, pass === 1 ? aisle : undefined, panes, street?.frustum);
       pass++;
     }
     // A linked shader can still stall on the first image upload. Use
@@ -124,6 +166,24 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
         scheduled.delete(map);
         if (!attached(mesh, panes) || renderer.properties.has(map)) continue;
         renderer.initTexture(map);
+        return;
+      }
+      while (buffers.length) {
+        const mesh = buffers.shift()!;
+        if (!attached(mesh, panes)) {
+          staged.delete(mesh.geometry);
+          continue;
+        }
+        // Three uploads attributes before selecting draw groups. This
+        // carrier has no materials, so a single geometry is prepared
+        // without drawing, posing a rider, or changing the visible mesh.
+        // The street renderer has autoClear and info.autoReset disabled.
+        upload.geometry = mesh.geometry;
+        try {
+          renderer.render(upload, view);
+        } finally {
+          upload.geometry = empty;
+        }
         return;
       }
     }
@@ -141,12 +201,19 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
         else if (!(mesh instanceof T.InstancedMesh)) items.push(new T.Mesh(mesh.geometry, mesh.material));
       } else items.push(mesh);
     }
-    if (pass === 3 && !queue.length && !photos.length) visited.add(site);
+    if (pass === 3 && !queue.length && !photos.length && !buffers.length) visited.add(site);
     if (!items.length) return;
     const before = renderer.getRenderTarget();
     try {
       renderer.setRenderTarget(target);
-      void renderer.compileAsync(batch, camera, scene);
+      const programs = panes && renderer.info.programs;
+      const size = programs?.length ?? 0;
+      const ready = renderer.compileAsync(batch, camera, scene);
+      if (programs && programs.length > size) {
+        const fresh = programs.slice(size);
+        const list = linked;
+        void ready.then(() => list.push(...fresh));
+      }
     } finally {
       renderer.setRenderTarget(before);
       items.length = 0;

@@ -4,7 +4,8 @@ import type { StreetView } from '../../../web/src/game/roomVisibility.ts';
 import { streetPrograms } from '../../../web/src/game/streetPrograms.ts';
 
 const door = { x: 0, z: 0, yaw: 0 };
-function fixture() {
+type Program = { program: boolean; getUniforms(): void };
+function fixture(creating: Program[] = []) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera();
   const screen = new T.WebGLRenderTarget(),
@@ -12,8 +13,16 @@ function fixture() {
   let active = screen;
   const calls: T.Object3D[][] = [];
   const uploads: T.Texture[] = [];
+  const buffers: T.BufferGeometry[] = [];
   const compiled = new Set<T.Mesh['material'] | T.Texture>();
   const renderer = {
+    info: { programs: [] as Program[] },
+    render(mesh: T.Mesh) {
+      expect(mesh.material).toEqual([]);
+      expect(mesh.frustumCulled).toBe(false);
+      expect(mesh.children.length).toBe(0);
+      buffers.push(mesh.geometry);
+    },
     properties: { has: (key: T.Material) => compiled.has(key) },
     initTexture: (map: T.Texture) => {
       expect(active).toBe(screen);
@@ -29,6 +38,7 @@ function fixture() {
       expect(lights).toBe(scene);
       expect(lens).toBe(camera);
       calls.push([...batch.children]);
+      renderer.info.programs.push(...creating.splice(0));
       for (const mesh of batch.children as T.Mesh[]) compiled.add(mesh.material);
       return Promise.resolve(batch);
     },
@@ -39,7 +49,7 @@ function fixture() {
     prepare(at, 1 / 60, hdr, aisle, street);
     expect(active).toBe(screen);
   };
-  return { scene, step, calls, compiled, uploads };
+  return { scene, step, calls, compiled, uploads, buffers };
 }
 
 it('spreads street work over multiple frames without reparenting, drawing or touching the other side', () => {
@@ -172,4 +182,99 @@ it('stages only the projected window, light map and passing rider while both roo
   expect(rider.children).toHaveLength(1);
   expect(cold.every((m) => !m.visible && m.parent === scene)).toBe(true);
   expect(uploads).toEqual([contact]);
+});
+
+it('stages one static geometry per frame and drops a queued upload on turning away', () => {
+  const { scene, step, buffers, compiled } = fixture();
+  const material = new T.MeshStandardMaterial();
+  compiled.add(material);
+  function model(packed = false, moving = false) {
+    const geometry = new T.BufferGeometry();
+    const attribute = new T.BufferAttribute(new Float32Array(4096 * 3), 3);
+    if (moving) attribute.setUsage(T.DynamicDrawUsage);
+    geometry.setAttribute(packed ? 'pos4' : 'position', attribute);
+    geometry.boundingSphere = new T.Sphere(new T.Vector3(), 0.5);
+    const mesh = new T.Mesh(geometry, material);
+    mesh.position.z = -4;
+    mesh.visible = false;
+    scene.add(mesh);
+    return mesh;
+  }
+  const room = model(),
+    tile = model(true),
+    removed = model(),
+    actor = model(false, true);
+  // Inside the wide shader margin but outside the camera's narrower view.
+  const beyond = model();
+  beyond.position.x = 3;
+  const copy = room.clone();
+  scene.add(copy);
+  const street: StreetView = {
+    eye: { x: 0, z: 0 },
+    frustum: new T.Frustum(),
+    hiddenWindows: [{ target: { x: 0, z: -2 }, meshes: [room, copy, removed, actor, beyond, tile] }],
+  };
+  const face = (z: number) => {
+    street.frustum.planes[5].normal.set(0, 0, z);
+    step(undefined, undefined, street);
+  };
+  face(-1);
+  expect(buffers).toEqual([room.geometry]);
+  removed.removeFromParent();
+  face(1);
+  expect(buffers).toHaveLength(1);
+  face(-1);
+  expect(buffers).toEqual([room.geometry, tile.geometry]);
+  for (let i = 0; i < 120; i++) face(-1);
+  expect(buffers).toHaveLength(2);
+  expect(room.parent).toBe(scene);
+  expect(room.visible).toBe(false);
+  expect(room.material).toBe(material);
+});
+
+it('waits for linking, resolves one live program per frame and ignores late arrivals after a turn', async () => {
+  const resolved: number[] = [];
+  const programs = [0, 1, 2, 3].map((id) => ({
+    program: id !== 1,
+    getUniforms() {
+      resolved.push(id);
+    },
+  }));
+  const { scene, step } = fixture(programs);
+  const mesh = new T.Mesh(new T.BoxGeometry());
+  mesh.visible = false;
+  mesh.position.z = -4;
+  scene.add(mesh);
+  const street: StreetView = {
+    eye: { x: 0, z: 0 },
+    frustum: new T.Frustum(),
+    hiddenWindows: [{ target: { x: 0, z: -2 }, meshes: [mesh] }],
+  };
+  const face = (z: number) => {
+    street.frustum.planes[5].normal.set(0, 0, z);
+    step(undefined, undefined, street);
+  };
+  face(-1);
+  face(-1);
+  expect(resolved).toEqual([]);
+  await Promise.resolve();
+  face(-1);
+  expect(resolved).toEqual([0]);
+  face(-1);
+  expect(resolved).toEqual([0, 2]);
+  face(1);
+  face(-1);
+  expect(resolved).toEqual([0, 2]);
+  const late = mesh.clone();
+  late.material = new T.MeshStandardMaterial();
+  scene.add(late);
+  street.hiddenWindows![0].meshes.push(late);
+  programs.push({ program: true, getUniforms: () => resolved.push(4) });
+  face(1);
+  face(-1);
+  expect(programs).toHaveLength(0);
+  face(1);
+  await Promise.resolve();
+  face(-1);
+  expect(resolved).toEqual([0, 2]);
 });
