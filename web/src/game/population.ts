@@ -71,7 +71,7 @@ type Traveller = {
   lateral: number;
   root: T.Object3D;
   walk?: Pick<ReturnType<typeof pedestrian>, 'root' | 'update'> &
-    Partial<Pick<ReturnType<typeof pedestrian>, 'dispose' | 'footfall' | 'setRain' | 'walker'>>;
+    Partial<Pick<ReturnType<typeof pedestrian>, 'dispose' | 'footfall' | 'setRain' | 'rainwear' | 'walker'>>;
   departure?: { age: number; cycle?: ReturnType<typeof cyclist> };
   bike?: ReturnType<typeof cyclist>;
   vehicle?: Occupied['car'];
@@ -106,6 +106,13 @@ export function population(
   const passengers = [...waitingAtShelter, ...seats];
   const waiting: ReturnType<typeof pedestrian>[] = [];
   const waitingA: ReturnType<typeof pedestrian>[] = [];
+  const coatBounds = new T.Sphere(new T.Vector3(), 1.15);
+  function inView(root: T.Object3D, view: T.Frustum) {
+    if (!root.visible) return false;
+    coatBounds.center.copy(root.position);
+    coatBounds.center.y += 1;
+    return view.intersectsSphere(coatBounds);
+  }
   const passengersA = [rectorSeats[0], rectorSeats[2], rectorSeats[5]];
   // Both directions of line 2 use the junction below the ring road.
   const lowerRoad = (x: number, z: number) => nearEngels(x, z) ? floor(x, z) : streetLevel(x, z);
@@ -1343,6 +1350,18 @@ export function population(
     depart,
     service,
     traffic: () => actors,
+    rainwear(view: T.Frustum, part: 'hood' | 'coat') {
+      for (const actor of actors) {
+        if (!actor.walk?.rainwear || !inView(actor.root, view)) continue;
+        const mesh = actor.walk.rainwear(part);
+        if (mesh) return mesh;
+      }
+      for (const actor of waiting) {
+        if (!inView(actor.root, view)) continue;
+        const mesh = actor.rainwear(part);
+        if (mesh) return mesh;
+      }
+    },
     // Snapshot nearby traffic once per frame for the motorcycle wheel
     // sweeps. Leave room to pull away if a moving car already overlaps.
     motorPath(grid: Pick<WalkGrid, 'positionOpen'>, at: Point) {

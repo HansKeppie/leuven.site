@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { firstRaincoat } from './crowd.ts';
 import { nextWindow, type StreetView, type HiddenWindow } from './roomVisibility.ts';
 import type { Point, RoamDrop } from '../../../shared/game.ts';
 
@@ -11,6 +12,7 @@ export function streetPrograms(
   camera: T.PerspectiveCamera,
   city?: () => { materials: [T.Material, T.BufferGeometry?][]; images: T.IUniform<T.Texture | null>[] },
   traffic?: () => readonly T.Mesh[] | undefined,
+  rainwear?: (view: T.Frustum, part: 'hood' | 'coat') => T.Mesh | undefined,
 ) {
   const view = new T.PerspectiveCamera(90, 2.2);
   const frustum = new T.Frustum();
@@ -27,6 +29,8 @@ export function streetPrograms(
   let treeImages: T.IUniform<T.Texture | null>[] = [];
   let warmFrames = 0;
   let trafficDelay = 0.4;
+  let garment: 'hood' | 'coat' = 'hood';
+  let showerDelay = 0;
   const photos: { mesh: T.Mesh; map: T.Texture }[] = [];
   const scheduled = new WeakSet<T.Texture>();
   const prepared = new WeakSet<T.Mesh>();
@@ -164,6 +168,7 @@ export function streetPrograms(
     target: T.WebGLRenderTarget,
     aisle?: number,
     street?: StreetView,
+    rainTarget = 0,
   ) => {
     // A cold road, building or tree program can block the first turn
     // even if all the shops are ready. Start linking while tiles decode.
@@ -213,6 +218,25 @@ export function streetPrograms(
       queue.length = 0;
       door = site;
       elapsed = pass = 0;
+    }
+    // Rain builds over several frames before a walker puts up a hood.
+    // Ask only about the visible crowd. Take one variant per frame and
+    // keep no reference to a pedestrian if the shower ends early.
+    if (rainwear) {
+      if (rainTarget <= firstRaincoat) showerDelay = 0;
+      else if ((showerDelay -= dt) <= 0 && street) {
+        const part = rainwear(street.frustum, garment);
+        if (!part) showerDelay = 0.23;
+        else {
+          if (garment === 'coat') rainwear = undefined;
+          else garment = 'coat';
+          if (!Array.isArray(part.material) && !renderer.properties.has(part.material)) {
+            batch.children.push(part);
+            compile(target, true);
+            return;
+          }
+        }
+      }
     }
     // A real pump start gives us a second of wetting before the
     // first drop. Start linking, upload once on a separate frame and

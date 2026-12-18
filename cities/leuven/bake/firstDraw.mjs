@@ -1,7 +1,8 @@
 // Record only submissions and driver calls. A readback or a sync here
 // would change precisely the first-frame costs being compared.
-export async function watchFirstDraw(page, name) {
-  await page.evaluate((name) => {
+export async function watchFirstDraw(page, name, sharedMaterial) {
+  await page.evaluate((target) => {
+    const [name, sharedMaterial] = target;
     const e = window.lb.e,
       r = e.r,
       gl = r.getContext();
@@ -15,7 +16,7 @@ export async function watchFirstDraw(page, name) {
     e.post.render = function (scene) {
       if (!mesh) {
         mesh = scene.getObjectByName(name);
-        if (mesh) {
+        if (mesh && !sharedMaterial) {
           const g = mesh.geometry;
           window.indexSize = g.index.array.byteLength;
           window.buffers = new Set([g.index, ...Object.values(g.attributes)].map((a) => (a.data ?? a).array.buffer));
@@ -55,7 +56,12 @@ export async function watchFirstDraw(page, name) {
     r.renderBufferDirect = function (camera, scene, geometry, material, obj) {
       if (!f) return direct.apply(this, arguments);
       drawing = obj;
-      if (obj !== mesh) {
+      // A crowd can share the same program across many separate
+      // instances, including coats that appear just before the hood.
+      const match = sharedMaterial
+        ? !material.isMeshDepthMaterial && (obj.name === name || material.name === sharedMaterial)
+        : obj === mesh;
+      if (!match) {
         const result = direct.apply(this, arguments);
         drawing = undefined;
         return result;
@@ -70,6 +76,7 @@ export async function watchFirstDraw(page, name) {
       f.links += f.linkProgram - links;
       f.uniforms += f.getUniformLocation - uniforms;
       f.submit += performance.now() - start;
+      if (sharedMaterial && obj.name === name) f.hoods = (f.hoods ?? 0) + 1;
       f.draws++;
       return result;
     };
@@ -94,5 +101,5 @@ export async function watchFirstDraw(page, name) {
       trace.push(f);
       f = undefined;
     };
-  }, name);
+  }, [name, sharedMaterial]);
 }

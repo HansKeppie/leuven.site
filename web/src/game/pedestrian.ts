@@ -9,7 +9,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { outfit as accessorise } from './outfits.ts';
 import { playerKit } from './riderSkin.ts';
 import { steeringTime } from './cycleFit.ts';
-import { raincoatFor } from './crowd.ts';
+import { firstRaincoat, raincoatFor } from './crowd.ts';
 import { rainHood } from './rainwear.ts';
 import { broadFit } from './pedestrianFit.ts';
 import { standingMotion } from './standing.ts';
@@ -84,7 +84,7 @@ export function pedestrian(
   let riding: ReturnType<typeof playerKit>, rider: T.Object3D | undefined;
   let hood: T.Mesh | undefined, headwear: T.Object3D | undefined;
   const rainColour = raincoatFor(seed);
-  const rainThreshold = 0.17 + (seed % 7) * 0.045;
+  const rainThreshold = firstRaincoat + (seed % 7) * 0.045;
   let standing: ReturnType<typeof standingMotion> | undefined;
   let spring: ReturnType<typeof jumpPose> | undefined;
   let activityRig: ReturnType<typeof activityPose> | undefined;
@@ -164,6 +164,16 @@ export function pedestrian(
     },
     get jacket() {
       return outfit;
+    },
+    rainwear(part: 'hood' | 'coat') {
+      if (!hood || rainColour === undefined || !coats.length) return;
+      if (part === 'hood') return hood;
+      // The collar and shirt use the same material and skinning inputs.
+      // Borrow the geometry without dressing or reposing the actor.
+      const { mesh, source } = coats[0];
+      const sample = new T.SkinnedMesh(mesh.geometry, runnerCoat(source, rainColour, true));
+      receiveStreetSun(sample, true);
+      return sample;
     },
     setRain(strength: number) {
       if (!hood || rainColour === undefined) return;

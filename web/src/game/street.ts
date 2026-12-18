@@ -681,6 +681,7 @@ export function enterStreet(
     () => {
       for (const actor of people.traffic()) if (actor.vehicle) return actor.vehicle.streetMeshes();
     },
+    people.rainwear,
   );
   const tileBudget = streetTileBudget();
   const mirror = shopMirror(en.r, follow.model.root);
@@ -5073,7 +5074,7 @@ export function enterStreet(
     } else if (drawStreet) en.post.render(scene, cam, renderOptions);
     const doorway = publicRoom && publicRoom.d < 2.1 && (publicRoom.room === bookshop || publicRoom.room === taproom);
     prepareStreet(doorway ? publicRoom.site : undefined, dt, en.post.rt,
-      doorway ? publicRoom.room.entry.yaw : undefined, shopView);
+      doorway ? publicRoom.room.entry.yaw : undefined, shopView, rainTarget);
     photos.afterFrame(
       person,
       locationLabel.textContent || modeName,

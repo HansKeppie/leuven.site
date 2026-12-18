@@ -9,6 +9,7 @@ function fixture(
   creating: Program[] = [],
   city?: Parameters<typeof streetPrograms>[3],
   traffic?: Parameters<typeof streetPrograms>[4],
+  rainwear?: Parameters<typeof streetPrograms>[5],
 ) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera();
@@ -47,10 +48,10 @@ function fixture(
       return Promise.resolve(batch);
     },
   };
-  const prepare = streetPrograms(renderer as unknown as T.WebGLRenderer, scene, camera, city, traffic);
-  const step = (at: typeof door | undefined, aisle?: number, street?: StreetView) => {
+  const prepare = streetPrograms(renderer as unknown as T.WebGLRenderer, scene, camera, city, traffic, rainwear);
+  const step = (at: typeof door | undefined, aisle?: number, street?: StreetView, target = 0) => {
     scene.updateMatrixWorld();
-    prepare(at, 1 / 60, hdr, aisle, street);
+    prepare(at, 1 / 60, hdr, aisle, street, target);
     expect(active).toBe(screen);
   };
   return { scene, step, calls, compiled, uploads, buffers };
@@ -466,4 +467,62 @@ it('cancels the upload on an interrupted shot and stages a fresh copy on return'
   pump(next);
   expect(calls).toEqual([[first], [next]]);
   expect(buffers).toEqual([geometry]);
+});
+
+it('keeps walkers dry through a cancelled shower and prepares the remaining variant on the next shower', async () => {
+  const view: StreetView = { eye: door, frustum: new T.Frustum() };
+  const hood = new T.Mesh(new T.BoxGeometry());
+  const coat = new T.SkinnedMesh(new T.BoxGeometry());
+  hood.visible = false;
+  const requests: string[] = [];
+  let queries = 0;
+  const { step, calls, scene, buffers } = fixture(
+    [{ program: true, getUniforms() { queries++; } }],
+    undefined,
+    undefined,
+    (frustum, part) => {
+      expect(frustum).toBe(view.frustum);
+      requests.push(part);
+      return part === 'hood' ? hood : coat;
+    },
+  );
+  scene.add(hood);
+  const frame = (rain: number) => step(undefined, undefined, view, rain);
+  frame(0);
+  frame(0.16);
+  expect(requests).toEqual([]);
+  frame(1);
+  expect(calls).toEqual([[hood]]);
+  expect(queries).toBe(0);
+  expect(hood.parent).toBe(scene);
+  expect(hood.visible).toBe(false);
+  hood.removeFromParent();
+  await Promise.resolve();
+  for (let i = 0; i < 10; i++) frame(0);
+  expect(calls).toHaveLength(1);
+  expect(queries).toBe(1);
+  frame(0.31);
+  frame(0);
+  for (let i = 0; i < 120; i++) frame(1);
+  expect(requests).toEqual(['hood', 'coat']);
+  expect(calls).toEqual([[hood], [coat]]);
+  expect(buffers).toHaveLength(0);
+  expect(coat.parent).toBeNull();
+});
+
+it('waits for a visible walker, avoids a per-frame crowd scan and skips a hood already drawn', () => {
+  let walker = false, tries = 0;
+  const hood = new T.Mesh(), coat = new T.SkinnedMesh();
+  const { step, calls, compiled } = fixture([], undefined, undefined, (_, part) => {
+    tries++;
+    if (walker) return part === 'hood' ? hood : coat;
+  });
+  const frame = () => step(undefined, undefined, { eye: door, frustum: new T.Frustum() }, 1);
+  for (let i = 0; i < 60; i++) frame();
+  expect(tries).toBeLessThan(7);
+  expect(calls).toHaveLength(0);
+  compiled.add(hood.material);
+  walker = true;
+  for (let i = 0; i < 30; i++) frame();
+  expect(calls).toEqual([[coat]]);
 });

@@ -8,6 +8,7 @@ export const glances = [
 ];
 
 export const gazeFor = (seed: number) => glances[Math.floor(seed / 4) % glances.length];
+export const firstRaincoat = 0.17;
 export const raincoatFor = (seed: number) =>
   seed % 5 === 1 || seed % 5 === 3 ? (seed + 5) % runnerWear.length : undefined;
 export type Walker = { seed: number; phase: number };

@@ -99,6 +99,28 @@ On a Mac mini M4 at 60 Hz with Chrome at 375 × 760 on mini, ten fresh profiles 
 node --import tsx cities/leuven/bake/verify-first-traffic.mjs http://127.0.0.1:8787 shots/traffic
 ```
 
+#### First raincoats at the station
+
+[Look toward the bus stops](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off). Let traffic arrive in clear weather, then select **Rain**. As the shower builds, [the renderer](../../web/src/game/streetPrograms.ts) prepares one hood and one skinned coat on separate frames. It borrows the geometry from [a pedestrian in view](../../web/src/game/population.ts). The other walkers can share both programs. [The gait test](tests/rainwear.test.ts) checks that the sleeves, headwear and stride still follow the original animation.
+
+The [browser test](bake/verify-first-hood.mjs) waits 180 frames before starting the shower. It records both the first visible rainwear and the frames leading up to it. Ten fresh Chrome profiles per build at 375 × 760 on mini, 60 Hz Mac mini M4, gave these results.
+
+| First shower | Before | After |
+| --- | ---: | ---: |
+| Median main thread work on the first coat frame | 22.6 ms | 5.4 ms |
+| Programs linked on that frame | 2 | 0 |
+| Uniform lookups on that frame | 87 | 0 |
+| Longest main thread work before that frame during the shower | 10.7 ms | 14.5 ms |
+| Longest frame interval from the first rain through the first coat | 25.8 ms | 17.6 ms |
+
+Neither build missed a refresh in this sample. The test also clears the weather and repeats the shower. The two shorter checks interrupt the first wet frame by changing the weather back or leaving for the map.
+
+```sh
+node --import tsx cities/leuven/bake/verify-first-hood.mjs http://127.0.0.1:8787 shots/hood
+TRIALS=1 CANCEL=clear node --import tsx cities/leuven/bake/verify-first-hood.mjs http://127.0.0.1:8787 shots/hood-clear
+TRIALS=1 CANCEL=map node --import tsx cities/leuven/bake/verify-first-hood.mjs http://127.0.0.1:8787 shots/hood-exit
+```
+
 ### Reflections on the station approach
 
 [Look down Bondgenotenlaan at night](https://leuven.site/?roam=1001.8,-141.8,0.89855&camera=first&pitch=-0.16&light=night&torch=off). Select **Rain** and wait for a car to turn onto Tiensevest. The two strips of light follow its headlamps across wet asphalt. The paint on the crossing and the pavement texture break up each reflection.

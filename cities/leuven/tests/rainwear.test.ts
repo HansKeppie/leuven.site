@@ -23,6 +23,12 @@ it('keeps the original gait, face and clothes through rain and clearing on both 
       const coat = mesh.material;
       const hood = wet.root.getObjectByName('Rain hood')!;
       expect(hood.parent?.name).toBe('head');
+      expect(wet.rainwear('hood')).toBe(hood);
+      const shell = wet.rainwear('coat')!;
+      expect(shell).toBeInstanceOf(T.SkinnedMesh);
+      expect(shell.parent).toBeNull();
+      expect(mesh.material).toBe(coat);
+      expect(hood.visible).toBe(false);
       const paired = mesh.skeleton.bones.map((b) => [b, dry.root.getObjectByName(b.name)!]);
       let maxDrift = 0;
       for (let i = 0; i < 96; i++) {
@@ -34,8 +40,10 @@ it('keeps the original gait, face and clothes through rain and clearing on both 
         wet.root.updateMatrixWorld(true);
         dry.root.updateMatrixWorld(true);
         expect(hood.visible).toEqual(raining);
-        if (raining) expect(mesh.material.name).toBe('Raincoat');
-        else expect(mesh.material).toBe(coat);
+        if (raining) {
+          expect(mesh.material.name).toBe('Raincoat');
+          expect(mesh.material).toBe(shell.material);
+        } else expect(mesh.material).toBe(coat);
         for (const [a, b] of paired) {
           for (let k = 0; k < 16; k++)
             maxDrift = Math.max(maxDrift, Math.abs(a.matrixWorld.elements[k] - b.matrixWorld.elements[k]));
