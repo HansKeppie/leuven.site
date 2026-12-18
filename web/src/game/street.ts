@@ -253,6 +253,7 @@ import { terrace, type CafeSeat } from './terrace.ts';
 import { rooks } from './skyline.ts';
 import { districts } from './districts.ts';
 import { highStreets } from './highStreets.ts';
+import { kritieke } from './kritieke.ts';
 import { stadhuis } from './stadhuis.ts';
 import { pieterskerk } from './pieterskerk.ts';
 import { type Tier } from '../engine/device.ts';
@@ -638,6 +639,9 @@ export function enterStreet(
   flock.position.set(424, floor(424, 144) + 18, 144);
   scene.add(flock);
   const townHall = stadhuis(scene);
+  const hospital = kritieke(scene, () => {
+    en.sDirty = true;
+  });
   const southPortal = pieterskerk(scene);
   const forecourt = stationHotels(scene, floor);
   const arts = kunsten(
@@ -686,6 +690,7 @@ export function enterStreet(
       musicPark.height(x, z),
       hoorn.height(x, z),
       hof.height(x, z),
+      hospital.height(x, z),
       arts.height(x, z),
       factory.height(x, z),
       garden.height(x, z),
@@ -4924,6 +4929,7 @@ export function enterStreet(
     areas.update(x, z);
     flock.visible = sky.state.night < 0.5 && Math.hypot(x - 424, z - 144) < 81;
     townHall.update(x, z);
+    hospital.update(x, z);
     southPortal.update(x, z);
     mainSquare.update(x, z, traversal.heightRevision);
     musician.update(cam.position, traversal.heightRevision, nave || reading ? undefined : audio.ambienceOutput);
@@ -4956,6 +4962,7 @@ export function enterStreet(
         ...bicycleShadows.props,
         ...areas.casters,
         ...townHall.casters,
+        ...hospital.casters,
         ...southPortal.casters,
         ...mainSquare.casters,
         ...musician.casters,
@@ -5414,6 +5421,7 @@ export function enterStreet(
     flock.material.dispose();
     flock.geometry.dispose();
     townHall.dispose();
+    hospital.dispose();
     southPortal.dispose();
     mainSquare.dispose();
     musician.dispose();

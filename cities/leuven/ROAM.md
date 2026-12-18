@@ -620,6 +620,18 @@ node --import tsx cities/leuven/bake/verify-spoed-light.mjs http://localhost:878
 node --import tsx cities/leuven/bake/verify-spoed-visitors.mjs http://localhost:8787 shots/spoed-visitors
 ```
 
+## Kritieke diensten 1
+
+Look up at [the red wing on Ring Zuid](https://leuven.site/?roam=-1972.61316,344.61557,1.12170&camera=first&pitch=0.38&light=day&torch=off). The projecting glass reflects the same clouds as the street. Switch to night to see individual rooms light up, then visit [the white link in the court](https://leuven.site/?roam=-2052.60922,317.97666,-0.91275&camera=first&pitch=0.28&light=day&torch=off).
+
+The [model](bake/kritieke.py) has three meshes and loads near the campus. The existing city walls still control walking. The [street renderer](../../web/src/game/kritieke.ts) adds flight clearance over the fans. The [browser walk](bake/verify-kritieke.mjs) checks the corner, courtyard, approach, ring, line 11 stop, opposite end and roof. The platforms are several blocks away and the intervening wings can hide K1.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/kritieke.py
+npm test -- cities/leuven/tests/kritieke.test.ts
+node --import tsx cities/leuven/bake/verify-kritieke.mjs http://localhost:8787 shots/kritieke
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.
