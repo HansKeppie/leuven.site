@@ -1,3 +1,4 @@
+import { comicPlan } from '../../../shared/comics.ts';
 import { board, bold, chalk, sans, serif, shelves, Shopfront, table } from './leuvenShopfrontJoinery.ts';
 import { lettering } from './mechelsestraatSignArt.ts';
 import { bay, cafeTables, counterWall, pendants, pier, valance } from './leuvenSurveyJoinery.ts';
@@ -27,54 +28,44 @@ export function barleuv(s: Shopfront) {
 }
 
 export function besloten(s: Shopfront) {
-  const h = s.width / 2, d = h - 1.23, ochre = '#bf9c42', black = '#303734';
-  s.room(
-    '#9a8159',
-    '#806b4f',
-    (c) => shelves(c, 118, 688, ['#a95342', '#647e91', '#baab6a', '#819878', '#806789'], 'books', 4),
-    3.18,
-  );
-  bay(s, -h + .18, d - .10, .54, 2.57, black);
-  s.door(d + .06, h - .13, 2.55, black);
-  for (const x of [-h + .095, d, h - .07]) pier(s, x, .15, 3.2, ochre);
-  s.block(-h, h, 2.62, 3.18, ochre);
-  s.moulding(-h, h, 3.16, ochre);
-  s.block(-h + .18, d - .10, 2.38, 2.57, black);
-  s.text('HET BESLOTEN LAND', (d - h) / 2, 2.485, .574, d + h - .44, .204, chalk, bold, .006);
-  s.art(-h * .33, 1.67, .550, .63, .63, (c) => {
-    c.strokeStyle = '#c6423a';
-    c.lineWidth = .024;
+  const h = s.width / 2, yellow = '#f9bc1a';
+  const a = comicPlan.door - comicPlan.opening, b = comicPlan.door + comicPlan.opening;
+  s.block(-h, -2.877, 0, 3.18, yellow);
+  s.block(-2.075, -1.974, 0, 2.71, yellow);
+  s.block(-1.974, 1.01, 0, .467, '#635d56');
+  s.block(1.01, a, 0, 2.71, yellow);
+  s.block(b, h, 0, 2.71, yellow);
+  s.block(a, b, 2.443, 2.71, yellow);
+  s.block(-h, h, 2.705, 3.18, yellow);
+  s.moulding(-h, h, 3.15, yellow);
+  s.sash(-1.966, 1.003, .468, 2.70, yellow, .516, .061);
+  s.text('HET BESLOTEN LAND', -.481, 2.465, .565, 2.736, .265, '#fffdf8', bold, .006);
+  s.block(2.58, 2.81, 1.536, 1.767, '#f7eedc', .578, .544);
+  s.text('16', 2.695, 1.657, .581, .18, .16, '#232427');
+  // A paper plane in a neon circle, above the two rows of books.
+  s.art(-.51, 1.917, .492, .882, .882, (c) => {
+    c.strokeStyle = '#ff918b';
+    c.lineJoin = 'round';
+    c.lineWidth = .018;
+    c.shadowBlur = 6;
+    c.shadowColor = '#ff525b';
     c.beginPath();
-    c.arc(0, 0, .27, 0, Math.PI * 2);
-    c.stroke();
-    c.beginPath();
-    c.moveTo(-.21, .1);
-    c.quadraticCurveTo(.04, -.12, .16, -.18);
-    c.moveTo(-.16, -.12);
-    c.lineTo(.18, .15);
+    for (const r of [.369, .403]) {
+      c.moveTo(r, 0);
+      c.arc(0, 0, r, 0, 2*Math.PI);
+    }
+    c.moveTo(-.263, -.012);
+    c.lineTo(.226, -.211);
+    c.lineTo(.101, .212);
+    c.lineTo(-.042, .074);
+    c.lineTo(-.13, .157);
+    c.lineTo(-.134, .035);
+    c.closePath();
+    c.moveTo(-.134, .035);
+    c.lineTo(.226, -.211);
+    c.lineTo(-.042, .074);
     c.stroke();
   });
-  const a = -h + .27, b = d - .19;
-  for (let i = 0; i < 8; i++) {
-    const x = a + (b - a) * (i + .5) / 8, w = Math.min((b - a) / 8 * .82, .42), height = .30 + (i % 3) * .06;
-    s.art(x, .65 + height / 2, .447, w, height, (c) => {
-      const colors = ['#b35d45', '#637d97', '#c5a95e', '#6b8266', '#96738a'];
-      c.fillStyle = colors[i % 5];
-      c.fillRect(-w / 2, -height / 2, w, height);
-      c.fillStyle = '#efe3bf';
-      c.fillRect(-w * .39, -height * .39, w * .72, .024);
-      c.beginPath();
-      c.arc(-w * .13, .012, w * .14, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = colors[(i + 2) % 5];
-      c.beginPath();
-      c.moveTo(-w * .46, height * .4);
-      c.lineTo(w * .08, -height * .03);
-      c.lineTo(w * .45, height * .38);
-      c.fill();
-    }, 128);
-  }
-  s.model.box((a + b) / 2, .59, .395, b - a, .08, .23, '#8e7757');
 }
 
 export function kalypta(s: Shopfront) {

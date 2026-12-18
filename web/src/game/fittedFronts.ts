@@ -1,3 +1,5 @@
+import { besloten, comicPlan, comicShop } from '../../../shared/comics.ts';
+import { comicLight } from './comicLight.ts';
 import { raffat, raffatPlan, peacockRoom } from '../../../shared/raffat.ts';
 import { raffatLight } from './raffatLight.ts';
 import { baracca, baraccaPlan, pizzeria } from '../../../shared/baracca.ts';
@@ -232,6 +234,13 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       const i = uRoomCount.value++;
       uRooms.value[i].set(lukemieke.x, lukemieke.z, Math.sin(lukemieke.yaw), Math.cos(lukemieke.yaw));
       uRoomSize.value[i].set(lunchPlan.halfWidth, shop.position.y - .38, shop.position.y + 3.64, lunchPlan.depth);
+      return;
+    }
+    if (file === besloten.file) {
+      if (uRoomCount.value >= uRooms.value.length) return;
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(besloten.x, besloten.z, Math.sin(besloten.yaw), Math.cos(besloten.yaw));
+      uRoomSize.value[i].set(comicPlan.halfWidth, shop.position.y - .38, shop.position.y + 3.01, comicPlan.depth);
       return;
     }
     if (file === raffat.file) {
@@ -1529,6 +1538,8 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       if (kind === 'Pane') doorReflection(surface, rail);
       if (kind === 'Pane' || kind === 'ShopGlass') surface.opacity = .19;
     }
+    if (file === besloten.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
+      comicLight(surface);
     if (file === raffat.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       raffatLight(surface);
     if (fire) {
@@ -1590,6 +1601,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         swing = glassDoor(model, rail);
         diningRoom = roomDisplay(model, lunchRoom);
       }
+      if (file === besloten.file) diningRoom = roomDisplay(model, comicShop);
       if (file === raffat.file) diningRoom = roomDisplay(model, peacockRoom);
       if (fire) {
         oven = model.getObjectByName('Baracca_Led');
@@ -1627,7 +1639,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         };
       }
       shop.add(model);
-      if (detached || frontage || file === lukemieke.file || file === domus.file || file === raffat.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
+      if (detached || frontage || file === lukemieke.file || file === domus.file || file === raffat.file || file === besloten.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
           file === galerieLouisPierre.file || file === tweebronnen.file || file === meiers.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);

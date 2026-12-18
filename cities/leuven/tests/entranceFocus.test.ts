@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { comicShop, comicDoor } from '../../../shared/comics.ts';
 import { chipShop, pepas } from '../../../shared/pepas.ts';
 import { domusDoor, taproom } from '../../../shared/domus.ts';
 import { baracca, pizzaDoor, pizzeria } from '../../../shared/baracca.ts';
@@ -15,6 +16,7 @@ it('keeps the approach to each open door available until the visitor turns back 
   const looking = entranceFocus();
   for (const [room, door] of [
     [chipShop, pepas],
+    [comicShop, comicDoor],
     [taproom, domusDoor],
     [pizzeria, pizzaDoor],
     [bookshop, bookDoor],

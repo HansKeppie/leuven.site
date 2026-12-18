@@ -1,3 +1,4 @@
+import { comicShop } from '../../../shared/comics.ts';
 import type { Roster } from '../../../shared/presence.ts';
 import { peacockRoom } from '../../../shared/raffat.ts';
 import { pizzeria } from '../../../shared/baracca.ts';
@@ -13,7 +14,7 @@ import { deWerf } from '../../../shared/werf.ts';
 export type StreetView = { eye: Point; visitor?: Point; others?: Roster; frustum: Frustum; motionStep?: number };
 export type RevealShop = (view?: StreetView) => void;
 
-type PublicRoom = typeof peacockRoom | typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
+type PublicRoom = typeof comicShop | typeof peacockRoom | typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
 type Opening = readonly [Point, Point, number, number];
 
 // Looking in from the street, list the left jamb first. The same
@@ -35,6 +36,7 @@ const lunchWindows: readonly Opening[] = [
   ...[0, 1.91].map((x): Opening => [lunchRoom.at(x - 0.66, 0.15), lunchRoom.at(x + 0.66, 0.15), 1.076, 3.56]),
 ];
 const raffatOpening: Opening = [peacockRoom.point(-1.54, .16), peacockRoom.point(1.54, .16), .19, 3.04];
+const comicFront: Opening = [comicShop.at(-2.98, 0.56), comicShop.at(2.98, 0.56), 0, 2.84];
 const pizzaWindows: readonly Opening[] = [[pizzeria.at(-5.09, 0.52), pizzeria.at(5.09, 0.52), 0.17, 2.52]];
 const taproomWindows: readonly Opening[] = [[taproom.at(-2.39, 0.51), taproom.at(2.39, 0.51), 0, 2.5]];
 const readingWindows: readonly Opening[] = [
@@ -92,6 +94,7 @@ export function streetHidden(
 export function roomVisible(room: PublicRoom, view: StreetView, level: number) {
   if (room.visit(view.eye)?.inside) return true;
   if (room === peacockRoom) return through(raffatOpening,view,level);
+  if (room === comicShop) return through(comicFront, view, level);
   if (room === pizzeria) return through(pizzaWindows[0], view, level);
   const windows =
     room === lunchRoom
@@ -111,6 +114,7 @@ export function roomVisible(room: PublicRoom, view: StreetView, level: number) {
 // its façade or remove the opening cut in the underlying street tile.
 export function roomDisplay(model: Object3D, room: PublicRoom) {
   const names =
+    room === comicShop ? ['Besloten_Room', 'Besloten_Led'] :
     room === peacockRoom ? ['Raffat_Room', 'Raffat_Led'] :
     room === pizzeria ? ['Baracca_Room', 'Baracca_Led'] :
     room === lunchRoom

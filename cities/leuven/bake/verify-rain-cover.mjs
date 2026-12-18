@@ -1,3 +1,4 @@
+import { comicShop } from '../../../shared/comics.ts';
 import { peacockRoom } from '../../../shared/raffat.ts';
 import { pizzeria } from '../../../shared/baracca.ts';
 import assert from 'node:assert/strict';
@@ -123,6 +124,12 @@ try {
   await button('Enter Raffat (E)').click();
   await button('Back to Naamsestraat (E)').waitFor();
   await checks('raffat', true, [peacockRoom.at(0,-2),peacockRoom.at(-1.46,-5),peacockRoom.at(.02,-12)].map(p=>({...p,y:40.55})));
+  await arrive(comicShop.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Besloten_Room'));
+  await checks('comics-street', false, [comicShop.point(0,.68), comicShop.at(3.43,-3)].map(p=>({...p,y:25.4})));
+  await button('Enter Het Besloten Land (E)').click();
+  await button('Back to Parijsstraat (E)').waitFor();
+  await checks('comics', true, [comicShop.point(0,-2),comicShop.at(-1.52,-6),comicShop.at(1.5,-9)].map(p=>({...p,y:25.4})));
   await arrive(pizzeria.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Baracca_Room'));
   await checks('pizza-street', false, [pizzeria.point(0,.62), pizzeria.at(5.42,-3)].map(p=>({...p,y:32.3})));

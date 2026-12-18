@@ -363,6 +363,18 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### Het Besloten Land at Parijsstraat 16
+
+[Start at the yellow shopfront](https://leuven.site/?roam=-74.57267,102.77953,1.00897&camera=first&pitch=0.11). Look for a paper plane in a red circle above two rows of comics. Walk through the entrance on the right or press **E**. Follow the [oak shelves to the till](https://leuven.site/?roam=-82.60424,97.98724,1.16897&camera=first&pitch=-0.08&light=dusk), turn left before the red stool and come back past the wall of covers. Search **Explore** for **stripwinkel**, **Parijsstraat 14** or **Parijsstraat 16**.
+
+The [July 2025 photographs](SOURCES.md) show number 16. The shop website lists 14. The display, long aisles, lights and till follow the photographs. The 60 m² floor follows the published area with an estimated depth and furniture positions. The 32 covers, titles and paper plane were drawn for the game.
+
+[Check the floor, 32 cover designs and clearances](tests/comics.test.ts), [walk both aisles on the local build](bake/verify-comics.mjs) and [verify cover from rain](bake/verify-rain-cover.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-comics.mjs http://127.0.0.1:8787 shots/comics
+```
+
 ### Raffat at Naamsestraat 45
 
 [Face the planted sign at dusk](https://leuven.site/?roam=1.43463,333.92969,-1.6543&camera=first&pitch=0.28&light=dusk) or search **Explore** for **Raffat**. Walk under the hanging plants, up three low steps and past the [peacock mural](https://leuven.site/?roam=11.67999,335.49243,-3.1243&camera=first&pitch=-0.10). Follow the diagonal floorboards to the bar. Turn left, then left again and climb the 17 steps to [look down into the entrance](https://leuven.site/?roam=10.15541,333.68519,1.48729&camera=first&pitch=-0.42&light=dusk&torch=off). The stair and the upper table share a landing. The rail stops a sprint. Walk back down or press **E** to return to the street.
