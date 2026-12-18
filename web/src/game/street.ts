@@ -3429,6 +3429,7 @@ export function enterStreet(
       en.sDirty = true;
       propTick = -Infinity;
     }
+    sky.drift(dt, reduced);
     sampleStreetWind(now, reduced);
     if (clueChanged(mode, U.uShower.value, rainTarget, conditions.cloud ?? 0, U.uLamps.value, U.uSunDir.value.y)) {
       booking.lightChanged();

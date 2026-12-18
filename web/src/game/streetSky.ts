@@ -1,3 +1,4 @@
+import { driftClouds } from '../engine/streetClouds.ts';
 import type { DirectionalLight, FogExp2, HemisphereLight } from 'three';
 import { CITY } from '../../../shared/city.ts';
 import type { StreetLightMode } from '../../../shared/game.ts';
@@ -67,15 +68,25 @@ export function streetSky(fog: FogExp2, sun: DirectionalLight, ambient: Hemisphe
   const state = { time: Date.now(), night: 0, soft: 0.3, expo: 1.24 };
   let minute = -1,
     lastCloud = -1,
-    lastRain = -1;
+    lastRain = -1,
+    lastDirection = -1,
+    lastSpeed = -1;
   let previousMode: StreetLightMode | undefined;
   return {
     state,
+    drift(dt: number, reduced: boolean) {
+      const wind = U.uWind.value;
+      driftClouds(U.uCloudDeck.value, wind.x, wind.y, lastSpeed, dt, U.uShower.value, reduced);
+    },
     update(mode: StreetLightMode, at: number, weather?: WeatherLike) {
       const currentMinute = Math.floor(at / 60_000);
       const cloud = weather?.cloud ?? 0.26,
         rain = weather?.precipMmH ?? 0;
-      if (currentMinute === minute && mode === previousMode && cloud === lastCloud && rain === lastRain) return false;
+      const direction = weather?.windDir ?? 230, speed = weather?.windMps ?? 3;
+      if (currentMinute === minute && mode === previousMode && cloud === lastCloud && rain === lastRain &&
+          direction === lastDirection && speed === lastSpeed) return false;
+      lastDirection = direction;
+      lastSpeed = speed;
       lastCloud = cloud;
       lastRain = rain;
       minute = currentMinute;

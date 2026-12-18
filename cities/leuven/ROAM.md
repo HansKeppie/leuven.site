@@ -317,6 +317,17 @@ Use **Map** to check the destination from above, then **Free roam** to continue 
 node cities/leuven/bake/verify-board-lights.mjs http://127.0.0.1:8787 shots/board-lights
 ```
 
+## Sunlight on Grote Markt
+
+[Face Sint-Pieterskerk in daylight](https://leuven.site/?roam=95,73,0.87&camera=first&pitch=0.13&light=day&torch=off). In **Clear** weather with full motion, watch the pale stone and paving for about half a minute. Turn around and [look up above the roofline](https://leuven.site/?roam=94,72,2.9087&camera=first&pitch=1.052&light=day&torch=off) to see the sun slip behind the cloud. **Showers** fills more of the sky. Reduced motion stops the drift.
+
+The [cloud layer](../../web/src/engine/streetClouds.ts) moves with the wind, independently of the clock that wraps once an hour. A ray from the eye and a ray from a surface towards the sun sample the same layer. The [browser check](bake/verify-cloud-shadow.mjs) compares the disc, wall and ground from two points in the same cloud passage, then tries rain, a dusk turn, a saved location and the touch stick.
+
+```sh
+npm test -- cities/leuven/tests/streetClouds.test.ts
+node --import tsx cities/leuven/bake/verify-cloud-shadow.mjs http://127.0.0.1:8787 shots/clouds
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.

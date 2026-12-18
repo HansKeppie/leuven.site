@@ -1,3 +1,4 @@
+import { streetClouds } from './streetClouds.ts';
 import { CITY } from '../../../shared/city.ts';
 import * as THREE from 'three';
 
@@ -72,6 +73,7 @@ export const U = {
   uNight: f(0), uLamps: f(0), uTime: f(0), uHour: f(12), uWet: f(0), uSnow: f(0), uLeaf: f(1), uAutumn: f(0), uSpring: f(0), uGrass: f(1),
   uShadowMap: { value: null as THREE.Texture | null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: f(1), uShadowTexel: f(1 / 4096), uShadowWorld: f(1),
   uNoise: { value: null as THREE.Texture | null }, uHeight: { value: null as THREE.Texture | null }, uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uCloudDeck: v3(.88, 1.12, 0),
   uCloudOff: { value: new THREE.Vector2() }, uCloud: f(0.2), uWind: { value: new THREE.Vector2(1, 0) }, uTide: f(0), uWave: f(0.4),
   uRefl: f(0), uReflOn: f(0), uReflTex: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uTraffic: f(0.5), uTrafficOn: f(1), uXray: f(0), uPx: f(0.001), uMoonDir: v3(-0.4, 0.5, 0.2), uMoon: f(0), uFlash: f(0), uPlain: f(0),
 };
@@ -244,6 +246,7 @@ float shadowAt(vec3 wp, vec3 N){
   for(int i=0;i<7;i++){float t=(float(i)+.5)/7.;vec2 o=R*(vec2(cos(float(i)*2.4),sin(float(i)*2.4))*sqrt(t)*2.1);r+=texture(uShadowMap,vec3(s.xy+o*uShadowTexel,s.z));}
   return mix(1.,r/7.,fade);
 }
+${streetClouds}
 float cloudAt(vec2 xz){
   vec2 p=xz*.000055+uCloudOff; float n=noise(p)*.62+noise(p*2.7+.3)*.26+noise(p*7.1+.7)*.12;
   return smoothstep(.74-uCloud*.5,.98-uCloud*.42,n+.06);
@@ -255,7 +258,7 @@ vec3 litSurface(vec3 alb, vec3 N, vec3 wp, float ao, vec3 geometryNormal){
   if(ndl>0.){
     sh=shadowAt(wp,uStreet>.5?geometryNormal:N);
     if(uStreet>.5&&sh>.015) sh=min(sh,actorShadowAt(wp,geometryNormal));
-    sh*=cloudShadow(wp);
+    sh*=uStreet>.5 ? cloudLight(wp) : cloudShadow(wp);
   }
   vec3 amb=mix(uGndCol,uSkyCol,N.y*.5+.5);
   vec3 moon=vec3(.10,.14,.24)*uMoon*max(dot(N,uMoonDir),0.);

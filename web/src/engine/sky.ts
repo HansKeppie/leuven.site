@@ -1,3 +1,4 @@
+import { streetClouds } from './streetClouds.ts';
 import * as THREE from 'three';
 import { CENTER } from '../../../shared/model.ts';
 import { U } from './env.ts';
@@ -59,16 +60,13 @@ export function phenology(ms: number) {
 // A moving stratocumulus deck, projected onto the sky rather than the camera.
 export const stormFront = /* glsl */ `
 uniform sampler2D uNoise;
-uniform float uTime,uStreet,uShower;
-float clouds(vec2 p) {
-  return texture2D(uNoise,p).r*.62 + texture2D(uNoise,p*2.7+.3).r*.26
-    + texture2D(uNoise,p*7.1+.7).r*.12;
-}
+uniform float uStreet,uShower;
+${streetClouds}
 vec3 storm(vec3 d, vec3 base, float sun) {
-  vec2 p=d.xz*.074/(max(d.y,0.)+.12)+vec2(.00067,.00028)*uTime;
-  float mass=clouds(p)+uShower*.114;
-  float cover=smoothstep(.68-.34*uCloud,.84-.22*uCloud,mass)*smoothstep(.0,.17,d.y);
-  float bright=clamp(.47+3.4*(mass-clouds(p+uSunDir.xz*.008)),0.,1.);
+  vec2 p=cloudUV(cameraPosition,d);
+  float mass=cloudMass(p);
+  float cover=cloudCover(mass,d.y);
+  float bright=clamp(.47+3.4*(mass-cloudMass(p+uSunDir.xz*.008)),0.,1.);
   vec3 rim=uSunCol*(.12+pow(sun,6.)*.53)*bright;
   vec3 bank=mix(uHorizon, uZenith, .6)*mix(1.85,.36,smoothstep(.42,.75,mass)*uCloud);
   return mix(base*(1.-.33*uShower),bank+rim*(1.-uShower*.65)+vec3(.012,.017,.024)*uNight,cover)

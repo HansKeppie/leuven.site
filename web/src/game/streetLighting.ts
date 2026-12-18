@@ -1,3 +1,4 @@
+import { streetClouds } from '../engine/streetClouds.ts';
 import * as THREE from 'three';
 import type { Tier } from '../engine/device.ts';
 import { ACTOR_SHADOW_FRAG, STREET_LAMP_FRAG, STREET_SOLAR_SHADOW_FRAG, U, actorShadowUniforms, streetLampUniforms } from '../engine/env.ts';
@@ -187,6 +188,9 @@ export function receiveStreetSun(root: THREE.Object3D, character = false) {
           uShadowOn: U.uShadowOn,
           uShadowTexel: U.uShadowTexel,
           uShadowWorld: U.uShadowWorld,
+          uCloudDeck: U.uCloudDeck,
+          uCloud: U.uCloud,
+          uNoise: U.uNoise,
           uSunDir: U.uSunDir,
           uSkyCol: U.uSkyCol,
           uGndCol: U.uGndCol,
@@ -212,9 +216,12 @@ export function receiveStreetSun(root: THREE.Object3D, character = false) {
           uniform mat4 uShadowMat;
           uniform float uShadowOn,uShadowTexel,uShadowWorld,uStreetActorFill;
           uniform vec3 uSunDir,uSkyCol,uGndCol;
+          uniform sampler2D uNoise;
+          uniform float uCloud;
+          ${streetClouds}
           ${STREET_SOLAR_SHADOW_FRAG}
           float streetSunVisibility(vec3 world, vec3 normal){
-            return min(streetSolarAt(world,normal),actorShadowAt(world,normal));
+            return cloudLight(world)*min(streetSolarAt(world,normal),actorShadowAt(world,normal));
           }
         ` + shader.fragmentShader
           .replace('#include <lights_fragment_begin>', directionalLight)
