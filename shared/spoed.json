@@ -1,7 +1,9 @@
 {
   "halfWidth": 7.5,
   "centre": -2.35,
-  "depth": 12.8,
+  "depth": 22.45,
+  "door": -12.39,
+  "rows": [-15.25, -17.51, -19.77],
   "floor": 0.145,
   "opening": 1.95,
   "pavement": 3.2,

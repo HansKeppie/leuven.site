@@ -1,3 +1,4 @@
+import { slidingDoors, receptionLight } from './spoedLobby.ts';
 import { spoed, spoedPlan, emergencyRoom } from '../../../shared/spoed.ts';
 import { kater, jazzRoom, katerPlan } from '../../../shared/kater.ts';
 import { via, travelCafe, viaPlan } from '../../../shared/via.ts';
@@ -260,6 +261,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   const fire = file === baracca.file ? ovenFire() : undefined;
   let oven: T.Object3D | undefined;
   const rail = file === lukemieke.file ? new T.Vector2(-1, 0) : undefined;
+  let slides: ReturnType<typeof slidingDoors> | undefined;
   let swing: ReturnType<typeof glassDoor> | undefined;
   let diningRoom: ReturnType<typeof roomDisplay> | undefined;
   function opening(view?: StreetView) {
@@ -268,6 +270,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     if (view) {
       diningRoom?.(view, shop.position.y);
       garden?.update(view, shop.position.y);
+      slides?.(view);
     }
     if (file === lukemieke.file) {
       if (view) swing?.(view.visitor ?? view.eye, view.motionStep, view.others);
@@ -1719,6 +1722,8 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     if (file === via.file && kind === 'ShopGlass') surface.opacity = .124;
     if (file === via.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       viaLight(surface);
+    if (file === spoed.file && kind === 'Lobby' && surface instanceof T.MeshStandardMaterial)
+      receptionLight(surface);
     if (file === spoed.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial) {
       surface.emissive.setRGB(.055, .074, .078);
     }
@@ -1804,6 +1809,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         if (file === valck.file) o.layers.enable(musselLayer);
         if (file === raffat.file) o.layers.enable(reservationLayer);
       });
+      if (file === spoed.file) slides = slidingDoors(model);
       if (rail) {
         swing = glassDoor(model, rail);
         diningRoom = roomDisplay(model, lunchRoom);

@@ -7,7 +7,7 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from blender_mesh import add, box, move, oval, rod, save, sign, vertices
+from blender_mesh import add, box, loft, turned, move, oval, rod, save, sign, vertices
 from shop_elevation import begin, export
 
 plan = json.loads((here.parents[2] / "shared/spoed.json").read_text())
@@ -170,18 +170,261 @@ def bay():
 
 
 def entrance():
-    wall(left, right, 0, 3.55, -12.69, 0.195, white)
+    wall(left, -1.57, 0, 3.55, -12.69, 0.195, white)
+    wall(1.57, right, 0, 3.55, -12.69, 0.195, white)
+    wall(-1.57, 1.57, 2.52, 3.55, -12.69, 0.195, white)
     for x in [-7.97, -4.01, 3.45]:
         box(x, 1.27, -12.557, 2.66, 2.55, 0.107, "8c9ea2")
         for i in range(11):
             box(x, 0.12 + 0.213 * i, -12.494, 2.61, 0.045, 0.009, concrete)
-    box(0, 1.25, -12.528, 3.29, 2.52, 0.183, trim)
-    for x in [-0.806, 0.806]:
-        box(x, 1.25, -12.42, 1.533, 2.361, 0.065, "92b7b7")
-        box(x, 1.27, -12.383, 1.521, 0.263, 0.015, green)
-    box(0, 2.836, -12.47, 3.381, 0.648, 0.24, green)
-    sign("Spoed", 0, 2.834, -12.33, 1.79, 0.372, white)
+    for s in [-1, 1]:
+        box(1.57 * s, 1.27, -12.64, 0.077, 2.54, 0.35, trim)
+    box(0, 2.836, -12.53, 3.381, 0.648, 0.42, green)
+    sign("Spoed", 0, 2.834, -12.31, 1.79, 0.372, white)
+    box(0, 2.52, -12.41, 0.32, 0.11, 0.21, charcoal)
+    box(0, 2.52, -12.294, 0.037, 0.023, 0.02, leaf)
+    box(0, 0.009, -12.58, 3.07, 0.018, 0.38, silver)
     finish("Entry")
+    for s, name in [(-1, "West"), (1, "East")]:
+        x = s * 0.775
+        for u in [-0.748, 0.748]:
+            box(x + u, 1.27, -12.39, 0.054, 2.49, 0.082, trim)
+        for y in [0.11, 2.45]:
+            box(x, y, -12.39, 1.511, 0.13, 0.076, silver)
+        box(x, 1.193, -12.39, 1.51, 0.157, 0.04, green)
+        for u in [-0.54, -0.27, 0, 0.27, 0.54]:
+            box(x + u, 1.345, -12.39, 0.141, 0.032, 0.04, white)
+        finish(name + "_Lobby")
+        box(x, 1.27, -12.39, 1.457, 2.32, 0.014, "a8e4ed")
+        finish(name + "_Screen")
+
+
+orange, azure, wood, cream = "e57325", "86bfd7", "cb9768", "fff5e0"
+
+
+def seats(x, z, angle, n):
+    start = len(vertices)
+    span = (n - 1) * 0.674
+    box(0, 0.316, 0, span + 0.389, 0.083, 0.08, trim)
+    for t in [-1, 1]:
+        a = t * span * 0.458
+        rod((a, 0.04, 0), (a, 0.32, 0), 0.041, silver)
+        box(a, 0.046, 0, 0.064, 0.043, 0.6, trim)
+    for i in range(n):
+        u = i * 0.674 - span * 0.5
+        col = orange if i != 1 else "ef993c"
+        # Curved polypropylene shell on a shared aluminium beam.
+        seat = [
+            (0.243, 0.412, 0.23),
+            (0.186, 0.469, 0.251),
+            (-0.082, 0.418, 0.247),
+            (-0.18, 0.451, 0.236),
+            (-0.22, 0.557, 0.228),
+            (-0.278, 0.826, 0.227),
+            (-0.299, 0.887, 0.197),
+        ]
+        points = []
+        for d, h, w in seat:
+            for a in [-1, 0, 1]:
+                points.append((u + a * w, h + 0.041 * a * a, d))
+        faces = []
+        for t in range(len(seat) - 1):
+            for a in (0, 1):
+                k = t * 3 + a
+                faces.append((k, k + 1, k + 4, k + 3))
+        add(points, faces, col, len(faces))
+        for side in (-1, 1):
+            a = u + side * 0.153
+            rod((a, 0.32, 0), (a, 0.425, -0.086), 0.021, trim)
+        a = u - 0.313
+        rod((a, 0.315, 0), (a, 0.617, 0.033), 0.021, silver)
+        box(a, 0.628, 0.038, 0.057, 0.032, 0.363, trim)
+    move(start, x, 0, z, angle)
+
+
+def kids():
+    # Reading nook and a bead maze on a child-height table.
+    box(-8.1, 0.015, -15.27, 2.93, 0.023, 3.37, "418b9c")
+    box(-8.1, 0.475, -13.117, 2.64, 0.94, 0.421, wood)
+    for i in range(2):
+        box(-8.1, 0.225 + i * 0.432, -13.338, 2.46, 0.33, 0.041, trim)
+        for n in range(17):
+            box(
+                -9.236 + n * 0.141,
+                0.204 + 0.433 * i,
+                -13.394,
+                0.131,
+                0.206 + 0.035 * ((n + 2 * i) % 3),
+                0.15,
+                [yellow, green, cream, red, azure][(n + 3 * i) % 5],
+            )
+            box(-9.236 + n * 0.141, 0.2 + 0.433 * i, -13.473, 0.077, 0.023, 0.007, cream)
+    # A paper town with pitched roofs, clouds and a sun on the recess wall.
+    start = len(vertices)
+    box(0, 1.31, 0, 2.38, 1.26, 0.033, "b9e2f5")
+    oval(0.686, 1.677, 0.022, 0.142, 0.142, 0.016, yellow, 18)
+    for x, y in [(-0.713, 1.657), (-0.143, 1.498)]:
+        for i in [-1, 0, 1]:
+            oval(x + 0.114 * i, y + 0.048 * (1 - i * i), 0.027, 0.12, 0.064, 0.013, white)
+    for i, col in enumerate([green, red, orange, azure, green, red, wood]):
+        x = (i - 3) * 0.332
+        y = 0.983 + 0.067 * ((2 * i) % 4)
+        wall(x - 0.15, x + 0.15, 0.68, y, 0.027, 0.02, col)
+        add([(x - 0.161, y, 0.04), (x + 0.161, y, 0.04), (x, y + 0.175, 0.04)], [(0, 1, 2)], trim)
+        for j in [-1, 1]:
+            box(x + 0.067 * j, y - 0.081, 0.043, 0.063, 0.078, 0.012, cream)
+        box(x, 0.76, 0.043, 0.068, 0.16, 0.012, blue)
+    move(start, -9.699, 0, -15.73, pi / 2)
+    x, z = -8.075, -15.17
+    turned(
+        x,
+        0,
+        z,
+        [(0.03, 0.29), (0.056, 0.311), (0.09, 0.084), (0.446, 0.084), (0.462, 0.51), (0.50, 0.51)],
+        cream,
+        24,
+    )
+    for a, d, col in [(-0.93, 0, orange), (0.9, 0.26, yellow), (-0.04, -0.94, azure)]:
+        turned(x + a, 0, z + d, [(0.03, 0.196), (0.296, 0.22), (0.324, 0.19)], col)
+    for i, col in enumerate((orange, green, azure)):
+        d = z - 0.117 + 0.117 * i
+        for k in range(11):
+            a = pi * k / 10
+            here = (x + 0.323 * cos(a), 0.512 + (0.207 + 0.061 * i) * sin(a), d)
+            if k:
+                rod(prev, here, 0.012, col)
+            if 1 <= k <= 3 or k == i + 6:
+                oval(*here, 0.042, 0.042, 0.043, [orange, green, azure, yellow][(i + k) % 4], 8)
+            prev = here
+    sign("Kinderen", -8, 1.584, -12.81, 1.63, 0.244, green, pi)
+
+
+def staff(x, z):
+    # Seated employee in teal scrubs at the lowered check-in counter.
+    skin, hair, teal = "c98c6c", "472e26", "14847f"
+    start = len(vertices)
+    box(0, 0.454, -0.014, 0.455, 0.09, 0.43, trim)
+    box(0, 0.737, -0.213, 0.449, 0.526, 0.086, trim)
+    rod((0, 0.042, 0), (0, 0.445, 0), 0.059, charcoal)
+    for s in [-1, 1]:
+        rod((s * 0.115, 0.54, 0.028), (s * 0.124, 0.502, 0.396), 0.088, blue)
+        rod((s * 0.124, 0.50, 0.397), (s * 0.111, 0.093, 0.379), 0.062, blue)
+        oval(s * 0.111, 0.066, 0.427, 0.07, 0.061, 0.123, white)
+    loft(
+        [
+            (0, 0.489, 0.03, 0.179, 0.119),
+            (0, 0.781, 0.028, 0.147, 0.108),
+            (0, 0.956, 0.028, 0.201, 0.117),
+            (0, 1.012, 0.03, 0.083, 0.085),
+        ],
+        teal,
+    )
+    rod((0, 0.951, 0.046), (0, 1.106, 0.054), 0.057, skin)
+    oval(0, 1.155, 0.054, 0.096, 0.134, 0.103, skin, 16)
+    oval(0, 1.214, 0.019, 0.106, 0.101, 0.112, hair)
+    oval(0.018, 1.245, -0.077, 0.06, 0.073, 0.065, hair)
+    for s in [-1, 1]:
+        oval(s * 0.037, 1.164, 0.148, 0.009, 0.007, 0.006, charcoal, 8)
+        oval(s * 0.093, 1.143, 0.051, 0.016, 0.029, 0.019, skin, 8)
+        rod((s * 0.066, 0.982, 0.12), (0, 0.884, 0.143), 0.009, cream)
+        rod((s * 0.16, 0.917, 0.029), (s * 0.21, 0.781, 0.082), 0.067, teal)
+        rod((s * 0.21, 0.78, 0.08), (s * 0.138, 0.81, 0.324), 0.037, skin)
+        oval(s * 0.13, 0.812, 0.35, 0.041, 0.025, 0.062, skin)
+    oval(0, 1.14, 0.155, 0.014, 0.021, 0.015, skin)
+    oval(0, 1.107, 0.145, 0.024, 0.004, 0.005, "8d4c43")
+    box(0.113, 0.878, 0.14, 0.069, 0.043, 0.008, white)
+    move(start, x, 0, z)
+
+
+def desk():
+    for x, w, h in [(-1.06, 1.88, 0.77), (1.2, 2.62, 1.015)]:
+        box(x, h / 2, -19.35, w, h, 0.784, wood)
+        box(x, h, -19.35, w + 0.059, 0.063, 0.906, cream)
+        box(x, 0.063, -18.938, w, 0.124, 0.049, trim)
+        for i in range(int(w / 0.052)):
+            box(
+                x - w / 2 + 0.033 + 0.052 * i,
+                h / 2 + 0.048,
+                -18.935,
+                0.035,
+                h - 0.156,
+                0.047,
+                "e1b580" if i % 4 else "d6aa7c",
+            )
+    box(1.14, 0.69, -18.892, 2.181, 0.419, 0.056, green)
+    sign("Onthaal", 1.14, 0.696, -18.855, 1.45, 0.239, white)
+    for x, h in [(-1.604, 0.798), (0.46, 1.041)]:
+        box(x, h + 0.014, -19.445, 0.332, 0.027, 0.207, trim)
+        box(x, h + 0.133, -19.462, 0.061, 0.226, 0.083, trim)
+        box(x, h + 0.292, -19.462, 0.513, 0.333, 0.053, charcoal)
+        box(x, h + 0.292, -19.421, 0.21, 0.115, 0.033, blue)
+    box(-0.895, 0.805, -19.65, 0.42, 0.015, 0.151, trim)
+    staff(-0.859, -20.061)
+    for i in range(3):
+        box(-1.15, 0.823 + 0.032 * i, -19.154, 0.186, 0.031, 0.194, [azure, cream, green][i])
+    # Glass partitions between the staff stations.
+    for x in [-0.074, 2.435]:
+        box(x, 1.388, -19.343, 0.041, 0.767, 0.807, azure)
+        box(x, 1.389, -18.932, 0.047, 0.764, 0.046, silver)
+    for x in [-1.12, 1.15]:
+        box(x, 2.5, -19.02, 2.0, 0.38, 0.096, green)
+        sign("Inschrijvingen" if x < 0 else "Informatie", x, 2.51, -18.959, 1.5 if x < 0 else 1.09, 0.185, white)
+        for side in [-0.86, 0.86]:
+            rod((x + side, 2.67, -19.02), (x + side, 3.239, -19.02), 0.013, trim)
+    for i in range(6):
+        x = -1.582 + i * 0.675
+        box(x, 0.535, -21.96, 0.663, 1.07, 0.48, white)
+        box(x + 0.25, 0.827, -21.698, 0.022, 0.158, 0.036, trim)
+    box(0.08, 1.091, -21.941, 4.087, 0.052, 0.552, wood)
+    box(0.08, 1.862, -22.189, 4.145, 1.46, 0.071, azure)
+    sign("Spoed", 0.08, 1.958, -22.116, 1.43, 0.347, white)
+
+
+def lobby():
+    z = -17.57
+    box(plan["centre"], -0.09, z, 15.1, 0.18, 9.94, "aeb9bd")
+    box(plan["centre"], 3.31, z, 15.1, 0.2, 9.89, white)
+    box(plan["centre"], 1.62, -22.378, 15.1, 3.24, 0.2, white)
+    for a in [left, right]:
+        box(a, 1.604, z, 0.223, 3.21, 9.95, white)
+        box(a, 0.06, z, 0.276, 0.12, 9.95, trim)
+        for d in [-14.04, -17.481, -20.921]:
+            box(a, 1.619, d, 0.316, 3.238, 0.703, azure)
+    for i in range(16):
+        d = -12.89 - i * 0.601
+        box(plan["centre"], 3.2, d, 14.96, 0.017, 0.013, concrete)
+        box(plan["centre"], 0.001, d, 14.96, 0.002, 0.005, "99a5a9")
+    for i in range(13):
+        x = -9.57 + i * 1.206
+        box(x, 3.197, z, 0.017, 0.012, 9.73, concrete)
+        box(x, 0.001, z, 0.005, 0.002, 9.73, "99a5a9")
+    for x in [-8.32, -4.55, 3.833]:
+        box(x, 1.607, -22.194, 2.41, 3.2, 0.181, azure if x < -7 else "ef9e3b")
+        box(x, 1.15, -22.067, 1.629, 2.301, 0.102, silver)
+        for s in [-1, 1]:
+            box(x + s * 0.392, 1.137, -21.991, 0.761, 2.227, 0.079, white)
+            box(x + s * 0.39, 1.491, -21.941, 0.176, 0.779, 0.034, blue)
+            box(x + s * 0.38, 1.01, -21.91, 0.713, 0.082, 0.043, silver)
+    sign("Kinderen", -8.32, 2.594, -22.083, 1.37, 0.213, white)
+    sign("Wachtzaal", -4.55, 2.594, -22.083, 1.42, 0.214, blue)
+    sign("Personeel", 3.833, 2.594, -22.083, 1.514, 0.214, blue)
+    box(0, 0.013, -13.567, 3.17, 0.022, 1.61, trim)
+    for i in range(26):
+        box(0, 0.028, -12.807 - 0.06 * i, 3.07, 0.009, 0.018, slab)
+    box(0, 2.816, -12.849, 2.883, 0.482, 0.149, green)
+    sign("Uitgang", 0, 2.824, -12.941, 1.242, 0.251, white, pi)
+    for d in plan["rows"]:
+        seats(-4.53, d, pi, 4)
+    seats(4.361, -16.31, -pi / 2, 7)
+    # Direction board above the side row, matching the overhead desk signs.
+    start = len(vertices)
+    box(0, 1.973, 0, 2.41, 0.63, 0.043, green)
+    sign("Wachtzaal", -0.21, 1.968, 0.029, 1.638, 0.241, white)
+    arrow(0.901, 1.974, 0.035)
+    move(start, 4.994, 0, -15.754, -pi / 2)
+    kids()
+    desk()
+    finish("Lobby")
 
 
 def lights():
@@ -190,6 +433,9 @@ def lights():
             box(x, 3.002, z, 1.734, 0.043, 0.271, "e1f8ff")
     box(0.02, 3.007, -1.132, 1.82, 0.33, 0.109, green)
     sign("Spoed", 0.02, 3.007, -1.069, 1.127, 0.211, white)
+    for x in [-8.076, -4.425, -0.87, 2.733]:
+        for d in [-14.45, -16.852, -19.255, -21.658]:
+            box(x, 3.185, d, 1.153, 0.037, 0.532, "fff8e9")
     finish("Led")
 
 
@@ -197,5 +443,6 @@ begin()
 facade()
 bay()
 entrance()
+lobby()
 lights()
 export("Spoed")

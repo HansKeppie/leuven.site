@@ -50,3 +50,57 @@ it('keeps the original portal open through the full approach to reception', asyn
   }
   material.dispose();
 });
+
+it('takes a clear route between the chairs, the desk and the play table', () => {
+  const nav = playableGrid();
+  const here = { ...room.approach };
+  for (const goal of [
+    room.entry,
+    room.at(0, -18.3),
+    room.at(0, -16.33),
+    room.at(-6.48, -16.33),
+    room.at(-6.48, -18.61),
+    room.at(0, -18.61 + 0.29),
+    room.approach,
+  ]) {
+    room.walk(nav, here, goal.x - here.x, goal.z - here.z);
+    expect(Math.hypot(goal.x - here.x, goal.z - here.z)).toBeLessThan(0.005);
+  }
+  for (const z of p.rows) expect(spoedArrival(room.at(-4.53, z))).toBeUndefined();
+  for (const [x, z] of [
+    [4.32, -15.65],
+    [-8, -15.5],
+    [1, -19.11],
+    [2.5, -12.52],
+  ])
+    expect(spoedArrival(room.at(x, z))).toBeUndefined();
+  for (let i = 0; i < 24; i++) expect(room.access(Math.cos(i) * 1.1, -16.95 + Math.sin(i) * 1.1)).toBe(true);
+});
+
+it('slides the glass and frames together, clears a sprint from either side and holds between arrivals', async () => {
+  const { slidingDoors } = await import('../../../web/src/game/spoedLobby.ts');
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Spoed.glb')).buffer,
+    '',
+  );
+  const tick = slidingDoors(scene);
+  const a = scene.getObjectByName('Spoed_East_Lobby')!,
+    b = scene.getObjectByName('Spoed_West_Screen')!;
+  const eye = room.at(0, -5);
+  for (const direction of [-1, 1]) {
+    tick({ eye, motionStep: 0 });
+    expect(a.position.x).toBe(0);
+    for (let i = 0; i <= 16; i++) {
+      const d = ((8 - i) * 6.8) / 15;
+      tick({ eye, visitor: room.at(0.99, p.door + d * direction), motionStep: 1 / 15 });
+      expect(a.position.x + b.position.x).toBeCloseTo(0);
+      if (Math.abs(d) < 0.83) expect(a.position.x).toBeGreaterThan(1.51);
+    }
+    tick({ eye, motionStep: 0.33 });
+    expect(a.position.x).toBeGreaterThan(1.51);
+    for (let i = 0; i < 80; i++) tick({ eye, motionStep: 1 / 20 });
+    expect(a.position.x).toBe(0);
+    tick({ eye: room.at(0, p.door), motionStep: 0 });
+    expect(a.position.x).toBeGreaterThan(1.51);
+  }
+});

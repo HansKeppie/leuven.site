@@ -2425,7 +2425,7 @@ export function enterStreet(
       const height = windows.loadedHeight(spoed.file);
       if (height !== undefined) return {
         ...emergency, room: emergencyRoom, site: spoed, name: 'Spoed UZ Leuven',
-        height: height + emergencyRoom.y, pavement: 1.85, detail: 'Covered drop-off on level 00',
+        height: height + emergencyRoom.y, pavement: 1.85, detail: emergency.d < -12.5 ? 'Reception and waiting room' : 'Covered drop-off on level 00',
         action: emergency.inside ? 'Back to Herestraat (E)' : 'Enter Spoed (E)',
         help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
       };

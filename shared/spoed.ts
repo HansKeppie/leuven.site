@@ -10,9 +10,16 @@ const frame = publicRoom(spoed, plan, (x, z) => {
   if (x < plan.divider && z > -4.15) return true;
   if (z > -2.12 && (x < -1.53 || x > 1.53)) return true;
   if (Math.abs(x - plan.divider) < 0.72 && (z > -3.1 || Math.abs(z + 7.45) < 0.74)) return true;
-  return z < -11.93;
+  if (z > -11.93) return false;
+  if (z > -13.43) return Math.abs(x) > 1.13;
+  // Open turning circle in front of the desk. Keep the queue, side
+  // seats and play area separate, with an aisle between each row.
+  if (z < -18.47 && x > -2.54 && x < 3.01) return true;
+  if (x > 3.65 && z > -19.15 && z < -13.52) return true;
+  if (x < -6.63 && z > -16.84) return true;
+  return x > -6.3 && x < -2.76 && plan.rows.some((d) => Math.abs(z - d) < 0.79);
 });
-export const emergencyRoom = { ...frame, at: frame.point };
+export const emergencyRoom = { ...frame, entry: frame.point(0, -14.79), at: frame.point };
 
 export function spoedArrival(drop: RoamDrop) {
   const p = frame.visit(drop);

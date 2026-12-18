@@ -531,7 +531,7 @@ node --import tsx cities/leuven/bake/verify-rain-switch.mjs http://127.0.0.1:878
 
 ## Spoed at Gasthuisberg
 
-Open [Herestraat](https://leuven.site/?roam=-2043.59968,378.36394,0.45595&camera=first&pitch=0.18&light=day&torch=off) or search for **Gasthuisberg** in Explore. Follow the arrows through the right-hand lane of **Spoed UZ Leuven** on foot. Press **E** or tap the action to enter the covered arrival or return to the street.
+Open [Herestraat](https://leuven.site/?roam=-2043.59968,378.36394,0.45595&camera=first&pitch=0.18&light=day&torch=off) or search for **Gasthuisberg** in Explore. Follow the arrows through the right-hand lane of **Spoed UZ Leuven** on foot. Continue through the sliding doors to [reception](https://leuven.site/?roam=-2051.96127,361.31390,0.45595&camera=first&pitch=-0.11&light=day&torch=off). Turn left for the orange seats and the children's corner. Follow **Uitgang** to walk out. Press **E** or tap the action to jump between reception and the street.
 
 The [Blender generator](bake/spoed.py) fits two sloping aprons to the street. The right portal is the walkable route. The public bay is level behind it. The [shared plan](../../shared/spoed.json) sets the floor height and the opening in the hillside. See [building references](SOURCES.md) for the shortened approach.
 
@@ -539,6 +539,7 @@ The [Blender generator](bake/spoed.py) fits two sloping aprons to the street. Th
 blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/spoed.py
 npm test -- cities/leuven/tests/spoed.test.ts
 node --import tsx cities/leuven/bake/verify-spoed.mjs http://localhost:8787 shots/spoed
+node --import tsx cities/leuven/bake/verify-spoed-reception.mjs http://localhost:8787 shots/spoed-reception
 ```
 
 ## Station clock at dusk
