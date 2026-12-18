@@ -1,0 +1,5 @@
+{
+  "halfWidth": 4.51, "depth": 11.92, "floor": 0.246, "door": 1.291, "opening": 0.744,
+  "frontDepth": 4.899, "rearLeft": -4.242, "rearRight": 1.39, "service": -9.91,
+  "alcove": [-1.451, -2.764, -4.014], "banquette": [-1.31, -2.87, -4.43, -5.99]
+}

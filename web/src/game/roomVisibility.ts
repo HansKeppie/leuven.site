@@ -1,3 +1,4 @@
+import { salon, tastePlan } from '../../../shared/taste.ts';
 import { pizzaHall, otomatPlan } from '../../../shared/otomat.ts';
 import { bagelBar, noshPlan } from '../../../shared/nosh.ts';
 import { steelCafe, steelPlan } from '../../../shared/staal.ts';
@@ -37,7 +38,7 @@ export type StreetView = {
 };
 export type RevealShop = (view?: StreetView) => void;
 
-type PublicRoom = typeof pizzaHall | typeof bagelBar | typeof steelCafe | typeof trattoria | typeof mokBar | typeof coffeeHouse | typeof comicShop | typeof peacockRoom | typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
+type PublicRoom = typeof salon | typeof pizzaHall | typeof bagelBar | typeof steelCafe | typeof trattoria | typeof mokBar | typeof coffeeHouse | typeof comicShop | typeof peacockRoom | typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
 type Opening = readonly [Point, Point, number, number];
 
 // Looking in from the street, list the left jamb first. The same
@@ -68,6 +69,7 @@ const guzziFront: Opening = [trattoria.at(-4.22,.55),trattoria.at(2.32,.55),.07,
 const mokFront: Opening = [mokBar.at(-mokPlan.halfWidth, .54), mokBar.at(mokPlan.halfWidth, .54), .06, 3.02];
 const steelFront: Opening = [steelCafe.at(-steelPlan.halfWidth, .54), steelCafe.at(steelPlan.halfWidth, .54), .06, 3.38];
 const noshFront: Opening = [bagelBar.at(-noshPlan.halfWidth, .54), bagelBar.at(noshPlan.halfWidth, .54), .06, 3.44];
+const tasteFront: Opening = [salon.at(-tastePlan.halfWidth, .36), salon.at(tastePlan.halfWidth, .36), .04, 3.21];
 const otomatFront: Opening = [pizzaHall.at(-otomatPlan.halfWidth, .54), pizzaHall.at(otomatPlan.halfWidth, .54), .06, 3.52];
 const comicFront: Opening = [comicShop.at(-2.98, 0.56), comicShop.at(2.98, 0.56), 0, 2.84];
 const pizzaWindows: readonly Opening[] = [[pizzeria.at(-5.09, 0.52), pizzeria.at(5.09, 0.52), 0.17, 2.52]];
@@ -138,6 +140,7 @@ export function roomVisible(room: PublicRoom, view: StreetView, level: number) {
   if (room === mokBar) return through(mokFront, view, level);
   if (room === steelCafe) return through(steelFront, view, level);
   if (room === bagelBar) return through(noshFront, view, level);
+  if (room === salon) return through(tasteFront, view, level);
   if (room === pizzaHall) return through(otomatFront, view, level);
   if (room === comicShop) return through(comicFront, view, level);
   if (room === pizzeria) return through(pizzaWindows[0], view, level);
@@ -178,6 +181,7 @@ export function roomDisplay(model: Object3D, room: PublicRoom, contact?: Texture
     room === mokBar ? ['Mok_Room', 'Mok_Led'] :
     room === steelCafe ? ['Staal_Room', 'Staal_Led'] :
     room === bagelBar ? ['Nosh_Room', 'Nosh_Led'] :
+    room === salon ? ['Taste_Room', 'Taste_Led'] :
     room === pizzaHall ? ['Otomat_Room', 'Otomat_Led'] :
     room === coffeeHouse ? ['Madmum_Room', 'Madmum_Led', 'Madmum_Screen'] :
     room === comicShop ? ['Besloten_Room', 'Besloten_Led'] :

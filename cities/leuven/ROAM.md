@@ -459,6 +459,20 @@ npm test -- cities/leuven/tests/canvasWind.test.ts
 node --import tsx cities/leuven/bake/verify-canvas.mjs http://127.0.0.1:8787 shots/canvas
 ```
 
+### Taste at Naamsestraat 62
+
+[Start on Naamsestraat](https://leuven.site/?roam=-13.26969,444.30902,1.4559&camera=first&pitch=0.16). Walk up two steps beneath the flowers or press **E**. Turn right just inside the door for the [curved bench and chandelier](https://leuven.site/?roam=-19.26986,443.61657,0.0859&camera=first&pitch=0.01&light=dusk&torch=off). Continue under the brass arch, turn left before the stairs, then right behind the round table. Walk under the branches to the [cheese trolley](https://leuven.site/?roam=-26.90941,445.55452,3.546&camera=first&pitch=-0.394&light=dusk&torch=off).
+
+The [reference panoramas](SOURCES.md) show how the rooms connect. The [plan](../../shared/taste.json) fits them into a wide street front and a narrower rear section. The visitor route ends at the serving counter. The staircase and kitchen are scenery. The model estimates room dimensions, the curve of the bench and the positions of chairs and dishes.
+
+[Check the slope, archway and clearances](tests/taste.test.ts). [Approach from both directions, walk past the tables and try a phone link](bake/verify-taste.mjs). [Check both rooms and the neighbours for rain](bake/verify-rain-cover.mjs).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/taste.py
+npm test -- cities/leuven/tests/taste.test.ts
+node --import tsx cities/leuven/bake/verify-taste.mjs http://127.0.0.1:8787 shots/taste
+```
+
 ### Otomat at Tiensestraat 33
 
 [Stand across the street](https://leuven.site/?roam=222.25730,205.39580,-1.27250&camera=first&pitch=0.186&light=day&torch=off). Look under the black canopy for the letters on the green transom. From the [three steps on the right](https://leuven.site/?roam=224.40074,207.60334,-1.2725&camera=first&pitch=0.16), walk straight in or press **E**. Turn slightly left by the yellow drinks cooler. Follow the taps past the stools, then [look back along the table](https://leuven.site/?roam=235.47248,200.19517,1.99542&camera=first&pitch=0.055&light=day&torch=off). Turn around and continue between the benches to the [open kitchen](https://leuven.site/?roam=237.75958,199.16112,-1.14618&camera=first&pitch=-0.119&light=day&torch=off). Walk back past the ladder and crates to the window.
