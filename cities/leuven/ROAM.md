@@ -621,6 +621,17 @@ npm test -- cities/leuven/tests/zarza.test.ts cities/leuven/tests/bondSquare.tes
 node --import tsx cities/leuven/bake/verify-zarza.mjs http://127.0.0.1:8787 shots/zarza
 ```
 
+#### Rain on the glass roof
+
+[Look up between the cross ties](https://leuven.site/?roam=706.05772,-55.74027,2.58765&camera=first&pitch=1.138&light=day&torch=off) and choose **Rain** under **Weather**. Small beads run together down both slopes and collect at the timber. Look down at the tables for faint patches of moving light. Reduced motion holds the drops and the light still.
+
+The [roof shader](../../web/src/game/zarzaRain.ts) uses the same twelve-second clock as street windows. The [room material](../../web/src/game/zarzaLight.ts) fades out detail when the projected drops become smaller than a pixel. The [browser walk](bake/verify-roof-rain.mjs) compares clear skies, the onset of rain and a downpour from the bar and the raised room, counts room draws when facing away and checks the exit on a small touch screen.
+
+```sh
+npm test -- cities/leuven/tests/zarzaRain.test.ts
+node --import tsx cities/leuven/bake/verify-roof-rain.mjs http://127.0.0.1:8787 shots/roof-rain
+```
+
 ### De Valck on Tiensestraat
 
 [Stand at the pale door](https://leuven.site/?roam=188.25784,128.06927,2.15496&camera=first&pitch=0.16). Walk up three steps or press **E**. Turn left, cross to the [chequered centre aisle](https://leuven.site/?roam=184.57820,133.54622,2.32236&camera=first&pitch=-0.07&light=day&torch=off) and turn right. Pass between the fireplace and the pulled-out chair. Walk under the glazed arch until the floor turns red and white. Look for an enamel pot on [the bar](https://leuven.site/?roam=179.00610,138.75363,2.53617&camera=first&pitch=-0.35&light=dusk&torch=off). Turn around to see both tiers of the chandelier.

@@ -1,3 +1,4 @@
+import { roofRain } from './zarzaRain.ts';
 import type { MeshStandardMaterial } from 'three';
 import { U } from '../engine/env.ts';
 import { zarzaPlan } from '../../../shared/zarza.ts';
@@ -7,6 +8,8 @@ import { zarzaPlan } from '../../../shared/zarza.ts';
 export function zarzaLight(surface: MeshStandardMaterial) {
   surface.customProgramCacheKey = () => 'Zarza roof lantern';
   surface.onBeforeCompile = (shader) => {
+    shader.uniforms.uPaneTime = U.uPaneTime;
+    shader.uniforms.uPaneRain = U.uShower;
     shader.uniforms.uGrain = U.uNoise;
     shader.uniforms.uDusk = U.uLamps;
     shader.vertexShader =
@@ -16,6 +19,7 @@ export function zarzaLight(surface: MeshStandardMaterial) {
         '#include <begin_vertex>\n vTable=position; vEye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix);',
       );
     shader.fragmentShader =
+      roofRain +
       'varying vec3 vTable, vEye; uniform sampler2D uGrain; uniform float uDusk;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
@@ -26,6 +30,7 @@ export function zarzaLight(surface: MeshStandardMaterial) {
       float y=p.y-back*${2 * zarzaPlan.rise};
       float side=abs(p.x);
       float daylight=1.-uDusk;
+      float panePixel=max(fwidth(p.x)*1.356,fwidth(p.z));
       float shade=.43+.57*smoothstep(-.05,.64,min(2.69-side,p.z+18.47));
       float seed=texture2D(uGrain,vec2(p.x*3.47+p.y,p.z*.176)).r;
       float row=p.z+${-zarzaPlan.rounds[0]};
@@ -71,6 +76,14 @@ export function zarzaLight(surface: MeshStandardMaterial) {
         float cloud=texture2D(uGrain,p.xz*.19).r;
         sun=vec3(.817,.966,1.09)*daylight*(1.34+.91*cloud);
         gold=vec3(.036,.073,.192);
+        sun*=1.-.145*uPaneRain;
+        if(uPaneRain>.01 && panePixel<.025){
+          vec2 pane=vec2(side*1.356,(-p.z-9.643)/.55+step(.0,p.x)*19.);
+          vec2 water=onGlass(pane,panePixel);
+          sun*=1.-.54*water.x;
+          gold+=vec3(.62,.85,1.)*water.y*(.31+.78*daylight);
+          diffuseColor.rgb*=1.-.29*water.x;
+        }
       }else if(p.z< -18.49){
         // A soft broken canopy on the pale wall behind the real branches.
         float leaves=texture2D(uGrain,p.xy*.295+p.z*.038).r+.36*texture2D(uGrain,p.xy*1.39).r;
@@ -90,6 +103,7 @@ export function zarzaLight(surface: MeshStandardMaterial) {
           shade*=.21+.79*smoothstep(.012,.199,feet+y);
         }
         if(y>.775 && y<.799) {
+          if(back>.9 && uPaneRain>.01) sun*=1.+roofLight(vec2(side,p.z))*light;
           vec2 table=mix(vec2(p.x-1.669,seat),vec2(side-1.605,centre),back);
           float dish=mix(length(vec2(abs(table.x)-.225,table.y)),length(vec2(table.x,abs(table.y)-.341)),back);
           shade*=.46+.54*smoothstep(.115,.203,dish);
