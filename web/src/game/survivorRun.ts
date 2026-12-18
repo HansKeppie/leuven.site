@@ -1,4 +1,5 @@
 import { landingWeight } from './jump.ts';
+import type { ChairStep } from './chairMotion.ts';
 import type { StairFrame } from './churchStairs.ts';
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -625,8 +626,9 @@ export function jumpPose(figure: T.Object3D, owner: T.Object3D) {
       shin = bone('leglo' + side),
       foot = bone('ikfoot' + side);
     const sole = pos(foot).y - tread[side === 'L' ? 0 : 1];
-    return { ...limb(thigh, shin, foot), rest: foot.quaternion.clone(), sole };
+    return { ...limb(thigh, shin, foot), rest: foot.quaternion.clone(), home: pos(foot), sole };
   });
+  const restHip = pos(legs[0].base).lerp(pos(legs[1].base), 0.5);
   const arms = sides.map((side) => ({ arm: bone('armup' + side), elbow: bone('armlo' + side) }));
   const saved = [...joints.map(bone), neck].map((joint) => ({ joint, p: new T.Vector3(), q: new T.Quaternion() }));
   let applied = false;
@@ -639,18 +641,43 @@ export function jumpPose(figure: T.Object3D, owner: T.Object3D) {
       }
       applied = false;
     },
-    stairs({ weight, feet }: StairFrame) {
+    plant(frame: StairFrame | ChairStep) {
       for (const { joint, p, q } of saved) {
         p.copy(joint.position);
         q.copy(joint.quaternion);
       }
       applied = true;
       const forward = new T.Vector3(0, 0, 1).applyQuaternion(owner.quaternion);
+      if ('sink' in frame) {
+        // Set the hip from the cushion height, independently of the blend
+        // between the standing and seated arm clips. Move both torso roots.
+        const hips = pos(legs[0].base).lerp(pos(legs[1].base), 0.5);
+        // The seat top is 0.4855 m above the boards. Allow 66 mm from
+        // the clothing contact patch to the centre of the hip joint.
+        const target = restHip.clone().lerp(new T.Vector3(0, 0.552, -0.035), frame.sink);
+        const shift = owner.localToWorld(target).sub(hips);
+        for (const joint of [waist, pelvis]) worldPosition(joint, pos(joint).add(shift));
+        const right = xAxis.clone().applyQuaternion(owner.quaternion);
+        turnJoint(waist, right, frame.lean);
+        turnJoint(neck, right, -0.78 * frame.lean);
+      }
       let lower = 0;
       const goals = legs.map((leg, i) => {
-        const { x, y, z } = feet[i];
-        const ankle = pos(leg.control).lerp(new T.Vector3(x, y + leg.sole + 0.002, z), weight);
-        leg.control.quaternion.slerp(leg.rest, weight);
+        let ankle;
+        if ('aisle' in frame) {
+          const { x, y, z, yaw, step, lift } = frame.feet[i], a = frame.aisle;
+          ankle = leg.home.clone().applyAxisAngle(T.Object3D.DEFAULT_UP, a.yaw + Math.PI);
+          ankle.add(new T.Vector3(a.x, a.y, a.z)).lerp(new T.Vector3(x, y + leg.sole + 0.002, z), step);
+          ankle.y += lift;
+          leg.control.quaternion.copy(leg.rest);
+          const turn = yaw - a.yaw;
+          const footYaw = a.yaw + step * Math.atan2(Math.sin(turn), Math.cos(turn));
+          turnJoint(leg.control, T.Object3D.DEFAULT_UP, footYaw - frame.root.yaw);
+        } else {
+          const { x, y, z } = frame.feet[i];
+          ankle = pos(leg.control).lerp(new T.Vector3(x, y + leg.sole + 0.002, z), frame.weight);
+          leg.control.quaternion.slerp(leg.rest, frame.weight);
+        }
         const span = pos(leg.base).sub(ankle);
         const reach = Math.sqrt(Math.max(0, (leg.upper + leg.lower - 0.001) ** 2 - span.x ** 2 - span.z ** 2));
         lower = Math.max(lower, span.y - reach);

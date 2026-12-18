@@ -1,4 +1,5 @@
 import { activityPose, type Activity } from './activityPose.ts';
+import type { ChairStep } from './chairMotion.ts';
 import type { StairFrame } from './churchStairs.ts';
 import { JUMP_DURATION_MS } from '../../../shared/game.ts';
 import * as T from 'three';
@@ -182,7 +183,7 @@ export function pedestrian(
       dt: number,
       speed: number,
       backwards = false,
-      activity?: string | Activity | { phase: number; floor: (x: number, z: number) => number } | { stairs: StairFrame },
+      activity?: string | Activity | { phase: number; floor: (x: number, z: number) => number } | { stairs: StairFrame } | { chair: ChairStep },
       pedalAngle = 0,
       stance?: BoardWeights,
       steering = 0,
@@ -191,7 +192,8 @@ export function pedestrian(
       activityRig?.restore();
       spring?.restore();
       standing?.restore();
-      const pose = typeof activity === 'string' ? activity : undefined;
+      const chair = typeof activity === 'object' && 'chair' in activity ? activity.chair : undefined;
+      const pose = typeof activity === 'string' ? activity : chair && chair.sink > 0.19 ? 'seated' : undefined;
       const jump = typeof activity === 'object' && 'floor' in activity ? activity : undefined;
       const playing = typeof activity === 'object' && 'kind' in activity ? activity : undefined;
       // The pack rides on the torso through both board transitions. Keep it
@@ -217,7 +219,7 @@ export function pedestrian(
           old && (old.getClip().name === 'Walk' || old.getClip().name === 'Run') && speed > 0.18
             ? (old.time / old.getClip().duration) * next.getClip().duration
             : next === actions.get('Walk') ? firstStep * next.getClip().duration : (seed * 0.217) % next.getClip().duration;
-        fade = old ? 0.16 : 0;
+        fade = old ? (chair ? 0.33 : 0.16) : 0;
         old?.crossFadeTo(next, fade, false);
         if (pose === 'cycle') {
           const steer = actions.get('steer')!.reset().setLoop(T.LoopOnce, 1).play();
@@ -287,8 +289,11 @@ export function pedestrian(
       } else if (jump && spring) {
         spring.apply(jump.phase, jump.floor);
         settleWrists?.();
+      } else if (chair && spring) {
+        spring.plant(chair);
+        settleWrists?.();
       } else if (typeof activity === 'object' && 'stairs' in activity && spring) {
-        spring.stairs(activity.stairs);
+        spring.plant(activity.stairs);
         settleWrists?.();
       } else if (standing && rest) {
         const idle = rest.isRunning() ? rest.getEffectiveWeight() : 0;

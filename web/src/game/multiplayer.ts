@@ -15,6 +15,7 @@ import { playerBike } from './playerBike.ts';
 import { roamChat } from './roamChat.ts';
 import { playerColor, roamConnection } from './roamConnection.ts';
 import { sharedRide } from './sharedRide.ts';
+import { chairMotion } from './chairMotion.ts';
 import { remoteMotion } from './remoteMotion.ts';
 import { speechBubbles } from './speech.ts';
 
@@ -54,6 +55,7 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
   glider.root.name = 'Paraglider ' + id;
   scene.add(model.root, tag, board.root);
   const advance = remoteMotion(start);
+  const sit = chairMotion(start);
   const ride = sharedRide(scene, floor, id);
   return {
     root: model.root,
@@ -63,7 +65,8 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
     tag,
     draw(next: Pose, dt: number, cam: T.Camera, labels: boolean, shadows: T.Object3D[], contacts: Contacts) {
       const { pose: p, travel, stride, warped } = advance(next, dt);
-      const { x, y, z, yaw } = p;
+      const chair = sit(next, p, dt, warped);
+      const { x, y, z, yaw } = chair?.root ?? p;
       if (warped) board.dismount();
       const distance = Math.hypot(cam.position.x - x, cam.position.y - y - 1.4, cam.position.z - z);
       trolley.root.visible = glider.root.visible = bike.root.visible = board.root.visible = false;
@@ -94,7 +97,11 @@ function avatar(scene: T.Scene, floor: Floor, id: number, start: Pose) {
         }
       }
       if (!model.root.visible) return p.vehicle;
-      if (p.fall) remoteFall(model, floor, dt, p, p.fall);
+      if (chair) {
+        model.root.position.set(x, y, z);
+        model.root.rotation.set(0, yaw + Math.PI, 0, 'YXZ');
+        model.update(dt, 0, false, { chair });
+      } else if (p.fall) remoteFall(model, floor, dt, p, p.fall);
       else if (p.mode === 'zip') {
         model.update(dt, 0, false, trolley.update(model.root, x, z));
       } else if (p.mode === 'glide') {
