@@ -544,7 +544,7 @@ When **Wave back** appears, tap it or press **G**. Your character waves and Noor
 
 Try walking towards the door and turning back just before the threshold. The hinge carries on briefly and settles. Run straight through and the door opens earlier. A second guest on foot can hold it open from the opposite side. Reduced motion removes the extra swing after a stop.
 
-[Replay both approaches](tests/lunchHinge.test.ts) at 30, 60 and 120 fps, with a 100 ms stall during the crossing. In a separate reversal 2.28 m outside the door at walking speed, peak angular acceleration fell from 208, 427 and 864 to 63, 76 and 81 radians per second squared respectively. In a straight sprint it fell from 156, 175 and 196 to 68, 78 and 103. The safety margin for the pull can still make a steady walk speed up briefly near the end of the swing.
+[Replay both approaches](tests/lunchHinge.test.ts) at 30, 60 and 120 fps. At 2.45 m/s the glass now eases into the last few degrees of travel. Peak angular acceleration fell from 31, 37 and 42 to 24, 26 and 27 rad/s² respectively. The same walk with a 100 ms stall also stayed below 27 rad/s². Reversing 2.28 m outside the door still peaks at 63, 76 and 81. A sprint gives the door 40 ms more lead, changing the peaks from 68, 78 and 103 to 54, 82 and 97. The pull stays more than 21 cm clear on both sides. A jump to the entrance from Explore leaves the door at rest.
 
 ```sh
 HINGE=1 GLASS=1 node --import tsx cities/leuven/bake/verify-lukemieke.mjs http://127.0.0.1:8787 shots/lunch-glass

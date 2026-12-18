@@ -92,3 +92,34 @@ it('slows near the end stops at each frame rate instead of snapping to a clearan
     expect(peak).toBeLessThan(110);
   }
 });
+
+it.each(rates)('eases through the end of a steady walk and a 100 ms delay at %i fps', (fps) => {
+  function peak(turn: boolean, delay: boolean) {
+    const advance = lunchHinge();
+    let angle = 0, speed = 0, elapsed = 0, last = 1 / fps, maximum = 0;
+    for (let frame = 0; elapsed < (turn ? 2 : 3.45); frame++) {
+      const dt = delay && frame === Math.round(0.86 * fps) ? 0.1 : 1 / fps;
+      elapsed += dt;
+      const d = turn ? 2.28 + Math.abs(1 - elapsed) * 2.45 : 4.2 - elapsed * 2.45;
+      const next = advance(point(0, d), dt);
+      const velocity = (next - angle) / dt;
+      // Successive interval velocities are centred half a step either
+      // side of the sample, including the two edges of the stalled frame.
+      maximum = Math.max(maximum, (2 * Math.abs(velocity - speed)) / (last + dt));
+      last = dt;
+      angle = next;
+      speed = velocity;
+    }
+    return maximum;
+  }
+  expect(peak(false, false)).toBeLessThan(27);
+  expect(peak(false, true)).toBeLessThan(27);
+  expect(peak(true, false)).toBeLessThan(82);
+});
+
+it('keeps the glass still when jumping to the pavement from outside the shop', () => {
+  const update = lunchHinge();
+  update(point(0, 26), 1 / 60);
+  expect(update(lunchRoom.approach, 1 / 60)).toBeCloseTo(0, 8);
+  expect(update(point(0, 4.087), 1 / 60)).toBeLessThan(0);
+});

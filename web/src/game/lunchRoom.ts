@@ -4,18 +4,27 @@ import { U } from '../engine/env.ts';
 import type { Point } from '../../../shared/game.ts';
 import type { Roster } from '../../../shared/presence.ts';
 
+const lateralScale = 1.6;
+const sprint = 6.8;
+const swingStart = 2.77;
+const swingEnd = 1.34;
+
 function distance(p: Point) {
   if (!lunchRoom.nearby(p)) return 20;
   const { u, d } = lunchRoom.local(p);
-  return Math.hypot(d, Math.max(0, Math.abs(u) - 0.28) * 1.6);
+  return Math.hypot(d, Math.max(0, Math.abs(u) - 0.28) * lateralScale);
 }
 
 const open = -Math.PI * 0.5;
-const swing = (d: number) => open * (1 - MathUtils.smoothstep(d, 1.34, 2.77));
-// Blend onto the end stop as the shoulder nears the path of the pull.
-// A hard clamp to a changing limit produces a jerk in the last few degrees.
+const swing = (d: number) => open * (1 - MathUtils.smoothstep(d, swingEnd, swingStart));
+// Start the clearance correction at half swing. A quartic onset
+// leaves acceleration continuous there. Both end velocities are zero.
 function clearance(angle: number, d: number) {
-  return d >= 2.02 ? angle : open + (angle - open) * MathUtils.smoothstep(d, 1.3, 2.02);
+  const half = (swingEnd + swingStart) / 2;
+  if (d >= half) return angle;
+  if (d <= 1.3) return open;
+  const t = (half - d) / (half - 1.3);
+  return MathUtils.lerp(angle, open, t ** 4 * (5 - 4 * t));
 }
 export function lunchSwing(p: Point) {
   const d = distance(p);
@@ -33,11 +42,14 @@ export function lunchHinge() {
     const local = distance(visitor);
     let closest = local;
     const moving = dt > 0 && last >= 0;
-    const advance = moving ? MathUtils.clamp((last - local) / dt, 0, 6.8) : 0;
+    // Explore can jump back to the pavement in a single frame. Even
+    // a sideways sprint cannot cover that distance in the scaled frame.
+    const rate = moving ? (last - local) / dt : 0;
+    const advance = rate > sprint * lateralScale + 0.01 ? 0 : MathUtils.clamp(rate, 0, sprint);
     last = local;
     // Normal walking needs less lead. Applying the full sprint allowance
     // here makes the door swing back noticeably when the visitor stops.
-    const lead = 0.12 + 0.08 * MathUtils.smoothstep(advance, 2.45, 6.8);
+    const lead = MathUtils.lerp(0.12, 0.24, MathUtils.smoothstep(advance, 2.45, sprint));
     let target = swing(local - advance * lead);
     if (others?.size) {
       for (const p of others.values()) {
@@ -45,7 +57,7 @@ export function lunchHinge() {
         const d = distance(p);
         closest = Math.min(closest, d);
         // Keep the opening clear between successive 100 ms position updates.
-        target = Math.min(target, swing(d - (moving ? Math.min(6.8, Math.abs(p.speed)) * 0.2 : 0)));
+        target = Math.min(target, swing(d - (moving ? Math.min(sprint, Math.abs(p.speed)) * 0.2 : 0)));
       }
     }
     if (!moving) {
