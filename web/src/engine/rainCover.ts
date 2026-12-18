@@ -1,3 +1,4 @@
+import { otomat, otomatPlan } from '../../../shared/otomat.ts';
 import { nosh, noshPlan } from '../../../shared/nosh.ts';
 import { staal, steelPlan } from '../../../shared/staal.ts';
 import { trattoriaPlan } from '../../../shared/guzzi.ts';
@@ -53,6 +54,9 @@ export const rainCover = /* glsl */ `
     if (p.y < 25.82 && abs(joinery.x) < ${steelPlan.halfWidth} && joinery.y > -${steelPlan.depth} && joinery.y < .5) return true;
     vec2 bagels = ${local(nosh)};
     if (p.y < 32.17 && abs(bagels.x+bagels.y*${noshPlan.skew}) < ${noshPlan.halfWidth} && bagels.y > -${noshPlan.depth} && bagels.y < .5) return true;
+    vec2 slices = ${local(otomat)};
+    if (p.y < 36.03 && abs(slices.x+slices.y*${otomatPlan.skew}) < ${otomatPlan.halfWidth} && slices.y > -${otomatPlan.depth} && slices.y < .5) return true;
+    if (abs(slices.x+.21)<3.8 && slices.y>0. && slices.y<1.66 && p.y<35.99-.205*slices.y) return true;
     vec2 coffee = ${local(madmum)};
     if (p.y < 35.36 && coffee.y > -${coffeePlan.depth} && coffee.y < .13
         && coffee.x > -${coffeePlan.halfWidth} && coffee.x < ${coffeePlan.halfWidth} - coffee.y * ${coffeePlan.splay}) return true;

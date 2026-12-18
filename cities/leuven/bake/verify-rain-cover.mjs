@@ -1,3 +1,4 @@
+import { pizzaHall } from '../../../shared/otomat.ts';
 import { bagelBar } from '../../../shared/nosh.ts';
 import { steelCafe } from '../../../shared/staal.ts';
 import { trattoria } from '../../../shared/guzzi.ts';
@@ -153,6 +154,12 @@ try {
   await button('Enter Nosh (E)').click();
   await button('Back to Naamsestraat (E)').waitFor();
   await checks('nosh', true, [bagelBar.point(0,-2),bagelBar.at(-1,-8.7),bagelBar.at(1.7,-5)].map(p=>({...p,y:30.42})));
+  await arrive(pizzaHall.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Otomat_Room'));
+  await checks('otomat-street', false, [pizzaHall.point(0,1.89),pizzaHall.at(4.84,-3.6)].map(p=>({...p,y:33.44})));
+  await button('Enter Otomat (E)').click();
+  await button('Back to Tiensestraat (E)').waitFor();
+  await checks('otomat', true, [pizzaHall.point(0,1.18),pizzaHall.point(0,-2),pizzaHall.at(-1,-8.7),pizzaHall.at(1.7,-5)].map(p=>({...p,y:33.44})));
   await arrive(coffeeHouse.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Madmum_Room'));
   await checks('madmum-street', false, [coffeeHouse.point(0,.68),frontPoint(coffeeWindows,3,2.24)].map(p=>({...p,y:33.4})));

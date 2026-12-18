@@ -1,3 +1,4 @@
+import { otomat, otomatArrival, pizzaHall, otomatDoor, otomatSteps } from '../../../shared/otomat.ts';
 import { nosh, noshArrival, bagelBar, noshDoor } from '../../../shared/nosh.ts';
 import { staal, steelArrival, steelCafe, steelDoor } from '../../../shared/staal.ts';
 import { guzziDoor, guzziArrival, trattoria } from '../../../shared/guzzi.ts';
@@ -416,6 +417,7 @@ export function enterStreet(
   const stepMotion = stairMotion(playerFloor);
   const galleryEye = galleryCamera();
   const werfMotion = cafeMotion(playerFloor);
+  const hallMotion = cafeMotion(playerFloor, otomatSteps);
   const tapMotion = cafeMotion(playerFloor, tapSteps);
   const stadium = denDreef(
     scene,
@@ -741,8 +743,9 @@ export function enterStreet(
   const guzziLink = !resuming && guzziArrival(start);
   const steelLink = !resuming && steelArrival(start);
   const noshLink = !resuming && noshArrival(start);
-  const aisle = noshLink || steelLink || guzziLink || mokLink || coffeeLink || comicLink || raffatLink || pizzaLink || lunchLink || tapLink || bookLink || (!resuming && cafeArrival(start));
-  const entryFile = noshLink ? nosh.file : steelLink ? staal.file : guzziLink ? guzzi.file : mokLink ? mok.file : coffeeLink ? madmum.file : comicLink ? besloten.file : raffatLink ? raffat.file : pizzaLink ? baracca.file : lunchLink ? lukemieke.file : tapLink ? domus.file : bookLink ? barboek.file : werf.file;
+  const otomatLink = !resuming && otomatArrival(start);
+  const aisle = otomatLink || noshLink || steelLink || guzziLink || mokLink || coffeeLink || comicLink || raffatLink || pizzaLink || lunchLink || tapLink || bookLink || (!resuming && cafeArrival(start));
+  const entryFile = otomatLink ? otomat.file : noshLink ? nosh.file : steelLink ? staal.file : guzziLink ? guzzi.file : mokLink ? mok.file : coffeeLink ? madmum.file : comicLink ? besloten.file : raffatLink ? raffat.file : pizzaLink ? baracca.file : lunchLink ? lukemieke.file : tapLink ? domus.file : bookLink ? barboek.file : werf.file;
   let entranceWait = 0;
   let coffee: THREE.Object3D | undefined;
   let currentJump: ReturnType<typeof jumpFrom> | undefined,
@@ -1794,6 +1797,7 @@ export function enterStreet(
       ['margherita', visitRoom('MOK', mokBar), 'mok koffie espresso coffee diestsestraat 165'],
       ['margherita', visitRoom('Koffie en Staal', steelCafe), 'koffie en staal coffee dirk boutslaan 12'],
       ['margherita', visitRoom('Nosh', bagelBar), 'nosh bagels pancakes ontbijt naamsestraat 14'],
+      ['margherita', visitRoom('Otomat', pizzaHall), 'otomat pizza tiensestraat 33'],
       ['margherita', visitRoom('Madmum', coffeeHouse), 'madmum mad mum coffee koffie roasters tiensestraat 38 muntstraat'],
       ['margherita', visitRoom('Het Besloten Land', comicShop), 'het besloten land hbl strips stripwinkel comics manga graphic novels parijsstraat 16 parijsstraat 14'],
       ['margherita', visitRoom('Baracca', pizzeria), 'baracca pizzeria italian food fuel marble counter tiensestraat 34'],
@@ -2285,6 +2289,16 @@ export function enterStreet(
         ...bagels, room: bagelBar, site: noshDoor, name: 'Nosh',
         height: height + bagelBar.y, pavement: 1.25, detail: 'Bagels and the glass pay booth',
         action: bagels.inside ? 'Back to Naamsestraat (E)' : 'Enter Nosh (E)',
+        help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+      };
+    }
+    const slices = pizzaHall.visit(person);
+    if (slices) {
+      const height = windows.loadedHeight(otomat.file);
+      if (height !== undefined) return {
+        ...slices, room: pizzaHall, site: otomatDoor, name: 'Otomat',
+        height: height + pizzaHall.y, pavement: 1.25, detail: 'Long table and pizza kitchen',
+        action: slices.inside ? 'Back to Tiensestraat (E)' : 'Enter Otomat (E)',
         help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
       };
     }
@@ -3509,6 +3523,10 @@ export function enterStreet(
                   return steelCafe.walk(nav, p, dx, dz);
                 if (bagelBar.nearby(p) && windows.loadedHeight(nosh.file) !== undefined)
                   return bagelBar.walk(nav, p, dx, dz);
+                if (pizzaHall.handles(p) && windows.loadedHeight(otomat.file) !== undefined) {
+                  const pace = currentJump ? 1 : otomatSteps.pace(p, input.sprint);
+                  return pizzaHall.walk(nav, p, dx * pace, dz * pace);
+                }
                 if (coffeeHouse.handles(p) && windows.loadedHeight(madmum.file) !== undefined)
                   return coffeeHouse.walk(nav, p, dx, dz);
                 if (comicShop.nearby(p) && windows.loadedHeight(besloten.file) !== undefined)
@@ -3711,9 +3729,10 @@ export function enterStreet(
     const shopLift = shop && step ? (rooms.elevation(shop.v) - floor(x, z)) * step : 0;
     const atWerf = publicRoom?.room === deWerf ? publicRoom : undefined;
     const atDomus = publicRoom?.room === taproom ? publicRoom : undefined;
-    const stepped = atWerf ?? atDomus;
+    const atOtomat = publicRoom?.room === pizzaHall ? publicRoom : undefined;
+    const stepped = atWerf ?? atDomus ?? atOtomat;
     const climbSteps = stepped
-      ? cafeLevel(stepped.d, floor(x, z), stepped.height, atDomus ? tapSteps : undefined) - floor(x, z)
+      ? cafeLevel(stepped.d, floor(x, z), stepped.height, atDomus ? tapSteps : atOtomat ? otomatSteps : undefined) - floor(x, z)
       : publicRoom
         ? (publicRoom.height - floor(x, z)) * (1 - THREE.MathUtils.smoothstep(publicRoom.d, 0.46, publicRoom.pavement))
         : gallery && (gallery.inside || Math.abs(gallery.u) < 1.132)
@@ -3830,7 +3849,11 @@ export function enterStreet(
       person, facing, !!atDomus && !cycle && !person.riding && !currentJump,
       dt, speed, ground, ground + lift, atDomus?.height,
     );
-    const stairs = cafeStairs ?? tapStairs ?? churchStairs;
+    const hallStairs = hallMotion(
+      person, facing, !!atOtomat && !cycle && !person.riding && !currentJump,
+      dt, speed, ground, ground + lift, atOtomat?.height,
+    );
+    const stairs = cafeStairs ?? tapStairs ?? hallStairs ?? churchStairs;
     const galleryOffset = galleryEye(
       indoors?.room === peacockRoom && indoors.d < -1.5 && !reduced && !currentJump ? indoors.height : undefined,
       dt,
@@ -3877,7 +3900,7 @@ export function enterStreet(
       flight.wing,
       car.posed || fall.active,
       stairs,
-      publicRoom?.room === bookshop || publicRoom?.room === lunchRoom || publicRoom?.room === trattoria || publicRoom?.room === mokBar || publicRoom?.room === steelCafe || publicRoom?.room === bagelBar || publicRoom?.room === coffeeHouse || publicRoom?.room === comicShop || publicRoom?.room === pizzeria || publicRoom?.room === peacockRoom ? cafeCamera({ u: 0, d: publicRoom.d }) :
+      publicRoom?.room === bookshop || publicRoom?.room === lunchRoom || publicRoom?.room === trattoria || publicRoom?.room === mokBar || publicRoom?.room === steelCafe || publicRoom?.room === bagelBar || publicRoom?.room === pizzaHall || publicRoom?.room === coffeeHouse || publicRoom?.room === comicShop || publicRoom?.room === pizzeria || publicRoom?.room === peacockRoom ? cafeCamera({ u: 0, d: publicRoom.d }) :
       atWerf ? cafeCamera(atWerf) :
       taproom.nearby(person) ? taproomCamera(person, windows.loadedHeight(domus.file)) :
       spiral.at !== undefined ? { length: 0.79, open: p => p.y < ground + 2.92 } :

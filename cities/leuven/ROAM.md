@@ -422,6 +422,20 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### Otomat at Tiensestraat 33
+
+[Stand across the street](https://leuven.site/?roam=222.25730,205.39580,-1.27250&camera=first&pitch=0.186&light=day&torch=off). Look under the black canopy for the letters on the green transom. From the [three steps on the right](https://leuven.site/?roam=224.40074,207.60334,-1.2725&camera=first&pitch=0.16), walk straight in or press **E**. Turn slightly left by the yellow drinks cooler. Follow the taps past the stools, then [look back along the table](https://leuven.site/?roam=235.47248,200.19517,1.99542&camera=first&pitch=0.055&light=day&torch=off). Turn around and continue between the benches to the [open kitchen](https://leuven.site/?roam=237.75958,199.16112,-1.14618&camera=first&pitch=-0.119&light=day&torch=off). Walk back past the ladder and crates to the window.
+
+The [reference photographs](SOURCES.md) show how the pipes bend over the table and where the wall finishes change. The [plan](../../shared/otomat.json) fits two aisles inside the slanting walls. The game models the public ground floor. The depth, step dimensions and layout of the kitchen are estimates.
+
+[Check the slope, doorway and furniture](tests/otomat.test.ts). [Walk in from both directions, circle the table and return on a phone](bake/verify-otomat.mjs). [Compare rain cover at the counter, under the awning and on the street](bake/verify-rain-cover.mjs).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/otomat.py
+npm test -- cities/leuven/tests/otomat.test.ts
+node --import tsx cities/leuven/bake/verify-otomat.mjs http://127.0.0.1:8787 shots/otomat
+```
+
 ### Nosh at Naamsestraat 14
 
 [Face the blue door](https://leuven.site/?roam=19.41993,147.01491,1.4981&camera=first&pitch=0.16). Walk through or press **E**. Turn slightly left after the door to pass the long table. Follow the left bench past the flower vase and the amber glass booth. [Look over the sesame bagels](https://leuven.site/?roam=4.09852,144.82506,1.4981&camera=first&pitch=-0.32&light=dusk), then walk around the other side of the booth and look for the round mirror on the brick wall. Take the gap between the booth and the long table to get back to the door.
