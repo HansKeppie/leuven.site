@@ -642,7 +642,7 @@ export function enterStreet(
   const townHall = stadhuis(scene);
   const hospital = kritieke(scene, () => {
     en.sDirty = true;
-  });
+  }, prepareMesh);
   const southPortal = pieterskerk(scene);
   const forecourt = stationHotels(scene, floor);
   const arts = kunsten(

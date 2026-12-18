@@ -1,3 +1,4 @@
+import { streetImage } from '../engine/streetImage.ts';
 import {
   DataTexture,
   NearestFilter,
@@ -8,7 +9,6 @@ import {
   SRGBColorSpace,
   type Texture,
   type WebGLRenderer,
-  TextureLoader,
 } from 'three';
 import { U } from '../engine/env.ts';
 import { gameAsset } from './assets.ts';
@@ -35,7 +35,6 @@ let loadingTurf: Promise<void> | undefined;
 let loadingHall: Promise<void> | undefined;
 let loadingStone: Promise<[Texture, Texture]> | undefined;
 
-const loader = new TextureLoader();
 const uploads = new WeakMap<WebGLRenderer, Promise<void>>();
 
 // Decode independently, but issue at most one new street image upload per display frame.
@@ -49,7 +48,7 @@ export function uploadStreetTexture(renderer: WebGLRenderer, texture: Texture, s
 
 async function loadMap(renderer: WebGLRenderer, name: string, uniform: { value: Texture | null }) {
   if (uniform.value) return uniform.value;
-  const texture = await loader.loadAsync(gameAsset('materials/' + name + '.webp'));
+  const texture = await streetImage(gameAsset('materials/' + name + '.webp'));
   texture.colorSpace = name.endsWith('-normal') || name.endsWith('-relief') ? NoColorSpace : SRGBColorSpace;
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.anisotropy = 8;

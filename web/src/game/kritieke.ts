@@ -58,7 +58,7 @@ function glassPanes() {
   return glass;
 }
 
-export function kritieke(scene: T.Scene, changed: () => void) {
+export function kritieke(scene: T.Scene, changed: () => void, prepare: (model: T.Object3D) => Promise<unknown>) {
   const root = new T.Group();
   root.position.copy(corner);
   root.rotation.y = yaw;
@@ -83,6 +83,10 @@ export function kritieke(scene: T.Scene, changed: () => void) {
       });
       receiveStreetSun(model);
       root.add(model);
+      // Start both facade programs in the street pass before the first
+      // view of the wing. The root owns the finishes even on a quick exit.
+      await prepare(model);
+      if (disposed) return;
       scene.add(root);
       root.updateMatrixWorld(true);
       changed();
@@ -99,11 +103,11 @@ export function kritieke(scene: T.Scene, changed: () => void) {
       if (root.visible && !root.parent && !pending && performance.now() >= retry) void load();
     },
     get casters() {
-      return root.visible ? casters : [];
+      return root.visible && root.parent ? casters : [];
     },
     height(x: number, z: number) {
       // Only the two rows of roof plant rise appreciably above the baked roof.
-      if (!root.visible) return -Infinity;
+      if (!root.visible || !root.parent) return -Infinity;
       const u = c * (x - corner.x) - s * (z - corner.z),
         d = s * (x - corner.x) + c * (z - corner.z);
       if (d < -13.6 || d > -6.4) return -Infinity;

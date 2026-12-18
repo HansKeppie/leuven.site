@@ -6,18 +6,37 @@ import { clinicStop } from '../../../shared/gasthuisberg.ts';
 const [origin = 'http://127.0.0.1:8787', repeats = '5'] = process.argv.slice(2);
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
 assert.ok(Number.isInteger(+repeats) && +repeats >= 0);
-const { x, z, yaw } = room.approach;
+const bus = process.argv.includes('--bus');
+const { x, z, yaw } = bus ? clinicStop : room.approach;
 
 // Observe normal render calls and the actual material doing each link.
 // Avoid synchronizing the GPU and keep scene traversal outside timed spans.
-function record(tier) {
+function record({ tier, noParallel, fallback }) {
+  if (noParallel) {
+    const gl = WebGL2RenderingContext.prototype,
+      get = gl.getExtension;
+    gl.getExtension = function (name) {
+      return name.toUpperCase() === 'KHR_PARALLEL_SHADER_COMPILE' ? null : get.call(this, name);
+    };
+  }
+  if (fallback) window.createImageBitmap = undefined;
   sessionStorage.setItem('lb.force', '1');
   localStorage.setItem('leuven.multiplayer', 'off');
   localStorage.setItem('leuven.language.v1', 'en');
   localStorage.setItem('lb.quality', JSON.stringify(tier));
   const links = [],
     frames = [];
-  window.trace = { links, frames, drivers: [] };
+  window.trace = { links, frames, drivers: [], uploads: [], decoding: [] };
+  // Decode latency is asynchronous. Upload time is part of the call
+  // which made it. Neither can be added to frame time.
+  const decode = window.createImageBitmap;
+  if (decode)
+    window.createImageBitmap = async function (...args) {
+      const t = performance.now();
+      const image = await decode.apply(window, args);
+      window.trace.decoding.push([t, image.width, image.height, +(performance.now() - t).toFixed(2)]);
+      return image;
+    };
   let value,
     mesh = '';
   Object.defineProperty(window, 'lb', {
@@ -33,6 +52,14 @@ function record(tier) {
         compile = r.compile,
         link = gl.linkProgram,
         draw = r.renderBufferDirect;
+      const upload = gl.texSubImage2D;
+      gl.texSubImage2D = function (...args) {
+        const t = performance.now();
+        const result = upload.apply(this, args);
+        const ms = performance.now() - t;
+        if (ms > 2) window.trace.uploads.push([t, mesh, args.at(-1)?.constructor?.name, +ms.toFixed(2)]);
+        return result;
+      };
       gl.linkProgram = function (...args) {
         links.push([performance.now(), mesh]);
         return link.apply(this, args);
@@ -77,7 +104,11 @@ async function run(tier) {
     });
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
-    await page.addInitScript(record, tier);
+    await page.addInitScript(record, {
+      tier,
+      noParallel: process.argv.includes('--no-parallel'),
+      fallback: process.argv.includes('--no-bitmaps'),
+    });
     const mark = () => page.evaluate(() => performance.now());
     const settled = async () => {
       await page.waitForFunction(
@@ -123,6 +154,10 @@ async function run(tier) {
           });
         return {
           frames: a.length,
+          firstFrame: a[0]?.[0],
+          slowUploads: window.trace.uploads.filter((d) => d[0] >= from).map((d) => d.slice(1)),
+          decodeLatency: window.trace.decoding.filter((d) => d[0] >= from).map((d) => d.slice(1)),
+          wingLinks: linked.filter(([, id]) => id.startsWith('K1_')).length,
           frameMs: stats(a.slice(1).map(([t], i) => t - a[i][0])),
           renderMs: stats(a.map((p) => p[1])),
           slowDraws: window.trace.drivers.filter((d) => d[0] >= from).map((d) => d.slice(1)),
@@ -138,7 +173,8 @@ async function run(tier) {
             .map((r) => [new URL(r.name).pathname.split('/').pop(), r.decodedBodySize]),
         };
       }, from);
-      assert.ok(data.frames > 5 && data.geometryBytes > 0);
+      assert.ok(data.frames > 5 && (bus || data.geometryBytes > 0));
+      assert.equal(data.wingLinks, 0, 'hospital material linked on first draw');
       if (name.startsWith('return')) {
         assert.equal(data.spoedLinks.length, 0, 'linked on a return draw');
         assert.equal(data.models.length, 4, 'unexpected additional download');
@@ -149,6 +185,15 @@ async function run(tier) {
       waitUntil: 'domcontentloaded',
     });
     await page.getByLabel('Travel motion', { exact: true }).selectOption('full', { force: true });
+    await page.waitForFunction(
+      () => window.scene?.getObjectByName('K1_Brick') && window.scene.getObjectByName('RunnerPortrait0'),
+    );
+    if (bus) {
+      await page.waitForFunction(() => !window.lb.e.city.pending && window.trace.frames.length >= 35);
+      await measure('bus', 0);
+      assert.deepEqual(errors, []);
+      return;
+    }
     await settled();
     await measure('arrival', 0);
     const move = async (key, goal) => {

@@ -626,11 +626,16 @@ The building loads first. Three batches share window sections and rows of chairs
 
 Run the [Spoed profiler](bake/profile-spoed.mjs) against a local production build with Chrome. It walks into the bay, turns, backs out and returns from line 11 five times on each quality setting. Compare the median, 95th percentile and maximum frame intervals and CPU render times in milliseconds. Check preparation links separately from links on first draw. Geometry bytes cover the model arrays and instance matrices. Program, geometry and texture counts cover the entire renderer.
 
+Use `--bus` for the first view of line 11, `--no-parallel` to exercise synchronous shader drivers and `--no-bitmaps` for the ordinary image loader. The first frame timestamp is relative to navigation. Compare it separately from the longest gap between frames. The profiler reports the dimensions and latency of bitmap decodes, texture uploads above 2 ms and draws above 3 ms. These measurements overlap and should be read separately.
+
+[Street maps and tree textures](../../web/src/engine/streetImage.ts) invert the vertical axis during [bitmap decoding](https://threejs.org/docs/pages/ImageBitmapLoader.html). The [actor loader](../../web/src/game/pedestrian.ts) reads embedded image bytes directly, retaining glTF orientation and straight alpha. If the browser rejects a conversion it can still load the original image. The [hospital wing](../../web/src/game/kritieke.ts) prepares its shaders before joining the scene. The low-resolution camera at line 11 can prepare two extra programs when the wing starts just outside the picture.
+
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/spoed.py
 blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/spoed_transfer.py
 npm test -- cities/leuven/tests/spoed.test.ts cities/leuven/tests/spoedVisitors.test.ts cities/leuven/tests/spoedTransfer.test.ts
 node --import tsx cities/leuven/bake/profile-spoed.mjs http://localhost:8787 5
+node --import tsx cities/leuven/bake/profile-spoed.mjs http://localhost:8787 0 --bus --no-parallel --no-bitmaps
 node --import tsx cities/leuven/bake/verify-spoed-transfer.mjs http://localhost:8787 shots/spoed-transfer
 npm test -- cities/leuven/tests/spoedSound.test.ts cities/leuven/tests/roadSound.test.ts
 node --import tsx cities/leuven/bake/verify-spoed-sound.mjs http://localhost:8787 shots/spoed-sound

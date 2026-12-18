@@ -1,3 +1,4 @@
+import { streetBitmap } from '../engine/streetImage.ts';
 import type { Greeting } from './greeting.ts';
 import { activityPose, type Activity } from './activityPose.ts';
 import type { ChairStep } from './chairMotion.ts';
@@ -27,18 +28,6 @@ import {
 import { receiveStreetSun } from './streetLighting.ts';
 import { boardClips, type BoardWeights } from './boardStance.ts';
 
-// A glTF texture has flipY off, straight alpha and its own colour space.
-// Preserve all three while preparing the large atlases before first use.
-export async function prepareActorMap(map: T.Texture<HTMLImageElement | ImageBitmap>) {
-  if (map.image.width < 512 || typeof createImageBitmap !== 'function') return;
-  try {
-    map.image = await createImageBitmap(map.image, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  } catch {
-    // A browser may support bitmaps but decline these conversion options.
-    // The source image can still be uploaded normally.
-  }
-}
-
 const cache = new Map<string, Promise<GLTF>>();
 export function modelFile(name: string) {
   const existing = cache.get(name);
@@ -46,16 +35,25 @@ export function modelFile(name: string) {
   const loader = new GLTFLoader();
   loader.register((parser) => {
     const textures = new T.TextureLoader(parser.options.manager);
-    // Keep embedded images on the normal image-loading path. The actor
-    // rig owns one cached copy of each atlas for the lifetime of the city.
-    if (name === 'Survivor' && typeof createImageBitmap === 'function') {
-      const load = textures.load.bind(textures);
-      textures.load = (url, done, progress, fail) => load(url, (texture) => {
-        void prepareActorMap(texture).then(() => done?.(texture));
-      }, progress, fail);
-    }
     parser.textureLoader = textures;
-    return { name: 'LeuvenEmbeddedImages' };
+    return {
+      name: 'LeuvenEmbeddedImages',
+      loadTexture(index) {
+        if (name !== 'Survivor' || typeof createImageBitmap !== 'function') return null;
+        const source = parser.json.textures[index].source;
+        const image = parser.json.images[source];
+        if (image?.bufferView === undefined) return null;
+        // Decode the embedded bytes directly. Keep the GLTF loader's sampling,
+        // colour and object URL lifetime, including its original image fallback.
+        const embedded = new T.Loader<T.Texture>(parser.options.manager);
+        embedded.load = (url, done, progress, fail) => {
+          void parser.getDependency('bufferView', image.bufferView)
+            .then((view: ArrayBuffer) => streetBitmap(new Blob([view], { type: image.mimeType }), false))
+            .then(done, () => textures.load(url, done, progress, fail));
+        };
+        return parser.loadTextureImage(index, source, embedded);
+      },
+    };
   });
   const file = loader.loadAsync(gameAsset(name + '.glb')).then((gltf) => {
     if (name === 'Survivor') {

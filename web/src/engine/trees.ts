@@ -1,3 +1,4 @@
+import { streetImage } from './streetImage.ts';
 import { CITY } from '../../../shared/city.ts';
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
@@ -317,15 +318,15 @@ export class StreetTrees {
     this.grove.visible = false;
     this.grove.renderOrder = 8;
     this.grove.userData.depth = this.mesh.userData.depth;
-    const loader = new THREE.TextureLoader();
-    loader.load('/game/materials/leaf-spray.webp', (texture) => {
+    const load = (path: string) => streetImage('/game/materials/' + path + '.webp');
+    void load('leaf-spray').then((texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = 4;
       leafAtlas.value = texture;
-    });
+    }).catch(() => {});
     void Promise.all([
-      loader.loadAsync('/game/materials/bark.webp'),
-      loader.loadAsync('/game/materials/bark-normal.webp'),
+      load('bark'),
+      load('bark-normal'),
     ])
       .then(([scan, normals]) => {
         scan.colorSpace = THREE.SRGBColorSpace;
