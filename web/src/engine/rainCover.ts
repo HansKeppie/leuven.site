@@ -1,3 +1,4 @@
+import { trattoriaPlan } from '../../../shared/guzzi.ts';
 import { mok, mokPlan } from '../../../shared/mok.ts';
 import { madmum, coffeePlan, coffeeWindows } from '../../../shared/madmum.ts';
 import { besloten, comicPlan } from '../../../shared/comics.ts';
@@ -5,7 +6,7 @@ import { raffat, raffatPlan } from '../../../shared/raffat.ts';
 import { baracca, baraccaPlan } from '../../../shared/baracca.ts';
 import { domus, domusPlan } from '../../../shared/domus.ts';
 import { lunchPlan } from '../../../shared/lukemieke.ts';
-import { barboek, lukemieke, mediterranee, werf } from '../../../shared/fittedFronts.ts';
+import { barboek, guzzi, lukemieke, mediterranee, werf } from '../../../shared/fittedFronts.ts';
 import { castle } from '../../../shared/arenberg.ts';
 import { stops } from '../../../shared/spoorlijn.ts';
 import { brusselsestraat } from '../../../shared/streetDetails.ts';
@@ -41,6 +42,9 @@ export const rainCover = /* glsl */ `
     vec2 dining = ${local(raffat)};
     if (p.y < 41.16 && abs(dining.x + min(0.,dining.y)*${raffatPlan.skew}) < ${raffatPlan.halfWidth}
         && dining.y > -${raffatPlan.depth} && dining.y < .11) return true;
+    vec2 pizzaRoom = ${local(guzzi)};
+    if (p.y < 42.12 && abs(pizzaRoom.x + ${-trattoriaPlan.centre}) < ${trattoriaPlan.halfWidth}
+        && pizzaRoom.y > -${trattoriaPlan.depth} && pizzaRoom.y < .1) return true;
     vec2 espresso = ${local(mok)};
     if (p.y < 29.12 && abs(espresso.x) < ${mokPlan.halfWidth} && espresso.y > -${mokPlan.depth} && espresso.y < .5) return true;
     vec2 coffee = ${local(madmum)};

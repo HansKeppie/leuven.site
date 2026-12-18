@@ -46,7 +46,7 @@ await streetWalk('w232', async ({ page, arrive, walk, look, overhead, position }
     const here = await position(),
       endpoint = pt(1.368, -2.982);
     assert.ok(Math.hypot(here.x - endpoint.x, here.z - endpoint.z) < 1.238);
-    await look('handle', pt(1.712, -2.998), -0.317);
+    await look('handle', pt(0.79, -4.003), -0.317);
     await walk(pt(1.368, 1.384));
     await look('card', pt(-0.168, 0.519), -0.206);
   }

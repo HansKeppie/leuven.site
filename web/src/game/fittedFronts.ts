@@ -1,3 +1,5 @@
+import { trattoria } from '../../../shared/guzzi.ts';
+import { guzziLight } from './guzziLight.ts';
 import { mok, mokBar, mokPlan } from '../../../shared/mok.ts';
 import { coffeeHouse, coffeePlan, coffeeWindows, madmum } from '../../../shared/madmum.ts';
 import { mokLight } from './mokLight.ts';
@@ -1570,6 +1572,9 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       if (kind === 'Pane') doorReflection(surface, rail);
       if (kind === 'Pane' || kind === 'ShopGlass') surface.opacity = .19;
     }
+    if (file === guzzi.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
+      guzziLight(surface);
+    if (file === guzzi.file && kind === 'ShopGlass') surface.opacity = .14;
     if (file === mok.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       mokLight(surface);
     if (file === madmum.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
@@ -1640,6 +1645,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         swing = glassDoor(model, rail);
         diningRoom = roomDisplay(model, lunchRoom);
       }
+      if (file === guzzi.file) diningRoom = roomDisplay(model, trattoria);
       if (file === mok.file) diningRoom = roomDisplay(model, mokBar);
       if (file === madmum.file) diningRoom = roomDisplay(model, coffeeHouse);
       if (file === besloten.file) diningRoom = roomDisplay(model, comicShop);

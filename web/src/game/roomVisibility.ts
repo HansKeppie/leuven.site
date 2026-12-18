@@ -1,3 +1,4 @@
+import { trattoria } from '../../../shared/guzzi.ts';
 import type { ReadingList } from './readingList.ts';
 import { mokBar, mokPlan } from '../../../shared/mok.ts';
 import { coffeeHouse, coffeePlan } from '../../../shared/madmum.ts';
@@ -28,7 +29,7 @@ export type StreetView = {
 };
 export type RevealShop = (view?: StreetView) => void;
 
-type PublicRoom = typeof mokBar | typeof coffeeHouse | typeof comicShop | typeof peacockRoom | typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
+type PublicRoom = typeof trattoria | typeof mokBar | typeof coffeeHouse | typeof comicShop | typeof peacockRoom | typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
 type Opening = readonly [Point, Point, number, number];
 
 // Looking in from the street, list the left jamb first. The same
@@ -55,6 +56,7 @@ const coffeeGlass: readonly Opening[] = [
   [coffeeHouse.at(-coffeePlan.halfWidth, .15), corner, .05, 3.2],
   [corner, coffeeHouse.at(coffeePlan.halfWidth + coffeePlan.depth * coffeePlan.splay, -coffeePlan.depth), .38, 2.99],
 ];
+const guzziFront: Opening = [trattoria.at(-4.22,.55),trattoria.at(2.32,.55),.07,3.54];
 const mokFront: Opening = [mokBar.at(-mokPlan.halfWidth, .54), mokBar.at(mokPlan.halfWidth, .54), .06, 3.02];
 const comicFront: Opening = [comicShop.at(-2.98, 0.56), comicShop.at(2.98, 0.56), 0, 2.84];
 const pizzaWindows: readonly Opening[] = [[pizzeria.at(-5.09, 0.52), pizzeria.at(5.09, 0.52), 0.17, 2.52]];
@@ -115,6 +117,7 @@ export function roomVisible(room: PublicRoom, view: StreetView, level: number) {
   if (room.visit(view.eye)?.inside) return true;
   if (room === peacockRoom) return through(raffatOpening,view,level);
   if (room === coffeeHouse) return through(coffeeGlass[0],view,level) || through(coffeeGlass[1],view,level);
+  if (room === trattoria) return through(guzziFront, view, level);
   if (room === mokBar) return through(mokFront, view, level);
   if (room === comicShop) return through(comicFront, view, level);
   if (room === pizzeria) return through(pizzaWindows[0], view, level);
@@ -151,6 +154,7 @@ function centre([a, b]: Opening) {
 // its façade or remove the opening cut in the underlying street tile.
 export function roomDisplay(model: Object3D, room: PublicRoom, contact?: Texture) {
   const names =
+    room === trattoria ? ['Guzzi_Room'] :
     room === mokBar ? ['Mok_Room', 'Mok_Led'] :
     room === coffeeHouse ? ['Madmum_Room', 'Madmum_Led', 'Madmum_Screen'] :
     room === comicShop ? ['Besloten_Room', 'Besloten_Led'] :

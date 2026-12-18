@@ -13,6 +13,7 @@ import bpy
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
+import guzzi_interior as dining
 from blender_mesh import add, box, move, oval, rod, save, sign, turned, vertices
 
 rng = Random(232)
@@ -141,11 +142,7 @@ def roof():
         d = 0.193 - (y - 7.821) * 0.516
         for i in range(35):
             x = left + 0.156 + i * 0.294 - (n % 2) * 0.147
-            if (
-                x + 0.143 > right
-                or x - 0.143 < left
-                or min(abs(x - u) for u in windows) < 0.604
-            ):
+            if x + 0.143 > right or x - 0.143 < left or min(abs(x - u) for u in windows) < 0.604:
                 continue
             add(
                 [
@@ -284,6 +281,13 @@ def signs():
     finish("Box")
 
 
+def swing(start):
+    # The brass pull and pane rotate around the same left jamb.
+    pivot = door - 0.553
+    move(start, -pivot, 0, 3.011)
+    move(start, pivot, 0, -3.011, 103 * pi / 180)
+
+
 def portal():
     # The pilasters take a heavy slab under a narrow projecting cap.
     for s in (-1, 1):
@@ -336,8 +340,7 @@ def portal():
     box(0.204, 1.71, 0.082, 0.084, 0.012, 0.011, black)
     finish("Entry")
 
-    # A shallow, playable vestibule. The closed inner door keeps the
-    # continuation of the dining room a glimpse through the glass.
+    # Keep the checkerboard and open the glazed door into the dining room.
     for s in (-1, 1):
         x = door + 0.783 * s
         box(x, 1.436, -1.718, 0.216, 3.102, 3.115, "953d33" if s == 1 else linen)
@@ -345,10 +348,10 @@ def portal():
         box(x, 0.951, -1.692, 0.274, 0.064, 3.03, brass)
         for j in range(5):
             box(x, 0.555, -0.413 - j * 0.539, 0.26, 0.627, 0.438, "6a453b")
-    box(door, 2.759, -2.296, 1.509, 0.158, 4.167, linen)
+    box(door, 2.759, -1.742, 1.509, 0.158, 3.053, linen)
     box(door, 0.025, -2.366, 1.422, 0.237, 4.221, black)
     for i in range(4):
-        for j in range(11):
+        for j in range(10):
             box(
                 door + (i - 1.5) * 0.331,
                 0.133,
@@ -359,7 +362,11 @@ def portal():
                 ink if (i + j) % 2 else linen,
             )
     # Frames, lock and curved brass pull.
-    frame(door, 1.389, -3.011, 1.357, 2.531, 0.141, 0.132, iron)
+    for side in (-1, 1):
+        box(door + 0.615 * side, 1.389, -3.011, 0.116, 2.531, 0.132, iron)
+    box(door, 2.584, -3.011, 1.276, 0.141, 0.132, iron)
+    panel = len(vertices)
+    frame(door, 1.389, -3.011, 1.106, 2.442, 0.073, 0.132, iron)
     frame(door, 1.675, -2.932, 1.104, 1.727, 0.044, 0.045, wood)
     box(door, 0.532, -3.009, 1.116, 0.637, 0.123, grey)
     frame(door, 0.567, -2.926, 0.917, 0.343, 0.032, 0.058, iron)
@@ -371,11 +378,7 @@ def portal():
     for y in (1.001, 1.476):
         rod((1.79, y, -2.812), (1.79, y, -2.949), 0.018, brass)
         oval(1.79, y, -2.923, 0.047, 0.047, 0.018, gold)
-    for s in (-1, 1):
-        box(door + 0.742 * s, 1.451, -3.778, 0.139, 3.094, 1.324, wood)
-    box(door, 1.547, -4.301, 1.637, 3.167, 0.171, wine)
-    box(door, 1.486, -4.171, 1.031, 0.666, 0.138, wood)
-    sign("GUZZI", door, 1.492, -4.088, 0.657, 0.146, ivory)
+    swing(panel)
     finish("Hall")
 
 
@@ -465,54 +468,11 @@ def display():
         box(u, 2.238, -0.22, 0.984, 0.046, 0.048, base)
     for i in range(4):
         for j in range(2):
-            print_card(
-                -0.232 - 0.497 * i, 1.387 + 0.582 * j, -0.157, 0.372, 0.487, i == 3
-            )
+            print_card(-0.232 - 0.497 * i, 1.387 + 0.582 * j, -0.157, 0.372, 0.487, i == 3)
     print_card(-3.694, 1.399, -0.159, 0.318, 0.423, True)
     finish("Window")
 
-    # A shallow dining bay for glancing views through the glass.
-    box(-1.975, 3.551, -1.434, 4.148, 0.146, 2.677, wood)
-    box(-1.975, 0.026, -1.436, 4.148, 0.161, 2.679, black)
-    face(left, 0.614, -0.305, 3.675, -2.712, "493333")
-    for s in (-1, 1):
-        box(-1.975 + 2.102 * s, 1.693, -1.53, 0.145, 3.661, 2.818, wood)
-    for x in (-3.309, -2.089, -0.87):
-        rod((x, 3.663, -1.498), (x, 2.102, -1.498), 0.012, black)
-        turned(
-            x,
-            2.111,
-            -1.498,
-            [(0, 0.197), (0.069, 0.17), (0.137, 0.079), (0.206, 0.039)],
-            brass,
-        )
-        box(x, 0.926, -1.099, 0.97, 0.071, 0.66, wood)
-        box(x, 0.926, -1.099, 0.976, 0.048, 0.669, linen)
-        for s in (-1, 1):
-            box(x + s * 0.392, 1.061, -1.29, 0.058, 0.504, 0.043, black)
-            box(x + s * 0.392, 1.256, -1.29, 0.086, 0.084, 0.366, wood)
-        turned(
-            x,
-            0.961,
-            -1.241,
-            [(0, 0.074), (0.29, 0.067), (0.328, 0.027), (0.41, 0.026)],
-            "274532",
-        )
-        for s in (-1, 1):
-            turned(
-                x + 0.187 * s,
-                0.961,
-                -1.148,
-                [
-                    (0, 0.055),
-                    (0.016, 0.01),
-                    (0.102, 0.009),
-                    (0.14, 0.054),
-                    (0.205, 0.063),
-                ],
-                "967976",
-                8,
-            )
+    dining.room()
     finish("Room")
 
 
@@ -538,21 +498,24 @@ def gate():
 
 
 def lights():
-    for x in (-3.309, -2.089, -0.87):
-        oval(x, 2.096, -1.498, 0.097, 0.097, 0.097, "ffdda3")
+    dining.lights()
     oval(door + 0.263, 2.92, -0.223, 0.116, 0.116, 0.109, "f5dec3")
     box(-2.057, 4.457, 0.371, 3.684, 0.057, 0.089, "fff0bf")
     finish("Led")
     for x in (-2.976, -0.972):
         add(
-            [
-                (x + u, y, -0.106)
-                for u, y in [(-1, 1.073), (1, 1.073), (1, 3.502), (-1, 3.502)]
-            ],
+            [(x + u, y, -0.106) for u, y in [(-1, 1.073), (1, 1.073), (1, 3.502), (-1, 3.502)]],
             [(0, 1, 2, 3)],
             "68707c",
         )
-    box(door, 1.648, -3.068, 1.143, 1.76, 0.013, "65524f")
+    panel = len(vertices)
+    box(door, 1.648, -3.068, 1.103, 1.76, 0.013, "65524f")
+    swing(panel)
+    add(
+        [(x, y, dining.glass) for x, y in [(-4.1, 0.21), (2.18, 0.21), (2.18, 3.55), (-4.1, 3.55)]],
+        [(0, 1, 2, 3)],
+        "8c9fa1",
+    )
     finish("ShopGlass")
 
 

@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { tilesDir } from '../../../server/src/core/load.ts';
 import { clearPath, WalkGrid } from '../../../shared/game.ts';
 import { guzzi, fittedFrontFixtures, frontPoint, reynaert } from '../../../shared/fittedFronts.ts';
+import { guzziArrival, trattoria, trattoriaPlan } from '../../../shared/guzzi.ts';
 import { shopSites } from '../../../web/src/game/shopSites.ts';
 import { terrainMesh } from '../bake/roadMesh.ts';
 import { checkBlender } from './checkBlender.ts';
@@ -66,8 +67,16 @@ it('keeps the letters above the menu window, the porch open and the round sign o
   ray(-0.168, 0.631, 'Menu', 0.436);
   ray(0.484, 1.382, 'Surround', 0.213);
   ray(2.439, 1.718, 'Entry', 0.08);
-  expect(ray(1.267, 1.31, 'ShopGlass', -3.062)).toContain('Guzzi_Hall');
-  ray(1.79, 1.183, 'Hall', -2.79);
+  for (const x of [1.12, 1.267, 1.65, 1.79]) {
+    for (const y of [0.41, 1.31, 1.96]) ray(x, y, 'Room', -5.63);
+  }
+  const pane = new Raycaster(new Vector3(1.35, 1.31, -3.52), new Vector3(-1, 0, 0)).intersectObject(scene)[0];
+  expect(pane.object.name).toBe('Guzzi_ShopGlass');
+  expect(pane.point.x).toBeLessThan(0.82);
+  for (const x of [-1.6, -1.02, -0.5]) {
+    const back = new Raycaster(new Vector3(x, 1.97, -3.34), new Vector3(0, 0, -1)).intersectObject(scene)[0];
+    expect(back.point.z).toBeLessThan(-9.3);
+  }
   ray(4.097, 4.035, 'Box', 0.863);
   for (const x of [3.031, 4.638]) ray(x, 0.748, 'Gate', 0.006);
   for (const x of [-3.226, -0.755, 1.721, 4.173]) {
@@ -110,7 +119,7 @@ it('opens one tile cut as the model arrives, stopping at the adjoining roofs', a
   }
   expect(openings.size).toBe(0);
 });
-it('keeps the pavement and the checkerboard clear, with solid glass, menu, gate and inner door', () => {
+it('protects the porch and gate on the street grid before the interior loads', () => {
   const nav = playableGrid(),
     fixtures = new WalkGrid(nav.grid, new Uint8Array(nav.bits.length).fill(255), fittedFrontFixtures());
   for (const grid of [nav, fixtures]) {
@@ -160,3 +169,29 @@ it.skipIf(!existsSync(join(tilesDir(), 'g/0_-1.bin.gz')))(
     }
   },
 );
+
+it('walks through the inner door to both rooms and keeps the five tables and garden behind their bounds', () => {
+  const nav = playableGrid(),
+    at = trattoria.at,
+    p = { ...trattoria.approach };
+  const path = [
+    trattoria.entry,
+    at(1.368, -4.92),
+    at(-1.01, -4.92),
+    at(-1.82, -4.25),
+    at(-1.82, -1.67),
+    at(-1.82, -4.25),
+    at(-1.01, -4.92),
+    at(-1.01, -6.5),
+    at(-1.01, -8.63),
+  ];
+  for (const q of [...path, ...path.slice().reverse(), trattoria.approach]) {
+    trattoria.walk(nav, p, q.x - p.x, q.z - p.z);
+    expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeLessThan(0.001);
+    if (q !== trattoria.approach) expect(guzziArrival(p)).toBe(p);
+  }
+  for (const [x, z] of [...trattoriaPlan.tables, [0.68, -3.6], [-2.4, -5.74], [-1.02, -9.43]]) {
+    expect(trattoria.access(x - guzzi.door, z)).toBe(false);
+    expect(guzziArrival(at(x, z))).toBeUndefined();
+  }
+});

@@ -375,6 +375,17 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### Ristorante Guzzi at Frederik Lintsstraat 5
+
+[Start on Frederik Lintsstraat](https://leuven.site/?roam=281.45501,506.89408,-1.224&camera=first&pitch=0.16) or search **Explore** for **Guzzi**. Cross the checkerboard porch, pass the open glass door and turn left. Find the pizza mural beside the first wooden table. Turn towards the street for the two tables with white cloths or go through the arch to [the garden window at dusk](https://leuven.site/?roam=290.72674,501.06789,-1.224&camera=first&pitch=-0.16&light=dusk). The garden beyond the glass is scenery. Walk back along the same route or press **E** to leave.
+
+[Check the clearances](tests/guzzi.test.ts) against the [shared walking route](../../shared/guzzi.ts). [Walk both dining rooms](bake/verify-guzzi.mjs), reopen the rear room on a phone in Dutch and check [the street approaches](bake/verify-w232.mjs) and [rain cover](bake/verify-rain-cover.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-guzzi.mjs http://127.0.0.1:8787 shots/guzzi
+SMALL=1 node --import tsx cities/leuven/bake/verify-w232.mjs http://127.0.0.1:8787 shots/guzzi-street
+```
+
 ### MOK at Diestsestraat 165
 
 [Face the open doorway beside the chapel](https://leuven.site/?roam=643.97466,-179.51539,0.28605&camera=first&pitch=0.16) or search **Explore** for **MOK**. Walk straight through the left door and turn right to see the till and [espresso machine at dusk](https://leuven.site/?roam=642.24131,-187.02130,-1.28474&camera=first&pitch=-0.16&light=dusk). Follow the hanging bulbs towards the arch. The pickup end of the bar is beside the two wooden stools. Turn around for the view out to the window seats and Diestsestraat.

@@ -1,3 +1,4 @@
+import { trattoria } from '../../../shared/guzzi.ts';
 import { mokBar } from '../../../shared/mok.ts';
 import { coffeeHouse, coffeeWindows } from '../../../shared/madmum.ts';
 import { comicShop } from '../../../shared/comics.ts';
@@ -126,6 +127,12 @@ try {
   await button('Enter Raffat (E)').click();
   await button('Back to Naamsestraat (E)').waitFor();
   await checks('raffat', true, [peacockRoom.at(0,-2),peacockRoom.at(-1.46,-5),peacockRoom.at(.02,-12)].map(p=>({...p,y:40.55})));
+  await arrive(trattoria.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Guzzi_Room'));
+  await checks('guzzi-street', false, [trattoria.point(0,.71),trattoria.at(2.91,-3.6)].map(p=>({...p,y:40.21})));
+  await button('Enter Ristorante Guzzi (E)').click();
+  await button('Back to Frederik Lintsstraat (E)').waitFor();
+  await checks('guzzi', true, [trattoria.point(0,-2),trattoria.at(-1,-8.7),trattoria.at(-3.1,-4)].map(p=>({...p,y:40.21})));
   await arrive(mokBar.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Mok_Room'));
   await checks('mok-street', false, [mokBar.point(0,.71),mokBar.at(2.56,-3.6)].map(p=>({...p,y:27.5})));
