@@ -317,7 +317,11 @@ for x, z, h in flames:
             x,
             1.305 + plan["floor"],
             z + offset,
-            [(0, 0.052 * size), (h * size * 0.34, 0.046 * size), (h * size, 0.004)],
+            # Extra rings for the flame to curl above its fixed base.
+            [(h * size * rise, width * size) for rise, width in (
+                (0, 0.052), (0.25, 0.048), (0.47, 0.034),
+                (0.65, 0.022), (0.84, 0.012), (1, 0.0015),
+            )],
             colour,
             7,
         )

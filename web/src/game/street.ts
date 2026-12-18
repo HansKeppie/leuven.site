@@ -698,7 +698,7 @@ export function enterStreet(
     torch = initialView.torch,
     placed = false;
   const bookLink = !resuming && bookArrival(start);
-  const shopView = { eye: cam.position, frustum: en.frustum, visitor: person };
+  const shopView = { eye: cam.position, frustum: en.frustum, visitor: person, motionStep: 0 };
   const lunchLink = !resuming && lunchArrival(start);
   const tapLink = !resuming && domusArrival(start);
   const pizzaLink = !resuming && pizzaArrival(start);
@@ -4417,6 +4417,7 @@ export function enterStreet(
     leuvenStreetscape.update(x, z, traversal.heightRevision);
     mechelsestraat.update(x, z, traversal.heightRevision, U.uLamps.value);
     mechelsestraatShops.update(x, z, traversal.heightRevision);
+    shopView.motionStep = reduced ? 0 : dt;
     windows.update(x, z, traversal.heightRevision, shopView);
     fries.reveal(shopView);
     canopy.update(dt, x, z, windows.loadedHeight, reduced);

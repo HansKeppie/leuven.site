@@ -1,3 +1,4 @@
+import { ovenFire } from '../../../web/src/game/counterLight.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -77,4 +78,41 @@ it.skipIf(!existsSync(join(tilesDir(), 'g/0_-1.bin.gz')))('keeps the rising terr
   const floor = ground(0, 1) + baraccaPlan.floor;
   for (let i = 0; i < 28; i++)
     for (let j = -10; j <= 10; j++) expect(floor - ground(j * 0.505, -i * 0.5)).toBeGreaterThan(0.03);
+});
+
+it('separates all fourteen pairs of flames from the hanging lamps and pins their bases to the logs', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(dir + 'Baracca.glb')).buffer, '');
+  const led = scene.getObjectByName('Baracca_Led') as Mesh;
+  const { position, color } = led.geometry.attributes;
+  const bases = new Set<string>();
+  let wrong = 0;
+  for (let i = 0; i < position.count; i++) {
+    const flame = position.getX(i) < -3.8;
+    if (flame !== color.getZ(i) < 0.1) wrong++;
+    if (!flame) continue;
+    const h = position.getY(i) - baraccaPlan.floor - 1.305;
+    if (h < 0 || h > 0.311) wrong++;
+    if (h < 0.00001) bases.add(position.getX(i).toFixed(5) + ',' + position.getZ(i).toFixed(5));
+  }
+  expect(wrong).toBe(0);
+  expect(bases.size).toBe(14 * 2 * 7);
+});
+
+it('keeps the light steady at rest and in step with the fire across a skipped frame and the 16 second wrap', () => {
+  const sample = (fps: number) => {
+    const fire = ovenFire();
+    for (let i = 0; i < 16 * fps; i++) {
+      fire.advance(1 / fps);
+      expect(Math.abs(fire.heat.value - 1)).toBeLessThanOrEqual(0.3);
+    }
+    expect(fire.heat.value).toBeCloseTo(1, 6);
+    fire.advance(0.1);
+    const heat = fire.heat.value;
+    for (let i = 0; i < fps; i++) fire.advance(0);
+    expect(fire.heat.value).toBe(heat);
+    expect(heat).toBeGreaterThan(1.15);
+    return heat;
+  };
+  expect(sample(30)).toBeCloseTo(sample(60), 6);
+  expect(sample(120)).toBeCloseTo(sample(60), 6);
 });

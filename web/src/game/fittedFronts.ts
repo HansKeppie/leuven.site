@@ -1,5 +1,5 @@
 import { baracca, baraccaPlan, pizzeria } from '../../../shared/baracca.ts';
-import { counterLight } from './counterLight.ts';
+import { counterLight, ovenFire, ovenFlames } from './counterLight.ts';
 import * as T from 'three';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, crelanDD, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, demoSpel, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, guzzi, hairConcept, herbrand, hermans, ilDaino, joker, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, maHua, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, printingShop, pureHair, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
 import { domus, domusPlan, taproom } from '../../../shared/domus.ts';
@@ -215,6 +215,8 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   // The kiosk takes the entire shell. The two entrances only open
   // below their lintels. The brick rows only replace the old roof.
   let sunlight: T.Vector3 | undefined;
+  const fire = file === baracca.file ? ovenFire() : undefined;
+  let oven: T.Object3D | undefined;
   const rail = file === lukemieke.file ? new T.Vector2(-1, 0) : undefined;
   let swing: ReturnType<typeof glassDoor> | undefined;
   let diningRoom: ReturnType<typeof roomDisplay> | undefined;
@@ -230,7 +232,8 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       uRoomSize.value[i].set(lunchPlan.halfWidth, shop.position.y - .38, shop.position.y + 3.64, lunchPlan.depth);
       return;
     }
-    if (file === baracca.file) {
+    if (fire) {
+      if (oven?.visible && view?.motionStep) fire.advance(view.motionStep);
       if (uRoomCount.value >= uRooms.value.length) return;
       const i = uRoomCount.value++;
       uRooms.value[i].set(baracca.x, baracca.z, Math.sin(baracca.yaw), Math.cos(baracca.yaw));
@@ -1516,8 +1519,10 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       if (kind === 'Pane') doorReflection(surface, rail);
       if (kind === 'Pane' || kind === 'ShopGlass') surface.opacity = .19;
     }
-    if (file === baracca.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
-      counterLight(surface);
+    if (fire) {
+      if (kind === 'Room' && surface instanceof T.MeshStandardMaterial) counterLight(surface, fire);
+      if (kind === 'Led') ovenFlames(surface, fire);
+    }
     if (file === domus.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       taproomLight(surface);
     if (file === barboek.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
@@ -1573,7 +1578,10 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         swing = glassDoor(model, rail);
         diningRoom = roomDisplay(model, lunchRoom);
       }
-      if (file === baracca.file) diningRoom = roomDisplay(model, pizzeria);
+      if (fire) {
+        oven = model.getObjectByName('Baracca_Led');
+        diningRoom = roomDisplay(model, pizzeria);
+      }
       if (file === domus.file) diningRoom = roomDisplay(model, taproom);
       if (file === werf.file) diningRoom = roomDisplay(model, deWerf);
       if (file === barboek.file) {

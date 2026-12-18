@@ -1,19 +1,81 @@
-import type { MeshStandardMaterial } from 'three';
+import type { Material, MeshStandardMaterial } from 'three';
 import { baraccaPlan } from '../../../shared/baracca.ts';
 import { U } from '../engine/env.ts';
 
+// One phase for the real flame geometry and its light on the hearth.
+// Each harmonic completes a whole number of turns before the wrap.
+export function ovenFire() {
+  const phase = { value: 0 };
+  const heat = { value: 1 };
+  return {
+    phase,
+    heat,
+    advance(dt: number) {
+      if (dt <= 0) return;
+      const t = (phase.value + (dt * Math.PI) / 8) % (2 * Math.PI);
+      phase.value = t;
+      heat.value = 1 + 0.16 * Math.sin(t * 13) + 0.09 * Math.sin(t * 27) + 0.05 * Math.sin(t * 41);
+    },
+  };
+}
+
+type Fire = ReturnType<typeof ovenFire>;
+
+// The oven shares a mesh with the pendants. All flame vertices are
+// behind the mouth of the arch, to the left of the first bulb.
+export function ovenFlames(surface: Material, fire: Fire) {
+  surface.customProgramCacheKey = () => 'Baracca oven';
+  surface.onBeforeCompile = (shader) => {
+    shader.uniforms.uFlicker = fire.phase;
+    shader.uniforms.uHeat = fire.heat;
+    shader.vertexShader =
+      'uniform float uFlicker, uHeat; varying vec2 vFlame;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      vFlame = vec2(0.);
+      if(position.x < -3.8) {
+        float h = max(0.,position.y-${(1.305 + baraccaPlan.floor).toFixed(3)});
+        float x = position.x + 4.284;
+        float draft = sin(17.*uFlicker+8.*x-24.*h);
+        float curl = sin(31.*uFlicker-23.*x+2.*h);
+        float rise = .95+.22*curl+.09*draft+.41*(uHeat-1.);
+        transformed.x += h*(.17*draft+.057*curl+.11*sin(9.*uFlicker));
+        transformed.y += h*(rise-1.);
+        transformed.z += h*.067*draft;
+        vFlame = vec2(1.,h*rise);
+      }`,
+      );
+    shader.fragmentShader =
+      'uniform float uHeat; varying vec2 vFlame;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      if(vFlame.x>.5){
+        float core = smoothstep(.16,.54,diffuseColor.g);
+        float tip = smoothstep(.01,.33,vFlame.y);
+        vec3 base = mix(vec3(2.4,.51,.044),vec3(3.12,1.66,.35),core);
+        outgoingLight = mix(base,vec3(1.62,.091,.012),tip)*uHeat;
+      }
+      #include <opaque_fragment>`,
+      );
+  };
+}
+
 // Reuse the spacing in the mesh to light all the bays in one pass.
 // A matching noise sample veers across the top and edge of the stone.
-export function counterLight(surface: MeshStandardMaterial) {
+export function counterLight(surface: MeshStandardMaterial, fire: Fire) {
   surface.customProgramCacheKey = () => 'Baracca counter';
   surface.onBeforeCompile = (shader) => {
+    shader.uniforms.uHeat = fire.heat;
     shader.uniforms.uDusk = U.uLamps;
     shader.uniforms.uGrain = U.uNoise;
     shader.vertexShader =
       'varying vec3 vDining;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDining=position;');
     shader.fragmentShader =
-      'varying vec3 vDining; uniform float uDusk; uniform sampler2D uGrain;\n' +
+      'varying vec3 vDining; uniform float uDusk, uHeat; uniform sampler2D uGrain;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `
@@ -55,9 +117,17 @@ export function counterLight(surface: MeshStandardMaterial) {
       }
       float pools=1.-smoothstep(.13,2.1,bulb);
       float day=(1.-uDusk)*(1.-smoothstep(.0,5.1,-p.z));
-      float oven=1.-smoothstep(.27,1.28,length(p-vec3(-4.28,1.34,-4.07)));
-      totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.94,.69,.43)*(.26+1.36*pools)+vec3(.42,.42,.46)*day)
-        +vec3(.8,.19,.026)*oven*.14;`,
+      totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.94,.69,.43)*(.26+1.36*pools)+vec3(.42,.42,.46)*day);
+      if (p.x < -3.04 && p.z > -5.69 && p.z < -3.15) {
+        vec3 fire=p-vec3(-4.284,1.44,-4.46);
+        float oven=1.-smoothstep(.21,1.24,length(fire));
+        float spill=oven*smoothstep(-.49,-.14,fire.y);
+        float embers=1.-smoothstep(.0,.13,length(vec2(max(0.,abs(fire.x)-.35),fire.y+.134)));
+        embers*=1.-smoothstep(.18,.29,abs(fire.z));
+        float ash=texture2D(uGrain,fire.xy*vec2(2.4,11.)).r;
+        totalEmissiveRadiance+=vec3(1.,.232,.026)*uHeat*
+          (spill*(.131+diffuseColor.r*.77)+embers*(.086+1.29*smoothstep(.55,.74,ash)));
+      }`,
       );
   };
 }

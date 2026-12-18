@@ -347,6 +347,10 @@ node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:
 
 [Face the left door under the green awning](https://leuven.site/?roam=217.19699,196.40788,1.86663&camera=first&pitch=0.11) or search **Explore** for **Baracca**. Walk straight towards the oven, then turn right just inside. At the end of the short row of stools turn left down [the counter aisle at dusk](https://leuven.site/?roam=209.70806,193.65144,1.86663&camera=first&pitch=-0.06&light=dusk). Look left at the red slicer and the open kitchen. Turn back at the last lamp. The booths are on the far side of the timber screen, reached from the front. Use **E** or the entrance button to go in or out.
 
+[Watch the fire at dusk](https://leuven.site/?roam=210.54797,198.39671,1.86663&camera=first&pitch=-0.16&light=dusk&torch=off). Look at the light across the pizza and the brick arch. Choose **Reduced motion** to hold the flames and the light still. Add `OVEN=1` to the interior walk below to compare the views at noon and dusk.
+
+The 14 flames and their bright cores share a mesh with the pendant bulbs. Adding three rings to each shape increased the room from 55,064 to 56,240 triangles. In two runs of 120 frames at the oven on mini, the room used two draws per frame before and after the change. The median was 16.7 ms and the slowest frame was 16.8 ms in each run on this machine.
+
 The [reference photographs](SOURCES.md) show the long counter from both ends. The room depth, furniture spacing, oven and position of the kitchen are estimates. [Check both aisles, the terrace and the ground below the floor](tests/baracca.test.ts), [walk the route on keyboard and touch](bake/verify-baracca.mjs) and [check the doorway in rain](bake/verify-rain-cover.mjs).
 
 ```sh

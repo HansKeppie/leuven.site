@@ -37,6 +37,7 @@ await verifyWalkIn({
     await walk(foyer);
     assert.ok(await inside());
     await look('oven',at(-4.22,-4.12),-0.096);
+    if (process.env.OVEN === '1') await verifyOven({ page, walk, look, lighting });
     await look('lounge',at(3.76,-4.524),-0.098);
     await walk(turn);
     await look('counter',at(-0.74,-8.71),-0.068);
@@ -69,3 +70,99 @@ await verifyWalkIn({
     await page.keyboard.press('v');
   },
 });
+
+async function verifyOven({ page, walk, look, lighting }) {
+  await walk(at(-4.284, -2.94));
+  const motion = (value) => page.getByLabel('Travel motion').selectOption(value, { force: true });
+  const record = () =>
+    page.evaluate(async () => {
+      const { r } = window.lb.e;
+      const lamps = window.scene.getObjectByName('Baracca_Led');
+      const room = window.scene.getObjectByName('Baracca_Room');
+      const { uHeat, uFlicker } = r.properties.get(lamps.material).uniforms;
+      const shared = uHeat === r.properties.get(room.material).uniforms.uHeat;
+      const draw = r.renderBufferDirect;
+      let calls = 0;
+      const times = new Set(),
+        heat = new Set();
+      r.renderBufferDirect = function (...args) {
+        if (args[4] === room || args[4] === lamps) calls++;
+        return draw.apply(this, args);
+      };
+      try {
+        for (let i = 0; i < 60; i++) {
+          await new Promise(requestAnimationFrame);
+          times.add(uFlicker.value);
+          heat.add(uHeat.value);
+        }
+        return { shared, phases: times.size, heat: heat.size, calls };
+      } finally {
+        r.renderBufferDirect = draw;
+      }
+    });
+  const compare = () =>
+    page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const e = window.lb.e;
+          const led = window.scene.getObjectByName('Baracca_Led');
+          const { uFlicker, uHeat } = e.r.properties.get(led.material).uniforms;
+          const draw = e.post.render;
+          e.post.render = function (...args) {
+            e.post.render = draw;
+            const canvas = document.createElement('canvas');
+            const w = (canvas.width = e.canvas.width),
+              h = (canvas.height = e.canvas.height);
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const time = uFlicker.value,
+              heat = uHeat.value;
+            function frame(phase, level) {
+              uFlicker.value = phase;
+              uHeat.value = level;
+              draw.apply(e.post, args);
+              ctx.drawImage(e.canvas, 0, 0);
+              return ctx.getImageData(0, 0, w, h).data;
+            }
+            const low = frame(0, 0.78),
+              lean = frame(0.52, 0.78),
+              high = frame(0.52, 1.22);
+            frame(time, heat);
+            let moving = 0,
+              spill = 0,
+              pizza = 0,
+              pendants = 0;
+            for (let y = 0; y < h; y++)
+              for (let x = 0; x < w; x++) {
+                const i = (x + y * w) * 4;
+                const motion = Math.abs(lean[i + 1] - low[i + 1]) > 12;
+                const gain = high[i + 1] - lean[i + 1] > 6;
+                if (motion) moving++;
+                if (x > 0.78 * w && (motion || gain)) pendants++;
+                if (gain && y < 0.37 * h) spill++;
+                if (gain && y > 0.6 * h && y < 0.69 * h && x > 0.46 * w && x < 0.54 * w) pizza++;
+              }
+            resolve({ moving, spill, pizza, pendants });
+          };
+        }),
+    );
+  await motion('full');
+  for (const light of ['day', 'dusk']) {
+    await lighting(light);
+    await look('oven-' + light, at(-4.284, -4.41), -0.16);
+    const pixels = await compare();
+    console.log(light, pixels);
+    assert.ok(pixels.moving > 500 && pixels.spill > 80 && pixels.pizza > 50);
+    assert.equal(pixels.pendants, 0);
+  }
+  const moving = await record();
+  await motion('reduced');
+  await page.waitForTimeout(300);
+  const still = await record();
+  console.log({ moving, still });
+  assert.ok(moving.shared && moving.phases > 50 && moving.heat > 50);
+  assert.equal(moving.calls, 120);
+  assert.deepEqual(still, { shared: true, phases: 1, heat: 1, calls: 120 });
+  await motion('system');
+  await lighting('day');
+  await walk(pizzeria.entry);
+}
