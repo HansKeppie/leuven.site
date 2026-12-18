@@ -117,6 +117,17 @@ npm test -- cities/leuven/tests/carSuspension.test.ts cities/leuven/tests/vanSus
 node --import tsx cities/leuven/bake/verify-car-suspension.mjs http://localhost:8787 shots/car-suspension
 ```
 
+#### Station drive profile
+
+The [chase camera](../../web/src/game/parkedCar.ts) takes one snapshot of nearby cars and one update of the mount transform for the 32 points between the driver and the camera. [The obstruction check](tests/vanSuspension.test.ts) pulls another car up behind the player and checks that the camera eases back when it leaves.
+
+Run the [drive profile](bake/profile-station-drive.mjs) against a local build. The same 360 steps steer left, brake, reverse and stop. Each run reports median, 95th percentile and maximum display intervals and CPU times in milliseconds. Compare the rows in `frames.json` for tyre spin, seat and eye positions. Use a separate run with `--heap` to sample allocations and capture garbage collection events between the driving marks. For paired comparisons, a final directory argument can supply a previous build’s `index.html` and `assets` on the same local map.
+
+```sh
+node cities/leuven/bake/profile-station-drive.mjs http://127.0.0.1:8787 shots/drive-high high
+node cities/leuven/bake/profile-station-drive.mjs http://127.0.0.1:8787 shots/drive-mini mini --heap
+```
+
 ### Van suspension on Bondgenotenlaan
 
 [Wait beside the courier route](https://leuven.site/?roam=840,-111.48,-1.318&camera=third). When the cream van slows beside you, press **E** to take the vehicle. Pull away, turn right and brake. The body pitches, leans and settles over all four wheels. Reduced motion keeps the chase camera level through the suspension movement.

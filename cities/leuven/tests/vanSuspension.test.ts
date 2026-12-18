@@ -141,3 +141,58 @@ it('keeps the reduced chase view level during a passenger car crossing and braki
     expect(sample.settle).toBeLessThan(1);
   }
 });
+
+it('takes one traffic snapshot per camera sweep and lets the boom back out as the following car leaves', () => {
+  const drive = parkedCar(new T.Scene(), () => 29);
+  const player = pedestrian(1);
+  const viewer = new T.PerspectiveCamera();
+  const nav = new WalkGrid(
+    { x0: 945, z0: -178, width: 128, height: 128, step: 0.5 },
+    new Uint8Array(2048).fill(255),
+    [],
+  );
+  const p = { x: 966.463, z: -152.733, yaw: -1.151, pitch: 0, riding: false, velocity: 0 };
+  const root = new T.Group();
+  root.position.copy(drive.root.localToWorld(new T.Vector3(-6, 0, -0.55)));
+  root.rotation.y = drive.root.rotation.y;
+  root.visible = false;
+  const actor = { kind: 'driving', root };
+  let polls = 0;
+  const road = {
+    traffic: () => {
+      polls++;
+      return [actor];
+    },
+    service: { covers: () => false },
+  };
+  const step = 1 / 60;
+  const view = () => {
+    polls = 0;
+    drive.camera(viewer, player, true, step, nav, road);
+    expect(polls).toBe(1);
+    return drive.root.worldToLocal(viewer.position.clone()).x;
+  };
+  try {
+    expect(drive.prompt(p, nav, road)?.target).toBe(drive.root);
+    drive.action(p);
+    for (let i = 0; i < 320; i++) drive.step(p, { ...p, forward: 0, strafe: 0, sprint: false }, nav, road, step);
+    expect(drive.driving).toBe(true);
+    const clear = view();
+    expect(clear).toBeCloseTo(-6.59, 2);
+    root.visible = true;
+    actor.kind = 'walking';
+    expect(view()).toBeCloseTo(clear, 5);
+    actor.kind = 'driving';
+    const blocked = view();
+    expect(blocked).toBeGreaterThan(clear + 1);
+    root.position.x += 30;
+    const opening = view();
+    expect(opening).toBeLessThan(blocked);
+    expect(opening).toBeGreaterThan(clear + 1);
+    for (let i = 0; i < 120; i++) view();
+    expect(view()).toBeCloseTo(clear, 2);
+  } finally {
+    drive.dispose();
+    player.dispose();
+  }
+});

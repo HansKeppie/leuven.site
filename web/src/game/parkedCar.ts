@@ -609,6 +609,12 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     person.x = point.x;
     person.z = point.z;
   }
+  // Camera scratch belongs to this car controller. The probe never
+  // escapes the synchronous wall, terrain and vehicle checks.
+  const target = new T.Vector3(), view = new T.Vector3(), probe = new T.Vector3();
+  const rotation = new T.Quaternion(), sight = new T.Matrix4();
+  const blockers: Traffic[] = [];
+  const closed = {};
   function camera(
     cam: T.PerspectiveCamera,
     model: ReturnType<typeof pedestrian>,
@@ -623,15 +629,14 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       follow = smoothstep(time, 3.06, seated);
     model.root.visible = third || blend === 1;
     placePlayer(car, model, frame, floor, dt);
-    const target = new T.Vector3();
-    const view = new T.Vector3();
-    const rotation = new T.Quaternion();
     // Keep the reduced-motion boom level while the cabin moves beneath
     // it. Use this same frame for the wall sweep and final camera.
+    const level = third && still;
+    const mount = level ? root : body;
+    mount.updateWorldMatrix(true, false);
     const position = (p: T.Vector3) => {
-      if (!third || !still) return body.localToWorld(p);
-      p.y += body.position.y;
-      return root.localToWorld(p);
+      if (level) p.y += body.position.y;
+      return p.applyMatrix4(mount.matrixWorld);
     };
     if (third) {
       // Stay outside the swept door during contact. Check the boom on
@@ -673,14 +678,21 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       // the camera in ahead of it, then ease back on departure.
       let clear = 1;
       const height = view.y;
+      // All 32 samples share one traffic snapshot. Include the same
+      // six-metre margin as overlaps around both ends of the boom.
+      const reach = 6 + Math.max(view.length(), target.length());
+      for (const actor of road.traffic()) {
+        if (actor.kind !== 'driving' || !actor.root.visible) continue;
+        const p = actor.root.position;
+        if (Math.abs(p.x - root.position.x) <= reach && Math.abs(p.z - root.position.z) <= reach) blockers.push(actor);
+      }
       for (let i = 1; i <= 32; i++) {
-        const point = position(target.clone().lerp(view, i / 32));
+        const point = position(probe.copy(target).lerp(view, i / 32));
         let blocked = road.service.covers(point) || !nav.wallClear(point) || floor(point.x, point.z) > point.y - 0.18;
         if (!blocked)
-          for (const actor of road.traffic()) {
-            if (actor.kind !== 'driving' || !actor.root.visible) continue;
+          for (const actor of blockers) {
             const other = actor.root;
-            if (overlaps(actor.occupied?.car.slot ?? 0, other.position, other.rotation.y, point, 'walking')) {
+            if (overlaps(actor.occupied?.car.slot ?? 0, other.position, other.rotation.y, point, 'walking', closed)) {
               blocked = true;
               break;
             }
@@ -689,10 +701,11 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         clear = Math.max(0.31, (i - 1) / 32);
         break;
       }
+      blockers.length = 0;
       boom = Math.min(clear, damp(boom, clear, 4, dt));
       view.lerp(target, 1 - boom);
       view.y = height + (1 - boom) * 1.12;
-      rotation.setFromRotationMatrix(new T.Matrix4().lookAt(position(view), position(target), cam.up));
+      rotation.setFromRotationMatrix(sight.lookAt(position(view), position(target), cam.up));
     } else {
       // Sit just ahead of the face so the hands remain on screen,
       // including as the driver leans towards each moving handle.
@@ -703,8 +716,8 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
       const yaw = state.yaw - half - 0.76 * latch + 0.69 * pull - 0.745 * faceDriver;
       if (head) {
         head.getWorldPosition(view);
-        view.add(new T.Vector3(-0.105 * Math.sin(yaw), 0.073, -0.105 * Math.cos(yaw)));
-      } else position(view.copy(frame.place).add(new T.Vector3(0.21, 1.42, 0)));
+        view.add(probe.set(-0.105 * Math.sin(yaw), 0.073, -0.105 * Math.cos(yaw)));
+      } else position(view.copy(frame.place).add(probe.set(0.21, 1.42, 0)));
       rotation.setFromEuler(new T.Euler(-0.36 + 0.2 * follow - 0.29 * latch - 0.13 * pull, yaw, 0, 'YXZ'));
     }
     cam.position.lerp(view, blend);
