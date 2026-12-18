@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import * as T from 'three';
+import type { StreetView } from '../../../web/src/game/roomVisibility.ts';
 import { streetPrograms } from '../../../web/src/game/streetPrograms.ts';
 
 const door = { x: 0, z: 0, yaw: 0 };
@@ -33,9 +34,9 @@ function fixture() {
     },
   };
   const prepare = streetPrograms(renderer as unknown as T.WebGLRenderer, scene, camera);
-  const step = (at: typeof door | undefined, aisle?: number) => {
+  const step = (at: typeof door | undefined, aisle?: number, street?: StreetView) => {
     scene.updateMatrixWorld();
-    prepare(at, 1 / 60, hdr, aisle);
+    prepare(at, 1 / 60, hdr, aisle, street);
     expect(active).toBe(screen);
   };
   return { scene, step, calls, compiled, uploads };
@@ -125,4 +126,50 @@ it('stages one large photo per frame including the market windows and leaves col
     expect(uploads.length - before).toBeLessThanOrEqual(1);
   }
   expect(uploads).toEqual([brick, atelier, windows]);
+});
+
+it('stages only the projected window, light map and passing rider while both rooms stay hidden', () => {
+  const { scene, step, calls, compiled, uploads } = fixture();
+  const geometry = new T.BoxGeometry();
+  const cold = Array.from({ length: 5 }, () => new T.Mesh(geometry));
+  const other = new T.Mesh(geometry);
+  const known = new T.Mesh(geometry);
+  compiled.add(known.material);
+  const rider = new T.SkinnedMesh(geometry);
+  rider.boundingSphere = new T.Sphere(new T.Vector3(0, 0.92, 0), 1.42);
+  rider.add(new T.Bone());
+  for (const mesh of [...cold, known, rider, other]) {
+    mesh.position.z = mesh === other ? 5 : -5;
+    mesh.visible = mesh === rider;
+    scene.add(mesh);
+  }
+  const contact = new T.Texture({ src: '/floor', complete: true, width: 768, height: 384 } as HTMLImageElement);
+  const street: StreetView = {
+    eye: { x: 0, z: 0 },
+    frustum: new T.Frustum(),
+    hiddenWindows: [
+      { target: { x: 0, z: -2 }, meshes: [...cold, known], contact },
+      { target: { x: 0, z: 8 }, meshes: [other] },
+    ],
+  };
+  const face = (z: number) => {
+    street.frustum.planes[5].normal.set(0, 0, z);
+    step(undefined, undefined, street);
+  };
+  face(-1);
+  expect(calls.flat()).toEqual(cold.slice(0, 3));
+  face(1);
+  face(1);
+  expect(calls).toHaveLength(1);
+  expect(uploads).toHaveLength(0);
+  for (let i = 0; i < 140; i++) face(-1);
+  expect(calls.flat().slice(0, 5)).toEqual(cold);
+  expect(calls.flat()).toHaveLength(6);
+  const bike = calls.flat().at(-1) as T.SkinnedMesh;
+  expect(bike.isSkinnedMesh).toBe(true);
+  expect(bike.material).toBe(rider.material);
+  expect(bike.children).toHaveLength(0);
+  expect(rider.children).toHaveLength(1);
+  expect(cold.every((m) => !m.visible && m.parent === scene)).toBe(true);
+  expect(uploads).toEqual([contact]);
 });

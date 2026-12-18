@@ -508,6 +508,27 @@ While seated, press **P** or tap **Take postcard**. Type a short message and cho
 
 [Trace a ray through the lower sash](tests/cafeSun.test.ts) and [compare the same table at 07:00, 07:36 and 08:30 in June](bake/verify-cafe-sun.mjs). On mini in desktop Chrome, the room took one draw per frame during the 90-frame morning sample. The 95th percentile frame time was 17 ms with the test clock set to 07:36.
 
+#### First turn towards the glass
+
+On a narrow screen, face the wall on [Collegeberg](https://leuven.site/?roam=-8.96,298.74,-0.23909&camera=first&pitch=0&light=day) or [the pier at De Werf](https://leuven.site/?roam=72.86276,295.01695,2.481&camera=first&pitch=0&light=day). Turn right to see the window. Turn back, then repeat. In the first 4.5 m around these windows, the renderer can prepare missing materials in groups of three. It stops queuing work when you face away. The room stays hidden until the camera can see through the glass.
+
+[Check the turn and cancellation](tests/roomVisibility.test.ts), [the cyclist, shop and floor texture](tests/streetPrograms.test.ts) and [the first and second views](bake/verify-window-turn.mjs). Both walls stayed at zero interior draws. Both windows showed the complete room on the first frame of the turn. No new shader compilations or shop image uploads occurred during either turn after the change.
+
+| Local Chrome on mini, 375 × 760 | Shaders compiled | First room render | Longest frame interval |
+| --- | ---: | ---: | ---: |
+| Pepas before | 18 | 68.7 ms | 70.8 ms |
+| Pepas after | 0 | 13.1 ms | 18.2 ms |
+| Pepas repeat | 0 | 2.3 ms | 17.5 ms |
+| De Werf before | 16 | 90.8 ms | 105.6 ms |
+| De Werf after | 0 | 14.4 ms | 31.6 ms |
+| De Werf repeat | 0 | 2.2 ms | 17.9 ms |
+
+The first render measures CPU time to submit the full view. The interval measures time between render starts. De Werf still missed a frame on the first turn. These samples include other street traffic. Use `BASELINE=1` to collect the same trace against a build without preparation.
+
+```sh
+node --import tsx cities/leuven/bake/verify-window-turn.mjs http://127.0.0.1:8787 shots/window-turn
+```
+
 ### Pepas at Naamsestraat 36
 
 [Face the corner door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or search for **Pepas Vegan Frituur** under **Explore**. Walk straight through the doorway. Turn towards the lit snack case, look right for the neon above the bench and look back at Collegeberg through the side window. Walk back out or use **E** to return to the street. In third person, the view switches to first person inside and returns to the previous view outside.

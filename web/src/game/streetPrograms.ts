@@ -1,5 +1,6 @@
 import * as T from 'three';
-import type { RoamDrop } from '../../../shared/game.ts';
+import { nextWindow, type StreetView, type HiddenWindow } from './roomVisibility.ts';
+import type { Point, RoamDrop } from '../../../shared/game.ts';
 
 // A turn from the counter can reveal the other half of the city in
 // one frame. Ask the renderer to prepare a few of those materials at
@@ -23,50 +24,82 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
     scheduled.add(map);
     photos.push({ mesh, map });
   }
-  function attached(mesh: T.Mesh) {
-    let node: T.Object3D = mesh;
+  function attached(mesh: T.Mesh, panes?: HiddenWindow[]) {
+    const hidden = !mesh.visible && panes?.some((pane) => pane.meshes.includes(mesh));
+    let node: T.Object3D = hidden && mesh.parent ? mesh.parent : mesh;
     while (node.parent && node.visible) node = node.parent;
     return node === scene;
   }
   const plain = new WeakSet<T.Mesh['material']>(),
     instanced = new WeakSet<T.Mesh['material']>();
-  const visited = new WeakSet<RoamDrop>();
-  let door: RoamDrop | undefined;
+  const skinned = new WeakSet<T.Mesh['material']>();
+  function variants(mesh: T.Mesh) {
+    return mesh instanceof T.SkinnedMesh ? skinned : mesh instanceof T.InstancedMesh ? instanced : plain;
+  }
+  const visited = new WeakSet<Point>();
+  let door: Point | undefined;
   let elapsed = 0,
     pass = 0;
 
-  function collect(site: RoamDrop, yaw: number) {
-    // Look out from within the room. Include the window edges for
-    // someone returning to the street by a different aisle.
-    view.position.set(site.x - 8 * Math.sin(site.yaw), camera.position.y, site.z - 8 * Math.cos(site.yaw));
-    view.rotation.set(-0.04, yaw + Math.PI, 0, 'YXZ');
+  function collect(site: Point, entrance?: RoamDrop, aisle?: number, panes?: HiddenWindow[]) {
+    if (!entrance) {
+      // Project from the actual eye through the nearby pane. Keep
+      // enough margin for a step to either side during the turn.
+      view.aspect = camera.aspect + 0.18;
+      view.position.copy(camera.position);
+      view.rotation.set(0, Math.atan2(view.position.x - site.x, view.position.z - site.z), 0, 'YXZ');
+    } else {
+      // Look out from within the room. Include the window edges for
+      // someone returning to the street by a different aisle.
+      view.aspect = 2.2;
+      view.position.set(site.x - 8 * Math.sin(entrance.yaw), camera.position.y, site.z - 8 * Math.cos(entrance.yaw));
+      view.rotation.set(-0.04, (aisle ?? entrance.yaw) + Math.PI, 0, 'YXZ');
+    }
     view.far = camera.far;
     view.updateProjectionMatrix();
     view.updateMatrixWorld();
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse));
-    scene.traverseVisible((obj) => {
-      if (!(obj instanceof T.Mesh) || obj instanceof T.SkinnedMesh || !obj.layers.test(camera.layers)) return;
+    function consider(obj: T.Object3D, contact?: T.Texture) {
+      if (!(obj instanceof T.Mesh) || !obj.layers.test(camera.layers)) return;
+      // Use the rider's supplied bounds. Never pose every vertex just
+      // to test a moving character against a predicted view.
+      if (obj instanceof T.SkinnedMesh && (entrance || !obj.boundingSphere)) return;
       const mat = obj.material;
       if (Array.isArray(mat) || !mat.visible) return;
       // The museum and theatre share one material between their
       // building and their instanced details. They need both variants.
-      const repeated = obj instanceof T.InstancedMesh;
-      const seen = repeated ? instanced : plain;
-      const map = mat instanceof T.ShaderMaterial ? mat.uniforms.interior?.value : mat.map;
-      const ready = seen.has(mat) || (!repeated && !instanced.has(mat) && renderer.properties.has(mat));
+      const seen = variants(obj);
+      const map = contact ?? (mat instanceof T.ShaderMaterial ? mat.uniforms.interior?.value : mat.map);
+      const ready =
+        seen.has(mat) || (seen === plain && !instanced.has(mat) && !skinned.has(mat) && renderer.properties.has(mat));
       if (ready && (!map || scheduled.has(map) || renderer.properties.has(map))) return;
       if (!frustum.intersectsObject(obj)) return;
       collectPhoto(obj, map);
       if (ready) return;
       seen.add(mat);
       queue.push(obj);
-    });
+    }
+    // A turn at De Werf brings both rooms into the frustum. Check
+    // hidden interior meshes without drawing them or changing visibility.
+    if (panes)
+      for (const pane of panes) {
+        for (const mesh of pane.meshes) consider(mesh, pane.contact);
+      }
+    scene.traverseVisible(consider);
   }
 
-  return (site: RoamDrop | undefined, dt: number, target: T.WebGLRenderTarget, aisle?: number) => {
+  return (
+    entrance: RoamDrop | undefined,
+    dt: number,
+    target: T.WebGLRenderTarget,
+    aisle?: number,
+    street?: StreetView,
+  ) => {
+    const site = entrance ?? (street && nextWindow(street));
+    const panes = entrance ? undefined : street?.hiddenWindows;
     if (site !== door) {
       for (const mesh of queue) {
-        (mesh instanceof T.InstancedMesh ? instanced : plain).delete(mesh.material);
+        variants(mesh).delete(mesh.material);
       }
       for (const { map } of photos) scheduled.delete(map);
       photos.length = 0;
@@ -80,7 +113,7 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
     if (pass < 3 && elapsed >= pass * 0.85) {
       // At Barbóék the return path turns across the shop before
       // turning again to face the street under the arch.
-      collect(site, pass === 1 && aisle !== undefined ? aisle : site.yaw);
+      collect(site, entrance, pass === 1 ? aisle : undefined, panes);
       pass++;
     }
     // A linked shader can still stall on the first image upload. Use
@@ -89,7 +122,7 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
       while (photos.length) {
         const { mesh, map } = photos.shift()!;
         scheduled.delete(map);
-        if (!attached(mesh) || renderer.properties.has(map)) continue;
+        if (!attached(mesh, panes) || renderer.properties.has(map)) continue;
         renderer.initTexture(map);
         return;
       }
@@ -97,11 +130,15 @@ export function streetPrograms(renderer: T.WebGLRenderer, scene: T.Scene, camera
     const items = batch.children;
     while (queue.length && items.length < 3) {
       const mesh = queue.shift()!;
-      if (!attached(mesh)) continue;
+      if (!attached(mesh, panes)) {
+        variants(mesh).delete(mesh.material);
+        continue;
+      }
       // compileAsync traverses children too. Don't reparent the real
       // meshes or compile an entire building for one material.
       if (mesh.children.length) {
-        if (!(mesh instanceof T.InstancedMesh)) items.push(new T.Mesh(mesh.geometry, mesh.material));
+        if (mesh instanceof T.SkinnedMesh) items.push(new T.SkinnedMesh(mesh.geometry, mesh.material));
+        else if (!(mesh instanceof T.InstancedMesh)) items.push(new T.Mesh(mesh.geometry, mesh.material));
       } else items.push(mesh);
     }
     if (pass === 3 && !queue.length && !photos.length) visited.add(site);

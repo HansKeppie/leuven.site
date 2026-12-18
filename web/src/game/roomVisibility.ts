@@ -2,7 +2,7 @@ import { comicShop } from '../../../shared/comics.ts';
 import type { Roster } from '../../../shared/presence.ts';
 import { peacockRoom } from '../../../shared/raffat.ts';
 import { pizzeria } from '../../../shared/baracca.ts';
-import type { Frustum, Object3D } from 'three';
+import type { Frustum, Object3D, Texture } from 'three';
 import type { Point } from '../../../shared/game.ts';
 import { chipShop, shopPoint } from '../../../shared/pepas.ts';
 import { lunchRoom } from '../../../shared/lukemieke.ts';
@@ -11,7 +11,15 @@ import bookPlan from '../../../shared/barboek.json' with { type: 'json' };
 import { bookshop } from '../../../shared/barboek.ts';
 import { deWerf } from '../../../shared/werf.ts';
 
-export type StreetView = { eye: Point; visitor?: Point; others?: Roster; frustum: Frustum; motionStep?: number };
+export type HiddenWindow = { target: Point; meshes: Object3D[]; contact?: Texture };
+export type StreetView = {
+  eye: Point;
+  visitor?: Point;
+  others?: Roster;
+  frustum: Frustum;
+  motionStep?: number;
+  hiddenWindows?: HiddenWindow[];
+};
 export type RevealShop = (view?: StreetView) => void;
 
 type PublicRoom = typeof comicShop | typeof peacockRoom | typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
@@ -110,9 +118,24 @@ export function roomVisible(room: PublicRoom, view: StreetView, level: number) {
   return false;
 }
 
+// A narrow view at a brick pier can just miss the next window.
+// The near plane normal points forward, including during touch drags.
+export function nextWindow({ eye, frustum, hiddenWindows }: StreetView) {
+  if (!hiddenWindows) return;
+  const forward = frustum.planes[5].normal;
+  for (const { target } of hiddenWindows) {
+    const x = target.x - eye.x, z = target.z - eye.z;
+    if (x * x + z * z <= 4.5 * 4.5 && forward.x * x + forward.z * z > 0) return target;
+  }
+}
+
+function centre([a, b]: Opening) {
+  return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+}
+
 // Bind only the indoor meshes from this copy of the model. Never hide
 // its façade or remove the opening cut in the underlying street tile.
-export function roomDisplay(model: Object3D, room: PublicRoom) {
+export function roomDisplay(model: Object3D, room: PublicRoom, contact?: Texture) {
   const names =
     room === comicShop ? ['Besloten_Room', 'Besloten_Led'] :
     room === peacockRoom ? ['Raffat_Room', 'Raffat_Led'] :
@@ -127,8 +150,11 @@ export function roomDisplay(model: Object3D, room: PublicRoom) {
             ? ['Domus_Room', 'Domus_Led', 'Domus_Goblets']
             : ['Werf_Room', 'Werf_Led'];
   const meshes = names.map((name) => model.getObjectByName(name)).filter((m): m is Object3D => !!m);
+  const pane = room === chipShop ? chipWindows[2] : room === deWerf ? cafeWindows[4] : undefined;
+  const hidden = pane && { target: centre(pane), meshes, contact };
   return (view: StreetView, level: number) => {
     const show = roomVisible(room, view, level);
     for (const mesh of meshes) mesh.visible = show;
+    if (!show && hidden) view.hiddenWindows?.push(hidden);
   };
 }

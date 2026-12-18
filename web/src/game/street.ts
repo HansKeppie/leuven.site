@@ -4,7 +4,7 @@ import { baracca, pizzaArrival, pizzaDoor, pizzeria } from '../../../shared/bara
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
 import { streetPrograms } from './streetPrograms.ts';
-import { streetHidden } from './roomVisibility.ts';
+import { streetHidden, type HiddenWindow } from './roomVisibility.ts';
 import { closeUpCamera } from '../engine/closeUp.ts';
 import { fruitStand, marketBag } from './marketBag.ts';
 import { diningSpot, tableMemory } from './tableMemory.ts';
@@ -738,7 +738,7 @@ export function enterStreet(
     'aria-label': 'Street view. Drag to look around.',
   });
   const players = multiplayer(scene, floor, stop, look, signal);
-  const shopView = { eye: cam.position, frustum: en.frustum, visitor: person, others: players.others, motionStep: 0 };
+  const shopView = { hiddenWindows: [] as HiddenWindow[], eye: cam.position, frustum: en.frustum, visitor: person, others: players.others, motionStep: 0 };
   const minimap = streetMinimap(traversal, t);
   const directions = guideDirections();
   const modeName = 'Leuven';
@@ -4461,6 +4461,7 @@ export function enterStreet(
     leuvenStreetscape.update(x, z, traversal.heightRevision);
     mechelsestraat.update(x, z, traversal.heightRevision, U.uLamps.value);
     mechelsestraatShops.update(x, z, traversal.heightRevision);
+    shopView.hiddenWindows.length = 0;
     shopView.motionStep = reduced ? 0 : dt;
     windows.update(x, z, traversal.heightRevision, shopView);
     fries.reveal(shopView);
@@ -4865,7 +4866,8 @@ export function enterStreet(
       }
     } else en.post.render(scene, cam, renderOptions);
     const doorway = publicRoom && publicRoom.d < 2.1 && (publicRoom.room === bookshop || publicRoom.room === taproom);
-    prepareStreet(doorway ? publicRoom.site : undefined, dt, en.post.rt, doorway ? publicRoom.room.entry.yaw : undefined);
+    prepareStreet(doorway ? publicRoom.site : undefined, dt, en.post.rt,
+      doorway ? publicRoom.room.entry.yaw : undefined, shopView);
     photos.afterFrame(
       person,
       locationLabel.textContent || modeName,

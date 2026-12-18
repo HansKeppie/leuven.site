@@ -5,7 +5,7 @@ import { deWerf } from '../../../shared/werf.ts';
 import { chipShop } from '../../../shared/pepas.ts';
 import { bookshop } from '../../../shared/barboek.ts';
 import { taproom } from '../../../shared/domus.ts';
-import { chipWindows, roomDisplay, roomVisible, streetHidden } from '../../../web/src/game/roomVisibility.ts';
+import { chipWindows, nextWindow, roomDisplay, roomVisible, streetHidden, type StreetView } from '../../../web/src/game/roomVisibility.ts';
 
 function view(from: Point, to: Point, aspect = 375 / 760, lift = 1.6) {
   const cam = new PerspectiveCamera(72, aspect, 0.06, 2300);
@@ -103,5 +103,31 @@ it('restores the street before any part of a window enters the frame during a tu
     }
     expect(skipped).toBeGreaterThan(0);
     expect(skipped).toBeLessThan(110);
+  }
+});
+
+it('predicts a nearby pane only from a blind approach and cancels on a U-turn', () => {
+  for (const [room, wall, face, pane] of [
+    [deWerf, deWerf.point(1.54, 1.53), deWerf.point(1.54, 0), deWerf.point(3.21, 0)],
+    [chipShop, { x: -8.96, z: 298.74 }, { x: -8.57, z: 297.14 }, { x: -6.32, z: 297.79 }],
+  ] as const) {
+    const model = new Group();
+    const mesh = new Group();
+    mesh.name = room === chipShop ? 'Pepas_Room' : 'Werf_Room';
+    model.add(mesh);
+    const reveal = roomDisplay(model, room);
+    function watch(from: Point, to: Point) {
+      const current: StreetView = { ...view(from, to), hiddenWindows: [] };
+      reveal(current, 34);
+      return nextWindow(current);
+    }
+    const turn = watch(wall, face);
+    expect(turn).toBeDefined();
+    expect(mesh.visible).toBe(false);
+    expect(watch(wall, { x: 2 * wall.x - face.x, z: 2 * wall.z - face.z })).toBeUndefined();
+    expect(watch(wall, face)).toBe(turn);
+    expect(watch(wall, pane)).toBeUndefined();
+    expect(mesh.visible).toBe(true);
+    expect(watch({ x: wall.x + 14, z: wall.z + 12 }, wall)).toBeUndefined();
   }
 });

@@ -219,6 +219,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   // The kiosk takes the entire shell. The two entrances only open
   // below their lintels. The brick rows only replace the old roof.
   let sunlight: T.Vector3 | undefined;
+  let cafeContact: T.Texture | undefined;
   const fire = file === baracca.file ? ovenFire() : undefined;
   let oven: T.Object3D | undefined;
   const rail = file === lukemieke.file ? new T.Vector2(-1, 0) : undefined;
@@ -1554,6 +1555,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     if (file === werf.file && kind === 'Room') {
       sunlight = new T.Vector3();
       const contact = new T.TextureLoader().load('/game/materials/werf-floor.png');
+      cafeContact = contact;
       surface.addEventListener('dispose', () => contact.dispose());
       surface.customProgramCacheKey = () => 'Werf dining room';
       surface.onBeforeCompile = shader => {
@@ -1608,7 +1610,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         diningRoom = roomDisplay(model, pizzeria);
       }
       if (file === domus.file) diningRoom = roomDisplay(model, taproom);
-      if (file === werf.file) diningRoom = roomDisplay(model, deWerf);
+      if (file === werf.file) diningRoom = roomDisplay(model, deWerf, cafeContact);
       if (file === barboek.file) {
         diningRoom = roomDisplay(model, bookshop);
         const order = model.getObjectByName('Barboek_Order')!;
