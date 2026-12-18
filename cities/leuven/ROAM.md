@@ -455,6 +455,16 @@ Press **V** or tap **From above** to see the two streams meet the coffee. The le
 CREMA=1 node --import tsx cities/leuven/bake/verify-espresso.mjs http://127.0.0.1:8787 shots/espresso
 ```
 
+#### Hear the pressure build
+
+At [Madmum’s blue machine](https://leuven.site/?roam=211.03545,204.38792,0.70016&camera=first&pitch=-0.16&light=dusk), press **F** and use **3** or **4** to hear the right grinder. Press **1** to start. Listen to the pitch rise, switch to the overhead view with **V**, then stop the pump after the coffee starts flowing. Listen for a last drop as the ripple appears. **Effects volume** controls all three sounds. In practice the pump runs briefly with each **Add 4 s** tap.
+
+[The sounds are synthesized in the browser](../../web/src/game/espressoSound.ts). The last drop uses the [same time of flight as the visible bead](../../web/src/game/espressoPour.ts). [Test the landing](tests/espressoSound.test.ts) at 30, 60 and 120 fps. [Check both camera angles, practice, rapid restarts, mute and delayed device connection](bake/verify-pump.mjs) with the local build. The check compares when the game schedules the sound with the frame that draws the ripple. Audio hardware can add latency.
+
+```sh
+node --import tsx cities/leuven/bake/verify-pump.mjs http://127.0.0.1:8787 shots/pump
+```
+
 #### First drops at Madmum
 
 The [street renderer](../../web/src/game/streetPrograms.ts) starts preparing the liquid when the pump starts. It links the shaders and uploads the vertex attributes on separate frames while water soaks the grounds. The first draw still transfers 5,076 bytes of indices. Walking past the café leaves the liquid unprepared.

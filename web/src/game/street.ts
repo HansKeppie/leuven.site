@@ -1344,7 +1344,7 @@ export function enterStreet(
     person.pitch = 0.19;
   }, () => look.focus());
   const chocolates = chocolateCounter(t, pauseAtCounter, () => look.focus());
-  const barista = espressoBar(t, pauseAtCounter, () => look.focus());
+  const barista = espressoBar(t, pauseAtCounter, () => look.focus(), audio);
   const oven = pizzaOven(t, () => {
     unlock();
     pauseAtCounter();
@@ -3903,7 +3903,7 @@ export function enterStreet(
     rail.camera(cam, person);
     stadium.camera(cam, person, follow.model, shoulder, dt, speed);
     if (barista.panel.open) {
-      U.uFocusDist.value = barista.frame(cam, brewStep) ?? .5;
+      U.uFocusDist.value = barista.frame(cam, brewStep, reduced) ?? .5;
       follow.model.root.visible = false;
     }
     if (oven.panel.open) {

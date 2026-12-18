@@ -3,6 +3,8 @@ import { coffeeHouse, coffeePlan } from '../../../shared/madmum.ts';
 import { h } from '../ui/dom.ts';
 import type { Translate } from './navigationLanguage.ts';
 import { Espresso, atMachine } from './espresso.ts';
+import type { GameAudio } from './audio.ts';
+import { EspressoSound } from './espressoSound.ts';
 import './espressoBar.css';
 
 const notes = {
@@ -13,8 +15,41 @@ const notes = {
   balanced: 'Balanced shot. Ready to serve!',
 };
 
-export function espressoBar(t: Translate, pause: () => void, focus: () => void) {
+export function espressoBar(t: Translate, pause: () => void, focus: () => void, audio: GameAudio) {
   const game = new Espresso();
+  const sound = new EspressoSound();
+  let session = 0;
+  function reset() {
+    session++;
+    game.reset();
+    sound.stop();
+  }
+  // An early tap can precede the output device. Keep the gesture only
+  // while the same shot is still open, even on an immediate return.
+  function effect(run: (out: GainNode, height: number) => void) {
+    const token = session;
+    const play = () => {
+      const output = audio.effectsOutput;
+      if (token === session && panel.open && floor !== undefined && output) run(output, floor);
+    };
+    if (audio.effectsOutput) play();
+    else if (!audio.muted && audio.levels.effects)
+      void audio
+        .unlock(true)
+        .then(play)
+        .catch(() => {});
+  }
+  function adjust(delta: number) {
+    const before = game.grind;
+    game.adjust(delta);
+    const setting = game.grind;
+    if (setting !== before) effect((out, height) => sound.grind(out, height, setting));
+  }
+  function step() {
+    game.step();
+    const seconds = game.seconds;
+    effect((out, height) => sound.pulse(out, height, seconds));
+  }
   let floor: number | undefined;
   const start = h('button', { class: 'espresso-start', hidden: true, onclick: open });
   let above = false;
@@ -40,7 +75,7 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void) 
       'aria-labelledby': title.id,
       onclose: () => {
         if (!panel.open) {
-          game.reset();
+          reset();
           focus();
         }
       },
@@ -51,7 +86,8 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void) 
   function open() {
     if (floor === undefined || panel.open || start.hidden) return;
     pause();
-    game.reset();
+    reset();
+    void audio.unlock(true).catch(() => {});
     setAngle(false);
     exit.textContent = t('Close');
     recipe.textContent = t('Target') + '   34–38 g  ·  26–30 s';
@@ -83,13 +119,13 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void) 
       controls.replaceChildren(
         button('Start pump', 1, () => game.start(false)),
         button('Practice', 2, () => game.start(true)),
-        button('Finer', 3, () => game.adjust(-1)),
-        button('Coarser', 4, () => game.adjust(1)),
+        button('Finer', 3, () => adjust(-1)),
+        button('Coarser', 4, () => adjust(1)),
       );
     else if (pour) {
       controls.replaceChildren(button('Stop pump', 1, () => game.stop()));
-      if (game.practice) controls.append(button('Add 4 s', 2, () => game.step()));
-    } else controls.replaceChildren(button('Next shot', 1, () => game.reset()));
+      if (game.practice) controls.append(button('Add 4 s', 2, step));
+    } else controls.replaceChildren(button('Next shot', 1, reset));
     controls.querySelector('button')?.focus({ preventScroll: true });
     describe();
   }
@@ -138,7 +174,7 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void) 
       if (hidden !== start.hidden) start.hidden = hidden;
       if (hidden) {
         if (panel.open) {
-          game.reset();
+          reset();
           panel.close();
         }
         return;
@@ -146,13 +182,14 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void) 
       const label = t('Dial in the espresso') + ' (F)';
       if (start.textContent !== label) start.textContent = label;
     },
-    frame(cam: PerspectiveCamera, dt: number) {
+    frame(cam: PerspectiveCamera, dt: number, reduced: boolean) {
       if (floor === undefined) return;
       if (game.stage === 'pour' && !game.practice && dt > 0) {
         game.advance(dt);
         if (game.stage === 'pour') describe();
         else render();
       }
+      sound.update(audio.effectsOutput, floor, game, dt, reduced);
       const group = coffeePlan.machine + coffeePlan.group;
       const depth = above
         ? Math.min(0.37, Math.max(0.194, 0.144 / cam.aspect))
@@ -164,7 +201,7 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void) 
       return depth;
     },
     dispose() {
-      game.reset();
+      reset();
       if (panel.open) panel.close();
     },
   };

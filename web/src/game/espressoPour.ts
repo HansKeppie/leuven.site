@@ -8,6 +8,14 @@ export function coffeeRadius(grams: number) {
   return Math.cbrt(p.radius ** 3 + (3 * p.slope * 1.35e-6 * grams) / Math.PI);
 }
 
+const releaseDelay = 0.125;
+export function espressoLevel(radius: number) {
+  return p.bowl + (radius - p.radius) / p.slope;
+}
+export function lastDropTime(level: number) {
+  return releaseDelay + Math.sqrt((p.outlet - level) / 4.905);
+}
+
 export function espressoPour() {
   const cup = new Vector4(); // height, radius, colour change, foam coverage
   const flow = new Vector4(); // start and end of the stream, thickness, final drop height
@@ -22,15 +30,15 @@ export function espressoPour() {
     const pouring = game.stage === 'pour';
     cutoff = pouring ? 0 : Math.min(3, cutoff + dt);
     const r = coffeeRadius(mass);
-    const level = p.bowl + (r - p.radius) / p.slope;
+    const level = espressoLevel(r);
     const gap = p.outlet - level;
     const time = (game.seconds - 4) / 4;
     // The threads fall from the two outlets. After the pump closes,
     // a last bead breaks loose and falls under gravity.
     const tip = reduced ? gap : Math.min(gap, 0.42 * (time + cutoff) + 4.905 * (time + cutoff) ** 2);
     const tail = reduced && !pouring ? gap : Math.min(gap, 0.42 * cutoff + 4.905 * cutoff * cutoff);
-    const dropTime = cutoff - 0.125;
-    const landed = dropTime - Math.sqrt(gap / 4.905);
+    const dropTime = cutoff - releaseDelay;
+    const landed = cutoff - lastDropTime(level);
     const drop = !reduced && dropTime >= 0 && landed < 0 ? p.outlet - 4.905 * dropTime * dropTime : 0;
     const width = Math.min(1, time * 6) * Math.sqrt(yieldGrams(game.grind, 6) / yieldGrams(4, 6));
     flow.set(p.outlet - tail, p.outlet - tip, tail < tip ? width : 0, drop);
