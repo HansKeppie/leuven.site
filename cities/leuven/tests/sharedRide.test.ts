@@ -1,3 +1,4 @@
+import { halfTrack, tyreRadius } from '../../../web/src/game/livingVehicles.ts';
 import { expect, it, vi } from 'vitest';
 import * as T from 'three';
 import { type Pose, type SharedVehicle, readPose } from '../../../shared/presence.ts';
@@ -188,4 +189,59 @@ it('stays between reported steering angles through a stop, a gap and a vehicle s
   }
   const newer: Pose = { ...moving, tick: 800, vehicle: { ...car, phase: 'ride', key: 'driving:122:2', steer: -0.18 } };
   for (let i = 0; i < 50; i++) expect([0.25, -0.18]).toContain(advance(newer, 0.01).pose.vehicle!.steer);
+});
+
+it.each([30, 60, 120])('rolls in the direction of travel across a missing update at %i fps', (fps) => {
+  const path = [
+    0, 0.16, 0.66, 1.52, 2.77, 4.29, 5.89, 7.49, 8.85, 9.42, 9.42, 9.42, 9.22, 8.62, 7.73, 6.53, 5.28, 4.58, 4.58, 4.58,
+  ];
+  const yaw = 2.39;
+  function packet(i: number) {
+    const x = start.x + path[i] * Math.cos(yaw),
+      z = start.z - path[i] * Math.sin(yaw);
+    const v = { ...car, x, z, yaw, phase: 'ride', wheel: 1.13 - path[i] / tyreRadius };
+    return readPose({ ...start, x, z, yaw, speed: i ? 10 * (path[i] - path[i - 1]) : 0, tick: i * 100, vehicle: v })!;
+  }
+  let p = packet(0),
+    last = p.vehicle!;
+  const advance = remoteMotion(p);
+  let forward = 0,
+    reverse = 0;
+  for (let f = 1; f <= fps * 2.7; f++) {
+    const k = f / (fps / 10);
+    if (Number.isInteger(k) && k < path.length && k !== 6 && k !== 15) p = packet(k);
+    const frame = advance(p, 1 / fps);
+    expect(frame.warped).toBe(false);
+    const v = frame.pose.vehicle!;
+    const travel = (v.x - last.x) * Math.cos(yaw) - (v.z - last.z) * Math.sin(yaw);
+    const angle = v.wheel - last.wheel;
+    const roll = -tyreRadius * Math.atan2(Math.sin(angle), Math.cos(angle));
+    expect(Math.abs(travel - roll)).toBeLessThan(0.0005);
+    if (travel > 0) forward += travel;
+    else reverse -= travel;
+    last = v;
+  }
+  expect(forward).toBeCloseTo(9.42, 2);
+  expect(reverse).toBeCloseTo(4.84, 2);
+  expect(last.wheel).toBe(p.vehicle!.wheel);
+});
+
+it('counts whole revolutions on a bend across the yaw wrap, without carrying motion into a parked or different vehicle', () => {
+  const yaw = Math.PI - 0.18,
+    turn = 0.44,
+    r = 8;
+  const a = { ...car, phase: 'ride' as const, yaw, wheel: 0 };
+  const x = car.x + r * (Math.sin(yaw + turn) - Math.sin(yaw)),
+    z = car.z + r * (Math.cos(yaw + turn) - Math.cos(yaw));
+  const twist = (-(r - halfTrack) * turn) / tyreRadius;
+  const b = { ...a, x, z, yaw: yaw + turn - 2 * Math.PI, wheel: twist % (2 * Math.PI) };
+  const advance = remoteMotion({ ...start, vehicle: a, speed: 17.6 });
+  const to = { ...start, x, z, vehicle: b, tick: 200, speed: 17.6 };
+  const mid = advance(to, 0.22).pose.vehicle!;
+  expect(mid.wheel).toBeCloseTo((twist * (mid.x - a.x)) / (b.x - a.x), 4);
+  advance(to, 0.5);
+  const parked = { ...to, mode: 'walk' as const, tick: 300, speed: 0, vehicle: { ...b, phase: 'park' as const } };
+  const other = { ...parked, tick: 400, vehicle: { ...parked.vehicle, key: 'driving:100:2', wheel: 1.15, x: x + 3 } };
+  for (let i = 0; i < 60; i++) expect(advance(parked, 1 / 60).pose.vehicle!.wheel).toBe(b.wheel);
+  for (let i = 0; i < 60; i++) expect([b.wheel, 1.15]).toContain(advance(other, 1 / 60).pose.vehicle!.wheel);
 });

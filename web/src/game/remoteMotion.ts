@@ -1,3 +1,4 @@
+import { halfTrack, tyreRadius } from './livingVehicles.ts';
 import { poseInterval, type Pose } from '../../../shared/presence.ts';
 
 const interval = poseInterval / 1000;
@@ -7,7 +8,33 @@ const reserve = interval + 0.02;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const turn = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
-type Segment = { to: Pose; duration: number; exitRate?: number };
+type Segment = { to: Pose; duration: number; exitRate?: number; roll?: number };
+
+// The driver reports the rear left wheel modulo one turn. Project the
+// centre displacement onto the halfway heading and convert the chord to
+// an arc. The inside rear tyre travels half a track less per radian.
+// Use this estimate only to choose the whole turns, so both endpoints
+// still match the sender even on slopes or during a skid.
+function wheelTravel(a: Pose['vehicle'], b: Pose['vehicle']) {
+  if (
+    !a ||
+    !b ||
+    a.key !== b.key ||
+    a.slot !== b.slot ||
+    a.phase !== 'ride' ||
+    b.phase !== 'ride' ||
+    !a.key.startsWith('driving:')
+  )
+    return;
+  const yaw = turn(b.yaw - a.yaw);
+  const mid = a.yaw + yaw / 2;
+  const chord = (b.x - a.x) * Math.cos(mid) - (b.z - a.z) * Math.sin(mid);
+  const arc = Math.abs(yaw) < 0.001 ? chord : (chord * yaw) / (2 * Math.sin(yaw / 2));
+  const estimate = -(arc - halfTrack * yaw) / tyreRadius;
+  const spin = b.wheel - a.wheel;
+  const tau = 2 * Math.PI;
+  return spin + tau * Math.round((estimate - spin) / tau);
+}
 
 // Use the two known steering speeds at a packet boundary. Their harmonic
 // mean stays within twice the slower speed. At a reversal, stop or gap,
@@ -37,7 +64,14 @@ function steeringRate(a: Pose, segment: Segment, next?: Segment) {
   return before * after > 0 ? (2 * before * after) / (before + after) : 0;
 }
 
-function blendVehicle(a: Pose['vehicle'], b: Pose['vehicle'], u: number, entry: number, exit: number): Pose['vehicle'] {
+function blendVehicle(
+  a: Pose['vehicle'],
+  b: Pose['vehicle'],
+  u: number,
+  entry: number,
+  exit: number,
+  roll?: number,
+): Pose['vehicle'] {
   const pose = u < 0.5 ? a : b;
   if (!a || !b || !pose || a.key !== b.key || a.slot !== b.slot) return pose;
   const mix = (l: number, r: number) => l + (r - l) * u;
@@ -61,7 +95,7 @@ function blendVehicle(a: Pose['vehicle'], b: Pose['vehicle'], u: number, entry: 
     grade: mix(a.grade, b.grade),
     weight: mix(a.weight, b.weight),
     steer,
-    wheel: angle(a.wheel, b.wheel),
+    wheel: roll === undefined ? angle(a.wheel, b.wheel) : a.wheel + roll * u,
     crank: angle(a.crank, b.crank),
     support: mix(a.support ?? 0, b.support ?? 0),
     walker:
@@ -122,7 +156,7 @@ export function remoteMotion(start: Pose) {
             elapsed = -reserve;
             remaining = -elapsed;
           }
-          queue.push({ to: next, duration });
+          queue.push({ to: next, duration, roll: wheelTravel(prev.vehicle, next.vehicle) });
           remaining += duration;
           rate = clamp(1 + (remaining - reserve - interval) * 1.4, 0.9, paired ? 1.52 : 1.25);
         }
@@ -165,6 +199,7 @@ export function remoteMotion(start: Pose) {
         u,
         entryRate * duration,
         (queue[0].exitRate ?? 0) * duration,
+        queue[0].roll,
       );
       // Blend into takeoff and out of recovery, but never play a landing
       // backwards if the player jumps again on the first frame of contact.

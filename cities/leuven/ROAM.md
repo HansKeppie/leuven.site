@@ -36,6 +36,12 @@ With multiplayer on, [watch from the opposite pavement](https://leuven.site/?roa
 
 [Check the stop, packet gap and vehicle switch](tests/sharedRide.test.ts). For live local traffic use [the van handover](bake/verify-take-car.mjs) with the filter `cameras-van-stopped-keys` and `--peer`.
 
+#### Wheel rotation in multiplayer
+
+[Watch from the pavement](https://leuven.site/?roam=838.4993,-117.2893,0.2528&camera=first&pitch=-0.12) while another player [accelerates, reverses and stops the van](https://leuven.site/?roam=840,-111.48,-1.318&camera=third). The observer uses the distance travelled by the rear left tyre to recover complete turns between updates. The reported angle still determines the final position of the spokes.
+
+[Replay the drive with two missing updates](bake/verify-tyres.mjs). The browser intercepts the room connection locally. Over 9.42 m forward and 4.84 m in reverse, the old animation turned the wrong way for 15, 30 and 60 frames at 30, 60 and 120 fps respectively. All three replays now show zero reversed frames and no drift while stopped. [Check the change of vehicle and a bend through the angle boundary](tests/sharedRide.test.ts).
+
 ### Reflections on the station approach
 
 [Look down Bondgenotenlaan at night](https://leuven.site/?roam=1001.8,-141.8,0.89855&camera=first&pitch=-0.16&light=night&torch=off). Select **Rain** and wait for a car to turn onto Tiensevest. The two strips of light follow its headlamps across wet asphalt. The paint on the crossing and the pavement texture break up each reflection.
