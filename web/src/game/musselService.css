@@ -45,10 +45,34 @@
   }
   .mussel-ticket canvas:not([hidden]) {
     grid-column: 1;
-    grid-row: 2 / span 4;
+    grid-row: 2 / span 5;
   }
   .street-ui .mussel-ticket[open]:has(canvas:not([hidden])) :is(h2, p, strong) {
     margin: 0;
     font-size: 15px;
+  }
+}
+
+.mussel-options:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.street-ui .mussel-options button {
+  width: 100%;
+  color: #ffe4ab;
+  border: 1px solid #c9a56d;
+  background: #472f30;
+}
+@media (max-height: 490px) {
+  .street-ui .mussel-ticket[open]:has(canvas:not([hidden])) {
+    row-gap: 4px;
+    padding: 10px;
+  }
+  .mussel-ticket canvas:not([hidden]) {
+    margin: 0;
+  }
+  .mussel-options:not([hidden]) {
+    margin-top: 0;
   }
 }

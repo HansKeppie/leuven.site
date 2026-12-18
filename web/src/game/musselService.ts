@@ -24,7 +24,10 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
   const title = h('h2', { id: 'mussel-title' });
   const slip = h('strong', {});
   const hint = h('p', { role: 'status' });
-  const action = h('button', { onclick: confirm });
+  const action = h('button', { onclick: () => choose(1) });
+  const second = h('button', { hidden: true, onclick: () => choose(2) });
+  const decline = h('button', { hidden: true, onclick: () => choose(3) });
+  const options = h('div', { class: 'mussel-options', hidden: true }, second, decline);
   const panel = h(
     'dialog',
     {
@@ -47,6 +50,7 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
     image,
     hint,
     action,
+    options,
   );
 
   function open() {
@@ -54,43 +58,101 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
     pause();
     const label = order.action(at);
     const table = order.table ?? (typeof at === 'number' ? at : undefined);
-    title.textContent = t(order.phase === 'served' ? 'Enjoy your mussels!' : 'One pot of mussels');
+    const served = order.phase === 'served' || order.phase === 'finished';
+    const extra = order.phase === 'side';
+    const lemon = order.request === 'Lemon';
+    title.textContent = t(
+      served
+        ? 'Enjoy your mussels!'
+        : extra
+          ? lemon
+            ? 'One lemon, please'
+            : 'Some bread, please'
+          : 'One pot of mussels',
+    );
     exit.textContent = t('Close');
     slip.textContent = table === undefined ? '' : t(settings[table]);
     slip.hidden = table === undefined;
-    hint.textContent = t(
-      order.phase === 'order'
-        ? table === undefined
-          ? 'Meet a guest by the flowers under the chandelier.'
-          : 'Take this order to the bar beyond the arch.'
-        : order.phase === 'kitchen'
-          ? at === 'bar'
-            ? 'The pot is ready. Carry it back to the flowers on your ticket.'
-            : 'Walk past the fireplace to the bar beyond the arch.'
-          : order.phase === 'served'
-            ? 'The pot is on the table. Enjoy!'
-            : 'Match the flowers beside the plates to the ones on your ticket.',
-    );
+    if (extra) {
+      const inHand =
+        order.holding === undefined
+          ? ''
+          : t(order.holding === 'Bread' ? 'Carrying bread.' : 'Carrying a lemon.') + ' ';
+      hint.textContent =
+        inHand +
+        t(
+          at === 'bar'
+            ? 'Choose one side. You can swap it here.'
+            : !order.holding
+              ? 'Pick up the side at the bar beyond the arch.'
+              : order.holding !== order.request
+                ? 'Swap it at the bar. The pot stays on the table.'
+                : 'Return to the same flowers with the side.',
+        );
+    } else if (order.phase === 'finished') {
+      hint.textContent = t(order.holding ? 'The side is on the plate. Enjoy!' : 'The pot is on the table. Enjoy!');
+    } else
+      hint.textContent = t(
+        order.phase === 'order'
+          ? table === undefined
+            ? 'Meet a guest by the flowers under the chandelier.'
+            : 'Take this order to the bar beyond the arch.'
+          : order.phase === 'kitchen'
+            ? at === 'bar'
+              ? 'The pot is ready. Carry it back to the flowers on your ticket.'
+              : 'Walk past the fireplace to the bar beyond the arch.'
+            : order.phase === 'served'
+              ? lemon
+                ? 'Could we have a lemon too?'
+                : 'Could we have some bread too?'
+              : 'Match the flowers beside the plates to the ones on your ticket.',
+      );
     action.hidden = !label;
     action.textContent = label ? '1  ·  ' + t(label) : '';
-    const served = order.phase === 'served';
+    second.hidden = order.phase !== 'served' && !(extra && at === 'bar');
+    second.textContent = '2  ·  ' + t(extra ? 'Lemon' : lemon ? 'Bring a lemon' : 'Bring bread');
+    decline.hidden = !extra;
+    decline.textContent = '3  ·  ' + t('Skip the side');
+    options.hidden = second.hidden && decline.hidden;
+    second.disabled = served;
     image.hidden = !served;
     pending = served;
     action.disabled = served;
-    if (served) image.setAttribute('aria-label', t('Open mussels with parsley and broth'));
+    if (served)
+      image.setAttribute(
+        'aria-label',
+        t(
+          order.phase === 'finished' && order.holding
+            ? lemon
+              ? 'Mussels with lemon slices'
+              : 'Mussels with bread rolls'
+            : 'Open mussels with parsley and broth',
+        ),
+      );
     panel.showModal();
     (label && !served ? action : exit).focus({ preventScroll: true });
   }
-  function confirm() {
-    if (!panel.open || action.hidden || action.disabled) return;
-    if (!order.confirm(at)) {
-      hint.textContent = t('These guests ordered something else. Keep the pot and check the flowers.');
+  function choose(n: 1 | 2 | 3) {
+    const button = n === 1 ? action : n === 2 ? second : decline;
+    if (!panel.open || button.hidden || button.disabled) return;
+    if (n === 3) order.skip();
+    else if (n === 2 && order.phase === 'served') order.extra();
+    else if (!order.confirm(at, n === 2 ? 'Lemon' : 'Bread')) {
+      hint.textContent = t(
+        order.phase !== 'side'
+          ? 'These guests ordered something else. Keep the pot and check the flowers.'
+          : at !== order.table
+            ? 'The side belongs to another table. Check the flowers.'
+            : 'Swap it at the bar. The pot stays on the table.',
+      );
       action.hidden = true;
       exit.focus();
       return;
     }
-    elapsed = 0;
-    pot?.close();
+    if (!order.delivered) {
+      elapsed = 0;
+      pot?.close();
+    } else if (order.phase === 'finished' && order.holding) pot?.serve(order.holding);
     panel.close();
   }
   function dispose() {
@@ -110,14 +172,10 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
     start,
     dispose,
     key(event: KeyboardEvent) {
-      if (
-        !event.repeat &&
-        !event.altKey &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        (event.code === 'Digit1' || event.code === 'Numpad1')
-      )
-        confirm();
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.code === 'Digit1' || event.code === 'Numpad1') choose(1);
+      if (event.code === 'Digit2' || event.code === 'Numpad2') choose(2);
+      if (event.code === 'Digit3' || event.code === 'Numpad3') choose(3);
     },
     update(p: { u: number; d: number; height: number } | undefined, dt: number) {
       if (!p) {
@@ -139,7 +197,15 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
       for (const guest of guests) guest.update(dt, 0, false, 'seated');
       if (start.hidden) start.hidden = false;
       const current =
-        order.phase === 'served' ? (elapsed >= openingSeconds ? 'See the mussels' : 'Lift the lid') : order.action(at);
+        order.phase === 'finished'
+          ? 'See the mussels'
+          : order.phase === 'side' && at === 'bar'
+            ? 'Choose a side'
+            : order.phase === 'served'
+              ? elapsed >= openingSeconds
+                ? 'See the mussels'
+                : 'Lift the lid'
+              : order.action(at);
       const label = t(current ?? (order.phase === 'order' ? 'Wait tables' : 'Read the ticket')) + ' (F)';
       if (start.textContent !== label) start.textContent = label;
       if (order.phase === 'order') {
@@ -151,10 +217,10 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
         scene.add(pot.pot);
       }
       pot.pot.visible = order.phase !== 'carry';
-      if (pot.pot.visible) pot.place(p.height, order.phase === 'served' ? order.table : undefined);
+      if (pot.pot.visible) pot.place(p.height, order.delivered ? order.table : undefined);
     },
     frame(dt: number, reduced: boolean): CloseUp | undefined {
-      if (!pending || !pot || !panel.open || order.phase !== 'served') return;
+      if (!pending || !pot || !panel.open || (order.phase !== 'served' && order.phase !== 'finished')) return;
       elapsed = reduced ? openingSeconds : Math.min(openingSeconds, elapsed + dt);
       pot.open(elapsed);
       const { x, y, z } = pot.pot.position;
@@ -162,7 +228,7 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
       const yaw = valck.yaw + 0.09,
         pitch = 0.765,
         distance = 0.696;
-      const shift = -0.039 + pot.lid.position.x * 0.373;
+      const shift = order.phase === 'finished' && order.holding ? -0.032 : -0.039 + pot.lid.position.x * 0.373;
       const radius = distance * Math.cos(pitch);
       return {
         x: x + shift * Math.cos(valck.yaw) + radius * Math.sin(yaw),
@@ -176,7 +242,7 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
         target: image,
         complete(ok) {
           pending = !ok || elapsed < openingSeconds;
-          action.disabled = elapsed < openingSeconds;
+          action.disabled = second.disabled = elapsed < openingSeconds;
         },
       };
     },

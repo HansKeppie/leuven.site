@@ -682,6 +682,19 @@ npm test -- cities/leuven/tests/musselLid.test.ts
 node --import tsx cities/leuven/bake/verify-mussels.mjs http://127.0.0.1:8787 shots/lid --lid
 ```
 
+#### Bread or lemon at De Valck
+
+[Take the order by the two yellow tulips](https://leuven.site/?roam=182.58223,135.40481,2.32238&camera=first&pitch=-0.26&light=day&torch=off). Serve the pot and lift the lid. Choose **2** to accept the extra request. At the bar, press **F** and choose **1** for bread or **2** for lemon. Take it back to the same table, serve it and press **F** again to see the plate. The three white flowers mark the next table along the aisle. Those guests would like bread.
+
+Check the ticket with **F** as you walk. Swap a wrong item at the bar or choose **3** to skip the side. The mussels stay on the table until you select **Another order**. All three choices have touch buttons.
+
+[Check the ticket rules](tests/musselOrder.test.ts) and [walk two consecutive orders](bake/verify-sides.mjs). The [side dish](../../web/src/game/musselSide.ts) appears on the guest’s plate and leaves with the pot.
+
+```sh
+npm test -- cities/leuven/tests/musselOrder.test.ts
+node --import tsx cities/leuven/bake/verify-sides.mjs http://127.0.0.1:8787 shots/sides
+```
+
 #### First serving at De Valck
 
 [Start at the violet flowers](https://leuven.site/?roam=180.58161,137.27449,2.32238&camera=first&pitch=-0.26&light=day&torch=off). Take the order, walk to the bar, collect the pot and back up to the same table. Tap **Lift the lid**. [The timing check](bake/verify-lid-cost.mjs) measures touch to canvas copy and records frame intervals separately. Pass `--repeat` for a second order and `--compact` to check the reduced geometry count.

@@ -1,3 +1,5 @@
+import type { Side } from './musselOrder.ts';
+import { musselSide } from './musselSide.ts';
 import {
   LatheGeometry,
   Vector2,
@@ -88,6 +90,14 @@ export function musselPot() {
   pot.add(base, lid);
   let filling: ReturnType<typeof musselShells> | undefined;
   let steam: ReturnType<typeof musselSteam> | undefined;
+  let side: ReturnType<typeof musselSide> | undefined;
+  function clearSide() {
+    if (!side) return;
+    side.removeFromParent();
+    side.geometry.dispose();
+    side.material.dispose();
+    side = undefined;
+  }
   const centre = new Vector3();
   let stride = 0,
     bounce = 0;
@@ -121,7 +131,13 @@ export function musselPot() {
       filling.visible = t > 0.12;
       steam.update(t, pose);
     },
+    serve(sideDish: Side) {
+      clearSide();
+      side = musselSide(sideDish);
+      pot.add(side);
+    },
     close() {
+      clearSide();
       lid.position.set(0, 0.152, 0);
       lid.rotation.z = 0;
       lid.material.roughness = 0.34;
@@ -146,6 +162,7 @@ export function musselPot() {
       return point.copy(centre).setX(centre.x + sign * handle);
     },
     dispose() {
+      clearSide();
       pot.removeFromParent();
       base.geometry.dispose();
       lid.geometry.dispose();

@@ -99,3 +99,48 @@ it('keeps the player’s palms on both handles through a turn in each camera', a
     vi.unstubAllGlobals();
   }
 });
+
+it('keeps the first course while exchanging a side, even at consecutive tables with different requests', () => {
+  const order = new MusselOrder();
+  for (const table of [1, 2, 3, 0]) {
+    expect(order.extra()).toBe(false);
+    expect(order.confirm(table)).toBe(true);
+    expect(order.skip()).toBe(false);
+    expect(order.confirm('bar')).toBe(true);
+    expect(order.confirm(table)).toBe(true);
+    expect(order.extra()).toBe(true);
+    const wanted = table % 2 ? 'Lemon' : 'Bread';
+    expect(order.request).toBe(wanted);
+    expect(order.confirm(table)).toBe(false);
+    expect(order.confirm('bar', wanted === 'Bread' ? 'Lemon' : 'Bread')).toBe(true);
+    expect(order.confirm(table)).toBe(false);
+    expect(order.delivered).toBe(true);
+    expect(order.table).toBe(table);
+    expect(order.confirm('bar', wanted)).toBe(true);
+    expect(order.confirm((table + 1) % 4)).toBe(false);
+    expect(order.holding).toBe(wanted);
+    expect(order.confirm(table)).toBe(true);
+    expect(order.phase).toBe('finished');
+    expect(order.skip()).toBe(false);
+    expect(order.confirm(table)).toBe(true);
+    expect(order.delivered).toBe(false);
+    expect(order.holding).toBeUndefined();
+  }
+});
+it('can decline a side without taking the pot away or leaving a stale side on the plate', () => {
+  const order = new MusselOrder();
+  for (const point of [2, 'bar', 2] as const) order.confirm(point);
+  order.extra();
+  order.confirm('bar', 'Lemon');
+  expect(order.skip()).toBe(true);
+  expect(order.delivered).toBe(true);
+  expect(order.holding).toBeUndefined();
+  const dish = musselPot();
+  for (const side of ['Bread', 'Lemon'] as const) {
+    dish.serve(side);
+    expect(dish.pot.getObjectByName(side)?.visible).toBe(true);
+    dish.close();
+    expect(dish.pot.getObjectByName(side)).toBeUndefined();
+  }
+  dish.dispose();
+});

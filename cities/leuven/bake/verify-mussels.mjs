@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { musselRoom, valckPlan } from '../../../shared/valck.ts';
+import { musselRoom, valck, valckPlan } from '../../../shared/valck.ts';
 import { streetWalk } from './streetWalk.mjs';
 const origin = process.argv[2] ?? 'http://127.0.0.1:8787';
 await streetWalk('De Valck orders', async ({ page, shot, position }) => {
@@ -70,8 +70,13 @@ await streetWalk('De Valck orders', async ({ page, shot, position }) => {
       () => window.meal?.children.filter((o) => o.name.startsWith('De Valck · ') && o.children.length).length === 4,
     );
     const close = button(mobile ? 'Sluiten' : 'Close');
+    let flowers = mobile ? 'Twee gele tulpen' : 'Two yellow tulips';
     async function read(b) {
-      await b.waitFor({ timeout: 4000 });
+      await b.waitFor({ timeout: 4000 }).catch(async (error) => {
+        console.error('Missing action at', musselRoom.local(await position()));
+        await shot(label + '-stuck');
+        throw error;
+      });
       if (mobile) await tap(b);
       else await page.keyboard.press('f');
       await panel.waitFor({ timeout: 2000 });
@@ -80,7 +85,7 @@ await streetWalk('De Valck orders', async ({ page, shot, position }) => {
         size.every((n) => n < 2),
         JSON.stringify(size),
       );
-      assert.equal(await panel.locator('strong').innerText(), mobile ? 'Twee gele tulpen' : 'Two yellow tulips');
+      assert.equal(await panel.locator('strong').innerText(), flowers);
     }
     const dismiss = async () => {
       if (mobile) await tap(close);
@@ -91,25 +96,39 @@ await streetWalk('De Valck orders', async ({ page, shot, position }) => {
       if (mobile) await tap(panel.locator(':scope > button'));
       else await page.keyboard.press('1');
     }
-    async function move(forward, goal) {
+    async function move(forward, goal, destination = home) {
       const key = forward ? 'w' : 's';
       if (mobile) {
         const b = await page.locator('.street-pad').boundingBox();
         const finger = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 };
         await touch('touchStart', finger);
-        await touch('touchMove', { ...finger, y: finger.y + (forward ? -32 : 32) });
+        // At some viewport widths the centre of the pad is a half pixel.
+        // Steer back towards the middle of the aisle on each new trip.
+        const p = await position();
+        const lateral = (x - p.x) * Math.cos(yaw) - (z - p.z) * Math.sin(yaw);
+        const metres = goal
+          ? Math.max(1, Math.abs(musselRoom.local(p).d - (forward ? -8.74 : -7.63)))
+          : Math.max(0.7, Math.hypot(destination.x - p.x, destination.z - p.z));
+        const dx = Math.max(-8, Math.min(8, (32 * lateral) / metres));
+        await touch('touchMove', { ...finger, x: finger.x + dx, y: finger.y + (forward ? -32 : 32) });
       } else await page.keyboard.down(key);
       try {
         if (goal) await goal.waitFor({ timeout: 6000 });
         else
           await page.waitForFunction(
-            ({ x, z }) => {
+            ({ x, z, s, c }) => {
               const p = window.lb.U.uTorch.value;
-              return Math.hypot(p.x - x, p.z - z) < 0.22;
+              // Repeated joystick drags can drift sideways in the aisle.
+              // Stop level with the bouquet. The ticket checks the actual table.
+              return Math.abs((p.x - x) * s + (p.z - z) * c) < 0.224;
             },
-            home,
+            { ...destination, s: Math.sin(valck.yaw), c: Math.cos(valck.yaw) },
             { timeout: 5000 },
           );
+      } catch (error) {
+        console.error('Walk stopped at', await position(), 'towards', destination);
+        await shot(label + '-stuck');
+        throw error;
       } finally {
         if (mobile) await touch('touchEnd');
         else await page.keyboard.up(key);
@@ -234,6 +253,103 @@ await streetWalk('De Valck orders', async ({ page, shot, position }) => {
       }
     }
     await shot(label + '-served');
+    if (process.argv.includes('--sides')) {
+      const counter = button(mobile ? 'Bijgerecht kiezen (F)' : 'Choose a side (F)');
+      const give = button(mobile ? 'Bijgerecht brengen (F)' : 'Serve the side (F)');
+      const ticket = button(mobile ? 'Lees het bonnetje (F)' : 'Read the ticket (F)');
+      const see = button(mobile ? 'Mosselen bekijken (F)' : 'See the mussels (F)');
+      const ready = async () => panel.locator(':scope > button:enabled').waitFor({ timeout: 6500 });
+      const pick = async (n) => {
+        const choice = panel.locator('button:enabled').filter({ hasText: new RegExp('^' + n) });
+        await choice.waitFor({ timeout: 6500 });
+        if (mobile) await tap(choice);
+        else await page.keyboard.press(String(n));
+      };
+      const finished = async () => panel.waitFor({ state: 'hidden', timeout: 2700 });
+      await pick(2);
+      await finished();
+      if (!mobile) await faceTable(true);
+      await read(ticket);
+      await shot(label + '-request');
+      await dismiss();
+      await move(true, counter);
+      await read(counter);
+      await shot(label + '-choice');
+      await pick(1);
+      await finished();
+      await move(false);
+      await read(give);
+      await pick(1);
+      const status = panel.locator('[role=status]');
+      await status.filter({ hasText: mobile ? 'om aan de bar' : 'Swap it' }).waitFor({ timeout: 2000 });
+      await shot(label + '-exchange');
+      await dismiss();
+      await move(true, counter);
+      await read(counter);
+      await pick(2);
+      await finished();
+      await move(false, give);
+      await read(give);
+      await pick(1);
+      await status.filter({ hasText: mobile ? 'andere tafel' : 'another table' }).waitFor({ timeout: 2000 });
+      await dismiss();
+      await move(false);
+      await read(give);
+      await pick(1);
+      await finished();
+      await read(see);
+      await ready();
+      const side = async (name) =>
+        page.evaluate((n) => !!window.meal.getObjectByName('De Valck · Mosselen')?.getObjectByName(n)?.visible, name);
+      assert.ok(await side('Lemon'));
+      assert.deepEqual(await pot(), served);
+      await shot(label + '-lemon');
+      await accept();
+      await finished();
+      const next = musselRoom.at(0.08, valckPlan.tables[2]);
+      await move(true, undefined, next);
+      flowers = mobile ? 'Drie witte bloemen' : 'Three white blooms';
+      for (const skip of [false, true]) {
+        await read(order);
+        await accept();
+        await finished();
+        await move(true, bar);
+        await read(bar);
+        await accept();
+        await finished();
+        await move(false, undefined, next);
+        await read(serve);
+        await accept();
+        await finished();
+        await read(lift);
+        await pick(2);
+        await finished();
+        if (skip) {
+          await read(ticket);
+          await pick(3);
+        } else {
+          await move(true, counter);
+          await read(counter);
+          await pick(1);
+          await finished();
+          await move(false, undefined, next);
+          await read(give);
+          await pick(1);
+        }
+        await finished();
+        await read(see);
+        await ready();
+        assert.equal(await side('Lemon'), false);
+        assert.equal(await side('Bread'), !skip);
+        assert.ok(await pot());
+        await shot(label + (skip ? '-decline' : '-bread'));
+        if (!skip) {
+          await accept();
+          await finished();
+        }
+      }
+      console.log(label, 'lemon exchanged, wrong guest corrected, bread served, declined side kept the pot');
+    }
     await accept();
     await order.waitFor({ timeout: 2200 });
     assert.equal(await pot(), null);
