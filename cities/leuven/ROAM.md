@@ -620,6 +620,17 @@ node --import tsx cities/leuven/bake/verify-spoed-light.mjs http://localhost:878
 node --import tsx cities/leuven/bake/verify-spoed-visitors.mjs http://localhost:8787 shots/spoed-visitors
 ```
 
+## Gasthuisberg by bus
+
+Get off line 11 at **Gasthuisberg Kliniek perron 1** or [start under the shelter](https://leuven.site/?roam=-1693.84653,51.69835,1.55&camera=first&pitch=0.04&light=day&torch=off). In Explore, select **Set a marker**, search for **ER** and choose **Spoed UZ Leuven**. Follow the gold line to the crossing, then to the entrance. To return, search for **lijn 11** and mark the platform. Either result also supports a direct jump. The route and bus stop follow the playable city.
+
+The [shared platform](../../shared/gasthuisberg.ts) locates the shelter and both ends of the crossing. The [route](../../web/src/game/clinicRoute.ts) keeps those turns while simplifying the rest of the walk. The [test](tests/clinicRoute.test.ts) checks the alighting position and walks both ways on the collision grid. The [browser walk](bake/verify-clinic-route.mjs) covers both marker directions in Dutch and English, the raised signs, wet crossing, lamp positions, touch and saved progress.
+
+```sh
+npm test -- cities/leuven/tests/clinicRoute.test.ts cities/leuven/tests/binnenringbus.test.ts
+node --import tsx cities/leuven/bake/verify-clinic-route.mjs http://localhost:8787 shots/clinic-route
+```
+
 ## Kritieke diensten 1
 
 Look up at [the red wing on Ring Zuid](https://leuven.site/?roam=-1972.61316,344.61557,1.12170&camera=first&pitch=0.38&light=day&torch=off). The projecting glass reflects the same clouds as the street. Switch to night to see individual rooms light up, then visit [the white link in the court](https://leuven.site/?roam=-2052.60922,317.97666,-0.91275&camera=first&pitch=0.28&light=day&torch=off).

@@ -39,7 +39,9 @@ export const fold = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 export function searchTerms(value: string) {
-  const tokens = fold(value).split(' ');
+  const query = fold(value);
+  // A two-letter ER search would otherwise match every street with “er”.
+  const tokens = (query === 'er' ? 'emergency room' : query).split(' ');
   return (label: string) => {
     const haystack = fold(label).replaceAll(' ', '');
     return tokens.every((word) => haystack.includes(word));

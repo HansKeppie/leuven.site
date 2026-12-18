@@ -6,7 +6,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shelterBack, type Poster, type Shelter, type StreetLayouts } from '../../../shared/streetDetails.ts';
 import type { contactShadows } from './contact.ts';
 import { streetModel } from './streetModel.ts';
-import { streetPoster, binPrint, stopPrint } from './streetPrint.ts';
+import { clinicRoof } from '../../../shared/gasthuisberg.ts';
+import { clinicShelter, clinicStripes } from './clinicShelter.ts';
+import { streetPoster, binPrint, stopPrint, clinicPrint } from './streetPrint.ts';
 import { beausiJoinery, beausiDisplay, beausiFasciaPrint } from './beausi.ts';
 import { gameAsset } from './assets.ts';
 import { receiveStreetSun } from './streetLighting.ts';
@@ -230,6 +232,7 @@ export function addStreetDetails(
   const batches: { mesh: THREE.InstancedMesh; stamps: Stamp[]; solid: boolean; roofAnchor?: [number, number] }[] = [];
   const roots: Stamp[] = [], localRoots: Stamp[] = [];
   const casters: THREE.Mesh[] = [];
+  const clinicLights: { x: number; z: number }[] = [];
   const solidMeshes: THREE.Mesh[] = [];
   const firstTurn: THREE.InstancedMesh[] = [];
   const materials: THREE.MeshStandardMaterial[] = [];
@@ -349,6 +352,19 @@ export function addStreetDetails(
         side: THREE.DoubleSide,
         depthWrite: false,
       });
+      const clinic = clinicShelter();
+      const platform: Stamp[] = [[clinicRoof.x, clinicRoof.z, clinicRoof.yaw]];
+      batch('Gasthuisberg platform', clinic.frame, finish, platform);
+      batch('Gasthuisberg windscreen', clinic.glass, glazing, platform);
+      batch('Gasthuisberg ceiling lights', clinic.strips,
+        material({ vertexColors: true, emissive: '#ffefd0', emissiveIntensity: 1.85 }), platform, false);
+      clinicLights.push(...clinic.lights);
+      batch('Gasthuisberg crossing', clinicStripes(), finish, platform, false);
+      const boards = mergeGeometries(clinic.boards)!;
+      for (const board of clinic.boards) board.dispose();
+      const platformSign = clinicPrint();
+      batch('Gasthuisberg line 11', boards,
+        material({ map: platformSign, emissiveMap: platformSign, emissive: '#ffffff', emissiveIntensity: .56 }), platform, false);
       for (const s of layout.shelters) {
         const model = shelter(s),
           [x, z] = s.supports[0];
@@ -378,6 +394,7 @@ export function addStreetDetails(
   return {
     solidMeshes,
     casters,
+    clinicLights,
     turnMeshes: () => firstTurn.filter(mesh => mesh.visible),
     shadePlants(contacts: ReturnType<typeof contactShadows>) {
       for (const [x, z, , scale = 1, y = 0] of localRoots)

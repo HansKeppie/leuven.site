@@ -1,3 +1,4 @@
+import { clinicRoof, clinicSeats, platformPoint } from './gasthuisberg.ts';
 import { brusselsestraat } from './marketGallery.ts';
 import { rectorSeats, rectorSigns, rectorShelter, windbreak } from './rector.ts';
 import { diningTables, outside } from './muntstraat.ts';
@@ -131,6 +132,13 @@ export function streetFixtures(details?: StreetDetails): Fixture[] {
     const dx = width * Math.cos(yaw) / 2, dz = -width * Math.sin(yaw) / 2;
     rail(x - dx, z - dz, x + dx, z + dz, radius, bottom, top);
   }
+  // Keep the sheltered walkway open between the bench fronts and the
+  // bus doors. Leave both ends open, as well as the marked crossing.
+  const atClinic = (u: number, d: number) => ({
+    ...platformPoint(u, d), facing: 180 - clinicRoof.yaw * 180 / Math.PI,
+  });
+  facingRail(atClinic(0, -1.72), 2 * clinicRoof.half, .11, 0, 3.08);
+  for (const seat of clinicSeats) facingRail(atClinic(seat, -1.33), 2.92, .25, 0, .87);
   // Raised porch and both stair flights in front of Leuven's town hall.
   rail(43.05, 88.15, 56.15, 90.49, 1.53, 0, 3.2);
   facingRail({ ...storefrontPoint(college, 0, .26), facing: college.bearing }, college.width - .48, .26, 0, 4.9);

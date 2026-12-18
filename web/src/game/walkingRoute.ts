@@ -146,7 +146,7 @@ function walkable(nav: WalkGrid, from: Point, to: Point) {
   return distance(end, to) < 0.001;
 }
 
-export function walkingDirections() {
+export function walkingDirections(plan = walkingRoute) {
   let grid: WalkGrid | undefined, marker: Point | undefined;
   let search: ReturnType<typeof walkingRoute> | undefined;
   let path: Point[] | undefined;
@@ -162,7 +162,7 @@ export function walkingDirections() {
     if (!target) return;
     if (!path && !search && (!origin || distance(origin, player) > 10)) {
       origin = { x: player.x, z: player.z };
-      search = walkingRoute(nav, origin, target);
+      search = plan(nav, origin, target);
     }
     if (search) {
       const until = performance.now() + 2;

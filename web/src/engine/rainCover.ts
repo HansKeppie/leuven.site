@@ -1,3 +1,4 @@
+import { clinicRoof } from '../../../shared/gasthuisberg.ts';
 import { motorwayPoint, motorwayBearing, rennesPoint, rennesBearing } from '../../../shared/rennes.ts';
 import { spoed, spoedPlan } from '../../../shared/spoed.ts';
 import { kater, katerPlan } from '../../../shared/kater.ts';
@@ -79,6 +80,8 @@ export const rainCover = /* glsl */ `
         ${stanSides.map(({a,b,c}) => `dot(cornerBar, vec2(${a},${b})) < ${-c}`).join(' && ')}) return true;
     vec2 guides = ${local(via)};
     if (p.y < 36.92 && abs(guides.x) < ${viaPlan.halfWidth} && guides.y > -${viaPlan.depth} && guides.y < .16) return true;
+    vec2 clinic = ${local(clinicRoof)};
+    if (abs(clinic.x) < ${clinicRoof.half}.0 && abs(clinic.y) < ${clinicRoof.width/2}.0 && p.y < 55.02-.045*clinic.x) return true;
     vec2 bay = ${local(spoed)};
     if (p.y < 62.1 && abs(bay.x - (${spoedPlan.centre})) < ${spoedPlan.halfWidth} && bay.y > -${spoedPlan.depth} && bay.y < .16) return true;
     vec2 jazz = ${local(kater)};

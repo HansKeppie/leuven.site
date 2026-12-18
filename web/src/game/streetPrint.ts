@@ -16,6 +16,24 @@ function print(width: number, height: number, draw: (ctx: CanvasRenderingContext
   return map;
 }
 
+export function clinicPrint() {
+  return print(768, 192, (c) => {
+    c.fillStyle = '#171d20';
+    c.fillRect(0, 0, 768, 192);
+    c.fillStyle = '#ffcb21';
+    c.fillRect(0, 0, 158, 192);
+    c.fillStyle = '#191f22';
+    c.font = 'bold 122px Arial';
+    c.fillText('1', 42, 141);
+    c.fillStyle = '#f9f8ed';
+    c.font = 'bold 58px Arial';
+    c.fillText('Gasthuisberg', 187, 79);
+    c.fillStyle = '#ffca44';
+    c.font = 'bold 47px Arial';
+    c.fillText('11   Binnenringbus', 188, 151);
+  });
+}
+
 export function stopPrint(stop: StopPole) {
   return print(384, 352, (c) => {
     c.fillStyle = '#ffc920';

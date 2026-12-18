@@ -1861,8 +1861,6 @@ export function enterStreet(
       ['margherita', visitRoom('Nosh', bagelBar), 'nosh bagels pancakes ontbijt naamsestraat 14'],
       ['margherita', visitRoom('Bar Stan', stanRoom), 'bar stan coffee koffie ontbijt frans nensstraat 1 constantin meunierstraat'],
       ['margherita', visitRoom('ViaVia', travelCafe), 'viavia via via heverlee reiscafé travels naamsesteenweg 227 229'],
-      ['tafelrond', visitRoom('Spoed UZ Leuven', emergencyRoom),
-        'gasthuisberg ziekenhuis emergency room hospital spoedgevallen ambulance herestraat 49'],
       ['margherita', visitRoom('De Blauwe Kater', jazzRoom), 'de blauwe kater mechelsestraat 51 jazz blues cafe'],
       ['margherita', visitRoom('Zarza', glassRoom), 'zarza restaurant skylight piano lichtstraat bondgenotenlaan 92'],
       ['margherita', visitRoom('De Valck', musselRoom), 'de valck brasserie mosselen mussels tiensestraat 10'],
@@ -5072,6 +5070,11 @@ export function enterStreet(
       for (const p of winter.lights) {
         const distance = (x - p.x) ** 2 + (z - p.z) ** 2;
         if (distance < 24 ** 2) lamps.push({ x: p.x, y: p.y, z: p.z, distance, strength: 0.94 });
+      }
+      for (const p of streetDetails.clinicLights) {
+        const distance = (x - p.x) ** 2 + (z - p.z) ** 2;
+        if (distance < 21 ** 2)
+          lamps.push({ ...p, y: floor(p.x, p.z) + 2.86, distance, strength: .15 + .72 * U.uLamps.value, steady: true });
       }
       // Lamps under the canopies are also on during the day.
       if (Math.abs(x - 121) < 121 && Math.abs(z - 178) < 62)

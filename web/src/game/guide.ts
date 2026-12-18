@@ -1,3 +1,6 @@
+import { clinicRoute } from './clinicRoute.ts';
+import { clinicStop } from '../../../shared/gasthuisberg.ts';
+import { emergencyRoom } from '../../../shared/spoed.ts';
 import { garages, garageVisit } from './motorcycles.ts';
 import { runway } from './vaultMotion.ts';
 import { abbeyView } from '../../../shared/parkabdij.ts';
@@ -105,6 +108,11 @@ export const landmarks = [
     'Polsstokspringen Gaston Roelants athletics Kessel-Lo',
     { file: 'roelants.webp', caption: 'Atletiekarena · Kessel-Lo' },
   ],
+  [
+    'Spoed UZ Leuven', emergencyRoom.approach.x, emergencyRoom.approach.z, emergencyRoom.approach.yaw,
+    'gasthuisberg ziekenhuis emergency room ER hospital spoedgevallen ambulance herestraat 49',
+  ],
+  [clinicStop.name, clinicStop.x, clinicStop.z, clinicStop.yaw, 'UZ Leuven bus stop halte platform line lijn 11'],
 ] as const;
 
 export interface Marker extends Point {
@@ -130,7 +138,7 @@ export function mapMarker(nav: WalkGrid, pin: Point & { name: string }): Marker 
 // The street grid ends outside the façade. Come straight in from the
 // pavement, then use the same narrow opening as a player walking inside.
 export function guideDirections() {
-  const directions = walkingDirections();
+  const directions = walkingDirections(clinicRoute);
   return (nav: WalkGrid, player: Point, target?: Marker): Directions | undefined => {
     if (!target?.entrance) return directions(nav, player, target);
     const { approach } = target.entrance;
@@ -209,7 +217,8 @@ export function guide(
     choice.value = 'jump';
   }
   const entries = landmarks.map(([name, x, z, yaw, aliases, preview]) => {
-    const button = h('button', { 'aria-label': name, onclick: () => select(name, { x, z, yaw }) }, name);
+    const radius = name === clinicStop.name ? 1.75 : name === 'Spoed UZ Leuven' ? 2 : undefined;
+    const button = h('button', { 'aria-label': name, onclick: () => select(name, { x, z, yaw }, undefined, radius) }, name);
     if (preview) {
       button.classList.add('place-preview');
       button.setAttribute('aria-description', preview.caption);
