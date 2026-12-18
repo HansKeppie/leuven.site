@@ -65,6 +65,20 @@ SPRAY=1 node --import tsx cities/leuven/bake/verify-tyres.mjs http://127.0.0.1:8
 SPRAY=1 node --import tsx cities/leuven/bake/verify-take-car.mjs http://127.0.0.1:8787 shots/spray-pair cameras-van-stopped --peer
 ```
 
+#### First splash at the station
+
+[Measure the first tyre spray](bake/verify-spray-start.mjs) in ten fresh Chrome profiles. The walk uses mini at 375 × 760, opens the station link, switches on rain and waits for a moving tyre to spray water. It clears the shower and repeats the test before returning to the map. The [WebGL trace](bake/firstDraw.mjs) records work on the main thread and browser frame intervals. It does not time the GPU directly.
+
+On a Mac mini M4 at 60 Hz, the first splash compiled two shaders, linked one program, looked up five uniforms and sent 28,720 bytes of attributes and 12 bytes of indices. The second splash reused them. The 95th percentile interval was 17.2 ms on the first pass and 17.5 ms on the second, with no missed refreshes on either splash. Three additional runs with twofold CPU throttling also missed none. The spray still waits for a real wet contact before uploading.
+
+Five refreshes were missed **before** the first splash across the ten runs. The dry comparison caught the same hitch without any rain. When the first traffic became visible, the tyre, van instrument needle and car body linked three programs in one frame. It took 28.3 ms of main thread work. The dry comparison keeps the weather clear for 180 frames to isolate that arrival.
+
+```sh
+node --import tsx cities/leuven/bake/verify-spray-start.mjs http://127.0.0.1:8787 shots/splash
+DRY=1 TRIALS=1 node --import tsx cities/leuven/bake/verify-spray-start.mjs http://127.0.0.1:8787 shots/splash-dry
+SLOW=1 TRIALS=3 node --import tsx cities/leuven/bake/verify-spray-start.mjs http://127.0.0.1:8787 shots/splash-slow
+```
+
 ### Reflections on the station approach
 
 [Look down Bondgenotenlaan at night](https://leuven.site/?roam=1001.8,-141.8,0.89855&camera=first&pitch=-0.16&light=night&torch=off). Select **Rain** and wait for a car to turn onto Tiensevest. The two strips of light follow its headlamps across wet asphalt. The paint on the crossing and the pavement texture break up each reflection.

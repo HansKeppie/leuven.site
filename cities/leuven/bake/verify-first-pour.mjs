@@ -1,3 +1,4 @@
+import { watchFirstDraw } from './firstDraw.mjs';
 import assert from 'node:assert/strict';
 import { streetWalk } from './streetWalk.mjs';
 
@@ -28,77 +29,7 @@ for (let i = 0; i < count; i++) {
       waitUntil: 'domcontentloaded',
     });
     await page.waitForFunction(() => window.lb?.e?.streetFrame);
-    await page.evaluate(() => {
-      const e = window.lb.e,
-        r = e.r,
-        gl = r.getContext();
-      const run = e.streetFrame,
-        draw = e.post.render,
-        direct = r.renderBufferDirect;
-      const trace = (window.trace = []);
-      let f;
-      let liquid;
-      window.disposed = 0;
-      e.post.render = function (scene) {
-        if (!liquid) {
-          liquid = scene.getObjectByName('Madmum_Shot');
-          if (liquid) {
-            const g = liquid.geometry;
-            window.indexSize = g.index.array.byteLength;
-            window.buffers = new Set([g.index, ...Object.values(g.attributes)].map((a) => (a.data ?? a).array.buffer));
-            g.addEventListener('dispose', () => window.disposed++);
-          }
-        }
-        if (f) f.visible = !!liquid?.visible;
-        return draw.apply(this, arguments);
-      };
-      // Observe WebGL submissions without introducing a readback or a driver sync.
-      for (const key of ['compileShader', 'getUniformLocation', 'bufferData']) {
-        const original = gl[key];
-        gl[key] = function () {
-          if (f) {
-            if (key === 'bufferData') {
-              const data = arguments[1];
-              if (window.buffers?.has(data?.buffer)) {
-                if (arguments[0] === gl.ELEMENT_ARRAY_BUFFER) f.indices += data.byteLength;
-                else f.bytes += data.byteLength;
-              }
-            } else f[key]++;
-          }
-          return original.apply(this, arguments);
-        };
-      }
-      r.renderBufferDirect = function (camera, scene, geometry, material, obj) {
-        if (!f || obj !== liquid) return direct.apply(this, arguments);
-        const start = performance.now(),
-          shaders = f.compileShader,
-          uniforms = f.getUniformLocation;
-        const result = direct.apply(this, arguments);
-        f.shaders += f.compileShader - shaders;
-        f.uniforms += f.getUniformLocation - uniforms;
-        f.submit += performance.now() - start;
-        f.draws++;
-        return result;
-      };
-      e.streetFrame = function () {
-        f = {
-          start: performance.now(),
-          tick: document.timeline.currentTime,
-          bytes: 0,
-          indices: 0,
-          compileShader: 0,
-          getUniformLocation: 0,
-          shaders: 0,
-          uniforms: 0,
-          draws: 0,
-          submit: 0,
-        };
-        run.apply(this, arguments);
-        f.work = performance.now() - f.start;
-        trace.push(f);
-        f = undefined;
-      };
-    });
+    await watchFirstDraw(page, 'Madmum_Shot');
     const button = (name) => page.getByRole('button', { name, exact: true });
     await button('Dial in the espresso (F)').waitFor();
     if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
