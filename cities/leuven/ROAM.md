@@ -419,6 +419,18 @@ node --import tsx cities/leuven/bake/verify-gallery-light.mjs http://127.0.0.1:8
 node --import tsx cities/leuven/bake/verify-market-arcade.mjs http://127.0.0.1:8787 shots/market-arcade
 ```
 
+## Passing bicycle lights at the station
+
+[Look towards the station crossing at night](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.1&light=night&torch=off). Choose **Rain** and watch a cyclist pass the shop signs. The front lamp follows the fork and the rear lamp stays on the luggage rack. These small lights glow on passing bikes as the street lamps come on. Parked bicycles have unlit lenses.
+
+The first [bloom filter](../../web/src/engine/bloom.ts) samples 13 points and reduces bright outliers after averaging groups of four. The widest blur fades in as the internal resolution increases. The [browser check](bake/verify-bloom.mjs) moves a small test light across two pixels in 16 steps at three widths. It measures the brightest sample, total brightness and a steady pale surface before looking for a cyclist at the crossing.
+
+```sh
+npm test -- cities/leuven/tests/bloom.test.ts cities/leuven/tests/riderSkin.test.ts
+node --import tsx cities/leuven/bake/verify-bloom.mjs http://127.0.0.1:8787 shots/bloom
+node --import tsx cities/leuven/bake/verify-wet-rays.mjs http://127.0.0.1:8787 shots/wet-rays
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.

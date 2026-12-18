@@ -1,3 +1,4 @@
+import { bloomDown, bloomRange } from './bloom.ts';
 import { twilightAir, twilightUniforms } from './twilight.ts';
 import { CITY } from '../../../shared/city.ts';
 import * as THREE from 'three';
@@ -33,14 +34,11 @@ export class Post {
   edges: EdgeLook | null = null; edgeK = 0; edgeFailed = false; private mEdge: THREE.ShaderMaterial | null = null; private ldr2: THREE.WebGLRenderTarget | null = null;
   aoOn = true; bloomOn = true; reflOn = true; dof = 1; dofMax = 1; samples = 4; sharp = 0.5; w = 1; h = 1; ow = 1; oh = 1;
 
-  private mDown = this.mat(/* glsl */ `uniform sampler2D t; uniform vec2 px; uniform float first; varying vec2 vUv;
-    void main(){ vec3 c=vec3(0.); float w=0.;
-      for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){ vec3 s=texture2D(t,vUv+vec2(x,y)*px).rgb; float k=(x==0?2.:1.)*(y==0?2.:1.);
-        if(first>.5){ s=min(s,vec3(16.)); k/=1.+dot(s,vec3(.3)); } c+=s*k; w+=k; }
-      gl_FragColor=vec4(c/w,1.); }`, { t: null, px: new THREE.Vector2(), first: 0 });
-  private mUp = this.mat(/* glsl */ `uniform sampler2D t,b; uniform vec2 px; varying vec2 vUv;
+  private glow = bloomRange(1, 1, 1);
+  private mDown = this.mat(bloomDown, { t: null, px: new THREE.Vector2(), first: 0 });
+  private mUp = this.mat(/* glsl */ `uniform sampler2D t,b; uniform vec2 px; uniform float contribution; varying vec2 vUv;
     void main(){ vec3 c=vec3(0.); float w=0.; for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){ float k=(x==0?2.:1.)*(y==0?2.:1.); c+=texture2D(t,vUv+vec2(x,y)*px).rgb*k; w+=k; }
-      gl_FragColor=vec4(texture2D(b,vUv).rgb+c/w,1.); }`, { t: null, b: null, px: new THREE.Vector2() });
+      gl_FragColor=vec4(texture2D(b,vUv).rgb+contribution*c/w,1.); }`, { t: null, b: null, px: new THREE.Vector2(), contribution: 1 });
   private mAo = this.mat(/* glsl */ `precision highp float; uniform highp sampler2D d; uniform vec2 px; uniform mat4 ip; uniform float rad,contact; varying vec2 vUv;
     ${aoSource}
     float aoFalloff(float separation,float radius){return 1.-smoothstep(0.,radius,separation);}
@@ -272,7 +270,8 @@ export class Post {
     this.rt = mk(w, h, { depthBuffer: true, samples: this.samples }); this.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     this.refl = mk(w / 2, h / 2, { depthBuffer: true }); this.refl.texture.minFilter = this.refl.texture.magFilter = THREE.LinearFilter;
     this.ao = mk(w / 2, h / 2, { type: THREE.UnsignedByteType }); this.ao2 = mk(w / 2, h / 2, { type: THREE.UnsignedByteType }); this.ldr = mk(w, h, { type: THREE.UnsignedByteType });
-    this.mips = []; this.ups = []; let a = w / 2, b = h / 2; for (let i = 0; i < 6 && a > 8 && b > 8; i++, a /= 2, b /= 2) { this.mips.push(mk(a, b)); this.ups.push(mk(a, b)); }
+    this.mips = []; this.ups = []; let a = w / 2, b = h / 2; for (let i = 0; i < 6 && (i === 0 || (a > 8 && b > 8)); i++, a /= 2, b /= 2) { this.mips.push(mk(a, b)); this.ups.push(mk(a, b)); }
+    this.glow = bloomRange(w, h, this.mips.length);
   }
   /** Give the edge stage's target back once its mode has faded out. */
   dropEdges() { this.ldr2?.dispose(); this.ldr2 = null; }
@@ -355,13 +354,21 @@ export class Post {
     let src: THREE.WebGLRenderTarget = this.rt;
     this.mips.forEach((m, i) => { const u = this.mDown.uniforms; u.t.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.first.value = i === 0 ? 1 : 0; this.pass(this.mDown, m); src = m; });
     let up = this.mips[this.mips.length - 1];
-    for (let i = this.mips.length - 2; i >= 0; i--) { const u = this.mUp.uniforms; u.t.value = up.texture; u.b.value = this.mips[i].texture; u.px.value.set(1 / up.width, 1 / up.height); this.pass(this.mUp, this.ups[i]); up = this.ups[i]; }
+    for (let i = this.mips.length - 2; i >= 0; i--) {
+      const u = this.mUp.uniforms;
+      u.t.value = up.texture;
+      u.b.value = this.mips[i].texture;
+      u.contribution.value = i === this.mips.length - 2 ? this.glow.last : 1;
+      u.px.value.set(this.glow.radius / up.width, this.glow.radius / up.height);
+      this.pass(this.mUp, this.ups[i]);
+      up = this.ups[i];
+    }
     const u = this.mGrade.uniforms; u.t.value = this.rt.texture; u.d.value = D; u.a.value = this.ao2.texture; u.b.value = up.texture; u.m1.value = this.mips[0].texture; u.m2.value = (this.mips[1] ?? this.mips[0]).texture;
     u.reflections.value = this.reflOn ? 1 : 0;
     u.clipFromWorld.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     u.worldFromClip.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
     u.eye.value.setFromMatrixPosition(cam.matrixWorld);
-    u.bloom.value = this.bloomOn ? 0.012 + 0.03 * o.night : 0; u.aoK.value = aoEnabled ? (o.contactAO ? .69 : 1 - 0.4 * o.night) : 0; u.night.value = o.night; u.soft.value = Math.max(o.night, o.soft); u.dof.value = this.dof * this.dofMax; u.time.value = o.time; u.expo.value = o.expo; u.near.value = cam.near; u.far.value = cam.far; u.foc.value = o.dist; u.flash.value = o.flash;
+    u.bloom.value = this.bloomOn ? (0.012 + 0.03 * o.night) * this.glow.gain : 0; u.aoK.value = aoEnabled ? (o.contactAO ? .69 : 1 - 0.4 * o.night) : 0; u.night.value = o.night; u.soft.value = Math.max(o.night, o.soft); u.dof.value = this.dof * this.dofMax; u.time.value = o.time; u.expo.value = o.expo; u.near.value = cam.near; u.far.value = cam.far; u.foc.value = o.dist; u.flash.value = o.flash;
     this.pass(this.mGrade, this.ldr);
     let out = this.ldr; if (this.edgeK > 0 && this.edges) { try { out = this.drawEdges(cam, this.edges, o.time, o.dist); } catch (e) { console.warn('edge stage off:', e); this.edges = null; this.edgeK = 0; this.edgeFailed = true; } }
     const f = this.mFinal.uniforms; f.t.value = out.texture; f.px.value.set(1 / this.w, 1 / this.h); f.sharp.value = this.sharp; this.pass(this.mFinal, null);

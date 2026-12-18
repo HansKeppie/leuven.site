@@ -39,7 +39,7 @@ export function frameShape(style: number, parked: boolean, cargo: boolean, motor
     names.push(name);
   }
   const bike = propModel();
-  const moving = { rear: propModel(), front: propModel(), cranks: propModel(), fork: propModel() };
+  const moving = { lights: !parked, rear: propModel(), front: propModel(), cranks: propModel(), fork: propModel() };
   const offset = cargo ? -0.29 : 0;
   if (motor) {
     const { front, rear } = hubs(motor);

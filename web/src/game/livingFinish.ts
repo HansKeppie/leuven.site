@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { U } from '../engine/env.ts';
 import { streetModel } from './streetModel.ts';
 
 export const finish = {
@@ -18,6 +19,8 @@ export const finish = {
   hair: 13,
   helmet: 14,
   outerwear: 15,
+  cycleFront: 16,
+  cycleRear: 17,
 } as const;
 
 // Wrap the corners of a box without adding triangles to the large flat faces.
@@ -105,8 +108,9 @@ export function propMaterial(reach = 0) {
       tile = undefined;
     }
   });
-  material.customProgramCacheKey = () => 'leuven-props-4-' + reach;
+  material.customProgramCacheKey = () => 'leuven-props-5-' + reach;
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uCycleLight = U.uLamps;
     shader.uniforms.uPatina = { value: grain };
     shader.vertexShader =
       'attribute float finishKind; varying vec4 vProp;\n' +
@@ -118,7 +122,7 @@ export function propMaterial(reach = 0) {
    `,
       );
     shader.fragmentShader =
-      'uniform sampler2D uPatina; varying vec4 vProp;\n' +
+      'uniform sampler2D uPatina; uniform float uCycleLight; varying vec4 vProp;\n' +
       shader.fragmentShader
         .replace(
           '#include <normal_fragment_maps>',
@@ -191,6 +195,9 @@ export function propMaterial(reach = 0) {
      else outgoingLight+=env*(kind==5.?.24+.39*fresnel:kind==7.?.29:.042+.12*fresnel)*(1.-dust*.7);
    }else if(kind==10. || kind==11.){
      outgoingLight+=diffuseColor.rgb*(kind==10.?1.6:.83);
+   }else if(kind==${finish.cycleFront}. || kind==${finish.cycleRear}.){
+     vec3 lens=kind==${finish.cycleFront}.?vec3(6.,5.3,3.8):vec3(3.1,.078,.024);
+     outgoingLight+=lens*uCycleLight;
    }
    ${reach ? `if(length(vViewPosition)>${reach}.0-9.*fract(dot(gl_FragCoord.xy,vec2(.75487766,.56984029)))) discard;` : ''}
    #include <opaque_fragment>

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { finish as F, type propModel } from './livingFinish.ts';
 type Part = ReturnType<typeof propModel>;
-type MovingParts = { front: Part; rear: Part; fork: Part; cranks: Part };
+type MovingParts = { lights: boolean; front: Part; rear: Part; fork: Part; cranks: Part };
 type Point = [number, number, number];
 const sides = [-1, 1],
   metal = '#acb4b1',
@@ -100,7 +100,7 @@ export function bicycle(
   if (close) {
     for (const x of [-0.186, -0.02, 0.16])
       rod([rear + x, 0.738, z - 0.082], [rear + x, 0.738, z + 0.082], 0.008, metal);
-    box(rear - 0.195, 0.708, z, 0.024, 0.044, 0.094, '#bd3823', F.glass);
+    box(rear - 0.195, 0.708, z, 0.024, 0.044, 0.094, '#bd3823', moving && moving.lights ? F.cycleRear : F.glass);
   }
   rod([crank, 0.318, z], [seat, 0.84, z], 0.022, frame);
   rod([crank, 0.318, z], [stem, 0.746, z], 0.023, frame);
@@ -142,7 +142,13 @@ export function bicycle(
   if (close) {
     disk(handle, 1.075, z - 0.109, 0.021, 0.028, 0.03, metal, 10, F.chrome);
     rod([stem, 0.745, z], [stem + 0.091, 0.758, z], 0.022, iron);
-    rod([stem + 0.07, 0.77, z], [stem + 0.116, 0.77, z], 0.045, '#e1d6b3', 12);
+    rod([stem + 0.07, 0.77, z], [stem + 0.116, 0.77, z], 0.045, iron, 12);
+    // Keep the lens on the fork rather than spinning it with the wheel.
+    paint(
+      new T.CircleGeometry(0.042, 12).rotateY(Math.PI / 2).translate(stem + 0.116, 0.77, z),
+      '#e1d6b3',
+      moving && moving.lights ? F.cycleFront : F.glass,
+    );
   }
   select(m);
   {

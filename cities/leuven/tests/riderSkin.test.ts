@@ -17,6 +17,24 @@ const { scene } = await loader.parseAsync(
 );
 prepareCyclists(scene);
 
+it('keeps the riding lights on the fork and luggage rack at both distances', () => {
+  const bike = cyclistShape(0);
+  const empty = frameShape(0, true, false);
+  try {
+    const { finishKind, skinIndex } = bike.geometry.attributes;
+    for (const [light, bone] of [[finish.cycleFront, 'Fork'], [finish.cycleRear, 'Frame']] as const) {
+      const first = finishKind.array.indexOf(light);
+      expect(first).toBeGreaterThan(-1);
+      expect(bike.names[skinIndex.getX(first)]).toBe(bone);
+      expect(bike.distant!.index!.array.slice(0, bike.distant!.drawRange.count)).toContain(first);
+      expect(empty.geometry.attributes.finishKind.array).not.toContain(light);
+    }
+  } finally {
+    bike.geometry.dispose();
+    empty.geometry.dispose();
+  }
+});
+
 it.each([0, 1, 2, 3])('simplifies distant riders of style %i without dropping parts from a nearby rider', (style) => {
   const shape = cyclistShape(style);
   const mat = new T.MeshStandardMaterial();
