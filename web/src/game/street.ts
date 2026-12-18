@@ -21,7 +21,7 @@ import { baracca, pizzaArrival, pizzaDoor, pizzeria } from '../../../shared/bara
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
 import { sampleStreetWind } from '../engine/streetWind.ts';
-import { prepareTurn } from './turnPrograms.ts';
+import { prepareTurn, turnTextures } from './turnPrograms.ts';
 import { prepareLanding, prepareStationTraffic, streetPrograms, streetTileBudget } from './streetPrograms.ts';
 import { streetHidden, type StreetView, type HiddenWindow } from './roomVisibility.ts';
 import { closeUpCamera } from '../engine/closeUp.ts';
@@ -546,7 +546,8 @@ export function enterStreet(
     en.sDirty = true;
     propTick = -Infinity;
   });
-  const prepareSpare = (meshes: THREE.Mesh[]) => prepareTurn(en.r, scene, cam, () => en.post.rt, signal, meshes);
+  const prepareSpare = (meshes: THREE.Mesh[], portraits?: () => THREE.Texture[] | undefined) =>
+    prepareTurn(en.r, scene, cam, () => en.post.rt, signal, meshes, portraits);
   const lane = restaurantStreet(scene, floor, diningTables, restaurantSeats, (lamps) => prepareSpare([lamps]));
   const dinner = dinnerTrail(restaurantSeats);
   const soundWall = (x: number, z: number, a: number, b: number) => traversal.soundOccluded(x, z, a, b);
@@ -5395,10 +5396,12 @@ export function enterStreet(
     } else if (drawStreet) en.post.render(scene, cam, renderOptions);
     if (firstTurn && drawStreet) {
       firstTurn = false;
-      // Portrait turns never exposed the extra street batches in the
-      // measured arc. Leave that narrower view with just the weather.
+      // A narrow turn at K1 still exposes a crossing, the Spoed sign
+      // and the first pedestrian. Other street batches need a wider arc.
+      const campus = streetDetails.campusTurn();
       const meshes = cam.aspect >= 1 ? streetDetails.turnMeshes() : [];
-      prepareSpare([rain.mesh, spray.mesh, ...meshes]);
+      const portraits = () => follow.model.root.children.length ? turnTextures(cam, people.traffic()) : undefined;
+      prepareSpare([rain.mesh, spray.mesh, ...campus, ...meshes], campus.length ? portraits : undefined);
     }
     // On the first wide turn after mounting at Grote Markt these three
     // programs first drew together on two frames. The shops stream in

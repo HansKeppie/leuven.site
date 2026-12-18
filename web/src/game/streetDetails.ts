@@ -240,6 +240,7 @@ export function addStreetDetails(
   const clinicLights: { x: number; z: number }[] = [];
   const solidMeshes: THREE.Mesh[] = [];
   const firstTurn: THREE.InstancedMesh[] = [];
+  const campusTurn: THREE.InstancedMesh[] = [];
   const materials: THREE.MeshStandardMaterial[] = [];
   let lastX = Infinity,
     lastZ = Infinity,
@@ -373,6 +374,7 @@ export function addStreetDetails(
         batch('Campus wayfinders', wayfinder(), finish, campusSigns.map(s => [s.x, s.z, s.yaw]));
         campusSigns.forEach(({ x, z, yaw, name }, i) => {
           const board = batch('Campus ' + name, signFaces(i), lettering, [[x, z, yaw]], false)!;
+          campusTurn.push(board);
           // All four boards share this finish. The campus is built
           // after the normal pass that applies the street lighting.
           if (i === 0) {
@@ -383,6 +385,7 @@ export function addStreetDetails(
         batch('Spoed drop-off', bollard(), finish, dropOff.map(p => [p.x, p.z, 0]));
         for (const at of campusCrossings) {
           const mesh = batch('Gasthuisberg crossing', raisedCrossing(at), finish, [[at.x, at.z, at.yaw]], false)!;
+          campusTurn.push(mesh);
           crossings.push(fitCrossing(mesh, at, floor));
         }
         bikeShelters.forEach(({ x, z, yaw }, i) => {
@@ -424,6 +427,7 @@ export function addStreetDetails(
     solidMeshes,
     casters,
     clinicLights,
+    campusTurn: () => campusTurn.filter(mesh => mesh.visible),
     turnMeshes: () => firstTurn.filter(mesh => mesh.visible),
     shadePlants(contacts: ReturnType<typeof contactShadows>) {
       for (const [x, z, , scale = 1, y = 0] of localRoots)

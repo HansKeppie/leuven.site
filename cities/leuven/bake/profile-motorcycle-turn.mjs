@@ -2,7 +2,9 @@ import { chromium } from 'playwright';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
-const [origin = 'http://127.0.0.1:8787', count = '1', ...archives] = process.argv.slice(2);
+const flags = process.argv.slice(2);
+const campus = flags.includes('--campus');
+const [origin = 'http://127.0.0.1:8787', count = '1', ...archives] = flags.filter((v) => v !== '--campus');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
 assert.ok(Number.isInteger(+count) && +count > 0);
 
@@ -71,6 +73,8 @@ async function turn() {
     'getUniformLocation',
     'getProgramParameter',
     'getActiveUniform',
+    'texSubImage2D',
+    'generateMipmap',
   ]) {
     hook(name, (original, args) => {
       const start = performance.now();
@@ -135,27 +139,72 @@ async function turn() {
   }
 }
 
-async function trial(archive, disable) {
+// Include the lead-in to the first camera move. A smaller peak during
+// the turn is little use if the same hitch has moved to the first step.
+function recordArrival() {
+  const starts = [];
+  let current;
+  Object.defineProperty(window, 'lb', {
+    configurable: true,
+    get: () => current,
+    set(value) {
+      current = value;
+      const engine = value?.e;
+      if (!engine?.post) return;
+      const { post } = engine,
+        render = post.render;
+      post.render = function (scene, camera, ...args) {
+        if (!engine.streetFrame) return render.apply(this, arguments);
+        starts.push(performance.now());
+        window.cam = camera;
+        return render.call(this, scene, camera, ...args);
+      };
+      window.arrival = () => {
+        post.render = render;
+        const sorted = starts
+          .slice(1)
+          .map((t, i) => t - starts[i])
+          .sort((a, b) => a - b);
+        return {
+          first: starts[0],
+          frames: starts.length,
+          peak: sorted.at(-1),
+          p95: sorted[Math.ceil(0.95 * sorted.length) - 1],
+          textures: engine.r.info.memory.textures,
+        };
+      };
+    },
+  });
+}
+
+async function trial(archive, disable, tier) {
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL ?? 'chrome' });
   try {
-    const page = await browser.newPage({ viewport: { width: 1120, height: 710 } });
+    const page = await browser.newPage({
+      viewport: tier === 'mini' ? { width: 320, height: 680 } : { width: 1120, height: 710 },
+      hasTouch: tier === 'mini',
+    });
+    if (campus) await page.addInitScript(recordArrival);
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
     page.on('console', (m) => {
       if (/shader error|webgl.*invalid/i.test(m.text())) errors.push(m.text());
     });
-    await page.addInitScript((disable) => {
-      sessionStorage.setItem('lb.force', '1');
-      localStorage.setItem('lb.quality', '"high"');
-      localStorage.setItem('leuven.multiplayer', 'off');
-      localStorage.setItem('leuven.language.v1', 'en');
-      if (!disable) return;
-      const gl = WebGL2RenderingContext.prototype,
-        get = gl.getExtension;
-      gl.getExtension = function (name) {
-        return name === 'KHR_parallel_shader_compile' ? null : get.apply(this, arguments);
-      };
-    }, disable);
+    await page.addInitScript(
+      ({ disable, tier }) => {
+        sessionStorage.setItem('lb.force', '1');
+        localStorage.setItem('lb.quality', JSON.stringify(tier));
+        localStorage.setItem('leuven.multiplayer', 'off');
+        localStorage.setItem('leuven.language.v1', 'en');
+        if (!disable) return;
+        const gl = WebGL2RenderingContext.prototype,
+          get = gl.getExtension;
+        gl.getExtension = function (name) {
+          return name === 'KHR_parallel_shader_compile' ? null : get.apply(this, arguments);
+        };
+      },
+      { disable, tier },
+    );
     // Compare saved production bundles on one map and one local server.
     // The test runner must not serve arbitrary paths from the archive.
     if (archive)
@@ -166,14 +215,29 @@ async function trial(archive, disable) {
           return route.fulfill({ path: join(archive, path === '/' ? 'index.html' : path) });
         return route.continue();
       });
-    await page.goto(origin + '/?roam=94.26742,75.98340,2.96706&camera=first&pitch=0.16&light=night&torch=off', {
-      waitUntil: 'domcontentloaded',
-    });
+    const spot = campus ? '-1972.61316,344.61557,1.12170' : '94.26742,75.98340,2.96706';
+    await page.goto(
+      origin + '/?roam=' + spot + '&camera=first&pitch=0.16&light=' + (campus ? 'day' : 'night') + '&torch=off',
+      {
+        waitUntil: 'domcontentloaded',
+      },
+    );
     await page.waitForSelector('.street-head span:text("Free roam")');
     const select = (name, value) => page.getByLabel(name, { exact: true }).selectOption(value, { force: true });
-    await select('Weather', 'rain');
+    await select('Weather', campus ? 'clear' : 'rain');
     await select('Travel motion', 'full');
     await page.waitForFunction(() => !window.lb.e.city.pending);
+    if (campus) {
+      await page.waitForTimeout(1200);
+      const arrival = await page.evaluate(() => window.arrival());
+      const first = await page.evaluate(turn);
+      const repeat = await page.evaluate(turn);
+      assert.deepEqual(errors, []);
+      assert.equal(first.tier, tier);
+      assert.ok(arrival.frames > 1 && arrival.first > 0);
+      const textures = await page.evaluate(() => window.lb.e.r.info.memory.textures);
+      return { tier, arrival, first, repeat, textures };
+    }
     await page.getByRole('button', { name: 'Ride motorcycle (E)', exact: true }).waitFor();
     await page.keyboard.press('e');
     await page.waitForFunction(() => window.lb.U.uTorch.value.w > 110);
@@ -200,9 +264,11 @@ async function trial(archive, disable) {
 // Alternate the order to keep first-run effects from favouring a build.
 const versions = archives.length ? archives : [undefined];
 for (let i = 0; i < +count; i++) {
-  for (const disable of i % 2 ? [true, false] : [false, true]) {
+  for (const variant of i % 2 ? [true, false] : [false, true]) {
+    const disable = !campus && variant,
+      tier = campus && variant ? 'mini' : 'high';
     for (const archive of (i + Number(disable)) % 2 ? [...versions].reverse() : versions) {
-      console.log(JSON.stringify({ trial: i + 1, disable, ...(await trial(archive, disable)) }));
+      console.log(JSON.stringify({ trial: i + 1, disable, ...(await trial(archive, disable, tier)) }));
     }
   }
 }

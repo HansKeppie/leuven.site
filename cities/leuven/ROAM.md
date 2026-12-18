@@ -728,6 +728,10 @@ Look up at [the red wing on Ring Zuid](https://leuven.site/?roam=-1972.61316,344
 
 The [model](bake/kritieke.py) has three meshes and loads near the campus. The existing city walls still control walking. The [street renderer](../../web/src/game/kritieke.ts) adds flight clearance over the fans. The [browser walk](bake/verify-kritieke.mjs) checks the corner, courtyard, approach, ring, line 11 stop, opposite end and roof. The platforms are several blocks away and the intervening wings can hide K1.
 
+[Start at the corner by Spoed](https://leuven.site/?roam=-1972.61316,344.61557,1.12170&camera=first&pitch=0.16&light=day&torch=off) and pan across the crossing. After the first street frame, [idle preparation](../../web/src/game/turnPrograms.ts) links the nearby campus signs and crossings. It uses separate idle callbacks to upload the skin and clothing textures that a short turn could expose. The search covers 44 metres in portrait and 60 in landscape. With no spare time the normal draw loads the textures.
+
+Use `--campus` on the [turn profiler](bake/profile-motorcycle-turn.mjs) to measure the first street frame, both turns on the same page, slow GL calls and the number of textures. This mode compares a wide high view with a 320 px mini view. Each trial starts a fresh browser for each view. Compare the first turn against the repeat and check that work has not just moved to startup.
+
 The [slat filter](../../web/src/game/slats.ts) keeps the actual blades and the timber boards at the line 11 shelter in close views. As the gaps become too small to resolve, the shader averages the material over the height of a pixel. The [moving camera check](bake/verify-slat-filter.mjs) compares the red channel of the linear base colour with and without filtering in the same draw. It checks close detail at 3.5 m and movement at 16, 37 and 63 m. It isolates the two surfaces so passing traffic cannot change the comparison.
 
 ```sh
@@ -735,6 +739,7 @@ blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/kr
 npm test -- cities/leuven/tests/kritieke.test.ts
 node --import tsx cities/leuven/bake/verify-kritieke.mjs http://localhost:8787 shots/kritieke
 node --import tsx cities/leuven/bake/verify-slat-filter.mjs http://localhost:8787 shots/slats
+node --import tsx cities/leuven/bake/profile-motorcycle-turn.mjs http://127.0.0.1:8787 3 --campus > shots/campus-turn.jsonl
 ```
 
 ## Station clock at dusk
