@@ -2209,13 +2209,13 @@ export function enterStreet(
         help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
       };
     }
-    const coffee = coffeeHouse.visit(person);
-    if (coffee) {
+    const roastery = coffeeHouse.visit(person);
+    if (roastery) {
       const height = windows.loadedHeight(madmum.file);
       if (height !== undefined) return {
-        ...coffee, room: coffeeHouse, site: coffeeDoor, name: 'Madmum',
+        ...roastery, room: coffeeHouse, site: coffeeDoor, name: 'Madmum',
         height: height + coffeeHouse.y, pavement: 1.25, detail: 'Coffee roaster and espresso bar',
-        action: coffee.inside ? 'Back to Tiensestraat (E)' : 'Enter Madmum (E)',
+        action: roastery.inside ? 'Back to Tiensestraat (E)' : 'Enter Madmum (E)',
         help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
       };
     }
