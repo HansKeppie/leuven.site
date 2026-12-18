@@ -410,7 +410,7 @@ export function enterStreet(
   const prepareMesh = prepareLanding(en.r, scene, cam, () => en.post.rt, en.city.streetGround(), follow.model.root, signal);
   const turf = streetTurf(scene, floor, (x, z) => traversal.canPlant(x, z));
   // The ground can finish loading on the very first movement frame.
-  prepareMesh(turf.mesh);
+  prepareMesh(turf.mesh, 'uniforms');
   // The full 30CC building replaces the old ground-floor shopfront.
   const central = (layouts.details?.centralStorefronts ?? []).filter((s) => s.id !== 'schouwburg');
   const leuvenStreetscape = addLeuvenStreetscape(

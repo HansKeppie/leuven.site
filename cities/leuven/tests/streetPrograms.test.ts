@@ -575,3 +575,61 @@ it('links the packed ground and the first complete rig during loading, restoring
   returning.add(new T.Group());
   expect(calls).toHaveLength(3);
 });
+
+it('hides empty pavement and restores the exact same grass when the camera returns', () => {
+  const turf = streetTurf(new T.Scene(), () => 0, (x) => x > 12);
+  const mesh = turf.mesh;
+  expect(mesh.visible).toBe(false);
+  turf.update(0, 0, true);
+  expect(mesh.geometry.instanceCount).toBe(0);
+  expect(mesh.visible).toBe(false);
+  turf.update(0.5, 0, true);
+  expect(mesh.visible).toBe(false);
+  turf.update(24, 0, true);
+  expect(mesh.visible).toBe(true);
+  const blades = mesh.geometry.instanceCount;
+  const roots = mesh.geometry.getAttribute('tuft') as T.InstancedBufferAttribute;
+  const version = roots.version;
+  expect(blades).toBeGreaterThan(1000);
+  turf.update(24, 0, false);
+  expect(mesh.visible).toBe(false);
+  turf.update(24, 0, true);
+  expect(mesh.visible).toBe(true);
+  expect(mesh.geometry.instanceCount).toBe(blades);
+  expect(roots.version).toBe(version);
+  turf.update(0, 0, true);
+  expect(mesh.visible).toBe(false);
+  expect(mesh.geometry.instanceCount).toBe(0);
+  turf.dispose();
+});
+
+it('resolves new turf uniforms only after linking and only while the scene and program live', async () => {
+  for (const mode of ['live', 'cached', 'disposed', 'aborted']) {
+    const controller = new AbortController();
+    const scene = new T.Scene();
+    let reads = 0;
+    const program = { program: true, getUniforms() { reads++; } };
+    const programs = mode === 'cached' ? [program] : [];
+    let complete!: () => void;
+    const ready = new Promise<void>(resolve => { complete = resolve; });
+    const driver = {
+      getRenderTarget: () => null,
+      setRenderTarget() {},
+      info: { programs },
+      compileAsync() {
+        if (!programs.length) programs.push(program);
+        return ready;
+      },
+    } as unknown as T.WebGLRenderer;
+    const prepare = prepareLanding(driver, scene, new T.PerspectiveCamera(), () => new T.WebGLRenderTarget(),
+      [], new T.Group(), controller.signal);
+    prepare(new T.Mesh(), 'uniforms');
+    expect(reads).toBe(0);
+    if (mode === 'aborted') controller.abort();
+    if (mode === 'disposed') program.program = false;
+    complete();
+    await ready;
+    expect(reads).toBe(mode === 'live' ? 1 : 0);
+    controller.abort();
+  }
+});

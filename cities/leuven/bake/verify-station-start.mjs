@@ -3,9 +3,12 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { pondView } from '../../../shared/stadspark.ts';
 import { streetWalk } from './streetWalk.mjs';
 const origin = process.argv[2] ?? 'http://127.0.0.1:8787';
 const local = new URL(origin).protocol !== 'https:';
+const grass = process.argv.includes('--park');
+const prepared = process.argv.includes('--prepared');
 const count = local ? Number(process.env.TRIALS ?? 1) : 1;
 assert.ok(Number.isInteger(count) && count > 0);
 const out = process.argv[3] ?? 'shots/station-start';
@@ -32,6 +35,52 @@ for (let run = 0; run < count; run++)
         const samples = (window.samples = []);
         let f, active, real, prev;
         const now = () => performance.now();
+        // Terrain linking starts before the engine publishes window.lb.
+        // Observe Three's existing completion polls and queries. Asking the
+        // driver for extra status here would change what we're measuring.
+        const turf = (window.turf = { polls: 0, lookups: 0, pollMs: 0, statusMs: 0 });
+        const proto = WebGL2RenderingContext.prototype;
+        const source = proto.shaderSource,
+          attach = proto.attachShader,
+          status = proto.getProgramParameter;
+        const lookup = proto.getUniformLocation,
+          link = proto.linkProgram;
+        let vertex, grass;
+        proto.shaderSource = function (shader, text) {
+          if (text.includes('attribute vec4 tuft;')) vertex = shader;
+          return source.apply(this, arguments);
+        };
+        proto.attachShader = function (program, shader) {
+          if (vertex && shader === vertex) grass = program;
+          return attach.apply(this, arguments);
+        };
+        proto.linkProgram = function (program) {
+          if (program === grass) turf.link = now();
+          return link.apply(this, arguments);
+        };
+        proto.getProgramParameter = function (program, key) {
+          if (program !== grass) return status.apply(this, arguments);
+          const start = now(),
+            result = status.apply(this, arguments);
+          if (key === 0x91b1) {
+            // COMPLETION_STATUS_KHR
+            turf.polls++;
+            turf.pollMs += now() - start;
+            if (result) turf.ready ??= now();
+          } else if (key === this.LINK_STATUS) {
+            turf.statusMs += now() - start;
+          }
+          return result;
+        };
+        proto.getUniformLocation = function (program) {
+          if (program === grass) {
+            turf.lookups++;
+            turf.first ??= now();
+          }
+          const location = lookup.apply(this, arguments);
+          if (program === grass) turf.last = now();
+          return location;
+        };
         window.readyTime = 0;
         window.inputTime = 0;
         window.viewTime = 0;
@@ -132,12 +181,27 @@ for (let run = 0; run < count; run++)
             }
             r.renderBufferDirect = function (camera, scene, g, m, o) {
               if (!f) return direct.apply(this, arguments);
+              const firstTurf = o.name === 'Street turf' && turf.draw === undefined;
               active = o;
               const start = now(),
                 ln = f.links,
                 us = f.uniforms;
               const res = direct.apply(this, arguments),
                 ms = now() - start;
+              if (firstTurf) {
+                turf.draw = start;
+                turf.frame = samples.length;
+                turf.drawMs = ms;
+                turf.drawLookups = f.uniforms - us;
+                turf.instances = g.instanceCount;
+                if (g.instanceCount) {
+                  const roots = g.getAttribute('tuft').array;
+                  let hash = 0;
+                  for (const n of new Uint32Array(roots.buffer, roots.byteOffset, 4 * g.instanceCount))
+                    hash = Math.imul(hash ^ n, 16777619);
+                  turf.roots = hash;
+                }
+              }
               active = undefined;
               f.draw += ms;
               f.n++;
@@ -246,14 +310,24 @@ for (let run = 0; run < count; run++)
         start = resolve;
       });
       await page.exposeFunction('reportStart', start);
-      await page.goto(origin + '/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off', {
-        waitUntil: 'domcontentloaded',
-      });
+      const drop = grass ? pondView : { x: 1005, z: -132, yaw: 0.44192 };
+      await page.goto(
+        origin + '/?roam=' + [drop.x, drop.z, drop.yaw] + '&camera=first&pitch=-0.16&light=dusk&torch=off',
+        {
+          waitUntil: 'domcontentloaded',
+        },
+      );
       await Promise.race([began, page.waitForFunction(() => window.readyTime > 0)]);
+      // At the pond, hold the eye fixed until the first visible patch.
+      // Compare the exact same roots at both widths and on both builds.
+      if (grass) await page.waitForFunction(() => window.turf.instances > 0);
       await page.keyboard.down('w');
       await page.waitForFunction(() => window.moved > 0);
       await page.keyboard.up('w');
-      await page.waitForFunction(() => window.samples.length > 70 && window.firstComplete > 0);
+      await page.waitForFunction(
+        (grass) => window.samples.length > 70 && (grass ? window.turf.instances > 0 : window.firstComplete > 0),
+        grass,
+      );
       const trace = await page.evaluate(() => {
         const stats = window.samples;
         const first = (test) => stats.findIndex(test);
@@ -265,6 +339,7 @@ for (let run = 0; run < count; run++)
 
         return {
           preflight: window.preflight,
+          turf: window.turf,
           eventTime: window.eventTime,
           ready: window.readyTime,
           view: window.viewTime,
@@ -272,9 +347,9 @@ for (let run = 0; run < count; run++)
           input: window.inputTime,
           moved: window.moved,
           stats: stats.slice(0, 10),
-          busAt: stats[bus].drawn,
-          walkAt: stats[walk].drawn,
-          fleetAt: stats[fleet].start + stats[fleet].pre,
+          busAt: stats[bus]?.drawn,
+          walkAt: stats[walk]?.drawn,
+          fleetAt: fleet >= 0 ? stats[fleet].start + stats[fleet].pre : undefined,
           firstBus: bus,
           firstFleet: fleet,
           firstWalk: walk,
@@ -284,20 +359,44 @@ for (let run = 0; run < count; run++)
         };
       });
       if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
-      assert.ok(Math.hypot(trace.home[0] - 1005, trace.home[1] + 132) < 0.3);
+      assert.ok(Math.hypot(trace.home[0] - drop.x, trace.home[1] - drop.z) < 0.3);
       assert.ok(trace.distance > 0.001);
       assert.deepEqual(trace.progress, [['Boekarest'], ['Rechtestraat']]);
-      assert.ok(trace.firstBus >= trace.firstFleet && trace.firstWalk >= 0 && trace.firstFleet >= 0);
+      if (!grass) assert.ok(trace.firstBus >= trace.firstFleet && trace.firstWalk >= 0 && trace.firstFleet >= 0);
       const first = trace.stats[0];
       const peak = Math.max(...trace.stats.slice(1).map((f) => f.work));
       const key = trace.moved - trace.eventTime;
+      if (!grass)
+        console.log(
+          width,
+          'first, slowest following frame, key to movement, first bus, walker, complete ms',
+          ...[first.work, peak, key, trace.busAt, trace.walkAt, trace.complete].map((x) => x.toFixed(1)),
+        );
+      const { turf } = trace;
+      assert.ok(turf.first >= turf.link && turf.first <= turf.last && turf.lookups > 0);
+      if (grass) assert.ok(turf.instances > 0 && turf.draw >= turf.link);
+      else assert.equal(turf.instances ?? 0, 0);
+      if (prepared) {
+        assert.equal(turf.drawLookups ?? 0, 0, 'First draw still resolved uniforms');
+        if (!grass) assert.equal(turf.draw, undefined, 'Empty paving submitted turf');
+      }
+      if (grass) {
+        const first = results.at(0)?.turf;
+        if (first) assert.deepEqual([turf.instances, turf.roots], [first.instances, first.roots]);
+      }
       console.log(
         width,
-        'first, slowest following frame, key to movement, first bus, walker, complete ms',
-        ...[first.work, peak, key, trace.busAt, trace.walkAt, trace.complete].map((x) => x.toFixed(1)),
+        'turf frame, instances, lookups during draw, total lookups, draw ms, link status ms, completion to first lookup ms',
+        turf.frame ?? 'skipped',
+        turf.instances ?? 0,
+        turf.drawLookups ?? 0,
+        turf.lookups,
+        turf.drawMs?.toFixed(2) ?? 0,
+        turf.statusMs.toFixed(2),
+        turf.ready === undefined ? 'no completion signal' : (turf.first - turf.ready).toFixed(2),
       );
       results.push({ width, ...trace });
-      if (run === 0) await shot('station-' + width);
+      if (run === 0) await shot((grass ? 'turf-' : 'station-') + width);
     });
   }
 await writeFile(join(out, 'frames.json'), JSON.stringify(results, null, 2));

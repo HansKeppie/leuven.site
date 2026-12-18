@@ -15,11 +15,20 @@ export function prepareLanding(
   player: T.Group,
   signal: AbortSignal,
 ) {
-  function link(root: T.Object3D) {
+  function link(root: T.Object3D, resolve?: 'uniforms') {
     const previous = renderer.getRenderTarget();
     try {
       renderer.setRenderTarget(target());
-      void renderer.compileAsync(root, camera, scene);
+      // The ground can first appear on a movement frame. For one
+      // freshly linked mesh, resolve locations in the loading interval
+      // even when the initial patch happens to be empty pavement.
+      const programs = resolve ? renderer.info.programs : undefined;
+      const n = programs?.length ?? 0;
+      const ready = renderer.compileAsync(root, camera, scene);
+      const fresh = programs?.[n];
+      if (fresh) void ready.then(() => {
+        if (!signal.aborted && fresh.program) fresh.getUniforms();
+      });
     } finally {
       renderer.setRenderTarget(previous);
     }

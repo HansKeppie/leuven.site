@@ -107,6 +107,27 @@ npm test -- cities/leuven/tests/streetPrograms.test.ts cities/leuven/tests/actor
 TRIALS=6 node --import tsx cities/leuven/bake/verify-station-start.mjs http://127.0.0.1:8787 shots/station-start
 ```
 
+#### First step on the paving
+
+[Walk forward at the station](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off). The paving has no grass, but the renderer used to submit an empty mesh and look up 38 shader inputs on that first draw. In one desktop run the driver had signalled completion 348 ms earlier and the submission still took 16.3 ms. The [landing code](../../web/src/game/streetPrograms.ts) now looks up those inputs when the shader finishes linking. [Street turf](../../web/src/game/streetTurf.ts) hides empty patches and keeps the previous roots when a view is briefly disabled.
+
+Six fresh Chrome runs per build and width, alternating the order against `9385906` on the same local map. Mini quality, M4 Mac mini at 60 Hz. All times in milliseconds. The [trace](bake/verify-station-start.mjs) records the existing driver polls, the first lookup and the first submission separately. The longest waits for movement improved on desktop. Phone width showed no corresponding gain.
+
+| Measure | 375 px before | 375 px after | 1440 px before | 1440 px after |
+| --- | ---: | ---: | ---: | ---: |
+| Median key to first movement | 14.2 | 14.6 | 16.9 | 15.9 |
+| Slowest key to first movement | 15.6 | 16.8 | 42.0 | 19.8 |
+| Median complete scene | 1429.8 | 1440.5 | 1652.9 | 1652.6 |
+| Median empty grass submission | 2.3 | 0 | 2.7 | 0 |
+
+At [the pond in Sint-Donatuspark](https://leuven.site/?roam=176.66,520.48,1.377&camera=first&pitch=-0.16&light=dusk&torch=off), the stationary comparison found 1,714 clumps, matching positions, scales and seeds on both builds at both widths. The first patch appeared on the third street frame in the final check. The new draw required no uniform lookups and took 0.1 ms at either width. Navigation and asset timing still vary. Compare the first patch by frame and check the root hash in `frames.json`.
+
+```sh
+npm test -- cities/leuven/tests/streetPrograms.test.ts
+TRIALS=6 node --import tsx cities/leuven/bake/verify-station-start.mjs http://127.0.0.1:8787 shots/paving --prepared
+node --import tsx cities/leuven/bake/verify-station-start.mjs http://127.0.0.1:8787 shots/pond-turf --park --prepared
+```
+
 #### First cars at the station
 
 [Face the bus stops at dusk](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off) in a narrow window. The [traffic test](bake/verify-first-traffic.mjs) measures the first frame that submits road vehicles to the main camera, excluding shadows. It also checks the previous 30 frames, the preparation frames, leaving early and resuming from the map.

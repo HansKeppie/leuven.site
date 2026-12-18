@@ -96,13 +96,16 @@ export function streetTurf(
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'Street turf';
+  mesh.visible = false;
   mesh.frustumCulled = false;
   scene.add(mesh);
   let lastX = Infinity, lastZ = Infinity;
   return {
     mesh,
     update(x: number, z: number, enabled: boolean) {
-      mesh.visible = enabled;
+      // A zero-instance mesh still makes Three bind the program and
+      // attributes. Keep the cached patch on a brief disable and return.
+      mesh.visible = enabled && geometry.instanceCount > 0;
       if (!enabled) return;
       if (Math.hypot(x - lastX, z - lastZ) < 1.15) return;
       lastX = x;
@@ -121,6 +124,7 @@ export function streetTurf(
         }
       }
       geometry.instanceCount = n;
+      mesh.visible = n > 0;
       tuft.clearUpdateRanges();
       if (n) {
         tuft.addUpdateRange(0, n * 4);
