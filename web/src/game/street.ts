@@ -300,6 +300,7 @@ import type { StreetLayouts } from '../../../shared/streetDetails.ts';
 import { addMarketTerraces } from './streetPropsFinish.ts';
 import { streetMinimap } from './minimap.ts';
 import { createStreetProp } from './art.ts';
+import { parkedShadows } from './parkedShadows.ts';
 import { nearbyProps, placeLamp, type StreetProp } from './nearbyProps.ts';
 import { excursions, entrance, type Outing } from './excursions.ts';
 import { jumpFrom, jumpShadow } from './jump.ts';
@@ -584,6 +585,7 @@ export function enterStreet(
   const streetDetails = addStreetDetails(scene, floor, layouts);
   const mechelsestraat = addMechelsestraat(scene, floor, layouts.details?.mechelsestraat);
   const mechelsestraatShops = addMechelsestraatShops(scene, floor, layouts.details?.mechelsestraat);
+  const bicycleShadows = parkedShadows();
   let propTick = -Infinity;
   const propTemplates = new Map<string, THREE.Group>(),
     visibleProps = new Map<number, THREE.Group>();
@@ -4857,7 +4859,10 @@ export function enterStreet(
     en.frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     en.city.update(cam, en.frustum, cam.position, traversal.groundReady ? tileBudget.next(dt) : 2);
     if (traversal.groundReady && rhythm) living?.activity.update(x, z, Date.now() / 1000, rhythm, nav);
-    if (traversal.groundReady) living?.update(x, z, traversal.heightRevision, rhythm?.day);
+    if (traversal.groundReady) {
+      const racks = living?.update(x, z, traversal.heightRevision, rhythm?.day);
+      if (racks && bicycleShadows.updateBatches(racks)) en.sDirty = true;
+    }
     if (traversal.groundReady) transit?.update(x, z, Date.now(), rail.active, bus.onboard);
     setText(speech.service, bus.onboard ? '' : transitNotice.textContent ?? '');
     streetDetails.update(x, z, traversal.heightRevision);
@@ -4908,6 +4913,8 @@ export function enterStreet(
     if (!nave) en.streetShadow(
       shadowCentre,
       [
+        ...bicycleShadows.batches,
+        ...bicycleShadows.props,
         ...areas.casters,
         ...townHall.casters,
         ...southPortal.casters,
@@ -5111,6 +5118,7 @@ export function enterStreet(
           visibleProps.delete(i);
         }
       });
+      if (bicycleShadows.updateProps(visibleProps, props, x, z)) en.sDirty = true;
     }
     contacts.start();
     musician.shade(contacts);
@@ -5404,6 +5412,7 @@ export function enterStreet(
     turf.dispose();
     mirror.dispose();
     actorShadows.dispose();
+    bicycleShadows.dispose();
     shopfronts.dispose();
     centralStorefronts.dispose();
     leuvenStreetscape.dispose();

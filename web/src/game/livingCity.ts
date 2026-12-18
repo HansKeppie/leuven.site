@@ -211,6 +211,7 @@ export function livingCity(
     });
   const material = propMaterial(reach);
   const batches = new Map<string, THREE.InstancedMesh>();
+  const parkedBikes: THREE.InstancedMesh[] = [];
   const matrix = new THREE.Matrix4(),
     tint = new THREE.Color();
   let day = -1,
@@ -248,6 +249,7 @@ export function livingCity(
       if (group) group.push(site);
       else groups.set(key, [site]);
     }
+    parkedBikes.length = 0;
     for (const batch of batches.values()) batch.visible = false;
     for (const [key, items] of groups) {
       let batch = batches.get(key);
@@ -285,7 +287,11 @@ export function livingCity(
       batch.instanceMatrix.needsUpdate = true;
       batch.instanceColor!.needsUpdate = true;
       batch.computeBoundingSphere();
+      const kind = items[0][0];
+      if (key.startsWith('close-') && (kind === 'bike' || kind === 'rack' || kind === 'cargo' || kind === 'fallen'))
+        parkedBikes.push(batch);
     }
+    return parkedBikes;
   }
   return {
     activity,

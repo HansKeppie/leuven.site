@@ -129,23 +129,33 @@ export const STREET_SOLAR_SHADOW_FRAG = /* glsl */ `
 // receiver plane so it does not cut streaks into a receding road or facade.
 float streetSolarAt(vec3 world, vec3 normal){
   if(uShadowOn<.5) return 1.;
-  float facing=max(dot(normal,uSunDir),.16);
-  float normalBias=clamp(uShadowWorld*(.27+.42*(1.-facing)),.016,.093);
+  float facing=max(dot(normal,uSunDir),.05);
+  float normalBias=min(.014,uShadowWorld*.085)*(.4+.6*facing);
   vec3 s=(uShadowMat*vec4(world+normal*normalBias,1.)).xyz*.5+.5;
   float edge=min(min(s.x,1.-s.x),min(s.y,1.-s.y));
   if(edge<=0.||s.z<0.||s.z>=1.) return 1.;
   vec3 right=vec3(uShadowMat[0].x,uShadowMat[1].x,uShadowMat[2].x);
   vec3 up=vec3(uShadowMat[0].y,uShadowMat[1].y,uShadowMat[2].y);
   float perMetre=.5*length(vec3(uShadowMat[0].z,uShadowMat[1].z,uShadowMat[2].z));
-  vec2 slope=clamp(vec2(dot(normal,normalize(right)),dot(normal,normalize(up)))/facing,-2.5,2.5);
+  // At 3.2 degrees two successive rows can be almost 18 texels apart
+  // in depth. One comparison depth for a hardware bilinear lookup puts
+  // part of even an empty pavement in shadow. Correct each centre first.
+  vec2 slope=vec2(dot(normal,normalize(right)),dot(normal,normalize(up)))/facing;
   vec2 dz=slope*uShadowWorld*perMetre;
-  float z=s.z-perMetre*(.028+.014*(1.-facing));
-  vec2 a=vec2(.95,.39), b=vec2(-.39,.95);
-  float visible=.28*texture(uShadowMap,vec3(s.xy,z));
-  visible+=.18*texture(uShadowMap,vec3(s.xy+a*uShadowTexel,z+dot(a,dz)));
-  visible+=.18*texture(uShadowMap,vec3(s.xy-a*uShadowTexel,z-dot(a,dz)));
-  visible+=.18*texture(uShadowMap,vec3(s.xy+b*uShadowTexel,z+dot(b,dz)));
-  visible+=.18*texture(uShadowMap,vec3(s.xy-b*uShadowTexel,z-dot(b,dz)));
+  vec2 grid=s.xy/uShadowTexel-.5;
+  vec2 f=fract(grid);
+  vec2 corner=(floor(grid)+.5)*uShadowTexel;
+  float z=s.z-dot(f,dz)-perMetre*.012;
+  vec2 stepUV=vec2(uShadowTexel,0.);
+  float a=texture(uShadowMap,vec3(corner,z));
+  float b=texture(uShadowMap,vec3(corner+stepUV,z+dz.x));
+  float c=texture(uShadowMap,vec3(corner+stepUV.yx,z+dz.y));
+  float d=texture(uShadowMap,vec3(corner+uShadowTexel,z+dz.x+dz.y));
+  // Ease the sub-texel transition at walking distance. Restore the
+  // full linear footprint gradually as details shrink on screen.
+  float farWeight=smoothstep(7.,26.,distance(cameraPosition,world));
+  vec2 w=mix(f*f*(3.-2.*f),f,farWeight);
+  float visible=mix(mix(a,b,w.x),mix(c,d,w.x),w.y);
   return mix(1.,visible,smoothstep(0.,.06,edge));
 }
 `;

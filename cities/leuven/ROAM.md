@@ -365,6 +365,19 @@ node --import tsx cities/leuven/bake/verify-twilight.mjs http://127.0.0.1:8787 s
 node --import tsx cities/leuven/bake/verify-sunset.mjs http://127.0.0.1:8787 shots/sunset
 ```
 
+## Low sun on parked bicycles
+
+[Stand beside the blue bicycle](https://leuven.site/?roam=203.57685,146.79485,-1.059&camera=first&pitch=-0.78&light=day&torch=off). In clear weather, compare the light under the frame at midday and in the morning. Press **E** to ride away. The parked shadow should leave with the bike. Look up at the [balcony railings on Mechelsestraat](https://leuven.site/?roam=-74.94749,-196.55664,2.03837&camera=first&pitch=0.402&light=morning&torch=off) and pan slowly across them.
+
+Near the player, [parked frames and racks](../../web/src/game/parkedShadows.ts) join the existing static street shadow map. The [filter](../../web/src/engine/env.ts) adjusts the depth of each of four samples to the receiving surface before it blends them. Fine details such as individual spokes can still fall between texels. The [low sun check](bake/verify-low-sun.mjs) measures an unobstructed plane and the base of a one-metre panel at four sun elevations and three texel sizes, then checks the parked and mounted states.
+
+```sh
+npm test -- cities/leuven/tests/parkedShadows.test.ts
+node --import tsx cities/leuven/bake/verify-low-sun.mjs http://127.0.0.1:8787 shots/low-sun
+node --import tsx cities/leuven/bake/verify-street-shadows.mjs http://127.0.0.1:8787
+node --import tsx cities/leuven/bake/verify-player-shadow.mjs http://127.0.0.1:8787 shots/player-shadow
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.
