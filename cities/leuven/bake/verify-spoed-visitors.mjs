@@ -3,6 +3,11 @@ import { emergencyRoom as room } from '../../../shared/spoed.ts';
 import { lightingWalk } from './lightingWalk.mjs';
 
 await lightingWalk('Visitors at Spoed', async ({ page, arrive, walk, aim, look, select, shot, phone }) => {
+  // The visitor walk also runs against the original reception release.
+  const clipped = () => {
+    const { U } = window.lb;
+    return U.uPavingDoor ? Number(U.uPavingDoor.value.lengthSq() > 0) : U.uSpoedInside.value;
+  };
   const at = room.at, label = 'Reception and waiting room';
   const loaded = () => !!window.scene.getObjectByName('Spoed_Rider_Visitor');
   const read = () =>
@@ -33,7 +38,7 @@ await lightingWalk('Visitors at Spoed', async ({ page, arrive, walk, aim, look, 
   assert.ok(desk.door < 0.02 && desk.wheel > doorway.wheel + 14 && Math.abs(desk.staff) < 0.1, JSON.stringify(desk));
   await shot('check-in');
   await look('reading', at(4.361, -15.636), -0.245);
-  assert.equal(await page.evaluate(() => window.lb.U.uSpoedInside.value), 1);
+  assert.equal(await page.evaluate(clipped), 1);
   await look('row', at(-4.2, -17.5), -0.13);
   await aim(at(-0.91, -17.96), -0.245);
   await page.waitForFunction(() => window.scene.getObjectByName('Spoed_Rider_Visitor').rotation.y < 1.6);
@@ -43,7 +48,7 @@ await lightingWalk('Visitors at Spoed', async ({ page, arrive, walk, aim, look, 
   await walk(at(0, -14.27));
   await walk(at(0, -10.51));
   await walk(at(0, 2.45));
-  assert.equal(await page.evaluate(() => window.lb.U.uSpoedInside.value), 0);
+  assert.equal(await page.evaluate(clipped), 0);
   await phone(at(0.83, -16.3), at(0.83, -19.35), label);
   await page.waitForFunction(loaded);
   const frozen = await read();

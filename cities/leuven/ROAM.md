@@ -625,6 +625,17 @@ node --import tsx cities/leuven/bake/verify-spoed-visitors.mjs http://localhost:
 node --import tsx cities/leuven/bake/verify-spoed-probes.mjs http://localhost:8787 shots/spoed-probes
 ```
 
+## Street markings in hillside rooms
+
+The [paving survey](bake/verify-room-overlays.mjs) pans across Spoed, Raffat, Zarza, Stadhuis and Pepas. Each sample holds one street frame, switches off [polygon offset](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/polygonOffset) for the road markings and restores it. A third pass rejects pixels that change independently of the overlay. The script also looks back through the open bay and compares road and aerial views outside.
+
+A shallow angle can pull a road stripe through the rear wall. The [door plane](../../web/src/game/roomOverlay.ts) hides markings behind the entrance while the camera is inside one of the four affected rooms. The level Pepas floor is the control. This leaves the underlying terrain, route geometry and road through the door in place.
+
+```sh
+npm test -- cities/leuven/tests/roomOverlay.test.ts
+node --import tsx cities/leuven/bake/verify-room-overlays.mjs http://localhost:8787 shots/room-overlays
+```
+
 ## Gasthuisberg by bus
 
 Get off line 11 at **Gasthuisberg Kliniek perron 1** or [start under the shelter](https://leuven.site/?roam=-1693.84653,51.69835,1.55&camera=first&pitch=0.04&light=day&torch=off). In Explore, select **Set a marker**, search for **ER** and choose **Spoed UZ Leuven**. Follow the gold line to the crossing, then to the entrance. To return, search for **lijn 11** and mark the platform. Either result also supports a direct jump. The route and bus stop follow the playable city.

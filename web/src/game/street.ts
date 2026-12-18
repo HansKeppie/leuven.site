@@ -1,3 +1,4 @@
+import { pavingDoor } from './roomOverlay.ts';
 import { nearWestBridge, westBridgeRoof, westBridgeCeiling, WestBridgeTravel } from '../../../shared/rennes.ts';
 import { spoed, spoedArrival, emergencyRoom } from '../../../shared/spoed.ts';
 import { kater, katerArrival, jazzRoom, katerDoor, katerSteps } from '../../../shared/kater.ts';
@@ -5335,8 +5336,7 @@ export function enterStreet(
     // the street view back before the browser presents the frame, even
     // if the player cancels between two shelf photographs.
     const drawStreet = !closeUp || service.panel.open || bagel.panel.open || issues.panel.open || booking.panel.open || bookmark.panel.open;
-    U.uSpoedInside.value = indoors?.room === emergencyRoom && cam.position.y < indoors.height + 3.2 &&
-      emergencyRoom.visit(cam.position)?.inside ? 1 : 0;
+    pavingDoor(U.uPavingDoor.value, cam.position, indoors);
     const guestView = customers.portrait(cam, orders.panel);
     if (guestView) {
       // The counter camera looks back across the player's normal position.
@@ -5469,7 +5469,7 @@ export function enterStreet(
     en.post.dof = oldDof;
     en.post.edgeK = oldEdges;
     U.uStreet.value = 0;
-    U.uSpoedInside.value = 0;
+    U.uPavingDoor.value.set(0, 0, 0);
     U.uStreetReflOn.value = 0;
     U.uTrafficOn.value = previous.traffic;
     U.uPlain.value = previous.plain;
