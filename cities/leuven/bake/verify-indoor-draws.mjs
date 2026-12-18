@@ -18,6 +18,32 @@ await streetWalk('Indoor draws', async ({ page, arrive, walk, aim, position, sho
       return compile.call(this, shader);
     };
   });
+  if (process.env.UPLOADS === '1') {
+    await page.addInitScript(() => {
+      // Time WebGL submission on the CPU. Driver and GPU work can continue
+      // asynchronously. Use animation frame intervals for the whole walk.
+      const gl = WebGL2RenderingContext.prototype;
+      window.uploads = { textures: 0, buffers: 0, large: 0 };
+      for (const name of [
+        'bufferData',
+        'bufferSubData',
+        'texImage2D',
+        'texSubImage2D',
+        'texStorage2D',
+        'generateMipmap',
+      ]) {
+        const submit = gl[name];
+        const kind = name.startsWith('buffer') ? 'buffers' : 'textures';
+        gl[name] = function (...args) {
+          const start = performance.now();
+          const result = submit.apply(this, args);
+          window.uploads[kind] += performance.now() - start;
+          if (kind === 'textures' && args.at(-1)?.width * args.at(-1)?.height >= 512 * 512) window.uploads.large++;
+          return result;
+        };
+      }
+    });
+  }
   if (new URL(origin).protocol === 'https:') {
     await page.route('**/*', (route) => {
       const req = route.request(),
@@ -43,6 +69,7 @@ await streetWalk('Indoor draws', async ({ page, arrive, walk, aim, position, sho
 
     await page.evaluate(() => {
       const { post, city, r } = window.lb.e;
+      if (window.uploads) window.uploads.textures = window.uploads.buffers = window.uploads.large = 0;
       const draw = post.render;
       const prepare = r.compileAsync;
       window.prepared = 0;
@@ -63,6 +90,10 @@ await streetWalk('Indoor draws', async ({ page, arrive, walk, aim, position, sho
           ms: performance.now() - time,
           tiles: city.group.visible,
         });
+        if (window.uploads) {
+          if (data) Object.assign(data.at(-1), window.uploads);
+          window.uploads.textures = window.uploads.buffers = window.uploads.large = 0;
+        }
         if (!window.compare) return;
         // Hold the entire scene, time and lighting fixed. Draw this same
         // frame again with just the tile layer restored.
@@ -108,6 +139,16 @@ await streetWalk('Indoor draws', async ({ page, arrive, walk, aim, position, sho
         const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
         for (let i = 0; i < 45; i++) await frame();
         const samples = window.samples.slice(-40);
+        let peak;
+        if (window.uploads) {
+          const max = (key) => +Math.max(...window.samples.map((s) => s[key])).toFixed(2);
+          peak = {
+            renderMs: max('ms'),
+            textureMs: max('textures'),
+            bufferMs: max('buffers'),
+            largeImages: max('large'),
+          };
+        }
         window.samples = null;
         const median = (key) => samples.map((s) => s[key]).sort((a, b) => a - b)[20];
         const intervals = window.intervals.sort((a, b) => a - b);
@@ -116,6 +157,7 @@ await streetWalk('Indoor draws', async ({ page, arrive, walk, aim, position, sho
         while (window.compare) await frame();
         return {
           ...window.comparison,
+          peak,
           calls: median('calls'),
           triangles: median('triangles'),
           renderMs: +median('ms').toFixed(2),

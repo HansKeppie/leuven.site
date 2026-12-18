@@ -413,6 +413,16 @@ On first entry, [prepare up to three meshes per frame](../../web/src/game/street
 
 This spreads the work over the walk. It can prepare materials that never appear if you leave early. The first exit at Barbóék still took up to 50 ms in this run even with no shaders compiling on the way out.
 
+A second trace found the brick façade and the BEAUSI window uploading together as the guest turned towards the arch. On the first visit, the renderer now prepares one large image at a time between batches of shaders. It drops the queue on departure. Run the same walk with `PREPARE=1 UPLOADS=1` to record the CPU time spent submitting textures and geometry buffers to WebGL alongside frame intervals. Each column below is a separate peak.
+
+| Barbóék exit on mini | Texture uploads | Geometry uploads | Longest frame | 95th percentile |
+| --- | --- | --- | --- | --- |
+| First exit before | 27.0 ms | 1.0 ms | 50.1 ms | 16.7 ms |
+| First exit after | 0.2 ms | 0.5 ms | 16.8 ms | 16.8 ms |
+| Repeat exit after | 0.3 ms | 0.1 ms | 16.8 ms | 16.8 ms |
+
+All 16 pairs of views matched in this run. Image uploads still cost up to 17.5 ms on the way in. These are local Chrome measurements and the timings vary with traffic and the graphics driver.
+
 ### De Werf at Hogeschoolplein 5
 
 [Stand beneath the lanterns](https://leuven.site/?roam=75.19551,294.52474,2.481&camera=first&pitch=0.16) or choose **De Werf** in Explore. Walk between the benches to the counter. Turn left at the first row of chairs, then look back across the window table towards the square. Walk out or use **E** to return to the terrace.
