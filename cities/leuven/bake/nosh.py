@@ -409,6 +409,16 @@ def worktop():
                 (-0.014, 0, crust),
             ],
         )
+        speck = Random(87)
+        seeds = []
+        for i in range(58):
+            a = i * 2.399
+            r = speck.uniform(0.042, 0.069)
+            u, v = r * cos(a), r * sin(a)
+            seeds.append((a, u, v))
+            if i % 2 == 0:
+                rod((x + u, 0.029, v), (x + u, 0.0296, v), speck.uniform(0.0006, 0.0023), "e3b46d", 5)
+        part(name)
         ring(
             -x,
             0,
@@ -423,11 +433,7 @@ def worktop():
                 (-0.03, 0, crust),
             ],
         )
-        speck = Random(87)
-        for i in range(58):
-            a = i * 2.399
-            r = speck.uniform(0.042, 0.069)
-            u, v = r * cos(a), r * sin(a)
+        for a, u, v in seeds:
             rod(
                 (-x + u, 0.030, v),
                 (-x + u + 0.005 * sin(3 * a), 0.031, v + 0.005 * cos(3 * a)),
@@ -435,9 +441,7 @@ def worktop():
                 "222339" if dark else "fff4c6",
                 5,
             )
-            if i % 2 == 0:
-                rod((x + u, 0.029, v), (x + u, 0.0296, v), speck.uniform(0.0006, 0.0023), "e3b46d", 5)
-        part(name)
+        part(name + "Lid")
 
     for name, c, edge in [("Cheese", "fff4df", "e7cda2"), ("Avocado", "b7d641", "79a127")]:
         ring(
@@ -481,23 +485,8 @@ def worktop():
                     rod(end, (end[0] + sin(b) * 0.003, y + 0.0095, end[2] - cos(b) * 0.003), 0.0018, seed, 4)
         part(name)
 
-    # A paper sleeve with folded ends, a teal band and a round seal.
-    box(0, 0.0015, 0, 0.405, 0.002, 0.233, "efdcb9")
-    box(0, 0.046, 0, 0.191, 0.092, 0.183, "eee0bb")
-    for k in (-1, 1):
-        add(
-            [
-                (k * 0.095, 0.003, 0.091),
-                (k * 0.095, 0.091, 0.091),
-                (k * 0.106, 0.047, 0.003),
-                (k * 0.095, 0.091, -0.091),
-                (k * 0.095, 0.003, -0.091),
-            ],
-            [(0, 1, 2), (2, 3, 4)],
-            "c5986b",
-        )
-        add([(k * 0.095, 0.092, 0.09), (k * 0.106, 0.045, 0), (k * 0.095, 0.092, -0.09)], [(0, 1, 2)], "fff4de")
-    box(0, 0.046, 0, 0.062, 0.093, 0.185, navy)
+    # The paper itself bends at runtime. Keep the seal separate so
+    # it can settle onto the last fold before the ink goes on.
     turned(0, 0.093, 0, [(0, 0.041), (0.002, 0.041)], "db7637", 28)
     ring(0, 0.095, 0.023, [(0.004, 0, "ffe2a5"), (0.004, 0.001, "ffe2a5"), (-0.004, 0.001, "ffe2a5")], 24)
     part("Wrapped")

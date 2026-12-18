@@ -1,10 +1,11 @@
-import type { Object3D } from 'three';
+import type { Mesh, Object3D, Material } from 'three';
 import { bagelBar, noshPlan } from '../../../shared/nosh.ts';
 import { h } from '../ui/dom.ts';
 import type { CloseUp } from '../engine/closeUp.ts';
 import type { Translate } from './navigationLanguage.ts';
 import { bagelLayer, BagelOrder, ingredients, stationAt } from './bagelOrder.ts';
 import { BagelPickup, parcel, stampBagel } from './bagelPickup.ts';
+import { bagelPaper, wrapPose, wrapSeconds, wrapTime } from './bagelWrap.ts';
 import './bagelCounter.css';
 
 export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, focus: () => void) {
@@ -13,6 +14,8 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
   let station: ReturnType<typeof stationAt>;
   let floor: number | undefined;
   let pending = false;
+  let elapsed = wrapSeconds;
+  let paper: ReturnType<typeof bagelPaper> | undefined;
   const start = h('button', { hidden: true, onclick: open });
   const exit = h('button', { onclick: () => panel.close() });
   const title = h('h2', { id: 'bagel-title' });
@@ -44,6 +47,7 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
   function open() {
     if (start.hidden || panel.open) return;
     pause();
+    elapsed = wrapSeconds;
     panel.showModal();
     show();
   }
@@ -152,6 +156,7 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
         if (done) order.next();
         else {
           order.wrap();
+          elapsed = 0;
           if (order.ticket % 2 === 1) pickup = new BagelPickup(order.ticket);
         }
         show();
@@ -235,35 +240,69 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
         ) + ' (F)';
       if (start.textContent !== text) start.textContent = text;
     },
-    frame(): CloseUp | undefined {
+    dispose() {
+      paper?.mesh.geometry.dispose();
+    },
+    frame(dt: number, reduced: boolean): CloseUp | undefined {
       if (!pending || floor === undefined || !panel.open) return;
       const shelf = order.stage === 'bread';
       const depth = noshPlan.counter - (shelf ? 0.203 : 0.229);
       const centre = bagelBar.at(shelf ? -1.719 : 0.625, depth);
-      const pitch = shelf ? 0.79 : 0.86;
       const packed = order.stage === 'served';
+      if (packed) elapsed = reduced ? wrapSeconds : Math.min(wrapSeconds, elapsed + dt);
+      const moving = packed && elapsed < wrapSeconds;
+      const pose = wrapPose(packed ? elapsed : 0);
+      const pitch = shelf ? 0.79 : pose.pitch;
       const halfHeight = shelf ? 0.198 : 0.234;
-      const range = packed ? 0.542 : 0.478;
+      const range = pose.range;
       const eye = bagelBar.point(bagelBar.local(centre).u, depth + range * Math.cos(pitch));
       // Borrow the single room material, revealing the ingredients for
       // this exposure only. There are no extra draws on a normal walk.
       const model = scene.getObjectByName('Nosh_Room')?.parent;
       if (!model) return;
-      const meshes = order.pieces.map((name) => model.getObjectByName('Nosh_Bagel' + name + '_Room'));
+      const pieces = moving ? order.layers : order.pieces;
+      if (moving && elapsed >= 1.39) pieces.push('Wrapped');
+      const meshes = pieces.map((name) => model.getObjectByName('Nosh_Bagel' + name + '_Room'));
+      const lid =
+        pieces.length > 1 && pieces[1] !== 'Wrapped'
+          ? model.getObjectByName('Nosh_Bagel' + pieces[1] + 'Lid_Room')
+          : undefined;
       if (meshes.some((m) => !m)) return;
-      for (const m of meshes) m!.visible = true;
+      if (lid) {
+        meshes.push(lid);
+        lid.position.set(-pose.shift, pose.lid, 0);
+      }
+      for (const mesh of meshes) {
+        const part = mesh!;
+        part.visible = true;
+        if (part === lid || part === meshes[0]) continue;
+        if (part.name === 'Nosh_BagelWrapped_Room') part.position.y = pose.seal;
+        else part.position.set(pose.shift, pose.stack, 0);
+      }
+      if (packed && pose.paper > 0) {
+        const material = (meshes[0] as Mesh).material as Material;
+        paper ??= bagelPaper(material);
+        paper.mesh.material = material;
+        paper.bend(elapsed, pose.paper);
+        model.add(paper.mesh);
+      }
       return {
         ...eye,
-        y: floor + (shelf ? 1.158 : packed ? 1.157 : 1.133) + range * Math.sin(pitch),
+        y: floor + (shelf ? 1.158 : pose.aim) + range * Math.sin(pitch),
+        variant: { uniform: wrapTime, value: packed ? elapsed : 0 },
         pitch: -pitch,
         layer: bagelLayer,
         halfHeight,
         far: 1.3,
         target: photo,
         complete(ok) {
-          for (const m of meshes) m!.visible = false;
-          pending = !ok;
-          if (ok && packed) stampBagel(photo, order.ticket, pitch, range, halfHeight);
+          paper?.mesh.removeFromParent();
+          for (const m of meshes) {
+            m!.visible = false;
+            m!.position.set(0, 0, 0);
+          }
+          pending = moving || !ok;
+          if (ok && packed && !moving) stampBagel(photo, order.ticket, pitch, range, halfHeight);
         },
       };
     },

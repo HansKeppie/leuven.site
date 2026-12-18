@@ -1,4 +1,5 @@
 import type { MeshStandardMaterial } from 'three';
+import { wrapTime } from './bagelWrap.ts';
 import { U } from '../engine/env.ts';
 import { noshPlan } from '../../../shared/nosh.ts';
 
@@ -7,6 +8,7 @@ import { noshPlan } from '../../../shared/nosh.ts';
 export function noshLight(surface: MeshStandardMaterial) {
   surface.customProgramCacheKey = () => 'Nosh tiles and glass';
   surface.onBeforeCompile = (shader) => {
+    shader.uniforms.uWrap = wrapTime;
     shader.uniforms.uGrain = U.uNoise;
     shader.uniforms.uDusk = U.uLamps;
     shader.vertexShader =
@@ -16,7 +18,7 @@ export function noshLight(surface: MeshStandardMaterial) {
         '#include <begin_vertex>\n vNosh=position; vEye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix);',
       );
     shader.fragmentShader =
-      'varying vec3 vNosh, vEye; uniform sampler2D uGrain; uniform float uDusk;\n' +
+      'varying vec3 vNosh, vEye; uniform sampler2D uGrain; uniform float uDusk, uWrap;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `
@@ -32,7 +34,10 @@ export function noshLight(surface: MeshStandardMaterial) {
       float lightBox=0.;
       vec2 tile=p.xz*3.13;
       vec2 pixel=fwidth(tile);
-      if(abs(p.y)<.003) {
+      // The paper mesh uses local coordinates around the centre of the board.
+      if(uWrap>0. && abs(p.z)<.83 && side<.5 && p.y<.04){
+        diffuseColor.rgb*=.89+.15*texture2D(uGrain,p.xz*4.2).g;
+      }else if(abs(p.y)<.003) {
         vec2 f=abs(fract(tile)-.5);
         float petal=length(vec2(min(f.x,f.y),max(f.x,f.y)-.258));
         float lace=max(.007,max(pixel.x,pixel.y)*.65);
@@ -80,7 +85,11 @@ export function noshLight(surface: MeshStandardMaterial) {
         if(p.x>.32 && p.y<1.11){
           float timber=texture2D(uGrain,q*vec2(.58,12.4)).r;
           diffuseColor.rgb*=.63+.63*timber;
-          shade*=.28+.72*smoothstep(.017,.041,abs(ring-.055));
+          float centre=smoothstep(.095,.465,uWrap);
+          float feet=length(vec2(q.x+.098*(1.-centre),q.y));
+          float lid=length(vec2(q.x-.098*(1.-centre),q.y));
+          float bread=min(abs(feet-.055),abs(lid-.055)+.09*smoothstep(.0,.21,uWrap));
+          shade*=.28+.72*smoothstep(.017,.041,bread);
         }else if((p.x>.32 && p.y<1.143) || (p.x<.12 && p.y>1.132)){
           vec2 uvBread=p.xz+vec2(.43,.91)*p.y;
           float crumb=texture2D(uGrain,uvBread*5.7).g;
@@ -88,6 +97,13 @@ export function noshLight(surface: MeshStandardMaterial) {
           diffuseColor.rgb*=.36+.65*crumb+.54*toast;
           shade*=.42+.58*smoothstep(1.11,1.128,p.y);
           if(p.x>.32)shade*=.49+.51*smoothstep(.022,.048,ring);
+          if(q.x>0. && p.x>.32){
+            // The lid's vertices keep their original worktop coordinates.
+            float leftFold=smoothstep(.96,1.19,uWrap);
+            float rightFold=smoothstep(1.16,1.39,uWrap);
+            float gap=min(q.x-.098+.102-.124*leftFold,.196-q.x-.124*rightFold);
+            shade*=1.-.56*smoothstep(.78,.97,uWrap)*(1.-smoothstep(-.01,.04,gap));
+          }
         }
       }else if(diffuseColor.r>diffuseColor.g*1.25)diffuseColor.rgb*=.69+.59*noiseTex;
       if(abs(p.y-.783)<.07 && side>2.93 && abs(dz)<.475){

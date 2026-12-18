@@ -645,6 +645,17 @@ npm test -- cities/leuven/tests/bagelOrder.test.ts cities/leuven/tests/bagelPick
 node cities/leuven/bake/verify-bagels.mjs http://127.0.0.1:8787 shots/bagels
 ```
 
+#### Wrap the bagel
+
+Watch from the side as the seeded lid clears the tomato and settles on the filling. The short ends of the paper tuck in first. Look for the shadow of the second flap on the first, then watch the orange seal land across the seam. The third ticket switches from tomato to cucumber. With reduced motion you see the sealed parcel straight away. You can also move on during the fold or close the ticket and reopen it to see the stamp.
+
+The [wrapper](../../web/src/game/bagelWrap.ts) reuses one sheet, bending each strip around the bread without changing its length. [Check clearance and the four folds](tests/bagelWrap.test.ts) at different refresh rates. The [browser walk](bake/verify-bagels.mjs) records the first three parcels, interrupts the fourth and checks for a single exposure on a narrow screen with reduced motion.
+
+```sh
+npm test -- cities/leuven/tests/bagelWrap.test.ts cities/leuven/tests/nosh.test.ts
+node cities/leuven/bake/verify-bagels.mjs http://127.0.0.1:8787 shots/wrapping --folds
+```
+
 #### The Nosh counter camera
 
 [Measure a cold 320 × 640 touch visit](bake/verify-bagel-camera.mjs). The first filling is avocado. Tap it again, then change the fillings nine times over two tickets. Close the ticket just as the second parcel is wrapped, rotate to landscape and check the diamond marked 02.

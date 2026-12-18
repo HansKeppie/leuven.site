@@ -3315,6 +3315,7 @@ export function enterStreet(
       }
     }
     const counterDt = orders.panel.open && !document.hidden ? dt : 0;
+    const bagelStep = bagel.panel.open && !document.hidden ? dt : 0;
     const brewStep = barista.panel.open && !document.hidden ? dt : 0;
     const ovenStep = oven.panel.open && !document.hidden ? dt : 0;
     // Keep a passing shower in sync with open clue photos while walks,
@@ -5154,7 +5155,7 @@ export function enterStreet(
     };
     const closeUp = shopping.panel.open ? shopping.frame(windows.loadedHeight(mediterranee.file))
       : diningGame.panel.open ? diningGame.frame(windows.loadedHeight(filosofia.file))
-      : bagel.panel.open ? bagel.frame()
+      : bagel.panel.open ? bagel.frame(bagelStep, reduced)
       : lunch.panel.open ? lunch.frame()
       : issues.panel.open ? issues.frame()
       : booking.panel.open ? booking.frame()
@@ -5255,6 +5256,7 @@ export function enterStreet(
     musicPark.dispose();
     hoorn.dispose();
     fishMarket.dispose();
+    bagel.dispose();
     wardrobe.dispose();
     square.dispose();
     hof.dispose();

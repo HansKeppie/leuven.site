@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { streetWalk } from './streetWalk.mjs';
+const folds = process.argv.includes('--folds');
 const origin = process.argv[2] ?? 'http://127.0.0.1:8787';
 await streetWalk('Nosh orders', async ({ page, shot, position }) => {
   if (new URL(origin).protocol === 'https:') {
@@ -38,6 +41,7 @@ await streetWalk('Nosh orders', async ({ page, shot, position }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.evaluate(() => (window.name = 'small'));
     }
+    await page.emulateMedia({ reducedMotion: mobile ? 'reduce' : 'no-preference' });
     await page.goto(origin + '/?roam=10.10565,146.45980,1.29974&camera=first&pitch=-0.16&light=day&torch=off', {
       waitUntil: 'domcontentloaded',
     });
@@ -49,6 +53,24 @@ await streetWalk('Nosh orders', async ({ page, shot, position }) => {
       const { e } = window.lb,
         draw = e.r.renderBufferDirect;
       window.parts = [];
+      window.stills = {};
+      const copy = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+        const result = copy.apply(this, args);
+        const frame = window.parts.at(-1);
+        if (!this.canvas.closest('.bagel-counter') || !frame?.includes('Paper')) return result;
+        if (window.seated && !window.stills.stack)
+          window.stills.stack = this.canvas.toDataURL('image/jpeg', 0.97).split(',')[1];
+        const stage = !frame.includes('Wrapped')
+          ? window.folds < 0.01
+            ? 'side'
+            : window.folds < 0.18
+              ? 'tuck'
+              : 'cross'
+          : 'seal';
+        if (!window.stills[stage]) window.stills[stage] = this.canvas.toDataURL('image/jpeg', 0.97).split(',')[1];
+        return result;
+      };
       const render = e.post.render;
       e.post.render = function () {
         // Closing and reopening can put two exposures between taps.
@@ -58,6 +80,12 @@ await streetWalk('Nosh orders', async ({ page, shot, position }) => {
         return result;
       };
       e.r.renderBufferDirect = function (camera, scene, geometry, mat, obj) {
+        if (obj.name.endsWith('Lid_Room')) window.seated = obj.position.y < 0.057 && obj.position.x < -0.095;
+        if (obj.name === 'Nosh_BagelPaper_Room') {
+          const points = geometry.attributes.position;
+          // Travel of the right-hand edge from the worktop towards the seam.
+          window.folds = 0.289 - points.getX(points.count - 5);
+        }
         if (obj.name.startsWith('Nosh_Bagel')) window.parts.push(obj.name.slice('Nosh_Bagel'.length, -5));
         return draw.apply(this, arguments);
       };
@@ -77,12 +105,42 @@ await streetWalk('Nosh orders', async ({ page, shot, position }) => {
     }
     async function view(name, ...parts) {
       if (parts.length) await page.waitForFunction(() => window.parts.length > 0);
+      if (parts.includes('Wrapped'))
+        await page.waitForFunction(
+          () => {
+            const last = window.parts.at(-1);
+            return last?.includes('Wrapped') && !last.some((p) => p.endsWith('Lid'));
+          },
+          null,
+          { timeout: 5000 },
+        );
       const frames = await page.evaluate(() => window.parts);
       for (const exposure of frames) {
         assert.ok(!exposure.includes('Cheese') || !exposure.includes('Avocado'), JSON.stringify(frames));
         assert.ok(!exposure.includes('Cucumber') || !exposure.includes('Tomato'), JSON.stringify(frames));
       }
-      const actual = [...new Set(frames.at(-1))];
+      if (folds && parts.includes('Wrapped')) {
+        const stills = await page.evaluate(() => {
+          const saved = window.stills;
+          window.stills = {};
+          return saved;
+        });
+        if (mobile) assert.equal(frames.length, 1);
+        else {
+          assert.ok(frames.length > 4);
+          const topping = name === 'third' ? 'Cucumber' : 'Tomato';
+          assert.ok(frames.some((p) => p.includes(topping) && p.includes('Paper')));
+          assert.ok(stills.side && stills.tuck && stills.cross);
+          for (const [phase, data] of Object.entries(stills))
+            await writeFile(
+              join(process.argv[3] ?? '/tmp/leuven-Nosh orders', name + '-' + phase + '.jpg'),
+              Buffer.from(data, 'base64'),
+            );
+        }
+        assert.ok(frames.at(-1).includes('Paper'));
+        console.log(label, name, frames.length, 'exposures');
+      }
+      const actual = [...new Set(frames.at(-1))].filter((p) => !p.endsWith('Lid') && p !== 'Paper');
       assert.deepEqual(actual.sort(), parts.sort());
       const size = await panel.evaluate((e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight]);
       assert.ok(
@@ -217,6 +275,38 @@ await streetWalk('Nosh orders', async ({ page, shot, position }) => {
     await page.evaluate(() => (window.parts = []));
     await page.waitForTimeout(375);
     assert.deepEqual(await page.evaluate(() => window.parts), []);
+    if (folds && !mobile) {
+      await page.keyboard.down('w');
+      try {
+        await make.waitFor({ timeout: 8000 });
+      } finally {
+        await page.keyboard.up('w');
+      }
+      await open(make);
+      await pick(1, 'Sesame');
+      await pick(2, 'Avocado');
+      await pick(1, 'Tomato');
+      await pick(2, 'Cucumber');
+      await pick(1, 'Wrap the bagel');
+      await view('third', 'Board', 'Wrapped');
+      await pick(1, 'Next order');
+      await pick(2, 'Poppy seed');
+      await pick(1, 'Cream cheese');
+      await pick(1, 'Tomato');
+      await pick(2, 'Avocado');
+      await pick(1, 'Wrap the bagel');
+      await page.keyboard.press('Escape');
+      await panel.waitFor({ state: 'hidden' });
+      await page.evaluate(() => (window.parts = []));
+      await page.waitForTimeout(300);
+      assert.deepEqual(await page.evaluate(() => window.parts), []);
+      await open(returning);
+      await page.waitForTimeout(160);
+      assert.equal(await page.evaluate(() => window.parts.length), 1);
+      assert.match(await panel.locator('canvas').getAttribute('aria-label'), /● 04/);
+      await page.keyboard.press('Escape');
+      await panel.waitFor({ state: 'hidden' });
+    }
     if (mobile) await tap(button('Terug naar de Naamsestraat (E)'));
     else await page.keyboard.press('e');
     await button(mobile ? 'Ga Nosh binnen (E)' : 'Enter Nosh (E)').waitFor();

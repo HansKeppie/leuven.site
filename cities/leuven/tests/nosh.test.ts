@@ -62,6 +62,7 @@ it('leaves room for shoulders and shoes along both angled aisles and the blue do
     parts: {
       Nosh_Front: 1, Nosh_Room: 1, Nosh_Led: 1, Nosh_ShopGlass: 1,
       Nosh_BagelBoard_Room: 1, Nosh_BagelSesame_Room: 1, Nosh_BagelPoppy_Room: 1,
+      Nosh_BagelSesameLid_Room: 1, Nosh_BagelPoppyLid_Room: 1,
       Nosh_BagelCheese_Room: 1, Nosh_BagelAvocado_Room: 1, Nosh_BagelTomato_Room: 1,
       Nosh_BagelCucumber_Room: 1, Nosh_BagelWrapped_Room: 1,
     },

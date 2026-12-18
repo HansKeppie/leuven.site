@@ -15,6 +15,8 @@ for (let trial = 0; trial < count; trial++)
       });
       await page.context().routeWebSocket('**/*', (socket) => socket.close());
     }
+    // Sample one exposure per choice, including the finished seal.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 320, height: 640 });
     await page.addInitScript(() => {
       localStorage.setItem('leuven.multiplayer', 'off');
@@ -147,7 +149,7 @@ for (let trial = 0; trial < count; trial++)
     await pick(2);
     for (const i of [1, 2, 2, 1, 1]) await pick(i);
     const exposures = await page.evaluate(() => window.exposures);
-    const spreads = exposures.filter((r) => r.parts.length >= 3);
+    const spreads = exposures.filter((r) => r.parts.some((name) => /Bagel(Cheese|Avocado)/.test(name)));
     if (baseline && retry) spreads.splice(1, 1);
     assert.equal(spreads.length, 10);
     for (const r of spreads) {

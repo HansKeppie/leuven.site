@@ -17,7 +17,7 @@ const parts = [
 const tickets = [
   [0, 0, 1],
   [1, 1, 0],
-  [0, 1, 1],
+  [0, 1, 0],
   [1, 0, 0],
 ];
 
@@ -59,6 +59,9 @@ export class BagelOrder {
   get pieces() {
     if (this.stage === 'booth' || this.stage === 'bread') return [];
     if (this.stage === 'served') return ['Board', 'Wrapped'];
+    return this.layers;
+  }
+  get layers() {
     const names = ['Board'];
     this.stack.forEach((v, i) => {
       if (v >= 0) names.push(parts[i][v]);
