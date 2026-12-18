@@ -1,3 +1,4 @@
+import { madmum, coffeePlan } from '../../../shared/madmum.ts';
 import { berlinDisplays } from '../../../shared/brusselsBerlin.ts';
 import { hertogenDisplays } from '../../../shared/brusselsHertogen.ts';
 import { leiDisplays } from '../../../shared/brusselsLei.ts';
@@ -1452,6 +1453,12 @@ export async function shopSites(signal: AbortSignal) {
         const q = quay(u, d);
         index.add(q.x, q.z, [shop[0], shop[1], shop[2], q.x, q.z, Math.PI - canalAngle, 18.4]);
       }
+    }
+    if (shop[0] === 'Madmum' && shop[1] === 'Tiensestraat') {
+      // Keep the side windows free of procedural doors after moving
+      // the display centre from the long wall to the corner entrance.
+      index.add(shop[3], shop[4], [...shop]);
+      shop.splice(3, 4, madmum.x, madmum.z, madmum.yaw, 2 * coffeePlan.halfWidth);
     }
     if (shop[1] === 'Vaartkom') fitQuayWindow(shop);
     // The automatic brown door and mailbox overlap the painted llama.

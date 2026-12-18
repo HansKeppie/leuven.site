@@ -1,3 +1,4 @@
+import { coffeeHouse, coffeeWindows } from '../../../shared/madmum.ts';
 import { comicShop } from '../../../shared/comics.ts';
 import { peacockRoom } from '../../../shared/raffat.ts';
 import { pizzeria } from '../../../shared/baracca.ts';
@@ -124,6 +125,12 @@ try {
   await button('Enter Raffat (E)').click();
   await button('Back to Naamsestraat (E)').waitFor();
   await checks('raffat', true, [peacockRoom.at(0,-2),peacockRoom.at(-1.46,-5),peacockRoom.at(.02,-12)].map(p=>({...p,y:40.55})));
+  await arrive(coffeeHouse.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Madmum_Room'));
+  await checks('madmum-street', false, [coffeeHouse.point(0,.68),frontPoint(coffeeWindows,3,2.24)].map(p=>({...p,y:33.4})));
+  await button('Enter Madmum (E)').click();
+  await button('Back to Tiensestraat (E)').waitFor();
+  await checks('madmum', true, [coffeeHouse.point(0,-2),coffeeHouse.at(-1.5,-4),coffeeHouse.at(4.5,-5),frontPoint(coffeeWindows,3,1.77)].map(p=>({...p,y:33.4})));
   await arrive(comicShop.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Besloten_Room'));
   await checks('comics-street', false, [comicShop.point(0,.68), comicShop.at(3.43,-3)].map(p=>({...p,y:25.4})));

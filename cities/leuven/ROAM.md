@@ -363,6 +363,19 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### Madmum at Tiensestraat 38
+
+[Face the corner at Muntstraat](https://leuven.site/?roam=217.22117,209.51946,0.70016&camera=first&pitch=0.16). Take the right arch on foot, press **E** or tap **Enter Madmum**. Find the blue machine behind the wooden counter. From [the espresso bar at dusk](https://leuven.site/?roam=211.03545,204.38792,0.70016&camera=first&pitch=-0.16&light=dusk), turn around for the roaster in the other arch. Look down the window bench towards the cake case. **Explore** finds **Madmum** by **Tiensestraat 38**.
+
+The fitted model replaces the printed display on the long wall. The two window walls meet at an angle and the room widens towards the counter. The [photographs and footprint](SOURCES.md) guided the model. The depth, equipment positions, lettering, gable height, decoration and menu are estimates. The floor uses a new tile pattern.
+
+[Check the wall angles and entrance clearance](tests/madmum.test.ts), [walk from both streets](bake/verify-madmum.mjs) and [check the awning and floor in rain](bake/verify-rain-cover.mjs). Rebuild the [model](static/game/Madmum.glb) with Blender from the repository root.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/madmum.py
+node --import tsx cities/leuven/bake/verify-madmum.mjs http://127.0.0.1:8787 shots/madmum
+```
+
 ### Het Besloten Land at Parijsstraat 16
 
 [Start at the yellow shopfront](https://leuven.site/?roam=-74.57267,102.77953,1.00897&camera=first&pitch=0.11). Look for a paper plane in a red circle above two rows of comics. Walk through the entrance on the right or press **E**. Follow the [oak shelves to the till](https://leuven.site/?roam=-82.60424,97.98724,1.16897&camera=first&pitch=-0.08&light=dusk), turn left before the red stool and come back past the wall of covers. Search **Explore** for **stripwinkel**, **Parijsstraat 14** or **Parijsstraat 16**.

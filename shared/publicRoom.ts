@@ -4,14 +4,19 @@ import type { Point, WalkGrid } from './game.ts';
 // stays on the city grid, which still treats the building as solid.
 export function publicRoom(
   site: Point & { yaw: number; y?: number },
-  plan: { halfWidth: number; depth: number; floor: number; opening: number; pavement?: number; centre?: number; skew?: number },
+  plan: { halfWidth: number; depth: number; floor: number; opening: number; pavement?: number; centre?: number; skew?: number; flare?: number },
   blocked: (u: number, d: number) => boolean,
 ) {
   const c = Math.cos(site.yaw), s = Math.sin(site.yaw);
   const centre = plan.centre ?? 0;
   const skew = plan.skew ?? 0;
-  const offset = (u: number, d: number) => Math.abs(u - centre + skew * Math.min(0, d));
-  const reach = Math.hypot(plan.halfWidth + Math.abs(centre) + Math.abs(skew) * plan.depth, plan.depth) + 3;
+  const flare = plan.flare ?? 0;
+  // A positive flare widens the room with every metre behind the door.
+  const offset = (u: number, d: number) => {
+    const back = Math.min(0, d);
+    return Math.abs(u - centre + skew * back) + flare * back;
+  };
+  const reach = Math.hypot(plan.halfWidth + Math.abs(centre) + (Math.abs(skew) + flare) * plan.depth, plan.depth) + 3;
   const nearby = (p: Point) => Math.abs(p.x - site.x) < reach && Math.abs(p.z - site.z) < reach;
   function point(u: number, d: number, turn = 0) {
     return { x: site.x + u * c + d * s, z: site.z - u * s + d * c, yaw: site.yaw + turn };

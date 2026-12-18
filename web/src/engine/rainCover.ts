@@ -1,3 +1,4 @@
+import { madmum, coffeePlan, coffeeWindows } from '../../../shared/madmum.ts';
 import { besloten, comicPlan } from '../../../shared/comics.ts';
 import { raffat, raffatPlan } from '../../../shared/raffat.ts';
 import { baracca, baraccaPlan } from '../../../shared/baracca.ts';
@@ -39,6 +40,11 @@ export const rainCover = /* glsl */ `
     vec2 dining = ${local(raffat)};
     if (p.y < 41.16 && abs(dining.x + min(0.,dining.y)*${raffatPlan.skew}) < ${raffatPlan.halfWidth}
         && dining.y > -${raffatPlan.depth} && dining.y < .11) return true;
+    vec2 coffee = ${local(madmum)};
+    if (p.y < 35.36 && coffee.y > -${coffeePlan.depth} && coffee.y < .13
+        && coffee.x > -${coffeePlan.halfWidth} && coffee.x < ${coffeePlan.halfWidth} - coffee.y * ${coffeePlan.splay}) return true;
+    vec2 awning = ${local(coffeeWindows)};
+    if (awning.x > .11 && awning.x < 7.27 && awning.y > 0. && awning.y < 2.04 && p.y < 35.32 - awning.y * .337) return true;
     vec2 comics = ${local(besloten)};
     if (p.y < 26.84 && abs(comics.x) < ${comicPlan.halfWidth} && comics.y > -${comicPlan.depth} && comics.y < .54) return true;
     vec2 pizza = ${local(baracca)};

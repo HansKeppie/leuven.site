@@ -1,3 +1,5 @@
+import { coffeeHouse, coffeePlan, coffeeWindows, madmum } from '../../../shared/madmum.ts';
+import { coffeeLight } from './coffeeLight.ts';
 import { besloten, comicPlan, comicShop } from '../../../shared/comics.ts';
 import { comicLight } from './comicLight.ts';
 import { raffat, raffatPlan, peacockRoom } from '../../../shared/raffat.ts';
@@ -236,6 +238,20 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       const i = uRoomCount.value++;
       uRooms.value[i].set(lukemieke.x, lukemieke.z, Math.sin(lukemieke.yaw), Math.cos(lukemieke.yaw));
       uRoomSize.value[i].set(lunchPlan.halfWidth, shop.position.y - .38, shop.position.y + 3.64, lunchPlan.depth);
+      return;
+    }
+    if (file === madmum.file) {
+      // Cut through the two glazed walls only. Stop the longer cut
+      // short of the house next door on Tiensestraat.
+      if (uRoomCount.value + 2 > uRooms.value.length) return;
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(madmum.x, madmum.z, Math.sin(madmum.yaw), Math.cos(madmum.yaw));
+      uRoomSize.value[i].set(coffeePlan.halfWidth, shop.position.y - .38, shop.position.y + 3.67, coffeePlan.depth);
+      const j = uRoomCount.value++;
+      const length = coffeePlan.depth * Math.hypot(1, coffeePlan.splay);
+      const mid = frontPoint(coffeeWindows, length / 2, 0);
+      uRooms.value[j].set(mid.x, mid.z, Math.sin(coffeeWindows.yaw), Math.cos(coffeeWindows.yaw));
+      uRoomSize.value[j].set(length / 2, shop.position.y - .56, shop.position.y + 3.07, 3.23);
       return;
     }
     if (file === besloten.file) {
@@ -1541,6 +1557,9 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       if (kind === 'Pane') doorReflection(surface, rail);
       if (kind === 'Pane' || kind === 'ShopGlass') surface.opacity = .19;
     }
+    if (file === madmum.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
+      coffeeLight(surface);
+    if (file === madmum.file && kind === 'ShopGlass') surface.opacity = .13;
     if (file === besloten.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       comicLight(surface);
     if (file === raffat.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
@@ -1606,6 +1625,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         swing = glassDoor(model, rail);
         diningRoom = roomDisplay(model, lunchRoom);
       }
+      if (file === madmum.file) diningRoom = roomDisplay(model, coffeeHouse);
       if (file === besloten.file) diningRoom = roomDisplay(model, comicShop);
       if (file === raffat.file) diningRoom = roomDisplay(model, peacockRoom);
       if (fire) {
@@ -1644,7 +1664,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         };
       }
       shop.add(model);
-      if (detached || frontage || file === lukemieke.file || file === domus.file || file === raffat.file || file === besloten.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
+      if (detached || frontage || file === lukemieke.file || file === domus.file || file === raffat.file || file === madmum.file || file === besloten.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
           file === galerieLouisPierre.file || file === tweebronnen.file || file === meiers.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);
