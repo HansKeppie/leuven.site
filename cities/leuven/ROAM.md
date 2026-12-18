@@ -500,6 +500,20 @@ npm test -- cities/leuven/tests/canvasRunoff.test.ts
 node --import tsx cities/leuven/bake/verify-runoff.mjs http://127.0.0.1:8787 shots/runoff
 ```
 
+### Trente on Grasmushof
+
+[Stand at the side door of Kapucijnenvoer 48](https://leuven.site/?roam=-700.32392,349.99063,-0.12016&camera=first&pitch=0.16). Walk up four steps or press **E**. Turn left at the terracotta counter, then right and left around the wooden screen. Follow the tables beside the blue panels to the [courtyard window](https://leuven.site/?roam=-711.74860,339.99909,1.45064&camera=first&pitch=-0.16&light=day). Turn back towards [the potted plant on the screen](https://leuven.site/?roam=-709.69387,340.16660,-2.52807&camera=first&pitch=-0.24&light=day). Move sideways and watch the shelves appear between the slats.
+
+The [reference photographs](SOURCES.md) show the room from both sides of the garden glass. The [plan](../../shared/trente.json) fits seven tables into the existing Grasmushof wing. The door opens wider for walking. The bar, aisles, table positions and courtyard planting are estimates. The garden is visible through the glass. The route ends inside.
+
+[Check the opening, stairs, screen gaps and furniture](tests/trente.test.ts), [walk around the corner](bake/verify-trente.mjs) and [return through the room with the keyboard and touch controls](bake/verify-trente-room.mjs). [Check rain on the street and in the courtyard](bake/verify-rain-cover.mjs).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/trente.py
+npm test -- cities/leuven/tests/trente.test.ts
+node --import tsx cities/leuven/bake/verify-trente-room.mjs http://127.0.0.1:8787 shots/trente-room
+```
+
 ### Taste at Naamsestraat 62
 
 [Start on Naamsestraat](https://leuven.site/?roam=-13.26969,444.30902,1.4559&camera=first&pitch=0.16). Walk up two steps beneath the flowers or press **E**. Turn right just inside the door for the [curved bench and chandelier](https://leuven.site/?roam=-19.26986,443.61657,0.0859&camera=first&pitch=0.01&light=dusk&torch=off). Continue under the brass arch, turn left before the stairs, then right behind the round table. Walk under the branches to the [cheese trolley](https://leuven.site/?roam=-26.90941,445.55452,3.546&camera=first&pitch=-0.394&light=dusk&torch=off).

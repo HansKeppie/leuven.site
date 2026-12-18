@@ -1,3 +1,4 @@
+import { trenteDoor, trentePlan } from '../../../shared/trente.ts';
 import { taste, tastePlan } from '../../../shared/taste.ts';
 import { otomat, otomatPlan } from '../../../shared/otomat.ts';
 import { nosh, noshPlan } from '../../../shared/nosh.ts';
@@ -55,6 +56,9 @@ export const rainCover = /* glsl */ `
     if (p.y < 25.82 && abs(joinery.x) < ${steelPlan.halfWidth} && joinery.y > -${steelPlan.depth} && joinery.y < .5) return true;
     vec2 bagels = ${local(nosh)};
     if (p.y < 32.17 && abs(bagels.x+bagels.y*${noshPlan.skew}) < ${noshPlan.halfWidth} && bagels.y > -${noshPlan.depth} && bagels.y < .5) return true;
+    vec2 lattice = ${local(trenteDoor)};
+    if (p.y < 26.01 && lattice.y > -${trentePlan.depth} && lattice.y < .34 &&
+        lattice.x > ${trentePlan.glass} && lattice.x < 3.83) return true;
     vec2 salon = ${local(taste)};
     if (p.y < 42.02 && salon.y > -${tastePlan.depth} && salon.y < .33 &&
       (salon.y > -${tastePlan.frontDepth} ? abs(salon.x) < ${tastePlan.halfWidth} :

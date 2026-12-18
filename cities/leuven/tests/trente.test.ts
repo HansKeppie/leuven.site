@@ -1,3 +1,4 @@
+import { latticeRoom, trenteArrival, trentePlan, trenteSteps } from '../../../shared/trente.ts';
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
@@ -37,7 +38,7 @@ it('matches the 8.10 m end wall, leaves it doorless and puts the entrance around
     tolerance: 0.02,
     parts: {
       Trente_Lime: 1, Trente_Base: 1, Trente_Door: 1, Trente_Glass: 1,
-      Trente_Frame: 1, Trente_Letters: 1, Trente_Metal: 1,
+      Trente_Frame: 1, Trente_Letters: 1, Trente_Metal: 1, Trente_Room: 1, Trente_Led: 1, Trente_ShopGlass: 1,
     },
   });
   const material = new MeshBasicMaterial({ side: DoubleSide });
@@ -57,7 +58,7 @@ it('matches the 8.10 m end wall, leaves it doorless and puts the entrance around
     for (const x of [1, 2, 3]) expect(front(x, y)).toBe('Trente_Glass');
     expect(lane(-7.45, y)).toBe('Trente_Frame');
   }
-  expect(lane(-trente.door, 1.68)).toBe('Trente_Door');
+  expect(lane(-trente.door, 1.68)).toBe('Trente_Room');
   expect(lane(-trente.door, 5.18)).toBe('Trente_Glass');
   expect(lane(-trente.door - 0.975, 1.86)).toBe('Trente_Letters');
 });
@@ -71,4 +72,43 @@ it('keeps both pavements and the path to the four steps open', () => {
   for (let d = -4.54; d <= -3.64; d += 0.1) {
     expect(clearPath(nav, at(-10, d), at(-5.65, d))).toBe(true);
   }
+});
+
+it('climbs four steps and turns left at the counter to reach the garden window', () => {
+  const nav = playableGrid();
+  const { entry, approach, point, walk } = latticeRoom;
+  const path = [entry, point(0,-2.565), point(-3.04,-2.565), point(-3.04,-4.43), point(-12.72,-4.43)];
+  const p={...approach};
+  for (const q of [...path,...path.slice(0,-1).reverse(),approach]) {
+    walk(nav,p,q.x-p.x,q.z-p.z);
+    expect(Math.hypot(p.x-q.x,p.z-q.z)).toBeLessThan(.001);
+    if(q!==approach)expect(trenteArrival(q)).toBe(q);
+  }
+  expect(trenteSteps.count*trenteSteps.rise).toBeCloseTo(latticeRoom.y);
+  for(const [x,z] of [[0,trentePlan.counter],[trentePlan.glass,-4.1],[trentePlan.screen,-2.42],...trentePlan.tables]){
+    expect(latticeRoom.access(x,z)).toBe(false);
+    expect(trenteArrival(point(x,z))).toBeUndefined();
+  }
+});
+
+it('leaves real gaps in the ash lattice and clear sightlines up the aisle',async()=>{
+  const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(dir+'Trente.glb')).buffer,'');
+  const material=new MeshBasicMaterial({side:DoubleSide});
+  scene.traverse(m=>{if(m instanceof Mesh)m.material=material;});
+  const axis=trente.sideYaw-trente.yaw;
+  const origin=new Vector3(trente.left,trentePlan.floor,.0295);
+  const rotate=(v:Vector3)=>v.applyAxisAngle(new Vector3(0,1,0),axis);
+  const ray=(x:number,y:number,z:number,dx:number,dz:number)=>{
+    const start=rotate(new Vector3(x-trente.door,y,z)).add(origin);
+    return new Raycaster(start,rotate(new Vector3(dx,0,dz))).intersectObject(scene)[0].distance;
+  };
+  for(const y of [.26,.61,1.64]){
+    for (const side of [-.26,0,.26]) {
+      expect(ray(side,y,1.66,0,-1)).toBeGreaterThan(4.65);
+      expect(ray(-3.04,y,-4.43+side,-1,0)).toBeGreaterThan(10);
+    }
+  }
+  const hits=Array.from({length:60},(_,i)=>ray(-9.056,1.268,-2.811+.01*i,1,0));
+  expect(hits.some(n=>n<.55)).toBe(true);
+  expect(hits.some(n=>n>1.8)).toBe(true);
 });

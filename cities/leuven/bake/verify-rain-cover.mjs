@@ -1,3 +1,4 @@
+import { latticeRoom } from '../../../shared/trente.ts';
 import { salon } from '../../../shared/taste.ts';
 import { pizzaHall } from '../../../shared/otomat.ts';
 import { bagelBar } from '../../../shared/nosh.ts';
@@ -155,6 +156,13 @@ try {
   await button('Enter Nosh (E)').click();
   await button('Back to Naamsestraat (E)').waitFor();
   await checks('nosh', true, [bagelBar.point(0,-2),bagelBar.at(-1,-8.7),bagelBar.at(1.7,-5)].map(p=>({...p,y:30.42})));
+  await arrive(latticeRoom.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Trente_Room'));
+  const dining = (u, d) => ({...latticeRoom.point(u, d), y: 24.48});
+  await checks('trente-street', false, [dining(0, .76), dining(-14.11, -3.1), dining(4.6, -2.41)]);
+  await button('Enter Trente (E)').click();
+  await button('Back to Grasmushof (E)').waitFor();
+  await checks('trente', true, [dining(0, .09), dining(-3.21, -2.14), dining(-8.1, -3.2), dining(-12.9, -4.11)]);
   await arrive(salon.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Taste_Room'));
   await checks('taste-street', false, [salon.point(0,.76),salon.at(2.69,-7.2),salon.at(-4.46,-6)].map(p=>({...p,y:40.27})));

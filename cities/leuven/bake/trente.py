@@ -1,6 +1,7 @@
 """Trente, Kapucijnenvoer 48 and its Grasmushof entrance.
 blender -b --factory-startup --python cities/leuven/bake/trente.py
 """
+
 from math import atan2, pi
 from pathlib import Path
 from random import Random
@@ -9,6 +10,7 @@ import bpy
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
+from trente_interior import interior, plan
 from blender_mesh import box, move, rod, save, sign, vertices
 
 bpy.ops.object.select_all(action="SELECT")
@@ -35,30 +37,41 @@ def strip(a, b, y, z, h, depth, colour):
     box((a + b) / 2, y, z, b - a, h, depth, colour)
 
 
+def spans(wall, a, b):
+    # The jambs and folded leaf leave the same clearance as the walk grid.
+    if wall == lane:
+        return [(a, door - plan["opening"]), (door + plan["opening"], b)]
+    return [(a, b)]
+
+
 # The charcoal brick continues around the gatehouse corner. Follow the
 # Grasmushof wing as far as the existing rear joint.
 runs = ((front, -0.084, 8.19), (lane, -back, 0.085), (north, -0.085, main))
 for wall, a, b in runs:
     start = len(vertices)
-    strip(a, b, eave / 2 - 0.42, 0.018, eave + 0.84, 0.153, brick)
+    for lo, hi in spans(wall, a, b):
+        strip(lo, hi, eave / 2 - 0.42, 0.018, eave + 0.84, 0.153, brick)
+    if wall == lane:
+        box(door, (eave + 3.03) / 2, 0.018, 2 * plan["opening"], eave - 3.03, 0.153, brick)
     place(start, wall)
 save("Trente_Lime")
 
 # Irregular courses of buff stone turn both corners. Leave the step clear.
 for wall, a, b in runs:
     start = len(vertices)
-    strip(a, b, -0.052, 0.115, 1.486, 0.073, "635f54")
+    for lo, hi in spans(wall, a, b):
+        strip(lo, hi, -0.052, 0.115, 1.486, 0.073, "635f54")
+        strip(lo, hi, 0.69, 0.14, 0.042, 0.111, "87847a")
     for row in range(9):
         x = a
         while x < b:
             w = min(rng.uniform(0.235, 0.536), b - x)
             if b - x - w < 0.189:
                 w = b - x
-            if wall != lane or abs(x + w * 0.5 - door) > 0.592:
+            if wall != lane or abs(x + w * 0.5 - door) > plan["opening"] + w / 2:
                 tint = rng.choice(("96866f", "b6a78e", "b1a282", "9c917a", "a0967f", "c0b49a", "928f84"))
                 box(x + w / 2, 0.601 - row * 0.163, 0.151, w - 0.009, 0.154, rng.uniform(0.025, 0.047), tint)
             x += w
-    strip(a, b, 0.69, 0.14, 0.042, 0.111, "87847a")
     place(start, wall)
 save("Trente_Base")
 
@@ -134,15 +147,16 @@ for i in range(4):
     h = 0.157 * (i + 1)
     box(door, h / 2 - 0.134, depth / 2, 1.33, h + 0.268, depth, "838481")
     box(door, h - 0.025, depth - 0.04, 1.341, 0.051, 0.121, "a7a69d")
-box(door, 1.813, 0.126, 1.353, 2.561, 0.102, black)
-box(door - 0.146, 1.817, 0.178, 0.906, 2.337, 0.064, graphite)
+for side in (-1, 1):
+    box(door + side * 0.65, 1.813, 0.115, 0.076, 2.561, 0.32, black)
+box(door - 0.674, 1.823, -0.52, 0.083, 2.386, 1.316, graphite)
 box(door, 3.076, 0.183, 1.405, 0.117, 0.208, steel)
-box(door + 0.469, 1.817, 0.18, 0.212, 2.239, 0.029, "3e494e")
+box(door + 0.77, 1.827, 0.18, 0.164, 2.378, 0.04, "3e494e")
 for i in range(6):
-    box(door + 0.395 + i * 0.029, 1.817, 0.199, 0.008, 2.223, 0.006, "5e7274")
-rod((door + 0.197, 1.465, 0.304), (door + 0.197, 2.102, 0.304), 0.017, "9e8657")
+    box(door + 0.702 + i * 0.026, 1.827, 0.202, 0.008, 2.339, 0.007, "5e7274")
+rod((door - 0.55, 1.465, -0.982), (door - 0.55, 2.102, -0.982), 0.017, "9e8657")
 for y in (1.526, 2.044):
-    rod((door + 0.197, y, 0.209), (door + 0.197, y, 0.31), 0.013, brass)
+    rod((door - 0.634, y, -0.982), (door - 0.55, y, -0.982), 0.013, brass)
 place(start, lane)
 save("Trente_Door")
 
@@ -162,6 +176,8 @@ for text, x, y, w in (("Kapucijnenvoer", -1.156, 3.442, 1.143), ("Grasmushof", -
     sign(text, x, y, 0.166, w * 0.875, 0.094, "f5f3e7")
 place(start, lane)
 save("Trente_Letters")
+
+interior(lane, door)
 
 for mesh in bpy.data.meshes:
     if mesh.users and mesh.validate():
