@@ -51,7 +51,9 @@ try {
     assert.deepEqual(await saved(), prior);
     assert.match(await page.locator('.street-help').textContent(), /ZQSD bewegen/);
     await button('Verken').click();
-    assert.match(await dialog.innerText(), /2 van 35 bezocht/);
+    const destinations = await dialog.locator('.roam-places button:visible').count();
+    assert.ok(destinations >= 39);
+    assert.ok((await dialog.innerText()).includes(`2 van ${destinations} bezocht`));
     assert.match(await dialog.innerText(), /Speel orgel · Sint-Michielskerk/);
     assert.equal(await dialog.locator('.bus-matches').getAttribute('aria-label'), 'Gevonden bussen');
     await page.getByLabel('Zoek in Leuven').fill('paraglide');

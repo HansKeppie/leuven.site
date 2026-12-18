@@ -91,7 +91,13 @@ async function checkDestination(p, touch, name, queries, x, z, yaw) {
   assert.deepEqual(await position(), before);
   await choose('Explore');
   await find(p).fill(name);
-  assert.equal(await matches(p).count(), 1);
+  // Both sports grounds also name a nearby activity. Enter should
+  // still choose the exact destination before that related result.
+  const related = { Sportkot: 'MX dirt bike', 'Gaston Roelants': 'Pole vault' }[name];
+  assert.deepEqual(
+    await matches(p).evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label'))),
+    related ? [name, related] : [name],
+  );
   if (touch) await choose(name);
   else await find(p).press('Enter');
   await p.locator('.street-head strong').filter({ hasText: name }).waitFor();

@@ -895,6 +895,13 @@
   .roam-guide header {
     gap: 7px;
   }
+  .roam-guide .places-heading {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .guide-tabs {
+    flex-wrap: wrap;
+  }
   .roam-guide .roam-flights {
     gap: 5px;
   }
@@ -909,7 +916,8 @@
     inset: 0 -13.6%;
   }
   .street-ui .guide-tabs button {
-    padding: 7px 10px;
+    padding: 7px clamp(4px, 15vw - 44px, 10px);
+    min-width: 44px;
     flex: auto;
     font-size: 12px;
   }

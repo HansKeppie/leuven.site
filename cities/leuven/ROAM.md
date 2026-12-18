@@ -29,11 +29,14 @@ Search **Explore** for `motorbike centrum` or `motorfiets centrum`. Choose a bik
 
 Press **E** or tap **Ride motorcycle** or **Ride MX**. Press **W** or push the stick forward to pull away. Stop with **S** or **Brake** and get off with **C** or **Dismount**. A bike in use by another player is unavailable.
 
+On a narrow phone, try both languages. All four tabs stay visible. The selector for a jump or marker drops below **Bestemmingen** when it needs the space. The [small-screen check](bake/verify-small-guide.mjs) tries a keyboard marker, both searches at 320, 360 and 390 pixels and in landscape, and a touch jump to Vismarkt.
+
 The [parking list](../../web/src/game/motorcycles.ts) keeps the original six vehicle keys. The [access tests](tests/driving.test.ts) check the walk from each square and clearance in front of each bike. The [browser walk](bake/verify-centre-motorbikes.mjs) also checks the old Bondgenotenlaan link, saved visits and a small touch screen.
 
 ```sh
 npm test -- cities/leuven/tests/driving.test.ts cities/leuven/tests/streetParking.test.ts
 node --import tsx cities/leuven/bake/verify-centre-motorbikes.mjs http://127.0.0.1:8787 shots/centre-motorbikes
+node --import tsx cities/leuven/bake/verify-small-guide.mjs http://127.0.0.1:8787 shots/small-guide
 ```
 
 ### Entering a shop in traffic
