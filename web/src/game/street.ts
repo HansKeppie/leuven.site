@@ -1,5 +1,6 @@
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
+import { streetHidden } from './roomVisibility.ts';
 import { closeUpCamera } from '../engine/closeUp.ts';
 import { fruitStand, marketBag } from './marketBag.ts';
 import { diningSpot, tableMemory } from './tableMemory.ts';
@@ -4776,7 +4777,16 @@ export function enterStreet(
       : bookmark.panel.open ? bookmark.frame()
       : puzzle.panel.open ? puzzle.frame(windows.loadedHeight(lukemieke.file)) : undefined;
     if (closeUp) takeCloseUp(cam, en.canvas, closeUp, (lens) => en.post.render(scene, lens, renderOptions));
-    else en.post.render(scene, cam, renderOptions);
+    else if (indoors && en.city.group.visible && streetHidden(indoors.room, cam.position, en.frustum, indoors.height)) {
+      // Only the main view is occluded. Keep loading, shadow and reflection
+      // passes intact and restore the tiles before any second camera runs.
+      en.city.group.visible = false;
+      try {
+        en.post.render(scene, cam, renderOptions);
+      } finally {
+        en.city.group.visible = true;
+      }
+    } else en.post.render(scene, cam, renderOptions);
     photos.afterFrame(
       person,
       locationLabel.textContent || modeName,

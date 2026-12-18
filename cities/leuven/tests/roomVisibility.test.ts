@@ -3,7 +3,9 @@ import { Frustum, Group, Matrix4, PerspectiveCamera } from 'three';
 import type { Point } from '../../../shared/game.ts';
 import { deWerf } from '../../../shared/werf.ts';
 import { chipShop } from '../../../shared/pepas.ts';
-import { chipWindows, roomDisplay, roomVisible } from '../../../web/src/game/roomVisibility.ts';
+import { bookshop } from '../../../shared/barboek.ts';
+import { taproom } from '../../../shared/domus.ts';
+import { chipWindows, roomDisplay, roomVisible, streetHidden } from '../../../web/src/game/roomVisibility.ts';
 
 function view(from: Point, to: Point, aspect = 375 / 760, lift = 1.6) {
   const cam = new PerspectiveCamera(72, aspect, 0.06, 2300);
@@ -62,4 +64,44 @@ it('only hides the interior of this instance and reveals it in the first visible
   expect(other.children.every((m) => m.visible)).toBe(true);
   show(view(deWerf.approach, deWerf.entry), 34);
   expect(front.children.every((m) => m.visible)).toBe(true);
+});
+
+it('only skips city tiles when the room fully hides the street from the actual camera', () => {
+  for (const room of [taproom, bookshop]) {
+    const hidden = ({ eye, frustum }: ReturnType<typeof view>) => streetHidden(room, eye, frustum, 34);
+    const counter = room.at(0.12, -9.6);
+    const back = room.at(0.12, -12);
+    for (const aspect of [375 / 760, 1, 16 / 9, 2.4]) {
+      expect(hidden(view(counter, back, aspect))).toBe(true);
+      for (const d of [1.32, 0.42, -0.22, -1.28]) expect(hidden(view(room.point(0, d), back, aspect))).toBe(false);
+      for (const x of room === taproom ? [-2.39, 0, 2.39] : [-3.97, -2.97, -0.29, 2.81, 5.96, 8.52]) {
+        for (const y of [0.23, 1.54, 2.64]) {
+          const target = room.at(x, 0);
+          expect(hidden(view(counter, target, aspect, y))).toBe(false);
+        }
+      }
+      expect(hidden(view(counter, back, aspect, 6.1))).toBe(false);
+    }
+  }
+  const passage = view(bookshop.point(0, -4), bookshop.point(0, -8));
+  expect(streetHidden(bookshop, passage.eye, passage.frustum, 34)).toBe(false);
+});
+it('restores the street before any part of a window enters the frame during a turn', () => {
+  for (const room of [bookshop, taproom]) {
+    const eye = room.at(0, -8);
+    const edges = room === bookshop ? [-4.07, 5.99] : [-2.38, 2.38];
+    let skipped = 0;
+    for (let i = 0; i < 180; i++) {
+      const a = (i * Math.PI) / 90;
+      const cam = view(eye, room.at(Math.sin(a), -8 + Math.cos(a)), 1.78);
+      if (!streetHidden(room, cam.eye, cam.frustum, 34)) continue;
+      skipped++;
+      for (const x of [...edges, 0]) {
+        const p = room.at(x, 0);
+        expect(cam.frustum.containsPoint(cam.eye.clone().set(p.x, 35.6, p.z))).toBe(false);
+      }
+    }
+    expect(skipped).toBeGreaterThan(0);
+    expect(skipped).toBeLessThan(110);
+  }
 });

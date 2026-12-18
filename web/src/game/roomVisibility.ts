@@ -2,7 +2,8 @@ import type { Frustum, Object3D } from 'three';
 import type { Point } from '../../../shared/game.ts';
 import { chipShop, shopPoint } from '../../../shared/pepas.ts';
 import { lunchRoom } from '../../../shared/lukemieke.ts';
-import { taproom } from '../../../shared/domus.ts';
+import { domusPlan, taproom } from '../../../shared/domus.ts';
+import bookPlan from '../../../shared/barboek.json' with { type: 'json' };
 import { bookshop } from '../../../shared/barboek.ts';
 import { deWerf } from '../../../shared/werf.ts';
 
@@ -44,16 +45,43 @@ const cafeWindows: readonly Opening[] = [
 // Allow for deep sills and the camera near plane at a grazing angle.
 // A false positive only costs a draw. A false negative would leave
 // a blank window, even if it lasted for only one frame of a turn.
-function through([a, b, bottom, top]: Opening, { eye, frustum }: StreetView, level: number) {
+function through(opening: Opening, { eye, frustum }: StreetView, level: number) {
+  const [a, b] = opening;
   const dx = b.x - a.x,
     dz = b.z - a.z;
   if ((eye.z - a.z) * dx - (eye.x - a.x) * dz < -0.24 * Math.hypot(dx, dz)) return false;
+  return inView(opening, frustum, level);
+}
+
+function inView([a, b, bottom, top]: Opening, frustum: Frustum, level: number) {
   for (const plane of frustum.planes) {
     const { x, y, z } = plane.normal;
     const edge = Math.max(a.x * x + a.z * z, b.x * x + b.z * z);
     if (edge + (level + (y > 0 ? top : bottom)) * y + plane.constant < -0.16) return false;
   }
   return true;
+}
+
+// From inside these two rooms every sightline to the street crosses
+// the full front wall, including the passage and the shop windows.
+// Test a plane just inside the reveal to include oblique views and
+// allow a little extra height at the sill and ceiling.
+const barFront: Opening = [taproom.at(-domusPlan.halfWidth, -0.4), taproom.at(domusPlan.halfWidth, -0.4), -0.32, 5.6];
+const bookFront: Opening = [bookshop.at(bookPlan.left, -0.65), bookshop.at(bookPlan.right, -0.65), -0.16, 3.2];
+export function streetHidden(
+  room: Pick<typeof taproom, 'visit'>,
+  eye: Point & { y: number },
+  frustum: Frustum,
+  floor: number,
+) {
+  if (room !== bookshop && room !== taproom) return false;
+  const front = room === bookshop ? bookFront : barFront;
+  if (eye.y < floor + 0.1 || eye.y > floor + front[3] - 0.24) return false;
+  const position = room.visit(eye);
+  if (!position?.inside || position.d > -1.32) return false;
+  // The floor in the bookshop starts beyond the open arch.
+  if (room === bookshop && position.d > -5.46) return false;
+  return !inView(front, frustum, floor);
 }
 
 export function roomVisible(room: PublicRoom, view: StreetView, level: number) {

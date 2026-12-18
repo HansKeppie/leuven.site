@@ -381,6 +381,12 @@ Walk along the aisle between the low shelves and the book tables. Use **Search s
 
 [Time the first two pictures](bake/verify-clue-speed.mjs) on mini. The shelf camera now sees 3 m and the arch camera 20 m. A fresh visit in Chrome took 43 ms to show the pair in a 1440 px window and 42 ms at 375 px, down from 341 and 272 ms in the same local setup. The longest frame during that first pair went from 200 and 167 ms to 17 ms. These are sample times from desktop Chrome, including an emulated narrow viewport. The same clue opens again without a new render. Switch the light to night and open it once more for two fresh views. [Check that the street camera keeps its full range](tests/closeUp.test.ts).
 
+#### Looking away from the street
+
+[Walk to both counters](bake/verify-indoor-draws.mjs) on mini. Face the bottles, turn back to the windows, walk out and repeat. The main view skips the city's map tiles when the entire front wall lies outside the camera view. Reflections, shadows, close-up cameras and map loading continue. [Check both edges of the windows through a full turn](tests/roomVisibility.test.ts).
+
+In a local Chrome run, the median draw count facing the bar on the second visit fell from 811 to 368 at Domus and from 466 to 106 at Barbóék. The test drew each view again with the city restored. All twelve pairs matched within two levels per colour channel. The slowest frame on the second visit stayed at 16.8 ms in both rooms. The first turns towards the street still compiled 32 and 38 shaders and took up to 117 and 183 ms respectively. The draw savings apply when looking into the room.
+
 ### De Werf at Hogeschoolplein 5
 
 [Stand beneath the lanterns](https://leuven.site/?roam=75.19551,294.52474,2.481&camera=first&pitch=0.16) or choose **De Werf** in Explore. Walk between the benches to the counter. Turn left at the first row of chairs, then look back across the window table towards the square. Walk out or use **E** to return to the terrace.
