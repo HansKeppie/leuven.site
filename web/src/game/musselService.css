@@ -24,3 +24,31 @@
   background: #ffd88d;
   font-weight: 700;
 }
+.mussel-ticket canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+.street-ui .mussel-ticket[open]:has(canvas:not([hidden])) {
+  width: min(94vw, 560px);
+}
+@media (max-height: 490px) {
+  .street-ui .mussel-ticket[open]:has(canvas:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(148px, 0.75fr);
+    gap: 6px 12px;
+    align-items: center;
+  }
+  .street-ui .mussel-ticket[open]:has(canvas:not([hidden])) header {
+    grid-column: 1 / -1;
+  }
+  .mussel-ticket canvas:not([hidden]) {
+    grid-column: 1;
+    grid-row: 2 / span 4;
+  }
+  .street-ui .mussel-ticket[open]:has(canvas:not([hidden])) :is(h2, p, strong) {
+    margin: 0;
+    font-size: 15px;
+  }
+}

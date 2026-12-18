@@ -52,7 +52,8 @@ await streetWalk('De Valck orders', async ({ page, shot, position }) => {
     const order = button(mobile ? 'Bestelling opnemen (F)' : 'Take the order (F)');
     const bar = button(mobile ? 'Pot ophalen (F)' : 'Pick up the pot (F)');
     const serve = button(mobile ? 'Deze tafel bedienen (F)' : 'Serve this table (F)');
-    const done = button(mobile ? 'Volgende bestelling (F)' : 'Another order (F)');
+    const lift = button(mobile ? 'Deksel optillen (F)' : 'Lift the lid (F)');
+    const done = lift.or(button(mobile ? 'Volgende bestelling (F)' : 'Another order (F)'));
     await order.waitFor({ timeout: 18000 });
     if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
     const home = await position();
@@ -179,6 +180,9 @@ await streetWalk('De Valck orders', async ({ page, shot, position }) => {
     await read(serve);
     await accept();
     await done.waitFor({ timeout: 3000 });
+    // A deployed build may still offer only the covered-pot game.
+    const lifting = await lift.isVisible();
+    if (new URL(origin).protocol !== 'https:' || process.argv.includes('--lid')) assert.ok(lifting);
     const served = await pot(),
       table = musselRoom.at(2.163, valckPlan.tables[1]);
     assert.ok(served && Math.hypot(served.x - table.x, served.z - table.z) < 0.03, JSON.stringify(served));
@@ -187,7 +191,48 @@ await streetWalk('De Valck orders', async ({ page, shot, position }) => {
       await faceTable();
       await shot('place-setting');
     }
+    await page.evaluate(() => {
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      window.lifts = [];
+      CanvasRenderingContext2D.prototype.drawImage = function () {
+        const result = draw.apply(this, arguments);
+        if (this.canvas.closest('.mussel-ticket')) {
+          const lid = window.meal.getObjectByName('De Valck · Lid');
+          const steam = window.meal.getObjectByName('De Valck · Steam');
+          const shells = window.meal.getObjectByName('De Valck · Open shells');
+          window.lifts.push([lid.rotation.z, lid.material.roughness, steam.visible, shells.visible]);
+        }
+        return result;
+      };
+    });
     await read(done);
+    if (lifting) {
+      if (!mobile) {
+        await page.waitForFunction(() => window.lifts.some((f) => f[0] > 0.24 && f[2]), undefined, { timeout: 3500 });
+        await shot('steam');
+      }
+      await page.waitForFunction(() => window.lifts.at(-1)?.[0] === Math.PI && !window.lifts.at(-1)?.[2], undefined, {
+        timeout: 6000,
+      });
+      const lifted = await page.evaluate(() => window.lifts);
+      if (mobile) assert.equal(lifted.length, 1);
+      else {
+        assert.ok(lifted.some((f) => f[1] > 0.8 && f[2] && f[3]));
+        assert.ok(lifted.length > 8);
+      }
+      assert.equal(lifted.at(-1)[3], true);
+      console.log(label, lifted.length, 'exposures, shells clear, steam gone');
+      await shot(label + '-open');
+      await dismiss();
+      await shot(label + '-side');
+      if (mobile) await page.setViewportSize({ width: 720, height: 340 });
+      await read(button(mobile ? 'Mosselen bekijken (F)' : 'See the mussels (F)'));
+      await page.waitForFunction((n) => window.lifts.length > n, lifted.length, { timeout: 2000 });
+      if (mobile) {
+        await shot('landscape');
+        await page.setViewportSize({ width: 320, height: 640 });
+      }
+    }
     await shot(label + '-served');
     await accept();
     await order.waitFor({ timeout: 2200 });

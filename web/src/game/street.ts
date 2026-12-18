@@ -203,6 +203,7 @@ import { lunchRoom, lunchArrival, lunchDoor } from '../../../shared/lukemieke.ts
 import { domus, domusArrival, domusDoor, taproom, tapSteps } from '../../../shared/domus.ts';
 import { espressoBar } from './espressoBar.ts';
 import { pizzaOven } from './pizzaOven.ts';
+import { musselLayer } from './musselLid.ts';
 import { bagelLayer } from './bagelOrder.ts';
 import { musselService } from './musselService.ts';
 import { bagelCounter } from './bagelCounter.ts';
@@ -347,6 +348,8 @@ export function enterStreet(
   atmosphere.onBeforeRender = en.sky.onBeforeRender;
   scene.add(atmosphere);
   const sun = new THREE.DirectionalLight();
+  sun.layers.enable(musselLayer);
+  ambient.layers.enable(musselLayer);
   sun.layers.enable(bagelLayer);
   ambient.layers.enable(bagelLayer);
   sun.layers.enable(reservationLayer);
@@ -3338,6 +3341,7 @@ export function enterStreet(
       }
     }
     const counterDt = orders.panel.open && !document.hidden ? dt : 0;
+    const lidStep = service.panel.open && !document.hidden ? dt : 0;
     const bagelStep = bagel.panel.open && !document.hidden ? dt : 0;
     const brewStep = barista.panel.open && !document.hidden ? dt : 0;
     const ovenStep = oven.panel.open && !document.hidden ? dt : 0;
@@ -5188,6 +5192,7 @@ export function enterStreet(
     };
     const closeUp = shopping.panel.open ? shopping.frame(windows.loadedHeight(mediterranee.file))
       : diningGame.panel.open ? diningGame.frame(windows.loadedHeight(filosofia.file))
+      : service.panel.open ? service.frame(lidStep, reduced)
       : bagel.panel.open ? bagel.frame(bagelStep, reduced)
       : lunch.panel.open ? lunch.frame()
       : issues.panel.open ? issues.frame()
@@ -5199,7 +5204,7 @@ export function enterStreet(
     // These clues can refresh while the player reads them. Always put
     // the street view back before the browser presents the frame, even
     // if the player cancels between two shelf photographs.
-    const drawStreet = !closeUp || bagel.panel.open || issues.panel.open || booking.panel.open || bookmark.panel.open;
+    const drawStreet = !closeUp || service.panel.open || bagel.panel.open || issues.panel.open || booking.panel.open || bookmark.panel.open;
     const guestView = customers.portrait(cam, orders.panel);
     if (guestView) {
       // The counter camera looks back across the player's normal position.

@@ -634,6 +634,17 @@ npm test -- cities/leuven/tests/musselOrder.test.ts cities/leuven/tests/coneCarr
 node --import tsx cities/leuven/bake/verify-mussels.mjs http://127.0.0.1:8787 shots/mussels
 ```
 
+#### Lift the lid at De Valck
+
+After serving the right bouquet, press **F** or tap **Lift the lid**. Watch the steam gather under the cover as it tips towards the aisle and lands on the side plate. Close the ticket early and reopen it to see the finished dish. With reduced motion the same dish appears immediately. Choose **Another order** to return the pot to the bar.
+
+[Check the rim and handle clearance](tests/musselLid.test.ts) and [compare the daytime sequence with the still at dusk](bake/verify-mussels.mjs). Rotate the small screen while the ticket is open to check the controls.
+
+```sh
+npm test -- cities/leuven/tests/musselLid.test.ts
+node --import tsx cities/leuven/bake/verify-mussels.mjs http://127.0.0.1:8787 shots/lid --lid
+```
+
 ### Trente on Grasmushof
 
 [Stand at the side door of Kapucijnenvoer 48](https://leuven.site/?roam=-700.32392,349.99063,-0.12016&camera=first&pitch=0.16). Walk up four steps or press **E**. Turn left at the terracotta counter, then right and left around the wooden screen. Follow the tables beside the blue panels to the [courtyard window](https://leuven.site/?roam=-711.74860,339.99909,1.45064&camera=first&pitch=-0.16&light=day). Turn back towards [the potted plant on the screen](https://leuven.site/?roam=-709.69387,340.16660,-2.52807&camera=first&pitch=-0.24&light=day). Move sideways and watch the shelves appear between the slats.

@@ -1,5 +1,7 @@
 import type { Scene } from 'three';
-import { musselRoom, valckPlan } from '../../../shared/valck.ts';
+import type { CloseUp } from '../engine/closeUp.ts';
+import { musselLayer, openingSeconds } from './musselLid.ts';
+import { musselRoom, valck, valckPlan } from '../../../shared/valck.ts';
 import { h } from '../ui/dom.ts';
 import type { Greeting } from './greeting.ts';
 import type { Translate } from './navigationLanguage.ts';
@@ -11,6 +13,9 @@ import './musselService.css';
 export function musselService(t: Translate, scene: Scene, pause: () => void, focus: () => void) {
   let order = new MusselOrder();
   let at: ServicePoint;
+  let elapsed = 0,
+    pending = false;
+  const image = h('canvas', { width: 816, height: 432, role: 'img', hidden: true });
   let pot: MusselPot | undefined;
   const guests: ReturnType<typeof pedestrian>[] = [];
   const hands: Greeting = { kind: 'greeting', look: 0, wave: 0, sweep: 0, reach: 0 };
@@ -26,12 +31,20 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
       class: 'window-puzzle mussel-ticket',
       'aria-labelledby': title.id,
       onclose: () => {
-        if (!panel.open) focus();
+        if (panel.open) return;
+        // The lid stays on the side plate if the guest closes the photo early.
+        if (order.phase === 'served' && pending) {
+          elapsed = openingSeconds;
+          pot?.open(elapsed);
+        }
+        pending = false;
+        focus();
       },
     },
     h('header', {}, h('span', {}, 'De Valck'), exit),
     title,
     slip,
+    image,
     hint,
     action,
   );
@@ -60,17 +73,24 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
     );
     action.hidden = !label;
     action.textContent = label ? '1  ·  ' + t(label) : '';
+    const served = order.phase === 'served';
+    image.hidden = !served;
+    pending = served;
+    action.disabled = served;
+    if (served) image.setAttribute('aria-label', t('Open mussels with parsley and broth'));
     panel.showModal();
-    (label ? action : exit).focus({ preventScroll: true });
+    (label && !served ? action : exit).focus({ preventScroll: true });
   }
   function confirm() {
-    if (!panel.open || action.hidden) return;
+    if (!panel.open || action.hidden || action.disabled) return;
     if (!order.confirm(at)) {
       hint.textContent = t('These guests ordered something else. Keep the pot and check the flowers.');
       action.hidden = true;
       exit.focus();
       return;
     }
+    elapsed = 0;
+    pot?.close();
     panel.close();
   }
   function dispose() {
@@ -80,6 +100,8 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
     pot?.dispose();
     pot = undefined;
     hands.pot = undefined;
+    elapsed = 0;
+    pending = false;
     start.hidden = true;
     order = new MusselOrder();
   }
@@ -116,7 +138,9 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
       }
       for (const guest of guests) guest.update(dt, 0, false, 'seated');
       if (start.hidden) start.hidden = false;
-      const label = t(order.action(at) ?? (order.phase === 'order' ? 'Wait tables' : 'Read the ticket')) + ' (F)';
+      const current =
+        order.phase === 'served' ? (elapsed >= openingSeconds ? 'See the mussels' : 'Lift the lid') : order.action(at);
+      const label = t(current ?? (order.phase === 'order' ? 'Wait tables' : 'Read the ticket')) + ' (F)';
       if (start.textContent !== label) start.textContent = label;
       if (order.phase === 'order') {
         if (pot) pot.pot.visible = false;
@@ -128,6 +152,33 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
       }
       pot.pot.visible = order.phase !== 'carry';
       if (pot.pot.visible) pot.place(p.height, order.phase === 'served' ? order.table : undefined);
+    },
+    frame(dt: number, reduced: boolean): CloseUp | undefined {
+      if (!pending || !pot || !panel.open || order.phase !== 'served') return;
+      elapsed = reduced ? openingSeconds : Math.min(openingSeconds, elapsed + dt);
+      pot.open(elapsed);
+      const { x, y, z } = pot.pot.position;
+      const arc = Math.sin(pot.lid.rotation.z);
+      const yaw = valck.yaw + 0.09,
+        pitch = 0.765,
+        distance = 0.696;
+      const shift = -0.039 + pot.lid.position.x * 0.373;
+      const radius = distance * Math.cos(pitch);
+      return {
+        x: x + shift * Math.cos(valck.yaw) + radius * Math.sin(yaw),
+        y: y + 0.138 + 0.12 * arc + distance * Math.sin(pitch),
+        z: z - shift * Math.sin(valck.yaw) + radius * Math.cos(yaw),
+        yaw,
+        pitch: -pitch,
+        halfHeight: 0.302 + 0.1 * arc,
+        far: 5.2,
+        layer: musselLayer,
+        target: image,
+        complete(ok) {
+          pending = !ok || elapsed < openingSeconds;
+          action.disabled = elapsed < openingSeconds;
+        },
+      };
     },
     hand() {
       if (order.phase !== 'carry' || !pot) return;
