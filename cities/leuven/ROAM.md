@@ -369,6 +369,10 @@ node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:
 
 The [July 2025 photographs](SOURCES.md) show number 16. The shop website lists 14. The display, long aisles, lights and till follow the photographs. The 60 m² floor follows the published area with an estimated depth and furniture positions. The 32 covers, titles and paper plane were drawn for the game.
 
+[Look across the first table](https://leuven.site/?roam=-81.77359,98.60112,-3.09561&camera=first&pitch=-0.64&light=day), then [face the racks at dusk](https://leuven.site/?roam=-83.35798,101.13684,2.47919&camera=first&pitch=0.31&light=dusk). Sidestep to see the reflected spots and pendants shift across the book jackets. The pages, spines and three posters stay matte. The title bands have a softer finish.
+
+Run the walk below with `GLOSS=1` to compare each view twice with the same camera and light. The 352 covers share the room draw. In four local mini views over 94% of the sampled high-contrast edges stayed distinct. The [mesh check](tests/comics.test.ts) separates flat stacks from upright covers and verifies all 18 overhead lamp positions.
+
 [Check the floor, 32 cover designs and clearances](tests/comics.test.ts), [walk both aisles on the local build](bake/verify-comics.mjs) and [verify cover from rain](bake/verify-rain-cover.mjs).
 
 ```sh

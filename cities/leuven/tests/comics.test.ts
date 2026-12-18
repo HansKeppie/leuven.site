@@ -92,3 +92,37 @@ it.skipIf(!existsSync(join(tilesDir(), 'g/0_-1.bin.gz')))(
       for (let j = -10; j <= 10; j++) expect(floor - ground(j * 0.289, -i * 0.5)).toBeGreaterThan(0.03);
   },
 );
+
+it('separates the 352 varnished albums from the three posters and aligns the 18 lamps', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(dir + 'Besloten.glb')).buffer, '');
+  const mesh = scene.getObjectByName('Besloten_Room') as Mesh;
+  const { uv, position: p, normal: n } = mesh.geometry.attributes;
+  const counts = [0, 0, 0, 0];
+  for (let i = 0; i < uv.count; i++) {
+    if (!uv.getX(i)) continue;
+    const poster = p.getZ(i) > 0.43 || (p.getX(i) > 2.36 && p.getZ(i) > -0.7);
+    if (poster) counts[0]++;
+    else if (n.getY(i) > 0.99) counts[1]++;
+    else if (Math.abs(n.getX(i)) > 0.99) counts[2]++;
+    else if (n.getZ(i) > 0.99) counts[3]++;
+  }
+  expect(counts).toEqual([3 * 4, 92 * 4, 240 * 4, 20 * 4]);
+  const lamps = (scene.getObjectByName('Besloten_Led') as Mesh).geometry.attributes.position;
+  const disks = new Set();
+  for (let i = 0; i < lamps.count; i++) {
+    const x = lamps.getX(i),
+      y = lamps.getY(i) - comicPlan.floor,
+      z = lamps.getZ(i);
+    if (y < 1) continue; // Thirteen small bulbs along the front of the till.
+    const overhead = Math.abs(x) < 0.3;
+    const table = z > -4.82 ? comicPlan.islands[0] : comicPlan.islands[1];
+    const center = overhead
+      ? table + 0.5 * Math.round((z - table) * 2)
+      : -0.91 - 1.59 * Math.round((-z - 0.91) / 1.59);
+    const track = overhead ? 0 : Math.sign(x) * 1.82;
+    expect(Math.hypot(x - track, z - center)).toBeCloseTo(overhead ? 0.232 : 0.069, 4);
+    expect(Math.abs(y - (overhead ? 2.022 : 2.546))).toBeLessThan(0.01);
+    disks.add([track, center].join('/'));
+  }
+  expect(disks.size).toBe(18);
+});

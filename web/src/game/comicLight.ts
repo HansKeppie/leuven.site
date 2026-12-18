@@ -1,6 +1,31 @@
-import { TextureLoader, SRGBColorSpace, type MeshStandardMaterial } from 'three';
+import { Color, TextureLoader, SRGBColorSpace, type MeshStandardMaterial } from 'three';
 import { U } from '../engine/env.ts';
 import { comicPlan } from '../../../shared/comics.ts';
+
+// Only the two rows of spots and the pendants above the islands can
+// reflect in the covers. Test the nearest lamp in each row, including a
+// soft halo around the reflected disk for the uneven plastic surface.
+const gloss = `
+  float lampDisk(vec3 toLamp, vec3 ray, float radius) {
+    float depth = dot(toLamp,ray);
+    if(depth < .01) return 0.;
+    float miss = length(toLamp - ray*depth);
+    float blur = .088*depth;
+    return .39*(1.-smoothstep(.0,radius+2.35*blur,miss))
+         + .61*(1.-smoothstep(.4*radius,radius+blur,miss));
+  }
+  float coverGlint(vec3 p, vec3 ray) {
+    if(ray.y<=.01) return 0.;
+    float z = p.z + ray.z*(2.546-p.y)/ray.y;
+    float lamp = -.91 - 1.59*clamp(floor((-.91-z)/1.59+.5),0.,5.);
+    float track = p.x + ray.x*(2.546-p.y)/ray.y < 0. ? -1.82 : 1.82;
+    float spot = lampDisk(vec3(track,2.546,lamp)-p,ray,.069);
+    z = p.z + ray.z*(2.022-p.y)/ray.y;
+    float table = z > ${(comicPlan.islands[0] + comicPlan.islands[1]) / 2} ? ${comicPlan.islands[0]} : ${comicPlan.islands[1]};
+    float shade = table + .5*clamp(floor(2.*(z-table)+.5),-1.,1.);
+    return max(spot,lampDisk(vec3(0.,2.022,shade)-p,ray,.232));
+  }
+`;
 
 export function comicLight(surface: MeshStandardMaterial) {
   const covers = new TextureLoader().load('/game/materials/stripboeken.png');
@@ -12,12 +37,27 @@ export function comicLight(surface: MeshStandardMaterial) {
   surface.customProgramCacheKey = () => 'Comic shelves';
   surface.onBeforeCompile = (shader) => {
     shader.uniforms.uDusk = U.uLamps;
+    shader.uniforms.uJacketLamp = { value: new Color(1, 0.84, 0.64) };
     shader.uniforms.uConcrete = U.uNoise;
     shader.vertexShader =
-      'varying vec3 vBookshop;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBookshop=position;');
+      'varying vec3 vBookshop, vReader, vJacket;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+        #include <begin_vertex>
+        vBookshop = position;
+        // The room is rigid. Bring the world camera back into the
+        // frame in which the book faces and lights were modelled.
+        vReader = (cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix)-position;
+        // The two street posters and the large print facing the
+        // yellow door share the illustration sheet but use matte stock.
+        bool poster = position.z>.43 || (position.x>2.36 && position.z>-.7);
+        vJacket = uv.x>0. && !poster ? normal : vec3(0.);
+      `,
+      );
     shader.fragmentShader =
-      'varying vec3 vBookshop; uniform float uDusk; uniform sampler2D uConcrete;\n' +
+      'varying vec3 vBookshop, vReader, vJacket; uniform float uDusk; uniform vec3 uJacketLamp; uniform sampler2D uConcrete;\n' +
+      gloss +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -48,6 +88,14 @@ export function comicLight(surface: MeshStandardMaterial) {
         }
         totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.88,.75)*
           (.13+.33*glow+uDusk*(.09+.18*glow));
+        if(dot(vJacket,vReader)>.001) {
+          vec3 ray = reflect(-normalize(vReader),vJacket);
+          vec2 uv = fract(vMapUv*vec2(8.,4.));
+          // Satin title bands keep the lettering legible in the glare.
+          float gloss = mix(.13,1.,smoothstep(.15,.23,uv.y));
+          gloss *= .76 + .24*smoothstep(.02,.09,uv.x);
+          totalEmissiveRadiance += uJacketLamp * coverGlint(p,ray) * gloss * (.31+.18*uDusk);
+        }
       `,
         );
   };

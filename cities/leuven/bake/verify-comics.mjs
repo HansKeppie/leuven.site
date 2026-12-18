@@ -49,7 +49,13 @@ await verifyWalkIn({
     await look('aisle', at(1.23, -8.51), -0.04);
     await frames('Aisle');
     await walk(at(1.47, -4.12));
+    if (process.env.GLOSS === '1') await lighting('day');
     await look('covers', at(0.55, -3.48), -0.64);
+    if (process.env.GLOSS === '1') {
+      await compareCovers(page, 'table');
+      await look('right-shelf', at(2.6, -4.58), 0.29);
+      await compareCovers(page, 'right');
+    }
     await walk(at(1.47, -7.48));
     await look('till', at(-0.81, -8.69), -0.11);
     await walk(at(1.47, -9.13));
@@ -64,6 +70,12 @@ await verifyWalkIn({
     await page.waitForFunction(() => window.lb.U.uShower.value > 0.97);
     await walk(at(-1.52, -4.11));
     await look('rack', at(-2.51, -4.31), -0.1);
+    if (process.env.GLOSS === '1') {
+      await look('left-shelf', at(-2.6, -4.23), 0.31);
+      await compareCovers(page, 'left');
+      await look('second-table', at(0.3, -3.63), -0.55);
+      await compareCovers(page, 'table-dusk');
+    }
     await frames('Comics');
     await walk(at(-1.51, -1.91));
     await look('dusk', at(0.27, -7.77), -0.08);
@@ -82,3 +94,67 @@ await verifyWalkIn({
     await page.keyboard.press('v');
   },
 });
+
+// Compare varnish and matte stock on exactly the same frame and measure
+// the print contrast after adding the reflected lights.
+async function compareCovers(page, label) {
+  const stats = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const { r, canvas, post } = window.lb.e;
+        const mesh = window.scene.getObjectByName('Besloten_Room');
+        const ink = r.properties.get(mesh.material).uniforms.uJacketLamp.value;
+        const colour = ink.clone();
+        const draw = post.render;
+        post.render = function (...args) {
+          post.render = draw;
+          const snapshot = document.createElement('canvas');
+          const w = (snapshot.width = canvas.width),
+            h = (snapshot.height = canvas.height);
+          const c = snapshot.getContext('2d', { willReadFrequently: true });
+          const before = mesh.onBeforeRender;
+          let calls = 0;
+          mesh.onBeforeRender = function (...a) {
+            calls++;
+            return before.apply(this, a);
+          };
+          function sample() {
+            draw.apply(post, args);
+            c.drawImage(canvas, 0, 0);
+            return c.getImageData(0, 0, w, h).data;
+          }
+          ink.setRGB(0, 0, 0);
+          const matte = sample();
+          ink.copy(colour);
+          const gloss = sample();
+          mesh.onBeforeRender = before;
+          let highlights = 0,
+            edges = 0,
+            light = 0,
+            lost = 0,
+            x = 0,
+            y = 0;
+          for (let j = 0; j < w * h; j++) {
+            const i = j * 4 + 1;
+            if (gloss[i] - matte[i] > 9) {
+              highlights++;
+              x += j % w;
+              y += Math.floor(j / w);
+            }
+            // Include antialiased letter edges up to three pixels wide.
+            if (j % w < w - 3 && matte[i] < 66 && matte[i + 12] > 165) {
+              edges++;
+              if (gloss[i + 12] - gloss[i] < 64) lost++;
+            }
+            if (gloss[i] > 210 && matte[i] < 128) light++;
+          }
+          resolve({ calls, highlights, edges, lost, light, x: x / highlights / w, y: y / highlights / h });
+        };
+      }),
+  );
+  console.log(label, stats);
+  assert.equal(stats.calls, 2);
+  assert.ok(stats.highlights > 180);
+  assert.ok(stats.edges > 50 && stats.lost < stats.edges * 0.13);
+  assert.ok(stats.light < stats.highlights * 0.01);
+}
