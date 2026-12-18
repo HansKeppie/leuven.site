@@ -445,6 +445,8 @@ The steam fades over 90 seconds of play in dry weather. Full rain speeds up cool
 
 Approach from the square. Noor turns to look, waves and steps half a metre towards you when the path is clear. The paper cone moves into Noor’s hand under the lanterns. Your score uses the heat on arrival. Reduced motion skips the wave and hands over the cone immediately. [Check both approaches, a passing pedestrian and a sudden retreat](tests/greeting.test.ts) at 30 and 120 fps.
 
+Walk sideways across the square to watch Noor pivot on one shoe and move the other. The [shoe test](tests/greetingFeet.test.ts) tracks the ball of each foot during a crossing, a blocked approach, a 100 ms delay and a retreat at 30, 60 and 120 fps. Add `FEET=1` to the delivery check to measure both soles on Hogeschoolplein.
+
 When **Wave back** appears, tap it or press **G**. Your character waves and Noor points down the sheltered side of the café. Keep walking to deliver the cone. The reply is optional and the delivery clock keeps running. With reduced motion the hint appears in text and the button remains available while you have a clear view across the square.
 
 [Check timing, blocked views and reduced motion](tests/waveBack.test.ts) and [check the moving wrist and fingers](tests/coinPose.test.ts). Run the route below with `WAVE_BACK=1` to try the keyboard reply, then tap it on a second delivery. Omit the variable to walk past the prompt.

@@ -63,7 +63,7 @@ const chairs = new Map<string, T.AnimationClip>();
 
 export function pedestrian(
   seed: number,
-  role?: 'bystander' | 'keeper' | 'driver' | 'passenger' | 'boarding' | 'motorist' | Seat,
+  role?: 'bystander' | 'greeter' | 'keeper' | 'driver' | 'passenger' | 'boarding' | 'motorist' | Seat,
   player = false,
   firstStep = (seed * 0.217) % 1,
 ) {
@@ -124,7 +124,7 @@ export function pedestrian(
         if (!seated || clip.name === 'Idle' || (role === 'boarding' && clip.name === 'Walk')) actions.set(clip.name, mixer.clipAction(clip));
       }
       const idle = actions.get('Idle');
-      if (idle && role && role !== 'bystander' && role !== 'keeper' && role !== 'motorist' && !seated) {
+      if (idle && role && role !== 'bystander' && role !== 'greeter' && role !== 'keeper' && role !== 'motorist' && !seated) {
         const key = role + ':' + size;
         let clip = chairs.get(key);
         if (!clip) {
@@ -137,11 +137,11 @@ export function pedestrian(
       mixer.update(0);
       figure.updateMatrixWorld(true);
       settleWrists = fitWrists(figure);
-      if (player || role === 'keeper' || role === 'bystander' || seated || motorist) activityRig = activityPose(figure, root);
-      if (player) spring = jumpPose(figure, root);
+      if (player || role === 'keeper' || role === 'bystander' || role === 'greeter' || seated || motorist) activityRig = activityPose(figure, root);
+      if (player || role === 'greeter') spring = jumpPose(figure, root);
       if (role === 'bystander') standing = standingMotion(figure, seed);
       bag = accessorise(figure, seed, size, broad);
-      if (role === 'bystander' && rainColour !== undefined) {
+      if ((role === 'bystander' || role === 'greeter') && rainColour !== undefined) {
         hood = rainHood(figure, size, rainColour);
         headwear = figure.getObjectByName('cap') ?? figure.getObjectByName('hair');
       }
@@ -284,6 +284,7 @@ export function pedestrian(
       }
       mixer.update(dt);
       if (playing && activityRig) {
+        if (playing.kind === 'greeting' && playing.feet) spring?.plant(playing.feet);
         activityRig.apply(playing);
         if (playing.kind !== 'coin' && playing.kind !== 'balloon' && playing.kind !== 'driver' && !seated) settleWrists?.();
         if (playing.kind === 'greeting') activityRig.wave(playing);

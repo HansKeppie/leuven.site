@@ -1,3 +1,4 @@
+import type { TurnSteps } from './greetingFeet.ts';
 import { landingWeight } from './jump.ts';
 import type { ChairStep } from './chairMotion.ts';
 import type { StairFrame } from './churchStairs.ts';
@@ -641,7 +642,7 @@ export function jumpPose(figure: T.Object3D, owner: T.Object3D) {
       }
       applied = false;
     },
-    plant(frame: StairFrame | ChairStep) {
+    plant(frame: StairFrame | ChairStep | TurnSteps) {
       for (const { joint, p, q } of saved) {
         p.copy(joint.position);
         q.copy(joint.quaternion);
@@ -677,6 +678,7 @@ export function jumpPose(figure: T.Object3D, owner: T.Object3D) {
           const { x, y, z } = frame.feet[i];
           ankle = pos(leg.control).lerp(new T.Vector3(x, y + leg.sole + 0.002, z), frame.weight);
           leg.control.quaternion.slerp(leg.rest, frame.weight);
+          if ('yaw' in frame) turnJoint(leg.control, T.Object3D.DEFAULT_UP, frame.feet[i].yaw - frame.yaw);
         }
         const span = pos(leg.base).sub(ankle);
         const reach = Math.sqrt(Math.max(0, (leg.upper + leg.lower - 0.001) ** 2 - span.x ** 2 - span.z ** 2));

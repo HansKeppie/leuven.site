@@ -1,3 +1,4 @@
+import type { TurnSteps } from './greetingFeet.ts';
 import { MathUtils } from 'three';
 import type { Point } from '../../../shared/game.ts';
 import { deWerf } from '../../../shared/werf.ts';
@@ -12,6 +13,7 @@ export type Greeting = {
   kind: 'greeting';
   look: number;
   wave: number;
+  feet?: TurnSteps;
   sweep: number;
   reach: number;
   reply?: boolean;

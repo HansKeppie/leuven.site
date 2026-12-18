@@ -105,8 +105,9 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
     assert.ok(dry < 0.9 && dry > 0.5);
     await shot('friend');
     if (lights) await checkLanterns(page,shot);
-    await page.evaluate(() => {
+    await page.evaluate((trackFeet) => {
       const root = window.scene.getObjectByName('Noor');
+      const shoes = trackFeet && root.getObjectByName('CanvasCourtShoes');
       const arm = root.getObjectByName('armloR');
       const { e } = window.lb;
       const draw = e.post.render;
@@ -123,7 +124,11 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
         const step = root.position.distanceTo(start);
         const gap = cone?.visible ? point.distanceTo(cone.position) : undefined;
         const height = point.y;
-        poses.push({ height, step, gap, depth: point.z });
+        const soles = shoes && [2995, 1170].map((i) => {
+          const p = shoes.localToWorld(shoes.getVertexPosition(i, root.position.clone()));
+          return [p.x, p.y - root.position.y, p.z];
+        });
+        poses.push({ height, step, gap, depth: point.z, soles });
         const caught = gap !== undefined && gap < 0.065;
         const name = caught
           ? 'cone'
@@ -141,7 +146,7 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
         }
         return result;
       };
-    });
+    }, process.env.FEET === '1');
     async function waveBack(touch) {
       const offer = button('Wave back (G)');
       await page.keyboard.down('w');
@@ -189,6 +194,18 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
     const { poses, images } = await page.evaluate(() => ({ poses: window.greeting, images: window.greetingShots }));
     for (const [name, url] of Object.entries(images))
       await writeFile((process.argv[3] ?? '/tmp') + '/' + name + '.jpg', Buffer.from(url.split(',')[1], 'base64'));
+    if (process.env.FEET === '1') {
+      const walking = poses.filter(({ step }) => step > 0.01 && step < 0.49);
+      const peaks = [0, 1].map((i) => Math.max(...walking.map((p) => p.soles[i][1])));
+      const planted = walking.slice(1).filter(({ soles }, k) =>
+        soles.some(([x, y, z], i) => {
+          const previous = walking[k].soles[i];
+          return y < 0.02 && Math.hypot(x - previous[0], z - previous[2]) < 0.001;
+        }),
+      );
+      console.log('Foot heights and stationary contacts', peaks, planted.length, walking.length);
+      assert.ok(Math.min(...peaks) > 0.035 && planted.length >= walking.length * 0.65);
+    }
     const highest = Math.max(...poses.map((p) => p.height));
     const covered = Math.max(...poses.map((p) => p.step));
     const handoff = poses.filter((p) => p.gap !== undefined);

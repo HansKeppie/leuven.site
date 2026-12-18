@@ -3,6 +3,7 @@ import { deliverySurface, lanternFinish } from './cafeLanterns.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 import { WaveBack } from './waveBack.ts';
 import type { Point, RoamDrop, WalkGrid } from '../../../shared/game.ts';
+import { GreetingFeet } from './greetingFeet.ts';
 import { GreetingMotion } from './greeting.ts';
 import { streetModel } from './streetModel.ts';
 import { h } from '../ui/dom.ts';
@@ -48,6 +49,7 @@ export function friesTicket(
 ) {
   const run = new FriesDelivery();
   let greeting = new GreetingMotion();
+  let feet = new GreetingFeet();
   let reply = new WaveBack();
   const wave = h(
     'button',
@@ -130,8 +132,9 @@ export function friesTicket(
     run.collect(timed);
     mark();
     greeting = new GreetingMotion();
+    feet = new GreetingFeet();
     reply = new WaveBack();
-    friend = pedestrian(5, 'bystander');
+    friend = pedestrian(5, 'greeter');
     friend.root.name = 'Noor';
     scene.add(friend.root);
     badge.hidden = false;
@@ -204,6 +207,7 @@ export function friesTicket(
       const { x, z, yaw, speed, pose } = greeting;
       friend.root.position.set(x, floor(x, z), z);
       friend.root.rotation.y = yaw;
+      pose.feet = feet.update(greeting, dt, floor);
       friend.update(dt, Math.abs(speed), speed < 0, pose);
       if (cone) {
         hand ??= friend.root.getObjectByName('armloR');
