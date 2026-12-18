@@ -7,9 +7,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shelterBack, type Poster, type Shelter, type StreetLayouts } from '../../../shared/streetDetails.ts';
 import type { contactShadows } from './contact.ts';
 import { streetModel } from './streetModel.ts';
-import { clinicRoof } from '../../../shared/gasthuisberg.ts';
-import { clinicShelter, clinicStripes } from './clinicShelter.ts';
-import { streetPoster, binPrint, stopPrint, clinicPrint } from './streetPrint.ts';
+import { bikeShelters, campusCrossings, campusSigns, clinicRoof, dropOff } from '../../../shared/gasthuisberg.ts';
+import { bikeParking, bollard, fitCrossing, raisedCrossing, signFaces, wayfinder } from './campusDetails.ts';
+import { clinicShelter } from './clinicShelter.ts';
+import { streetPoster, binPrint, stopPrint, campusPrint, clinicPrint } from './streetPrint.ts';
 import { beausiJoinery, beausiDisplay, beausiFasciaPrint } from './beausi.ts';
 import { gameAsset } from './assets.ts';
 import { receiveStreetSun } from './streetLighting.ts';
@@ -232,6 +233,8 @@ export function addStreetDetails(
   const batches: { mesh: THREE.InstancedMesh; place: (x: number, z: number) => void; solid: boolean }[] = [];
   const roots: Stamp[] = [], localRoots: Stamp[] = [];
   const casters: THREE.Mesh[] = [];
+  let buildCampus: (() => void) | undefined;
+  const crossings: ((revision: number) => void)[] = [];
   const clinicLights: { x: number; z: number }[] = [];
   const solidMeshes: THREE.Mesh[] = [];
   const firstTurn: THREE.InstancedMesh[] = [];
@@ -358,7 +361,24 @@ export function addStreetDetails(
       batch('Gasthuisberg ceiling lights', clinic.strips,
         material({ vertexColors: true, emissive: '#ffefd0', emissiveIntensity: 1.85 }), platform, false);
       clinicLights.push(...clinic.lights);
-      batch('Gasthuisberg crossing', clinicStripes(), finish, platform, false);
+      // Keep campus-only canvas drawing and mesh generation away from
+      // the initial frame in the centre. Reuse these batches on return.
+      buildCampus = () => {
+        const signs = campusPrint();
+        const lettering = material({ map: signs, emissiveMap: signs, emissive: '#ffffff', emissiveIntensity: .39 });
+        batch('Campus wayfinders', wayfinder(), finish, campusSigns.map(s => [s.x, s.z, s.yaw]));
+        campusSigns.forEach(({ x, z, yaw, name }, i) => {
+          batch('Campus ' + name, signFaces(i), lettering, [[x, z, yaw]], false);
+        });
+        batch('Spoed drop-off', bollard(), finish, dropOff.map(p => [p.x, p.z, 0]));
+        for (const at of campusCrossings) {
+          const mesh = batch('Gasthuisberg crossing', raisedCrossing(at), finish, [[at.x, at.z, at.yaw]], false)!;
+          crossings.push(fitCrossing(mesh, at, floor));
+        }
+        bikeShelters.forEach(({ x, z, yaw }, i) => {
+          batch('Fietsenparking ' + (i ? 'West' : 'Oost'), bikeParking(!!i), finish, [[x, z, yaw]]);
+        });
+      };
       const boards = mergeGeometries(clinic.boards)!;
       for (const board of clinic.boards) board.dispose();
       const platformSign = clinicPrint();
@@ -408,6 +428,10 @@ export function addStreetDetails(
       for (const [px, pz, yaw, size] of roots) {
         if ((px - x) ** 2 + (pz - z) ** 2 < 27 ** 2) localRoots.push([px, pz, yaw, size, floor(px, pz)]);
       }
+      if (buildCampus && x < -1430 && x > -2410 && z > -130 && z < 530) {
+        buildCampus();
+        buildCampus = undefined;
+      }
       solidMeshes.length = 0;
       casters.length = 0;
       for (const { mesh, place, solid } of batches) {
@@ -417,6 +441,7 @@ export function addStreetDetails(
           if (mesh.castShadow) casters.push(mesh);
         }
       }
+      for (const fit of crossings) fit(heightRevision);
     },
     dispose() {
       group.removeFromParent();

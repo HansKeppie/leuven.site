@@ -666,6 +666,17 @@ npm test -- cities/leuven/tests/clinicRoute.test.ts cities/leuven/tests/binnenri
 node --import tsx cities/leuven/bake/verify-clinic-route.mjs http://localhost:8787 shots/clinic-route
 ```
 
+## Gasthuisberg by road
+
+Start on [Ring Zuid](https://leuven.site/?roam=-1568,29.9,1.66164&camera=first&pitch=-0.04&light=day&torch=off). Compare [Oost beside the bus lane](https://leuven.site/?roam=-1680,59,2.12132&camera=first&pitch=-0.04&light=day&torch=off) and [West after dark](https://leuven.site/?roam=-2280,344,-1.76131&camera=first&pitch=-0.09&light=night&torch=off). Both car parks have signs and nearby covered racks, with [a bank of bicycles at Oost](https://leuven.site/?roam=-1732.62789,13.56323,2.20501&camera=first&pitch=-0.17&light=day&torch=off). The garages are scenery. The wayfinding reflects the playable roads and does not track construction or traffic diversions.
+
+[Ride towards Spoed](https://leuven.site/?roam=-1993.19529,354.03338,2.02675&camera=first&pitch=-0.09&light=day&torch=off) with **C** and **W**. Watch the front wheel rise over the crossing and look right for the green drop-off posts by the entrance. The two raised crossings use a [shared ten-centimetre rise](../../shared/gasthuisberg.ts) for street travel and [painted paving](../../web/src/game/campusDetails.ts). The [browser walk](bake/verify-campus-details.mjs) tests the two approaches, a wet night, the bicycle racks, both directions across the platform lane and a touch visit.
+
+```sh
+npm test -- cities/leuven/tests/campusDetails.test.ts cities/leuven/tests/clinicRoute.test.ts
+node --import tsx cities/leuven/bake/verify-campus-details.mjs http://localhost:8787 shots/campus
+```
+
 ## Kritieke diensten 1
 
 Look up at [the red wing on Ring Zuid](https://leuven.site/?roam=-1972.61316,344.61557,1.12170&camera=first&pitch=0.38&light=day&torch=off). The projecting glass reflects the same clouds as the street. Switch to night to see individual rooms light up, then visit [the white link in the court](https://leuven.site/?roam=-2052.60922,317.97666,-0.91275&camera=first&pitch=0.28&light=day&torch=off).

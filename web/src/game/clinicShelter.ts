@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { clinicRoof, clinicSeats, crossingU, platformPoint } from '../../../shared/gasthuisberg.ts';
+import { clinicRoof, clinicSeats, platformPoint } from '../../../shared/gasthuisberg.ts';
 import { streetModel } from './streetModel.ts';
 
 // Follow the longitudinal grade of this platform without leaning the posts.
@@ -60,22 +60,4 @@ export function clinicShelter() {
     strips: grade(strips.finish()),
     lights,
   };
-}
-
-// Surveyed pavement heights relative to the centre of the canopy. Follow
-// both slopes on the crossing so the markings sit flush with the road.
-export function clinicStripes() {
-  const m = streetModel();
-  for (let i = 0; i < 13; i++) {
-    const d = 2.92 + i * 0.99;
-    m.paint(new T.PlaneGeometry(3.44, 0.503).rotateX(-Math.PI / 2).translate(crossingU, 0, d), '#e9e6d9');
-  }
-  const g = m.finish();
-  const p = g.getAttribute('position');
-  for (let i = 0; i < p.count; i++) {
-    const d = p.getZ(i);
-    p.setY(i, 0.549 - 0.05 * (p.getX(i) - crossingU) - 0.0395 * d + 0.002 * Math.max(0, d - 10));
-  }
-  g.computeVertexNormals();
-  return g;
 }

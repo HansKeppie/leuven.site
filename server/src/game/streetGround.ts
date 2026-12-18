@@ -1,3 +1,4 @@
+import { campusRise } from '../../../shared/gasthuisberg.ts';
 import { heverleeGrade } from '../../../shared/heverlee.ts';
 import { quayHeight } from '../../../shared/vaartkom.ts';
 import { provinceTerrace } from '../../../shared/provincieplein.ts';
@@ -62,6 +63,6 @@ export function readStreetGround(root: string) {
     if (meta.city !== 'leuven') return floor;
     const pier = quayHeight(x, z, soil);
     if (pier !== undefined) return pier;
-    return heverlee?.height(x,z) ?? terrace?.height(x, z) ?? stationHeight(x, z, soil) ?? portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? floor + bankHeight(x, z);
+    return heverlee?.height(x,z) ?? terrace?.height(x, z) ?? stationHeight(x, z, soil) ?? portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? floor + bankHeight(x, z) + campusRise(x, z);
   };
 }

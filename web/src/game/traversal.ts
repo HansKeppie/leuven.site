@@ -1,3 +1,4 @@
+import { campusRise } from '../../../shared/gasthuisberg.ts';
 import { nearWestBridge } from '../../../shared/rennes.ts';
 import { fittedFrontFixtures, fittedFrontSteps } from '../../../shared/fittedFronts.ts';
 import { breweryFixtures } from '../../../shared/deHoorn.ts';
@@ -221,7 +222,7 @@ export class Traversal {
       const road = this.ring?.elevation(x, z);
       if (road !== undefined) return nearWestBridge(x, z) ? Math.max(terrain, road) : road;
     }
-    return this.heverlee.height(x,z) ?? portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? walkingElevation(x, z, terrain, this.grades, this.decks) + bankHeight(x, z);
+    return this.heverlee.height(x,z) ?? portalHeight(x, z) ?? chapelHeight(x, z) ?? denayerHeight(x, z) ?? walkingElevation(x, z, terrain, this.grades, this.decks) + bankHeight(x, z) + campusRise(x, z);
   }
 
   soundOccluded(x: number, z: number, sourceX: number, sourceZ: number) {

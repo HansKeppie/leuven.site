@@ -1,3 +1,4 @@
+import { campusSigns } from '../../../shared/gasthuisberg.ts';
 import * as THREE from 'three';
 import { beausiWordmark } from './beausi.ts';
 import { eastPosterArt } from './leuvenPostersEast.ts';
@@ -285,3 +286,49 @@ export function businessPrint(shop: Poster) {
 }
 
 export const streetPoster = businessPrint;
+
+export function campusPrint() {
+  const green = '#006757',
+    paper = '#f6f7ed',
+    blue = '#164e8a',
+    red = '#b42730';
+  return print(1024, 944, (c) => {
+    campusSigns.forEach(({ name }, i) => {
+      c.save();
+      c.translate((i % 2) * 512, Math.floor(i / 2) * 472);
+      const ink = (text: string, x: number, y: number, size: number, width: number, color = paper) => {
+        c.fillStyle = color;
+        c.font = 'bold ' + size + 'px Arial';
+        c.fillText(text, x, y, width);
+      };
+      c.fillStyle = green;
+      c.fillRect(0, 0, 512, 472);
+      ink('UZ LEUVEN', 24, 55, 43, 265);
+      ink('Gasthuisberg', 290, 53, 30, 198);
+      c.fillStyle = paper;
+      c.fillRect(0, 80, 512, 381);
+      const ring = name === 'Ring Zuid',
+        emergency = name === 'Spoed';
+      c.fillStyle = emergency ? red : ring ? green : blue;
+      c.fillRect(16, 99, 480, 171);
+      if (emergency) {
+        c.fillStyle = paper;
+        c.fillRect(61, 131, 39, 107);
+        c.fillRect(27, 165, 107, 39);
+      } else if (!ring) ink('P', 38, 239, 151, 110);
+      ink(name, ring ? 39 : 158, 227, 120, ring ? 432 : 320);
+      ink(
+        ring ? 'P  Oost    •    P  West' : emergency ? 'Kiss & Ride' : 'Toegang ' + name,
+        27,
+        351,
+        65,
+        461,
+        ring ? blue : green,
+      );
+      c.fillStyle = emergency ? green : ring ? red : blue;
+      c.fillRect(16, 376, 480, 71);
+      ink(ring ? 'Spoed' : emergency ? 'Ring Zuid' : 'Fietsenparking', 35, 428, 49, 441);
+      c.restore();
+    });
+  });
+}

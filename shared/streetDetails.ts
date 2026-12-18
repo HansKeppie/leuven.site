@@ -1,4 +1,4 @@
-import { clinicRoof, clinicSeats, platformPoint } from './gasthuisberg.ts';
+import { bikeShelters, campusPoint, campusSigns, clinicRoof, clinicSeats, dropOff, platformPoint } from './gasthuisberg.ts';
 import { brusselsestraat } from './marketGallery.ts';
 import { rectorSeats, rectorSigns, rectorShelter, windbreak } from './rector.ts';
 import { diningTables, outside } from './muntstraat.ts';
@@ -139,6 +139,18 @@ export function streetFixtures(details?: StreetDetails): Fixture[] {
   });
   facingRail(atClinic(0, -1.72), 2 * clinicRoof.half, .11, 0, 3.08);
   for (const seat of clinicSeats) facingRail(atClinic(seat, -1.33), 2.92, .25, 0, .87);
+  for (const {x,z,yaw} of campusSigns)
+    facingRail({x,z,facing:180-yaw*180/Math.PI}, 2.92,.17,0,3.54);
+  for (const p of bikeShelters) {
+    const across = (d: number) => ({ ...campusPoint(p,0,d), facing: 180-p.yaw*180/Math.PI });
+    facingRail(across(-1.1),7.26,.13,0,2.77);
+    for (const u of [-3.61,3.61]) {
+      const post = campusPoint(p,u,.97);
+      rail(post.x,post.z,post.x,post.z,.12,0,2.77);
+    }
+    for (const d of [-.65,-.04,.57]) facingRail(across(d),6.31,.34,0,1.19);
+  }
+  for (const {x,z} of dropOff) rail(x,z,x,z,.13,0,.98);
   // Raised porch and both stair flights in front of Leuven's town hall.
   rail(43.05, 88.15, 56.15, 90.49, 1.53, 0, 3.2);
   facingRail({ ...storefrontPoint(college, 0, .26), facing: college.bearing }, college.width - .48, .26, 0, 4.9);

@@ -1,4 +1,4 @@
-import { clinicRoof } from '../../../shared/gasthuisberg.ts';
+import { bikeShelters, clinicRoof } from '../../../shared/gasthuisberg.ts';
 import { motorwayPoint, motorwayBearing, rennesPoint, rennesBearing } from '../../../shared/rennes.ts';
 import { spoed, spoedPlan } from '../../../shared/spoed.ts';
 import { kater, katerPlan } from '../../../shared/kater.ts';
@@ -82,6 +82,12 @@ export const rainCover = /* glsl */ `
     if (p.y < 36.92 && abs(guides.x) < ${viaPlan.halfWidth} && guides.y > -${viaPlan.depth} && guides.y < .16) return true;
     vec2 clinic = ${local(clinicRoof)};
     if (abs(clinic.x) < ${clinicRoof.half}.0 && abs(clinic.y) < ${clinicRoof.width/2}.0 && p.y < 55.02-.045*clinic.x) return true;
+    if (p.x < -1728. && p.x > -2244. && p.z > 11. && p.z < 359.) {
+      vec2 eastRack = ${local(bikeShelters[0])};
+      if (abs(eastRack.x)<4.03 && abs(eastRack.y)<1.52 && p.y<56.78-.006*eastRack.x-.017*eastRack.y) return true;
+      vec2 westRack = ${local(bikeShelters[1])};
+      if (abs(westRack.x)<4.03 && abs(westRack.y)<1.52 && p.y<64.79+max(dot(westRack,vec2(.018,.107)),dot(westRack,vec2(-.05,.164))-.093)) return true;
+    }
     vec2 bay = ${local(spoed)};
     if (p.y < 62.1 && abs(bay.x - (${spoedPlan.centre})) < ${spoedPlan.halfWidth} && bay.y > -${spoedPlan.depth} && bay.y < .16) return true;
     vec2 jazz = ${local(kater)};
