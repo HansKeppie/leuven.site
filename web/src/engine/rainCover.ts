@@ -1,3 +1,4 @@
+import { via, viaPlan } from '../../../shared/via.ts';
 import { stan, stanPlan, stanSides } from '../../../shared/stan.ts';
 import { zarza, zarzaPlan } from '../../../shared/zarza.ts';
 import { valck, valckPlan } from '../../../shared/valck.ts';
@@ -69,6 +70,8 @@ export const rainCover = /* glsl */ `
     vec2 cornerBar = ${local(stan)};
     if (p.y < 40.3 && cornerBar.y < .16 && cornerBar.y > -${stanPlan.depth} &&
         ${stanSides.map(({a,b,c}) => `dot(cornerBar, vec2(${a},${b})) < ${-c}`).join(' && ')}) return true;
+    vec2 guides = ${local(via)};
+    if (p.y < 36.92 && abs(guides.x) < ${viaPlan.halfWidth} && guides.y > -${viaPlan.depth} && guides.y < .16) return true;
     vec2 atrium = ${local(zarza)};
     if (p.y < 34.54 && abs(atrium.x) < ${zarzaPlan.halfWidth} && atrium.y > -${zarzaPlan.depth} && atrium.y < .5) return true;
     vec2 hearth = ${local(valck)};

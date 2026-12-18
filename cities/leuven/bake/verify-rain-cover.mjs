@@ -1,3 +1,4 @@
+import { travelCafe } from '../../../shared/via.ts';
 import { stanRoom } from '../../../shared/stan.ts';
 import { glassRoom } from '../../../shared/zarza.ts';
 import { musselRoom } from '../../../shared/valck.ts';
@@ -178,6 +179,12 @@ try {
   await button('Enter Bar Stan (E)').click();
   await button('Back to Frans Nensstraat (E)').waitFor();
   await checks('stan', true, [stanRoom.point(0,-2),stanRoom.point(-2.51,-2),stanRoom.point(4.4,-3)].map(p=>({...p,y:38.2})));
+  await arrive(travelCafe.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('ViaVia_Room'));
+  await checks('via-street', false, [travelCafe.at(0,.71),travelCafe.at(-3,.74),travelCafe.at(4,.59)].map(p=>({...p,y:35.1})));
+  await button('Enter ViaVia (E)').click();
+  await button('Back to Naamsesteenweg (E)').waitFor();
+  await checks('via', true, [travelCafe.point(0,-2),travelCafe.at(-2.51,-4),travelCafe.at(4.4,-3)].map(p=>({...p,y:35.1})));
   await arrive(glassRoom.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Zarza_Room'));
   await checks('zarza-street', false, [glassRoom.point(0,.78),glassRoom.at(-3.1,-3.6)].map(p=>({...p,y:31.3})));

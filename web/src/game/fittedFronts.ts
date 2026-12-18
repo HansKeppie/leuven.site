@@ -1,3 +1,4 @@
+import { via, travelCafe, viaPlan } from '../../../shared/via.ts';
 import { stan, stanRoom, stanGlazing } from '../../../shared/stan.ts';
 import { zarza, glassRoom, zarzaOpening } from '../../../shared/zarza.ts';
 import { valck, musselRoom, valckOpening } from '../../../shared/valck.ts';
@@ -19,6 +20,7 @@ import { canvasWind } from './canvasWind.ts';
 import { trenteLight } from './trenteLight.ts';
 import { tasteLight } from './tasteLight.ts';
 import { stanLight } from './stanLight.ts';
+import { viaLight } from './viaLight.ts';
 import { zarzaLight } from './zarzaLight.ts';
 import { valckLight } from './valckLight.ts';
 import { otomatLight } from './otomatLight.ts';
@@ -309,6 +311,15 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         uRooms.value[i].set(x, z, Math.sin(taste.yaw), Math.cos(taste.yaw));
         uRoomSize.value[i].set(width, shop.position.y - .36, shop.position.y + 3.428, depth);
       }
+      return;
+    }
+    if (file === via.file) {
+      // The old party wall between 227 and 229 runs through the
+      // connecting passage. Leave both gables above the transoms.
+      if (uRoomCount.value >= uRooms.value.length) return;
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(via.x, via.z, Math.sin(via.yaw), Math.cos(via.yaw));
+      uRoomSize.value[i].set(viaPlan.halfWidth, shop.position.y - .38, shop.position.y + 3.58, viaPlan.depth);
       return;
     }
     if (file === stan.file) {
@@ -1682,6 +1693,9 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     if (file === stan.file && kind === 'ShopGlass') surface.opacity = .12;
     if (file === stan.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       stanLight(surface);
+    if (file === via.file && kind === 'ShopGlass') surface.opacity = .124;
+    if (file === via.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
+      viaLight(surface);
     if (file === zarza.file && kind === 'ShopGlass') surface.opacity = .14;
     if (file === zarza.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       zarzaLight(surface);
@@ -1772,6 +1786,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       if (file === trente.file) diningRoom = roomDisplay(model, latticeRoom);
       if (file === taste.file) diningRoom = roomDisplay(model, salon);
       if (file === stan.file) diningRoom = roomDisplay(model, stanRoom);
+      if (file === via.file) diningRoom = roomDisplay(model, travelCafe);
       if (file === zarza.file) diningRoom = roomDisplay(model, glassRoom);
       if (file === valck.file) diningRoom = roomDisplay(model, musselRoom);
       if (file === otomat.file) diningRoom = roomDisplay(model, pizzaHall);
@@ -1824,7 +1839,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         };
       }
       shop.add(model);
-      if (detached || frontage || file === lukemieke.file || file === domus.file || file === raffat.file || file === mok.file || file === staal.file || file === trente.file || file === taste.file || file === stan.file || file === zarza.file || file === valck.file || file === otomat.file || file === nosh.file || file === madmum.file || file === besloten.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
+      if (detached || frontage || file === lukemieke.file || file === domus.file || file === raffat.file || file === mok.file || file === staal.file || file === trente.file || file === taste.file || file === via.file || file === stan.file || file === zarza.file || file === valck.file || file === otomat.file || file === nosh.file || file === madmum.file || file === besloten.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
           file === galerieLouisPierre.file || file === tweebronnen.file || file === meiers.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);

@@ -592,6 +592,18 @@ npm test -- cities/leuven/tests/canvasRunoff.test.ts
 node --import tsx cities/leuven/bake/verify-runoff.mjs http://127.0.0.1:8787 shots/runoff
 ```
 
+### ViaVia in Heverlee
+
+[Start on Naamsesteenweg](https://leuven.site/?roam=-318.41663,1993.53599,-1.59060&camera=first&pitch=0.16&light=day&torch=off). Walk under the green sign or press **E**. Pass the first wooden post, then turn left to see the [woven shades](https://leuven.site/?roam=-310.91302,1992.62043,-0.31052&camera=first&pitch=0.02&light=day&torch=off) and follow the bench to the [bar at dusk](https://leuven.site/?roam=-307.81959,1991.82154,-1.65227&camera=first&pitch=-0.16&light=dusk&torch=off). Across the aisle, walk around the left end of the [map](https://leuven.site/?roam=-310.73786,1998.21799,-1.62768&camera=first&pitch=0.125&light=day&torch=off) to reach the [travel guides](https://leuven.site/?roam=-305.73992,1996.90773,-3.02265&camera=first&pitch=-0.19&light=day&torch=off).
+
+The [reference photographs](SOURCES.md) show each dining area. The [model](bake/via.py) joins the two houses at ground level. The shopfront, doorway and connections between rooms are estimates. The [movement rules](../../shared/via.ts) and furniture use the same [plan](../../shared/via.json). [Check headroom and the aisle](tests/via.test.ts), [walk both rooms](bake/verify-via.mjs) and [check rain at the door](bake/verify-rain-cover.mjs).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/via.py
+npm test -- cities/leuven/tests/via.test.ts
+node --import tsx cities/leuven/bake/verify-via.mjs http://127.0.0.1:8787 shots/via
+```
+
 ### Bar Stan on Frans Nensstraat
 
 [Stand at the clipped corner](https://leuven.site/?roam=156.19510,943.82249,1.38625&camera=first&pitch=0.16&light=day&torch=off). Walk straight through the door below the blue street sign, or press **E**. Look left and right for breakfast by the windows. The [books and blackboard](https://leuven.site/?roam=148.63109,942.81745,0.85940&camera=first&pitch=-0.42&light=day&torch=off) mark the near end of the bar. Turn right before the shelves, then left behind the chairs to reach [the stools at dusk](https://leuven.site/?roam=148.02974,940.58927,1.31347&camera=first&pitch=-0.16&light=dusk&torch=off).

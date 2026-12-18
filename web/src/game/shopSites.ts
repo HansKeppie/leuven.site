@@ -1,3 +1,4 @@
+import { via, viaPlan } from '../../../shared/via.ts';
 import { stan, stanPlan, stanGlazing } from '../../../shared/stan.ts';
 import { madmum, coffeePlan } from '../../../shared/madmum.ts';
 import { berlinDisplays } from '../../../shared/brusselsBerlin.ts';
@@ -61,6 +62,7 @@ export async function shopSites(signal: AbortSignal) {
     shops.push([taj[0], 'Muntstraat', taj[2], x, z, yaw, right - left]);
   }
   const index = new Neighbourhood<Shop>();
+  index.add(via.x, via.z, ['ViaVia', 'Naamsesteenweg', 'cafe', via.x, via.z, via.yaw, 2 * viaPlan.halfWidth]);
   // Split long, angled walls so every point stays inside the 7 m
   // neighbourhood lookup, including the ends of the building.
   function reserveWall(shop: Shop, site: Parameters<typeof frontPoint>[0], edge: number[][]) {
