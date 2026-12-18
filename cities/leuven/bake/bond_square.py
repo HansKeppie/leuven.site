@@ -355,18 +355,15 @@ def vapor(w, h):
 
 
 def stone_house(w, h):
-    house(w, h, sand, 4.279, 3.74, limestone, eave=13.226)
-    lights(w, 13.226, 4.28, 3)
+    # Zarza supplies the walk-through doorway and the two glazed bays.
+    # Keep the stone lintel, balustrade and three lights above them.
+    top = 13.226
+    restore(w, h, top, sand)
+    box(0, (top + 4.279) / 2, 0.023, w, top - 4.279, 0.21, sand)
+    box(0, 4.009, 0.245, w - 0.009, 0.54, 0.554, limestone)
+    cornice(w, top - 0.24)
+    lights(w, top, 4.28, 3)
     ledge(0, 4.435, w - 0.349, True)
-    lobby(-1.69, 1.467, 3.724, brown)
-    for x in row(1.34, 11):
-        box(x - 1.69, 1.797, 0.514, 0.041, 3.736, 0.071, iron)
-    for j in range(5):
-        rod((-2.393, 1.024 + j * 0.647, 0.57), (-0.985, 0.414 + j * 0.647, 0.57), 0.048, oak)
-    for x in (-0.019, 1.608):
-        display(x, 1.338, 3.735, iron)
-        vent(x, 1.415)
-        box(x, 2.684, 0.518, 1.356, 0.082, 0.041, sand)
 
 
 def century(w, h):

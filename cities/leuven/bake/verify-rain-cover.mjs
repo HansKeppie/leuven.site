@@ -1,3 +1,4 @@
+import { glassRoom } from '../../../shared/zarza.ts';
 import { musselRoom } from '../../../shared/valck.ts';
 import { latticeRoom } from '../../../shared/trente.ts';
 import { salon } from '../../../shared/taste.ts';
@@ -170,6 +171,12 @@ try {
   await button('Enter Taste (E)').click();
   await button('Back to Naamsestraat (E)').waitFor();
   await checks('taste', true, [salon.point(0,.09),salon.at(3.71,-2.14),salon.at(-1,-9.6),salon.at(-3.54,-6.8)].map(p=>({...p,y:40.27})));
+  await arrive(glassRoom.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Zarza_Room'));
+  await checks('zarza-street', false, [glassRoom.point(0,.78),glassRoom.at(-3.1,-3.6)].map(p=>({...p,y:31.3})));
+  await button('Enter Zarza (E)').click();
+  await button('Back to Bondgenotenlaan (E)').waitFor();
+  await checks('zarza', true, [glassRoom.point(0,-2),glassRoom.at(0,-15.7),glassRoom.at(-1.9,-5)].map(p=>({...p,y:31.3})));
   await arrive(musselRoom.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Valck_Room'));
   await checks('valck-street', false, [musselRoom.point(0,.78),musselRoom.at(-3.78,-3.6)].map(p=>({...p,y:32.1})));

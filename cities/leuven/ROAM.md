@@ -569,6 +569,21 @@ npm test -- cities/leuven/tests/canvasRunoff.test.ts
 node --import tsx cities/leuven/bake/verify-runoff.mjs http://127.0.0.1:8787 shots/runoff
 ```
 
+### Zarza on Bondgenotenlaan
+
+[Stand at number 92](https://leuven.site/?roam=703.53388,-72.42531,-2.89115&camera=first&pitch=0.18). Take the three steps beside the menu plaque or press **E**. Turn right just inside, cross to the centre aisle and turn left. Pass the upright piano and bar on your left, then climb two steps into the [room under the glass roof](https://leuven.site/?roam=705.57014,-57.57363,-2.89115&camera=first&pitch=0.34&light=day&torch=off). Look through the back windows at the garden. [Face the piano at dusk](https://leuven.site/?roam=707.18088,-51.17624,0.25044&camera=first&pitch=0.25&light=dusk&torch=off) to see the rafters from the other end.
+
+The [stone upper storeys](bake/bond_square.py) and [walkable restaurant](bake/zarza.py) share the same street endpoints. The [layout](../../shared/zarza.json) estimates the size of the two rooms, stair heights, table spacing and roof pitch from [public photographs](SOURCES.md). The garden is scenery beyond the glass.
+
+[Check both levels and the window line](tests/zarza.test.ts), [walk from the street and return on a narrow screen](bake/verify-zarza.mjs), then [check the rain under the roof lantern](bake/verify-rain-cover.mjs).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/bond_square.py
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/zarza.py
+npm test -- cities/leuven/tests/zarza.test.ts cities/leuven/tests/bondSquare.test.ts
+node --import tsx cities/leuven/bake/verify-zarza.mjs http://127.0.0.1:8787 shots/zarza
+```
+
 ### De Valck on Tiensestraat
 
 [Stand at the pale door](https://leuven.site/?roam=188.25784,128.06927,2.15496&camera=first&pitch=0.16). Walk up three steps or press **E**. Turn left, cross to the [chequered centre aisle](https://leuven.site/?roam=184.57820,133.54622,2.32236&camera=first&pitch=-0.07&light=day&torch=off) and turn right. Pass between the fireplace and the pulled-out chair. Walk under the glazed arch until the floor turns red and white. Look for an enamel pot on [the bar](https://leuven.site/?roam=179.00610,138.75363,2.53617&camera=first&pitch=-0.35&light=dusk&torch=off). Turn around to see both tiers of the chandelier.

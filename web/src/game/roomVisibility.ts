@@ -1,3 +1,4 @@
+import { glassRoom, zarzaPlan } from '../../../shared/zarza.ts';
 import { musselRoom, valckPlan } from '../../../shared/valck.ts';
 import { latticeRoom } from '../../../shared/trente.ts';
 import { salon, tastePlan } from '../../../shared/taste.ts';
@@ -40,7 +41,7 @@ export type StreetView = {
 };
 export type RevealShop = (view?: StreetView) => void;
 
-type PublicRoom = typeof musselRoom | typeof latticeRoom | typeof salon | typeof pizzaHall | typeof bagelBar | typeof steelCafe | typeof trattoria | typeof mokBar | typeof coffeeHouse | typeof comicShop | typeof peacockRoom | typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
+type PublicRoom = typeof glassRoom | typeof musselRoom | typeof latticeRoom | typeof salon | typeof pizzaHall | typeof bagelBar | typeof steelCafe | typeof trattoria | typeof mokBar | typeof coffeeHouse | typeof comicShop | typeof peacockRoom | typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
 type Opening = readonly [Point, Point, number, number];
 
 // Looking in from the street, list the left jamb first. The same
@@ -73,6 +74,7 @@ const steelFront: Opening = [steelCafe.at(-steelPlan.halfWidth, .54), steelCafe.
 const noshFront: Opening = [bagelBar.at(-noshPlan.halfWidth, .54), bagelBar.at(noshPlan.halfWidth, .54), .06, 3.44];
 const trenteFront: Opening = [latticeRoom.point(-.72, .24), latticeRoom.point(.72, .24), .611, 3.12];
 const tasteFront: Opening = [salon.at(-tastePlan.halfWidth, .36), salon.at(tastePlan.halfWidth, .36), .04, 3.21];
+const zarzaFront: Opening = [glassRoom.at(-zarzaPlan.halfWidth, .54), glassRoom.at(zarzaPlan.halfWidth, .54), .06, 3.42];
 const valckFront: Opening = [musselRoom.at(-valckPlan.halfWidth, .54), musselRoom.at(valckPlan.halfWidth, .54), .06, 2.71];
 const otomatFront: Opening = [pizzaHall.at(-otomatPlan.halfWidth, .54), pizzaHall.at(otomatPlan.halfWidth, .54), .06, 3.52];
 const comicFront: Opening = [comicShop.at(-2.98, 0.56), comicShop.at(2.98, 0.56), 0, 2.84];
@@ -146,6 +148,7 @@ export function roomVisible(room: PublicRoom, view: StreetView, level: number) {
   if (room === bagelBar) return through(noshFront, view, level);
   if (room === latticeRoom) return through(trenteFront, view, level);
   if (room === salon) return through(tasteFront, view, level);
+  if (room === glassRoom) return through(zarzaFront, view, level);
   if (room === musselRoom) return through(valckFront, view, level);
   if (room === pizzaHall) return through(otomatFront, view, level);
   if (room === comicShop) return through(comicFront, view, level);
@@ -189,6 +192,7 @@ export function roomDisplay(model: Object3D, room: PublicRoom, contact?: Texture
     room === bagelBar ? ['Nosh_Room', 'Nosh_Led'] :
     room === latticeRoom ? ['Trente_Room', 'Trente_Led', 'Trente_ShopGlass'] :
     room === salon ? ['Taste_Room', 'Taste_Led'] :
+    room === glassRoom ? ['Zarza_Room', 'Zarza_Led'] :
     room === musselRoom ? ['Valck_Room', 'Valck_Led'] :
     room === pizzaHall ? ['Otomat_Room', 'Otomat_Led'] :
     room === coffeeHouse ? ['Madmum_Room', 'Madmum_Led', 'Madmum_Screen'] :

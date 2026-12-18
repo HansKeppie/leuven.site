@@ -172,7 +172,6 @@ it('checks the four batches, recessed entrances, glazing and upper floors in the
     [13, 0.115],
     [14, -2.664],
     [15, -0.221],
-    [16, -0.019],
     [17, -1.644],
     [18, 0.021],
     [19, 0.087],
@@ -182,6 +181,18 @@ it('checks the four batches, recessed entrances, glazing and upper floors in the
     const hit = ray(i, u, i === 18 ? 2.45 : 1.293);
     expect(hit.part, rows[i].name).toBe('BondSquare_Glas');
     expect(hit.d, rows[i].name).toBeCloseTo(0.502, 3);
+  }
+  // Keep the entire walk-in frontage clear for Zarza's door and glazing.
+  for (const u of [-1.69, -.019, 1.608]) {
+    const p = point(16, u, 1.382);
+    const yaw = rows[16].yaw;
+    const hits = new Raycaster(
+      new Vector3(p.x, Number(plan.fronts[16][6]) + 1.293, p.z),
+      new Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)),
+      0,
+      1.55,
+    ).intersectObject(scene);
+    expect(hits, 'Duplicate display at Zarza').toHaveLength(0);
   }
   // The bakery has its own three arches and bread counter under our upper wall.
   for (const u of [-2.84, -0.83, 0.49, 2.84]) {
