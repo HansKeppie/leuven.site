@@ -44,6 +44,14 @@ await streetWalk('Indoor draws', async ({ page, arrive, walk, aim, position, sho
     await page.evaluate(() => {
       const { post, city, r } = window.lb.e;
       const draw = post.render;
+      const prepare = r.compileAsync;
+      window.prepared = 0;
+      r.compileAsync = function (...args) {
+        const before = window.shaders;
+        const result = prepare.apply(this, args);
+        window.prepared += window.shaders - before;
+        return result;
+      };
       post.render = function (...args) {
         const { calls, triangles } = r.info.render;
         const time = performance.now();
@@ -84,6 +92,7 @@ await streetWalk('Indoor draws', async ({ page, arrive, walk, aim, position, sho
       await page.evaluate(() => {
         window.samples = [];
         window.start = window.shaders;
+        window.early = window.prepared;
         window.intervals = [];
         let last;
         function tick(time) {
@@ -112,11 +121,16 @@ await streetWalk('Indoor draws', async ({ page, arrive, walk, aim, position, sho
           renderMs: +median('ms').toFixed(2),
           tiles: samples.filter((s) => s.tiles).length,
           compiles,
+          prepared: window.prepared - window.early,
           worst: +intervals.at(-1).toFixed(1),
           p95: +intervals[Math.floor(intervals.length * 0.95)].toFixed(1),
         };
       });
       console.log(name, lap, view, JSON.stringify(stats));
+      if (process.env.PREPARE === '1' && lap === 'cold') {
+        if (view === 'wall') assert.ok(stats.prepared > 0);
+        if (view === 'windows') assert.ok(stats.compiles - stats.prepared < 16);
+      }
       if (lap === 'cold') await shot(name + '-' + view);
       assert.equal(stats.tiles, show || baseline ? 40 : 0);
       assert.equal(stats.delta, 0);
@@ -136,6 +150,11 @@ await streetWalk('Indoor draws', async ({ page, arrive, walk, aim, position, sho
         false,
       );
       await measure(lap, 'windows', () => aim(windows, -0.04), true);
+      if (lap === 'warm') {
+        const [left, right] = room === bookshop ? [-1.32, 6.04] : [-2.39, 2.39];
+        await measure(lap, 'left', () => aim(room.at(left, 0), -0.04), true);
+        await measure(lap, 'right', () => aim(room.at(right, 0), -0.04), true);
+      }
       await measure(
         lap,
         'exit',

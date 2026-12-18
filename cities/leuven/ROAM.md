@@ -385,7 +385,18 @@ Walk along the aisle between the low shelves and the book tables. Use **Search s
 
 [Walk to both counters](bake/verify-indoor-draws.mjs) on mini. Face the bottles, turn back to the windows, walk out and repeat. The main view skips the city's map tiles when the entire front wall lies outside the camera view. Reflections, shadows, close-up cameras and map loading continue. [Check both edges of the windows through a full turn](tests/roomVisibility.test.ts).
 
-In a local Chrome run, the median draw count facing the bar on the second visit fell from 811 to 368 at Domus and from 466 to 106 at Barbóék. The test drew each view again with the city restored. All twelve pairs matched within two levels per colour channel. The slowest frame on the second visit stayed at 16.8 ms in both rooms. The first turns towards the street still compiled 32 and 38 shaders and took up to 117 and 183 ms respectively. The draw savings apply when looking into the room.
+In a local Chrome run, the median draw count facing the bar on the second visit fell from 811 to 368 at Domus and from 466 to 106 at Barbóék. The test drew each view again with the city restored. All twelve pairs matched within two levels per colour channel. The slowest frame on the second visit stayed at 16.8 ms in both rooms. The draw savings apply when looking into the room.
+
+On first entry, [prepare up to three meshes per frame](../../web/src/game/streetPrograms.ts) for the turn towards the street. The bookshop includes a sideways view across the aisles. [Check both kinds of mesh, a late arrival and an interrupted walk](tests/streetPrograms.test.ts). Run the indoor walk with `PREPARE=1` to count these early compilations separately. The test also checks the two window edges on a return visit.
+
+| Local Chrome on mini | Domus | Barbóék |
+| --- | --- | --- |
+| Shader compilations during the first turn | 32 → 2 | 38 → 0 |
+| Longest frame during that turn | 117 → 33 ms | 183 → 33 ms |
+| Longest frame walking in | 33 → 33 ms | 50 → 17 ms |
+| Longest frame walking out | 17 → 17 ms | 83 → 50 ms |
+
+This spreads the work over the walk. It can prepare materials that never appear if you leave early. The first exit at Barbóék still took up to 50 ms in this run even with no shaders compiling on the way out.
 
 ### De Werf at Hogeschoolplein 5
 

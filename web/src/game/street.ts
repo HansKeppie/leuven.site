@@ -1,5 +1,6 @@
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
+import { streetPrograms } from './streetPrograms.ts';
 import { streetHidden } from './roomVisibility.ts';
 import { closeUpCamera } from '../engine/closeUp.ts';
 import { fruitStand, marketBag } from './marketBag.ts';
@@ -644,6 +645,7 @@ export function enterStreet(
   );
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r, follow.model.root);
+  const prepareStreet = streetPrograms(en.r, scene, cam);
   const mirror = shopMirror(en.r, follow.model.root);
   const shadowCasters: THREE.Object3D[] = [];
   const projection = new THREE.Matrix4(),
@@ -4790,6 +4792,8 @@ export function enterStreet(
         en.city.group.visible = true;
       }
     } else en.post.render(scene, cam, renderOptions);
+    const doorway = publicRoom && publicRoom.d < 2.1 && (publicRoom.room === bookshop || publicRoom.room === taproom);
+    prepareStreet(doorway ? publicRoom.site : undefined, dt, en.post.rt, doorway ? publicRoom.room.entry.yaw : undefined);
     photos.afterFrame(
       person,
       locationLabel.textContent || modeName,
