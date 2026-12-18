@@ -1,3 +1,4 @@
+import { ambulanceTransfer, transferContacts } from './spoedTransfer.ts';
 import { visitorLight } from './spoedProbes.ts';
 import { waitingRoom } from './spoedVisitors.ts';
 import { slidingDoors, receptionLight, bayLight, spoedGlass } from './spoedLobby.ts';
@@ -264,6 +265,27 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   let oven: T.Object3D | undefined;
   const rail = file === lukemieke.file ? new T.Vector2(-1, 0) : undefined;
   const chair = file === spoed.file ? { value: new T.Vector4(0, -100, 1, 0) } : undefined;
+  const arrivals = chair ? transferContacts() : undefined;
+  let transfer: ReturnType<typeof ambulanceTransfer> | undefined;
+  let requestedTransfer = false;
+  function approach(view: StreetView) {
+    if (!requestedTransfer && arrivals && !view.reduced && emergencyRoom.nearby(view.visitor ?? view.eye)) {
+      requestedTransfer = true;
+      void modelFile('SpoedTransfer').then(({ scene }) => {
+        if (disposed) return;
+        const crew = scene.clone();
+        crew.traverse((o) => {
+          if (o instanceof T.Mesh) o.material = material(o.name.split('_').at(-1)!);
+        });
+        receiveStreetSun(crew);
+        transfer = ambulanceTransfer(crew, arrivals);
+        shop.add(crew);
+      }).catch((e) => {
+        if (!disposed) console.warn('Spoed transfer unavailable', e);
+      });
+    }
+    return transfer?.(view);
+  }
   let slides: ReturnType<typeof slidingDoors> | undefined;
   let swing: ReturnType<typeof glassDoor> | undefined;
   let diningRoom: ReturnType<typeof roomDisplay> | undefined;
@@ -273,7 +295,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     if (view) {
       diningRoom?.(view, shop.position.y);
       garden?.update(view, shop.position.y);
-      slides?.(view);
+      slides?.(view, approach(view));
     }
     if (file === lukemieke.file) {
       if (view) swing?.(view.visitor ?? view.eye, view.motionStep, view.others);
@@ -1726,9 +1748,9 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     if (file === via.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       viaLight(surface);
     if (file === spoed.file && kind === 'Led' && surface instanceof T.MeshBasicMaterial) surface.color.multiplyScalar(2.35);
-    if (chair && surface instanceof T.MeshStandardMaterial) {
-      if (kind === 'Lobby') receptionLight(surface, chair);
-      if (kind === 'Fleet' || kind === 'Room' || kind === 'Entry') bayLight(surface, kind, U, chair);
+    if (chair && arrivals && surface instanceof T.MeshStandardMaterial) {
+      if (kind === 'Lobby') receptionLight(surface, chair, arrivals);
+      if (kind === 'Fleet' || kind === 'Room' || kind === 'Entry') bayLight(surface, kind, U, chair, arrivals);
       if (kind === 'Screen') spoedGlass(surface);
       if (kind === 'Visitor') visitorLight(surface, U);
     }

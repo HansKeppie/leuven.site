@@ -1,6 +1,7 @@
 import { MathUtils, type MeshStandardMaterial, type Object3D, type Vector4 } from 'three';
 import type { Point } from '../../../shared/game.ts';
 import { emergencyRoom, spoed, spoedPlan } from '../../../shared/spoed.ts';
+import type { transferContacts } from './spoedTransfer.ts';
 import type { waitingRoom } from './spoedVisitors.ts';
 import type { StreetView } from './roomVisibility.ts';
 
@@ -18,14 +19,12 @@ export function slidingDoors(model: Object3D, visitors?: ReturnType<typeof waiti
   );
   let open = 0;
   let hold = 0;
-  return ({
-    visitor,
-    eye,
-    others,
-    motionStep: dt = 0,
-  }: Pick<StreetView, 'visitor' | 'eye' | 'others' | 'motionStep'>) => {
+  return (
+    { visitor, eye, others, motionStep: dt = 0 }: Pick<StreetView, 'visitor' | 'eye' | 'others' | 'motionStep'>,
+    transferDistance = Infinity,
+  ) => {
     const chair = visitors?.({ visitor, eye, others, motionStep: dt }) ?? Infinity;
-    let d = Math.min(distance(visitor ?? eye), chair);
+    let d = Math.min(distance(visitor ?? eye), chair, transferDistance);
     if (others?.size) {
       for (const p of others.values()) if (p.mode === 'walk') d = Math.min(d, distance(p));
     }
@@ -45,7 +44,24 @@ export function slidingDoors(model: Object3D, visitors?: ReturnType<typeof waiti
 
 // One moving footprint crosses the threshold between two floor materials.
 const chairContact = /* glsl */ `
-  uniform vec4 chairPose;
+  uniform vec4 chairPose, transferVan, transferCot, transferCrew;
+  vec2 onAxles(vec2 p,vec4 pose) {
+    return abs(mat2(pose.z,pose.w,-pose.w,pose.z)*(p-pose.xy));
+  }
+  float transferShade(vec2 p) {
+    vec2 cot=onAxles(p,transferCot);
+    float wheel=length(cot-vec2(.224,.628));
+    float bed=length(max(cot-vec2(.11,.79),vec2(0.)));
+    float feet=min(length(p-transferCrew.xy),length(p-transferCrew.zw));
+    return (.67+.33*smoothstep(.03,.46,bed))*(.52+.48*smoothstep(.02,.18,wheel))
+        *(.62+.38*smoothstep(.02,.38,feet));
+  }
+  float vanShade(vec2 p) {
+    vec2 van=onAxles(p,transferVan);
+    float chassis=length(max(van-vec2(.65,2.56),vec2(0.)));
+    float tyre=length((van-vec2(.848,1.87))*vec2(.94,1.1));
+    return (.48+.52*smoothstep(.02,.77,chassis))*(.36+.64*smoothstep(.064,.349,tyre));
+  }
   float chairShade(vec2 p) {
     vec2 delta=p-chairPose.xy;
     vec2 local=mat2(chairPose.z,chairPose.w,-chairPose.w,chairPose.z)*delta;
@@ -59,10 +75,14 @@ const chairContact = /* glsl */ `
 
 // Pools of light under the ceiling panels, with a continuous falloff at
 // the skirting and soft contact beneath each row of moulded seats.
-export function receptionLight(surface: MeshStandardMaterial, chair: { value: Vector4 }) {
+export function receptionLight(
+  surface: MeshStandardMaterial,
+  chair: { value: Vector4 },
+  arrivals: ReturnType<typeof transferContacts>,
+) {
   surface.customProgramCacheKey = () => 'Spoed reception';
   surface.onBeforeCompile = (shader) => {
-    shader.uniforms.chairPose = chair;
+    Object.assign(shader.uniforms, { chairPose: chair }, arrivals);
     shader.vertexShader =
       'varying vec3 vLobby;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLobby=position;');
@@ -81,7 +101,7 @@ export function receptionLight(surface: MeshStandardMaterial, chair: { value: Ve
       float edge=min(7.5-abs(p.x+2.35),4.77-abs(p.z+17.54));
       float shade=.68+.32*smoothstep(.04,.77,edge);
       if (p.y<.03){
-        shade*=chairShade(p.xz);
+        shade*=chairShade(p.xz)*transferShade(p.xz);
         vec2 rows=p.xz+vec2(4.53,17.51);
         rows.y-=2.26*clamp(floor(rows.y/2.26+.5),-1.,1.);
         float seat=length(max(abs(rows)-vec2(1.224,.144),vec2(0.)));
@@ -157,7 +177,7 @@ export function spoedGlass(surface: MeshStandardMaterial) {
 
 const contactShadows = /* glsl */ `
       if(abs(vBay.y-${spoedPlan.floor})<.025 && vBay.x>-2.9) {
-        float shade=chairShade(vBay.xz);
+        float shade=chairShade(vBay.xz)*transferShade(vBay.xz)*vanShade(vBay.xz);
         diffuseColor.rgb*=shade;
         totalEmissiveRadiance*=shade;
       }
@@ -203,13 +223,14 @@ export function bayLight(
   kind: 'Room' | 'Entry' | 'Fleet',
   env: Pick<typeof import('../engine/env.ts').U, 'uWet' | 'uLamps'>,
   chair: { value: Vector4 },
+  arrivals: ReturnType<typeof transferContacts>,
 ) {
   const floor = kind === 'Room';
   const fleet = kind === 'Fleet';
   if (fleet) surface.roughness = 0.46;
   surface.customProgramCacheKey = () => 'Spoed bay ' + kind;
   surface.onBeforeCompile = (shader) => {
-    if (floor) shader.uniforms.chairPose = chair;
+    if (floor) Object.assign(shader.uniforms, { chairPose: chair }, arrivals);
     shader.uniforms.bayWet = env.uWet;
     shader.uniforms.bayNight = env.uLamps;
     shader.vertexShader = varyings + shader.vertexShader.replace('#include <begin_vertex>', bayVertex);

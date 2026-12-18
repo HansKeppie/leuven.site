@@ -604,6 +604,10 @@ Open [Herestraat](https://leuven.site/?roam=-2043.59968,378.36394,0.45595&camera
 
 Look left in the covered lane to see [the ambulances and folding stretcher](https://leuven.site/?roam=-2050.37,365.35,2.44&camera=first&pitch=-0.245&light=day&torch=off). The parked units face opposite ways. Take the clear aisle beside the green pillars to reach the waiting room.
 
+[Watch the third ambulance reverse in](https://leuven.site/?roam=-2050.52300,367.35806,-1.88058&camera=first&pitch=-0.11&light=day&torch=off). Choose **Full motion**. Pan left towards the rear doors when the van parks. Two attendants bring an empty cot through the sliding doors and return it, then the van drives out. Each trip takes about a minute. Standing in the path can delay the manoeuvre. Reduced motion keeps the original parked vehicles.
+
+The [separate model](bake/spoed_transfer.py) loads near the entrance. The [vehicle path](../../web/src/game/spoedTrip.ts) follows the rear axle around the bend and samples the apron at each tyre. The [animation](../../web/src/game/spoedTransfer.ts) lifts the rear step over the slope, swings the leaves and lowers the scissor frame. Both hands follow the rail through each pivot. This local scene yields to nearby players without changing the shared walk grid. The manoeuvre, crew and hall arrangement are fictional.
+
 [Step into the bay at dusk](https://leuven.site/?roam=-2046.88,371.76445,0.45595&camera=first&pitch=-0.33&light=dusk&torch=off). Select **Rain** and face the sliding doors. Look down at the two damp tracks, then up at the glass as you approach. [The shader](../../web/src/game/spoedLobby.ts) reflects the ceiling fixtures in both surfaces using their local positions. The floor dries toward reception.
 
 [Watch the doors from the orange seats](https://leuven.site/?roam=-2050.27999,359.60949,2.88376&camera=first&pitch=-0.205&light=day&torch=off). Choose **Full motion**. A visitor wheels in from the ambulance bay, stops at the low counter, turns and rolls back outside. The [arms and wheels](../../web/src/game/spoedVisitors.ts) follow the distance travelled on each side of the axle. Stand to one side to let the visitor through. Walk up to the counter and the receptionist looks up. Reduced motion keeps the visitors still and lets the doors open for you.
@@ -616,7 +620,9 @@ The [Blender generator](bake/spoed.py) fits two sloping aprons to the street. Th
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/spoed.py
-npm test -- cities/leuven/tests/spoed.test.ts cities/leuven/tests/spoedVisitors.test.ts
+blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/spoed_transfer.py
+npm test -- cities/leuven/tests/spoed.test.ts cities/leuven/tests/spoedVisitors.test.ts cities/leuven/tests/spoedTransfer.test.ts
+node --import tsx cities/leuven/bake/verify-spoed-transfer.mjs http://localhost:8787 shots/spoed-transfer
 node --import tsx cities/leuven/bake/verify-spoed.mjs http://localhost:8787 shots/spoed
 node --import tsx cities/leuven/bake/verify-spoed-reception.mjs http://localhost:8787 shots/spoed-reception
 node --import tsx cities/leuven/bake/verify-spoed-ambulances.mjs http://localhost:8787 shots/spoed-ambulances

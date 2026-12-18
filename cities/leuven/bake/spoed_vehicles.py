@@ -1,4 +1,4 @@
-"""Two original ambulances and a folded transfer trolley for the level 00 bays."""
+"""Shared ambulance coachwork and a folding trolley for the level 00 bays."""
 
 from math import cos, sin, pi
 from blender_mesh import add, box, loft, move, oval, rod, sign, vertices
@@ -45,7 +45,7 @@ def tyre(side, z):
         vertices[i] = (x + c, -z + b, 0.36 - a)
 
 
-def body():
+def body(*, moving=False):
     # Narrower roof with a swept windscreen and gently rounded corners.
     rings = [
         (0.785, 0.974, -2.87, 2.911),
@@ -72,7 +72,7 @@ def body():
         pts.extend((x, h, z) for x, z in corners)
     quads = []
     for i in range(len(rings) - 1):
-        for j in range(8):
+        for j in range(1 if moving else 0, 8):
             k = i * 8 + j
             l = i * 8 + (j + 1) % 8
             quads.append((k, k + 8, l + 8, l))
@@ -84,7 +84,8 @@ def body():
             box(x, 0.547, (a + b) / 2, 0.146, 0.532, b - a, lemon)
             box(x, 0.671, (a + b) / 2, 0.175, 0.201, b - a + 0.022, dark)
         for z in (-1.857, 1.887):
-            tyre(side, z)
+            if not moving:
+                tyre(side, z)
             for i in range(12):
                 a, b = i * pi / 12, (i + 1) * pi / 12
                 u, v = z + 0.468 * cos(a), z + 0.468 * cos(b)
