@@ -61,6 +61,16 @@ export class Engine {
     U.uPx.value = (2 * Math.tan((this.rig.cam.fov * Math.PI) / 360)) / ih; U.uRes.value.set(iw, ih); U.uReflTex.value = this.post.refl.texture;
   }
   /** One line for the settings panel and bug reports. */
+  /** Opt-in developer capture. Ordinary frames run without hooks or queries. */
+  async timePasses(frames = 180) {
+    const { measureFrames } = await import('./passTimings.ts');
+    return measureFrames(this, frames, () => {
+      const target = this.r.getRenderTarget();
+      if (target === this.sRT) return 'cityShadows';
+      if (target?.depthTexture && target.depthTexture === U.uActorShadowMap.value) return 'actorShadows';
+      return this.post.passName(target);
+    });
+  }
   diag() { return `${this.gpu.replace(/^ANGLE \((.*)\)$/, '$1').replace(/ \(0x[0-9A-Fa-f]+\)/g, '').replace(/Direct3D11 vs_\S+ ps_\S+,?\s*/, 'D3D11 ').slice(0, 90)} · ${this.tier}${this.auto ? ' (auto)' : ''} · ${this.post.w}×${this.post.h} → ${this.post.ow}×${this.post.oh} · ${Math.round(this.fps)} fps`; }
   /** metres per CSS pixel at the focus */
   registerCaster(mesh: THREE.Object3D, old?: THREE.Object3D) {

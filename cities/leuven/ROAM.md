@@ -339,6 +339,20 @@ npm test -- cities/leuven/tests/contactShadows.test.ts
 node --import tsx cities/leuven/bake/verify-contact-shadows.mjs http://127.0.0.1:8787 shots/contact-shadows
 ```
 
+## Timing the wet station turn
+
+[Look across Martelarenplein at dusk](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off). Choose **Rain** and use the browser console to run `await lb.e.timePasses(180)` during a slow turn. The [timer](../../web/src/engine/passTimings.ts) loads on request. The game removes its measurement hooks when the sample finishes. The [repeatable turn](bake/verify-pass-times.mjs) writes JSON for two passes and a touch check. The second turn disables the reflections option, which also controls light shafts. Swap the order in a separate run before attributing a speed change to either effect.
+
+- Each frame records its CPU duration, the interval to the following frame and CPU submission time for each group of draws. The five longest intervals retain their frame numbers and pass breakdown. A gap before rendering can come from loading assets or simulation.
+- With [WebGL 2 timer queries](https://registry.khronos.org/webgl/extensions/EXT_disjoint_timer_query_webgl2/), the capture alternates whole frames and individual groups. Each frame has at most one query. Null means missing or invalid data. Browsers without the extension get CPU timings only.
+- GPU elapsed times can include overlapping work. [ANGLE on Metal](https://chromium.googlesource.com/angle/angle/%2B/main/src/libANGLE/renderer/metal/QueryMtl.mm) ends a command buffer at a timer boundary. Even timing each level of bloom can change the measurement. Read the whole-frame result independently. The report flags possible overlap when the frequency-weighted pass medians exceed the whole-frame median by more than 15%. That flag is a heuristic.
+- The planar water reflection has its own target. Screen-space rain reflections and light shafts run inside the grade pass. The bloom entry covers the entire reduction and reconstruction chain. A pass that ran rarely may have CPU observations only.
+
+```sh
+npm test -- cities/leuven/tests/passTimings.test.ts
+node --import tsx cities/leuven/bake/verify-pass-times.mjs http://127.0.0.1:8787 shots/pass-times
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.

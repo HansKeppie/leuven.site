@@ -293,6 +293,18 @@ export class Post {
     const depth = (r * 65536 + g * 256 + b) / 16777215;
     return camera.near * camera.far / (camera.far - depth * (camera.far - camera.near));
   }
+  /** Names for an active capture, including all levels of the bloom pyramid. */
+  passName(target: THREE.WebGLRenderTarget | null) {
+    if (!target) return 'output';
+    if (target === this.rt) return 'scene';
+    if (target === this.refl) return 'planarReflection';
+    if (target === this.ao || target === this.ao2) return 'occlusion';
+    if (this.mips.includes(target) || this.ups.includes(target)) return 'bloom';
+    if (target === this.ldr) return 'grade';
+    if (target === this.ldr2) return 'edges';
+    return 'other';
+  }
+
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, o: { night: number; soft: number; dist: number; time: number; expo: number; flash: number; contactAO?: boolean }) {
     const r = this.r; r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); const D = this.rt.depthTexture;
