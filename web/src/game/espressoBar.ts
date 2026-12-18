@@ -4,7 +4,7 @@ import { h } from '../ui/dom.ts';
 import type { Translate } from './navigationLanguage.ts';
 import { Espresso, atMachine } from './espresso.ts';
 import type { GameAudio } from './audio.ts';
-import { EspressoSound } from './espressoSound.ts';
+import { EspressoSound, pumpBeat, pressure } from './espressoSound.ts';
 import './espressoBar.css';
 
 const notes = {
@@ -45,6 +45,12 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void, 
     const setting = game.grind;
     if (setting !== before) effect((out, height) => sound.grind(out, height, setting));
   }
+  function playByEar(example: boolean) {
+    session++;
+    sound.stop();
+    if (example) game.listen();
+    else game.copy();
+  }
   function step() {
     game.step();
     const seconds = game.seconds;
@@ -64,6 +70,13 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void, 
     mass = h('b', {}),
     timer = h('b', {});
   const scale = h('div', { class: 'shot-meter' }, h('i', {}));
+  const pulse = h(
+    'div',
+    { class: 'shot-pulse', 'aria-hidden': 'true' },
+    ...[0.26, 0.48, 0.74, 0.36, 0.83, 1, 0.6, 0.93, 0.46, 0.74, 0.42, 0.29].map((level) =>
+      h('i', { style: 'height:' + Math.round(100 * level) + '%' }),
+    ),
+  );
   const controls = h('div', { class: 'shot-controls' });
   const hint = h('p', { 'aria-live': 'polite' });
   const recipe = h('div', { class: 'shot-recipe' });
@@ -81,7 +94,7 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void, 
       },
     },
     h('header', {}, h('div', {}, h('small', {}, 'MADMUM  /  38'), title), angle, exit),
-    h('section', {}, recipe, numbers, scale, hint, controls),
+    h('section', {}, recipe, numbers, scale, pulse, hint, controls),
   );
   function open() {
     if (floor === undefined || panel.open || start.hidden) return;
@@ -90,7 +103,6 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void, 
     void audio.unlock(true).catch(() => {});
     setAngle(false);
     exit.textContent = t('Close');
-    recipe.textContent = t('Target') + '   34–38 g  ·  26–30 s';
     panel.showModal();
     render();
   }
@@ -113,7 +125,21 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void, 
   function render() {
     const ready = game.stage === 'ready',
       pour = game.stage === 'pour';
-    const name = ready ? 'Dial in the espresso' : pour ? (game.practice ? 'Practice' : 'Pouring') : 'Your espresso';
+    const ear = game.byEar;
+    const hidden = !!ear && pour;
+    recipe.textContent = ear ? t('Example') + ' · 36 g' : t('Target') + '   34–38 g  ·  26–30 s';
+    numbers.hidden = scale.hidden = hidden;
+    pulse.hidden = !hidden;
+    if (hidden) {
+      mass.textContent = timer.textContent = '';
+      scale.style.removeProperty('--shot');
+    }
+    let name: string;
+    if (ear === 'example') name = pour ? 'Listen to the pump' : 'Your turn';
+    else if (ear === 'copy') name = pour ? 'Pour by ear' : 'Your result';
+    else if (ready) name = 'Dial in the espresso';
+    else if (pour) name = game.practice ? 'Practice' : 'Pouring';
+    else name = 'Your espresso';
     title.textContent = t(name);
     if (ready)
       controls.replaceChildren(
@@ -122,14 +148,37 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void, 
         button('Finer', 3, () => adjust(-1)),
         button('Coarser', 4, () => adjust(1)),
       );
+    else if (ear && !pour) {
+      controls.replaceChildren(
+        button(ear === 'example' ? 'My turn' : 'Try again', 1, () => playByEar(false)),
+        button('Replay example', 2, () => playByEar(true)),
+        button('Back to scale', 3, reset),
+      );
+    } else if (ear === 'example') controls.replaceChildren(button('Back to scale', 1, reset));
     else if (pour) {
       controls.replaceChildren(button('Stop pump', 1, () => game.stop()));
       if (game.practice) controls.append(button('Add 4 s', 2, step));
-    } else controls.replaceChildren(button('Next shot', 1, reset));
+    } else
+      controls.replaceChildren(
+        button('Next shot', 1, reset),
+        button('By ear', 2, () => playByEar(true)),
+      );
     controls.querySelector('button')?.focus({ preventScroll: true });
     describe();
   }
-  function describe() {
+  function describe(reduced = false) {
+    if (game.byEar && game.stage === 'pour') {
+      const beat = reduced ? 0 : pumpBeat(game.grams);
+      const load = 0.12 + 0.27 * pressure(game.seconds) + (0.31 * game.grams) / 50;
+      pulse.style.setProperty('--beat', (load + 0.3 * beat).toFixed(3));
+      const text = t(
+        game.byEar === 'example'
+          ? 'Remember the rising pitch or watch the pulse. The example stops on its own.'
+          : 'Stop when the pump sounds or looks like the example.',
+      );
+      if (hint.textContent !== text) hint.textContent = text;
+      return;
+    }
     const setting = t('Grind') + ' ' + game.grind;
     if (grind.textContent !== setting) grind.textContent = setting;
     const g = game.weight,
@@ -142,8 +191,21 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void, 
     }
     if (timer.textContent !== seconds) timer.textContent = seconds;
     mass.classList.toggle('on-mark', g >= 34 && g <= 38);
-    timer.classList.toggle('on-mark', s >= 26 && s <= 30);
+    timer.classList.toggle('on-mark', !game.byEar && s >= 26 && s <= 30);
     let note: string;
+    if (game.byEar === 'example') {
+      hint.textContent = t('Same grind, no scale. Stop within 2 g of the example.');
+      return;
+    }
+    if (game.byEar === 'copy') {
+      const diff = game.difference;
+      const feedback = Math.abs(diff) <= 2 ? 'Matched!' : diff < 0 ? 'Hold a little longer.' : 'Stop a little sooner.';
+      hint.textContent =
+        diff === 0
+          ? t('Exact match!')
+          : t(feedback) + ' ' + Math.abs(diff).toFixed(1) + ' g ' + t(diff < 0 ? 'under' : 'over');
+      return;
+    }
     if (game.stage === 'ready') {
       const buttons = controls.querySelectorAll('button');
       buttons[2].disabled = game.grind === 1;
@@ -186,7 +248,7 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void, 
       if (floor === undefined) return;
       if (game.stage === 'pour' && !game.practice && dt > 0) {
         game.advance(dt);
-        if (game.stage === 'pour') describe();
+        if (game.stage === 'pour') describe(reduced);
         else render();
       }
       sound.update(audio.effectsOutput, floor, game, dt, reduced);

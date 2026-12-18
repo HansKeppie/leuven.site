@@ -164,3 +164,48 @@ it('holds the practice pour between taps and keeps reduced motion still through 
   game.reset();
   expect(liquid.update(game, 0.2, false)).toBe(false);
 });
+
+it('pours a precise 36 gram example for every grind and frame rate without changing the recipe', () => {
+  for (const fps of [15, 30, 60, 120]) {
+    for (let grind = 1; grind <= 9; grind++) {
+      const game = new Espresso();
+      game.adjust(grind - game.grind);
+      game.copy();
+      game.listen();
+      expect(game.stage).toBe('ready');
+      game.start(true);
+      game.step();
+      game.stop();
+      game.listen();
+      expect(game.practice).toBe(false);
+      expect(game.byEar).toBe('example');
+      for (let i = 0; i < fps * 12; i++) game.advance(1 / fps);
+      expect(game.grams).toBeCloseTo(36, 8);
+      expect(game.stage).toBe('taste');
+      const reference = game.seconds;
+      game.copy();
+      game.adjust(2);
+      expect(game.grind).toBe(grind);
+      expect(game.byEar).toBe('copy');
+      expect(game.seconds).toBe(0);
+      game.advance(reference / 4);
+      game.stop();
+      expect(game.difference).toBe(0);
+      game.copy();
+      game.advance(0.2);
+      game.stop();
+      expect(game.difference).toBe(-36);
+      game.copy();
+      game.advance(20);
+      expect(game.stage).toBe('taste');
+      expect(game.difference).toBeGreaterThan(2);
+      game.listen();
+      game.advance(30);
+      expect(game.weight).toBe(36);
+      game.reset();
+      expect(game.byEar).toBeUndefined();
+      expect(game.stage).toBe('ready');
+      expect(game.grind).toBe(grind);
+    }
+  }
+});

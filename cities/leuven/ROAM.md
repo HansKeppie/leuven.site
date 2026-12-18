@@ -563,6 +563,19 @@ At [Madmum’s blue machine](https://leuven.site/?roam=211.03545,204.38792,0.700
 node --import tsx cities/leuven/bake/verify-pump.mjs http://127.0.0.1:8787 shots/pump
 ```
 
+#### Pour by ear at Madmum
+
+At [the blue machine](https://leuven.site/?roam=211.03545,204.38792,0.70016&camera=first&pitch=-0.16&light=dusk), press **F** and finish a live or practice shot. Pick **By ear** with **2**. Listen to the example as the pitch rises. The moving bars show the same rhythm with the sound off. Reduced motion keeps the bars steady as they rise.
+
+The example stops at 36 g. Press **1** to start your turn and **1** again to stop when the sound matches. The scale and timer stay hidden until the pump stops. Get within 2 g of the example to win. Press **1** to retry, **2** to replay the example or **3** to return to the scale. All three keep the same grinder setting. On grind 4 the example lasts seven real seconds.
+
+[Check all nine grinds](tests/espresso.test.ts) and [compare the pulse across frame rates](tests/espressoSound.test.ts). [Try a match, an early stop, a replay and muted touch controls](bake/verify-by-ear.mjs).
+
+```sh
+npm test -- cities/leuven/tests/espresso.test.ts cities/leuven/tests/espressoSound.test.ts
+node --import tsx cities/leuven/bake/verify-by-ear.mjs http://127.0.0.1:8787 shots/by-ear
+```
+
 #### First drops at Madmum
 
 The [street renderer](../../web/src/game/streetPrograms.ts) starts preparing the liquid when the pump starts. It links the shaders and uploads the vertex attributes on separate frames while water soaks the grounds. The first draw still transfers 5,076 bytes of indices. Walking past the café leaves the liquid unprepared.

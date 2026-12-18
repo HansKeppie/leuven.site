@@ -18,6 +18,7 @@ export class Espresso {
   grind = 6;
   stage: 'ready' | 'pour' | 'taste' = 'ready';
   practice = false;
+  byEar?: 'example' | 'copy';
   seconds = 0;
   get grams() {
     return Math.min(50, yieldGrams(this.grind, this.seconds));
@@ -43,8 +44,25 @@ export class Espresso {
     this.practice = practice;
     this.stage = 'pour';
   }
+  listen() {
+    if (this.stage !== 'taste') return;
+    this.reset();
+    this.byEar = 'example';
+    this.start(false);
+  }
+  copy() {
+    if (this.stage !== 'taste' || !this.byEar) return;
+    this.reset();
+    this.byEar = 'copy';
+    this.start(false);
+  }
+  get difference() {
+    return Math.round((this.weight - 36) * 10) / 10;
+  }
   private pour(seconds: number) {
-    const limit = 5 + 50 / yieldGrams(this.grind, 6);
+    // The demonstration uses the current grind and stops at 36 g
+    // even if the frame spans the instant the pump should close.
+    const limit = 5 + (this.byEar === 'example' ? 36 : 50) / yieldGrams(this.grind, 6);
     this.seconds = Math.min(this.seconds + seconds, limit, 44);
     if (this.seconds >= limit || this.seconds >= 44) this.stop();
   }
@@ -61,5 +79,6 @@ export class Espresso {
     this.stage = 'ready';
     this.seconds = 0;
     this.practice = false;
+    this.byEar = undefined;
   }
 }

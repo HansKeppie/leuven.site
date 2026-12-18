@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { Espresso } from '../../../web/src/game/espresso.ts';
 import { espressoPour } from '../../../web/src/game/espressoPour.ts';
-import { machineBuffer, pressure, EspressoSound } from '../../../web/src/game/espressoSound.ts';
+import { machineBuffer, pressure, pumpBeat, EspressoSound } from '../../../web/src/game/espressoSound.ts';
 
 function rig() {
   const plays: string[] = [],
@@ -104,4 +104,22 @@ it('does not start a muted pump or play a drop when the player stops before wett
   game.stop();
   for (let i = 0; i < 60; i++) sound.update(output, 2, game, 0.02, false);
   expect(plays).toEqual([]);
+});
+
+it('gives both pours the same beat at the same weight including between frames', () => {
+  const shot = new Espresso();
+  shot.start(false);
+  shot.stop();
+  shot.listen();
+  shot.advance(1.99);
+  const a = pumpBeat(shot.grams);
+  shot.advance(12);
+  shot.copy();
+  for (let i = 0; i < 199; i++) shot.advance(0.01);
+  expect(pumpBeat(shot.grams)).toBeCloseTo(a, 7);
+  const beats = Array.from({ length: 501 }, (_, i) => pumpBeat(i / 10));
+  expect(Math.max(...beats)).toBeGreaterThan(0.98);
+  expect(Math.max(...beats)).toBeLessThanOrEqual(1);
+  expect(Math.min(...beats)).toBe(0);
+  expect(beats.filter((v, i) => v > 0.5 && beats[i - 1] <= 0.5)).toHaveLength(7);
 });

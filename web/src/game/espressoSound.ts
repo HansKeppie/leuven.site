@@ -48,6 +48,13 @@ export function pressure(seconds: number) {
   return x * x * (3 - 2 * x);
 }
 
+// The cup changes resonance as it fills. Use the same beat and
+// intensity for the example, the reply and the silent meter.
+export function pumpBeat(grams: number) {
+  const x = Math.min(1, grams / 50);
+  return 0.5 - 0.5 * Math.cos(tau * (grams / 9 + 1.4 * x * x));
+}
+
 function voice(output: GainNode, sample: AudioBuffer, kind: Sound, floor: number, mass: number) {
   const ctx = output.context;
   const source = ctx.createBufferSource(),
@@ -111,9 +118,11 @@ export class EspressoSound {
       }
       const { gain, source } = this.motor;
       const load = pressure(game.seconds);
-      source.playbackRate.setTargetAtTime(0.77 + 0.31 * load, now, 0.043);
+      const fill = game.byEar ? game.grams / 50 : 0;
+      const beat = game.byEar ? pumpBeat(game.grams) : 0;
+      source.playbackRate.setTargetAtTime(0.77 + 0.31 * load + 0.35 * fill + 0.056 * beat, now, 0.043);
       gain.cancelScheduledValues(now);
-      gain.setTargetAtTime(0.059 + 0.07 * load, now, 0.021);
+      gain.setTargetAtTime(0.059 + 0.07 * load + 0.049 * beat, now, 0.021);
       // A background tab may stop delivering frames during a pour.
       gain.setTargetAtTime(0, now + 0.12, 0.028);
       source.stop((this.until = now + 0.3));

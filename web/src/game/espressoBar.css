@@ -114,3 +114,23 @@
     flex-basis: calc(100% - 94px);
   }
 }
+
+.espresso-bar .shot-readings[hidden], .espresso-bar .shot-meter[hidden] {
+  display: none;
+}
+.shot-pulse:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 6px;
+  height: 45px;
+}
+.shot-pulse i {
+  display: block;
+  width: 7px;
+  transform: scaleY(var(--beat, .12));
+  background: var(--brass);
+  border-radius: 5px;
+}
+.shot-pulse i:nth-child(3n) { background: #88f6b9; }
