@@ -6,6 +6,16 @@ import type { EdgeLook } from './modes.ts';
 
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 
+// A half-resolution AO texel represents a single full-resolution surface.
+// Choose exactly the same depth in the normal estimate and bilateral blur,
+// including when an odd-sized canvas rounds the AO target down.
+const aoSource = /* glsl */ `
+  vec2 surfaceUV(vec2 uv) {
+    vec2 size=vec2(textureSize(d,0));
+    return (floor(uv*size+.25)+.5)/size;
+  }
+`;
+
 /**
  * HDR pipeline. The scene renders at an internal resolution; grading happens there; a final pass resamples to the
  * display's full resolution with contrast-adaptive sharpening, so a large window costs sharpness gracefully instead of detail.
@@ -31,8 +41,10 @@ export class Post {
     void main(){ vec3 c=vec3(0.); float w=0.; for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){ float k=(x==0?2.:1.)*(y==0?2.:1.); c+=texture2D(t,vUv+vec2(x,y)*px).rgb*k; w+=k; }
       gl_FragColor=vec4(texture2D(b,vUv).rgb+c/w,1.); }`, { t: null, b: null, px: new THREE.Vector2() });
   private mAo = this.mat(/* glsl */ `precision highp float; uniform highp sampler2D d; uniform vec2 px; uniform mat4 ip; uniform float rad,contact; varying vec2 vUv;
-    vec3 vp(vec2 u){ u=(floor(u/px+.25)+.5)*px; float z=texture2D(d,u).r; vec4 p=ip*vec4(vec3(u,z)*2.-1.,1.); return p.xyz/p.w; }
-    void main(){ float z=texture2D(d,vUv).r; if(z>=.99999){ gl_FragColor=vec4(1.); return; }
+    ${aoSource}
+    float aoFalloff(float separation,float radius){return 1.-smoothstep(0.,radius,separation);}
+    vec3 vp(vec2 u){ u=surfaceUV(u); float z=texture2D(d,u).r; vec4 p=ip*vec4(vec3(u,z)*2.-1.,1.); return p.xyz/p.w; }
+    void main(){ float z=texture2D(d,surfaceUV(vUv)).r; if(z>=.99999){ gl_FragColor=vec4(1.); return; }
       vec3 P=vp(vUv);
       if(contact>.5&&-P.z>38.){ gl_FragColor=vec4(1.); return; }
       vec3 r=vp(vUv+vec2(px.x,0.))-P, l=P-vp(vUv-vec2(px.x,0.)), u=vp(vUv+vec2(0.,px.y))-P, b=P-vp(vUv-vec2(0.,px.y));
@@ -41,14 +53,30 @@ export class Post {
       float samples=mix(10.,8.,contact);
       for(int i=0;i<10;i++){ if(float(i)>=samples) break;
         float t=(float(i)+.5)/samples, an=a+float(i)*2.39996; vec3 v=vp(vUv+vec2(cos(an),sin(an))*sr*sqrt(t)*px)-P; float L=length(v);
-        occ+=max(0.,dot(N,v/max(L,1e-3))-mix(.07,.12,contact))*smoothstep(1.,0.,L/(rad*mix(2.4,1.8,contact))); }
+        occ+=max(0.,dot(N,v/max(L,1e-3))-mix(.07,.12,contact))*aoFalloff(L,rad*mix(2.4,1.8,contact)); }
       float nearFade=contact>.5?smoothstep(.22,.4,-P.z)*(1.-smoothstep(18.,38.,-P.z)):1.;
       gl_FragColor=vec4(vec3(clamp(1.-nearFade*occ/samples*2.6,0.,1.)),1.); }`, { d: null, px: new THREE.Vector2(), ip: new THREE.Matrix4(), rad: 20, contact: 0 });
   private mBlur = this.mat(/* glsl */ `uniform sampler2D t; uniform highp sampler2D d; uniform vec2 px; uniform float near,far; varying vec2 vUv;
-    float lz(float z){ return near*far/(far-z*(far-near)); }
-    void main(){ float c=0.,w=0.,z0=lz(texture2D(d,vUv+px*.12).r);
-      for(int x=-2;x<=1;x++) for(int y=-2;y<=1;y++){ vec2 u=vUv+(vec2(x,y)+.5)*px; float k=exp(-abs(lz(texture2D(d,u+px*.12).r)-z0)/(z0*.006)); c+=texture2D(t,u).r*k; w+=k; }
-      gl_FragColor=vec4(vec3(c/max(w,1e-4)),1.); }`, { t: null, d: null, px: new THREE.Vector2(), near: 1, far: 2 });
+    ${aoSource}
+    float linearDepth(vec2 uv) {
+      float z=texture2D(d,surfaceUV(uv)).r;
+      return near*far/(far-z*(far-near));
+    }
+    void main() {
+      // A thin foreground detail can have no neighbours at its depth.
+      // Keep its own AO, then add a 3x3 tent of compatible surfaces.
+      float centre=linearDepth(vUv);
+      float c=texture2D(t,vUv).r,w=1.;
+      for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) {
+        if(x==0 && y==0) continue;
+        vec2 uv=clamp(vUv+vec2(x,y)*px,.5*px,1.-.5*px);
+        float spatial=(x==0 || y==0) ? .5 : .25;
+        float k=spatial*exp(-abs(linearDepth(uv)-centre)/(centre*.006));
+        c+=texture2D(t,uv).r*k;
+        w+=k;
+      }
+      gl_FragColor=vec4(vec3(c/w),1.);
+    }`, { t: null, d: null, px: new THREE.Vector2(), near: 1, far: 2 });
   private mGrade = this.mat(/* glsl */ `precision highp float; uniform sampler2D t,a,b,m1,m2; uniform highp sampler2D d; uniform float bloom,aoK,night,soft,dof,time,expo,near,far,foc,flash; varying vec2 vUv;
     uniform mat4 worldFromClip,clipFromWorld; uniform float reflections; uniform vec3 eye,uFogCol; uniform float uStreet,uFogDen,uHaze,uFocusDist;
     uniform vec4 uHeightBox; uniform sampler2D uNoise;
@@ -152,7 +180,7 @@ export class Post {
       return mix(c,atmosphere,mist*.71)+shafts;
     }
     void main(){ vec2 p=vUv-.5; float depth=texture2D(d,vUv).r, z=lz(depth); vec4 scene=texture2D(t,vUv); vec3 c=scene.rgb;
-      float occlusion=(1.-texture2D(a,vUv).r)*aoK;
+      float occlusion=depth<.99999 ? (1.-texture2D(a,vUv).r)*aoK : 0.;
       vec3 surface=c;
       if(uStreet<.5 && depth<1. && occlusion>0.){
         vec4 world=worldFromClip*vec4(vUv*2.-1.,depth*2.-1.,1.);
@@ -276,7 +304,7 @@ export class Post {
       const mapRadius = Math.min(90, 10 + o.dist * .0035);
       u.rad.value = o.contactAO ? .68 : mapRadius * (.5 + .5 * THREE.MathUtils.smoothstep(o.dist, 1500, 4000));
       this.pass(this.mAo, this.ao);
-      u = this.mBlur.uniforms; u.t.value = this.ao.texture; u.d.value = D; u.px.value.set(2 / this.w, 2 / this.h); u.near.value = cam.near; u.far.value = cam.far; this.pass(this.mBlur, this.ao2);
+      u = this.mBlur.uniforms; u.t.value = this.ao.texture; u.d.value = D; u.px.value.set(1 / this.ao.width, 1 / this.ao.height); u.near.value = cam.near; u.far.value = cam.far; this.pass(this.mBlur, this.ao2);
     }
     let src: THREE.WebGLRenderTarget = this.rt;
     this.mips.forEach((m, i) => { const u = this.mDown.uniforms; u.t.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.first.value = i === 0 ? 1 : 0; this.pass(this.mDown, m); src = m; });

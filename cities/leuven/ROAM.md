@@ -328,6 +328,17 @@ npm test -- cities/leuven/tests/streetClouds.test.ts
 node --import tsx cities/leuven/bake/verify-cloud-shadow.mjs http://127.0.0.1:8787 shots/clouds
 ```
 
+## Contact shadows at the station
+
+[Look across the kerb and the feet of passers-by](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.24&light=day&torch=off). Compare clear weather and rain, then [look up at the balcony rails](https://leuven.site/?roam=-74.94749,-196.55664,2.03837&camera=first&pitch=0.68&light=day&torch=off). A thin object should keep its own light, even where all the surrounding pixels belong to a different surface.
+
+The [filter](../../web/src/engine/post.ts) samples the centre and up to eight neighbours. [Check the shaders](bake/verify-contact-shadows.mjs) on an isolated foreground sample, then compare the raw and filtered PNGs for dry stone, rain, railings and the touch layout. On the isolated sample the old blur turned 191 out of 255 into zero. The new one returns 191 with either an even or an odd depth texture width. The test also checks the distance falloff on the GPU and captures a frame with occlusion disabled.
+
+```sh
+npm test -- cities/leuven/tests/contactShadows.test.ts
+node --import tsx cities/leuven/bake/verify-contact-shadows.mjs http://127.0.0.1:8787 shots/contact-shadows
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.
