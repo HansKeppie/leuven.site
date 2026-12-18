@@ -2429,6 +2429,22 @@
   }
 }
 
+/* Keep the thumbstick above both rows of actions at the counter. */
+@media (any-pointer: coarse) and (max-width: 650px) {
+  .street-ui.compact-actions:has(:is(.fries-start, .album-start):not([hidden])) .roam-interact {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .street-ui.compact-actions:has(:is(.fries-start, .album-start):not([hidden])) .roam-interact button {
+    white-space: normal;
+    padding: 6px;
+  }
+  .street-ui.compact-actions:has(:is(.fries-start, .album-start):not([hidden])) .street-pad {
+    bottom: calc(132px + env(safe-area-inset-bottom));
+  }
+}
+
 .street-ui.playing-organ > :not(.organ-console) {
   visibility: hidden;
 }

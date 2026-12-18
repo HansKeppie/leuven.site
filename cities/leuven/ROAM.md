@@ -427,6 +427,16 @@ The [four lists](../../web/src/game/readingList.ts) use titles printed on the sh
 node --import tsx cities/leuven/bake/verify-issue.mjs http://127.0.0.1:8787 shots/issue
 ```
 
+#### Read Nachtbus at the counter
+
+[Stand at the till](https://leuven.site/?roam=-85.57289,98.34825,1.00897&camera=first&pitch=-0.16) and press **G** or tap **Read Nachtbus**. A black cat has a ticket for the last bus to the moon. Follow the [six original pages](../../web/src/game/nightBus.ts) with the arrow keys, the page buttons or by dragging a finger from either side. Let go just before the spine and try again just beyond it. Close with **Esc** or **Close**. You can keep a reading list open in the shop while you read.
+
+The [turning page](../../web/src/game/pageTurn.ts) bends in 48 strips of equal length. The fold casts a shadow and reveals the print on the other side. With **Reduced motion** the page changes on release. [Check both sides of the binding at 30, 60 and 120 fps](tests/pageTurn.test.ts) and [compare touch and keyboard page turns](bake/verify-album.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-album.mjs http://127.0.0.1:8787 shots/album
+```
+
 ### Raffat at Naamsestraat 45
 
 [Face the planted sign at dusk](https://leuven.site/?roam=1.43463,333.92969,-1.6543&camera=first&pitch=0.28&light=dusk) or search **Explore** for **Raffat**. Walk under the hanging plants, up three low steps and past the [peacock mural](https://leuven.site/?roam=11.67999,335.49243,-3.1243&camera=first&pitch=-0.10). Follow the diagonal floorboards to the bar. Turn left, then left again and climb the 17 steps to [look down into the entrance](https://leuven.site/?roam=10.15541,333.68519,1.48729&camera=first&pitch=-0.42&light=dusk&torch=off). The stair and the upper table share a landing. The rail stops a sprint. Walk back down or press **E** to return to the street.

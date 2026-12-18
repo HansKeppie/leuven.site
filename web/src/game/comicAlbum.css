@@ -1,0 +1,31 @@
+.street-ui .window-puzzle.comic-album {
+  width: min(96vw, 1024px, calc(128dvh - 182px));
+  min-width: min(376px, 96vw);
+  background: #1c1826;
+  color: #fff1c8;
+  border: 1px solid #ffbc68;
+  border-radius: 12px;
+}
+.comic-album header strong {
+  font: 950 italic clamp(15px, 3vw, 24px)/1 system-ui;
+  letter-spacing: .06em;
+  color: #ffcd73;
+}
+.comic-album canvas {
+  display: block;
+  width: 100%;
+  margin: -1% auto 13px;
+  touch-action: none;
+  cursor: grab;
+  filter: drop-shadow(0 6px 6px #0006);
+}
+.comic-album canvas:active {cursor: grabbing;}
+.comic-album footer span {font: 600 14px/1.1 system-ui; font-variant-numeric: tabular-nums;}
+.comic-album p {text-align: center; margin: 10px 0 0; color: #f9d79c; font-size: 13px;}
+.street-ui .comic-album footer button {padding: 9px 13px; font-size: 14px;}
+.street-ui .comic-album footer button:disabled {opacity: .39;}
+@media (max-width: 430px) {
+  .street-ui .comic-album footer button {padding: 8px; font-size: 12px;}
+  .comic-album footer span {font-size: 12px;}
+  .window-puzzle.comic-album footer {gap: 4px;}
+}

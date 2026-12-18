@@ -1,18 +1,3 @@
-/* Keep the thumbstick above both rows of actions at the counter. */
-@media (any-pointer: coarse) and (max-width: 650px) {
-  .street-ui.compact-actions:has(.fries-start:not([hidden])) .roam-interact {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-  }
-  .street-ui.compact-actions:has(.fries-start:not([hidden])) .roam-interact button {
-    white-space: normal;
-    padding: 6px;
-  }
-  .street-ui.compact-actions:has(.fries-start:not([hidden])) .street-pad {
-    bottom: calc(132px + env(safe-area-inset-bottom));
-  }
-}
 .fries-heat:not([hidden]) {
   margin-top: 6px;
   padding: 3px 13px 3px 9px;
