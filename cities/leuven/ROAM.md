@@ -63,6 +63,27 @@ npm test -- cities/leuven/tests/driving.test.ts cities/leuven/tests/sharedRide.t
 node --import tsx cities/leuven/bake/verify-fork.mjs http://127.0.0.1:8787 shots/fork
 ```
 
+### Measuring the first motorcycle turn
+
+[The turn profiler](bake/profile-motorcycle-turn.mjs) starts a new Chrome process for each run. It mounts the Grote Markt motorcycle, sets rain at night, then turns the first-person camera over 120 frames on high. Each output line records link submission, first observed completion if [parallel compilation](https://developer.mozilla.org/en-US/docs/Web/API/KHR_parallel_shader_compile) is available, first actual draw and slow calls. These are CPU observations. The first successful poll is an upper bound on when the GPU program became ready. The fallback leaves that field absent.
+
+Run against a local build. The number is the run count **per mode**. For a comparison append two local directories containing matching builds of `index.html` and `assets/`. The order alternates and both use the same local game assets. A fresh browser can still benefit from driver caches.
+
+```sh
+node --import tsx cities/leuven/bake/profile-motorcycle-turn.mjs http://127.0.0.1:8787 10 > shots/motorcycle-turn.jsonl
+```
+
+Ten turns per row on an M4 Mac mini at 1120 × 710. Frame times are in milliseconds. Each row summarises 1,200 intervals from the archived bundles before and after the dipped beam.
+
+| Build | Extension | Median | Median p95 | Worst | Above 25 ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Before | Available | 16.65 | 17.90 | 25.6 | 4 |
+| Before | Disabled | 16.60 | 17.80 | 26.3 | 6 |
+| Dipped beam | Available | 16.60 | 17.60 | 25.9 | 4 |
+| Dipped beam | Disabled | 16.65 | 17.80 | 28.0 | 4 |
+
+The two spikes above 140 ms did not repeat. In all 40 turns the Margarethaplein shop at Vander Avort linked on frame 71. The Diestsestraat counter and glass both linked on frame 86. All three drew on the same frame they linked. That gives a specific target for earlier preparation. The trace alone cannot explain the original spikes.
+
 ### Entering a shop in traffic
 
 [Face the Pepas door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or [the green entrance to Domus](https://leuven.site/?roam=184.99668,124.41155,2.36841&camera=first&pitch=0.16). When a bicycle passes, **E** and the touch button still take you inside. To choose a vehicle, turn back towards the street while it is in reach. Small corrections to your aim leave the current choice alone.
