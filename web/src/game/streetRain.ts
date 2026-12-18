@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { U, shopUniforms, ROOM_MASK } from '../engine/env.ts';
+import { U, shopUniforms, ROOM_MASK, DIPPED_BEAM } from '../engine/env.ts';
 import { rainCover, visibleRain } from '../engine/rainCover.ts';
 
 // Drop centres repeat in a camera-relative volume. Both ends of a streak
@@ -27,6 +27,7 @@ export function streetRain(scene: T.Scene) {
         night: U.uNight,
         torch: U.uTorch,
         aim: U.uTorchDir,
+        uDipped: U.uDipped,
         bus: { value: new T.Vector4(0, 0, 0, 0) },
       },
       transparent: true,
@@ -37,6 +38,7 @@ export function streetRain(scene: T.Scene) {
       vertexShader: `
     ${ROOM_MASK}
     ${rainCover}
+    ${DIPPED_BEAM}
     uniform float clock,rain,night;
     uniform vec4 torch,bus;
     uniform vec3 aim;
@@ -59,7 +61,10 @@ export function streetRain(scene: T.Scene) {
       gl_Position=projectionMatrix*view;
       v=position.xy;
       vec3 beam=world-torch.xyz;
-      float cone=smoothstep(.86,.99,dot(normalize(beam),aim))*torch.w/(25.+dot(beam,beam));
+      vec3 dir=normalize(beam);
+      float axis=dot(dir,aim);
+      float spot=uDipped>0. ? dippedBeam(dir,aim,axis) : smoothstep(.86,.99,axis);
+      float cone=spot*torch.w/(25.+dot(beam,beam));
       light=vec3(.62,.77,.94)*(.56-.38*night)+vec3(1.,.88,.6)*cone;
       light*=smoothstep(.65,2.4,d)*(1.-smoothstep(6.,13.,d))*(.19+.23*seed.w)*sqrt(rain);
     }`,

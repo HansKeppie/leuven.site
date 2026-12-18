@@ -19,6 +19,7 @@ export const actorShadowUniforms = {
 export const STREET_LAMP_LIGHTS = 10;
 export const streetLampUniforms = {
   uTorch: { value: new THREE.Vector4(0,0,0,0) }, uTorchDir: v3(),
+  uDipped: f(0),
   uStreetLampCount: f(0),
   uStreetLampLights: { value: Array.from({ length: STREET_LAMP_LIGHTS }, () => new THREE.Vector4()) },
 };
@@ -172,7 +173,26 @@ bool farMasked(vec2 L,float mask){
 }
 `;
 
+// The road bike aims 0.083 below the local grade. Measure the beam in
+// that moving frame so its top edge follows hills and steering. Scale
+// the widths by forward distance instead of dividing by a grazing ray.
+export const DIPPED_BEAM = /* glsl */ `
+uniform float uDipped;
+float dippedBeam(vec3 dir, vec3 aim, float axis) {
+  if (axis <= 0.) return 0.;
+  float side = abs(dot(dir.xz, vec2(aim.z, -aim.x)));
+  float rise = dir.y - axis * aim.y;
+  float cutoff = 1. - smoothstep(.032 * axis, .082 * axis, rise);
+  float spread = (1. - smoothstep(.29 * axis, .82 * axis, side))
+               * (1. - smoothstep(.25 * axis, .76 * axis, -rise));
+  float centre = (1. - smoothstep(.04 * axis, .40 * axis, side))
+               * (1. - smoothstep(.025 * axis, .36 * axis, abs(rise + .073 * axis)));
+  return cutoff * (.68 * spread + .98 * centre);
+}
+`;
+
 export const STREET_LAMP_FRAG = /* glsl */ `
+${DIPPED_BEAM}
 uniform int uStreetLampCount;
 uniform vec4 uTorch;
 uniform vec3 uTorchDir;
@@ -196,7 +216,8 @@ vec3 streetLampAt(vec3 world, vec3 normal) {
     float d2=max(.01,dot(beam,beam));
     vec3 dir=beam*inversesqrt(d2);
     float axis=dot(dir,uTorchDir);
-    float spot=.32*smoothstep(.72,.955,axis)+smoothstep(.936,.992,axis);
+    float spot=uDipped>0. ? dippedBeam(dir,uTorchDir,axis)
+                         : .32*smoothstep(.72,.955,axis)+smoothstep(.936,.992,axis);
     float facing=max(.0,dot(-dir,normal));
     float intensity=spot*(.18+.82*facing)*uTorch.w*smoothstep(.42,1.4,d2)/(12.+d2);
     illumination+=vec3(1.,.93,.74)*intensity;

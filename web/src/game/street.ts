@@ -4232,6 +4232,7 @@ export function enterStreet(
     U.uTorchDir.value.normalize();
     // Cast the beam along the chassis even when the chase camera banks
     // or the player looks over the shoulder. Reuse the street light pass.
+    U.uDipped.value = engine?.kind === 'street' && !wardrobe.panel.open ? 1 : 0;
     if (engine && !wardrobe.panel.open) {
       const onBike = !!cycle?.engine;
       const aim = (cycle?.yaw ?? person.yaw) + engine.turn * 0.23;
@@ -5414,6 +5415,7 @@ export function enterStreet(
     U.uWetLampCount.value = 0;
     U.uStreetLampCount.value = 0;
     U.uTorch.value.w = 0;
+    U.uDipped.value = 0;
     sky.restore();
     contacts.dispose();
     follow?.dispose();

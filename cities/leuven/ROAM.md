@@ -39,6 +39,19 @@ node --import tsx cities/leuven/bake/verify-centre-motorbikes.mjs http://127.0.0
 node --import tsx cities/leuven/bake/verify-small-guide.mjs http://127.0.0.1:8787 shots/small-guide
 ```
 
+### Road motorcycle at night
+
+[Start at Grote Markt](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=night&torch=off). Choose **Rain** and press **E**. The bright centre follows the front wheel, with a wide patch of light on the cobbles. Watch the light on the legs of passing pedestrians. Press **V** for the view from behind. The MX bike, cars, vans and hand torch keep their round spots.
+
+The [shared beam](../../web/src/engine/env.ts) follows steering and road grade in the existing lighting and rain shaders. The [browser check](bake/verify-dipped-light.mjs) samples the installed shader at 2, 6 and 14 m. At 6 m on level ground the red channel rose from 1.09 to 1.38 at the road centre before tone mapping. At 1.55 m above the road, direct light from the headlamp reached zero at all three distances. These are game lighting values.
+
+Across three paired rainy turns on an M4 Mac mini the median frame took 16.7 ms on high and 16.6 ms on mini in both builds. The first high turn linked shaders on two frames lasting 143 and 151 ms. Both repeats were under 25 ms. Keep that first turn in future checks.
+
+```sh
+npm test -- cities/leuven/tests/dippedLight.test.ts cities/leuven/tests/wetHeadlights.test.ts
+node --import tsx cities/leuven/bake/verify-dipped-light.mjs http://127.0.0.1:8787 shots/dipped-light
+```
+
 ### Entering a shop in traffic
 
 [Face the Pepas door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or [the green entrance to Domus](https://leuven.site/?roam=184.99668,124.41155,2.36841&camera=first&pitch=0.16). When a bicycle passes, **E** and the touch button still take you inside. To choose a vehicle, turn back towards the street while it is in reach. Small corrections to your aim leave the current choice alone.
