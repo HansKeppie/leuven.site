@@ -4,7 +4,7 @@ import { baracca, pizzaArrival, pizzaDoor, pizzeria } from '../../../shared/bara
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
 import { streetPrograms } from './streetPrograms.ts';
-import { streetHidden, type HiddenWindow } from './roomVisibility.ts';
+import { streetHidden, type StreetView, type HiddenWindow } from './roomVisibility.ts';
 import { closeUpCamera } from '../engine/closeUp.ts';
 import { fruitStand, marketBag } from './marketBag.ts';
 import { diningSpot, tableMemory } from './tableMemory.ts';
@@ -189,6 +189,7 @@ import { brewery as stellaTour } from './stella.ts';
 import { barboek, werf } from '../../../shared/fittedFronts.ts';
 import { lunchRoom, lunchArrival, lunchDoor } from '../../../shared/lukemieke.ts';
 import { domus, domusArrival, domusDoor, taproom, tapSteps } from '../../../shared/domus.ts';
+import { pizzaOven } from './pizzaOven.ts';
 import { lunchGame } from './lunchGame.ts';
 import { reservationCard } from './reservationCard.ts';
 import { tableCards } from './tableCards.ts';
@@ -738,7 +739,10 @@ export function enterStreet(
     'aria-label': 'Street view. Drag to look around.',
   });
   const players = multiplayer(scene, floor, stop, look, signal);
-  const shopView = { hiddenWindows: [] as HiddenWindow[], eye: cam.position, frustum: en.frustum, visitor: person, others: players.others, motionStep: 0 };
+  const hiddenWindows: HiddenWindow[] = [];
+  const shopView: StreetView = {
+    hiddenWindows, eye: cam.position, frustum: en.frustum, visitor: person, others: players.others, motionStep: 0,
+  };
   const minimap = streetMinimap(traversal, t);
   const directions = guideDirections();
   const modeName = 'Leuven';
@@ -1317,6 +1321,7 @@ export function enterStreet(
     person.pitch = 0.19;
   }, () => look.focus());
   const chocolates = chocolateCounter(t, pauseAtCounter, () => look.focus());
+  const oven = pizzaOven(t, pauseAtCounter, () => look.focus());
   const lunch = lunchGame(t, pauseAtCounter, () => look.focus());
   const booking = reservationCard(t, pauseAtCounter, () => look.focus());
   const plates = tableCards(t, scene, pauseAtCounter, () => look.focus());
@@ -1995,6 +2000,7 @@ export function enterStreet(
       flowers.give,
       chocolates.start,
       programme.start,
+      oven.start,
       lunch.start,
       booking.start,
       plates.start,
@@ -2027,6 +2033,7 @@ export function enterStreet(
     wafers.panel,
     hunt.panel,
     programme.panel,
+    oven.panel,
     lunch.panel,
     booking.panel,
     plates.panel,
@@ -2909,6 +2916,10 @@ export function enterStreet(
         return;
       }
       if (landingScore.panel.open || pottery.panel.open || loop.panel.open || booking.panel.open || plates.panel.open || bookmark.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) return;
+      if (oven.panel.open) {
+        oven.key(e);
+        return;
+      }
       if (lunch.panel.open) {
         lunch.key(e);
         return;
@@ -3001,6 +3012,7 @@ export function enterStreet(
         if (e.code === 'KeyF' && !fromTower.hidden) fromTower.click();
         if (e.code === 'KeyF' && !flowers.give.hidden) flowers.give.click();
         if (e.code === 'KeyF' && !chocolates.start.hidden) chocolates.start.click();
+        if (e.code === 'KeyF' && !oven.start.hidden) oven.start.click();
         if (e.code === 'KeyF' && !lunch.start.hidden) lunch.start.click();
         if (e.code === 'KeyF' && !booking.start.hidden) booking.start.click();
         if (e.code === 'KeyF' && !plates.start.hidden) plates.start.click();
@@ -3108,7 +3120,8 @@ export function enterStreet(
         }
       }
     }
-    if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
+    const ovenStep = oven.panel.open && !document.hidden ? dt : 0;
+    if (oven.panel.open || butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
         chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || lunch.panel.open || booking.panel.open || plates.panel.open || bookmark.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
@@ -3494,6 +3507,7 @@ export function enterStreet(
       coffee = undefined;
     }
     programme.start.hidden = indoors?.room !== foyer;
+    oven.update(indoors?.room === pizzeria ? indoors : undefined);
     lunch.update(indoors?.room === lunchRoom ? indoors : undefined);
     booking.update(indoors?.room === peacockRoom ? indoors : undefined);
     plates.update(indoors?.room === taproom ? indoors : undefined);
@@ -3764,6 +3778,10 @@ export function enterStreet(
     rail.update(person, dt);
     rail.camera(cam, person);
     stadium.camera(cam, person, follow.model, shoulder, dt, speed);
+    if (oven.panel.open) {
+      U.uFocusDist.value = oven.frame(cam, ovenStep, reduced) ?? .6;
+      follow.model.root.visible = false;
+    }
     if (pottery.panel.open) {
       pottery.frame(cam, now, reduced);
       follow.model.root.visible = false;
@@ -4070,7 +4088,7 @@ export function enterStreet(
     if (waitingForChurch) action.disabled = !sanctuary.failed;
     root.classList.toggle(
       'compact-actions',
-      !lunch.start.hidden || !booking.start.hidden || !plates.start.hidden || !bookmark.start.hidden || !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
+      !oven.start.hidden || !lunch.start.hidden || !booking.start.hidden || !plates.start.hidden || !bookmark.start.hidden || !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
     );
     view.hidden = fall.active || vault.active || football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
     jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
@@ -4461,8 +4479,9 @@ export function enterStreet(
     leuvenStreetscape.update(x, z, traversal.heightRevision);
     mechelsestraat.update(x, z, traversal.heightRevision, U.uLamps.value);
     mechelsestraatShops.update(x, z, traversal.heightRevision);
-    shopView.hiddenWindows.length = 0;
-    shopView.motionStep = reduced ? 0 : dt;
+    hiddenWindows.length = 0;
+    shopView.pizza = oven.panel.open ? oven.game : undefined;
+    shopView.motionStep = reduced ? 0 : oven.panel.open ? ovenStep : dt;
     windows.update(x, z, traversal.heightRevision, shopView);
     fries.reveal(shopView);
     canopy.update(dt, x, z, windows.loadedHeight, reduced);

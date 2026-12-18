@@ -220,7 +220,7 @@ def furnace():
     # low fire behind the oven mouth. The shelf meets the cook's peel.
     box(x, 1.37, -5.375, 1.469, 2.628, 1.24, "4b3935")
     box(x, 0.598, -4.446, 1.469, 1.197, 0.661, "534841")
-    box(x, 1.207, -4.418, 1.371, 0.096, 1.024, "8f826e")
+    box(x, 1.207, -4.256, 1.371, 0.096, 1.348, "8f826e")
     box(x, 2.32, -4.448, 1.469, 0.759, 0.658, "765947")
     for a in range(10):
         box(x + (a - 4.5) * 0.144, 2.306, -4.11, 0.139, 0.725, 0.035, rng.choice(["6e5346", "64483c", "80614a"]))
@@ -240,7 +240,7 @@ def furnace():
             theta,
         )
     for i in range(5):
-        d = -4.312 - i * 0.084
+        d = -4.384 - i * 0.071
         rod((x - 0.357, 1.275, d), (x + 0.338, 1.275, d - 0.034), 0.034, "392125")
     for i in range(14):
         a = x - 0.357 + i * 0.054
@@ -248,7 +248,7 @@ def furnace():
         h = rng.uniform(0.093, 0.31)
         flames.append((a, d, h))
     # Iron handle on the front panel, a small round gauge and a
-    # perforated wood peel on the stone ledge.
+    # wood peel on the stone ledge.
     for a in (-0.43, 0.43):
         box(x + a, 0.867, -4.079, 0.054, 0.054, 0.117, charcoal)
     rod((x - 0.473, 0.866, -4.022), (x + 0.473, 0.866, -4.022), 0.025, charcoal)
@@ -258,9 +258,51 @@ def furnace():
     for i in range(9):
         a = i * pi / 8
         box(x + 0.073 * cos(a), 2.249 + 0.073 * sin(a), -4.038, 0.017, 0.007, 0.008, charcoal, a)
-    turned(x, 1.253, -4.047, [(0, 0.223), (0.018, 0.213)], "d39a61", 26)
-    rod((x, 1.262, -3.891), (x - 0.248, 1.259, -3.407), 0.018, oak)
-    pie(x, 1.271, -4.047)
+    # All moving vertices fit within the recess above the ledge. Keep
+    # the handle joint outside the dough so the pie can rotate freely.
+    z = -3.82
+    turned(x, 1.255, z, [(0, 0.216), (0.014, 0.216), (0.018, 0.209)], "b67840", 46)
+    rod((x, 1.262, z + 0.201), (x - 0.196, 1.263, z + 0.623), 0.016, oak)
+    fresh_pie(x, 1.273, z)
+
+
+def fresh_pie(x, y, z):
+    # Slightly uneven folded rim. Use the same wave around adjoining
+    # rings to preserve the edge as it rises out of the tomato base.
+    n = 72
+    points = []
+    faces = []
+    for j, (h, r) in enumerate([(0, .155), (.009, .173), (.028, .174), (.044, .16), (.039, .15), (.02, .131)]):
+        for i in range(n):
+            angle = i * 2 * pi / n
+            radius = r + .003 * cos(7 * angle) + .002 * sin(11 * angle)
+            puff = .005 * sin(9 * angle) + .003 * cos(17 * angle)
+            points.append((x + radius * cos(angle), y + h + puff * (j in (2, 3, 4)), z - radius * sin(angle)))
+            if j:
+                a = (j - 1) * n + i
+                b = (j - 1) * n + (i + 1) % n
+                faces.append((a, b, b + n, a + n))
+    add(points, faces, "f3bc75", len(faces))
+    turned(x, y + .019, z, [(0, .142), (.006, .142)], "b8331b", 48)
+    dough = Random(82)
+    for i in range(10):
+        a = i * 2 * pi / 10
+        r = .099 if i % 2 else .052
+        cx, cz = x + r * cos(a), z + r * sin(a)
+        for k in range(3):
+            oval(cx + .012 * cos(a + k), y + .026, cz + .012 * sin(a + k), .027, .005, .021, ivory, 8)
+        if i % 2:
+            start = len(vertices)
+            oval(0, 0, 0, .023, .004, .011, "418132", 8)
+            rod((-.023, .003, 0), (.02, .003, 0), .0008, "849d48", 4)
+            move(start, cx, y + .033, cz, a)
+        else:
+            oval(x + .111 * cos(a), y + .028, z + .111 * sin(a), .017, .011, .017, red, 10)
+    for i in range(26):
+        a = dough.uniform(0, 2 * pi)
+        h = .043 + .005 * sin(9 * a) + .003 * cos(17 * a)
+        size = dough.uniform(.002, .008)
+        oval(x + .16 * cos(a), y + h, z - .16 * sin(a), size, .0025, size, "a16539", 6)
 
 
 def pie(x, y, z):

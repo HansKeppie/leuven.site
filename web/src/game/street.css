@@ -964,7 +964,7 @@
 .street-ui.clean-view {
   background: none;
 }
-.clean-view > :not(.street-speech, .street-look, .roam-guide, .circuit-menu, .postcard-preview, .sunset-view, .pottery-view, .field-journal, .fitting-room, .picture-quiz) {
+.clean-view > :not(.street-speech, .street-look, .roam-guide, .circuit-menu, .postcard-preview, .sunset-view, .pottery-view, .pizza-oven, .field-journal, .fitting-room, .picture-quiz) {
   visibility: hidden;
 }
 @media (any-pointer: coarse) {
@@ -1336,13 +1336,13 @@
   }
 }
 
-.street-ui:has(:is(.sunset-view, .pottery-view)[open]) {
+.street-ui:has(:is(.sunset-view, .pottery-view, .pizza-oven)[open]) {
   background: none;
 }
-.street-ui:has(:is(.sunset-view, .pottery-view)[open]) > :not(:is(.sunset-view, .pottery-view), .postcard-preview, .street-speech) {
+.street-ui:has(:is(.sunset-view, .pottery-view, .pizza-oven)[open]) > :not(:is(.sunset-view, .pottery-view, .pizza-oven), .postcard-preview, .street-speech) {
   visibility: hidden;
 }
-:is(.sunset-view, .pottery-view)[open] {
+:is(.sunset-view, .pottery-view, .pizza-oven)[open] {
   width: 100vw;
   height: 100dvh;
   max-width: none;
@@ -1357,28 +1357,28 @@
   flex-direction: column;
   justify-content: space-between;
 }
-:is(.sunset-view, .pottery-view)::backdrop {
+:is(.sunset-view, .pottery-view, .pizza-oven)::backdrop {
   background: transparent;
 }
-:is(.sunset-view, .pottery-view) header,
-:is(.sunset-view, .pottery-view) footer {
+:is(.sunset-view, .pottery-view, .pizza-oven) header,
+:is(.sunset-view, .pottery-view, .pizza-oven) footer {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
 }
-:is(.sunset-view, .pottery-view) header {
+:is(.sunset-view, .pottery-view, .pizza-oven) header {
   justify-content: space-between;
 }
-:is(.sunset-view, .pottery-view) header div {
+:is(.sunset-view, .pottery-view, .pizza-oven) header div {
   display: grid;
   gap: 2px;
   border-radius: 16px;
   padding: 10px 16px;
   background: var(--glass);
 }
-:is(.sunset-view, .pottery-view) small {
+:is(.sunset-view, .pottery-view, .pizza-oven) small {
   color: #cee4d9;
 }
 .pottery-view footer div {

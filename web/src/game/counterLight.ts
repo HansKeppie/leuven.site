@@ -1,4 +1,5 @@
-import type { Material, MeshStandardMaterial } from 'three';
+import { Vector4, type Material, type MeshStandardMaterial } from 'three';
+import { hearth, type Pizza } from './pizza.ts';
 import { baraccaPlan } from '../../../shared/baracca.ts';
 import { U } from '../engine/env.ts';
 
@@ -7,9 +8,15 @@ import { U } from '../engine/env.ts';
 export function ovenFire() {
   const phase = { value: 0 };
   const heat = { value: 1 };
+  const pizza = { value: new Vector4(0, 0, -1, -1) };
   return {
     phase,
     heat,
+    pizza,
+    bake(pie?: Pizza) {
+      if (pie) pizza.value.set(pie.slide, pie.angle, pie.heat[0], pie.heat[1]);
+      else pizza.value.set(0, 0, -1, -1);
+    },
     advance(dt: number) {
       if (dt <= 0) return;
       const t = (phase.value + (dt * Math.PI) / 8) % (2 * Math.PI);
@@ -70,12 +77,44 @@ export function counterLight(surface: MeshStandardMaterial, fire: Fire) {
   surface.onBeforeCompile = (shader) => {
     shader.uniforms.uHeat = fire.heat;
     shader.uniforms.uDusk = U.uLamps;
+    shader.uniforms.uPizza = fire.pizza;
     shader.uniforms.uGrain = U.uNoise;
     shader.vertexShader =
-      'varying vec3 vDining;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDining=position;');
+      'uniform vec4 uPizza; varying vec3 vDining, vPie;\n' +
+      shader.vertexShader
+        .replace(
+          '#include <beginnormal_vertex>',
+          `
+        #include <beginnormal_vertex>
+        vec3 local = position - vec3(${hearth.x},${baraccaPlan.floor},${hearth.z});
+        bool peel = abs(local.x)<.27 && local.y>1.239 && local.y<1.34 && local.z>-.23 && local.z<.66;
+        bool pie = peel && length(local.xz)<.19;
+        mat2 spin = mat2(1.);
+        if (pie) {
+          float s = sin(uPizza.y), c = cos(uPizza.y);
+          spin = mat2(c,s,-s,c);
+          objectNormal.xz = spin * objectNormal.xz;
+        }
+      `,
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `
+        #include <begin_vertex>
+        vPie = vec3(0.);
+        if(peel) {
+          transformed.z -= uPizza.x;
+          vPie = vec3(local.xz,-1.);
+          if(pie) {
+            transformed.xz += spin * local.xz - local.xz;
+            vPie = vec3(local.xz,1.);
+          }
+        }
+        vDining = transformed;
+      `,
+        );
     shader.fragmentShader =
-      'varying vec3 vDining; uniform float uDusk, uHeat; uniform sampler2D uGrain;\n' +
+      'varying vec3 vDining, vPie; uniform vec4 uPizza; uniform float uDusk, uHeat; uniform sampler2D uGrain;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `
@@ -103,7 +142,37 @@ export function counterLight(surface: MeshStandardMaterial, fire: Fire) {
         shadow*=.46+.54*smoothstep(.14,1.19,length(vec2(p.x-3.9,booth*.79)));
       }
       bool stone=p.y>.903&&p.y<1.064&&((p.x<-.93&&p.x>-3.83&&p.z< -4.15)||abs(p.x-1.74)<.29);
-      if(stone){
+      if (p.x < -3.58 && abs(p.y-1.255)<.002 && vPie.z==0.) {
+        vec2 under = p.xz - vec2(${hearth.x},${hearth.z}-uPizza.x);
+        shadow *= .35+.65*smoothstep(.198,.264,length(under));
+      }
+      if(vPie.z>.5) {
+        // The heat belongs to the dough. Read the original coordinates
+        // even while the pie is in the middle of a half turn.
+        float bake = uPizza.z < 0. ? 3.5 : mix(uPizza.z,uPizza.w,smoothstep(-.072,.072,vPie.y));
+        float fleck = texture2D(uGrain, vPie.xy*1.6).r;
+        float radius = length(vPie.xy);
+        float dough = smoothstep(.136,.148,radius);
+        float toast = smoothstep(.95,3.55,bake+fleck-.5);
+        float charred = smoothstep(4.91,6.42,bake+2.7*(fleck-.5));
+        vec3 crust = mix(vec3(1.,.86,.59),vec3(.62,.184,.023),toast);
+        // Keep the toasted spots and flour fixed to the crust.
+        vec2 cell = vPie.xy*63.;
+        float hash = fract(sin(dot(floor(cell),vec2(12.98,78.24)))*43758.);
+        float spot = 1.-smoothstep(.06,.32,length(fract(cell)-.5));
+        crust *= 1.-.84*spot*smoothstep(.55,.93,hash)*toast;
+        crust *= .45 + .55*smoothstep(.001,.043,p.y-1.273);
+        // Brown the edges of the mozzarella and darken the sauce
+        // where it meets the raised rim.
+        float cheese = smoothstep(.39,.73,diffuseColor.g);
+        vec3 topping = diffuseColor.rgb * (.75+.25*smoothstep(1.295,1.305,p.y));
+        topping *= 1.-.44*smoothstep(.117,.139,radius);
+        topping *= mix(vec3(1.),vec3(.99,.69,.34),cheese*toast*smoothstep(.32,.68,fleck));
+        diffuseColor.rgb = mix(mix(topping,crust,dough),vec3(.019,.007,.002),charred*(.39+.61*dough))*(.48+.85*fleck);
+      } else if(vPie.z<-.5){
+        float grain = texture2D(uGrain,vPie.xy*vec2(5.,.66)).r;
+        diffuseColor.rgb *= (.38+.72*grain)*(.41+.59*smoothstep(.17,.198,length(vPie.xy)));
+      } else if(stone){
         float vein=texture2D(uGrain,uv*.27+noise*.025).r;
         diffuseColor.rgb*=.89+.31*noise-.28*(1.-smoothstep(.0,.032,abs(vein-.42)));
       } else diffuseColor.rgb*=.65+.55*noise;
@@ -125,6 +194,7 @@ export function counterLight(surface: MeshStandardMaterial, fire: Fire) {
         float embers=1.-smoothstep(.0,.13,length(vec2(max(0.,abs(fire.x)-.35),fire.y+.134)));
         embers*=1.-smoothstep(.18,.29,abs(fire.z));
         float ash=texture2D(uGrain,fire.xy*vec2(2.4,11.)).r;
+        if(vPie.z>.5) spill *= .12 + .73*diffuseColor.r;
         totalEmissiveRadiance+=vec3(1.,.232,.026)*uHeat*
           (spill*(.131+diffuseColor.r*.77)+embers*(.086+1.29*smoothstep(.55,.74,ash)));
       }`,

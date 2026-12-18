@@ -1,3 +1,4 @@
+import type { Pizza } from './pizza.ts';
 import { comicShop } from '../../../shared/comics.ts';
 import type { Roster } from '../../../shared/presence.ts';
 import { peacockRoom } from '../../../shared/raffat.ts';
@@ -18,6 +19,7 @@ export type StreetView = {
   others?: Roster;
   frustum: Frustum;
   motionStep?: number;
+  pizza?: Pizza;
   hiddenWindows?: HiddenWindow[];
 };
 export type RevealShop = (view?: StreetView) => void;

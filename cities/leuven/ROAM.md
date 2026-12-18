@@ -413,6 +413,18 @@ blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/ba
 node --import tsx cities/leuven/bake/verify-baracca.mjs http://127.0.0.1:8787 shots/baracca
 ```
 
+#### Bake a pizza at Baracca
+
+[Stand at the oven](https://leuven.site/?roam=210.54797,198.39671,1.86663&camera=first&pitch=-0.16&light=dusk&torch=off). Press **F** or tap **Bake a pizza**. Choose **Slide it in** with **1** to start cooking. Watch the edge near the flames. When it turns golden, press **1** to turn the pizza. As soon as both edges look golden, press **2** to slide the peel back out.
+
+For a round without a timer, choose **Practice** with **2** at the start. Only **Add heat** or **3** advances the bake. Try three taps, a half turn and another three taps. **New pizza** offers both modes again. **Close** or **Escape** returns you to the kitchen. Reduced motion skips the slide and spin.
+
+The [oven model](bake/baracca.py) keeps the peel and dough in the room mesh. The pizza turns independently of the handle and the browned spots move with the crust. With the new toppings and rim the room has 61,294 triangles and still uses two draws. [Check clearance, the two edges and a 100 ms delay at 30, 60 and 120 fps](tests/pizza.test.ts). [Bake on keyboard and touch, check a burnt and an underdone pizza, replay and leave](bake/verify-pizza.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-pizza.mjs http://127.0.0.1:8787 shots/pizza
+```
+
 ### Domus at Tiensestraat 8
 
 [Start between the terrace tables](https://leuven.site/?roam=184.99668,124.41155,2.36841&camera=first&pitch=0.16) or search **Explore** for **Domus**. Walk through the green doorway or press **E** to enter. Continue past the timber tables and under the gallery to [the brass taps](https://leuven.site/?roam=175.1009,134.03668,2.36841&camera=first&pitch=-0.12). Turn around to [see the ironwork and chandelier](https://leuven.site/?roam=175.1009,134.03668,5.51&camera=first&pitch=0.16&light=dusk). Walk back through the door or use **E** to return to Tiensestraat.
