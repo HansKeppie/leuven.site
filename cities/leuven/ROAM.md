@@ -608,6 +608,10 @@ Look left in the covered lane to see [the ambulances and folding stretcher](http
 
 [Watch the doors from the orange seats](https://leuven.site/?roam=-2050.27999,359.60949,2.88376&camera=first&pitch=-0.205&light=day&torch=off). Choose **Full motion**. A visitor wheels in from the ambulance bay, stops at the low counter, turns and rolls back outside. The [arms and wheels](../../web/src/game/spoedVisitors.ts) follow the distance travelled on each side of the axle. Stand to one side to let the visitor through. Walk up to the counter and the receptionist looks up. Reduced motion keeps the visitors still and lets the doors open for you.
 
+[Watch the wheelchair cross the mat](https://leuven.site/?roam=-2050.27999,359.60949,2.88376&camera=first&pitch=-0.205&light=day&torch=off). The [visitor material](../../web/src/game/spoedProbes.ts) uses the position and orientation of the animated parts to blend light from the street, the cool bay and the warm desk. Like a [diffuse light probe](https://threejs.org/docs/pages/LightProbe.html), it stores colour and direction. The coefficients are hand tuned. There are no additional shadow maps or scene captures.
+
+The [probe check](bake/verify-spoed-probes.mjs) samples the installed shader every five centimetres through the door. It holds skylight constant when comparing the same three surface normals from two camera angles. It checks seat bounce against the open aisle and repeats the walk on mini in rain. On both quality settings the old fill changed by 0.110 in linear colour units during a turn. The new fill had no measurable shift in the half-float target. The largest step between positions was 0.0059.
+
 The [Blender generator](bake/spoed.py) fits two sloping aprons to the street. The right portal is the walkable route. The public bay is level behind it. The [shared plan](../../shared/spoed.json) sets the floor height and the opening in the hillside. See [building references](SOURCES.md) for the shortened approach.
 
 ```sh
@@ -618,6 +622,7 @@ node --import tsx cities/leuven/bake/verify-spoed-reception.mjs http://localhost
 node --import tsx cities/leuven/bake/verify-spoed-ambulances.mjs http://localhost:8787 shots/spoed-ambulances
 node --import tsx cities/leuven/bake/verify-spoed-light.mjs http://localhost:8787 shots/spoed-light
 node --import tsx cities/leuven/bake/verify-spoed-visitors.mjs http://localhost:8787 shots/spoed-visitors
+node --import tsx cities/leuven/bake/verify-spoed-probes.mjs http://localhost:8787 shots/spoed-probes
 ```
 
 ## Gasthuisberg by bus

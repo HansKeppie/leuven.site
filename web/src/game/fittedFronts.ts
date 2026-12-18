@@ -1,3 +1,4 @@
+import { visitorLight } from './spoedProbes.ts';
 import { waitingRoom } from './spoedVisitors.ts';
 import { slidingDoors, receptionLight, bayLight, spoedGlass } from './spoedLobby.ts';
 import { spoed, spoedPlan, emergencyRoom } from '../../../shared/spoed.ts';
@@ -1729,15 +1730,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       if (kind === 'Lobby') receptionLight(surface, chair);
       if (kind === 'Fleet' || kind === 'Room' || kind === 'Entry') bayLight(surface, kind, U, chair);
       if (kind === 'Screen') spoedGlass(surface);
-      if (kind === 'Visitor') {
-        // These articulated parts have local pivots. Give them a soft
-        // diffuse fill independent of the street's position or weather.
-        surface.customProgramCacheKey = () => 'Spoed visitors';
-        surface.onBeforeCompile = (shader) => {
-          shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
-            '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(.46+.12*max(0.,normal.z));');
-        };
-      }
+      if (kind === 'Visitor') visitorLight(surface, U);
     }
     if (file === kater.file && kind === 'ShopGlass') surface.opacity = .124;
     if (file === kater.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
