@@ -9,6 +9,14 @@ export function courierKit(scene: T.Object3D) {
     const source = scene.getObjectByName(name) as T.Mesh;
     const geometry = source.geometry.clone();
     const count = geometry.getAttribute('position').count;
+    // The exported van is opaque. Keeping its unused alpha channel
+    // selects a second shader even on the same material as the cars.
+    const color = geometry.getAttribute('color');
+    if (color.itemSize === 4) {
+      const rgb = new T.Uint16BufferAttribute(count * 3, 3, true);
+      for (let i = 0; i < count; i++) rgb.setXYZ(i, color.getX(i), color.getY(i), color.getZ(i));
+      geometry.setAttribute('color', rgb);
+    }
     geometry.setAttribute('finishKind', new T.Float32BufferAttribute(new Float32Array(count).fill(kind), 1));
     return geometry;
   }

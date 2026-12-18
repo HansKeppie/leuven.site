@@ -5,7 +5,11 @@ import { streetPrograms, streetTileBudget } from '../../../web/src/game/streetPr
 
 const door = { x: 0, z: 0, yaw: 0 };
 type Program = { program: boolean; getUniforms(): void };
-function fixture(creating: Program[] = [], city?: Parameters<typeof streetPrograms>[3]) {
+function fixture(
+  creating: Program[] = [],
+  city?: Parameters<typeof streetPrograms>[3],
+  traffic?: Parameters<typeof streetPrograms>[4],
+) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera();
   const screen = new T.WebGLRenderTarget(),
@@ -43,7 +47,7 @@ function fixture(creating: Program[] = [], city?: Parameters<typeof streetProgra
       return Promise.resolve(batch);
     },
   };
-  const prepare = streetPrograms(renderer as unknown as T.WebGLRenderer, scene, camera, city);
+  const prepare = streetPrograms(renderer as unknown as T.WebGLRenderer, scene, camera, city, traffic);
   const step = (at: typeof door | undefined, aisle?: number, street?: StreetView) => {
     scene.updateMatrixWorld();
     prepare(at, 1 / 60, hdr, aisle, street);
@@ -51,6 +55,48 @@ function fixture(creating: Program[] = [], city?: Parameters<typeof streetProgra
   };
   return { scene, step, calls, compiled, uploads, buffers };
 }
+
+it('borrows one live traffic material at a time and stops after the first car', async () => {
+  const metal = new T.MeshStandardMaterial(), glass = new T.MeshStandardMaterial(), gauge = new T.MeshBasicMaterial();
+  let trips = 0, reads = 0;
+  let car: T.Mesh[] | undefined;
+  const { step, calls, compiled, buffers } = fixture([{ program: true, getUniforms() { reads++; } }], undefined, () => {
+    trips++;
+    return car;
+  });
+  for (let n = 0; n < 36; n++) step(undefined);
+  expect(calls).toHaveLength(0);
+  car = [metal, glass, gauge].map((m) => new T.Mesh(new T.BoxGeometry(), m));
+  compiled.add(glass);
+  for (let n = 0; n < 16 && !calls.length; n++) step(undefined);
+  expect(calls).toHaveLength(1);
+  expect(calls[0][0]).toBe(car[0]);
+  expect(reads).toBe(0);
+  await Promise.resolve();
+  step(undefined);
+  expect(reads).toBe(1);
+  expect(calls).toHaveLength(1);
+  step(undefined);
+  expect(calls[1][0]).toBe(car[2]);
+  step(undefined);
+  const done = trips;
+  for (let n = 0; n < 120; n++) step(undefined);
+  expect(trips).toBe(done);
+  expect(calls.map(c => c.length)).toEqual([1, 1]);
+  expect(buffers).toHaveLength(0);
+});
+
+it('drops pending traffic work when a vehicle leaves and ignores a disposed program', async () => {
+  let car: T.Mesh[] | undefined = [new T.Mesh(), new T.Mesh()];
+  const program = { program: true, getUniforms() { throw new Error('disposed'); } };
+  const { step, calls } = fixture([program], undefined, () => car);
+  for (let n = 0; n < 30 && !calls.length; n++) step(undefined);
+  program.program = false;
+  car = undefined;
+  await Promise.resolve();
+  for (let n = 0; n < 60; n++) step(undefined);
+  expect(calls).toHaveLength(1);
+});
 
 it('spreads street work over multiple frames without reparenting, drawing or touching the other side', () => {
   const { scene, step, calls, compiled } = fixture();

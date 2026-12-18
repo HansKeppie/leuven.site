@@ -71,12 +71,32 @@ SPRAY=1 node --import tsx cities/leuven/bake/verify-take-car.mjs http://127.0.0.
 
 On a Mac mini M4 at 60 Hz, the first splash compiled two shaders, linked one program, looked up five uniforms and sent 28,720 bytes of attributes and 12 bytes of indices. The second splash reused them. The 95th percentile interval was 17.2 ms on the first pass and 17.5 ms on the second, with no missed refreshes on either splash. Three additional runs with twofold CPU throttling also missed none. The spray still waits for a real wet contact before uploading.
 
-Five refreshes were missed **before** the first splash across the ten runs. The dry comparison caught the same hitch without any rain. When the first traffic became visible, the tyre, van instrument needle and car body linked three programs in one frame. It took 28.3 ms of main thread work. The dry comparison keeps the weather clear for 180 frames to isolate that arrival.
+Five refreshes were missed **before** the first splash across the ten runs. The dry comparison caught the same hitch without any rain. When the first traffic became visible, the tyre, van instrument needle and car glass linked three programs in one frame. It took 28.3 ms of main thread work. The dry comparison keeps the weather clear for 180 frames to isolate that arrival.
 
 ```sh
 node --import tsx cities/leuven/bake/verify-spray-start.mjs http://127.0.0.1:8787 shots/splash
 DRY=1 TRIALS=1 node --import tsx cities/leuven/bake/verify-spray-start.mjs http://127.0.0.1:8787 shots/splash-dry
 SLOW=1 TRIALS=3 node --import tsx cities/leuven/bake/verify-spray-start.mjs http://127.0.0.1:8787 shots/splash-slow
+```
+
+#### First cars at the station
+
+[Face the bus stops at dusk](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off) in a narrow window. The [traffic test](bake/verify-first-traffic.mjs) measures the first frame that submits road vehicles to the main camera, excluding shadows. It also checks the previous 30 frames, the preparation frames, leaving early and resuming from the map.
+
+On a Mac mini M4 at 60 Hz with Chrome at 375 × 760 on mini, ten fresh profiles per build gave the following results. Both builds submitted 33 vehicle draws on the first traffic frame.
+
+| First traffic frame | Before | After |
+| --- | ---: | ---: |
+| 95th percentile frame interval | 33.4 ms | 17.4 ms |
+| Median main thread work | 28.15 ms | 7.65 ms |
+| Median vehicle submission time | 20.8 ms | 0.5 ms |
+| Programs linked | 3 | 0 |
+| Uniform lookups | 85 | 0 |
+
+[Street preparation](../../web/src/game/streetPrograms.ts) takes one wheel, pane or needle at a time from the first car already on its route. None of those preparation frames missed a refresh in this run. [The van loader](../../web/src/game/koerier.ts) omits the unused alpha channel on opaque parts so they share the wheel and body program with other vehicles. [The colour check](tests/koerier.test.ts) compares all the channels with the original model and checks every discarded alpha value. This test measures the approach after the first scene load. Loading the street itself can still take several long frames.
+
+```sh
+node --import tsx cities/leuven/bake/verify-first-traffic.mjs http://127.0.0.1:8787 shots/traffic
 ```
 
 ### Reflections on the station approach

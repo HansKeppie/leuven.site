@@ -673,7 +673,12 @@ export function enterStreet(
   );
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r, follow.model.root);
-  const prepareStreet = streetPrograms(en.r, scene, cam, () => en.city.streetMaterials());
+  const prepareStreet = streetPrograms(
+    en.r, scene, cam, () => en.city.streetMaterials(),
+    () => {
+      for (const actor of people.traffic()) if (actor.vehicle) return actor.vehicle.streetMeshes();
+    },
+  );
   const tileBudget = streetTileBudget();
   const mirror = shopMirror(en.r, follow.model.root);
   const shadowCasters: THREE.Object3D[] = [];

@@ -13,6 +13,33 @@ const { scene } = await new GLTFLoader().parseAsync(
   '',
 );
 
+it('uses the same opaque colour layout as the cars without changing any paint or rubber', () => {
+  prepareCourier(scene);
+  const van = estate(() => 0, 3);
+  const [wheel, glass, needle] = van.streetMeshes();
+  expect([wheel, glass, needle].every(m => m.children.length === 0)).toBe(true);
+  expect(glass.material).toMatchObject({ transparent: true });
+  expect(needle.name).toBe('Instrument needle');
+  function compare(mesh: T.Mesh, sources: string[]) {
+    const rgb = mesh.geometry.attributes.color;
+    expect(rgb.itemSize).toBe(3);
+    const expected: number[] = [];
+    for (const name of sources) {
+      const color = (scene.getObjectByName(name) as T.Mesh).geometry.attributes.color;
+      for (let i = 0; i < color.count; i++) {
+        if (color.itemSize === 4 && color.getW(i) !== 1) throw new Error('Translucent paint on ' + name);
+        expected.push(color.getX(i), color.getY(i), color.getZ(i));
+      }
+    }
+    const actual: number[] = [];
+    for (let i = 0; i < rgb.count; i++) actual.push(rgb.getX(i), rgb.getY(i), rgb.getZ(i));
+    expect(actual).toEqual(expected);
+  }
+  compare(wheel, ['FrontRight']);
+  compare(van.body, ['Coachwork', 'Bumpers', 'Trim', 'Headlamps', 'Taillights']);
+  van.dispose();
+});
+
 it('matches the exported body, wheel sockets and street light finishes to the delivery rig', () => {
   checkBlender(scene, {
     metres: [4.962, 2.1765, 1.946],

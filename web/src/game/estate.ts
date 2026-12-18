@@ -3,7 +3,7 @@ import * as T from 'three';
 import { finish as F, bevel, propMaterial, propModel } from './livingFinish.ts';
 import { axleOffset, rollingTyre, vehicle } from './livingVehicles.ts';
 import { vanModel } from './van.ts';
-import { roadVehicle } from './roadMotion.ts';
+import { roadVehicle, wheelContacts } from './roadMotion.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 
 // Hard points shared by the operating parts and the contact animation.
@@ -208,6 +208,10 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
   receiveStreetSun(root, true);
   return {
     ...drive,
+    streetMeshes() {
+      const pane = body.getObjectByProperty('material', glass) as T.Mesh;
+      return [wheelContacts(root)![0].mesh, pane, needles[0]];
+    },
     slot,
     drop,
     door,

@@ -10,6 +10,7 @@ export function streetPrograms(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
   city?: () => { materials: [T.Material, T.BufferGeometry?][]; images: T.IUniform<T.Texture | null>[] },
+  traffic?: () => readonly T.Mesh[] | undefined,
 ) {
   const view = new T.PerspectiveCamera(90, 2.2);
   const frustum = new T.Frustum();
@@ -25,6 +26,7 @@ export function streetPrograms(
   upload.frustumCulled = false;
   let treeImages: T.IUniform<T.Texture | null>[] = [];
   let warmFrames = 0;
+  let trafficDelay = 0.4;
   const photos: { mesh: T.Mesh; map: T.Texture }[] = [];
   const scheduled = new WeakSet<T.Texture>();
   const prepared = new WeakSet<T.Mesh>();
@@ -234,6 +236,24 @@ export function streetPrograms(
       if (!program.program) continue;
       program.getUniforms();
       return;
+    }
+    // Cars join the route before they reach the camera. All variants
+    // share the programs for the body, glass and gauges. Borrow one
+    // live wheel, window or needle per frame. The actual attributes
+    // matter here (normals and vertex colours). Cap the contribution
+    // of a single long frame during the initial scene load.
+    if (traffic && (trafficDelay -= Math.min(dt, 1 / 60)) <= 0) {
+      const car = traffic();
+      if (!car) trafficDelay = 0.25;
+      else {
+        const part = car.find((mesh) => !Array.isArray(mesh.material) && !renderer.properties.has(mesh.material));
+        if (part) {
+          batch.children.push(part);
+          compile(target, true);
+          return;
+        }
+        traffic = undefined;
+      }
     }
     if (!site || visited.has(site)) return;
     elapsed += dt;
