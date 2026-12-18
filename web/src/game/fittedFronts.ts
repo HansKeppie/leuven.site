@@ -295,7 +295,13 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     if (view) {
       diningRoom?.(view, shop.position.y);
       garden?.update(view, shop.position.y);
-      slides?.(view, approach(view));
+      if (slides && arrivals) {
+        const slide = slides(view, approach(view));
+        if (emergencyRoom.nearby(view.eye)) {
+          view.bay = { slide, floor: shop.position.y + spoedPlan.floor,
+            van: arrivals.transferVan.value, lamps: arrivals.transferLights.value };
+        }
+      }
     }
     if (file === lukemieke.file) {
       if (view) swing?.(view.visitor ?? view.eye, view.motionStep, view.others);

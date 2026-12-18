@@ -7,7 +7,13 @@ const { clamp, lerp, damp } = MathUtils;
 const { sin, cos, atan2, acos, hypot, PI } = Math;
 const hidden = () => ({ value: new Vector4(0, -100, 1, 0) });
 export function transferContacts() {
-  return { transferVan: hidden(), transferCot: hidden(), transferCrew: { value: new Vector4(0, -100, 0, -100) } };
+  // Light state holds lamp intensity, chassis height, signed speed and presence.
+  return {
+    transferLights: { value: new Vector4(0, 0, 0, 0) },
+    transferVan: hidden(),
+    transferCot: hidden(),
+    transferCrew: { value: new Vector4(0, -100, 0, -100) },
+  };
 }
 type Contacts = ReturnType<typeof transferContacts>;
 type Part = (name: string) => Object3D;
@@ -110,6 +116,7 @@ function vehicle(part: Part) {
       w.mesh.position.y = 0.36 + delta;
       w.mesh.rotation.set(van.distance / 0.36, w.z > 0 ? van.steer : 0, 0, 'YXZ');
     }
+    return h;
   };
 }
 
@@ -129,7 +136,8 @@ export function ambulanceTransfer(model: Object3D, contacts: Contacts) {
     sign: i ? 1 : -1,
   }));
   const people: Local[] = [];
-  let clock = 0;
+  let clock = 0,
+    previous: number | undefined;
   model.visible = false;
   return ({
     visitor,
@@ -141,7 +149,11 @@ export function ambulanceTransfer(model: Object3D, contacts: Contacts) {
     const person = visitor ?? eye;
     if (!emergencyRoom.nearby(person) || reduced) {
       model.visible = false;
-      for (const { value } of Object.values(contacts)) value.set(0, -100, 0, -100);
+      contacts.transferVan.value.set(0, -100, 1, 0);
+      contacts.transferCot.value.set(0, -100, 1, 0);
+      contacts.transferCrew.value.set(0, -100, 0, -100);
+      contacts.transferLights.value.set(0, 0, 0, 0);
+      previous = undefined;
       return Infinity;
     }
     model.visible = true;
@@ -154,8 +166,11 @@ export function ambulanceTransfer(model: Object3D, contacts: Contacts) {
       for (const p of others.values()) if (emergencyRoom.nearby(p)) people.push(emergencyRoom.local(p));
     const pose = trip(dt, people);
     const { van, cot, doors, legs: unfold } = pose;
-    drive(van);
+    const height = drive(van);
     signal.visible = pose.signal && clock % 0.87 < 0.43;
+    const velocity = dt > 0 && previous !== undefined ? (van.distance - previous) / dt : 0;
+    previous = van.distance;
+    contacts.transferLights.value.set(signal.visible ? 1 : 0, height, velocity, 1);
     hinges[0].rotation.y = doors * hingeLimit;
     hinges[1].rotation.y = -doors * hingeLimit;
     rail.position.z = -1.72 * pose.rail;

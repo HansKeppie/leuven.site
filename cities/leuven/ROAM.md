@@ -610,6 +610,10 @@ The [separate model](bake/spoed_transfer.py) loads near the entrance. The [vehic
 
 [Step into the bay at dusk](https://leuven.site/?roam=-2046.88,371.76445,0.45595&camera=first&pitch=-0.33&light=dusk&torch=off). Select **Rain** and face the sliding doors. Look down at the two damp tracks, then up at the glass as you approach. [The shader](../../web/src/game/spoedLobby.ts) reflects the ceiling fixtures in both surfaces using their local positions. The floor dries toward reception.
 
+[Face Herestraat from inside the bay at night](https://leuven.site/?roam=-2048.87761,366.82958,-2.72572&camera=first&pitch=-0.013&light=night&torch=off). Choose **Rain** and **Full motion**. The amber signal washes the canopy and reflects in the wet wheel paths. The parked van keeps steady amber markers at night. With ambience on, listen for the low motor, tyres and short reversing tone. Walk through to reception and let the doors close. The engine should sound quieter and duller.
+
+The [audio graph](../../web/src/game/spoedSound.ts) uses separate [spatial sources](https://developer.mozilla.org/en-US/docs/Web/API/PannerNode) for the van and sliding doors. Their levels [follow the motion](https://developer.mozilla.org/en-US/docs/Web/API/AudioParam/setTargetAtTime) of the wheel and door meshes. The [browser check](bake/verify-spoed-sound.mjs) taps the game's own audio, compares a fixed view with and without the indicator on dry and wet ground, and revisits the bay with reduced motion.
+
 [Watch the doors from the orange seats](https://leuven.site/?roam=-2050.27999,359.60949,2.88376&camera=first&pitch=-0.205&light=day&torch=off). Choose **Full motion**. A visitor wheels in from the ambulance bay, stops at the low counter, turns and rolls back outside. The [arms and wheels](../../web/src/game/spoedVisitors.ts) follow the distance travelled on each side of the axle. Stand to one side to let the visitor through. Walk up to the counter and the receptionist looks up. Reduced motion keeps the visitors still and lets the doors open for you.
 
 [Watch the wheelchair cross the mat](https://leuven.site/?roam=-2050.27999,359.60949,2.88376&camera=first&pitch=-0.205&light=day&torch=off). The [visitor material](../../web/src/game/spoedProbes.ts) uses the position and orientation of the animated parts to blend light from the street, the cool bay and the warm desk. Like a [diffuse light probe](https://threejs.org/docs/pages/LightProbe.html), it stores colour and direction. The coefficients are hand tuned. There are no additional shadow maps or scene captures.
@@ -623,6 +627,8 @@ blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/spoed.py
 blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/spoed_transfer.py
 npm test -- cities/leuven/tests/spoed.test.ts cities/leuven/tests/spoedVisitors.test.ts cities/leuven/tests/spoedTransfer.test.ts
 node --import tsx cities/leuven/bake/verify-spoed-transfer.mjs http://localhost:8787 shots/spoed-transfer
+npm test -- cities/leuven/tests/spoedSound.test.ts cities/leuven/tests/roadSound.test.ts
+node --import tsx cities/leuven/bake/verify-spoed-sound.mjs http://localhost:8787 shots/spoed-sound
 node --import tsx cities/leuven/bake/verify-spoed.mjs http://localhost:8787 shots/spoed
 node --import tsx cities/leuven/bake/verify-spoed-reception.mjs http://localhost:8787 shots/spoed-reception
 node --import tsx cities/leuven/bake/verify-spoed-ambulances.mjs http://localhost:8787 shots/spoed-ambulances

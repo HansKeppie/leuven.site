@@ -4921,7 +4921,9 @@ export function enterStreet(
     shopView.espresso = barista.panel.open ? barista.game : undefined;
     shopView.reduced = reduced;
     shopView.motionStep = reduced ? 0 : barista.panel.open ? brewStep : oven.panel.open ? ovenStep : dt;
+    shopView.bay = undefined;
     windows.update(x, z, traversal.heightRevision, shopView);
+    audio.ambulanceBay(shopView.bay, shopView.motionStep);
     fries.reveal(shopView);
     canopy.update(dt, x, z, windows.loadedHeight, reduced);
     runoff.update(x, z, windows.loadedHeight, en.frustum, reduced);

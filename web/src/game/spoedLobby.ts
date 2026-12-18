@@ -39,6 +39,7 @@ export function slidingDoors(model: Object3D, visitors?: ReturnType<typeof waiti
     for (let i = 0; i < leaves.length; i++) {
       for (const part of leaves[i]) part.position.x = i ? slide : -slide;
     }
+    return slide;
   };
 }
 
@@ -196,6 +197,33 @@ const contactShadows = /* glsl */ `
 
 // Carry a thin film in from the street on two wheel paths. Only this
 // wet concrete gets a reflected image of the overhead strips.
+const warningLights = /* glsl */ `
+  uniform vec4 transferLights;
+  // Front and rear pairs share the exact blink and wheel heading.
+  float signalSpot(vec2 p,float width) {
+    vec2 gap=onAxles(p,transferVan)-vec2(.903,2.922);
+    return 1.-smoothstep(.0,width,length(gap));
+  }
+`;
+
+const signalBounce = /* glsl */ `
+  if (transferLights.x>.0 && vBay.y<3.6 && vBay.z<.35) {
+    float altitude=vBay.y-${spoedPlan.floor};
+    float ceiling=smoothstep(2.6,3.,altitude);
+    float receiver=max(ceiling,1.-smoothstep(.14,.46,altitude));
+    float bounce=receiver*signalSpot(vBay.xz,1.86+ceiling*.88);
+    totalEmissiveRadiance+=amber*transferLights.x*bounce*(.09+.18*bayNight);
+  }
+`;
+
+// Steady marker lenses on the parked van facing into the hall. These
+// remain lit when reduced motion disables the arriving vehicle.
+const parkedLenses = /* glsl */ `
+  vec3 rear=vBay-vec3(${spoedPlan.ambulances[1]},${spoedPlan.floor + 0.975},${spoedPlan.vehicleDepth + 2.886});
+  vec3 lens=abs(vec3(abs(rear.x)-.895,rear.yz));
+  totalEmissiveRadiance+=amber*bayNight*(1.-smoothstep(.058,.071,max(max(lens.x,lens.y),lens.z)))*1.18;
+`;
+
 const tracks = /* glsl */ `
   if(bayWet>.001) {
     // receiveStreetSun supplies the shared noise texture. Keep derivatives
@@ -213,6 +241,13 @@ const tracks = /* glsl */ `
     vec2 hit=p-sight.xz*((${bayStrips.y + spoedPlan.floor}-vBay.y)/max(.08,sight.y));
     vec2 delta=nearestStrip(hit+vec2(.029,.149)*grit);
     float reflection=panel(delta,vec2(.867,.136),.21)+.16*exp(-dot(delta,delta));
+    if(transferLights.x>0. && film>.001) {
+      // Intersect the reflected viewing ray with the lamp plane.
+      float rise=transferLights.y+${spoedPlan.floor + 0.976}-vBay.y;
+      vec2 reflected=p-sight.xz*(rise/max(.075,sight.y));
+      float image=signalSpot(reflected+grit*vec2(.081,.21),.34+.42*(1.-sight.y));
+      totalEmissiveRadiance+=amber*transferLights.x*film*image*(.34+bayNight*1.72);
+    }
     diffuseColor.rgb*=(1.-.44*film)*(1.+.093*grit*film);
     totalEmissiveRadiance+=vec3(.72,.89,1.)*film*reflection*(.11+.42*pow(1.-clamp(sight.y,0.,1.),3.));
   }
@@ -237,18 +272,19 @@ export function bayLight(
     shader.fragmentShader =
       varyings +
       panels +
-      (floor ? chairContact : '') +
+      (floor ? chairContact + warningLights : '') +
       'uniform float bayWet,bayNight;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `
       #include <emissivemap_fragment>
+      vec3 amber=vec3(1.,.292,.028);
       vec2 dst=nearestStrip(vBay.xz);
       float pool=1./(1.+dot(dst*dst,vec2(.42,.91)));
       float lobbyGlow=(1.-smoothstep(.9,3.8,abs(vBay.x)))*(1.-smoothstep(.3,3.1,abs(vBay.z+12.39)));
       float street=bayNight*smoothstep(-4.19,.88,vBay.z);
       vec3 fill=vec3(.79,.923,1.)*(.102+pool*.54)+vec3(1.,.631,.314)*street*.67+vec3(1.,.865,.67)*lobbyGlow*.43;
-      ${floor ? tracks : ''}
+      ${floor ? tracks + signalBounce : fleet ? parkedLenses : ''}
       totalEmissiveRadiance+=diffuseColor.rgb*fill*${fleet ? '1.24' : '.84'};
       ${floor ? contactShadows : ''}`,
       );

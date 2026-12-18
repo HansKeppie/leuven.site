@@ -4,6 +4,7 @@ import { driveSound, type RideSound } from './driveSound.ts';
 import { pipeOrgan } from './organSound.ts';
 import { CITY } from '../../../shared/city.ts';
 import { playStreetSound, type StreetSound } from './livingSound.ts';
+import { SpoedSound, type BayMotion } from './spoedSound.ts';
 import { RoadSound, type Vehicle } from './roadSound.ts';
 import { TerraceSound } from './terraceSound.ts';
 import { HearthSound } from './hearthSound.ts';
@@ -35,6 +36,7 @@ export class GameAudio {
   private tables = new TerraceSound();
   private river = new DijleSound();
   private hearth = new HearthSound();
+  private bay = new SpoedSound();
   private listenerPosition = new Vector3();
 
   readonly levels = { effects: 0.8, ambience: 0.45 };
@@ -129,6 +131,11 @@ export class GameAudio {
   }
   get audible() {
     return !this.muted && this.levels.ambience > 0 && this.ctx?.state === 'running';
+  }
+  ambulanceBay(motion: BayMotion | undefined, dt: number) {
+    if (motion && dt > 0 && this.audible && this.ctx && this.ambience && this.noise)
+      this.bay.update(this.ctx, this.ambience, this.noise, motion, this.listenerPosition, dt);
+    else this.bay.dispose();
   }
   streetSound(kind: StreetSound, x: number, y: number, z: number, covered = false, short = false) {
     if (this.audible && this.ctx && this.ambience && this.noise)
@@ -652,6 +659,7 @@ export class GameAudio {
     this.tables.dispose();
     this.river.dispose();
     this.hearth.dispose();
+    this.bay.dispose();
     clearTimeout(this.chimeTimer);
 
     this.ambienceSources.forEach((source) => {

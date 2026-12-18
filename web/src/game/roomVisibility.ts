@@ -10,6 +10,7 @@ import { pizzaHall, otomatPlan } from '../../../shared/otomat.ts';
 import { bagelBar, noshPlan } from '../../../shared/nosh.ts';
 import { steelCafe, steelPlan } from '../../../shared/staal.ts';
 import { trattoria } from '../../../shared/guzzi.ts';
+import type { BayMotion } from './spoedSound.ts';
 import type { ReadingList } from './readingList.ts';
 import { mokBar, mokPlan } from '../../../shared/mok.ts';
 import { coffeeHouse, coffeePlan } from '../../../shared/madmum.ts';
@@ -35,6 +36,7 @@ export type StreetView = {
   others?: Roster;
   frustum: Frustum;
   motionStep?: number;
+  bay?: BayMotion;
   pizza?: Pizza;
   espresso?: Espresso;
   wetting?: Mesh;
