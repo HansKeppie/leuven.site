@@ -40,7 +40,11 @@ it('fits the existing mural and leaves a straight walk between the terrace table
 });
 it('leaves the doorway and the gallery aisle clear and meets the floor at each end', async () => {
   const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(dir + 'Domus.glb')).buffer, '');
-  checkBlender(scene, { metres: [4.96, 5.92, 13.29], tolerance: 0.14, parts: { Domus_Room: 1, Domus_Led: 1 } });
+  checkBlender(scene, {
+    metres: [4.96, 5.92, 13.29],
+    tolerance: 0.14,
+    parts: { Domus_Room: 1, Domus_Led: 1, Domus_Goblets: 1 },
+  });
   scene.traverse((m) => {
     if (m instanceof Mesh) m.material = new MeshBasicMaterial({ side: DoubleSide });
   });
@@ -70,3 +74,46 @@ it.skipIf(!existsSync(join(tilesDir(), 'g/0_-1.bin.gz')))(
       for (let j = -4; j <= 4; j++) expect(floor - ground(j * 0.59, -i * 0.51)).toBeGreaterThan(0.03);
   },
 );
+
+it('leaves 36 open glass rims below the rails, clear of the tap handles', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(dir + 'Domus.glb')).buffer, '');
+  const glasses = scene.getObjectByName('Domus_Goblets') as Mesh;
+  const pos = glasses.geometry.getAttribute('position');
+  const normal = glasses.geometry.getAttribute('normal');
+  const counts = Array(36).fill(0);
+  for (let k = 0; k < pos.count; k++) {
+    const x = pos.getX(k) + 0.832,
+      z = -pos.getZ(k) - 10.576;
+    const i = Math.round(x / 0.141),
+      j = Math.round(z / 0.181);
+    const y = pos.getY(k) - domusPlan.floor;
+    if (y < 2.023) {
+      const r = Math.hypot(x - 0.141 * i, z - 0.181 * j);
+      if (r > 0.043 && r < 0.048) counts[i + 12 * j]++;
+    }
+    if (y < 2.021 || y > 2.254 || Math.hypot(normal.getX(k), normal.getY(k), normal.getZ(k)) < 0.99)
+      throw Error('Invalid glass position or surface normal');
+  }
+  expect(counts).toEqual(Array(36).fill(28));
+  const room = scene.getObjectByName('Domus_Room') as Mesh;
+  room.material = new MeshBasicMaterial({ side: DoubleSide });
+  room.updateMatrixWorld(true);
+  for (let i = 0; i < 12; ++i) {
+    for (let j = 0; j < 3; ++j) {
+      for (const side of [-1, 1]) {
+        const centre = new Vector3(-0.832 + 0.141 * i + side * 0.026, 2.26 + domusPlan.floor, -10.576 - j * 0.181);
+        const rail = new Raycaster(centre, new Vector3(0, -1, 0)).intersectObject(room)[0];
+        expect(rail.point.y - domusPlan.floor).toBeCloseTo(2.243, 2);
+      }
+    }
+  }
+  glasses.material = new MeshBasicMaterial({ side: DoubleSide });
+  glasses.updateMatrixWorld(true);
+  for (const x of [-0.832, 0.719]) {
+    const hits = new Raycaster(new Vector3(x, 1.95 + domusPlan.floor, -10.576), new Vector3(0, 1, 0)).intersectObject(
+      glasses,
+    );
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.every((hit) => hit.point.y > 2.12 + domusPlan.floor)).toBe(true);
+  }
+});

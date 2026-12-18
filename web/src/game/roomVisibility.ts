@@ -74,7 +74,7 @@ export function roomDisplay(model: Object3D, room: PublicRoom) {
       : room === bookshop
         ? ['Barboek_Room', 'Barboek_Led']
         : room === taproom
-          ? ['Domus_Room', 'Domus_Led']
+          ? ['Domus_Room', 'Domus_Led', 'Domus_Goblets']
           : ['Werf_Room', 'Werf_Led'];
   const meshes = names.map((name) => model.getObjectByName(name)).filter((m): m is Object3D => !!m);
   return (view: StreetView, level: number) => {

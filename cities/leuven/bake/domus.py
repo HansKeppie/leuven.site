@@ -11,7 +11,7 @@ from random import Random
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from blender_mesh import box, move, oval, rod, save, sign, turned, vertices
+from blender_mesh import add, box, move, oval, rod, save, sign, turned, vertices
 from shop_elevation import begin, export
 
 plan = json.loads((here.parents[2] / "shared/domus.json").read_text())
@@ -264,20 +264,13 @@ def counter():
                 )
                 box(a - 0.018, b + 0.17, -12.022, 0.008, 0.072, 0.005, linen)
     # Inverted glasses hang below a projecting rack.
+    box(-0.056, 2.238, -11.04, 1.73, 0.094, 0.045, warm)
     for i in range(12):
-        a = -0.9 + 0.141 * i
-        rod((a, 2.258, -11.132), (a, 2.258, -10.492), 0.013, brass)
-        for j in range(3):
-            b = -10.576 - j * 0.181
-            turned(
-                a + 0.068,
-                2.022,
-                b,
-                [(0, 0.047), (0.089, 0.053), (0.137, 0.012), (0.22, 0.009), (0.231, 0.036)],
-                "d5c7ae",
-                7,
-            )
-            box(a + 0.043, 2.071, b + 0.045, 0.009, 0.071, 0.005, linen)
+        a = -0.832 + 0.141 * i
+        # The flared foot rests across two rails. The stem fits between.
+        for xrail in (a - 0.026, a + 0.026):
+            rod((xrail, 2.234, -11.042), (xrail, 2.234, -10.492), 0.009, brass)
+            rod((xrail, 2.234, -10.744), (xrail, 2.283, -10.744), 0.008, brass)
     box(x, 2.518, z, w + 0.23, 0.49, 0.332, dark)
     box(x, 2.493, z + 0.192, w + 0.23, 0.372, 0.088, oak)
     sign("DOMUS", x, 2.492, z + 0.245, 1.29, 0.21, light)
@@ -327,6 +320,35 @@ def counter():
         lamp(a, 2.204, -10.241, 5.206)
 
 
+def glassware():
+    # Build the open lip from the inside out. Leave the mouth uncapped
+    # so the view from below sees the stem and the brass rail behind it.
+    profile = [
+        (0.008, 0.044), (0.000, 0.044), (0.000, 0.047), (0.005, 0.047),
+        (0.068, 0.053), (0.089, 0.051), (0.111, 0.039), (0.127, 0.019),
+        (0.135, 0.009), (0.143, 0.006), (0.207, 0.006), (0.215, 0.009),
+        (0.221, 0.029), (0.224, 0.036), (0.229, 0.036), (0.231, 0.003),
+    ]
+    n = 14
+    faces = []
+    for row in range(len(profile) - 1):
+        for k in range(n):
+            a = row * n + k
+            b = row * n + (k + 1) % n
+            faces.append((a, b, b + n, a + n))
+    faces.append(tuple(range(len(profile) * n - n, len(profile) * n)))
+    # Draw the farthest row first, batching all 36 glasses into one mesh.
+    for j in (2, 1, 0):
+        for i in range(12):
+            x = -0.832 + 0.141 * i
+            z = -10.576 - j * 0.181
+            points = [
+                (x + r * cos(2 * pi * k / n), 2.022 + y, z - r * sin(2 * pi * k / n))
+                for y, r in profile for k in range(n)
+            ]
+            add(points, faces, "dceae9", len(faces) - 1)
+
+
 begin()
 lining()
 for a, b in plan["tables"]:
@@ -338,4 +360,7 @@ save("Domus_Room")
 for x, y, z, r in bulbs:
     oval(x, y + plan["floor"], z, r, r, r, "ffedc4", 10)
 save("Domus_Led")
+glassware()
+move(0, 0, plan["floor"], 0)
+save("Domus_Goblets")
 export("Domus")

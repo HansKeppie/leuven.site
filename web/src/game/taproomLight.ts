@@ -1,3 +1,4 @@
+import { MeshBasicMaterial } from 'three';
 import type { MeshStandardMaterial } from 'three';
 import { domusPlan } from '../../../shared/domus.ts';
 import { U } from '../engine/env.ts';
@@ -47,4 +48,52 @@ export function taproomLight(surface: MeshStandardMaterial) {
       totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.86,.78,.62)*(.23+pools)+vec3(.35,.38,.43)*daylight);`,
       );
   };
+}
+
+// A narrow strip of each brass shade shows in the curved glass. Keep
+// both light positions in the rack's local frame, as in domus.py.
+export function hangingGlass() {
+  const glass = new MeshBasicMaterial({ transparent: true, depthWrite: false, vertexColors: true });
+  glass.customProgramCacheKey = () => 'Domus stemware';
+  glass.onBeforeCompile = (shader) => {
+    shader.uniforms.uDusk = U.uLamps;
+    const varying = 'varying vec3 vRack, vRackEye, vRackNormal;\n';
+    shader.vertexShader =
+      varying +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+        #include <begin_vertex>
+        vRack=position-vec3(0.,${domusPlan.floor},0.);
+        vRackEye=(cameraPosition-(modelMatrix*vec4(position,1.)).xyz)*mat3(modelMatrix);
+        vRackNormal=normal;`,
+      );
+    shader.fragmentShader =
+      varying +
+      `
+      uniform float uDusk;
+      float shadeReflection(vec3 n,vec3 eye,float x){
+        vec3 light=vec3(x,2.156,-10.241)-vRack;
+        vec3 halfRay=normalize(eye+normalize(light));
+        // The tall bulb stretches vertically on the bowl and stem.
+        vec3 delta=(n-halfRay)*vec3(1.,.24,1.);
+        float d=dot(delta,delta);
+        float blur=min(.015,fwidth(d)*.48);
+        return (1.-smoothstep(.0004,.006+blur,d))/(1.+.38*dot(light,light));
+      }
+      ` +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+        vec3 n=normalize(vRackNormal), eye=normalize(vRackEye);
+        float glint=shadeReflection(n,eye,-.78)+shadeReflection(n,eye,1.82);
+        float edge=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+        float rim=1.-smoothstep(.002,.006,abs(vRack.y-2.022));
+        float highlight=glint*(.81+.47*uDusk);
+        outgoingLight=diffuseColor.rgb*(.28+edge*.51+rim*.36)+vec3(2.4,1.89,1.15)*highlight;
+        diffuseColor.a=clamp(.092+.56*edge+.41*rim+highlight,0.,.97);
+        #include <opaque_fragment>`,
+      );
+  };
+  return glass;
 }

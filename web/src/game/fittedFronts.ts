@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, crelanDD, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, demoSpel, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, guzzi, hairConcept, herbrand, hermans, ilDaino, joker, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, maHua, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, printingShop, pureHair, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
 import { domus, domusPlan, taproom } from '../../../shared/domus.ts';
-import { taproomLight } from './taproomLight.ts';
+import { hangingGlass, taproomLight } from './taproomLight.ts';
 import { werf } from '../../../shared/fittedFronts.ts';
 import { bookshop } from '../../../shared/barboek.ts';
 import { coffeeSurface } from './coffeeSurface.ts';
@@ -1486,7 +1486,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   function material(kind: string) {
     const cached = materials.get(kind);
     if (cached) return cached;
-    const surface = finish(kind);
+    const surface = file === domus.file && kind === 'Goblets' ? hangingGlass() : finish(kind);
     if (file === domus.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       taproomLight(surface);
     if (file === barboek.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
