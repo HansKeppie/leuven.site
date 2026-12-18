@@ -182,6 +182,7 @@ import { liftControls, ceiling } from './gliderLift.ts';
 import { byBrewery, inBrewery, localBrewery, stella, visitorCamera, visitorWalk } from '../../../shared/stella.ts';
 import { brewery as stellaTour } from './stella.ts';
 import { barboek, werf } from '../../../shared/fittedFronts.ts';
+import { domus, domusArrival, domusDoor, taproom } from '../../../shared/domus.ts';
 import { atCoffeeBar, bookArrival, bookDoor, bookshop } from '../../../shared/barboek.ts';
 import { cafePace, deWerf } from '../../../shared/werf.ts';
 import { aislePoint, cafeArrival, seatTaken, windowSeat, type WindowChair } from '../../../shared/werfSeats.ts';
@@ -688,8 +689,9 @@ export function enterStreet(
     torch = initialView.torch,
     placed = false;
   const bookLink = !resuming && bookArrival(start);
-  const aisle = bookLink || (!resuming && cafeArrival(start));
-  const entryFile = bookLink ? barboek.file : werf.file;
+  const tapLink = !resuming && domusArrival(start);
+  const aisle = tapLink || bookLink || (!resuming && cafeArrival(start));
+  const entryFile = tapLink ? domus.file : bookLink ? barboek.file : werf.file;
   let entranceWait = 0;
   let coffee: THREE.Object3D | undefined;
   let currentJump: ReturnType<typeof jumpFrom> | undefined,
@@ -1719,6 +1721,7 @@ export function enterStreet(
       ['tafelrond', visitGuitar, 'mohamed ridouani mayor burgemeester muzikant straatmuzikant gitaar guitar music muziek busker'],
       ['tafelrond', visitRoom('Stadhuis entrance hall', entranceHall),
         'stadhuis antichambre ontvangsthal inkomhal onthaal town hall city hall grote markt bovenlicht fanlight'],
+      ['margherita', visitRoom('Domus', taproom), 'domus huisbrouwerij brasserie toog taproom tiensestraat 8'],
       ['margherita', visitRoom('Barbóék', bookshop), 'barboek boekhandel lezers koffie books coffee schrijnmakersstraat 17'],
       ['margherita', visitRoom('De Werf', deWerf), 'dewerf knabbel babbelcafé hogeschoolplein 5 café'],
       ['margherita', visitRoom('Pepas Vegan Frituur', chipShop), 'friet frieten vegan fritkot fries snacks naamsestraat 36 collegeberg'],
@@ -2132,6 +2135,16 @@ export function enterStreet(
   }
   function publicVisit() {
     if (bus.onboard || (seated && !seated.window) || flight.mode || boat || car.active || rail.active) return;
+    const taps = taproom.visit(person);
+    if (taps) {
+      const height = windows.loadedHeight(domus.file);
+      if (height !== undefined) return {
+        ...taps, room: taproom, site: domusDoor, name: 'Domus',
+        height: height + taproom.y, pavement: 1.25, detail: 'Brass taps under the gallery',
+        action: taps.inside ? 'Back to Tiensestraat (E)' : 'Enter Domus (E)',
+        help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+      };
+    }
     const books = bookshop.visit(person);
     if (books) {
       const height = windows.loadedHeight(barboek.file);
@@ -3251,6 +3264,8 @@ export function enterStreet(
                 if (arts.nearby(p.x, p.z)) return galleryWalk(nav, p, dx, dz);
                 if (arts.ready && foyer.nearby(p)) return foyer.walk(nav, p, dx, dz);
                 if (mainSquare.entrance && entranceHall.nearby(p)) return entranceHall.walk(nav, p, dx, dz);
+                if (taproom.nearby(p) && windows.loadedHeight(domus.file) !== undefined)
+                  return taproom.walk(nav, p, dx, dz);
                 if (bookshop.nearby(p) && windows.loadedHeight(barboek.file) !== undefined)
                   return bookshop.walk(nav, p, dx, dz);
                 if (deWerf.nearby(p) && windows.loadedHeight(werf.file) !== undefined) {
@@ -3589,7 +3604,7 @@ export function enterStreet(
       flight.wing,
       car.posed || fall.active,
       stairs,
-      publicRoom?.room === bookshop ? cafeCamera({ u: 0, d: publicRoom.d }) :
+      publicRoom?.room === bookshop || publicRoom?.room === taproom ? cafeCamera({ u: 0, d: publicRoom.d }) :
       atWerf ? cafeCamera(atWerf) :
       spiral.at !== undefined ? { length: 0.79, open: p => p.y < ground + 2.92 } :
       breweryPosition ? visitorCamera(person) : park.ready ? gateCamera(person) : undefined,

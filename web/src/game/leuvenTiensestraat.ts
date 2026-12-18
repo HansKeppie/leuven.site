@@ -1,3 +1,4 @@
+import { domusPlan } from '../../../shared/domus.ts';
 import * as THREE from 'three';
 import { board, bold, chalk, iron, sans, serif, shelves, Shopfront } from './leuvenShopfrontJoinery.ts';
 import { lettering } from './mechelsestraatSignArt.ts';
@@ -30,16 +31,9 @@ function brewer(c: CanvasRenderingContext2D, x: number, y: number, scale: number
 // Tiensestraat and Eikstraat meet beneath the brewer mural and stacked green DOMUS letters.
 export function domus(s: Shopfront) {
   const h = s.width / 2, m = s.model, green = '#2e463e', panel = '#486354';
-  s.room('#705341', '#61564b', (c) => {
-    shelves(c, 131, 337, ['#885734', '#b68038', '#514433', '#77733a'], 'bottles');
-    c.fillStyle = '#3e2e27';
-    c.fillRect(455, 72, 194, 163);
-    c.fillStyle = '#cfb37b';
-    c.fillRect(464, 86, 174, 124);
-    brewer(c, 554, 140, 1.05, '#7c5948');
-  });
-  const door = -h * .24;
-  for (const [a, b] of [[-h + .12, door - .55], [door + .56, h - .12]]) {
+  const { door, opening } = domusPlan;
+  const jamb = opening + .065;
+  for (const [a, b] of [[-h + .12, door - jamb], [door + jamb, h - .12]]) {
     const count = Math.max(1, Math.round((b - a) / 1.35));
     for (let i = 0; i < count; i++) {
       const left = a + i * (b - a) / count, right = a + (i + 1) * (b - a) / count, mid = (left + right) / 2;
@@ -48,7 +42,7 @@ export function domus(s: Shopfront) {
       s.block(left + .085, right - .085, .16, .51, panel, .577, .555);
       m.box(mid, 2.13, .53, right - left, .06, .09, green);
       // A narrow scalloped lace curtain across each ground-floor pane.
-      s.art(mid, 1.14, .471, right - left - .08, .49, (c) => {
+      const lace = s.art(mid, 1.14, .471, right - left - .08, .49, (c) => {
         const w = right - left - .08;
         c.fillStyle = '#e2d9be';
         c.fillRect(-w / 2, -.12, w, .32);
@@ -62,12 +56,13 @@ export function domus(s: Shopfront) {
           c.fillStyle = '#e2d9be';
         }
       });
+      lace.material.side = THREE.DoubleSide;
     }
   }
-  s.door(door - .49, door + .49, 2.50, green);
+  s.block(door - jamb, door + jamb, 2.427, 2.50, green);
   s.block(-h, h, 2.50, 3.18, green);
   s.moulding(-h, h, 3.13, panel);
-  for (const [a, b] of [[-h + .19, door - .57], [door + .57, h - .19]]) {
+  for (const [a, b] of [[-h + .19, door - jamb], [door + jamb, h - .19]]) {
     const count = Math.floor((b - a) / 1.20);
     for (let i = 0; i < count; i++) {
       const x = a + (b - a) * (i + .5) / count;
@@ -80,7 +75,7 @@ export function domus(s: Shopfront) {
       });
     }
   }
-  for (const x of [-h + .09, h - .09, door - .54, door + .54]) s.block(x - .065, x + .065, .07, 2.54, green);
+  for (const x of [-h + .09, h - .09, door - jamb, door + jamb]) s.block(x - .065, x + .065, .07, 2.54, green);
   s.art(door, 2.85, .585, .96, .93, (c) => {
     c.fillStyle = '#9a4943';
     c.beginPath();

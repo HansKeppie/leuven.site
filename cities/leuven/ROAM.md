@@ -337,6 +337,12 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### Domus at Tiensestraat 8
+
+[Start between the terrace tables](https://leuven.site/?roam=184.99668,124.41155,2.36841&camera=first&pitch=0.16) or search **Explore** for **Domus**. Walk through the green doorway or press **E** to enter. Continue past the timber tables and under the gallery to [the brass taps](https://leuven.site/?roam=175.1009,134.03668,2.36841&camera=first&pitch=-0.12). Turn around to [see the ironwork and chandelier](https://leuven.site/?roam=175.1009,134.03668,5.51&camera=first&pitch=0.16&light=dusk). Walk back through the door or use **E** to return to Tiensestraat.
+
+The [interior photos](SOURCES.md) guide the finishes. The ground floor is open to players. The stair and upper tables are scenery. The room dimensions and stair placement are estimates. [Check the floor against the sloping terrain](tests/domus.test.ts), [walk to the counter and back on keyboard and touch](bake/verify-domus.mjs) and [check the doorway in rain](bake/verify-rain-cover.mjs).
+
 ### Barbóék at Schrijnmakersstraat 17
 
 [Start at the arch](https://leuven.site/?roam=40.95955,-116.70645,0.4766&camera=first&pitch=0.16) or search Explore for **Barbóék**. Walk between the books in the passage and turn right after the open door. Follow the shelves to the gap by the chandelier. Turn left to [see the blackboard and the book table](https://leuven.site/?roam=39.32815,-127.53473,-0.32899&camera=first&pitch=-0.16).

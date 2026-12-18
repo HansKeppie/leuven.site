@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, boule, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, coureur, craquele, crelanDD, davidts, deBlick, deBlickSide, deBrug, delendeker, delvaux, demoSpel, deRaaf, designDistrict, deVaart, dewit, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, fietslab, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frituur, frontPoint, gielis, giraffe, gloria, go4, go4Wall, goedhuys, grensstraat, groenveld, grotteke, guzzi, hairConcept, herbrand, hermans, ilDaino, joker, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lekkerbekske, lembrechts, louis, lucien, maHua, mamaye, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, printingShop, pureHair, pypen, rawette, rawetteSide, rebost, reynaert, robberechts, rosetta, rudi, ruimtevaart, sar, seinhuis, smederij, sunWash, superClean, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, vertier, vleugels, washoek, waypoint, weldadigheid, wiering, xocolata } from '../../../shared/fittedFronts.ts';
+import { domus, domusPlan, taproom } from '../../../shared/domus.ts';
+import { taproomLight } from './taproomLight.ts';
 import { werf } from '../../../shared/fittedFronts.ts';
 import { bookshop } from '../../../shared/barboek.ts';
 import { readingLight } from './readingLight.ts';
@@ -211,6 +213,19 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     tradingHours?.();
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
     if (view) diningRoom?.(view, shop.position.y);
+    if (file === domus.file) {
+      if (uRoomCount.value + 2 > uRooms.value.length) return;
+      const i = uRoomCount.value++;
+      uRooms.value[i].set(domus.x, domus.z, Math.sin(domus.yaw), Math.cos(domus.yaw));
+      uRoomSize.value[i].set(domusPlan.halfWidth, shop.position.y - .38, shop.position.y + 3.04, domusPlan.depth);
+      // Keep the windows over the street sign. Only the rear stairwell
+      // and the gallery rise behind the upper storey.
+      const j = uRoomCount.value++;
+      const rear = frontPoint(domus, 0, -1.2);
+      uRooms.value[j].set(rear.x, rear.z, Math.sin(domus.yaw), Math.cos(domus.yaw));
+      uRoomSize.value[j].set(domusPlan.halfWidth, shop.position.y + 3, shop.position.y + 5.79, domusPlan.depth - 1.2);
+      return;
+    }
     if (file === werf.file) {
       if (sunlight) cafeRay(sunlight, U.uSunDir.value, U.uCloud.value, U.uShower.value);
       if (uRoomCount.value >= uRooms.value.length) return;
@@ -1472,6 +1487,8 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     const cached = materials.get(kind);
     if (cached) return cached;
     const surface = finish(kind);
+    if (file === domus.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
+      taproomLight(surface);
     if (file === barboek.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       readingLight(surface);
     if (file === werf.file && kind === 'ShopGlass') surface.opacity = .15;
@@ -1521,6 +1538,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       model.traverse((o) => {
         if (o instanceof T.Mesh) o.material = material(o.name.split('_').at(-1)!);
       });
+      if (file === domus.file) diningRoom = roomDisplay(model, taproom);
       if (file === werf.file) diningRoom = roomDisplay(model, deWerf);
       if (file === barboek.file) {
         diningRoom = roomDisplay(model, bookshop);
@@ -1544,7 +1562,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         };
       }
       shop.add(model);
-      if (detached || frontage || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
+      if (detached || frontage || file === domus.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
           file === galerieLouisPierre.file || file === tweebronnen.file || file === meiers.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);
