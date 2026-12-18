@@ -28,7 +28,7 @@ function crossing(x: number, z: number) {
   return 29 + 0.09 * T.MathUtils.smoothstep(u, 5.1, 5.57) * (1 - T.MathUtils.smoothstep(u, 8.35, 8.82));
 }
 
-function measure(hz: number, slot = 3) {
+function measure(hz: number, slot = 3, cabin = false) {
   const dt = 1 / hz;
   const scene = new T.Scene();
   const nav = new WalkGrid(
@@ -36,9 +36,13 @@ function measure(hz: number, slot = 3) {
     new Uint8Array(2048).fill(255),
     [],
   );
-  const drive = parkedCar(scene, crossing);
+  // The bump is followed by a 12% climb and a crest for the cabin trial.
+  function floor(x: number, z: number) {
+    return crossing(x, z) + (cabin ? 0.12 * Math.max(0, 5 - Math.abs(x - 15)) : 0);
+  }
+  const drive = parkedCar(scene, floor);
   const p = { x: 0.25, z: -1.5, yaw: -Math.PI / 2, pitch: 0, riding: false, velocity: 0 };
-  const vehicle = trafficCar(slot, crossing, (): boolean => actors.delete(actor));
+  const vehicle = trafficCar(slot, floor, (): boolean => actors.delete(actor));
   const actor = { kind: 'driving', root: vehicle.car.root, occupied: vehicle };
   const actors = new Set([actor]);
   const road = { traffic: () => actors, service: { covers: () => false } };
@@ -47,6 +51,10 @@ function measure(hz: number, slot = 3) {
   vehicle.car.update(0, 0, 0);
   vehicle.seat(dt);
   const player = pedestrian(1);
+  const head = new T.Group();
+  head.name = 'head';
+  head.position.y = 1.35;
+  player.root.add(head);
   const camera = new T.PerspectiveCamera(),
     still = new T.PerspectiveCamera();
   const forward = (gas: number) => drive.step(p, { ...p, forward: gas, strafe: 0, sprint: false }, nav, road, dt);
@@ -65,21 +73,38 @@ function measure(hz: number, slot = 3) {
       gap = 0,
       travel = 0,
       stop = 0;
+    let maxOffset = 0,
+      raw = 0,
+      filtered = 0,
+      last = 0,
+      smoothed = 0;
     const touched = new Set<string>();
     const wheels = root.children.slice(1, 5);
     for (let i = 0; i < hz * 6; i++) {
       const time = i * dt;
       if (i === hz * 3) drive.brake();
       forward(time < 3 ? 1 : 0);
-      drive.camera(camera, player, true, dt, nav, road);
-      drive.camera(still, player, true, dt, nav, road, true);
+      if (cabin) {
+        drive.camera(still, player, false, dt, nav, road, true);
+        const eye = head.getWorldPosition(new T.Vector3()).y + 0.073;
+        maxOffset = Math.max(maxOffset, Math.abs(eye - still.position.y));
+        if (i > 0 && root.position.x < 10) {
+          raw += (eye - last) ** 2;
+          filtered += (still.position.y - smoothed) ** 2;
+        }
+        last = eye;
+        smoothed = still.position.y;
+      } else {
+        drive.camera(camera, player, true, dt, nav, road);
+        drive.camera(still, player, true, dt, nav, road, true);
+      }
       if (i === 0) level = still.quaternion.x;
       grade = Math.max(grade, Math.abs(still.quaternion.x - level));
-      if (i > 0) peak = Math.max(peak, Math.abs(camera.position.y - previous));
+      if (!cabin && i > 0) peak = Math.max(peak, Math.abs(camera.position.y - previous));
       previous = camera.position.y;
       for (const wheel of wheels) {
         const q = wheel.getWorldPosition(new T.Vector3());
-        const h = crossing(q.x, q.z);
+        const h = floor(q.x, q.z);
         gap = Math.max(gap, Math.abs(q.y - tyreRadius - h));
         if (h > 29.08) touched.add(wheel.name);
       }
@@ -90,9 +115,24 @@ function measure(hz: number, slot = 3) {
       if (time >= 3 && (p.velocity > 0 || Math.abs(body.rotation.z) > 0.0005 || Math.abs(body.position.y) > 0.001))
         rest = time - 3;
     }
+    if (cabin) expect(root.position.x).toBeGreaterThan(20);
     expect(touched.size).toBe(4);
     expect(p.velocity).toBe(0);
-    return { hz, peak, grade, rest, settle: rest - stop, brake, roll, gap, travel };
+    return {
+      hz,
+      peak,
+      grade,
+      rest,
+      settle: rest - stop,
+      brake,
+      roll,
+      gap,
+      travel,
+      maxOffset,
+      raw,
+      filtered,
+      settled: smoothed - last,
+    };
   } finally {
     player.dispose();
     drive.dispose();
@@ -195,4 +235,15 @@ it('takes one traffic snapshot per camera sweep and lets the boom back out as th
     drive.dispose();
     player.dispose();
   }
+});
+
+it('eases the reduced cabin view over a crossing but keeps up with the roof on a hill', () => {
+  for (const slot of [1, 3])
+    for (const hz of [15, 30, 60]) {
+      const sample = measure(hz, slot, true);
+      expect(sample.grade).toBeLessThan(0.00001);
+      expect(sample.maxOffset).toBeLessThanOrEqual(0.045001);
+      expect(sample.filtered).toBeLessThan(0.85 * sample.raw);
+      expect(Math.abs(sample.settled)).toBeLessThan(0.001);
+    }
 });

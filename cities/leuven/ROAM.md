@@ -108,13 +108,14 @@ node --import tsx cities/leuven/bake/verify-entrance-focus.mjs http://127.0.0.1:
 
 ### Car suspension at raised crossings
 
-[Walk up to the estate by the station](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=third&pitch=-0.16&light=day&torch=off), press **E** when **Drive car** appears, then turn left and brake with **Space**. The cabin leans and pitches while the wheels stay planted. Reduced motion keeps the chase view level.
+[Walk up to the estate by the station](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=third&pitch=-0.16&light=day&torch=off), press **E** when **Drive car** appears, then turn left and brake with **Space**. The cabin leans and pitches while the wheels stay planted. Reduced motion keeps the chase view level. Switch to first person with **V**. Reduced motion also softens vertical movement from the seat, with up to 4.5 cm of travel relative to the driver’s eyes on steep hills. Turning, entry and exit still follow the driver directly. The [in-car check](bake/verify-cabin-view.mjs) measures clearance over the dashboard and contact between both palms and the steering wheel while braking and reversing.
 
 The [suspension](../../web/src/game/roadMotion.ts) samples each axle separately. It solves the spring motion relative to each moving axle so the cabin settles on a sustained climb. The driveline reads the road grade independently of brake dive. [Crossing tests](tests/carSuspension.test.ts) drive both Gasthuisberg tables at 2 and 11 m/s at 15, 30 and 60 frames per second. They track four tyre contacts, the height of a passenger’s head and the delay between the axles. [The station drive](bake/verify-car-suspension.mjs) checks the seated driver, body travel and both camera settings.
 
 ```sh
 npm test -- cities/leuven/tests/carSuspension.test.ts cities/leuven/tests/vanSuspension.test.ts cities/leuven/tests/roadMotion.test.ts
 node --import tsx cities/leuven/bake/verify-car-suspension.mjs http://localhost:8787 shots/car-suspension
+node --import tsx cities/leuven/bake/verify-cabin-view.mjs http://localhost:8787 shots/cabin-view
 ```
 
 #### Station drive profile

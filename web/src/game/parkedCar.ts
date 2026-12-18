@@ -146,6 +146,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   scene.add(root);
   let engine = new Powertrain('car');
   let boom = 1;
+  let eyeHeight: number | undefined;
   let recoil: { age: number; power: number; side: number; end: number; flank: number; incoming: number } | undefined;
   let collision: Impact | undefined;
   let pedestrianHit: { root: T.Object3D; motion: Passage } | undefined;
@@ -430,6 +431,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     if (motorist) placeDriver(takeover(seated + transfer, 0), 0);
     selected = undefined;
     boom = 1;
+    eyeHeight = undefined;
     active = leaving = braking = false;
     time = speed = steer = 0;
     frame = undefined;
@@ -631,6 +633,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     placePlayer(car, model, frame, floor, dt);
     // Keep the reduced-motion boom level while the cabin moves beneath
     // it. Use this same frame for the wall sweep and final camera.
+    if (third || !still || time < seated) eyeHeight = undefined;
     const level = third && still;
     const mount = level ? root : body;
     mount.updateWorldMatrix(true, false);
@@ -718,6 +721,16 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         head.getWorldPosition(view);
         view.add(probe.set(-0.105 * Math.sin(yaw), 0.073, -0.105 * Math.cos(yaw)));
       } else position(view.copy(frame.place).add(probe.set(0.21, 1.42, 0)));
+      // Only steady the seated view. Follow horizontal steering directly
+      // and leave both hands and the driver on the sprung cabin. Limit the
+      // lag on steep hills to keep the eye above the dash and below the roof.
+      if (still && time >= seated) {
+        if (eyeHeight !== undefined && dt > 0) {
+          const prior = damp(eyeHeight, view.y, 9, dt);
+          view.y = T.MathUtils.clamp(prior, view.y - 0.045, view.y + 0.045);
+        }
+        eyeHeight = view.y;
+      }
       rotation.setFromEuler(new T.Euler(-0.36 + 0.2 * follow - 0.29 * latch - 0.13 * pull, yaw, 0, 'YXZ'));
     }
     cam.position.lerp(view, blend);
