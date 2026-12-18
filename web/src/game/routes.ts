@@ -8,6 +8,22 @@ export interface BusRoute {
   destination: string;
 }
 
+function sample(path: Path, s: number, point: Point) {
+  const distances = path.distances;
+  let l = 0,
+    h = distances.length - 1;
+  while (h - l > 1) {
+    const m = (l + h) >> 1;
+    if (distances[m] > s) h = m;
+    else l = m;
+  }
+  const a = path.points[l],
+    b = path.points[h];
+  const t = Math.max(0, Math.min(1, (s - distances[l]) / (distances[h] - distances[l] || 1)));
+  point.x = a[0] + (b[0] - a[0]) * t;
+  point.z = a[1] + (b[1] - a[1]) * t;
+}
+
 /** Arc length, in metres, shared by walking, cycling, driving and bus stops. */
 export class Path {
   distances = [0];
@@ -21,24 +37,18 @@ export class Path {
     }
   }
   at(distance: number, side = 0, direction = 1) {
-    const sample = (s: number) => {
-      let l = 0,
-        h = this.distances.length - 1;
-      while (h - l > 1) {
-        const m = (l + h) >> 1;
-        if (this.distances[m] > s) h = m;
-        else l = m;
-      }
-      const [x, z] = this.points[l],
-        [a, b] = this.points[h];
-      const t = Math.max(0, Math.min(1, (s - this.distances[l]) / (this.distances[h] - this.distances[l] || 1)));
-      return { x: x + (a - x) * t, z: z + (b - z) * t };
-    };
-    const p = sample(distance),
-      back = sample(distance - 2.6),
-      ahead = sample(distance + 2.6);
-    const heading = Math.atan2(direction * (ahead.x - back.x), direction * (ahead.z - back.z));
-    return { x: p.x - side * Math.cos(heading), z: p.z + side * Math.sin(heading), heading };
+    // Each caller can keep its own result. Use that same object for the
+    // two temporary heading samples before filling in the lane position.
+    const point = { x: 0, z: 0, heading: 0 };
+    sample(this, distance - 2.6, point);
+    const backX = point.x,
+      backZ = point.z;
+    sample(this, distance + 2.6, point);
+    point.heading = Math.atan2(direction * (point.x - backX), direction * (point.z - backZ));
+    sample(this, distance, point);
+    point.x -= side * Math.cos(point.heading);
+    point.z += side * Math.sin(point.heading);
+    return point;
   }
   nearest(p: Point) {
     let best = Infinity,

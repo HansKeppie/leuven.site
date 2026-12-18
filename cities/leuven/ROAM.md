@@ -63,6 +63,8 @@ On this desktop in Chrome, the 2,400 measured frames gave the following results.
 
 Run separately with `--sample` for a four-lap Chrome allocation profile. The largest single allocation site was the scan over the city prop list, estimated at 96 MB. The revised lookup reuses nearby indices until the player moves more than 24 m on either axis. Total sampled allocations fell from 657 MB to 530 MB. The ten street lights were identical, both colours of vehicle reflection appeared and frame times were effectively unchanged.
 
+A follow-up [route sampling check](tests/routeSamples.test.ts) covers forward and reverse turns, stops, repeated points and independent results for different travellers. Each lookup uses the returned point to sample both sides of the bend. The same four-lap profile estimated 96 MB of allocations under `Path.at` before and 8 MB after. The total estimate fell from 525 MB to 431 MB. In the separate 20-lap runs the ten lights matched exactly, p95 was 16.7 and 16.8 ms respectively, and both peaked at 16.8 ms. Frame submission p95 went from 6.8 to 6.7 ms. The two runs ended with 178 and 179 textures and 103.08 and 103.43 MiB of collected heap respectively.
+
 ## Shop placement
 
 The map snapshot contains 972 shop window records across 189 named streets and squares. The bake matches named street-level businesses to nearby walls facing the same street. The [fitting pass](bake/fit-windows.mjs) measures rendered wall triangles, adjusts widths and angles where masonry would hide a shop, and corrects two corner locations. Placement, extent and occupancy are estimates. Individually modeled fronts replace generic windows on Muntstraat, the market squares and at the walk-in shops.
