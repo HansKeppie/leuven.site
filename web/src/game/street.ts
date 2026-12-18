@@ -1,3 +1,4 @@
+import { staal, steelArrival, steelCafe, steelDoor } from '../../../shared/staal.ts';
 import { guzziDoor, guzziArrival, trattoria } from '../../../shared/guzzi.ts';
 import { guzzi } from '../../../shared/fittedFronts.ts';
 import { mok, mokArrival, mokBar, mokDoor } from '../../../shared/mok.ts';
@@ -727,8 +728,9 @@ export function enterStreet(
   const coffeeLink = !resuming && coffeeArrival(start);
   const mokLink = !resuming && mokArrival(start);
   const guzziLink = !resuming && guzziArrival(start);
-  const aisle = guzziLink || mokLink || coffeeLink || comicLink || raffatLink || pizzaLink || lunchLink || tapLink || bookLink || (!resuming && cafeArrival(start));
-  const entryFile = guzziLink ? guzzi.file : mokLink ? mok.file : coffeeLink ? madmum.file : comicLink ? besloten.file : raffatLink ? raffat.file : pizzaLink ? baracca.file : lunchLink ? lukemieke.file : tapLink ? domus.file : bookLink ? barboek.file : werf.file;
+  const steelLink = !resuming && steelArrival(start);
+  const aisle = steelLink || guzziLink || mokLink || coffeeLink || comicLink || raffatLink || pizzaLink || lunchLink || tapLink || bookLink || (!resuming && cafeArrival(start));
+  const entryFile = steelLink ? staal.file : guzziLink ? guzzi.file : mokLink ? mok.file : coffeeLink ? madmum.file : comicLink ? besloten.file : raffatLink ? raffat.file : pizzaLink ? baracca.file : lunchLink ? lukemieke.file : tapLink ? domus.file : bookLink ? barboek.file : werf.file;
   let entranceWait = 0;
   let coffee: THREE.Object3D | undefined;
   let currentJump: ReturnType<typeof jumpFrom> | undefined,
@@ -1778,6 +1780,7 @@ export function enterStreet(
       ['margherita', visitRoom('Raffat', peacockRoom), 'raffat pakistani food peacock pauw naamsestraat 45'],
       ['margherita', visitRoom('Ristorante Guzzi', trattoria), 'ristorante guzzi frederik lintsstraat 5 italiaans pizza pasta'],
       ['margherita', visitRoom('MOK', mokBar), 'mok koffie espresso coffee diestsestraat 165'],
+      ['margherita', visitRoom('Koffie en Staal', steelCafe), 'koffie en staal coffee dirk boutslaan 12'],
       ['margherita', visitRoom('Madmum', coffeeHouse), 'madmum mad mum coffee koffie roasters tiensestraat 38 muntstraat'],
       ['margherita', visitRoom('Het Besloten Land', comicShop), 'het besloten land hbl strips stripwinkel comics manga graphic novels parijsstraat 16 parijsstraat 14'],
       ['margherita', visitRoom('Baracca', pizzeria), 'baracca pizzeria italian food fuel marble counter tiensestraat 34'],
@@ -2249,6 +2252,16 @@ export function enterStreet(
         ...espresso, room: mokBar, site: mokDoor, name: 'MOK',
         height: height + mokBar.y, pavement: 1.25, detail: 'Espresso bar and window seats',
         action: espresso.inside ? 'Back to Diestsestraat (E)' : 'Enter MOK (E)',
+        help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+      };
+    }
+    const joinery = steelCafe.visit(person);
+    if (joinery) {
+      const height = windows.loadedHeight(staal.file);
+      if (height !== undefined) return {
+        ...joinery, room: steelCafe, site: steelDoor, name: 'Koffie en Staal',
+        height: height + steelCafe.y, pavement: 1.25, detail: 'Oak tables and steel shelves',
+        action: joinery.inside ? 'Back to Dirk Boutslaan (E)' : 'Enter Koffie en Staal (E)',
         help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
       };
     }
@@ -3468,6 +3481,8 @@ export function enterStreet(
                   return trattoria.walk(nav, p, dx, dz);
                 if (mokBar.nearby(p) && windows.loadedHeight(mok.file) !== undefined)
                   return mokBar.walk(nav, p, dx, dz);
+                if (steelCafe.nearby(p) && windows.loadedHeight(staal.file) !== undefined)
+                  return steelCafe.walk(nav, p, dx, dz);
                 if (coffeeHouse.handles(p) && windows.loadedHeight(madmum.file) !== undefined)
                   return coffeeHouse.walk(nav, p, dx, dz);
                 if (comicShop.nearby(p) && windows.loadedHeight(besloten.file) !== undefined)
@@ -3836,7 +3851,7 @@ export function enterStreet(
       flight.wing,
       car.posed || fall.active,
       stairs,
-      publicRoom?.room === bookshop || publicRoom?.room === lunchRoom || publicRoom?.room === trattoria || publicRoom?.room === mokBar || publicRoom?.room === coffeeHouse || publicRoom?.room === comicShop || publicRoom?.room === pizzeria || publicRoom?.room === peacockRoom ? cafeCamera({ u: 0, d: publicRoom.d }) :
+      publicRoom?.room === bookshop || publicRoom?.room === lunchRoom || publicRoom?.room === trattoria || publicRoom?.room === mokBar || publicRoom?.room === steelCafe || publicRoom?.room === coffeeHouse || publicRoom?.room === comicShop || publicRoom?.room === pizzeria || publicRoom?.room === peacockRoom ? cafeCamera({ u: 0, d: publicRoom.d }) :
       atWerf ? cafeCamera(atWerf) :
       taproom.nearby(person) ? taproomCamera(person, windows.loadedHeight(domus.file)) :
       spiral.at !== undefined ? { length: 0.79, open: p => p.y < ground + 2.92 } :

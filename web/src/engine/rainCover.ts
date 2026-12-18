@@ -1,3 +1,4 @@
+import { staal, steelPlan } from '../../../shared/staal.ts';
 import { trattoriaPlan } from '../../../shared/guzzi.ts';
 import { mok, mokPlan } from '../../../shared/mok.ts';
 import { madmum, coffeePlan, coffeeWindows } from '../../../shared/madmum.ts';
@@ -47,6 +48,8 @@ export const rainCover = /* glsl */ `
         && pizzaRoom.y > -${trattoriaPlan.depth} && pizzaRoom.y < .1) return true;
     vec2 espresso = ${local(mok)};
     if (p.y < 29.12 && abs(espresso.x) < ${mokPlan.halfWidth} && espresso.y > -${mokPlan.depth} && espresso.y < .5) return true;
+    vec2 joinery = ${local(staal)};
+    if (p.y < 25.82 && abs(joinery.x) < ${steelPlan.halfWidth} && joinery.y > -${steelPlan.depth} && joinery.y < .5) return true;
     vec2 coffee = ${local(madmum)};
     if (p.y < 35.36 && coffee.y > -${coffeePlan.depth} && coffee.y < .13
         && coffee.x > -${coffeePlan.halfWidth} && coffee.x < ${coffeePlan.halfWidth} - coffee.y * ${coffeePlan.splay}) return true;

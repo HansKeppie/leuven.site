@@ -1,3 +1,4 @@
+import { steelCafe } from '../../../shared/staal.ts';
 import { trattoria } from '../../../shared/guzzi.ts';
 import { mokBar } from '../../../shared/mok.ts';
 import { coffeeHouse, coffeeWindows } from '../../../shared/madmum.ts';
@@ -139,6 +140,12 @@ try {
   await button('Enter MOK (E)').click();
   await button('Back to Diestsestraat (E)').waitFor();
   await checks('mok', true, [mokBar.point(0,-2),mokBar.at(-1,-8.7),mokBar.at(1.7,-5)].map(p=>({...p,y:27.5})));
+  await arrive(steelCafe.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Staal_Room'));
+  await checks('staal-street', false, [steelCafe.point(0,.76),steelCafe.at(4.05,-3.6)].map(p=>({...p,y:23.84})));
+  await button('Enter Koffie en Staal (E)').click();
+  await button('Back to Dirk Boutslaan (E)').waitFor();
+  await checks('staal', true, [steelCafe.point(0,-2),steelCafe.at(-1,-8.7),steelCafe.at(1.7,-5)].map(p=>({...p,y:23.84})));
   await arrive(coffeeHouse.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Madmum_Room'));
   await checks('madmum-street', false, [coffeeHouse.point(0,.68),frontPoint(coffeeWindows,3,2.24)].map(p=>({...p,y:33.4})));

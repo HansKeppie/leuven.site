@@ -375,6 +375,20 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### Koffie en Staal at Dirk Boutslaan 12
+
+[Start on the pavement](https://leuven.site/?roam=-56.78918,-48.81654,-0.6041&camera=first&pitch=0.16). Walk through the glass door just right of the hanging menu or press **E**. **Explore** also lists **Koffie en Staal**. After the window stools, turn slightly left towards the aisle between the bench and the round tables. Look right for the steel shelves, then walk to the flowers under the skylights. [Turn from the counter to the window](https://leuven.site/?roam=-50.12695,-62.65070,2.53749&camera=first&pitch=-0.08&light=day) and compare the same view at dusk.
+
+The [reference photographs](SOURCES.md) show the counter, open shelving, pendant lights, plants and pastry display. The [room dimensions and furniture positions](../../shared/staal.json) are estimates. Mechelsestraat 140 no longer shows a duplicate sign.
+
+Regenerate the [building](static/game/Staal.glb) and [chair shadows](static/game/materials/staal-floor.png) together. [Test the approach, aisle and shelf clearance](tests/staal.test.ts), [walk both directions and reopen a saved visit](bake/verify-staal.mjs) and [check rain at the door](bake/verify-rain-cover.mjs).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/staal.py
+npm test -- cities/leuven/tests/staal.test.ts
+node --import tsx cities/leuven/bake/verify-staal.mjs http://127.0.0.1:8787 shots/staal
+```
+
 ### Ristorante Guzzi at Frederik Lintsstraat 5
 
 [Start on Frederik Lintsstraat](https://leuven.site/?roam=281.45501,506.89408,-1.224&camera=first&pitch=0.16) or search **Explore** for **Guzzi**. Cross the checkerboard porch, pass the open glass door and turn left. Find the pizza mural beside the first wooden table. Turn towards the street for the two tables with white cloths or go through the arch to [the garden window at dusk](https://leuven.site/?roam=290.72674,501.06789,-1.224&camera=first&pitch=-0.16&light=dusk). The garden beyond the glass is scenery. Walk back along the same route or press **E** to leave.

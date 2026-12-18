@@ -1,3 +1,4 @@
+import { staal } from '../../../shared/staal.ts';
 import { mok } from '../../../shared/mok.ts';
 import { madmum } from '../../../shared/madmum.ts';
 import { besloten } from '../../../shared/comics.ts';
@@ -57,7 +58,7 @@ const diestLights = eastDisplays.flatMap(({ name, x, z, width, yaw }) => {
   }));
 });
 
-const displaysBySite = [...fittedFronts, mok, madmum, besloten, raffat, baracca, domus, frietverslinder, martens, motoutlet, tajPassage, torfs];
+const displaysBySite = [...fittedFronts, staal, mok, madmum, besloten, raffat, baracca, domus, frietverslinder, martens, motoutlet, tajPassage, torfs];
 
 function windowDisplay(
   [name, street, type, x, z, rotation, width]: Shop,

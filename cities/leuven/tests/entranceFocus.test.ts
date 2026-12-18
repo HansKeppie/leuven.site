@@ -1,3 +1,4 @@
+import { steelCafe, steelDoor } from '../../../shared/staal.ts';
 import { trattoria, guzziDoor } from '../../../shared/guzzi.ts';
 import { mokBar, mokDoor } from '../../../shared/mok.ts';
 import { coffeeDoor, coffeeHouse } from '../../../shared/madmum.ts';
@@ -21,6 +22,7 @@ it('keeps the approach to each open door available until the visitor turns back 
     [chipShop, pepas],
     [comicShop, comicDoor],
     [coffeeHouse, coffeeDoor],
+    [steelCafe, steelDoor],
     [trattoria, guzziDoor],
     [mokBar, mokDoor],
     [taproom, domusDoor],
