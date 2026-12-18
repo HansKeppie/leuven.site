@@ -349,6 +349,10 @@ node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:
 
 The [interior photos](SOURCES.md) guide the finishes. The ground floor is open to players. The stair and upper tables are scenery. The room dimensions and stair placement are estimates. [Check the floor against the sloping terrain](tests/domus.test.ts), [walk to the counter and back on keyboard and touch](bake/verify-domus.mjs) and [check the doorway in rain](bake/verify-rain-cover.mjs).
 
+[Approach in third person](https://leuven.site/?roam=184.99668,124.41155,2.36841&camera=third&pitch=0). Stop on the lower stone, climb to the landing, then come back between the tables. The camera clears the tabletops and draws close at the door. In a [keyboard walk on mini](bake/verify-domus-steps.mjs), the largest jump in camera position dropped from 1.25 m to 14 cm. The largest first-person change in height went from 23 mm to 8 mm.
+
+[Replay the climb with a 100 ms delay](tests/domusSteps.test.ts) at 30, 60 and 120 fps. The 2.4 m crossing took about 1.79 seconds on foot and 0.95 seconds at a run. At walking pace the biggest vertical change fell from 12 cm to 4.4 cm across the delayed frame. The test also covers stopping halfway, reversing and walking across the slope.
+
 ### Barbóék at Schrijnmakersstraat 17
 
 [Start at the arch](https://leuven.site/?roam=40.95955,-116.70645,0.4766&camera=first&pitch=0.16) or search Explore for **Barbóék**. Walk between the books in the passage and turn right after the open door. Follow the shelves to the gap by the chandelier. Turn left to [see the blackboard and the book table](https://leuven.site/?roam=39.32815,-127.53473,-0.32899&camera=first&pitch=-0.16).
