@@ -19,9 +19,8 @@ export const valckOpening = {
   depth: plan.depth * length + shift + start,
 };
 export const valckDoor = { ...frontPoint(valck, plan.door, 0), yaw: valck.yaw };
-const frame = publicRoom(valckDoor, { ...plan, centre: -plan.door }, (u, d) => {
+const frame = publicRoom(valckDoor, { ...plan, centre: -plan.door, counterStop: plan.counter + 0.46 }, (u, d) => {
   const x = u + plan.door + plan.skew * d;
-  if (d < plan.counter + 0.46) return true;
   if (d > -2.396) return x < -1.54;
   if (d < plan.arch + 0.185) return Math.abs(x) > 1.09;
   if (x < -1.21) return true;

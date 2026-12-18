@@ -21,6 +21,7 @@ await streetWalk('De Valck orders', async ({ page, shot, position }) => {
       localStorage.setItem('leuven.postcards', '["Rechtestraat"]');
     }
   });
+  const straight = process.argv.includes('--straight');
   const button = (name) => page.getByRole('button', { name, exact: true });
   const panel = page.locator('.mussel-ticket[open]');
   const session = await page.context().newCDPSession(page);
@@ -102,23 +103,32 @@ await streetWalk('De Valck orders', async ({ page, shot, position }) => {
         const b = await page.locator('.street-pad').boundingBox();
         const finger = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 };
         await touch('touchStart', finger);
-        // At some viewport widths the centre of the pad is a half pixel.
-        // Steer back towards the middle of the aisle on each new trip.
+        // Older builds need a steering correction after hitting the
+        // counter. The straight run holds the stick on its vertical axis.
         const p = await position();
         const lateral = (x - p.x) * Math.cos(yaw) - (z - p.z) * Math.sin(yaw);
         const metres = goal
           ? Math.max(1, Math.abs(musselRoom.local(p).d - (forward ? -8.74 : -7.63)))
           : Math.max(0.7, Math.hypot(destination.x - p.x, destination.z - p.z));
-        const dx = Math.max(-8, Math.min(8, (32 * lateral) / metres));
+        const dx = straight ? 0 : Math.max(-8, Math.min(8, (32 * lateral) / metres));
         await touch('touchMove', { ...finger, x: finger.x + dx, y: finger.y + (forward ? -32 : 32) });
       } else await page.keyboard.down(key);
       try {
-        if (goal) await goal.waitFor({ timeout: 6000 });
-        else
+        if (goal) {
+          await goal.waitFor({ timeout: 6000 });
+          if (straight && forward) {
+            // Hold the stick or W against the bar well after first contact.
+            await page.waitForTimeout(1450);
+            const { u, d } = musselRoom.local(await position());
+            const side = u + valckPlan.door + d * valckPlan.skew;
+            console.log(label, 'against counter', side.toFixed(4), d.toFixed(4));
+            assert.ok(Math.abs(d - valckPlan.counter - 0.46) < 0.003);
+            assert.ok(Math.abs(side - 0.08) < 0.014);
+          }
+        } else
           await page.waitForFunction(
             ({ x, z, s, c }) => {
               const p = window.lb.U.uTorch.value;
-              // Repeated joystick drags can drift sideways in the aisle.
               // Stop level with the bouquet. The ticket checks the actual table.
               return Math.abs((p.x - x) * s + (p.z - z) * c) < 0.224;
             },

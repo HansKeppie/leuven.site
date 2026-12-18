@@ -4,13 +4,14 @@ import type { Point, WalkGrid } from './game.ts';
 // stays on the city grid, which still treats the building as solid.
 export function publicRoom(
   site: Point & { yaw: number; y?: number },
-  plan: { halfWidth: number; depth: number; floor: number; opening: number; pavement?: number; centre?: number; skew?: number; flare?: number; sideDistance?: (u: number, d: number) => number },
+  plan: { halfWidth: number; depth: number; floor: number; opening: number; counterStop?: number; pavement?: number; centre?: number; skew?: number; flare?: number; sideDistance?: (u: number, d: number) => number },
   blocked: (u: number, d: number) => boolean,
 ) {
   const c = Math.cos(site.yaw), s = Math.sin(site.yaw);
   const centre = plan.centre ?? 0;
   const skew = plan.skew ?? 0;
   const flare = plan.flare ?? 0;
+  const stop = plan.counterStop ?? -Infinity;
   // A positive flare widens the room with every metre behind the door.
   const offset = (u: number, d: number) => {
     // A clipped corner can have two walls on either side of the door.
@@ -37,7 +38,7 @@ export function publicRoom(
     if (d > (plan.pavement ?? 1.25) || d < -plan.depth - 0.25 || offset(u, d) > plan.halfWidth + 0.25) return;
     if (d > 1.25 && Math.abs(u) >= plan.opening - 0.39) return;
     if (d > -1.32) return Math.abs(u) < plan.opening - 0.39;
-    return offset(u, d) < plan.halfWidth - 0.66 && d > -plan.depth + 0.71 && !blocked(u, d);
+    return d >= stop - 1e-8 && offset(u, d) < plan.halfWidth - 0.66 && d > -plan.depth + 0.71 && !blocked(u, d);
   }
   function walk(nav: WalkGrid, p: Point, dx: number, dz: number) {
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.07));
@@ -45,11 +46,20 @@ export function publicRoom(
     let { u, d } = local(p);
     const open = (a: number, b: number) => access(a, b) ?? nav.positionOpen(point(a, b));
     for (let i = 0; i < steps; i++) {
-      if (open(u + du, d + dd)) {
-        u += du;
-        d += dd;
-      } else if (Math.abs(du) > 1e-8 && open(u + du, d)) u += du;
-      else if (open(u, d + dd)) d += dd;
+      let across = du, depth = dd;
+      if (dd < 0 && d + dd < stop && d >= stop - 1e-8 && offset(u, d) < plan.halfWidth) {
+        // The aisle runs diagonally toward a straight counter. Clip the
+        // part of the step beyond it, including the aisle's lateral drift.
+        // Leave any extra strafe intact and never reverse its direction.
+        depth = stop - d;
+        across += skew * (dd - depth);
+        if (across * du <= 0) across = 0;
+      }
+      if (open(u + across, d + depth)) {
+        u += across;
+        d += depth;
+      } else if (Math.abs(across) > 1e-8 && open(u + across, d)) u += across;
+      else if (open(u, d + depth)) d += depth;
     }
     const next = point(u, d);
     p.x = next.x;

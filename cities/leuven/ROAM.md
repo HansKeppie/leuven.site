@@ -695,6 +695,17 @@ npm test -- cities/leuven/tests/musselOrder.test.ts
 node --import tsx cities/leuven/bake/verify-sides.mjs http://127.0.0.1:8787 shots/sides
 ```
 
+#### Stop at the bar
+
+[Stand in the aisle](https://leuven.site/?roam=182.58223,135.40481,2.32238&camera=first&pitch=-0.26&light=day&torch=off) and hold **W** or push the stick straight up. Keep pushing after you reach the counter. Back up along the same line to return to the tulips. Use **A** or **D** to move along the bar.
+
+The counter is square to the façade. The aisle follows the angled party walls. [The room](../../shared/valck.ts) sets a stop at the edge of the counter. [The movement code](../../shared/publicRoom.ts) clips both components of the forward step at that line. Before the fix a three-second walk from the tulips at 4.1 metres per second slid 1.17 metres sideways at each of 15, 30 and 60 Hz. [Four trips in each simulation](tests/aisleStop.test.ts) now end on the starting line. [The browser walk](bake/verify-aisle.mjs) holds forward against the bar on six visits each by keyboard and touch.
+
+```sh
+npm test -- cities/leuven/tests/aisleStop.test.ts cities/leuven/tests/valck.test.ts
+node --import tsx cities/leuven/bake/verify-aisle.mjs http://127.0.0.1:8787 shots/aisle
+```
+
 #### First serving at De Valck
 
 [Start at the violet flowers](https://leuven.site/?roam=180.58161,137.27449,2.32238&camera=first&pitch=-0.26&light=day&torch=off). Take the order, walk to the bar, collect the pot and back up to the same table. Tap **Lift the lid**. [The timing check](bake/verify-lid-cost.mjs) measures touch to canvas copy and records frame intervals separately. Pass `--repeat` for a second order and `--compact` to check the reduced geometry count.
