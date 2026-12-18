@@ -645,6 +645,23 @@ npm test -- cities/leuven/tests/bagelOrder.test.ts cities/leuven/tests/bagelPick
 node cities/leuven/bake/verify-bagels.mjs http://127.0.0.1:8787 shots/bagels
 ```
 
+#### The Nosh counter camera
+
+[Measure a cold 320 × 640 touch visit](bake/verify-bagel-camera.mjs). The first filling is avocado. Tap it again, then change the fillings nine times over two tickets. Close the ticket just as the second parcel is wrapped, rotate to landscape and check the diamond marked 02.
+
+```sh
+TRIALS=6 node cities/leuven/bake/verify-bagel-camera.mjs http://127.0.0.1:8787 shots/bagel-camera
+```
+
+On 18 December 2026, six fresh Chrome visits per build on a Mac mini M4 at mini quality gave the following medians. Time from touch starts at pointer down and ends when the canvas copy returns. It includes the browser’s tap handling, and does not measure when the pixels reach the screen.
+
+| Filling | Old render | Room layer render | Old time from touch | Room layer time from touch |
+| --- | ---: | ---: | ---: | ---: |
+| First, 6 per build | 2.00 ms | 1.25 ms | 48.3 ms | 47.8 ms |
+| Changed, 54 per build | 1.90 ms | 1.20 ms | 48.8 ms | 47.4 ms |
+
+The [camera layer](../../web/src/game/fittedFronts.ts) kept both Nosh draws and removed 68 unrelated draws per view. Neither build linked programs or looked up uniforms during those draws. Each changed filling needed one copy, taking at most 0.1 ms of CPU time. The repeated tap now updates the hint without a render or copy. Use `--baseline` against the older build to allow the extra draws and repeated copy.
+
 ### Nosh at Naamsestraat 14
 
 [Face the blue door](https://leuven.site/?roam=19.41993,147.01491,1.4981&camera=first&pitch=0.16). Walk through or press **E**. Turn slightly left after the door to pass the long table. Follow the left bench past the flower vase and the amber glass booth. [Look over the sesame bagels](https://leuven.site/?roam=4.09852,144.82506,1.4981&camera=first&pitch=-0.32&light=dusk), then walk around the other side of the booth and look for the round mirror on the brick wall. Take the gap between the booth and the long table to get back to the door.

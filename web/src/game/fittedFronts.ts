@@ -23,6 +23,7 @@ import { besloten, comicPlan, comicShop } from '../../../shared/comics.ts';
 import { comicLight } from './comicLight.ts';
 import { raffat, raffatPlan, peacockRoom } from '../../../shared/raffat.ts';
 import { raffatLight } from './raffatLight.ts';
+import { bagelLayer } from './bagelOrder.ts';
 import { reservationLayer } from './reservation.ts';
 import { baracca, baraccaPlan, pizzeria } from '../../../shared/baracca.ts';
 import { counterLight, ovenFire, ovenFlames } from './counterLight.ts';
@@ -1731,7 +1732,10 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       const model = scene.clone();
       model.traverse((o) => {
         if (o instanceof T.Mesh) o.material = material(o.name.split('_').at(-1)!);
-        if (file === nosh.file && o.name.startsWith('Nosh_Bagel')) o.visible = false;
+        if (file === nosh.file) {
+          if (o.name.startsWith('Nosh_Bagel')) o.visible = false;
+          if (o.name.endsWith('_Room') || o.name === 'Nosh_Led') o.layers.enable(bagelLayer);
+        }
         if (file === raffat.file) o.layers.enable(reservationLayer);
       });
       if (rail) {

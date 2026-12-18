@@ -3,7 +3,7 @@ import { bagelBar, noshPlan } from '../../../shared/nosh.ts';
 import { h } from '../ui/dom.ts';
 import type { CloseUp } from '../engine/closeUp.ts';
 import type { Translate } from './navigationLanguage.ts';
-import { BagelOrder, ingredients, stationAt } from './bagelOrder.ts';
+import { bagelLayer, BagelOrder, ingredients, stationAt } from './bagelOrder.ts';
 import { BagelPickup, parcel, stampBagel } from './bagelPickup.ts';
 import './bagelCounter.css';
 
@@ -50,7 +50,7 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
   function seal(p: ReturnType<typeof parcel>) {
     return p.symbol + ' ' + p.number + ' ' + t(p.shape);
   }
-  function show() {
+  function show(changed = true) {
     const atBoard = station === 'counter' && order.stage !== 'booth';
     const target = order.request;
     const current = parcel(order.ticket);
@@ -66,7 +66,7 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
       ),
     );
     photo.hidden = !atBoard;
-    pending = atBoard;
+    pending = atBoard && (changed || pending);
     controls.replaceChildren();
     function option(label: string, action: () => void) {
       const key = String(controls.children.length + 1);
@@ -178,8 +178,11 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
       hint.textContent = message;
       ingredients[row].forEach((label, i) =>
         option(label, () => {
+          // A retry can leave exactly the same slices on the board.
+          // Keep the new hint, and let an in-flight exposure finish.
+          const before = order.stack[row];
           order.pick(i);
-          show();
+          show(order.stack[row] !== before);
         }),
       );
     }
@@ -253,6 +256,7 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
         ...eye,
         y: floor + (shelf ? 1.158 : packed ? 1.157 : 1.133) + range * Math.sin(pitch),
         pitch: -pitch,
+        layer: bagelLayer,
         halfHeight,
         far: 1.3,
         target: photo,

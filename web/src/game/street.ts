@@ -202,6 +202,7 @@ import { lunchRoom, lunchArrival, lunchDoor } from '../../../shared/lukemieke.ts
 import { domus, domusArrival, domusDoor, taproom, tapSteps } from '../../../shared/domus.ts';
 import { espressoBar } from './espressoBar.ts';
 import { pizzaOven } from './pizzaOven.ts';
+import { bagelLayer } from './bagelOrder.ts';
 import { bagelCounter } from './bagelCounter.ts';
 import { lunchGame } from './lunchGame.ts';
 import { comicAlbum } from './comicAlbum.ts';
@@ -344,6 +345,8 @@ export function enterStreet(
   atmosphere.onBeforeRender = en.sky.onBeforeRender;
   scene.add(atmosphere);
   const sun = new THREE.DirectionalLight();
+  sun.layers.enable(bagelLayer);
+  ambient.layers.enable(bagelLayer);
   sun.layers.enable(reservationLayer);
   ambient.layers.enable(reservationLayer);
   scene.add(sun);

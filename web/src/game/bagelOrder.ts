@@ -1,5 +1,9 @@
 import { noshPlan } from '../../../shared/nosh.ts';
 
+// The prep camera never sees past the worktop. Leave the room on the
+// street layer too, for the view behind the open ticket.
+export const bagelLayer = 8;
+
 export const ingredients = [
   ['Sesame', 'Poppy seed'],
   ['Cream cheese', 'Avocado'],
