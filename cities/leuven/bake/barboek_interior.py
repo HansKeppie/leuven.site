@@ -176,6 +176,48 @@ def coffee(x, y, z):
         rod(at(t), at(t + 1), 0.006, linen, 5)
 
 
+def fresh_coffee():
+    # Keep the drink, porcelain and handle in the same draw. The top of
+    # the liquid sits nine millimetres below the rounded lip.
+    x, level, z, radius = plan["coffee"]
+    y = level - 0.091
+    turned(x, y, z, [(0, 0.084), (0.008, 0.102), (0.014, 0.102), (0.018, 0.067)], cream, 32)
+    turned(x, y, z, [(0.018, 0.031), (0.025, 0.034), (0.042, 0.05), (0.071, 0.063),
+                     (0.096, 0.065), (0.1, 0.063), (0.1, 0.061), (0.096, radius),
+                     (0.076, radius)], linen, 32)
+    # Sweep one continuous tube so the outside of the bend is closed.
+    handle, quads = [], []
+    for i in range(21):
+        a = pi * i / 20
+        cx = x + 0.054 + 0.008 * cos(a) + 0.037 * sin(a)
+        cy = y + 0.062 + 0.022 * cos(a)
+        dx, dy = 0.037 * cos(a) - 0.008 * sin(a), -0.022 * sin(a)
+        length = (dx * dx + dy * dy) ** 0.5
+        for k in range(10):
+            t = k * pi / 5
+            r = 0.006 * cos(t) / length
+            handle.append((cx - r * dy, cy + r * dx, z + 0.006 * sin(t)))
+            if i:
+                j, h = i * 10 + k, i * 10 + (k + 1) % 10
+                quads.append((j - 10, h - 10, h, j))
+    add(handle, quads, linen, len(quads))
+
+    # Concentric rings give the travelling crest geometry at shallow
+    # angles. Shared vertex normals keep the reflected lights continuous.
+    points = [(x, level, z)]
+    faces = []
+    n = 32
+    for ring in range(1, 21):
+        r = radius * ring / 20
+        first = len(points)
+        for i in range(n):
+            angle = 2 * pi * i / n
+            points.append((x + r * cos(angle), level, z - r * sin(angle)))
+            a, b = first + i, first + (i + 1) % n
+            faces.append((0, a, b) if ring == 1 else (a - n, a, b, b - n))
+    add(points, faces, "af6635", len(faces))
+
+
 def island(x, z, w, d):
     table(x, z, w, d)
     cols, rows = int(w / 0.249), int(d / 0.327)
@@ -499,5 +541,5 @@ def interior():
         for z in [-6.19, -9.67]:
             box(x, 3.054, z, 0.205, 0.06, 0.215, "ffdf99")
     save("Barboek_Led")
-    coffee(2.766, 1.092, -9.862)
+    fresh_coffee()
     save("Barboek_Order")

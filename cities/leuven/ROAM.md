@@ -355,6 +355,8 @@ The [interior photos](SOURCES.md) guide the finishes. The ground floor is open t
 
 [At the coffee bar](https://leuven.site/?roam=40.01710,-130.97407,0.44435&camera=first&pitch=-0.48&light=dusk), press **E** or tap **Order coffee** to see a cup appear on the counter. This is a free in-game interaction. Look back across the displays to [the reading table by the windows](https://leuven.site/?roam=42.68525,-126.63452,-1.81845&camera=first&pitch=-0.16). Leave through the passage or use **E** to return to the street.
 
+[Look down at the counter at dusk](https://leuven.site/?roam=39.90624,-131.24546,0.4766&camera=first&pitch=-0.61&light=dusk) and order with **E**. A ripple travels across the foam heart, bending the reflection of the bar light. It settles within two seconds, even if you look away. Reduced motion serves a still cup. [Inspect the rim and the fill level](tests/coffeeSurface.test.ts) and [compare the first crest with the settled drink](bake/verify-coffee.mjs).
+
 The [photo references](SOURCES.md) show the counter, hanging glasses, book tables and seating. This is a compact interpretation of the shop within the front building. The layout and the route between the rooms are estimates. [Check both doorways and all three windows](tests/schrijnmakersstraat.test.ts), [walk to the till and order on touch](bake/verify-barboek.mjs), [check the passage in rain](bake/verify-rain-cover.mjs) and [walk the street to Vaartstraat](bake/verify-w250.mjs).
 
 ### De Werf at Hogeschoolplein 5

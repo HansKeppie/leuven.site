@@ -183,6 +183,7 @@ import { byBrewery, inBrewery, localBrewery, stella, visitorCamera, visitorWalk 
 import { brewery as stellaTour } from './stella.ts';
 import { barboek, werf } from '../../../shared/fittedFronts.ts';
 import { domus, domusArrival, domusDoor, taproom } from '../../../shared/domus.ts';
+import { serveCoffee } from './coffeeSurface.ts';
 import { atCoffeeBar, bookArrival, bookDoor, bookshop } from '../../../shared/barboek.ts';
 import { cafePace, deWerf } from '../../../shared/werf.ts';
 import { aislePoint, cafeArrival, seatTaken, windowSeat, type WindowChair } from '../../../shared/werfSeats.ts';
@@ -2629,7 +2630,7 @@ export function enterStreet(
       }
       if (destination.room === bookshop && !coffee && atCoffeeBar(destination.u, destination.d)) {
         coffee = scene.getObjectByName('Barboek_Order');
-        if (coffee) coffee.visible = true;
+        if (coffee) serveCoffee(coffee, () => reduced);
         speech.announce('Coffee is ready');
         look.focus();
         return;

@@ -4,6 +4,7 @@ import { domus, domusPlan, taproom } from '../../../shared/domus.ts';
 import { taproomLight } from './taproomLight.ts';
 import { werf } from '../../../shared/fittedFronts.ts';
 import { bookshop } from '../../../shared/barboek.ts';
+import { coffeeSurface } from './coffeeSurface.ts';
 import { readingLight } from './readingLight.ts';
 import { cafeRay, cafeSun } from './cafeSun.ts';
 import { roomDisplay, type StreetView, type RevealShop } from './roomVisibility.ts';
@@ -1483,7 +1484,6 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     uRoomSize.value[i].set(frituur.right + 0.06, shop.position.y - 0.68, 45.1, frituur.depth + 0.09);
   }
   function material(kind: string) {
-    if (file === barboek.file && kind === 'Order') kind = 'Room';
     const cached = materials.get(kind);
     if (cached) return cached;
     const surface = finish(kind);
@@ -1542,7 +1542,9 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       if (file === werf.file) diningRoom = roomDisplay(model, deWerf);
       if (file === barboek.file) {
         diningRoom = roomDisplay(model, bookshop);
-        model.getObjectByName('Barboek_Order')!.visible = false;
+        const order = model.getObjectByName('Barboek_Order')!;
+        order.visible = false;
+        coffeeSurface(order);
       }
       if (file === delvaux.file) tradingHours = delvauxHours(model);
       receiveStreetSun(model);
