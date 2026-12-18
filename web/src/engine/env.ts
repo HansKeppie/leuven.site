@@ -59,6 +59,7 @@ export const U = {
   uTurfReady: f(0), uTurf: map(), uTurfRelief: map(),
   uWilseleDrive: { value: new THREE.Vector4(0, 0, 0, 0) },
   uGrensDrive: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uSpoedFloor: { value: new THREE.Vector4(0, 0, 0, 0) },
   uReceptionFloor: { value: new THREE.Vector4(0, 0, 0, 0) },
   uStreetReflOn: f(0), uStreetWaterLevel: f(0),
   uStreetReflProjection: { value: new THREE.Matrix4() },

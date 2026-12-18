@@ -1,3 +1,4 @@
+import { spoedPlan } from '../../../shared/spoed.ts';
 import { tower } from '../../../shared/provincieplein.ts';
 import { wetPaving } from './wetPaving.ts';
 import { stationCut } from './benedenplein.ts';
@@ -46,7 +47,7 @@ varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; va
 uniform vec3 uPal[41]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo;
 uniform float uStreetMaterials,uGroundOverlay,uPedestrianGrade;
 ${wetPaving}
-uniform vec4 uReceptionFloor,uGrensDrive,uWilseleDrive;
+uniform vec4 uSpoedFloor,uReceptionFloor,uGrensDrive,uWilseleDrive;
 uniform sampler2D uSetts,uSettsRelief,uPavers,uPaversRelief,uAsphalt,uAsphaltRelief,uStreetSurface; uniform vec4 uStreetSurfaceBox;
 uniform sampler2D uTurf,uTurfRelief;
 uniform float uTurfReady;
@@ -96,6 +97,12 @@ void main(){
     vec2 p=vW.xz-uReceptionFloor.xy;
     float d=dot(p,uReceptionFloor.zw);
     if(d<-.45 && d>-${hallPlan.depth} && abs(dot(p,vec2(uReceptionFloor.w,-uReceptionFloor.z)))<${hallPlan.halfWidth})discard;
+  }
+  // Level 00 of Gasthuisberg sits below the hillside.
+  if(uStreet>.5 && uSpoedFloor.w!=0.){
+    vec2 p=vW.xz-uSpoedFloor.xy;
+    float d=dot(p,uSpoedFloor.zw);
+    if(d<.03 && d>-${spoedPlan.depth} && abs(dot(p,vec2(uSpoedFloor.w,-uSpoedFloor.z)))<${spoedPlan.halfWidth})discard;
   }
   // GBA 393870. Keep the pavement beyond the two retaining walls.
   if(uStreet>.5 && uWilseleDrive.w!=0.){

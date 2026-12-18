@@ -1,3 +1,4 @@
+import { spoed, spoedPlan } from '../../../shared/spoed.ts';
 import { kater, katerPlan } from '../../../shared/kater.ts';
 import { via, viaPlan } from '../../../shared/via.ts';
 import { stan, stanPlan, stanSides } from '../../../shared/stan.ts';
@@ -73,6 +74,8 @@ export const rainCover = /* glsl */ `
         ${stanSides.map(({a,b,c}) => `dot(cornerBar, vec2(${a},${b})) < ${-c}`).join(' && ')}) return true;
     vec2 guides = ${local(via)};
     if (p.y < 36.92 && abs(guides.x) < ${viaPlan.halfWidth} && guides.y > -${viaPlan.depth} && guides.y < .16) return true;
+    vec2 bay = ${local(spoed)};
+    if (p.y < 62.1 && abs(bay.x - (${spoedPlan.centre})) < ${spoedPlan.halfWidth} && bay.y > -${spoedPlan.depth} && bay.y < .16) return true;
     vec2 jazz = ${local(kater)};
     if (p.y < 24.36 && abs(jazz.x) < ${katerPlan.halfWidth} && jazz.y > -${katerPlan.depth} && jazz.y < .16) return true;
     vec2 atrium = ${local(zarza)};

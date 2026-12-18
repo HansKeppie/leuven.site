@@ -1,3 +1,4 @@
+import { spoed, spoedPlan } from '../../../shared/spoed.ts';
 import { kater, katerPlan } from '../../../shared/kater.ts';
 import { via, viaPlan } from '../../../shared/via.ts';
 import { stan } from '../../../shared/stan.ts';
@@ -66,7 +67,7 @@ const diestLights = eastDisplays.flatMap(({ name, x, z, width, yaw }) => {
   }));
 });
 
-const displaysBySite = [...fittedFronts, kater, via, stan, zarza, valck, taste, otomat, nosh, staal, mok, madmum, besloten, raffat, baracca, domus, frietverslinder, martens, motoutlet, tajPassage, torfs];
+const displaysBySite = [...fittedFronts, spoed, kater, via, stan, zarza, valck, taste, otomat, nosh, staal, mok, madmum, besloten, raffat, baracca, domus, frietverslinder, martens, motoutlet, tajPassage, torfs];
 
 function windowDisplay(
   [name, street, type, x, z, rotation, width]: Shop,
@@ -356,6 +357,7 @@ export function highStreets(
       shops.push(['Het Besloten Land', 'Parijsstraat', 'books', besloten.x, besloten.z, besloten.yaw, 5.96]);
       shops.push(['Baracca', 'Tiensestraat', 'restaurant', baracca.x, baracca.z, baracca.yaw, 10.36]);
       shops.push(['ViaVia', 'Naamsesteenweg', 'cafe', via.x, via.z, via.yaw, 2 * viaPlan.halfWidth]);
+      shops.push(['Spoed UZ Leuven', 'Herestraat', 'hospital', spoed.x, spoed.z, spoed.yaw, 2 * spoedPlan.halfWidth]);
       shops.push(['De Blauwe Kater', 'Mechelsestraat', 'cafe', kater.x, kater.z, kater.yaw, 2 * katerPlan.halfWidth]);
       shops.push(['Zarza', 'Bondgenotenlaan', 'restaurant', zarza.x, zarza.z, zarza.yaw, zarza.width]);
       shops.push(['De Valck', 'Tiensestraat', 'restaurant', valck.x, valck.z, valck.yaw, 6.69]);

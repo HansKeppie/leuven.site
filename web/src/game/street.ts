@@ -1,3 +1,4 @@
+import { spoed, spoedArrival, emergencyRoom } from '../../../shared/spoed.ts';
 import { kater, katerArrival, jazzRoom, katerDoor, katerSteps } from '../../../shared/kater.ts';
 import { via, viaArrival, travelCafe, viaDoor, viaSteps } from '../../../shared/via.ts';
 import { stan, stanArrival, stanRoom, stanSteps } from '../../../shared/stan.ts';
@@ -785,8 +786,9 @@ export function enterStreet(
   const stanLink = !resuming && stanArrival(start);
   const viaLink = !resuming && viaArrival(start);
   const katerLink = !resuming && katerArrival(start);
-  const aisle = katerLink || viaLink || stanLink || zarzaLink || valckLink || trenteLink || tasteLink || otomatLink || noshLink || steelLink || guzziLink || mokLink || coffeeLink || comicLink || raffatLink || pizzaLink || lunchLink || tapLink || bookLink || (!resuming && cafeArrival(start));
-  const entryFile = katerLink ? kater.file : viaLink ? via.file : stanLink ? stan.file : zarzaLink ? zarza.file : valckLink ? valck.file : trenteLink ? trente.file : tasteLink ? taste.file : otomatLink ? otomat.file : noshLink ? nosh.file : steelLink ? staal.file : guzziLink ? guzzi.file : mokLink ? mok.file : coffeeLink ? madmum.file : comicLink ? besloten.file : raffatLink ? raffat.file : pizzaLink ? baracca.file : lunchLink ? lukemieke.file : tapLink ? domus.file : bookLink ? barboek.file : werf.file;
+  const spoedLink = !resuming && spoedArrival(start);
+  const aisle = spoedLink || katerLink || viaLink || stanLink || zarzaLink || valckLink || trenteLink || tasteLink || otomatLink || noshLink || steelLink || guzziLink || mokLink || coffeeLink || comicLink || raffatLink || pizzaLink || lunchLink || tapLink || bookLink || (!resuming && cafeArrival(start));
+  const entryFile = spoedLink ? spoed.file : katerLink ? kater.file : viaLink ? via.file : stanLink ? stan.file : zarzaLink ? zarza.file : valckLink ? valck.file : trenteLink ? trente.file : tasteLink ? taste.file : otomatLink ? otomat.file : noshLink ? nosh.file : steelLink ? staal.file : guzziLink ? guzzi.file : mokLink ? mok.file : coffeeLink ? madmum.file : comicLink ? besloten.file : raffatLink ? raffat.file : pizzaLink ? baracca.file : lunchLink ? lukemieke.file : tapLink ? domus.file : bookLink ? barboek.file : werf.file;
   let entranceWait = 0;
   let coffee: THREE.Object3D | undefined;
   let currentJump: ReturnType<typeof jumpFrom> | undefined,
@@ -1842,6 +1844,8 @@ export function enterStreet(
       ['margherita', visitRoom('Nosh', bagelBar), 'nosh bagels pancakes ontbijt naamsestraat 14'],
       ['margherita', visitRoom('Bar Stan', stanRoom), 'bar stan coffee koffie ontbijt frans nensstraat 1 constantin meunierstraat'],
       ['margherita', visitRoom('ViaVia', travelCafe), 'viavia via via heverlee reiscafé travels naamsesteenweg 227 229'],
+      ['tafelrond', visitRoom('Spoed UZ Leuven', emergencyRoom),
+        'gasthuisberg ziekenhuis emergency room hospital spoedgevallen ambulance herestraat 49'],
       ['margherita', visitRoom('De Blauwe Kater', jazzRoom), 'de blauwe kater mechelsestraat 51 jazz blues cafe'],
       ['margherita', visitRoom('Zarza', glassRoom), 'zarza restaurant skylight piano lichtstraat bondgenotenlaan 92'],
       ['margherita', visitRoom('De Valck', musselRoom), 'de valck brasserie mosselen mussels tiensestraat 10'],
@@ -2413,6 +2417,16 @@ export function enterStreet(
         ...guides, room: travelCafe, site: viaDoor, name: 'ViaVia',
         height: height + travelCafe.y, pavement: 1.25, detail: 'Travel guides and woven lights',
         action: guides.inside ? 'Back to Naamsesteenweg (E)' : 'Enter ViaVia (E)',
+        help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+      };
+    }
+    const emergency = emergencyRoom.visit(person);
+    if (emergency) {
+      const height = windows.loadedHeight(spoed.file);
+      if (height !== undefined) return {
+        ...emergency, room: emergencyRoom, site: spoed, name: 'Spoed UZ Leuven',
+        height: height + emergencyRoom.y, pavement: 1.85, detail: 'Covered drop-off on level 00',
+        action: emergency.inside ? 'Back to Herestraat (E)' : 'Enter Spoed (E)',
         help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
       };
     }
@@ -3683,6 +3697,8 @@ export function enterStreet(
                   const pace = currentJump ? 1 : viaSteps.pace(p, input.sprint);
                   return travelCafe.walk(nav, p, dx * pace, dz * pace);
                 }
+                if (emergencyRoom.nearby(p) && windows.loadedHeight(spoed.file) !== undefined)
+                  return emergencyRoom.walk(nav, p, dx, dz);
                 if (jazzRoom.nearby(p) && windows.loadedHeight(kater.file) !== undefined) {
                   const pace = currentJump ? 1 : katerSteps.pace(p, input.sprint);
                   return jazzRoom.walk(nav, p, dx * pace, dz * pace);
@@ -4103,7 +4119,7 @@ export function enterStreet(
       flight.wing,
       car.posed || fall.active,
       stairs,
-      publicRoom?.room === bookshop || publicRoom?.room === lunchRoom || publicRoom?.room === trattoria || publicRoom?.room === mokBar || publicRoom?.room === steelCafe || publicRoom?.room === bagelBar || publicRoom?.room === travelCafe || publicRoom?.room === jazzRoom || publicRoom?.room === stanRoom || publicRoom?.room === glassRoom || publicRoom?.room === musselRoom || publicRoom?.room === latticeRoom || publicRoom?.room === salon || publicRoom?.room === pizzaHall || publicRoom?.room === coffeeHouse || publicRoom?.room === comicShop || publicRoom?.room === pizzeria || publicRoom?.room === peacockRoom ? cafeCamera({ u: 0, d: publicRoom.d }) :
+      publicRoom?.room === bookshop || publicRoom?.room === lunchRoom || publicRoom?.room === trattoria || publicRoom?.room === mokBar || publicRoom?.room === steelCafe || publicRoom?.room === bagelBar || publicRoom?.room === travelCafe || publicRoom?.room === emergencyRoom || publicRoom?.room === jazzRoom || publicRoom?.room === stanRoom || publicRoom?.room === glassRoom || publicRoom?.room === musselRoom || publicRoom?.room === latticeRoom || publicRoom?.room === salon || publicRoom?.room === pizzaHall || publicRoom?.room === coffeeHouse || publicRoom?.room === comicShop || publicRoom?.room === pizzeria || publicRoom?.room === peacockRoom ? cafeCamera({ u: 0, d: publicRoom.d }) :
       atWerf ? cafeCamera(atWerf) :
       taproom.nearby(person) ? taproomCamera(person, windows.loadedHeight(domus.file)) :
       spiral.at !== undefined ? { length: 0.79, open: p => p.y < ground + 2.92 } :

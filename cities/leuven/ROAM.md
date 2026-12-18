@@ -529,6 +529,18 @@ node --import tsx cities/leuven/bake/verify-rain-switch.mjs http://127.0.0.1:878
 node --import tsx cities/leuven/bake/verify-rain-switch.mjs http://127.0.0.1:8787 shots/first-shower-fallback --no-parallel
 ```
 
+## Spoed at Gasthuisberg
+
+Open [Herestraat](https://leuven.site/?roam=-2043.59968,378.36394,0.45595&camera=first&pitch=0.18&light=day&torch=off) or search for **Gasthuisberg** in Explore. Follow the arrows through the right-hand lane of **Spoed UZ Leuven** on foot. Press **E** or tap the action to enter the covered arrival or return to the street.
+
+The [Blender generator](bake/spoed.py) fits two sloping aprons to the street. The right portal is the walkable route. The public bay is level behind it. The [shared plan](../../shared/spoed.json) sets the floor height and the opening in the hillside. See [building references](SOURCES.md) for the shortened approach.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/spoed.py
+npm test -- cities/leuven/tests/spoed.test.ts
+node --import tsx cities/leuven/bake/verify-spoed.mjs http://localhost:8787 shots/spoed
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.

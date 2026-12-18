@@ -1,3 +1,4 @@
+import { spoed, spoedPlan, emergencyRoom } from '../../../shared/spoed.ts';
 import { kater, jazzRoom, katerPlan } from '../../../shared/kater.ts';
 import { via, travelCafe, viaPlan } from '../../../shared/via.ts';
 import { stan, stanRoom, stanGlazing } from '../../../shared/stan.ts';
@@ -322,6 +323,17 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       const i = uRoomCount.value++;
       uRooms.value[i].set(via.x, via.z, Math.sin(via.yaw), Math.cos(via.yaw));
       uRoomSize.value[i].set(viaPlan.halfWidth, shop.position.y - .38, shop.position.y + 3.58, viaPlan.depth);
+      return;
+    }
+    if (file === spoed.file) {
+      // The public lane is to the right of the central pier. The
+      // level bay cuts into the hill as well as the existing wall.
+      if (uRoomCount.value >= uRooms.value.length) return;
+      const i = uRoomCount.value++;
+      const { x, z } = emergencyRoom.at(spoedPlan.centre, 0);
+      uRooms.value[i].set(x, z, Math.sin(spoed.yaw), Math.cos(spoed.yaw));
+      uRoomSize.value[i].set(spoedPlan.halfWidth, shop.position.y - .75, shop.position.y + 3.78, spoedPlan.depth);
+      U.uSpoedFloor.value.copy(uRooms.value[i]);
       return;
     }
     if (file === kater.file) {
@@ -1707,6 +1719,9 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     if (file === via.file && kind === 'ShopGlass') surface.opacity = .124;
     if (file === via.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       viaLight(surface);
+    if (file === spoed.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial) {
+      surface.emissive.setRGB(.055, .074, .078);
+    }
     if (file === kater.file && kind === 'ShopGlass') surface.opacity = .124;
     if (file === kater.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       katerLight(surface);
@@ -1854,7 +1869,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         };
       }
       shop.add(model);
-      if (detached || frontage || file === lukemieke.file || file === domus.file || file === raffat.file || file === mok.file || file === staal.file || file === trente.file || file === taste.file || file === kater.file || file === via.file || file === stan.file || file === zarza.file || file === valck.file || file === otomat.file || file === nosh.file || file === madmum.file || file === besloten.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
+      if (detached || frontage || file === lukemieke.file || file === domus.file || file === raffat.file || file === mok.file || file === staal.file || file === trente.file || file === taste.file || file === spoed.file || file === kater.file || file === via.file || file === stan.file || file === zarza.file || file === valck.file || file === otomat.file || file === nosh.file || file === madmum.file || file === besloten.file || file === baracca.file || file === werf.file || file === kaminsky.file || file === loempia.file || file === fakbar.file || file === medina.file || file === craenendonck.file ||
           file === galerieLouisPierre.file || file === tweebronnen.file || file === meiers.file ||
           layensSites.some(({ walls }) => file === walls[0].file)) {
         openings.add(opening);
@@ -1871,6 +1886,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     stock: undefined,
     dispose() {
       disposed = true;
+      if (file === spoed.file) U.uSpoedFloor.value.set(0, 0, 0, 0);
       if (file === crelanDD.file) U.uWilseleDrive.value.set(0, 0, 0, 0);
       if (file === grensstraat.file) U.uGrensDrive.value.set(0, 0, 0, 0);
       if (file === werf.file) cafeLanterns(-100, 0);
