@@ -22,7 +22,7 @@ export interface Explorer extends RoamDrop {
   riding: boolean;
   velocity: number;
 }
-export const STREET_LIGHT_MODES = ['live', 'day', 'night', 'dusk'] as const;
+export const STREET_LIGHT_MODES = ['live', 'day', 'night', 'dusk', 'morning'] as const;
 export type StreetLightMode = typeof STREET_LIGHT_MODES[number];
 export const STREET_EYE_HEIGHT = 1.72;
 export const JUMP_DURATION_MS = 750;

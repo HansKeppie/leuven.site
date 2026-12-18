@@ -22,6 +22,7 @@ function localAsUtc(at: number) {
 
 export function streetSceneTime(mode: StreetLightMode, at: number) {
   if (mode === 'live') return at;
+  if (mode === 'morning') return Date.UTC(new Date(at).getUTCFullYear(), 5, 21, 5, 36);
   if (mode === 'day') return Date.UTC(new Date(at).getUTCFullYear(), 6, 12, 12, 15);
   const localDay = Math.floor(localAsUtc(at) / 86_400_000) * 86_400_000;
   if (mode === 'dusk') {

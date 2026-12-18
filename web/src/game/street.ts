@@ -760,6 +760,7 @@ export function enterStreet(
     h('option', { value: 'dusk' }, 'Sunset'),
     h('option', { value: 'night' }, 'Midnight'),
     h('option', { value: 'live' }, 'Leuven time'),
+    h('option', { value: 'morning' }, 'Summer morning'),
   );
   const weather = h(
     'select',

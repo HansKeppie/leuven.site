@@ -318,6 +318,10 @@ While seated, press **P** or tap **Take postcard**. Type a short message and cho
 
 [Compare the wall, windows and door](bake/verify-room-visibility.mjs) in a 375 px view on mini. When facing the solid brick pier, De Werf went from two interior draws per frame to zero. At the blank wall on Collegeberg, Pepas went from three to zero. The same windows still showed two and four draws respectively. Over 90 frames per view the 95th percentile stayed within 16.7–16.8 ms on this desktop. [Check both thresholds and the edges of the camera view](tests/roomVisibility.test.ts). Inside the doorway the room stays visible throughout a turn.
 
+[See the summer morning light](https://leuven.site/?roam=71.91061,299.51283,4.753&camera=first&pitch=-0.52&light=morning) or choose **Summer morning** under **Street lighting**. Compare the shadows of the window bars, cups and bowls with the same view in rain. On **Leuven time**, the sun moves across the tables and floor. The projection uses the estimated sizes of the windows, doorway and awning in the model.
+
+[Trace a ray through the lower sash](tests/cafeSun.test.ts) and [compare the same table at 07:00, 07:36 and 08:30 in June](bake/verify-cafe-sun.mjs). On mini in desktop Chrome, the room took one draw per frame during the 90-frame morning sample. The 95th percentile frame time was 17 ms with the test clock set to 07:36.
+
 ### Pepas at Naamsestraat 36
 
 [Face the corner door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or search for **Pepas Vegan Frituur** under **Explore**. Walk straight through the doorway. Turn towards the lit snack case, look right for the neon above the bench and look back at Collegeberg through the side window. Walk back out or use **E** to return to the street. In third person, the view switches to first person inside and returns to the previous view outside.

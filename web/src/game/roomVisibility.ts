@@ -16,14 +16,15 @@ export const chipWindows: readonly Opening[] = [
   [{ x: -7.44, z: 297.47 }, { x: -4.06, z: 298.45 }, 0.48, 2.51],
 ];
 
+export const cafeBays = [
+  [-7.81, 2.145],
+  [-4.773, 2.145],
+  [-2.29, 2.145],
+  [3.813, 2.821],
+] as const;
 const cafeWindows: readonly Opening[] = [
   [deWerf.point(-0.69, 0.16), deWerf.point(0.69, 0.16), 0.53, 3.0],
-  ...[
-    [-8.88, -6.74],
-    [-5.843, -3.702],
-    [-3.361, -1.22],
-    [2.403, 5.223],
-  ].map(([left, right]): Opening => [deWerf.point(left, 0.16), deWerf.point(right, 0.16), 0.869, 3.0]),
+  ...cafeBays.map(([x, w]): Opening => [deWerf.point(x - w / 2, 0.16), deWerf.point(x + w / 2, 0.16), 0.869, 3.0]),
 ];
 
 // Test the whole rectangle against each plane of the current view.
