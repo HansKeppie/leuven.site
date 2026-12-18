@@ -72,6 +72,23 @@ export function noshLight(surface: MeshStandardMaterial) {
         float ripple=texture2D(uGrain,st*vec2(.34,.112)).r;
         diffuseColor.rgb*=.57+.61*ripple;
         lightBox=(.27+1.19*smoothstep(.94,2.52,p.y))*(.46+.76*ripple);
+      }else if(abs(p.z+12.789)<.23 && p.y>1.098 && p.y<1.2 && p.x> -3.2 && p.x<.88){
+        // The cut halves sit on an oak board just past the display.
+        // Keep the steel counter and jars out of the crumb texture.
+        vec2 q=vec2(p.x-.625-(p.z+12.789)*${noshPlan.skew},p.z+12.789);
+        float ring=length(vec2(abs(q.x)-.098,q.y));
+        if(p.x>.32 && p.y<1.11){
+          float timber=texture2D(uGrain,q*vec2(.58,12.4)).r;
+          diffuseColor.rgb*=.63+.63*timber;
+          shade*=.28+.72*smoothstep(.017,.041,abs(ring-.055));
+        }else if((p.x>.32 && p.y<1.143) || (p.x<.12 && p.y>1.132)){
+          vec2 uvBread=p.xz+vec2(.43,.91)*p.y;
+          float crumb=texture2D(uGrain,uvBread*5.7).g;
+          float toast=texture2D(uGrain,uvBread*1.15).r;
+          diffuseColor.rgb*=.36+.65*crumb+.54*toast;
+          shade*=.42+.58*smoothstep(1.11,1.128,p.y);
+          if(p.x>.32)shade*=.49+.51*smoothstep(.022,.048,ring);
+        }
       }else if(diffuseColor.r>diffuseColor.g*1.25)diffuseColor.rgb*=.69+.59*noiseTex;
       if(abs(p.y-.783)<.07 && side>2.93 && abs(dz)<.475){
         shade*=.35+.65*smoothstep(.035,.124,length(vec2(side-4.025,dz+.213)));

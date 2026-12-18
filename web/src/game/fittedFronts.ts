@@ -1727,6 +1727,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       const model = scene.clone();
       model.traverse((o) => {
         if (o instanceof T.Mesh) o.material = material(o.name.split('_').at(-1)!);
+        if (file === nosh.file && o.name.startsWith('Nosh_Bagel')) o.visible = false;
         if (file === raffat.file) o.layers.enable(reservationLayer);
       });
       if (rail) {

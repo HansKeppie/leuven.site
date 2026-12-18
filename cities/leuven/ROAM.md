@@ -579,6 +579,21 @@ npm test -- cities/leuven/tests/otomat.test.ts
 node --import tsx cities/leuven/bake/verify-otomat.mjs http://127.0.0.1:8787 shots/otomat
 ```
 
+### Build a bagel at Nosh
+
+[Start to the left of the glass booth](https://leuven.site/?roam=10.10565,146.45980,1.29974&camera=first&pitch=-0.16&light=day&torch=off). Press **F** and **1** to take the ticket. Walk straight towards the Fresh Bagels sign. Press **F** again at the counter. Tap a choice or use **1** and **2**.
+
+Pick sesame, cream cheese and cucumber. When the guest changes their mind, replace just the cucumber with tomato, then wrap the bagel. On the next ticket, swap the spread under the tomato. You can close the ticket and reopen it in the café. Going outside ends the shift.
+
+The [ticket](../../web/src/game/bagelOrder.ts) is fictional. The [counter camera](../../web/src/game/bagelCounter.ts) shows the same two bagels as the display. The cook’s board, cut halves, fillings and paper sleeve share the room material. They appear only for a new view of the order.
+
+[Check the order and retry rules](tests/bagelOrder.test.ts). [Walk from the booth to the counter and serve two orders in English and Dutch](bake/verify-bagels.mjs).
+
+```sh
+npm test -- cities/leuven/tests/bagelOrder.test.ts cities/leuven/tests/nosh.test.ts
+node cities/leuven/bake/verify-bagels.mjs http://127.0.0.1:8787 shots/bagels
+```
+
 ### Nosh at Naamsestraat 14
 
 [Face the blue door](https://leuven.site/?roam=19.41993,147.01491,1.4981&camera=first&pitch=0.16). Walk through or press **E**. Turn slightly left after the door to pass the long table. Follow the left bench past the flower vase and the amber glass booth. [Look over the sesame bagels](https://leuven.site/?roam=4.09852,144.82506,1.4981&camera=first&pitch=-0.32&light=dusk), then walk around the other side of the booth and look for the round mirror on the brick wall. Take the gap between the booth and the long table to get back to the door.

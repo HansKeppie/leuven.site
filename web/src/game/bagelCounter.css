@@ -1,0 +1,88 @@
+.street-ui .window-puzzle.bagel-counter {
+  width: min(94vw, 512px);
+  background: #102f36;
+  color: #fff3da;
+  border-color: #e7af65;
+}
+.bagel-counter header span {
+  font: 800 14px/1 system-ui;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.bagel-counter .bagel-slip {
+  background: #fff2d6;
+  color: #412714;
+  border-radius: 6px;
+  padding: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  font: 650 clamp(12px, 3vw, 16px) / 1.25 system-ui;
+}
+.bagel-slip span {
+  padding: 5px 6px;
+  border-radius: 4px;
+}
+.bagel-slip .current {
+  background: #ffba62;
+  box-shadow: inset 0 -2px #af5322;
+}
+.bagel-counter canvas {
+  width: 100%;
+  height: auto;
+  margin-top: 10px;
+  border-radius: 8px;
+  vertical-align: middle;
+}
+.bagel-counter p {
+  margin: 12px 0;
+  font: 500 15px/1.35 system-ui;
+  color: #fff2dc;
+}
+.bagel-choices {
+  display: flex;
+  gap: 6px;
+}
+.street-ui .bagel-choices button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  padding: 9px 5px;
+  white-space: normal;
+  border-radius: 9px;
+  font-size: clamp(13px, 3vw, 16px);
+  background: #ffd58b;
+  color: #332116;
+  font-weight: 720;
+}
+.street-ui .bagel-choices button:is(:hover, :focus-visible) {
+  background: #ffb955;
+  outline: 2px solid #fff4d6;
+}
+.bagel-choices kbd {
+  font: 700 12px system-ui;
+  margin-right: 7px;
+  color: #673515;
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .street-ui .window-puzzle.bagel-counter {
+    width: 96vw;
+    padding: 10px 14px;
+  }
+  .bagel-counter h2 {
+    margin: 4px 0 8px;
+  }
+  .bagel-counter canvas:not([hidden]) {
+    float: left;
+    width: 45%;
+    margin: 0 12px 0 0;
+  }
+  .bagel-counter .bagel-slip {
+    margin-bottom: 10px;
+  }
+  .bagel-counter p {
+    margin: 6px 0;
+    font-size: 13px;
+  }
+}

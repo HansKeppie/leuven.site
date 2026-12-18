@@ -211,7 +211,7 @@ def booth():
         bulbs.append((0, 2.309, z + t, 0.082))
 
 
-def bagel(x, y, z):
+def bagel(x, y, z, poppy=False):
     # A browned torus, a real opening and individual sesame seeds.
     pts = []
     n, m = 18, 8
@@ -229,14 +229,16 @@ def bagel(x, y, z):
         add(
             pts,
             [(v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j + 1)) for i in range(n)],
-            ["bc6b29", "d5893c", "dc9548", "ac5827", "b4632c", "d69b58", "d48b44", "b96425"][j],
+            "8f4223"
+            if poppy
+            else ["bc6b29", "d5893c", "dc9548", "ac5827", "b4632c", "d69b58", "d48b44", "b96425"][j],
             n,
         )
     for i in range(13):
         a = i * 2.4
         r = rng.uniform(0.04, 0.068)
         u, t = x + r * cos(a), z - r * sin(a)
-        rod((u, y + 0.027, t), (u + 0.006, y + 0.029, t + 0.002), 0.0025, "f4deb1", 4)
+        rod((u, y + 0.027, t), (u + 0.006, y + 0.029, t + 0.002), 0.0025, "211c2c" if poppy else "f4deb1", 4)
 
 
 def breakfast(x, z):
@@ -268,7 +270,7 @@ def counter():
         x = -2.937 + i * 0.406
         turned(x, 1.093, z - 0.22, [(0, 0.184), (0.039, 0.191)], wood, 10)
         for k in (-1, 1):
-            bagel(x + 0.086 * k, 1.164, z - 0.203)
+            bagel(x + 0.086 * k, 1.164, z - 0.203, k > 0)
     for x in (-3.421, 0.348):
         for t in (-0.42, -0.036):
             box(x, 1.316, z + t, 0.034, 0.479, 0.03, brass)
@@ -364,6 +366,143 @@ def finish_room(name):
     save(name)
 
 
+def worktop():
+    # Keep the cut faces circular on the angled counter. The lid rests
+    # beside the bottom half until the cook wraps the order.
+    z = p["counter"] - 0.229
+
+    def part(name):
+        move(0, 0.625 - p["skew"] * z, 1.109 + floor, z)
+        save("Nosh_Bagel" + name + "_Room")
+
+    box(0.625, 1.1, z, 0.464, 0.018, 0.28, oak)
+    for k in (-1, 1):
+        for i in range(2):
+            box(0.625, 1.1091, z + k * (0.116 + 0.009 * i), 0.443, 0.0008, 0.004, navy)
+    finish_room("Nosh_BagelBoard_Room")
+
+    def ring(x, y, r, profile, n=36):
+        for (r0, h0, c), (r1, h1, _) in zip(profile, profile[1:]):
+            verts = []
+            for j in range(n):
+                theta = 2 * pi * j / n
+                radius = r * (1 + 0.024 * cos(theta * 3) + 0.011 * sin(theta * 7))
+                for d, h in ((r0, h0), (r1, h1)):
+                    verts.append((x + (radius + d) * cos(theta), y + h, -(radius + d) * sin(theta)))
+            add(verts, [(i, (i + 2) % (2 * n), (i + 3) % (2 * n), i + 1) for i in range(0, n * 2, 2)], c, n)
+
+    x = -0.098
+    for dark, name in [(False, "Sesame"), (True, "Poppy")]:
+        crust = "823818" if dark else "bc6025"
+        toast = "a65728" if dark else "d68637"
+        ring(
+            x,
+            0,
+            0.055,
+            [
+                (0.014, 0, crust),
+                (0.026, 0.007, toast),
+                (0.031, 0.017, crust),
+                (0.031, 0.029, "ffdc99"),
+                (-0.031, 0.029, toast),
+                (-0.029, 0.013, crust),
+                (-0.014, 0, crust),
+            ],
+        )
+        ring(
+            -x,
+            0,
+            0.055,
+            [
+                (0.030, 0, crust),
+                (0.032, 0.009, toast),
+                (0.027, 0.021, crust),
+                (0.017, 0.029, toast),
+                (-0.014, 0.03, crust),
+                (-0.028, 0.018, toast),
+                (-0.03, 0, crust),
+            ],
+        )
+        speck = Random(87)
+        for i in range(58):
+            a = i * 2.399
+            r = speck.uniform(0.042, 0.069)
+            u, v = r * cos(a), r * sin(a)
+            rod(
+                (-x + u, 0.030, v),
+                (-x + u + 0.005 * sin(3 * a), 0.031, v + 0.005 * cos(3 * a)),
+                0.0018,
+                "222339" if dark else "fff4c6",
+                5,
+            )
+            if i % 2 == 0:
+                rod((x + u, 0.029, v), (x + u, 0.0296, v), speck.uniform(0.0006, 0.0023), "e3b46d", 5)
+        part(name)
+
+    for name, c, edge in [("Cheese", "fff4df", "e7cda2"), ("Avocado", "b7d641", "79a127")]:
+        ring(
+            x,
+            0.029,
+            0.056,
+            [
+                (0.03, 0, edge),
+                (0.032, 0.006, c),
+                (0.026, 0.012, c),
+                (0.015, 0.009, edge),
+                (0.011, 0.011, c),
+                (-0.008, 0.01, c),
+                (-0.022, 0.013, edge),
+                (-0.028, 0.006, edge),
+                (-0.028, 0, edge),
+            ],
+        )
+        for i in range(15):
+            a = i * 2.4
+            u, v = x + 0.057 * cos(a), 0.057 * sin(a)
+            rod((u, 0.04, v), (u + 0.004, 0.042, v - 0.006), 0.0014, "446e33" if name == "Cheese" else "47882d", 4)
+        part(name)
+
+    for name, peel, flesh, juice, seed in [
+        ("Tomato", "b62a1e", "ef4733", "f9783f", "ffbf67"),
+        ("Cucumber", "346234", "c9e672", "9cc14c", "fff0ac"),
+    ]:
+        for i in range(5):
+            a = i * pi * 0.4 + 0.24
+            u, v = x + 0.053 * cos(a), 0.053 * sin(a)
+            y = 0.042 + 0.0007 * i
+            turned(u, y, v, [(0, 0.033), (0.008, 0.033)], peel, 20)
+            turned(u, y + 0.0081, v, [(0, 0.030), (0.0006, 0.030)], flesh, 20)
+            for k in range(3):
+                b = a + 2 * pi * k / 3
+                t, s = u + 0.016 * cos(b), v + 0.016 * sin(b)
+                turned(t, y + 0.0088, s, [(0, 0.009), (0.00045, 0.009)], juice, 8)
+                for side in (-1, 1):
+                    end = (t + side * 0.004 * cos(b), y + 0.0094, s + side * 0.004 * sin(b))
+                    rod(end, (end[0] + sin(b) * 0.003, y + 0.0095, end[2] - cos(b) * 0.003), 0.0018, seed, 4)
+        part(name)
+
+    # A paper sleeve with folded ends, a teal band and a round seal.
+    box(0, 0.0015, 0, 0.405, 0.002, 0.233, "efdcb9")
+    box(0, 0.046, 0, 0.191, 0.092, 0.183, "eee0bb")
+    for k in (-1, 1):
+        add(
+            [
+                (k * 0.095, 0.003, 0.091),
+                (k * 0.095, 0.091, 0.091),
+                (k * 0.106, 0.047, 0.003),
+                (k * 0.095, 0.091, -0.091),
+                (k * 0.095, 0.003, -0.091),
+            ],
+            [(0, 1, 2), (2, 3, 4)],
+            "c5986b",
+        )
+        add([(k * 0.095, 0.092, 0.09), (k * 0.106, 0.045, 0), (k * 0.095, 0.092, -0.09)], [(0, 1, 2)], "fff4de")
+    box(0, 0.046, 0, 0.062, 0.093, 0.185, navy)
+    turned(0, 0.093, 0, [(0, 0.041), (0.002, 0.041)], "db7637", 28)
+    ring(0, 0.095, 0.023, [(0.004, 0, "ffe2a5"), (0.004, 0.001, "ffe2a5"), (-0.004, 0.001, "ffe2a5")], 24)
+    part("Wrapped")
+
+
 begin()
 street()
 shell()
@@ -375,6 +514,7 @@ breakfast(-3.914, -3.446)
 bagel(-3.937, 0.822, -1.724)
 bagel(3.91, 0.822, -5.144)
 finish_room("Nosh_Room")
+worktop()
 for x, y, z, r in bulbs:
     oval(x, y, z, r, r * 1.087, r, "ffe6a5", 7)
 finish_room("Nosh_Led")
