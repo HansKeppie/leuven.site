@@ -5,7 +5,7 @@ import type { Translate } from './navigationLanguage.ts';
 import { Pizza, crust, hearth, atOven } from './pizza.ts';
 import './pizzaOven.css';
 
-export function pizzaOven(t: Translate, pause: () => void, focus: () => void) {
+export function pizzaOven(t: Translate, pause: () => void, focus: () => void, scrape: (height: number) => void) {
   const game = new Pizza();
   let floor: number | undefined;
   const start = h('button', { hidden: true, onclick: open });
@@ -71,7 +71,15 @@ export function pizzaOven(t: Translate, pause: () => void, focus: () => void) {
     } else if (game.stage === 'bake') {
       controls.replaceChildren(
         action('Turn pizza', () => game.turn(), 1),
-        action('Pull it out', () => game.pull(), 2),
+        action(
+          'Pull it out',
+          () => {
+            if (game.stage !== 'bake' || floor === undefined) return;
+            game.pull();
+            scrape(floor);
+          },
+          2,
+        ),
       );
       if (game.practice) controls.append(action('Add heat', () => game.addHeat(), 3));
     }

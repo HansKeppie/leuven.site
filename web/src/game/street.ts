@@ -1321,7 +1321,10 @@ export function enterStreet(
     person.pitch = 0.19;
   }, () => look.focus());
   const chocolates = chocolateCounter(t, pauseAtCounter, () => look.focus());
-  const oven = pizzaOven(t, pauseAtCounter, () => look.focus());
+  const oven = pizzaOven(t, () => {
+    unlock();
+    pauseAtCounter();
+  }, () => look.focus(), height => audio.pizzaPeel(height));
   const lunch = lunchGame(t, pauseAtCounter, () => look.focus());
   const booking = reservationCard(t, pauseAtCounter, () => look.focus());
   const plates = tableCards(t, scene, pauseAtCounter, () => look.focus());
@@ -3618,6 +3621,7 @@ export function enterStreet(
     const atCounter = publicRoom?.room === chipShop;
     const cover = atCounter ? 1 - THREE.MathUtils.smoothstep(publicRoom.d, -1.7, .59) : 0;
     audio.chipShop(cover);
+    audio.kitchen(publicRoom?.room === pizzeria ? publicRoom : undefined);
     const rainLevelHere = enclosed || wardrobe.panel.open || (room && !atCounter) ? .19 : 1 - .81 * cover;
     audio.rain(U.uShower.value * rainLevelHere);
     const distance = Math.hypot(x - ox, z - oz),

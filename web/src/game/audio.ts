@@ -5,6 +5,7 @@ import { CITY } from '../../../shared/city.ts';
 import { playStreetSound, type StreetSound } from './livingSound.ts';
 import { RoadSound, type Vehicle } from './roadSound.ts';
 import { TerraceSound } from './terraceSound.ts';
+import { HearthSound } from './hearthSound.ts';
 import { DijleSound } from './dijleSound.ts';
 import type { Point3 } from '../../../shared/game.ts';
 import { Vector3 } from 'three';
@@ -31,6 +32,7 @@ export class GameAudio {
   private road = new RoadSound();
   private tables = new TerraceSound();
   private river = new DijleSound();
+  private hearth = new HearthSound();
   private listenerPosition = new Vector3();
 
   readonly levels = { effects: 0.8, ambience: 0.45 };
@@ -214,6 +216,15 @@ export class GameAudio {
     }
     this.counterCover = cover;
     this.fryer.gain.setTargetAtTime(.104 * cover, ctx.currentTime, .065);
+  }
+
+  kitchen(p?: { u: number; d: number; height: number }) {
+    if (this.ctx && this.ambience) this.hearth.update(this.ctx, this.ambience, this.audible ? p : undefined);
+  }
+
+  pizzaPeel(floor: number) {
+    if (!this.muted && this.levels.effects && this.ctx?.state === 'running' && this.effects)
+      this.hearth.slideOut(this.ctx, this.effects, floor);
   }
 
   private rainfall?: GainNode;
@@ -621,6 +632,7 @@ export class GameAudio {
     this.road.dispose();
     this.tables.dispose();
     this.river.dispose();
+    this.hearth.dispose();
     clearTimeout(this.chimeTimer);
 
     this.ambienceSources.forEach((source) => {

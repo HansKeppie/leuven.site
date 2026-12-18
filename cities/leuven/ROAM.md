@@ -425,6 +425,16 @@ The [oven model](bake/baracca.py) keeps the peel and dough in the room mesh. The
 node --import tsx cities/leuven/bake/verify-pizza.mjs http://127.0.0.1:8787 shots/pizza
 ```
 
+#### Listen to the open kitchen
+
+[Stand near the logs](https://leuven.site/?roam=210.54797,198.39671,1.86663&camera=first&pitch=-0.16&light=dusk&torch=off). Click or tap the scene to enable audio. Turn around, walk past the stools and listen from behind the timber screen. The fire grows quieter and the sharp pops soften. The crackle follows the ambience slider. Pulling out a pizza makes one short scrape on the effects channel.
+
+[Check the waveforms and the screen opening](tests/hearthSound.test.ts). [Measure both stereo channels, leave for the street, return five times and mute by touch](bake/verify-hearth.mjs). One loop runs at most. A short trip outside fades the sound, and after 1.2 seconds away it stops playing.
+
+```sh
+node --import tsx cities/leuven/bake/verify-hearth.mjs http://127.0.0.1:8787 shots/hearth
+```
+
 ### Domus at Tiensestraat 8
 
 [Start between the terrace tables](https://leuven.site/?roam=184.99668,124.41155,2.36841&camera=first&pitch=0.16) or search **Explore** for **Domus**. Walk through the green doorway or press **E** to enter. Continue past the timber tables and under the gallery to [the brass taps](https://leuven.site/?roam=175.1009,134.03668,2.36841&camera=first&pitch=-0.12). Turn around to [see the ironwork and chandelier](https://leuven.site/?roam=175.1009,134.03668,5.51&camera=first&pitch=0.16&light=dusk). Walk back through the door or use **E** to return to Tiensestraat.
