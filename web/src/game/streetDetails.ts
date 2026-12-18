@@ -1,3 +1,4 @@
+import { signSheet } from './signSheet.ts';
 import { streetInstances, type Stamp } from './streetInstances.ts';
 import { trafficSign } from './bierbeekstraat.ts';
 import { rectorSeats, rectorSigns, rectorShelter } from '../../../shared/rector.ts';
@@ -365,10 +366,16 @@ export function addStreetDetails(
       // the initial frame in the centre. Reuse these batches on return.
       buildCampus = () => {
         const signs = campusPrint();
-        const lettering = material({ map: signs, emissiveMap: signs, emissive: '#ffffff', emissiveIntensity: .39 });
+        const lettering = material({ map: signs, roughness: .69 });
         batch('Campus wayfinders', wayfinder(), finish, campusSigns.map(s => [s.x, s.z, s.yaw]));
         campusSigns.forEach(({ x, z, yaw, name }, i) => {
-          batch('Campus ' + name, signFaces(i), lettering, [[x, z, yaw]], false);
+          const board = batch('Campus ' + name, signFaces(i), lettering, [[x, z, yaw]], false)!;
+          // All four boards share this finish. The campus is built
+          // after the normal pass that applies the street lighting.
+          if (i === 0) {
+            receiveStreetSun(board);
+            signSheet(lettering);
+          }
         });
         batch('Spoed drop-off', bollard(), finish, dropOff.map(p => [p.x, p.z, 0]));
         for (const at of campusCrossings) {

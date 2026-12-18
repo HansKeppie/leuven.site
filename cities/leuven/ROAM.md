@@ -677,8 +677,11 @@ Start on [Ring Zuid](https://leuven.site/?roam=-1568,29.9,1.66164&camera=first&p
 
 [Ride towards Spoed](https://leuven.site/?roam=-1993.19529,354.03338,2.02675&camera=first&pitch=-0.09&light=day&torch=off) with **C** and **W**. Watch the front wheel rise over the crossing and look right for the green drop-off posts by the entrance. The two raised crossings use a [shared ten-centimetre rise](../../shared/gasthuisberg.ts) for street travel and [painted paving](../../web/src/game/campusDetails.ts). The [browser walk](bake/verify-campus-details.mjs) tests the two approaches, a wet night, the bicycle racks, both directions across the platform lane and a touch visit.
 
+[Face the Oost sign after dark](https://leuven.site/?roam=-1680,59,2.12132&camera=first&pitch=0.07&light=night&torch=off). Press **T** and pan sideways. Select **Rain** to see the lettering in the paving. The [sign material](../../web/src/game/signSheet.ts) returns light towards the torch or headlamp and fades as the viewpoint moves away from that axis. Its response is an artistic approximation of [retroreflection](https://highways.dot.gov/safety/other/visibility/nighttime-visibility-sign-retroreflectivity-frequently-asked-questions).
+
 ```sh
-npm test -- cities/leuven/tests/campusDetails.test.ts cities/leuven/tests/clinicRoute.test.ts
+npm test -- cities/leuven/tests/campusDetails.test.ts cities/leuven/tests/clinicRoute.test.ts cities/leuven/tests/reflectiveSigns.test.ts
+node --import tsx cities/leuven/bake/verify-reflective-signs.mjs http://localhost:8787 shots/reflective-signs
 node --import tsx cities/leuven/bake/verify-campus-details.mjs http://localhost:8787 shots/campus
 ```
 
