@@ -1,3 +1,4 @@
+import type { MusselPot } from './musselPot.ts';
 import type { ConeCarry } from './coneCarry.ts';
 import type { TurnSteps } from './greetingFeet.ts';
 import { MathUtils } from 'three';
@@ -19,6 +20,7 @@ export type Greeting = {
   reach: number;
   reply?: boolean;
   carry?: ConeCarry;
+  pot?: MusselPot;
   span?: number;
   guide?: number;
   direction?: number;

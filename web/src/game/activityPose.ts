@@ -173,9 +173,20 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
         j.quaternion.copy(q);
       }
       if (frame.kind === 'greeting') {
+        const turn = owner.getWorldQuaternion(new T.Quaternion());
+        if (frame.pot) {
+          // Aim both palms at one rigid vessel, with elbows free to swing.
+          frame.pot.grip(owner);
+          for (const { sign, palm } of chains) {
+            palm?.(
+              owner.localToWorld(frame.pot.palm(sign, carryPoint)),
+              carryPole.set(sign * .54, -.73, -.39).applyQuaternion(turn),
+            );
+          }
+          return;
+        }
         // The courier carries on the left. The right arm can keep its
         // gait, wave independently or reach to receive the cone.
-        const turn = owner.getWorldQuaternion(new T.Quaternion());
         if (frame.carry) {
           leftPalm(
             owner.localToWorld(carryPoint.copy(frame.carry.palm)),

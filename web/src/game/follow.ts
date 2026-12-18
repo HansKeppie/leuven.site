@@ -64,6 +64,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       // Keep the full wave in view on a narrow portrait screen.
       if (reply) {
         reply.span = enabled ? 1 : Math.min(1, cam.aspect * .91);
+        reply.pot?.update(dt, speed, still, !enabled);
         reply.carry?.update(dt, speed, facing, still, !enabled, reply.span);
       }
       origin.copy(cam.position);
@@ -95,6 +96,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
           model.root.rotation.set(0, facing + Math.PI, 0, 'YXZ');
           model.update(dt, 0, false, coinTime !== undefined ? { kind: 'coin', time: coinTime } : reply);
           if (coinTime !== undefined || reply?.wave) sleeve.show();
+          if (reply?.pot && coinTime === undefined) grips.show();
           if (reply?.carry && coinTime === undefined) left.show();
         }
         return;
@@ -208,7 +210,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
         backwards,
         coinTime !== undefined
           ? { kind: 'coin', time: coinTime }
-          : phase !== undefined && reply?.carry ? { phase, floor, parcel: reply }
+          : phase !== undefined && (reply?.carry || reply?.pot) ? { phase, floor, parcel: reply }
           : reply ? reply : stairs ? { stairs } : (flight ?? (phase === undefined ? undefined : { phase, floor })),
       );
     },

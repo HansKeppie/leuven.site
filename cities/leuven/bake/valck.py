@@ -178,10 +178,20 @@ def dining():
                 rod((x + k * 0.399, 0, z + j * 0.249), (x - k * 0.374, 0.686, z + j * 0.249), 0.037, iron, 5)
             place(x - k * 0.291, z, k)
         turned(x, 0.785, z - 0.246, [(0, 0.049), (0.076, 0.056), (0.138, 0.027)], "527970", 8)
-        for k in (-1, 0, 1):
-            tip = (x + k * 0.057, 1.061 - 0.031 * abs(k), z - 0.246 + 0.03 * k)
-            rod((x, 0.894, z - 0.244), tip, 0.006, "42673a", 4)
-            oval(*tip, 0.032, 0.039, 0.037, ["d85530", "e3a330", "efc383"][k], 5)
+        # Four distinct ticket clues. Both colour and stem count identify a table.
+        colour = ("ce2535", "f7b910", "fffaf0", "b963c5")[i]
+        for j in range(i + 1):
+            k = j - 0.5 * i
+            tip = (x + 0.043 * (j % 2), 1.122 - 0.058 * (j % 2), z - 0.246 + 0.074 * k)
+            rod((x, 0.891, z - 0.244), tip, 0.005, "30673a", 5)
+            leaf = (x + 0.021 * (j % 2), 0.965 + j * 0.013, z - 0.246 + 0.035 * k)
+            oval(*leaf, 0.031, 0.016, 0.019, "518734", 6)
+            a, h, d = tip
+            petals = 5 if i != 3 else 4
+            for n in range(petals):
+                angle = 2 * pi * n / petals
+                oval(a + 0.019 * cos(angle), h, d + 0.019 * sin(angle), 0.023, 0.043 if i == 1 else 0.026, 0.022, colour, 6)
+            oval(a, h + 0.019, d, 0.016, 0.021, 0.015, ("8c1414", "e89311", "f4b437", "f4cd72")[i], 6)
         chair(p["chairs"][i], z)
     for z in (-1.61, -3.308, -7.535):
         box(-2.528, 0.746, z, 1.227, 0.079, 0.882, oak)

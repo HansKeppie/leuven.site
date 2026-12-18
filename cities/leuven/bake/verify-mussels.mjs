@@ -1,0 +1,209 @@
+import assert from 'node:assert/strict';
+import { musselRoom, valckPlan } from '../../../shared/valck.ts';
+import { streetWalk } from './streetWalk.mjs';
+const origin = process.argv[2] ?? 'http://127.0.0.1:8787';
+await streetWalk('De Valck orders', async ({ page, shot, position }) => {
+  if (new URL(origin).protocol === 'https:') {
+    await page.route('**/*', (route) => {
+      const req = route.request(),
+        url = new URL(req.url());
+      if (req.method() !== 'GET' || url.origin !== origin || url.pathname === '/api/stream') return route.abort();
+      return route.continue();
+    });
+    await page.context().routeWebSocket('**/*', (socket) => socket.close());
+  }
+  await page.addInitScript(() => {
+    localStorage.setItem('leuven.multiplayer', 'off');
+    localStorage.setItem('leuven.language.v1', window.name === 'small' ? 'nl' : 'en');
+    if (!sessionStorage.getItem('valckVisit')) {
+      sessionStorage.setItem('valckVisit', '1');
+      localStorage.setItem('leuven.stamps', '["Boekarest"]');
+      localStorage.setItem('leuven.postcards', '["Rechtestraat"]');
+    }
+  });
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  const panel = page.locator('.mussel-ticket[open]');
+  const session = await page.context().newCDPSession(page);
+  const touch = (type, ...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+  async function tap(b) {
+    await b.waitFor();
+    const box = await b.boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= page.viewportSize().width, b.toString());
+    await touch('touchStart', { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 2 });
+    await touch('touchEnd');
+  }
+  for (const mobile of [false, true]) {
+    const label = mobile ? 'phone' : 'keys';
+    if (mobile) {
+      await session.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.evaluate(() => (window.name = 'small'));
+    }
+    await page.emulateMedia({ reducedMotion: mobile ? 'reduce' : 'no-preference' });
+    const start = musselRoom.at(0.08, valckPlan.tables[1], -Math.atan(valckPlan.skew));
+    const { x, z, yaw } = start;
+    const link =
+      '/?roam=' +
+      [x, z, yaw].map((v) => v.toFixed(5)).join(',') +
+      '&camera=first&pitch=-0.26&light=' +
+      (mobile ? 'dusk' : 'day') +
+      '&torch=off';
+    await page.goto(origin + link, { waitUntil: 'domcontentloaded' });
+    const order = button(mobile ? 'Bestelling opnemen (F)' : 'Take the order (F)');
+    const bar = button(mobile ? 'Pot ophalen (F)' : 'Pick up the pot (F)');
+    const serve = button(mobile ? 'Deze tafel bedienen (F)' : 'Serve this table (F)');
+    const done = button(mobile ? 'Volgende bestelling (F)' : 'Another order (F)');
+    await order.waitFor({ timeout: 18000 });
+    if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
+    const home = await position();
+    assert.ok(Math.hypot(home.x - x, home.z - z) < 0.02);
+    await page.evaluate(() => {
+      const r = window.lb.e.post,
+        render = r.render;
+      r.render = function (s, c) {
+        window.meal = s;
+        return render.apply(this, arguments);
+      };
+    });
+    await page.waitForFunction(
+      () => window.meal?.children.filter((o) => o.name.startsWith('De Valck · ') && o.children.length).length === 4,
+    );
+    const close = button(mobile ? 'Sluiten' : 'Close');
+    async function read(b) {
+      await b.waitFor({ timeout: 4000 });
+      if (mobile) await tap(b);
+      else await page.keyboard.press('f');
+      await panel.waitFor({ timeout: 2000 });
+      const size = await panel.evaluate((e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight]);
+      assert.ok(
+        size.every((n) => n < 2),
+        JSON.stringify(size),
+      );
+      assert.equal(await panel.locator('strong').innerText(), mobile ? 'Twee gele tulpen' : 'Two yellow tulips');
+    }
+    const dismiss = async () => {
+      if (mobile) await tap(close);
+      else await page.keyboard.press('Escape');
+      await panel.waitFor({ state: 'hidden', timeout: 2000 });
+    };
+    async function accept() {
+      if (mobile) await tap(panel.locator(':scope > button'));
+      else await page.keyboard.press('1');
+    }
+    async function move(forward, goal) {
+      const key = forward ? 'w' : 's';
+      if (mobile) {
+        const b = await page.locator('.street-pad').boundingBox();
+        const finger = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 };
+        await touch('touchStart', finger);
+        await touch('touchMove', { ...finger, y: finger.y + (forward ? -32 : 32) });
+      } else await page.keyboard.down(key);
+      try {
+        if (goal) await goal.waitFor({ timeout: 6000 });
+        else
+          await page.waitForFunction(
+            ({ x, z }) => {
+              const p = window.lb.U.uTorch.value;
+              return Math.hypot(p.x - x, p.z - z) < 0.22;
+            },
+            home,
+            { timeout: 5000 },
+          );
+      } finally {
+        if (mobile) await touch('touchEnd');
+        else await page.keyboard.up(key);
+      }
+    }
+    async function faceTable(back = false) {
+      const first = [445, 418],
+        last = [880, 456];
+      const [a, b] = back ? [last, first] : [first, last];
+      await page.mouse.move(a[0], a[1]);
+      await page.mouse.down();
+      await page.mouse.move(b[0], b[1]);
+      await page.mouse.up();
+      await page.waitForTimeout(330);
+    }
+    const pot = async () =>
+      page.evaluate(() => {
+        const dish = window.meal.getObjectByName('De Valck · Mosselen');
+        if (!dish?.visible) return null;
+        const { x, y, z } = dish.position;
+        return {
+          x,
+          y,
+          z,
+          sleeves: window.meal.children.filter((c) => c.visible && c.name.startsWith('Handlebars ')).length,
+        };
+      });
+    await shot(label + '-aisle');
+    await read(order);
+    await shot(label + '-ticket');
+    await dismiss();
+    await read(order);
+    await accept();
+    await move(true, bar);
+    const counter = await position(),
+      ready = await pot();
+    assert.ok(ready && Math.hypot(ready.x - counter.x, ready.z - counter.z) < 2.24);
+    await shot(label + '-bar');
+    await read(bar);
+    await accept();
+    await panel.waitFor({ state: 'hidden', timeout: 2000 });
+    await page.waitForTimeout(330);
+    const held = await pot();
+    assert.equal(held?.sleeves, 2);
+    assert.ok(Math.hypot(ready.x - held.x, ready.z - held.z) > 0.19);
+    await shot(label + '-hands');
+    await move(false, serve);
+    const other = await position();
+    const wrong = musselRoom.local(other);
+    assert.ok(Math.abs(wrong.d - valckPlan.tables[3]) < 0.66, JSON.stringify(wrong));
+    if (!mobile) {
+      // The room keeps the first-person view. Turn to see the guest
+      // and the pot together, then restore the heading down the aisle.
+      await faceTable();
+      await shot('other-guest');
+      await faceTable(true);
+    }
+    await read(serve);
+    await accept();
+    await panel
+      .locator('[role=status]')
+      .filter({ hasText: mobile ? 'iets anders' : 'something else' })
+      .waitFor({ timeout: 2000 });
+    assert.equal((await pot())?.sleeves, 2);
+    await shot(label + '-wrong');
+    await dismiss();
+    await move(false);
+    await read(serve);
+    await accept();
+    await done.waitFor({ timeout: 3000 });
+    const served = await pot(),
+      table = musselRoom.at(2.163, valckPlan.tables[1]);
+    assert.ok(served && Math.hypot(served.x - table.x, served.z - table.z) < 0.03, JSON.stringify(served));
+    assert.equal(served.sleeves, 0);
+    if (!mobile) {
+      await faceTable();
+      await shot('place-setting');
+    }
+    await read(done);
+    await shot(label + '-served');
+    await accept();
+    await order.waitFor({ timeout: 2200 });
+    assert.equal(await pot(), null);
+    await read(order);
+    await accept();
+    const leave = button(mobile ? 'Terug naar de Tiensestraat (E)' : 'Back to Tiensestraat (E)');
+    if (mobile) await tap(leave);
+    else await page.keyboard.press('e');
+    await page.waitForFunction(() => !window.meal.children.some((c) => c.name.startsWith('De Valck · ')), undefined, {
+      timeout: 4000,
+    });
+    assert.deepEqual(await page.evaluate(() => [localStorage['leuven.stamps'], localStorage['leuven.postcards']]), [
+      '["Boekarest"]',
+      '["Rechtestraat"]',
+    ]);
+    console.log(label, link, 'wrong guest retained pot, correct table served, reset and exit');
+  }
+});

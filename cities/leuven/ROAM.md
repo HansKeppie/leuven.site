@@ -621,6 +621,19 @@ npm test -- cities/leuven/tests/valck.test.ts cities/leuven/tests/domus.test.ts
 node --import tsx cities/leuven/bake/verify-valck.mjs http://127.0.0.1:8787 shots/valck
 ```
 
+#### Mussels for the table by the fire
+
+[Start beside the yellow tulips](https://leuven.site/?roam=182.58223,135.40481,2.32238&camera=first&pitch=-0.26&light=day&torch=off). Press **F** to read the order, then **1** to accept it. Follow the chequered aisle to the bar. Press **F** and **1** again to collect the covered pot. Back up past the fire with **S**. On a phone, use the stick and tap the action buttons.
+
+Four guests sit along the bench. Look at the flowers on each table. Count the stems or match the colour. **F** pauses the walk to read the ticket. Try the wrong table and close the slip. The pot stays in your hands. At the right one, serve the guest and look between the plates. Another order resets the game. Leaving the room ends the shift.
+
+The guests, flower clues and orders are fictional. [Check both grips through a turn](tests/musselOrder.test.ts) and [carry the pot on keyboard and touch](bake/verify-mussels.mjs).
+
+```sh
+npm test -- cities/leuven/tests/musselOrder.test.ts cities/leuven/tests/coneCarry.test.ts
+node --import tsx cities/leuven/bake/verify-mussels.mjs http://127.0.0.1:8787 shots/mussels
+```
+
 ### Trente on Grasmushof
 
 [Stand at the side door of Kapucijnenvoer 48](https://leuven.site/?roam=-700.32392,349.99063,-0.12016&camera=first&pitch=0.16). Walk up four steps or press **E**. Turn left at the terracotta counter, then right and left around the wooden screen. Follow the tables beside the blue panels to the [courtyard window](https://leuven.site/?roam=-711.74860,339.99909,1.45064&camera=first&pitch=-0.16&light=day). Turn back towards [the potted plant on the screen](https://leuven.site/?roam=-709.69387,340.16660,-2.52807&camera=first&pitch=-0.24&light=day). Move sideways and watch the shelves appear between the slats.

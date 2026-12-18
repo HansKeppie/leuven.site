@@ -204,6 +204,7 @@ import { domus, domusArrival, domusDoor, taproom, tapSteps } from '../../../shar
 import { espressoBar } from './espressoBar.ts';
 import { pizzaOven } from './pizzaOven.ts';
 import { bagelLayer } from './bagelOrder.ts';
+import { musselService } from './musselService.ts';
 import { bagelCounter } from './bagelCounter.ts';
 import { lunchGame } from './lunchGame.ts';
 import { comicAlbum } from './comicAlbum.ts';
@@ -1385,6 +1386,7 @@ export function enterStreet(
     unlock();
     pauseAtCounter();
   }, () => look.focus(), height => audio.pizzaPeel(height));
+  const service = musselService(t, scene, pauseAtCounter, () => look.focus());
   const bagel = bagelCounter(t, scene, pauseAtCounter, () => look.focus());
   const lunch = lunchGame(t, pauseAtCounter, () => look.focus());
   const album = comicAlbum(t, pauseAtCounter, () => look.focus(), () => motion.reduced, audio);
@@ -2078,6 +2080,7 @@ export function enterStreet(
       programme.start,
       barista.start,
       oven.start,
+      service.start,
       bagel.start,
       lunch.start,
       issues.start,
@@ -2115,6 +2118,7 @@ export function enterStreet(
     programme.panel,
     barista.panel,
     oven.panel,
+    service.panel,
     bagel.panel,
     lunch.panel,
     issues.panel,
@@ -3117,6 +3121,10 @@ export function enterStreet(
         oven.key(e);
         return;
       }
+      if (service.panel.open) {
+        service.key(e);
+        return;
+      }
       if (bagel.panel.open) {
         bagel.key(e);
         return;
@@ -3218,6 +3226,7 @@ export function enterStreet(
         if (e.code === 'KeyF' && !chocolates.start.hidden) chocolates.start.click();
         if (e.code === 'KeyF' && !barista.start.hidden) barista.start.click();
         if (e.code === 'KeyF' && !oven.start.hidden) oven.start.click();
+        if (e.code === 'KeyF' && !service.start.hidden) service.start.click();
         if (e.code === 'KeyF' && !bagel.start.hidden) bagel.start.click();
         if (e.code === 'KeyF' && !lunch.start.hidden) lunch.start.click();
         if (e.code === 'KeyF' && !issues.start.hidden) issues.start.click();
@@ -3337,7 +3346,7 @@ export function enterStreet(
     if (album.panel.open) album.step(dt);
     const clueStep = booking.panel.open || bookmark.panel.open ? dt : 0;
     if (barista.panel.open || oven.panel.open || butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
-        chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || lunch.panel.open || bagel.panel.open || issues.panel.open || album.panel.open || booking.panel.open || plates.panel.open || bookmark.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) dt = 0;
+        chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || lunch.panel.open || service.panel.open || bagel.panel.open || issues.panel.open || album.panel.open || booking.panel.open || plates.panel.open || bookmark.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -3759,6 +3768,7 @@ export function enterStreet(
     programme.start.hidden = indoors?.room !== foyer;
     barista.update(indoors?.room === coffeeHouse ? indoors : undefined);
     oven.update(indoors?.room === pizzeria ? indoors : undefined);
+    service.update(indoors?.room === musselRoom ? indoors : undefined, dt);
     bagel.update(indoors?.room === bagelBar ? indoors : undefined);
     lunch.update(indoors?.room === lunchRoom ? indoors : undefined);
     const atComics = indoors?.room === comicShop ? indoors : undefined;
@@ -4021,7 +4031,7 @@ export function enterStreet(
       breweryPosition ? visitorCamera(person) : park.ready ? gateCamera(person) : undefined,
       reduced,
       gesture?.time,
-      delivery.hand(!cycle && !person.riding),
+      service.hand() ?? delivery.hand(!cycle && !person.riding),
     );
     if (cycle?.engine && !reduced && !cycle.taken?.busy) cam.rotateZ(0.088 * cycle.bank);
     if (fall.active) fall.render(cam, follow.model, dt, bikePaths, reduced, shoulder);
@@ -4390,7 +4400,7 @@ export function enterStreet(
     if (waitingForChurch) action.disabled = !sanctuary.failed;
     root.classList.toggle(
       'compact-actions',
-      !barista.start.hidden || !oven.start.hidden || !lunch.start.hidden || !bagel.start.hidden || !issues.start.hidden || !booking.start.hidden || !plates.start.hidden || !bookmark.start.hidden || !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
+      !barista.start.hidden || !oven.start.hidden || !lunch.start.hidden || !service.start.hidden || !bagel.start.hidden || !issues.start.hidden || !booking.start.hidden || !plates.start.hidden || !bookmark.start.hidden || !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
     );
     view.hidden = fall.active || vault.active || football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
     jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
@@ -5279,6 +5289,7 @@ export function enterStreet(
     musicPark.dispose();
     hoorn.dispose();
     fishMarket.dispose();
+    service.dispose();
     bagel.dispose();
     wardrobe.dispose();
     square.dispose();

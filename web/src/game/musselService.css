@@ -1,0 +1,26 @@
+.street-ui .window-puzzle.mussel-ticket {
+  width: min(94vw, 412px);
+  background: #30232e;
+  border-color: #dbb484;
+}
+.mussel-ticket strong:not([hidden]) {
+  display: block;
+  border-bottom: 2px dashed #b48b6a;
+  border-radius: 6px;
+  padding: 14px;
+  background: #fff0d6;
+  color: #4b3428;
+  font:
+    650 18px/1.1 Georgia,
+    serif;
+}
+.mussel-ticket p {
+  margin: 14px 0;
+  line-height: 1.4;
+}
+.street-ui .mussel-ticket > button {
+  width: 100%;
+  color: #342012;
+  background: #ffd88d;
+  font-weight: 700;
+}
