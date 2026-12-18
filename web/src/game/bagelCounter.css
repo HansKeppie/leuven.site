@@ -86,3 +86,36 @@
     font-size: 13px;
   }
 }
+
+.bagel-slip .bagel-claim {
+  font: 800 17px/1.15 system-ui;
+  letter-spacing: 0.03em;
+}
+.street-ui .bagel-choices.bagel-parcels button {
+  position: relative;
+  text-align: center;
+  padding: 8px 0 0;
+  background: linear-gradient(90deg, #f8d59c 35%, #16505a 35% 65%, #f8d59c 65%);
+  border: 1px solid #fff3da;
+  box-shadow: inset 0 5px #ffe4b9;
+}
+.bagel-parcels button strong {
+  display: block;
+  width: 66px;
+  margin: 4px auto 7px;
+  background: #ffa455;
+  color: #18272a;
+  box-shadow: 0 0 0 2px #ffe6bc;
+  border-radius: 50%;
+  font: 900 17px/42px system-ui;
+}
+.bagel-parcels kbd {
+  position: absolute;
+  top: 10px;
+  left: 7px;
+}
+.bagel-parcels button span {
+  display: block;
+  padding: 4px;
+  background: #fff0d3;
+}

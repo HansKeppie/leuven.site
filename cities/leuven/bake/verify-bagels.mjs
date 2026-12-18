@@ -145,18 +145,87 @@ await streetWalk('Nosh orders', async ({ page, shot, position }) => {
     await pick(1, 'Cream cheese', 'Roomkaas');
     await view('spread', 'Board', 'Poppy', 'Cheese', 'Tomato');
     await pick(1, 'Wrap the bagel', 'Bagel inpakken');
+    await view('parcel-two', 'Board', 'Wrapped');
+    assert.match(await panel.locator('canvas').getAttribute('aria-label'), /◆ 02/);
+    await pick(1, 'Take both parcels', 'Beide pakjes meenemen');
+    await panel.waitFor({ state: 'hidden' });
+    const back = await position();
+    assert.ok(Math.hypot(back.x - counter.x, back.z - counter.z) < 0.0001);
+    const claims = button(mobile ? 'Bagels uitdelen (F)' : 'Match bagel tickets (F)');
+    const returning = button(mobile ? 'Terug naar de glazen kassa (F)' : 'Back to the glass booth (F)');
+    await returning.waitFor();
+    async function towardsBooth(until) {
+      if (mobile) {
+        const b = await page.locator('.street-pad').boundingBox();
+        const finger = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 };
+        await touch('touchStart', finger);
+        await touch('touchMove', { ...finger, y: finger.y + 32 });
+      } else await page.keyboard.down('s');
+      try {
+        await until();
+      } finally {
+        if (mobile) await touch('touchEnd');
+        else await page.keyboard.up('s');
+      }
+    }
+    await towardsBooth(() => page.waitForFunction((x) => window.lb.U.uTorch.value.x > x + 1.236, counter.x));
+    await open(returning);
+    await view('both');
+    await pick(1, 'Continue walking', 'Verder lopen');
+    await panel.waitFor({ state: 'hidden' });
+    await towardsBooth(() => claims.waitFor({ timeout: 8000 }));
+    assert.ok(Math.abs((await position()).x - counter.x) > 2);
+    await open(claims);
+    if (mobile) await page.setViewportSize({ width: 720, height: 340 });
+    await view('claim');
+    await pick(1, '★ 01 Star', '★ 01 Ster');
+    await view('retry-claim');
+    assert.match(await panel.getByRole('status').textContent(), /Keep both|Hou beide/);
+    assert.equal(await panel.locator('.bagel-parcels button').count(), 2);
+    if (mobile) await page.setViewportSize({ width: 320, height: 640 });
+    await pick(2, '◆ 02 Diamond', '◆ 02 Ruit');
+    await view('last');
+    if (mobile) await tap(button('Sluiten'));
+    else await page.keyboard.press('Escape');
+    await panel.waitFor({ state: 'hidden' });
+    if (!mobile) {
+      // Revisiting the counter cannot bring back a parcel already handed over.
+      await page.keyboard.down('w');
+      try {
+        await page.waitForFunction((x) => window.lb.U.uTorch.value.x < x, counter.x, { timeout: 8000 });
+      } finally {
+        await page.keyboard.up('w');
+      }
+      await open(returning);
+      assert.equal(await panel.locator('.bagel-slip').textContent(), '★ 01 Star');
+      assert.ok(await panel.locator('canvas').isHidden());
+      await pick(1, 'Continue walking', 'Verder lopen');
+      await towardsBooth(() => claims.waitFor({ timeout: 8000 }));
+    }
+    await open(claims);
+    assert.equal(await panel.locator('.bagel-parcels button').count(), 1);
+    await pick(1, '★ 01 Star', '★ 01 Ster');
+    await view('collected');
+    assert.match(await panel.getByRole('heading').textContent(), /Both guests|Beide gasten/);
+    await pick(1, 'Next order', 'Volgende bon');
+    await panel.waitFor({ state: 'hidden' });
+    await open(button(mobile ? 'Je bagelbon (F)' : 'Your bagel ticket (F)'));
+    assert.match(await panel.locator('header').textContent(), /▲ 03/);
     if (mobile) await tap(button('Sluiten'));
     else await page.keyboard.press('Escape');
     await panel.waitFor({ state: 'hidden' });
     await page.evaluate(() => (window.parts = []));
     await page.waitForTimeout(375);
     assert.deepEqual(await page.evaluate(() => window.parts), []);
-    const back = await position();
-    assert.ok(Math.hypot(back.x - counter.x, back.z - counter.z) < 0.0001);
     if (mobile) await tap(button('Terug naar de Naamsestraat (E)'));
     else await page.keyboard.press('e');
     await button(mobile ? 'Ga Nosh binnen (E)' : 'Enter Nosh (E)').waitFor();
-    console.log(label, booth, counter, 'two orders, retries, corrections, resume, no prep draws after closing');
+    console.log(
+      label,
+      booth,
+      counter,
+      'two orders, retries, corrections, resumed both pickups, no prep draws after closing',
+    );
   }
   assert.deepEqual(await page.evaluate(() => [localStorage['leuven.stamps'], localStorage['leuven.postcards']]), [
     '["Boekarest"]',

@@ -634,12 +634,14 @@ node --import tsx cities/leuven/bake/verify-otomat.mjs http://127.0.0.1:8787 sho
 
 Pick sesame, cream cheese and cucumber. When the guest changes their mind, replace just the cucumber with tomato, then wrap the bagel. On the next ticket, swap the spread under the tomato. You can close the ticket and reopen it in the café. Going outside ends the shift.
 
-The [ticket](../../web/src/game/bagelOrder.ts) is fictional. The [counter camera](../../web/src/game/bagelCounter.ts) shows the same two bagels as the display. The cook’s board, cut halves, fillings and paper sleeve share the room material. They appear only for a new view of the order.
+After wrapping the second bagel, choose **Take both parcels**. Walk back along the same aisle to the glass booth, then press **F**. Mira has the diamond marked **02**. Try the star first. You keep both bags and can try again. Give Lou the star marked **01**. Close and reopen the tickets between guests to check who is still waiting. On the next pair, the triangle goes first.
+
+The [ticket](../../web/src/game/bagelOrder.ts) and guests are fictional. The [pickup check](tests/bagelPickup.test.ts) covers mistaken parcels, repeated ticket numbers and handing over the same bag twice. The [counter camera](../../web/src/game/bagelCounter.ts) shows the same two bagels as the display. The cook’s board, cut halves, fillings and paper sleeve share the room material. They appear only for a new view of the order.
 
 [Check the order and retry rules](tests/bagelOrder.test.ts). [Walk from the booth to the counter and serve two orders in English and Dutch](bake/verify-bagels.mjs).
 
 ```sh
-npm test -- cities/leuven/tests/bagelOrder.test.ts cities/leuven/tests/nosh.test.ts
+npm test -- cities/leuven/tests/bagelOrder.test.ts cities/leuven/tests/bagelPickup.test.ts cities/leuven/tests/nosh.test.ts
 node cities/leuven/bake/verify-bagels.mjs http://127.0.0.1:8787 shots/bagels
 ```
 

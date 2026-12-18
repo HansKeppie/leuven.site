@@ -4,10 +4,12 @@ import { h } from '../ui/dom.ts';
 import type { CloseUp } from '../engine/closeUp.ts';
 import type { Translate } from './navigationLanguage.ts';
 import { BagelOrder, ingredients, stationAt } from './bagelOrder.ts';
+import { BagelPickup, parcel, stampBagel } from './bagelPickup.ts';
 import './bagelCounter.css';
 
 export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, focus: () => void) {
   let order = new BagelOrder();
+  let pickup: BagelPickup | undefined;
   let station: ReturnType<typeof stationAt>;
   let floor: number | undefined;
   let pending = false;
@@ -45,10 +47,14 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
     panel.showModal();
     show();
   }
+  function seal(p: ReturnType<typeof parcel>) {
+    return p.symbol + ' ' + p.number + ' ' + t(p.shape);
+  }
   function show() {
     const atBoard = station === 'counter' && order.stage !== 'booth';
     const target = order.request;
-    number.textContent = 'Nosh  /  ' + String(order.ticket + 1).padStart(2, '0');
+    const current = parcel(order.ticket);
+    number.textContent = 'Nosh  /  ' + current.symbol + ' ' + current.number;
     exit.textContent = t('Close');
     slip.replaceChildren(
       ...target.map((n, i) =>
@@ -67,7 +73,56 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
       controls.append(h('button', { 'aria-label': t(label), onclick: action }, h('kbd', {}, key), t(label)));
     }
     const { stage, row } = order;
-    if (!atBoard) {
+    const atBooth = station === 'booth';
+    const claim = pickup?.claim;
+    controls.classList.toggle('bagel-parcels', !!claim && atBooth);
+    if (pickup && (station !== 'counter' || pickup.parcels.length < 2)) {
+      photo.hidden = true;
+      pending = false;
+      number.textContent = t('Nosh pickup');
+      slip.replaceChildren();
+      if (!claim) {
+        title.textContent = t('Both guests have their bagels');
+        slip.append(h('span', {}, '✓ ' + t('Two parcels delivered')));
+        hint.textContent = t('The next ticket is ready at the glass booth.');
+        option('Next order', () => {
+          order.next();
+          pickup = undefined;
+          panel.close();
+        });
+      } else if (!atBooth) {
+        title.textContent = t('Back to the glass booth');
+        for (const p of pickup.parcels) slip.append(h('span', {}, seal(p)));
+        hint.textContent = t('Walk towards the entrance and stop beside the booth halfway down the aisle.');
+        option('Continue walking', () => panel.close());
+      } else {
+        title.textContent = t(pickup.parcels.length === 2 ? 'Mira shows her ticket' : 'Lou shows his ticket');
+        slip.append(h('span', { class: 'bagel-claim' }, seal(claim)));
+        hint.textContent = t(
+          pickup.wrong
+            ? 'Keep both parcels. Match the shape and number.'
+            : 'Hand over the parcel with the matching seal.',
+        );
+        for (const p of pickup.parcels) {
+          const key = String(controls.children.length + 1);
+          controls.append(
+            h(
+              'button',
+              {
+                'aria-label': seal(p),
+                onclick: () => {
+                  pickup?.give(p.ticket);
+                  show();
+                },
+              },
+              h('kbd', {}, key),
+              h('strong', {}, p.symbol + ' ' + p.number),
+              h('span', {}, t(p.shape)),
+            ),
+          );
+        }
+      }
+    } else if (!atBoard) {
       const waiting = stage === 'booth';
       title.textContent = t(waiting ? 'An order at the glass booth' : 'Your bagel ticket');
       if (waiting && station !== 'booth') {
@@ -85,10 +140,20 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
     } else if (stage === 'wrap' || stage === 'served') {
       const done = stage === 'served';
       title.textContent = t(done ? 'Packed for pickup' : 'Ready to wrap');
-      hint.textContent = t(done ? 'A new ticket has arrived from the booth.' : 'Both fillings match the new order.');
-      option(done ? 'Next order' : 'Wrap the bagel', () => {
+      hint.textContent = t(
+        pickup
+          ? 'Take both parcels back to the glass booth. Match the seals to the guests’ tickets.'
+          : done
+            ? 'A new ticket has arrived from the booth.'
+            : 'Both fillings match the new order.',
+      );
+      option(pickup ? 'Take both parcels' : done ? 'Next order' : 'Wrap the bagel', () => {
+        if (pickup) return panel.close();
         if (done) order.next();
-        else order.wrap();
+        else {
+          order.wrap();
+          if (order.ticket % 2 === 1) pickup = new BagelPickup(order.ticket);
+        }
         show();
       });
     } else if (row !== -1) {
@@ -121,7 +186,9 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
     const desc = order.stack.flatMap((v, i) => (v < 0 ? [] : [t(ingredients[i][v])])).join(' · ');
     photo.setAttribute(
       'aria-label',
-      stage === 'served' ? t('Packed for pickup') : desc || t('Sesame') + ' · ' + t('Poppy seed'),
+      stage === 'served'
+        ? t('Packed for pickup') + ' · ' + seal(current)
+        : desc || t('Sesame') + ' · ' + t('Poppy seed'),
     );
     controls.querySelector('button')?.focus({ preventScroll: true });
   }
@@ -135,7 +202,10 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
     },
     update(p?: { u: number; d: number; height: number }) {
       if (!p && floor === undefined) return;
-      if (!p) order = new BagelOrder();
+      if (!p) {
+        order = new BagelOrder();
+        pickup = undefined;
+      }
       floor = p?.height;
       station = p && stationAt(p);
       const hidden = !p || (station === undefined && order.stage === 'booth');
@@ -146,13 +216,19 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
       }
       const text =
         t(
-          order.stage === 'booth'
-            ? station === 'booth'
-              ? 'Take bagel order'
-              : 'Find the booth'
-            : station === 'counter'
-              ? 'Build a bagel'
-              : 'Your bagel ticket',
+          pickup
+            ? !pickup.parcels.length
+              ? 'Two parcels delivered'
+              : station === 'booth'
+                ? 'Match bagel tickets'
+                : 'Back to the glass booth'
+            : order.stage === 'booth'
+              ? station === 'booth'
+                ? 'Take bagel order'
+                : 'Find the booth'
+              : station === 'counter'
+                ? 'Build a bagel'
+                : 'Your bagel ticket',
         ) + ' (F)';
       if (start.textContent !== text) start.textContent = text;
     },
@@ -163,6 +239,7 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
       const centre = bagelBar.at(shelf ? -1.719 : 0.625, depth);
       const pitch = shelf ? 0.79 : 0.86;
       const packed = order.stage === 'served';
+      const halfHeight = shelf ? 0.198 : 0.234;
       const range = packed ? 0.542 : 0.478;
       const eye = bagelBar.point(bagelBar.local(centre).u, depth + range * Math.cos(pitch));
       // Borrow the single room material, revealing the ingredients for
@@ -176,12 +253,13 @@ export function bagelCounter(t: Translate, scene: Object3D, pause: () => void, f
         ...eye,
         y: floor + (shelf ? 1.158 : packed ? 1.157 : 1.133) + range * Math.sin(pitch),
         pitch: -pitch,
-        halfHeight: shelf ? 0.198 : 0.234,
+        halfHeight,
         far: 1.3,
         target: photo,
         complete(ok) {
           for (const m of meshes) m!.visible = false;
           pending = !ok;
+          if (ok && packed) stampBagel(photo, order.ticket, pitch, range, halfHeight);
         },
       };
     },
