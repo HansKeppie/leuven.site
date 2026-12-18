@@ -16,6 +16,16 @@ Pedestrians try to make room for passing riders. An unexpected impact with a boa
 
 Choose **Explore → Pole vault** or [go to the runway at Gaston Roelants](https://leuven.site/?roam=2180.607,-395.415,3.09573). On foot, press **E** or tap **Pole vault** to start the run. Press **E** or **Space**, or tap **Plant pole**, while the pointer is in the green zone. Clear the bar to raise it by 20 cm, from 4.46 m up to 5.26 m. A miss lets you retry the same height. **Z** or **Leave runway** returns you to your starting spot. Your best height stays in this browser.
 
+### Entering a shop in traffic
+
+[Face the Pepas door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or [the green entrance to Domus](https://leuven.site/?roam=184.99668,124.41155,2.36841&camera=first&pitch=0.16). When a bicycle passes, **E** and the touch button still take you inside. To choose a vehicle, turn back towards the street while it is in reach. Small corrections to your aim leave the current choice alone.
+
+[Check the angle from each entrance](tests/entranceFocus.test.ts) and [watch an actual rider pass both doors](bake/verify-entrance-focus.mjs). The walk uses the keyboard at Domus, then switches to a 375 px touch screen at Pepas. It turns round to check that the vehicle option comes back before entering and leaving each room.
+
+```sh
+node --import tsx cities/leuven/bake/verify-entrance-focus.mjs http://127.0.0.1:8787 shots/entrance-focus
+```
+
 ### Van suspension on Bondgenotenlaan
 
 [Wait beside the courier route](https://leuven.site/?roam=840,-111.48,-1.318&camera=third). When the cream van slows beside you, press **E** to take the vehicle. Pull away, turn right and brake. The body pitches, leans and settles over all four wheels. Reduced motion keeps the chase camera level through the suspension movement.

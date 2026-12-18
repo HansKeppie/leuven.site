@@ -198,6 +198,7 @@ import { aislePoint, cafeArrival, seatTaken, windowSeat, type WindowChair } from
 import { cafeCamera, cafeLevel, cafeMotion, taproomCamera } from './cafeStairs.ts';
 import { chipShop, pepas } from '../../../shared/pepas.ts';
 import { noor } from './friesDelivery.ts';
+import { entranceFocus } from './entranceFocus.ts';
 import { friesTicket } from './friesTicket.ts';
 import { orderCounter } from './chipOrders.ts';
 import { shopExposure } from './shopExposure.ts';
@@ -344,6 +345,7 @@ export function enterStreet(
   const parking = new StreetParking(layouts.living ?? []);
   parking.addMotors();
   let parkedOffer: Bay | undefined;
+  const facesDoor = entranceFocus();
   const traversal = new Traversal(
     en.city.version,
     signal,
@@ -3886,7 +3888,10 @@ export function enterStreet(
     if (pickup) setText(remount, pickup.bike.engine ? 'Remount motorcycle (C)' : 'Remount bike (C)');
     const prior = take?.target;
     vaultOffer = standing && atVault;
-    const canTake = standing && !coinOffer && !vaultOffer;
+    // Resolve the target before offering a ride, so a hidden offer
+    // can't slow a bicycle or intercept a click on the entrance.
+    const entering = facesDoor(person, standing ? publicRoom?.site : undefined);
+    const canTake = standing && !coinOffer && !vaultOffer && !entering;
     parkedOffer = undefined;
     take = canTake && prior ? people.offer(person, nav, prior) : undefined;
     carOffer = (canTake && !take) || car.active ? car.prompt(person, nav, people) : undefined;
