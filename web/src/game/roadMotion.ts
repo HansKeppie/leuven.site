@@ -4,6 +4,28 @@ import { axleOffset, tyreRadius, halfTrack } from './livingVehicles.ts';
 type RoadHeight = (x: number, z: number) => number;
 const { clamp, damp } = T.MathUtils;
 
+// Exact critically damped response over a frame. Bound the travel so
+// that the body stays in the wheel arches even on a steep approach.
+// A zero-time placement samples the new street without carrying motion.
+function spring(rate: number, travel: number) {
+  let value = 0,
+    speed = 0,
+    placed = false;
+  return (goal: number, dt: number) => {
+    if (!placed || dt <= 0) {
+      placed = true;
+      speed = 0;
+      return (value = goal);
+    }
+    const error = value - goal,
+      response = speed + rate * error;
+    const decay = Math.exp(-rate * dt);
+    const offset = (error + response * dt) * decay;
+    speed = Math.abs(offset) > travel ? 0 : (speed - rate * response * dt) * decay;
+    return (value = goal + clamp(offset, -travel, travel));
+  };
+}
+
 // +X points along the bonnet, +Z to the right of the driver. Each wheel
 // follows its own contact point. Only the body rocks on the suspension.
 export function roadVehicle(
@@ -29,6 +51,15 @@ export function roadVehicle(
       return { mesh, x, z, ground: 0, px: 0, pz: 0 };
     }),
   );
+  const suspension =
+    slot === 3
+      ? {
+          lift: spring(23, 0.052),
+          pitch: spring(18, 0.052),
+          roll: spring(19, 0.05),
+        }
+      : undefined;
+  let roadPitch = 0;
   let speed = 0,
     lean = 0,
     pitch = 0;
@@ -88,8 +119,14 @@ export function roadVehicle(
       pitch = damp(pitch, load * 0.0024, load ? 11 : 7, dt);
       lean = damp(lean, clamp((speed * turn) / dt, -6, 6) * 0.003, 7, dt);
     }
+    roadPitch = slope;
     root.position.set(x, height, z);
-    body.rotation.set(bank + lean, 0, slope + pitch);
+    if (suspension) {
+      const elapsed = distance > Math.max(2, 55 * dt) ? 0 : dt;
+      if (!elapsed) lean = pitch = speed = 0;
+      body.position.y = suspension.lift(height, elapsed) - height;
+      body.rotation.set(suspension.roll(bank + lean, elapsed), 0, suspension.pitch(slope + pitch, elapsed));
+    } else body.rotation.set(bank + lean, 0, slope + pitch);
     for (const w of wheels) {
       w.mesh.position.set(w.x, tyreRadius + w.ground - height, w.z);
       w.mesh.rotation.x = bank;
@@ -99,6 +136,7 @@ export function roadVehicle(
     root,
     body,
     update,
+    grade: () => roadPitch,
     wheelAngle: () => wheels[2].mesh.rotation.z,
     motion() {
       const t = Math.tan(wheels[0].mesh.rotation.y);

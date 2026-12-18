@@ -33,7 +33,9 @@ function remoteCar(scene: T.Scene, slot: number, floor: Floor, key: string) {
     root,
     dispose: occupied.dispose,
     draw(v: SharedVehicle, p: Pose, player: Actor, dt: number, stride: number, shadows: T.Object3D[]) {
-      car.update(v.x, v.z, 0, { yaw: v.yaw, steer: v.steer, reverse: p.speed < 0 });
+      // The network carries body angles. Rebuild vertical travel from
+      // the four local wheel contacts while following the remote van.
+      car.update(v.x, v.z, high ? dt : 0, { yaw: v.yaw, steer: v.steer, reverse: p.speed < 0 });
       root.position.y = v.y;
       body.rotation.set(v.bank, 0, v.grade);
       for (const tyre of root.children) if (tyre !== body) tyre.rotation.z = v.wheel;

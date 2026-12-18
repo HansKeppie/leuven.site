@@ -16,6 +16,12 @@ Pedestrians try to make room for passing riders. An unexpected impact with a boa
 
 Choose **Explore → Pole vault** or [go to the runway at Gaston Roelants](https://leuven.site/?roam=2180.607,-395.415,3.09573). On foot, press **E** or tap **Pole vault** to start the run. Press **E** or **Space**, or tap **Plant pole**, while the pointer is in the green zone. Clear the bar to raise it by 20 cm, from 4.46 m up to 5.26 m. A miss lets you retry the same height. **Z** or **Leave runway** returns you to your starting spot. Your best height stays in this browser.
 
+### Van suspension on Bondgenotenlaan
+
+[Wait beside the courier route](https://leuven.site/?roam=840,-111.48,-1.318&camera=third). When the cream van slows beside you, press **E** to take the vehicle. Pull away, turn right and brake. The body pitches, leans and settles over all four wheels. Reduced motion keeps the chase camera level through the suspension movement.
+
+[Replay the van handover](bake/verify-take-car.mjs) with the filter `cameras-van` for the touch and keyboard views. On a [simulated 9 cm crossing](tests/vanSuspension.test.ts), the largest vertical step of the chase camera fell from 12.6 to 6.9 cm at 30 fps, from 7.3 to 3.7 cm at 60 fps and from 3.7 to 1.8 cm at 120 fps. The wheels stayed on the road and the van settled within 0.65 seconds of coming to a stop.
+
 ## Shop placement
 
 The map snapshot contains 972 shop window records across 189 named streets and squares. The bake matches named street-level businesses to nearby walls facing the same street. The [fitting pass](bake/fit-windows.mjs) measures rendered wall triangles, adjusts widths and angles where masonry would hide a shop, and corrects two corner locations. Placement, extent and occupancy are estimates. Individually modeled fronts replace generic windows on Muntstraat, the market squares and at the walk-in shops.

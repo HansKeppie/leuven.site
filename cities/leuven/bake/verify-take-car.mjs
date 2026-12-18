@@ -29,6 +29,7 @@ function checkStep(rows) {
     for (const row of rows) {
       if (row.state !== state) continue;
       const tread = new Vector3(0.348, 0.249, -1.039).applyEuler(new Euler(row.bank, 0, row.grade, 'ZXY'));
+      tread.y += row.heave;
       if (tread.distanceTo(new Vector3(...row[actor][4])) > 0.005) start = undefined;
       else {
         start ??= row.t;
@@ -55,6 +56,7 @@ async function run(label, touch, rolling, drop) {
       sessionStorage.setItem('lb.force', '1');
       localStorage.setItem('lb.quality', '"mini"');
       localStorage.setItem('leuven.multiplayer', 'off');
+      localStorage.setItem('leuven.stamps', '["Boekarest"]');
       if (limit) {
         const raf = requestAnimationFrame.bind(window);
         window.requestAnimationFrame = (cb) => {
@@ -64,9 +66,17 @@ async function run(label, touch, rolling, drop) {
         };
       }
     }, touch);
-    peer = await witness(page, base, drop, false, touch, errors);
+    if (new URL(base).protocol === 'https:') {
+      await page.route('**/*', (route) => {
+        const req = route.request(), url = new URL(req.url());
+        if (req.method() !== 'GET' || url.origin !== base || url.pathname === '/api/stream') return route.abort();
+        return route.continue();
+      });
+      await page.context().routeWebSocket('**/*', (socket) => socket.close());
+    } else peer = await witness(page, base, drop, false, touch, errors);
     await page.goto(base + '/?roam=' + drop, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.street-head span:text("Free roam")');
+    if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
     const save =
       !cameras &&
       (await film(
@@ -124,6 +134,7 @@ async function run(label, touch, rolling, drop) {
           speed: prev && now > prev.t ? Math.hypot(p.x - prev.x, p.z - prev.z) / (now - prev.t) : 0,
           front: front.rotation.y,
           wheel: rear.rotation.z,
+          heave: body.position.y,
           grade: body.rotation.z,
           bank: body.rotation.x,
           door: door.rotation.y,
@@ -283,6 +294,10 @@ async function run(label, touch, rolling, drop) {
     assert.ok(Math.hypot(last.npc[0], last.npc[2]) > 3);
     if (high) {
       checkStep(rows);
+      const travel = Math.max(...rows.map((r) => Math.abs(r.heave)));
+      assert.ok(travel <= 0.0521);
+      console.log(label, 'vertical travel in mm', Math.round(travel * 1000));
+      assert.equal(await page.evaluate(() => localStorage['leuven.stamps']), '["Boekarest"]');
       if (cameras) {
         const turning = rows.filter((r) => r.state.startsWith('Driving') && Math.abs(r.front) > 0.17);
         assert.ok(turning.length >= 3);
