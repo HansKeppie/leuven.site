@@ -1,4 +1,4 @@
-import { slidingDoors, receptionLight } from './spoedLobby.ts';
+import { slidingDoors, receptionLight, bayLight } from './spoedLobby.ts';
 import { spoed, spoedPlan, emergencyRoom } from '../../../shared/spoed.ts';
 import { kater, jazzRoom, katerPlan } from '../../../shared/kater.ts';
 import { via, travelCafe, viaPlan } from '../../../shared/via.ts';
@@ -1724,8 +1724,12 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       viaLight(surface);
     if (file === spoed.file && kind === 'Lobby' && surface instanceof T.MeshStandardMaterial)
       receptionLight(surface);
+    if (file === spoed.file && kind === 'Fleet' && surface instanceof T.MeshStandardMaterial) {
+      surface.roughness = .46;
+      surface.emissive.setRGB(.012, .014, .016);
+    }
     if (file === spoed.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial) {
-      surface.emissive.setRGB(.055, .074, .078);
+      bayLight(surface);
     }
     if (file === kater.file && kind === 'ShopGlass') surface.opacity = .124;
     if (file === kater.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)

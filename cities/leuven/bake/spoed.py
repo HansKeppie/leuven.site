@@ -9,6 +9,7 @@ here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from blender_mesh import add, box, loft, turned, move, oval, rod, save, sign, vertices
 from shop_elevation import begin, export
+from spoed_vehicles import ambulance, trolley
 
 plan = json.loads((here.parents[2] / "shared/spoed.json").read_text())
 left, right = plan["centre"] - plan["halfWidth"], plan["centre"] + plan["halfWidth"]
@@ -161,11 +162,11 @@ def bay():
         for x in [a + 0.137, b - 0.137]:
             rod((x, 0.018, near), (x, height(x) + 0.018, far), 0.032, white)
 
-    apron(-6.66, -2.49, -3.96, 0.32, -0.28)
+    apron(-6.66, -2.49, -3.20, 0.32, -0.28)
     apron(-1.92, 2.25, 0.49, 1.85, 0.055)
     for x in [-4.85, -4.29]:
-        rod((-4.57, 0.352, -0.97), (x, 0.291 - 0.103 * (x + 4.57), -1.49), 0.047, white)
-    rod((-4.57, 0.351, -0.97), (-4.57, 0.196, -2.36), 0.055, white)
+        rod((-4.57, 0.316, -0.97), (x, 0.252 - 0.084 * (x + 4.57), -1.49), 0.047, white)
+    rod((-4.57, 0.316, -0.97), (-4.57, 0.139, -2.36), 0.055, white)
     finish("Room")
 
 
@@ -444,5 +445,10 @@ facade()
 bay()
 entrance()
 lobby()
+for i, x in enumerate(plan["ambulances"]):
+    ambulance(x, plan["vehicleDepth"], i == 1, str(21 + i))
+    finish("Unit" + str(i + 1) + "_Fleet")
+trolley(*plan["trolley"])
+finish("Trolley_Fleet")
 lights()
 export("Spoed")

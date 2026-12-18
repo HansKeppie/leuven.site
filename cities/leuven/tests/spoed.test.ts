@@ -16,7 +16,7 @@ it('crosses the right-hand lane on foot and keeps both green supports solid', ()
   }
   expect(nav.positionOpen(room.exit)).toBe(true);
   for (const d of [-0.9, -2.36, -7.45]) expect(spoedArrival(room.at(p.divider, d))).toBeUndefined();
-  expect(spoedArrival(room.at(-4.57, -3.64))).toBeUndefined();
+  expect(spoedArrival(room.at(-4.57, -2.89))).toBeUndefined();
   expect(spoedArrival(room.at(4, 0))).toBeUndefined();
 });
 
@@ -103,4 +103,34 @@ it('slides the glass and frames together, clears a sprint from either side and h
     tick({ eye: room.at(0, p.door), motionStep: 0 });
     expect(a.position.x).toBeGreaterThan(1.51);
   }
+});
+
+it('rests all eight tyres on the concrete and keeps the foot route around the stretcher', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Spoed.glb')).buffer,
+    '',
+  );
+  const bay = scene.getObjectByName('Spoed_Room')!;
+  const material = new MeshBasicMaterial({ side: DoubleSide });
+  scene.traverse((m) => {
+    if (m instanceof Mesh) m.material = material;
+  });
+  for (const [i, x] of p.ambulances.entries()) {
+    const unit = scene.getObjectByName('Spoed_Unit' + (i + 1) + '_Fleet')!;
+    expect(unit).toBeTruthy();
+    for (const side of [-1, 1])
+      for (const axle of [1.887, -1.857]) {
+        const ray = new Raycaster(
+          new Vector3(x + side * 0.848, -0.6, p.vehicleDepth + axle * (i ? -1 : 1)),
+          new Vector3(0, 1, 0),
+        );
+        expect(ray.intersectObject(unit)[0].point.y).toBeCloseTo(p.floor, 3);
+        expect(ray.intersectObject(bay).some((hit) => Math.abs(hit.point.y - p.floor) < 0.001)).toBe(true);
+      }
+    for (const z of [-10.44, -7.64, -4.88]) expect(spoedArrival(room.at(x, z))).toBeUndefined();
+  }
+  expect(spoedArrival(room.at(p.trolley[0], p.trolley[1]))).toBeUndefined();
+  for (let z = 0; z > -12.5; z -= 0.1) for (const x of [-1, 0, 1]) expect(room.access(x, z)).toBe(true);
+  for (const z of [-3.74, -11.5]) for (let x = 0; x >= -8.8; x -= 0.1) expect(room.access(x, z)).toBe(true);
+  material.dispose();
 });

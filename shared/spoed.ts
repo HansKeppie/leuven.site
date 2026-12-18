@@ -7,10 +7,14 @@ import plan from './spoed.json' with { type: 'json' };
 export const spoed = { file: 'Spoed', x: -2045.449, z: 374.593, yaw: 0.45595 };
 export const spoedPlan = plan;
 const frame = publicRoom(spoed, plan, (x, z) => {
-  if (x < plan.divider && z > -4.15) return true;
+  if (x < plan.divider && z > -3.37) return true;
   if (z > -2.12 && (x < -1.53 || x > 1.53)) return true;
   if (Math.abs(x - plan.divider) < 0.72 && (z > -3.1 || Math.abs(z + 7.45) < 0.74)) return true;
-  if (z > -11.93) return false;
+  if (z > -11.93) {
+    // The mirrors leave too little room to pass between the two vans.
+    if (x < plan.ambulances[1] + 1.59 && Math.abs(z - plan.vehicleDepth) < 3.58) return true;
+    return Math.abs(x - plan.trolley[0]) < 0.72 && Math.abs(z - plan.trolley[1]) < 1.39;
+  }
   if (z > -13.43) return Math.abs(x) > 1.13;
   // Open turning circle in front of the desk. Keep the queue, side
   // seats and play area separate, with an aisle between each row.

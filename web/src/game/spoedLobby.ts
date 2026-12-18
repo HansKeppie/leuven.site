@@ -75,3 +75,34 @@ export function receptionLight(surface: MeshStandardMaterial) {
       );
   };
 }
+
+// The vans stay parked. Shade the concrete immediately below the chassis
+// and wheels without another transparent quad or shadow-map pass.
+export function bayLight(surface: MeshStandardMaterial) {
+  surface.emissive.setRGB(0.055, 0.074, 0.078);
+  surface.customProgramCacheKey = () => 'Spoed bay';
+  surface.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 vBay;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBay=position;');
+    shader.fragmentShader =
+      'varying vec3 vBay;\n' +
+      shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `
+      #include <emissivemap_fragment>
+      if(abs(vBay.y-${spoedPlan.floor})<.025 && vBay.x<-2.9) {
+        vec2 p=abs(vec2(min(abs(vBay.x-(${spoedPlan.ambulances[0]})),abs(vBay.x-(${spoedPlan.ambulances[1]}))),
+                        vBay.z-(${spoedPlan.vehicleDepth})));
+        float chassis=length(max(p-vec2(.65,2.56),vec2(0.)));
+        float tyre=length((p-vec2(.848,1.87))*vec2(.94,1.1));
+        vec2 q=abs(vBay.xz-vec2(${spoedPlan.trolley.join(',')}));
+        float wheel=length(q-vec2(.237,.713));
+        float shade=(.48+.52*smoothstep(.02,.77,chassis))*(.36+.64*smoothstep(.064,.349,min(tyre,wheel*1.82)));
+        shade*=.72+.28*smoothstep(.14,.55,length(max(q-vec2(.02,.62),vec2(0.))));
+        diffuseColor.rgb*=shade;
+        totalEmissiveRadiance*=shade;
+      }`,
+      );
+  };
+}

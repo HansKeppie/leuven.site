@@ -533,6 +533,8 @@ node --import tsx cities/leuven/bake/verify-rain-switch.mjs http://127.0.0.1:878
 
 Open [Herestraat](https://leuven.site/?roam=-2043.59968,378.36394,0.45595&camera=first&pitch=0.18&light=day&torch=off) or search for **Gasthuisberg** in Explore. Follow the arrows through the right-hand lane of **Spoed UZ Leuven** on foot. Continue through the sliding doors to [reception](https://leuven.site/?roam=-2051.96127,361.31390,0.45595&camera=first&pitch=-0.11&light=day&torch=off). Turn left for the orange seats and the children's corner. Follow **Uitgang** to walk out. Press **E** or tap the action to jump between reception and the street.
 
+Look left in the covered lane to see [the ambulances and folding stretcher](https://leuven.site/?roam=-2050.37,365.35,2.44&camera=first&pitch=-0.245&light=day&torch=off). The parked units face opposite ways. Take the clear aisle beside the green pillars to reach the waiting room.
+
 The [Blender generator](bake/spoed.py) fits two sloping aprons to the street. The right portal is the walkable route. The public bay is level behind it. The [shared plan](../../shared/spoed.json) sets the floor height and the opening in the hillside. See [building references](SOURCES.md) for the shortened approach.
 
 ```sh
@@ -540,6 +542,7 @@ blender -b --factory-startup --python-exit-code 1 -P cities/leuven/bake/spoed.py
 npm test -- cities/leuven/tests/spoed.test.ts
 node --import tsx cities/leuven/bake/verify-spoed.mjs http://localhost:8787 shots/spoed
 node --import tsx cities/leuven/bake/verify-spoed-reception.mjs http://localhost:8787 shots/spoed-reception
+node --import tsx cities/leuven/bake/verify-spoed-ambulances.mjs http://localhost:8787 shots/spoed-ambulances
 ```
 
 ## Station clock at dusk
