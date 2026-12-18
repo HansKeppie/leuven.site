@@ -27,6 +27,36 @@ export function streetPrograms(
   let warmFrames = 0;
   const photos: { mesh: T.Mesh; map: T.Texture }[] = [];
   const scheduled = new WeakSet<T.Texture>();
+  const prepared = new WeakSet<T.Mesh>();
+  function stageGeometry(mesh: T.Mesh) {
+    // Three uploads attributes before selecting draw groups. This
+    // carrier has no materials, so a single geometry is prepared
+    // without drawing, posing a rider, or changing the visible mesh.
+    // The street renderer has autoClear and info.autoReset disabled.
+    upload.geometry = mesh.geometry;
+    try {
+      renderer.render(upload, view);
+    } finally {
+      upload.geometry = empty;
+    }
+  }
+  function compile(target: T.WebGLRenderTarget, readUniforms: boolean) {
+    const before = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(target);
+      const programs = readUniforms ? renderer.info.programs : undefined;
+      const size = programs?.length ?? 0;
+      const ready = renderer.compileAsync(batch, camera, scene);
+      if (programs && programs.length > size) {
+        const fresh = programs.slice(size);
+        const list = linked;
+        void ready.then(() => list.push(...fresh));
+      }
+    } finally {
+      renderer.setRenderTarget(before);
+      batch.children.length = 0;
+    }
+  }
   function collectPhoto(mesh: T.Mesh, map?: T.Texture | null) {
     if (!map || scheduled.has(map) || renderer.properties.has(map)) return;
     const image = map.image as HTMLImageElement | undefined;
@@ -182,7 +212,20 @@ export function streetPrograms(
       door = site;
       elapsed = pass = 0;
     }
-    if (!site) return;
+    // A real pump start gives us a second of wetting before the
+    // first drop. Start linking, upload once on a separate frame and
+    // resolve uniforms when ready. A passer-by never enters this path.
+    const wetting = street?.wetting;
+    if (wetting && !wetting.visible && !prepared.has(wetting)) {
+      if (!Array.isArray(wetting.material) && !renderer.properties.has(wetting.material)) {
+        batch.children.push(wetting);
+        compile(target, true);
+        return;
+      }
+      stageGeometry(wetting);
+      prepared.add(wetting);
+      return;
+    }
     // Compilation is asynchronous. Once linked, Three still has to
     // query uniforms and attributes on first use. Resolve one program
     // per frame, even if the final batch linked after the last pass.
@@ -192,7 +235,7 @@ export function streetPrograms(
       program.getUniforms();
       return;
     }
-    if (visited.has(site)) return;
+    if (!site || visited.has(site)) return;
     elapsed += dt;
     // Recheck for models that were still loading at the threshold.
     // Give the camera priority when a drag first exposes the window.
@@ -220,16 +263,7 @@ export function streetPrograms(
           staged.delete(mesh.geometry);
           continue;
         }
-        // Three uploads attributes before selecting draw groups. This
-        // carrier has no materials, so a single geometry is prepared
-        // without drawing, posing a rider, or changing the visible mesh.
-        // The street renderer has autoClear and info.autoReset disabled.
-        upload.geometry = mesh.geometry;
-        try {
-          renderer.render(upload, view);
-        } finally {
-          upload.geometry = empty;
-        }
+        stageGeometry(mesh);
         return;
       }
     }
@@ -249,21 +283,7 @@ export function streetPrograms(
     }
     if (pass === 3 && !queue.length && !photos.length && !buffers.length) visited.add(site);
     if (!items.length) return;
-    const before = renderer.getRenderTarget();
-    try {
-      renderer.setRenderTarget(target);
-      const programs = panes && renderer.info.programs;
-      const size = programs?.length ?? 0;
-      const ready = renderer.compileAsync(batch, camera, scene);
-      if (programs && programs.length > size) {
-        const fresh = programs.slice(size);
-        const list = linked;
-        void ready.then(() => list.push(...fresh));
-      }
-    } finally {
-      renderer.setRenderTarget(before);
-      items.length = 0;
-    }
+    compile(target, !!panes);
   };
 }
 

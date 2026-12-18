@@ -232,7 +232,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   let cafeContact: T.Texture | undefined;
   const borrowed = file === besloten.file ? new T.Vector2() : undefined;
   const pour = file === madmum.file ? espressoPour() : undefined;
-  let liquid: T.Object3D | undefined;
+  let liquid: T.Mesh | undefined;
   const fire = file === baracca.file ? ovenFire() : undefined;
   let oven: T.Object3D | undefined;
   const rail = file === lukemieke.file ? new T.Vector2(-1, 0) : undefined;
@@ -265,7 +265,10 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       return;
     }
     if (file === madmum.file) {
-      if (liquid && pour) liquid.visible = pour.update(view?.espresso, view?.motionStep ?? 0, !!view?.reduced);
+      if (liquid && pour) {
+        liquid.visible = pour.update(view?.espresso, view?.motionStep ?? 0, !!view?.reduced);
+        if (!liquid.visible && view?.espresso?.stage === 'pour') view.wetting = liquid;
+      }
       // Cut through the two glazed walls only. Stop the longer cut
       // short of the house next door on Tiensestraat.
       if (uRoomCount.value + 2 > uRooms.value.length) return;
@@ -1667,8 +1670,11 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       if (file === mok.file) diningRoom = roomDisplay(model, mokBar);
       if (file === madmum.file) {
         diningRoom = roomDisplay(model, coffeeHouse);
-        liquid = model.getObjectByName('Madmum_Shot');
-        if (liquid) liquid.visible = false;
+        const shot = model.getObjectByName('Madmum_Shot');
+        if (shot instanceof T.Mesh) {
+          liquid = shot;
+          shot.visible = false;
+        }
       }
       if (file === besloten.file) diningRoom = roomDisplay(model, comicShop);
       if (file === raffat.file) diningRoom = roomDisplay(model, peacockRoom);
@@ -1728,6 +1734,9 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       if (file === crelanDD.file) U.uWilseleDrive.value.set(0, 0, 0, 0);
       if (file === grensstraat.file) U.uGrensDrive.value.set(0, 0, 0, 0);
       if (file === werf.file) cafeLanterns(-100, 0);
+      // Only Madmum owns this mesh. Release its GPU buffers when the
+      // shop leaves the street. The model cache retains the CPU arrays.
+      liquid?.geometry.dispose();
       openings.delete(opening);
       shop.removeFromParent();
       for (const finish of materials.values()) finish.dispose();

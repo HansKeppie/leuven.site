@@ -442,6 +442,17 @@ Press **V** or tap **From above** to see the two streams meet the coffee. The le
 CREMA=1 node --import tsx cities/leuven/bake/verify-espresso.mjs http://127.0.0.1:8787 shots/espresso
 ```
 
+#### First drops at Madmum
+
+The [street renderer](../../web/src/game/streetPrograms.ts) starts preparing the liquid when the pump starts. It links the shaders and uploads the vertex attributes on separate frames while water soaks the grounds. The first draw still transfers 5,076 bytes of indices. Walking past the café leaves the liquid unprepared.
+
+[Compare ten first pours with ten repeat shots](bake/verify-first-pour.mjs) in fresh browser profiles at 375 px on mini. The check tracks missed refreshes at 60 Hz and verifies buffer disposal on leaving. On an M4 Mac mini the slowest CPU time for the first visible frame fell from 16.9 to 5.7 ms. Neither run missed a refresh. With Chrome set to twice the CPU slowdown the longest first-frame interval in three runs fell from 22.4 to 17.4 ms. This simulates a slower CPU on the same GPU.
+
+```sh
+node --import tsx cities/leuven/bake/verify-first-pour.mjs http://127.0.0.1:8787 shots/first-pour
+SLOW=1 TRIALS=3 node --import tsx cities/leuven/bake/verify-first-pour.mjs http://127.0.0.1:8787 shots/slow-pour
+```
+
 ### Het Besloten Land at Parijsstraat 16
 
 [Start at the yellow shopfront](https://leuven.site/?roam=-74.57267,102.77953,1.00897&camera=first&pitch=0.11). Look for a paper plane in a red circle above two rows of comics. Walk through the entrance on the right or press **E**. Follow the [oak shelves to the till](https://leuven.site/?roam=-82.60424,97.98724,1.16897&camera=first&pitch=-0.08&light=dusk), turn left before the red stool and come back past the wall of covers. Search **Explore** for **stripwinkel**, **Parijsstraat 14** or **Parijsstraat 16**.

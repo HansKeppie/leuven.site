@@ -9,7 +9,7 @@ import { comicShop } from '../../../shared/comics.ts';
 import type { Roster } from '../../../shared/presence.ts';
 import { peacockRoom } from '../../../shared/raffat.ts';
 import { pizzeria } from '../../../shared/baracca.ts';
-import type { Frustum, Object3D, Texture } from 'three';
+import type { Frustum, Mesh, Object3D, Texture } from 'three';
 import type { Point } from '../../../shared/game.ts';
 import { chipShop, shopPoint } from '../../../shared/pepas.ts';
 import { lunchRoom } from '../../../shared/lukemieke.ts';
@@ -27,6 +27,7 @@ export type StreetView = {
   motionStep?: number;
   pizza?: Pizza;
   espresso?: Espresso;
+  wetting?: Mesh;
   reduced?: boolean;
   reading?: ReadingList;
   hiddenWindows?: HiddenWindow[];

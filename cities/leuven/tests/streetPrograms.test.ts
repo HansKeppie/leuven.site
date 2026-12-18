@@ -365,3 +365,59 @@ it('gives a brief glance through a pane priority over preparing the return', () 
   for (let i = 0; i < 150; i++) step(undefined, undefined, street);
   expect(calls.flat()).toEqual([roofs]);
 });
+
+it('links the liquid, uploads it and resolves uniforms separately only while making espresso', async () => {
+  let queries = 0;
+  const { scene, step, calls, buffers } = fixture([
+    {
+      program: true,
+      getUniforms() {
+        queries++;
+      },
+    },
+  ]);
+  const mesh = new T.Mesh(new T.BoxGeometry());
+  scene.add(mesh);
+  mesh.visible = false;
+  const view: StreetView = { eye: door, frustum: new T.Frustum() };
+  const frame = () => step(undefined, undefined, view);
+  frame();
+  expect(calls).toHaveLength(0);
+  view.wetting = mesh;
+  frame();
+  await Promise.resolve();
+  expect(calls).toEqual([[mesh]]);
+  expect(buffers).toHaveLength(0);
+  frame();
+  expect(buffers).toEqual([mesh.geometry]);
+  expect(queries).toBe(0);
+  frame();
+  expect(queries).toBe(1);
+  view.wetting = undefined;
+  frame();
+  view.wetting = mesh;
+  for (let i = 0; i < 60; i++) frame();
+  expect(calls).toHaveLength(1);
+  expect(buffers).toHaveLength(1);
+  expect(mesh.visible).toBe(false);
+  expect(mesh.parent).toBe(scene);
+});
+
+it('cancels the upload on an interrupted shot and stages a fresh copy on return', () => {
+  const { scene, step, calls, buffers } = fixture();
+  const geometry = new T.BoxGeometry();
+  const first = new T.Mesh(geometry);
+  const next = new T.Mesh(geometry);
+  first.visible = next.visible = false;
+  scene.add(first);
+  const pump = (wetting?: T.Mesh) => step(undefined, undefined, { eye: door, frustum: new T.Frustum(), wetting });
+  pump(first);
+  first.removeFromParent();
+  pump();
+  expect(buffers).toHaveLength(0);
+  scene.add(next);
+  pump(next);
+  pump(next);
+  expect(calls).toEqual([[first], [next]]);
+  expect(buffers).toEqual([geometry]);
+});

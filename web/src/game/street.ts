@@ -4607,6 +4607,7 @@ export function enterStreet(
     mechelsestraatShops.update(x, z, traversal.heightRevision);
     hiddenWindows.length = 0;
     shopView.returnView = undefined;
+    shopView.wetting = undefined;
     shopView.reading = issues.list;
     shopView.pizza = oven.panel.open ? oven.game : undefined;
     shopView.espresso = barista.panel.open ? barista.game : undefined;
