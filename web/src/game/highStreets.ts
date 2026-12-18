@@ -1,3 +1,4 @@
+import { stan } from '../../../shared/stan.ts';
 import { zarza } from '../../../shared/zarza.ts';
 import { valck } from '../../../shared/valck.ts';
 import { taste } from '../../../shared/taste.ts';
@@ -63,7 +64,7 @@ const diestLights = eastDisplays.flatMap(({ name, x, z, width, yaw }) => {
   }));
 });
 
-const displaysBySite = [...fittedFronts, zarza, valck, taste, otomat, nosh, staal, mok, madmum, besloten, raffat, baracca, domus, frietverslinder, martens, motoutlet, tajPassage, torfs];
+const displaysBySite = [...fittedFronts, stan, zarza, valck, taste, otomat, nosh, staal, mok, madmum, besloten, raffat, baracca, domus, frietverslinder, martens, motoutlet, tajPassage, torfs];
 
 function windowDisplay(
   [name, street, type, x, z, rotation, width]: Shop,

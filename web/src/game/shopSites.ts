@@ -1,3 +1,4 @@
+import { stan, stanPlan, stanGlazing } from '../../../shared/stan.ts';
 import { madmum, coffeePlan } from '../../../shared/madmum.ts';
 import { berlinDisplays } from '../../../shared/brusselsBerlin.ts';
 import { hertogenDisplays } from '../../../shared/brusselsHertogen.ts';
@@ -1453,6 +1454,12 @@ export async function shopSites(signal: AbortSignal) {
         const q = quay(u, d);
         index.add(q.x, q.z, [shop[0], shop[1], shop[2], q.x, q.z, Math.PI - canalAngle, 18.4]);
       }
+    }
+    if (shop[0] === 'Bar Stan' && shop[1] === 'Constantin Meunierstraat') {
+      // The old pin reserves only one of the two glazed walls. Keep
+      // the automatic door and number plate off the opposite window.
+      reserveWall(shop, stan, stanPlan.front);
+      shop.splice(3, 4, stan.x, stan.z, stan.yaw, 2 * stanGlazing[1].width);
     }
     if (shop[0] === 'Madmum' && shop[1] === 'Tiensestraat') {
       // Keep the side windows free of procedural doors after moving

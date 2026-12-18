@@ -1,3 +1,5 @@
+import { frontPoint } from '../../../shared/fittedFronts.ts';
+import { stanRoom, stanGlazing } from '../../../shared/stan.ts';
 import { glassRoom, zarzaPlan } from '../../../shared/zarza.ts';
 import { musselRoom, valckPlan } from '../../../shared/valck.ts';
 import { latticeRoom } from '../../../shared/trente.ts';
@@ -41,7 +43,7 @@ export type StreetView = {
 };
 export type RevealShop = (view?: StreetView) => void;
 
-type PublicRoom = typeof glassRoom | typeof musselRoom | typeof latticeRoom | typeof salon | typeof pizzaHall | typeof bagelBar | typeof steelCafe | typeof trattoria | typeof mokBar | typeof coffeeHouse | typeof comicShop | typeof peacockRoom | typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
+type PublicRoom = typeof stanRoom | typeof glassRoom | typeof musselRoom | typeof latticeRoom | typeof salon | typeof pizzaHall | typeof bagelBar | typeof steelCafe | typeof trattoria | typeof mokBar | typeof coffeeHouse | typeof comicShop | typeof peacockRoom | typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
 type Opening = readonly [Point, Point, number, number];
 
 // Looking in from the street, list the left jamb first. The same
@@ -74,6 +76,9 @@ const steelFront: Opening = [steelCafe.at(-steelPlan.halfWidth, .54), steelCafe.
 const noshFront: Opening = [bagelBar.at(-noshPlan.halfWidth, .54), bagelBar.at(noshPlan.halfWidth, .54), .06, 3.44];
 const trenteFront: Opening = [latticeRoom.point(-.72, .24), latticeRoom.point(.72, .24), .611, 3.12];
 const tasteFront: Opening = [salon.at(-tastePlan.halfWidth, .36), salon.at(tastePlan.halfWidth, .36), .04, 3.21];
+const stanFront = stanGlazing.map((bay): Opening => [
+  frontPoint(bay, -bay.width, .15), frontPoint(bay, bay.width, .15), .07, 3.19,
+]);
 const zarzaFront: Opening = [glassRoom.at(-zarzaPlan.halfWidth, .54), glassRoom.at(zarzaPlan.halfWidth, .54), .06, 3.42];
 const valckFront: Opening = [musselRoom.at(-valckPlan.halfWidth, .54), musselRoom.at(valckPlan.halfWidth, .54), .06, 2.71];
 const otomatFront: Opening = [pizzaHall.at(-otomatPlan.halfWidth, .54), pizzaHall.at(otomatPlan.halfWidth, .54), .06, 3.52];
@@ -148,6 +153,7 @@ export function roomVisible(room: PublicRoom, view: StreetView, level: number) {
   if (room === bagelBar) return through(noshFront, view, level);
   if (room === latticeRoom) return through(trenteFront, view, level);
   if (room === salon) return through(tasteFront, view, level);
+  if (room === stanRoom) return stanFront.some(bay => through(bay, view, level));
   if (room === glassRoom) return through(zarzaFront, view, level);
   if (room === musselRoom) return through(valckFront, view, level);
   if (room === pizzaHall) return through(otomatFront, view, level);
@@ -192,6 +198,7 @@ export function roomDisplay(model: Object3D, room: PublicRoom, contact?: Texture
     room === bagelBar ? ['Nosh_Room', 'Nosh_Led'] :
     room === latticeRoom ? ['Trente_Room', 'Trente_Led', 'Trente_ShopGlass'] :
     room === salon ? ['Taste_Room', 'Taste_Led'] :
+    room === stanRoom ? ['Stan_Room', 'Stan_Led'] :
     room === glassRoom ? ['Zarza_Room', 'Zarza_Led'] :
     room === musselRoom ? ['Valck_Room', 'Valck_Led'] :
     room === pizzaHall ? ['Otomat_Room', 'Otomat_Led'] :

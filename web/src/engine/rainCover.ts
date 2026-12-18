@@ -1,3 +1,4 @@
+import { stan, stanPlan, stanSides } from '../../../shared/stan.ts';
 import { zarza, zarzaPlan } from '../../../shared/zarza.ts';
 import { valck, valckPlan } from '../../../shared/valck.ts';
 import { trenteDoor, trentePlan } from '../../../shared/trente.ts';
@@ -65,6 +66,9 @@ export const rainCover = /* glsl */ `
     if (p.y < 42.02 && salon.y > -${tastePlan.depth} && salon.y < .33 &&
       (salon.y > -${tastePlan.frontDepth} ? abs(salon.x) < ${tastePlan.halfWidth} :
       salon.x > ${tastePlan.rearLeft} && salon.x < ${tastePlan.rearRight})) return true;
+    vec2 cornerBar = ${local(stan)};
+    if (p.y < 40.3 && cornerBar.y < .16 && cornerBar.y > -${stanPlan.depth} &&
+        ${stanSides.map(({a,b,c}) => `dot(cornerBar, vec2(${a},${b})) < ${-c}`).join(' && ')}) return true;
     vec2 atrium = ${local(zarza)};
     if (p.y < 34.54 && abs(atrium.x) < ${zarzaPlan.halfWidth} && atrium.y > -${zarzaPlan.depth} && atrium.y < .5) return true;
     vec2 hearth = ${local(valck)};

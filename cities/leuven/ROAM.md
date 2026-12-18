@@ -592,6 +592,20 @@ npm test -- cities/leuven/tests/canvasRunoff.test.ts
 node --import tsx cities/leuven/bake/verify-runoff.mjs http://127.0.0.1:8787 shots/runoff
 ```
 
+### Bar Stan on Frans Nensstraat
+
+[Stand at the clipped corner](https://leuven.site/?roam=156.19510,943.82249,1.38625&camera=first&pitch=0.16&light=day&torch=off). Walk straight through the door below the blue street sign, or press **E**. Look left and right for breakfast by the windows. The [books and blackboard](https://leuven.site/?roam=148.63109,942.81745,0.85940&camera=first&pitch=-0.42&light=day&torch=off) mark the near end of the bar. Turn right before the shelves, then left behind the chairs to reach [the stools at dusk](https://leuven.site/?roam=148.02974,940.58927,1.31347&camera=first&pitch=-0.16&light=dusk&torch=off).
+
+The [floor plan](../../shared/stan.json) follows the two street faces and the short diagonal between them. The [tile correction](../../shared/stanRoof.ts) removes a duplicate house that overlapped the door and cut through the seating area in the original map. The [café](bake/stan.py) interprets [public photographs](SOURCES.md) taken over several years. The depth, furnishings, menu, prints and upper floors are estimates.
+
+[Check clearances and pavements](tests/stan.test.ts), [walk around both windows and into the bar](bake/verify-stan.mjs) and [compare the two sides of the glass in rain](bake/verify-rain-cover.mjs).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/stan.py
+npm test -- cities/leuven/tests/stan.test.ts cities/leuven/tests/entranceFocus.test.ts
+node --import tsx cities/leuven/bake/verify-stan.mjs http://127.0.0.1:8787 shots/stan
+```
+
 ### Zarza on Bondgenotenlaan
 
 [Stand at number 92](https://leuven.site/?roam=703.53388,-72.42531,-2.89115&camera=first&pitch=0.18). Take the three steps beside the menu plaque or press **E**. Turn right just inside, cross to the centre aisle and turn left. Pass the upright piano and bar on your left, then climb two steps into the [room under the glass roof](https://leuven.site/?roam=705.57014,-57.57363,-2.89115&camera=first&pitch=0.34&light=day&torch=off). Look through the back windows at the garden. [Face the piano at dusk](https://leuven.site/?roam=707.18088,-51.17624,0.25044&camera=first&pitch=0.25&light=dusk&torch=off) to see the rafters from the other end.

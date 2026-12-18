@@ -4,7 +4,7 @@ import type { Point, WalkGrid } from './game.ts';
 // stays on the city grid, which still treats the building as solid.
 export function publicRoom(
   site: Point & { yaw: number; y?: number },
-  plan: { halfWidth: number; depth: number; floor: number; opening: number; pavement?: number; centre?: number; skew?: number; flare?: number },
+  plan: { halfWidth: number; depth: number; floor: number; opening: number; pavement?: number; centre?: number; skew?: number; flare?: number; sideDistance?: (u: number, d: number) => number },
   blocked: (u: number, d: number) => boolean,
 ) {
   const c = Math.cos(site.yaw), s = Math.sin(site.yaw);
@@ -13,6 +13,8 @@ export function publicRoom(
   const flare = plan.flare ?? 0;
   // A positive flare widens the room with every metre behind the door.
   const offset = (u: number, d: number) => {
+    // A clipped corner can have two walls on either side of the door.
+    if (plan.sideDistance) return plan.halfWidth + plan.sideDistance(u, d);
     const back = Math.min(0, d);
     return Math.abs(u - centre + skew * back) + flare * back;
   };
