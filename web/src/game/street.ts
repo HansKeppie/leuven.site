@@ -1344,7 +1344,7 @@ export function enterStreet(
     pauseAtCounter();
   }, () => look.focus(), height => audio.pizzaPeel(height));
   const lunch = lunchGame(t, pauseAtCounter, () => look.focus());
-  const album = comicAlbum(t, pauseAtCounter, () => look.focus(), () => motion.reduced);
+  const album = comicAlbum(t, pauseAtCounter, () => look.focus(), () => motion.reduced, audio);
   const issues = issueCard(t, pauseAtCounter, () => look.focus());
   const booking = reservationCard(t, pauseAtCounter, () => look.focus());
   const plates = tableCards(t, scene, pauseAtCounter, () => look.focus());

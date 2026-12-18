@@ -444,8 +444,11 @@ node --import tsx cities/leuven/bake/verify-issue.mjs http://127.0.0.1:8787 shot
 
 The [turning page](../../web/src/game/pageTurn.ts) bends in 48 strips of equal length. The fold casts a shadow and reveals the print on the other side. With **Reduced motion** the page changes on release. [Check both sides of the binding at 30, 60 and 120 fps](tests/pageTurn.test.ts) and [compare touch and keyboard page turns](bake/verify-album.mjs).
 
+Listen to the [paper](../../web/src/game/pageSound.ts) as you drag. A fast turn produces a louder rustle. Reverse direction to move it to the other side. Hold a fold still to let the sound fade, then release for a quiet tap. **Reduced motion** keeps only the tap. Both use the **Effects** slider. [Check speed and timing](tests/pageSound.test.ts) and [measure the two directions and silence after closing](bake/verify-paper.mjs).
+
 ```sh
 node --import tsx cities/leuven/bake/verify-album.mjs http://127.0.0.1:8787 shots/album
+node --import tsx cities/leuven/bake/verify-paper.mjs http://127.0.0.1:8787 shots/paper
 ```
 
 ### Raffat at Naamsestraat 45

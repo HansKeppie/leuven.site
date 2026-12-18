@@ -121,6 +121,9 @@ export class GameAudio {
     }
   }
 
+  get effectsOutput() {
+    return !this.muted && this.levels.effects && this.ctx?.state === 'running' ? this.effects : undefined;
+  }
   get ambienceOutput() {
     return this.audible ? this.ambience : undefined;
   }

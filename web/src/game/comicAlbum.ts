@@ -3,6 +3,8 @@ import { nearRegister, type ComicSpot } from './readingList.ts';
 import { leafWidth as w, leafHeight as height, printNightBus } from './nightBus.ts';
 import { PageTurn, bendLeaf, strips } from './pageTurn.ts';
 import type { Translate } from './navigationLanguage.ts';
+import type { GameAudio } from './audio.ts';
+import { PageSound } from './pageSound.ts';
 import './comicAlbum.css';
 
 const spine = w + 24,
@@ -78,7 +80,14 @@ function bind(canvas: HTMLCanvasElement, pages: HTMLCanvasElement[]) {
   };
 }
 
-export function comicAlbum(t: Translate, pause: () => void, focus: () => void, reduced: () => boolean) {
+export function comicAlbum(
+  t: Translate,
+  pause: () => void,
+  focus: () => void,
+  reduced: () => boolean,
+  audio: GameAudio,
+) {
+  const sound = new PageSound();
   const start = h('button', { class: 'album-start', hidden: true, onclick: open });
   const exit = h('button', { onclick: () => panel.close() });
   const prev = h('button', { onclick: () => flip(-1) });
@@ -110,6 +119,7 @@ export function comicAlbum(t: Translate, pause: () => void, focus: () => void, r
 
   function open() {
     if (start.hidden || panel.open) return;
+    void audio.unlock(true).catch(() => {});
     pause();
     exit.textContent = t('Close');
     prev.textContent = t('Previous page');
@@ -126,13 +136,15 @@ export function comicAlbum(t: Translate, pause: () => void, focus: () => void, r
     next.focus();
   }
   function clear() {
+    sound.stop();
     id = undefined;
     paint = undefined;
     last = -1;
     paper.width = paper.height = 1;
   }
-  function render() {
+  function render(dt = 0) {
     if (!paint) return;
+    if (last !== -1) sound.update(audio.effectsOutput, book.position - last, dt, !book.turning);
     if (last !== book.position) {
       last = book.position;
       paint(last);
@@ -186,7 +198,7 @@ export function comicAlbum(t: Translate, pause: () => void, focus: () => void, r
       const still = reduced();
       if (id !== undefined && still) return;
       book.step(dt, still);
-      render();
+      render(dt);
     },
     key(e: KeyboardEvent) {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
