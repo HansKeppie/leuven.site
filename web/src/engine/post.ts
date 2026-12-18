@@ -136,6 +136,12 @@ export class Post {
       float envelope=(1.-smoothstep(.2,.32,r))*(1.-age)*smoothstep(0.,.09,age);
       return d/max(.001,r)*sin(wave*150.)*exp(-abs(wave)*35.)*envelope;
     }
+    // Rain rings and footfalls both give a horizontal normal offset.
+    // Tilt the water surface in XZ before reflecting the incoming ray.
+    vec3 puddleRay(vec3 incident, vec2 offset){
+      vec3 normal=normalize(vec3(offset.x,1.,offset.y));
+      return reflect(normalize(incident),normal);
+    }
     // Up to 16 depth reads. Bracket the first crossing with 12 probes,
     // bisect three times, then check the interpolated surface itself.
     vec3 wetReflection(vec3 world,vec3 direction){
@@ -211,8 +217,11 @@ export class Post {
             }
           }
           c+=vec3(.15,.19,.22)*wet*length(rain);
-          vec3 reflected=normalize(ray*vec3(1.,-1.,1.)+(vec3(.012,.043,.016)*fine+vec3(rain.x,rain.y,0.)*.078)*z);
-          vec3 hit=wetReflection(world,reflected);
+          vec3 reflected=puddleRay(ray,rain*.039+vec2(.007,.009)*fine);
+          // A steep wave at grazing incidence can send a ray back into
+          // the ground. Keep the existing paving light on that side.
+          vec3 hit=reflected.y>0. ? wetReflection(world,reflected) : vec3(0.);
+          hit.z*=smoothstep(0.,.025,reflected.y);
           if(hit.z>0.){
             vec3 light=texture2D(m1,hit.xy).rgb;
             c=mix(c,light,wet*hit.z*(.22+.48*pow(1.-abs(reflected.y),3.)));

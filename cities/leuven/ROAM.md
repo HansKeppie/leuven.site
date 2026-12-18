@@ -475,10 +475,13 @@ node --import tsx cities/leuven/bake/verify-player-shadow.mjs http://127.0.0.1:8
 
 The [puddle shader](../../web/src/engine/post.ts) uses up to 12 depth samples to find a surface crossing, three to narrow the interval and one to check the result. A foreground object that passes in front of the ray can produce a false crossing. The last check rejects large depth gaps there. Reflections also fade at the screen boundary and from 36 to 48 metres along the ray. Outside the view, [sky light and local headlight reflections](../../web/src/engine/ground.ts) remain on the road. Off-screen windows have no image to sample.
 
+Rain rings and footsteps tilt the water surface in both horizontal directions. The [reflection test](bake/verify-puddle-ray.mjs) turns the viewer and the wave together through four headings. It checks the mirror direction against a flat control and replays the same frames beside the station and line 11 with and without the changing surface normals. The dry view must stay identical.
+
 The [window test](bake/verify-wet-rays.mjs) measures 128 known depths in the running shader, checks a foreground obstruction and an empty view, and measures both fades. The [longer walk](bake/verify-rainy-turn.mjs) follows lights through 20 turns after warm-up.
 
 ```sh
 npm test -- cities/leuven/tests/wetHeadlights.test.ts
+node --import tsx cities/leuven/bake/verify-puddle-ray.mjs http://127.0.0.1:8787 shots/puddle-ray
 node --import tsx cities/leuven/bake/verify-wet-rays.mjs http://127.0.0.1:8787 shots/wet-rays
 node --import tsx cities/leuven/bake/verify-rainy-turn.mjs http://127.0.0.1:8787 shots/rainy-turn
 ```
