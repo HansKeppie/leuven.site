@@ -388,6 +388,16 @@ blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/ra
 node --import tsx cities/leuven/bake/verify-raffat.mjs http://127.0.0.1:8787 shots/raffat
 ```
 
+#### Find your table at Raffat
+
+[Stand just inside the entrance](https://leuven.site/?roam=7.45359,334.43347,-1.6543&camera=first&pitch=-0.16). Press **F** or tap **Find your table**. The reservation shows the view from your chair. Choose **Keep looking** and follow the picture. In the aisle beside a table, press **F** or tap **Check this table**. Elsewhere **F** brings the photo back. Ask for **Another clue** if you get lost. A wrong guess keeps the reservation.
+
+Try **New reservation** after the first match. One of the four seats is upstairs by the hanging plants. You can cancel on the card or leave the restaurant. [Check both floors and the four camera positions](tests/reservation.test.ts). [Walk all four routes, change the lighting and try the stairs in Dutch on a phone](bake/verify-reservation.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-reservation.mjs http://127.0.0.1:8787 shots/reservation
+```
+
 ### Baracca at Tiensestraat 34
 
 [Face the left door under the green awning](https://leuven.site/?roam=217.19699,196.40788,1.86663&camera=first&pitch=0.11) or search **Explore** for **Baracca**. Walk straight towards the oven, then turn right just inside. At the end of the short row of stools turn left down [the counter aisle at dusk](https://leuven.site/?roam=209.70806,193.65144,1.86663&camera=first&pitch=-0.06&light=dusk). Look left at the red slicer and the open kitchen. Turn back at the last lamp. The booths are on the far side of the timber screen, reached from the front. Use **E** or the entrance button to go in or out.

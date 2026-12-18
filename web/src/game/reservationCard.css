@@ -1,0 +1,27 @@
+.street-ui .reservation-card {
+  width: min(94vw, 472px);
+  color: #fff3da;
+  background: #123333;
+  border: 1px solid #d5a861;
+  border-radius: 12px;
+}
+.reservation-card header span {
+  font: 600 16px Georgia, serif;
+  letter-spacing: .18em;
+}
+.reservation-card header span::before {
+  content: '◇';
+  padding-right: .55em;
+}
+.reservation-card canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-sizing: border-box;
+  background: #0c2628;
+  border: 4px solid #f9e4b7;
+}
+.reservation-card p { margin: 14px 0; line-height: 1.48; }
+.reservation-card .seat-clue { color: #ffda84; border-left: 2px solid; padding-left: 12px; }
+.reservation-card footer { flex-wrap: wrap; }
+.reservation-card .roam-action { margin-left: auto; }
