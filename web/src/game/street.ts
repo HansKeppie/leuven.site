@@ -417,7 +417,8 @@ export function enterStreet(
   };
   const spiral = new SpiralTravel();
   const bridgeTravel = new WestBridgeTravel();
-  bridgeTravel.update(start);
+  const initialView = linkedView(new URLSearchParams(location.search));
+  bridgeTravel.update(start, initialView.level);
   const playerFloor = (x: number, z: number) => bridgeTravel.upper && nearWestBridge(x, z)
     ? traversal.streetLevel(x, z, en.city.height(x, z))
     : spiral.height(x, z) ?? floor(x, z);
@@ -762,7 +763,6 @@ export function enterStreet(
     if (d.x === 1013 && d.z === -142) return 0.137;
     return 0.035;
   }
-  const initialView = linkedView(new URLSearchParams(location.search));
   const person: Explorer = { ...start, pitch: initialView.pitch ?? viewPitch(start), velocity: 0, riding: false };
   let strideYaw = person.yaw;
   let toss: { time: number; yaw: number; pitch: number; x: number; z: number; ground: number } | undefined;
@@ -900,7 +900,9 @@ export function enterStreet(
   };
   const options = h('details', { class: 'roam-options' });
   lighting.value = initialView.light;
-  const copy = copyLocation(options, () => ({ ...person, shoulder, torch, light: lighting.value as StreetLightMode }));
+  const copy = copyLocation(options, () => ({
+    ...person, shoulder, torch, light: lighting.value as StreetLightMode, level: bridgeTravel.level(person),
+  }));
   function layoutOption(key: string, style: string, label: string) {
     const box = h('input', { type: 'checkbox' });
     try {

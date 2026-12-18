@@ -2,7 +2,7 @@ import { STREET_LIGHT_MODES, type RoamDrop, type StreetLightMode } from '../../.
 import { h } from '../ui/dom.ts';
 
 declare const __DEPLOYMENT_REVISION__: string | null;
-type View = RoamDrop & { pitch: number; shoulder: boolean; light: StreetLightMode; torch: boolean };
+type View = RoamDrop & { level?: 'upper' | 'lower'; pitch: number; shoulder: boolean; light: StreetLightMode; torch: boolean };
 
 // Keep full precision at grid boundaries. Never forward the page's other
 // query parameters, fragment, credentials or any local player state.
@@ -10,6 +10,7 @@ export function locationLink(base: string, view: View, revision: string) {
   const { x, z, yaw, pitch, shoulder, light, torch } = view;
   const url = new URL('/', new URL(base).origin);
   url.searchParams.set('roam', [x, z, yaw].join(','));
+  if (view.level) url.searchParams.set('level', view.level);
   url.searchParams.set('light', light);
   url.searchParams.set('pitch', String(pitch));
   url.searchParams.set('camera', shoulder ? 'third' : 'first');
@@ -20,7 +21,10 @@ export function locationLink(base: string, view: View, revision: string) {
 
 export function linkedView(params: URLSearchParams) {
   const pitch = params.get('pitch')?.trim();
+  const level = params.get('level');
+  const bridge = level === 'upper' || level === 'lower' ? { level } as const : undefined;
   return {
+    ...bridge,
     pitch: pitch && +pitch >= -1.29 && +pitch <= 1.34 ? +pitch : undefined,
     shoulder: params.get('camera') !== 'first',
     light: STREET_LIGHT_MODES.find((mode) => mode === params.get('light')) ?? 'day',

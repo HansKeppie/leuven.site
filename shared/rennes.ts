@@ -253,7 +253,13 @@ export class WestBridgeTravel {
   get upper() {
     return this.onDeck === true;
   }
-  update({ x, z, yaw }: Point & { yaw: number }) {
+  // Outside the overlap there is only one possible road. Old links
+  // inside it still use the bearing, including links from before the fix.
+  level({ x, z }: Point): 'upper' | 'lower' | undefined {
+    if (this.onDeck === undefined || westBridgeRoof(x,z) === -Infinity) return;
+    return this.onDeck ? 'upper' : 'lower';
+  }
+  update({ x, z, yaw }: Point & { yaw: number }, level?: 'upper'|'lower') {
     const road = crossingAt(x, z);
     if (!road) return this.reset();
     const { u, v } = road.local(x, z);
@@ -262,7 +268,7 @@ export class WestBridgeTravel {
     this.edgeDistance = across;
     if (across > edge) this.onDeck = false;
     else if (Math.abs(u - road.axis(v)) >= road.span) this.onDeck = true;
-    else this.onDeck ??= Math.abs(Math.cos(yaw - road.bearing)) > 0.7071;
+    else this.onDeck ??= level ? level === 'upper' : Math.abs(Math.cos(yaw - road.bearing)) > 0.7071;
   }
   permits({ x, z }: Point) {
     const road = crossingAt(x, z);

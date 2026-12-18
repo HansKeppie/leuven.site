@@ -531,7 +531,7 @@ node --import tsx cities/leuven/bake/verify-rain-switch.mjs http://127.0.0.1:878
 
 ## Brusselsepoort
 
-[Face uphill on Brusselsestraat](https://leuven.site/?roam=-1194.45,-363.1,0.887&camera=first&pitch=-0.163&light=night&torch=off) to see the lit underpass. To ride the whole crossing, start [east of the bridge](https://leuven.site/?roam=-1182.25108,-360.59656,1.19121&camera=first&pitch=-0.06&light=night&torch=off) or [on the ring](https://leuven.site/?roam=-1210.88788,-342.39803,-0.44549&camera=first&pitch=-0.147&light=day&torch=off). Press **C** for a bicycle and hold **W**. Turning in the overlap keeps you on your current level. A fresh link there uses the saved direction to choose the level, so face along the road before sharing.
+[Face uphill on Brusselsestraat](https://leuven.site/?roam=-1194.45,-363.1,0.887&camera=first&pitch=-0.163&light=night&torch=off) to see the lit underpass. To ride the whole crossing, start [east of the bridge](https://leuven.site/?roam=-1182.25108,-360.59656,1.19121&camera=first&pitch=-0.06&light=night&torch=off) or [on the ring](https://leuven.site/?roam=-1210.88788,-342.39803,-0.44549&camera=first&pitch=-0.147&light=day&torch=off). Press **C** for a bicycle and hold **W**. Turning in the overlap keeps you on your current level. In the overlap, **Copy location** remembers your level even when you look sideways. Compare [a view from above](https://leuven.site/?roam=-1199.68441,-365.86039,1.12651&level=upper&camera=first&pitch=-0.22&light=day&torch=off) and [the mural underneath](https://leuven.site/?roam=-1199.68441,-365.86039,-0.44670&level=lower&camera=first&pitch=-0.14&light=night&torch=off). Older links still use the direction. On a ramp or an ordinary street the position alone determines the road.
 
 [The shared bridge](../../shared/rennes.ts) fits the two approaches to the height grid. The [road and wall shader](../../web/src/engine/rennes.ts) uses the same local axes. See [the source notes](SOURCES.md) for the crossing and the estimated grade.
 
@@ -539,6 +539,7 @@ node --import tsx cities/leuven/bake/verify-rain-switch.mjs http://127.0.0.1:878
 npm test -- cities/leuven/tests/rennes.test.ts
 node --import tsx cities/leuven/bake/verify-rennes.mjs http://localhost:8787 shots/rennes
 node --import tsx cities/leuven/bake/verify-rennes-ride.mjs http://localhost:8787 shots/rennes-ride
+node --import tsx cities/leuven/bake/verify-bridge-level.mjs http://localhost:8787 shots/bridge-level
 ```
 
 ### Brusselsesteenweg

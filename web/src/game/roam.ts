@@ -64,7 +64,7 @@ export function joinCityGame(
   let street: ReturnType<typeof enterStreet> | undefined;
   function link(drop?: RoamDrop) {
     const url = new URL(location.href);
-    for (const key of ['light', 'pitch', 'camera', 'torch', 'build']) url.searchParams.delete(key);
+    for (const key of ['light', 'pitch', 'camera', 'torch', 'build', 'level']) url.searchParams.delete(key);
     if (drop) url.searchParams.set('roam', [drop.x, drop.z, drop.yaw].join(','));
     else {
       url.searchParams.delete('roam');
