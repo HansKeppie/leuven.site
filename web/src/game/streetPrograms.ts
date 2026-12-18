@@ -167,7 +167,7 @@ export function streetPrograms(
         }
       }
     }
-    const site = entrance ?? (street && nextWindow(street));
+    const site = entrance ?? (street && nextWindow(street)) ?? street?.returnView;
     const panes = entrance ? undefined : street?.hiddenWindows;
     if (site !== door) {
       linked = [];
@@ -195,7 +195,10 @@ export function streetPrograms(
     if (visited.has(site)) return;
     elapsed += dt;
     // Recheck for models that were still loading at the threshold.
-    if (pass < 3 && elapsed >= pass * 0.85) {
+    // Give the camera priority when a drag first exposes the window.
+    // If the player keeps going, the speculative return is discarded.
+    const delay = site === street?.returnView ? 0.16 : 0;
+    if (pass < 3 && elapsed >= delay + pass * 0.85) {
       // At Barbóék the return path turns across the shop before
       // turning again to face the street under the arch.
       collect(site, entrance, pass === 1 ? aisle : undefined, panes, street?.frustum);

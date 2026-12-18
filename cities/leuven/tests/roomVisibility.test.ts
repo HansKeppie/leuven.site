@@ -131,3 +131,23 @@ it('predicts a nearby pane only from a blind approach and cancels on a U-turn', 
     expect(watch({ x: wall.x + 14, z: wall.z + 12 }, wall)).toBeUndefined();
   }
 });
+
+it('only predicts the pier when the right pane fills a nearby narrow view', () => {
+  const update = roomDisplay(new Group(), deWerf);
+  function watch(from: Point, to: Point, aspect?: number) {
+    const current: StreetView = { ...view(from, to, aspect), hiddenWindows: [] };
+    update(current, 34);
+    return current.returnView;
+  }
+  const pier = deWerf.point(1.54, 1.53);
+  const window = deWerf.point(3.21, 0);
+  const target = watch(pier, window);
+  expect(target).toBeDefined();
+  expect(deWerf.local(target!).u).toBeCloseTo(1.55, 2);
+  expect(watch(pier, window)).toBe(target);
+  expect(watch(pier, window, 16 / 9)).toBeUndefined();
+  expect(watch(pier, deWerf.point(1.54, 0))).toBeUndefined();
+  expect(watch(pier, deWerf.point(5.1, 1.53))).toBeUndefined();
+  expect(watch(deWerf.point(1.54, 5), window)).toBeUndefined();
+  expect(watch(deWerf.point(1.54, -3), window)).toBeUndefined();
+});

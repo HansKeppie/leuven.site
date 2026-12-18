@@ -26,6 +26,7 @@ export type StreetView = {
   pizza?: Pizza;
   reading?: ReadingList;
   hiddenWindows?: HiddenWindow[];
+  returnView?: Point;
 };
 export type RevealShop = (view?: StreetView) => void;
 
@@ -69,6 +70,12 @@ const cafeWindows: readonly Opening[] = [
   [deWerf.point(-0.69, 0.16), deWerf.point(0.69, 0.16), 0.53, 3.0],
   ...cafeBays.map(([x, w]): Opening => [deWerf.point(x - w / 2, 0.16), deWerf.point(x + w / 2, 0.16), 0.869, 3.0]),
 ];
+
+// Midpoint of the brick pier between the door and the right window.
+// On a narrow screen its sightline and the view through the glass can
+// have almost disjoint sets of buildings and vehicles.
+const cafePier = centre([cafeWindows[0][1], cafeWindows[4][0], 0, 3]);
+const pierView: Opening = [cafePier, cafePier, 0, 3];
 
 // Test the whole rectangle against each plane of the current view.
 // Allow for deep sills and the camera near plane at a grazing angle.
@@ -176,5 +183,13 @@ export function roomDisplay(model: Object3D, room: PublicRoom, contact?: Texture
     const show = roomVisible(room, view, level);
     for (const mesh of meshes) mesh.visible = show;
     if (!show && hidden) view.hiddenWindows?.push(hidden);
+    if (show && room === deWerf && through(cafeWindows[4], view, level)) {
+      const dx = cafePier.x - view.eye.x, dz = cafePier.z - view.eye.z;
+      const forward = view.frustum.planes[5].normal;
+      // Only a short sideways look back from the right window. Walking
+      // along the shopfront or seeing the pier needs no extra work.
+      if (dx * dx + dz * dz < 3 * 3 && forward.x * dx + forward.z * dz > 0.4 &&
+          !inView(pierView, view.frustum, level)) view.returnView = cafePier;
+    }
   };
 }

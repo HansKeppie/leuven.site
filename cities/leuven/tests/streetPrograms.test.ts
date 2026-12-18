@@ -345,3 +345,23 @@ it('preserves the position and normal variants of tree programs during early com
   expect(buffers).toHaveLength(0);
   expect(tree.parent).toBeNull();
 });
+
+it('gives a brief glance through a pane priority over preparing the return', () => {
+  const { scene, step, calls } = fixture();
+  const roofs = new T.Mesh(new T.BoxGeometry());
+  roofs.position.z = -5;
+  scene.add(roofs);
+  const street: StreetView = {
+    eye: { x: 0, z: 0 },
+    frustum: new T.Frustum(),
+    hiddenWindows: [],
+    returnView: { x: 0, z: -2 },
+  };
+  for (let glance = 0; glance < 3; glance++) {
+    for (let i = 0; i < 9; i++) step(undefined, undefined, street);
+    expect(calls).toHaveLength(0);
+    step(undefined);
+  }
+  for (let i = 0; i < 150; i++) step(undefined, undefined, street);
+  expect(calls.flat()).toEqual([roofs]);
+});

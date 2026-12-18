@@ -692,6 +692,28 @@ To release fewer tiles before the drag, set `STRESS=1`. With 35 tiles queued, th
 node --import tsx cities/leuven/bake/verify-look.mjs http://127.0.0.1:8787 shots/first-look
 ```
 
+#### Turning back to the De Werf sign
+
+[Face the prints through the right window](https://leuven.site/?roam=72.86276,295.01695,1.653&camera=first&pitch=0&light=day) in a 375 × 760 window. Pause, then drag left to the brick pier and right to see the prints again. [Start at the sign](https://leuven.site/?roam=72.86276,295.01695,2.481&camera=first&pitch=0&light=day) for the other direction.
+
+The [turn check](bake/verify-clear-turn.mjs) starts a fresh browser ten times per direction, alternating the starting view. It requests both sets of map tiles without drawing the second view and checks the queue stays empty. It tracks the sign, the first visible room frame and the 0.828 radian change in heading. These are local Chrome mini results on a 60 Hz Mac mini. The 95th percentile uses all 150 frame intervals per row. Skips estimate lost refreshes from the browser animation clock. CPU timing runs from the start of the street update until submission.
+
+| Starting view and gesture | 95th percentile interval (ms) | Longest interval (ms) | Skipped refreshes |
+| --- | ---: | ---: | ---: |
+| Sign, move cursor | 17.5 → 17.4 | 24.0 → 20.3 | 0 → 0 |
+| Sign, drag to window | 17.4 → 17.3 | 18.0 → 17.7 | 0 → 0 |
+| Window, move cursor | 17.5 → 17.6 | 17.8 → 29.8 | 3 → 1 |
+| Window, drag to sign | 62.4 → 17.5 | 71.4 → 17.7 | 25 → 0 |
+| Return to window | 17.4 → 17.5 | 17.6 → 17.8 | 0 → 0 |
+
+Before the change the longest interval in all ten window starts followed the first changed frame. Its first newly visible mesh reached the renderer after a median 5.3 ms. Setting up roofs, an activity window, vehicles and a bus sign took ten shader compilations and 166 uniform queries. The median time to submit the frame was 66.8 ms. The next update began just 0.4 ms later.
+
+The [renderer](../../web/src/game/streetPrograms.ts) now prepares the view of the pier after a 160 ms pause when [the window is visible and the pier is outside the frame](../../web/src/game/roomVisibility.ts). The median dropped to 12.6 ms with two shader compilations and no uniform queries. [Check brief glances](tests/streetPrograms.test.ts) and [the wide and reverse views](tests/roomVisibility.test.ts). A pointer movement by itself can still delay a frame. The separate test above also recorded a 30.1 ms interval turning towards the window when the new direction requested more tiles.
+
+```sh
+node --import tsx cities/leuven/bake/verify-clear-turn.mjs http://127.0.0.1:8787 shots/clear-turn
+```
+
 ### Pepas at Naamsestraat 36
 
 [Face the corner door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or search for **Pepas Vegan Frituur** under **Explore**. Walk straight through the doorway. Turn towards the lit snack case, look right for the neon above the bench and look back at Collegeberg through the side window. Walk back out or use **E** to return to the street. In third person, the view switches to first person inside and returns to the previous view outside.
