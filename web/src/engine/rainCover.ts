@@ -1,3 +1,4 @@
+import { valck, valckPlan } from '../../../shared/valck.ts';
 import { trenteDoor, trentePlan } from '../../../shared/trente.ts';
 import { taste, tastePlan } from '../../../shared/taste.ts';
 import { otomat, otomatPlan } from '../../../shared/otomat.ts';
@@ -63,6 +64,8 @@ export const rainCover = /* glsl */ `
     if (p.y < 42.02 && salon.y > -${tastePlan.depth} && salon.y < .33 &&
       (salon.y > -${tastePlan.frontDepth} ? abs(salon.x) < ${tastePlan.halfWidth} :
       salon.x > ${tastePlan.rearLeft} && salon.x < ${tastePlan.rearRight})) return true;
+    vec2 hearth = ${local(valck)};
+    if (p.y < 33.71 && abs(hearth.x+hearth.y*${valckPlan.skew}) < ${valckPlan.halfWidth} && hearth.y > -${valckPlan.depth} && hearth.y < .5) return true;
     vec2 slices = ${local(otomat)};
     if (p.y < 36.03 && abs(slices.x+slices.y*${otomatPlan.skew}) < ${otomatPlan.halfWidth} && slices.y > -${otomatPlan.depth} && slices.y < .5) return true;
     if (abs(slices.x+.21)<3.8 && slices.y>0. && slices.y<1.66 && p.y<35.99-.205*slices.y) return true;

@@ -1,3 +1,4 @@
+import { valckPlan } from '../../../shared/valck.ts';
 import { bold, chalk, sans, serif, shelves, Shopfront, table } from './leuvenShopfrontJoinery.ts';
 import { lettering } from './mechelsestraatSignArt.ts';
 import {
@@ -16,34 +17,24 @@ import {
 // Tiensestraat 10. De Valck has a pale door on the right, with a
 // separate inscription above the roller and white lettering on the valance.
 export function devalck(s: Shopfront) {
-  const h = s.width / 2, d = h - 1.47, stone = '#999993';
-  s.room('#987452', '#71644f', (c) => {
-    c.fillStyle = '#533c33';
-    c.fillRect(0, 187, 800, 116);
-    c.fillRect(335, 65, 231, 154);
-    shelves(c, 345, 559, ['#856532', '#925744', '#aa9862', '#556248'], 'bottles');
-    for (const x of [140, 223]) {
-      c.fillStyle = '#4c392b';
-      c.fillRect(x, 109, 72, 53);
-      c.fillStyle = '#b49169';
-      c.fillRect(x + 5, 114, 62, 43);
-    }
-    cafeTables(c, '#493128', '#eee2cf');
-  }, 3.73);
-  bay(s, -h + .18, d - .045, .43, 2.64, charcoal);
-  s.door(d + .08, h - .21, 2.54, chalk, .235);
-  s.block(-h, h, -.21, .064, '#7b7771', .58);
-  s.block(d + .08, h - .21, 2.54, 2.77, chalk, .42);
-  for (const x of [-2.27, -.68, .87]) {
-    s.model.box(x, .798, .331, 1.078, .067, .313, '#b48f63');
-    for (const u of [-.361,.361]) {
-      s.model.box(x + u, .417, .331, .057, .764, .068, '#604437');
-      s.model.box(x + u, .986, .165, .312, .485, .079, '#47372e');
-      s.model.disk(x + u, .843, .339, .117, .117, .024, chalk, 16);
-    }
+  const h = s.width / 2, stone = '#999993';
+  const a = valckPlan.door - valckPlan.opening, b = valckPlan.door + valckPlan.opening;
+  const left = -h + .18, right = a - .16;
+  s.block(-h, a, -.21, .68, stone);
+  s.block(left, right, .593, .684, chalk, .655);
+  for (let i = 0; i < 5; i++) {
+    const x = left + (right - left) * i / 5;
+    const w = (right - left) / 5;
+    s.sash(x, x + w, .68, 2.654, chalk);
+    for (const y of [1.01, 1.34, 1.67, 2, 2.33])
+      s.model.box(x + w * .5, y, .548, w, .019, .032, charcoal);
   }
-  s.model.box(h - .73, 1.44, .33, .45, .23, .026, '#343536');
-  for (const x of [-h + .09, d, h - .09]) pier(s, x, .18, 3.67, stone);
+  pier(s, -h + .09, .18, 3.67, stone);
+  s.block(right, a, 0, 2.68, chalk);
+  s.block(b, h, -.21, 2.68, chalk);
+  s.block(a, b, 2.56, 2.68, chalk);
+  s.model.box(b + .147, 1.693, .603, .268, .44, .093, '#645342');
+  s.text('10', b + .147, 1.714, .656, .162, .138, chalk);
   s.block(-h, h, 2.68, 3.69, stone, .56);
   s.moulding(-h, h, 3.68, '#888783');
   for (const x of [-h + .23, 0, h - .23]) {

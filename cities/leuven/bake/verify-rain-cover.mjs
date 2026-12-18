@@ -1,3 +1,4 @@
+import { musselRoom } from '../../../shared/valck.ts';
 import { latticeRoom } from '../../../shared/trente.ts';
 import { salon } from '../../../shared/taste.ts';
 import { pizzaHall } from '../../../shared/otomat.ts';
@@ -169,6 +170,12 @@ try {
   await button('Enter Taste (E)').click();
   await button('Back to Naamsestraat (E)').waitFor();
   await checks('taste', true, [salon.point(0,.09),salon.at(3.71,-2.14),salon.at(-1,-9.6),salon.at(-3.54,-6.8)].map(p=>({...p,y:40.27})));
+  await arrive(musselRoom.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Valck_Room'));
+  await checks('valck-street', false, [musselRoom.point(0,.78),musselRoom.at(-3.78,-3.6)].map(p=>({...p,y:32.1})));
+  await button('Enter De Valck (E)').click();
+  await button('Back to Tiensestraat (E)').waitFor();
+  await checks('valck', true, [musselRoom.point(0,-2),musselRoom.at(0,-8.7),musselRoom.at(-2.87,-5)].map(p=>({...p,y:32.1})));
   await arrive(pizzaHall.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Otomat_Room'));
   await checks('otomat-street', false, [pizzaHall.point(0,1.89),pizzaHall.at(4.84,-3.6)].map(p=>({...p,y:33.44})));

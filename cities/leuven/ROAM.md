@@ -556,6 +556,20 @@ npm test -- cities/leuven/tests/canvasRunoff.test.ts
 node --import tsx cities/leuven/bake/verify-runoff.mjs http://127.0.0.1:8787 shots/runoff
 ```
 
+### De Valck on Tiensestraat
+
+[Stand at the pale door](https://leuven.site/?roam=188.25784,128.06927,2.15496&camera=first&pitch=0.16). Walk up three steps or press **E**. Turn left, cross to the [chequered centre aisle](https://leuven.site/?roam=184.57820,133.54622,2.32236&camera=first&pitch=-0.07&light=day&torch=off) and turn right. Pass between the fireplace and the pulled-out chair. Walk under the glazed arch until the floor turns red and white. Look for an enamel pot on [the bar](https://leuven.site/?roam=179.00610,138.75363,2.53617&camera=first&pitch=-0.35&light=dusk&torch=off). Turn around to see both tiers of the chandelier.
+
+The [reference photographs](SOURCES.md) show both sides of the arch. The [plan](../../shared/valck.json) estimates the roof height, angle of the party walls, furniture positions and bar depth. The right-hand entrance is wider in the game and has steps to keep the dining room level above the sloping street.
+
+[Check the floor and chair clearances](tests/valck.test.ts), [walk to the counter and try a saved visit on a phone](bake/verify-valck.mjs), then [test the rain cover](bake/verify-rain-cover.mjs).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/valck.py
+npm test -- cities/leuven/tests/valck.test.ts cities/leuven/tests/domus.test.ts
+node --import tsx cities/leuven/bake/verify-valck.mjs http://127.0.0.1:8787 shots/valck
+```
+
 ### Trente on Grasmushof
 
 [Stand at the side door of Kapucijnenvoer 48](https://leuven.site/?roam=-700.32392,349.99063,-0.12016&camera=first&pitch=0.16). Walk up four steps or press **E**. Turn left at the terracotta counter, then right and left around the wooden screen. Follow the tables beside the blue panels to the [courtyard window](https://leuven.site/?roam=-711.74860,339.99909,1.45064&camera=first&pitch=-0.16&light=day). Turn back towards [the potted plant on the screen](https://leuven.site/?roam=-709.69387,340.16660,-2.52807&camera=first&pitch=-0.24&light=day). Move sideways and watch the shelves appear between the slats.
