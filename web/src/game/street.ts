@@ -256,6 +256,7 @@ import { STREET_LAMP_LIGHTS, U } from '../engine/env.ts';
 import { h } from '../ui/dom.ts';
 import { ticketHallCover } from '../engine/rainCover.ts';
 import { stationPrints } from './stationPrints.ts';
+import { canvasRunoff } from './canvasRunoff.ts';
 import { awningRain } from './awningRain.ts';
 import { tyreSpray } from './tyreSpray.ts';
 import { streetRain } from './streetRain.ts';
@@ -403,6 +404,7 @@ export function enterStreet(
     rain = streetRain(scene),
     spray = tyreSpray(scene),
     canopy = awningRain(scene),
+    runoff = canvasRunoff(scene, floor),
     prints = stationPrints(scene, floor);
   const prepareMesh = prepareLanding(en.r, scene, cam, () => en.post.rt, en.city.streetGround(), follow.model.root, signal);
   const turf = streetTurf(scene, floor, (x, z) => traversal.canPlant(x, z));
@@ -4693,6 +4695,7 @@ export function enterStreet(
     windows.update(x, z, traversal.heightRevision, shopView);
     fries.reveal(shopView);
     canopy.update(dt, x, z, windows.loadedHeight, reduced);
+    runoff.update(x, z, windows.loadedHeight, en.frustum, reduced);
     areas.update(x, z);
     flock.visible = sky.state.night < 0.5 && Math.hypot(x - 424, z - 144) < 81;
     townHall.update(x, z);
@@ -5212,6 +5215,7 @@ export function enterStreet(
     rain?.dispose();
     prints.dispose();
     canopy.dispose();
+    runoff.dispose();
     turf.dispose();
     mirror.dispose();
     actorShadows.dispose();

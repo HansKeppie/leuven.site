@@ -487,6 +487,19 @@ npm test -- cities/leuven/tests/canvasWind.test.ts
 node --import tsx cities/leuven/bake/verify-canvas.mjs http://127.0.0.1:8787 shots/canvas
 ```
 
+#### Rain on the Otomat awning
+
+[Face Otomat](https://leuven.site/?roam=222.25730,205.39580,-1.2725&camera=first&pitch=0.185&light=day&torch=off) and choose **Weather → Rain**. Follow the small beads gathering under the black hem. Look down at the cobbles in front of the steps to see the rings spread. Turn away or stop the rain to stop both draws. With reduced travel motion, the drops stay on the seam.
+
+[Runoff](../../web/src/game/canvasRunoff.ts) follows the same bend and gust as the cloth shader. Each strip drains at the lowest of four vertices. Two samples either side of release estimate the speed and direction of the fabric. Gravity and a sideways acceleration from the gust then carry each drop down to the local paving or stair tread. The release time is independent of the frame rate.
+
+[Compare 30, 60 and 120 Hz, a skipped frame and the wind clock wrapping](tests/canvasRunoff.test.ts). The [browser check](bake/verify-runoff.mjs) compares the same view with and without each layer, measures upload counts in still and hidden views, and checks both meshes are released on exit.
+
+```sh
+npm test -- cities/leuven/tests/canvasRunoff.test.ts
+node --import tsx cities/leuven/bake/verify-runoff.mjs http://127.0.0.1:8787 shots/runoff
+```
+
 ### Taste at Naamsestraat 62
 
 [Start on Naamsestraat](https://leuven.site/?roam=-13.26969,444.30902,1.4559&camera=first&pitch=0.16). Walk up two steps beneath the flowers or press **E**. Turn right just inside the door for the [curved bench and chandelier](https://leuven.site/?roam=-19.26986,443.61657,0.0859&camera=first&pitch=0.01&light=dusk&torch=off). Continue under the brass arch, turn left before the stairs, then right behind the round table. Walk under the branches to the [cheese trolley](https://leuven.site/?roam=-26.90941,445.55452,3.546&camera=first&pitch=-0.394&light=dusk&torch=off).
