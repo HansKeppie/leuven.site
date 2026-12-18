@@ -74,3 +74,27 @@ it('keeps a clear line of sight along the aisle to the buffet', async () => {
     }
   }
 });
+
+it('sets four high rims and a spoon beside each dish in a single dining room mesh', async () => {
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Lukemieke.glb')).buffer,
+    '',
+  );
+  scene.updateMatrixWorld(true);
+  const room = scene.getObjectByName('Lukemieke_Room') as Mesh;
+  room.material = new MeshBasicMaterial({ side: DoubleSide });
+  const x = lunchPlan.buffet + 0.408;
+  function level(u: number, d: number) {
+    const ray = new Raycaster(new Vector3(x + u, lunchPlan.floor + 1.31, d), new Vector3(0, -1, 0));
+    return ray.intersectObject(room)[0].point.y - lunchPlan.floor;
+  }
+  expect(lunchPlan.dishes).toHaveLength(4);
+  for (const z of lunchPlan.dishes) {
+    expect(level(-0.207, z)).toBeCloseTo(1.196, 2);
+    expect(level(0, z)).toBeGreaterThan(1.21);
+    expect(level(-0.1, z + 0.263)).toBeGreaterThan(1.083);
+    expect(level(0.083, z + 0.263)).toBeCloseTo(1.082, 2);
+    expect(level(-0.09, z + 0.216)).toBeCloseTo(1.064, 3);
+  }
+  expect(room.geometry.index!.count / 3).toBeLessThan(75000);
+});

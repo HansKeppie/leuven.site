@@ -60,6 +60,14 @@ export function lunchLight(surface: MeshStandardMaterial) {
         shade*=(.45+.55*smoothstep(.018,.138,legs))*(.51+.49*smoothstep(0.,.59,base));
         shade*=.64+.36*smoothstep(.04,.44,abs(p.z+7.46)+max(0.,1.02-abs(p.x-.37)));
       }
+      // Contact shadows under the four stoneware feet, napkins and handles.
+      if(p.x>1.47 && p.z< -8. && p.y>1.062 && p.y<1.097){
+        vec2 tray=vec2(p.x-1.938,p.z+8.413+.593*clamp(floor((-p.z-8.1165)/.593),0.,3.));
+        float foot=smoothstep(.117,.228,length(tray));
+        float linen=length(max(abs(tray-vec2(-.022,.263))-vec2(.182,.044),0.));
+        if(p.y<1.066)shade*=(.34+.66*foot)*(.59+.41*smoothstep(.0,.018,linen));
+        else if(p.y<1.074)shade*=.56+.44*smoothstep(.007,.032,abs(tray.y-.263));
+      }
       float wood=1.-smoothstep(.76,.80,p.y);
       diffuseColor.rgb*=shade*mix(.947+.096*grain,.76+.44*grain,wood);
       float well=(1.-uLamps)*smoothstep(6.7,8.4,-p.z);

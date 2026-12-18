@@ -4,6 +4,7 @@ from pathlib import Path
 from random import Random
 import json
 
+from lukemieke_buffet import dishes
 from blender_mesh import box, move, oval, rod, save, turned, vertices
 
 plan = json.loads((Path(__file__).resolve().parents[3] / "shared/lukemieke.json").read_text())
@@ -118,12 +119,7 @@ def buffet():
     counter=plan['buffet']
     box(counter+.586,.5,-9.41,1.169,1,2.82,walnut)
     box(counter+.586,1.01,-9.41,1.261,.108,2.87,oak)
-    for j,c in enumerate(['719452','be6942','e0b553','913e50']):
-        d=-8.413-.593*j
-        turned(counter+.334,1.06,d,[(0,.124),(.12,.214),(.138,.214)],linen,14)
-        for k in range(24):
-            r=.034*k**.5
-            oval(counter+.334+r*cos(2.4*k),1.236-r*.35,d+r*sin(2.4*k),.048,.033,.046,c,6)
+    dishes(plan)
     for i in range(4):
         h=1.32+.349*i
         box(2.589,h,-9.336,.372,.042,2.79,oak)

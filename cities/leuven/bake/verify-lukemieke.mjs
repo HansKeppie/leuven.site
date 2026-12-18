@@ -40,6 +40,35 @@ await verifyWalkIn({
     await walk(at(0.38, -9.41));
     await look('buffet', at(1.81, -9.48), -0.2);
     await frames('Buffet');
+    if (process.env.BUFFET === '1') {
+      await walk(at(1.075, -9.32));
+      await look('food', at(1.938, -9.3), -0.54);
+      const data = await page.evaluate(async () => {
+        const { r } = window.lb.e;
+        const draw = r.renderBufferDirect;
+        let calls = 0, triangles = 0;
+        r.renderBufferDirect = function (...args) {
+          if (args[4]?.name === 'Lukemieke_Room') {
+            calls++;
+            triangles += args[2].index.count / 3;
+          }
+          return draw.apply(this, args);
+        };
+        try {
+          for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame);
+          return { calls, triangles };
+        } finally {
+          r.renderBufferDirect = draw;
+        }
+      });
+      console.log('Room and serving dishes over 30 frames', data);
+      assert.ok(data.calls === 30 && data.triangles < 30 * 75000);
+      await lighting('dusk');
+      await look('beets', at(1.938, -10.16), -0.475);
+      await look('squash', at(1.938, -8.88), -0.51);
+      await walk(at(0.38, -9.41));
+      await look('bowls', at(1.938, -9.3), -0.29);
+    }
     await look('shelves', at(-1.51, -5.1), -0.14);
     await lighting('night');
     await page.getByLabel('Weather', { exact: true }).selectOption('rain', { force: true });

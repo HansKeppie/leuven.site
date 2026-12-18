@@ -483,6 +483,8 @@ When **Wave back** appears, tap it or press **G**. Your character waves and Noor
 
 The [interior photographs](SOURCES.md) show the hanging lamps, woven seats, vegetable panels and coloured bands in the floor. The wall illustrations are original. The room depth, table spacing and arrangement behind the passage are estimates. Only the guest area is open.
 
+[Look down at the four serving bowls](https://leuven.site/?roam=179.55071,556.39528,2.11669&camera=first&pitch=-0.28&light=dusk). From left to right the game serves beetroot, rice, roast squash and cucumber. This is an invented lunch. Step closer for the blue rims, striped napkins, wood handles and individual grains. Add `BUFFET=1` to the interior walk to compare the aisle and counter at midday and dusk. The dishes share the dining room's single draw, at 63,448 triangles for the combined mesh on mini.
+
 [Check the hinge, aisle and furniture](tests/lukemieke.test.ts), [walk to the buffet and back](bake/verify-lukemieke.mjs) and [check the rain cover](bake/verify-rain-cover.mjs). The [three window clues](#find-the-odd-window) and the [shopfront photo walk](bake/verify-shop-walk.mjs) use the same façade.
 
 ### La Filosofia at Parkstraat 2
