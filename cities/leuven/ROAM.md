@@ -554,11 +554,14 @@ node --import tsx cities/leuven/bake/verify-trente-room.mjs http://127.0.0.1:878
 
 The [reference panoramas](SOURCES.md) show how the rooms connect. The [plan](../../shared/taste.json) fits them into a wide street front and a narrower rear section. The visitor route ends at the serving counter. The staircase and kitchen are scenery. The model estimates room dimensions, the curve of the bench and the positions of chairs and dishes.
 
+[Look up at the chandelier](https://leuven.site/?roam=-19.72159,443.08226,-0.0945&camera=first&pitch=0.37&light=dusk&torch=off) and take a step sideways. The glass catches the bulbs and the window at different angles. In the [rear aisle](https://leuven.site/?roam=-22.99837,446.00587,1.3996&camera=first&pitch=0.72&light=day&torch=off), press **P** to frame the branches against their shadows. The [bake](bake/taste.py) projects the twig and leaf triangles onto the ceiling. The [lighting check](bake/verify-chandelier.mjs) isolates the highlights and shadows at two times of day and checks that a repeated view stays still.
+
 [Check the slope, archway and clearances](tests/taste.test.ts). [Approach from both directions, walk past the tables and try a phone link](bake/verify-taste.mjs). [Check both rooms and the neighbours for rain](bake/verify-rain-cover.mjs).
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/taste.py
-npm test -- cities/leuven/tests/taste.test.ts
+npm test -- cities/leuven/tests/taste.test.ts cities/leuven/tests/galleryShadow.test.ts
+node cities/leuven/bake/verify-chandelier.mjs http://127.0.0.1:8787 shots/chandelier
 node --import tsx cities/leuven/bake/verify-taste.mjs http://127.0.0.1:8787 shots/taste
 ```
 

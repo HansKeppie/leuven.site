@@ -1,18 +1,21 @@
-import type { MeshStandardMaterial } from 'three';
+import { TextureLoader, type MeshStandardMaterial } from 'three';
 import { U } from '../engine/env.ts';
 import { tastePlan } from '../../../shared/taste.ts';
 
 // Keep the cove lighting, timber joints and brickwork in the dining room's draw.
 export function tasteLight(surface: MeshStandardMaterial) {
+  const branches = new TextureLoader().load('/game/materials/taste-branches.png');
+  surface.addEventListener('dispose', () => branches.dispose());
   surface.customProgramCacheKey = () => 'Taste salon';
   surface.onBeforeCompile = (shader) => {
     shader.uniforms.uGrain = U.uNoise;
     shader.uniforms.uDusk = U.uLamps;
+    shader.uniforms.uBranches = { value: branches };
     shader.vertexShader =
       'varying vec3 vSalon;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSalon=position;');
     shader.fragmentShader =
-      'varying vec3 vSalon; uniform sampler2D uGrain; uniform float uDusk;\n' +
+      'varying vec3 vSalon; uniform sampler2D uGrain, uBranches; uniform float uDusk;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `
@@ -40,6 +43,19 @@ export function tasteLight(surface: MeshStandardMaterial) {
         shade*=.13+.87*smoothstep(.13,.96,foot);
         shade*=.16+.84*smoothstep(.02,.781,min(back,3.892-abs(p.x)));
         shade*=.22+.78*smoothstep(.01,.56,length(max(vec2(abs(p.x+3.365)-.357,abs(p.z+8.129)-.514),0.)));
+      }else if(abs(p.y-3.035)<.001 && p.z< -4.899) {
+        vec2 st=(p.xz-vec2(-1.437,-6.566))*vec2(1.,-1.)/4.4+.5;
+        shade*=1.-.49*texture2D(uBranches,st).r;
+      }else if(p.y>1.88 && p.y<2.11 && length(p.xz-vec2(3.193,-2.379))<.39 && diffuseColor.b>.31) {
+        // Reflect the high bulbs and the tall street window in the cut
+        // faces. The two glass tints catch different parts of the light.
+        vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+        float clearCut=step(diffuseColor.r,diffuseColor.b);
+        float bulb=1.-smoothstep(.012,.098,abs(ray.y-mix(.62,.42,clearCut)));
+        float pane=smoothstep(.88,.996,dot(normalize(ray.xz+vec2(.0001)),vec2(.9934,.1146)));
+        float rim=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),3.);
+        diffuseColor.rgb*=.32+.54*rim+.18*ray.y;
+        totalEmissiveRadiance+=vec3(3.8,2.7,1.53)*bulb+vec3(1.71,2.06,2.38)*pane*(1.-.74*uDusk);
       }else if(p.x>4.33 && p.y<2.931){
         vec2 st=vec2(p.z*4.481,p.y*12.3);
         st.x+=mod(floor(st.y),2.)*.5;

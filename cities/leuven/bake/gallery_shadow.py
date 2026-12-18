@@ -41,11 +41,16 @@ def gallery_shadow(plan, casters):
         for _ in range(10):
             mask = (np.roll(mask, 1, axis) + 2 * mask + np.roll(mask, -1, axis)) * 0.25
     mask = mask.reshape(height // 2, 2, width // 2, 2).mean(axis=(1, 3))
+    write_mask(mask, "raffat-stairs.png")
+
+
+def write_mask(mask, name):
+    height, width = mask.shape
     image = (mask[::-1] * 255).round().astype(np.uint8)
     data = b"".join(b"\0" + row.tobytes() for row in image)
-    header = struct.pack(">2I5B", width // 2, height // 2, 8, 0, 0, 0, 0)
+    header = struct.pack(">2I5B", width, height, 8, 0, 0, 0, 0)
     png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(data, 9)) + chunk(b"IEND", b"")
-    dest = Path(__file__).resolve().parents[1] / "static/game/materials/raffat-stairs.png"
+    dest = Path(__file__).resolve().parents[1] / "static/game/materials" / name
     dest.write_bytes(png)
 
 

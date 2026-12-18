@@ -5,10 +5,12 @@ import json
 from pathlib import Path
 from math import sin, cos, pi
 from random import Random
+import numpy as np
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from blender_mesh import box, move, oval, rod, save, sign, turned, vertices
+from blender_mesh import add, box, faces, move, oval, rod, save, sign, turned, vertices
+from gallery_shadow import triangle, write_mask
 from shop_elevation import begin, export, pane
 
 p = json.loads((here.parents[2] / "shared/taste.json").read_text())
@@ -322,9 +324,49 @@ def chandelier(x, z):
             b = radial(d, h)
             bead(a, b, 0.011, coal)
             a = b
+        # A fine chain links each arm to the central pendant. Alternate
+        # champagne and clear cuts and stagger their facets along the chain.
+        a = radial(0.366, 2.151)
         for n in range(4):
-            oval(*radial(0.357 - 0.069 * n, 2.074 - 0.049 * n), 0.016, 0.031, 0.017, ochre, 6)
+            u, h, v = radial(0.357 - 0.069 * n, 2.074 - 0.049 * n)
+            bead(a, (u, h, v), 0.003, brass)
+            a = (u, h, v)
+            ring = [
+                (
+                    u + 0.021 * cos(k * pi / 3 + theta + n * 0.37),
+                    h + 0.009,
+                    v - 0.021 * sin(k * pi / 3 + theta + n * 0.37),
+                )
+                for k in range(6)
+            ]
+            tips = [(u, h - 0.039, v), (u, h + 0.031, v)]
+            add(
+                ring + tips,
+                [(6, (k + 1) % 6, k) for k in range(6)] + [(7, k, (k + 1) % 6) for k in range(6)],
+                "dcbda0" if (n + j) % 2 else "94bdce",
+            )
+        bead(a, radial(0.04, 1.919), 0.003, brass)
     oval(x, 1.919, z, 0.061, 0.092, 0.057, brass, 8)
+
+
+def branch_shadow(start):
+    # Project the twigs and teardrops onto a 4.4-metre ceiling patch.
+    # The broad uplight below the branches gives a slightly spreading cone.
+    size = 512
+    clear = np.ones((size, size), dtype=np.float32)
+    for face in faces[start:]:
+        outline = []
+        for k in face:
+            x, back, y = vertices[k]
+            scale = size / 4.4 * (3.035 - 1.11) / (y - 1.11)
+            outline.append((size / 2 + (x + 1.437) * scale, size / 2 + (back - 6.566) * scale))
+        for a, b in zip(outline[1:-1], outline[2:]):
+            triangle(clear, outline[0], a, b)
+    # Feather both the opaque wood and the thin leaf edges.
+    for axis in (0, 1):
+        for _ in range(12):
+            clear = (np.roll(clear, -1, axis) + 2 * clear + np.roll(clear, 1, axis)) * 0.25
+    write_mask(1 - clear.reshape(256, 2, 256, 2).mean(axis=(1, 3)), "taste-branches.png")
 
 
 def dining():
@@ -347,6 +389,7 @@ def dining():
         oval(0.529, rng.uniform(0.39, 2.8), z, 0.041, 0.128, 0.139, rng.choice(["728027", "7e922e", "5a7222"]), 4)
     round_table(-0.237, -7.582, [0, pi])
     # Preserved branches above the centre aisle.
+    start = len(faces)
     for j in range(3):
         bead((-1.663 + 0.184 * j, 3.044, -6.431), (-1.658 + 0.213 * j, 2.561, -6.533), 0.007, black)
     for i in range(19):
@@ -366,7 +409,28 @@ def dining():
                 bead(end, twig, 0.007, bronze)
                 if i % 3 == 0:
                     bulbs.append((*twig, 0.014))
+                else:
+                    # Folded metal leaf, curling outwards from the fork.
+                    def tip(t, s, h):
+                        return (
+                            twig[0] + t * cos(theta) - s * sin(theta),
+                            twig[1] + h,
+                            twig[2] + t * sin(theta) + s * cos(theta),
+                        )
+
+                    add(
+                        [
+                            twig,
+                            tip(0.079, 0.039, -0.055),
+                            tip(0.186, 0.012, -0.066),
+                            tip(0.079, -0.039, -0.052),
+                            tip(0.11, 0, -0.076),
+                        ],
+                        [(k, (k + 1) % 4, 4) for k in range(4)],
+                        ochre if i % 2 else bronze,
+                    )
             origin = end
+    branch_shadow(start)
 
 
 def service():

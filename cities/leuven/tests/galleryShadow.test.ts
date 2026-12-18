@@ -39,3 +39,16 @@ it('softens the leaves and keeps the doorway and the pier between windows clear'
     for (const d of [0.2, 1.1, 1.9, 7.5, 8.6]) expect(daylight(d, y)).toBe(0);
   }
 });
+
+it('projects the Taste sculpture onto the ceiling without repeating an edge into the next room', () => {
+  const map = readFileSync('cities/leuven/static/game/materials/taste-branches.png');
+  expect([map.readUInt32BE(16), map.readUInt32BE(20), map[24], map[25]]).toEqual([256, 256, 8, 0]);
+  const data = inflateSync(map.subarray(41, 41 + map.readUInt32BE(33)));
+  const shade = (x: number, y: number) => data[y * 257 + x + 1];
+  expect(shade(128, 128)).toBe(255);
+  expect(shade(128, 40)).toBe(0);
+  expect(data.filter((n) => n > 16 && n < 220).length).toBeGreaterThan(3000);
+  for (let i = 0; i < 256; i++) {
+    expect(shade(i, 0) + shade(i, 255) + shade(0, i) + shade(255, i)).toBe(0);
+  }
+});
