@@ -180,7 +180,8 @@ async function checkHinge({ page, aim, shot }) {
     await page.keyboard.down(key);
     try {
       await page.waitForFunction(
-        ({ key, d }) => (key === 'w' ? window.motion.at(-1).d <= d : window.motion.at(-1).d >= d),
+        ({ key, d }) =>
+          window.motion.length > 0 && (key === 'w' ? window.motion.at(-1).d <= d : window.motion.at(-1).d >= d),
         { key, d },
         { timeout: 4200 },
       );
