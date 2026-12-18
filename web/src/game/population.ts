@@ -39,6 +39,7 @@ import { cyclistWalk } from './cyclistWalk.ts';
 import { pavement } from './rejoin.ts';
 import { frameShape, cyclist, cyclistShape } from './cyclist.ts';
 import { Path, type StreetRoute } from './routes.ts';
+import { trafficCabins } from './estate.ts';
 import { trafficCar, type Occupied } from './trafficCar.ts';
 import { overlaps, type parkedCar } from './parkedCar.ts';
 import type { SharedVehicle } from '../../../shared/presence.ts';
@@ -432,6 +433,7 @@ export function population(
     taken.set(bike, ride);
     return ride;
   }
+  const cabins = trafficCabins();
   const body = propMaterial();
   let interval = 0,
     lastX = Infinity,
@@ -544,6 +546,7 @@ export function population(
         () => claim(actor),
         () => resume(actor),
       );
+      cabins.keep(slot);
       motor = occupied.car;
       root = motor.root;
     }
@@ -873,6 +876,7 @@ export function population(
     const visible = service.update(p, dt, contacts, casters, blockedSpace);
     if ((interval -= dt) <= 0 || Math.hypot(lastX - p.x, lastZ - p.z) > 26) {
       refresh(p, nav, night, visible);
+      cabins.afterRefresh();
       interval = 1.5;
     }
     if (bell !== lastBell || !rider) {
@@ -1398,6 +1402,7 @@ export function population(
       service.dispose();
       for (const actor of [...waiting, ...waitingA]) actor.dispose();
       for (const a of actors) retire(a);
+      cabins.dispose();
       for (const { root } of display.values()) {
         scene.remove(root);
         root.skeleton.dispose();

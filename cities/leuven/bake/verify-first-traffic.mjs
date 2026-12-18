@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 const origin = process.argv[2] ?? 'http://localhost:8787';
 const local = new URL(origin).protocol !== 'https:';
 const slow = process.argv.includes('--slow');
+const reuse = process.argv.includes('--reuse');
 const preparedOnly = process.argv.includes('--prepared');
 const count = local ? Number(process.env.TRIALS ?? 10) : 1;
 assert.ok(Number.isInteger(count) && count > 0);
@@ -84,6 +85,7 @@ for (let i = 0; i < count; i++) {
         return prepare.apply(this, arguments);
       };
       const known = new WeakSet();
+      const shells = new WeakSet();
       r.renderBufferDirect = function (camera, scene, g, m, o) {
         if (!frame || !traffic.has(o) || m.isMeshDepthMaterial) return direct.apply(this, arguments);
         const start = performance.now();
@@ -101,9 +103,19 @@ for (let i = 0; i < count; i++) {
           frame.work = performance.now() - frame.start;
           const cars = scene.children.filter((c) => c.name === 'driving');
           frame.count = cars.length;
+          if (frame.index === 15)
+            frame.lanes = cars.map((car) => [
+              car.userData.trafficId,
+              car.children[0].name,
+              +car.position.x.toFixed(2),
+              +car.position.z.toFixed(2),
+            ]);
           for (const car of cars)
             if (!known.has(car)) {
               known.add(car);
+              const shell = car.children[0].geometry;
+              if (shells.has(shell)) frame.reused++;
+              else shells.add(shell);
               car.traverse((o) => {
                 if (o.isMesh) traffic.add(o);
               });
@@ -123,6 +135,7 @@ for (let i = 0; i < count; i++) {
           linkProgram: 0,
           getUniformLocation: 0,
           arrivals: 0,
+          reused: 0,
           slow: [],
         };
         run.apply(this, arguments);
@@ -149,6 +162,8 @@ for (let i = 0; i < count; i++) {
       i,
       at: first,
       cars: f.count,
+      arrivals: f.arrivals,
+      reused: f.reused,
       carLinks: f.linkProgram,
       carLookups: f.getUniformLocation,
       firstFrame: frames[0].total,
@@ -180,6 +195,15 @@ for (let i = 0; i < count; i++) {
       await shot('vehicles');
     }
     if (slow) assert.ok(first < 24, 'Expected vehicles during initial loading');
+    if (slow) console.log('Lanes', JSON.stringify(frames[15].lanes));
+    if (reuse) {
+      assert.ok(slow, 'Use --slow with --reuse');
+      assert.equal(first, 15);
+      assert.equal(f.count, 9);
+      assert.equal(f.arrivals, 5);
+      assert.equal(f.reused, f.arrivals, 'Rebuilt a vehicle shell between traffic updates');
+      assert.equal(new Set(f.lanes.map(([id]) => id)).size, f.count);
+    }
     if (preparedOnly) {
       assert.equal(f.linkProgram, 0);
       assert.equal(f.getUniformLocation, 0);

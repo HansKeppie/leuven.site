@@ -170,6 +170,19 @@ TRIALS=6 node --import tsx cities/leuven/bake/verify-first-traffic.mjs http://12
 node --import tsx cities/leuven/bake/verify-first-traffic.mjs http://127.0.0.1:8787 shots/traffic --prepared
 ```
 
+#### The next wave of traffic
+
+A van can leave its route just before another needs the same model. The [traffic population](../../web/src/game/population.ts) keeps one reference per variant until it refreshes the routes, at most 1.5 seconds of play later. The [cabins](../../web/src/game/estate.ts) share clean geometry and materials. Each car gets its own moving parts, driver, suspension and dents. The [lifetime test](tests/trafficCabins.test.ts) checks the last van leaving, a new van arriving, a car still in use and exiting the street early.
+
+At the same station view, the slow test logged each vehicle ID, model and position to a centimetre. They matched across all twelve runs. All five arrivals on frame 15 reused a body, up from four. An instrumented build spent 4.4 to 5.6 ms rebuilding the missing van, compared with at most 0.2 ms sampling the wheels. In six fresh runs of each production build on the Mac mini, the median time before drawing dropped from 13.65 to 9.5 ms. The median interval dropped from 22.35 to 21.25 ms. All 30 vehicle draws remained.
+
+This still exceeds 16.7 ms under simulated load. A separate trace measured 9.4 to 11.3 ms rendering the main scene on that frame. At ordinary speed the ten runs kept 33 draws each, with a median interval of 16.65 ms and a maximum of 16.9 ms.
+
+```sh
+npm test -- cities/leuven/tests/trafficCabins.test.ts cities/leuven/tests/vanSuspension.test.ts
+TRIALS=6 node --import tsx cities/leuven/bake/verify-first-traffic.mjs http://127.0.0.1:8787 shots/wave --slow --prepared --reuse
+```
+
 #### First raincoats at the station
 
 [Look toward the bus stops](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off). Let traffic arrive in clear weather, then select **Rain**. As the shower builds, [the renderer](../../web/src/game/streetPrograms.ts) prepares one hood and one skinned coat on separate frames. It borrows the geometry from [a pedestrian in view](../../web/src/game/population.ts). The other walkers can share both programs. [The gait test](tests/rainwear.test.ts) checks that the sleeves, headwear and stride still follow the original animation.

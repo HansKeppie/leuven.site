@@ -170,6 +170,48 @@ function cabinModel(variant: number) {
   return { body, shell, wheel, metal, glass, slot, drop, neutral, count: 0, courier: false };
 }
 
+type Cabin = ReturnType<typeof cabinModel>;
+
+function releaseCabin(variant: number, model: Cabin) {
+  const { shell, wheel, metal, glass } = model;
+  if (--model.count) return;
+  fleet.delete(variant);
+  model.body.traverse((o) => {
+    if (o instanceof T.Mesh) o.geometry.dispose();
+  });
+  shell.dispose();
+  wheel.dispose();
+  metal.dispose();
+  glass.dispose();
+}
+
+// Traffic refreshes every 1.5 s. A van can leave its route just before
+// the next one arrives. Bridge that gap with one reference per variant.
+// Keep only the shared model, never a driver, dent or moving part.
+export function trafficCabins() {
+  const held = new Map<number, Cabin>();
+  return {
+    keep(variant: number) {
+      if (held.has(variant)) return;
+      const model = fleet.get(variant);
+      if (!model) return;
+      model.count++;
+      held.set(variant, model);
+    },
+    afterRefresh() {
+      for (const [variant, model] of held) {
+        if (model.count > 1) continue;
+        held.delete(variant);
+        releaseCabin(variant, model);
+      }
+    },
+    dispose() {
+      for (const [variant, model] of held) releaseCabin(variant, model);
+      held.clear();
+    },
+  };
+}
+
 export function estate(floor: (x: number, z: number) => number, variant = -1) {
   let model = fleet.get(variant);
   if (!model) fleet.set(variant, (model = cabinModel(variant)));
@@ -245,15 +287,7 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
       indicator.dispose();
       stops.dispose();
       led.dispose();
-      if (--model.count) return;
-      fleet.delete(variant);
-      model.body.traverse((o) => {
-        if (o instanceof T.Mesh) o.geometry.dispose();
-      });
-      shell.dispose();
-      wheel.dispose();
-      metal.dispose();
-      glass.dispose();
+      releaseCabin(variant, model);
     },
   };
 }
