@@ -30,7 +30,9 @@ export function bookmarkGame(t: Translate, scene: Scene, pause: () => void, focu
   const start = h('button', { hidden: true, onclick: open });
   const title = h('h2', { id: 'bookmark-title' });
   const intro = h('p');
-  const picture = h('canvas', { width: 540, height: 300 });
+  let picture = h('canvas', { width: 540, height: 300 });
+  let spare: HTMLCanvasElement | undefined;
+  let refreshing = false;
   const view = h('canvas', { width: 540, height: 300 });
   const images = h('div', { class: 'shelf-views' }, picture, view);
   const hint = h('p');
@@ -64,7 +66,7 @@ export function bookmarkGame(t: Translate, scene: Scene, pause: () => void, focu
     ribbon?.geometry.dispose();
     ribbon?.material.dispose();
     ribbon = undefined;
-    fresh = false;
+    fresh = refreshing = false;
     pending = 0;
     search.cancel();
   }
@@ -105,6 +107,7 @@ export function bookmarkGame(t: Translate, scene: Scene, pause: () => void, focu
           ? 'Take the red bookmark back to the reader at the coffee counter.'
           : 'Match the books and the view towards the arch. Find the red ribbon and search its shelf with F or the button.',
     );
+    refreshing = false;
     pending = thanks || found || fresh ? 0 : 2;
     picture.hidden = view.hidden = thanks || found;
     // Reserve both slots immediately. Neither a half-finished pair nor
@@ -125,8 +128,17 @@ export function bookmarkGame(t: Translate, scene: Scene, pause: () => void, focu
     panel,
     clear,
     lightChanged() {
+      if (panel.open && search.active && !search.carried && !picture.hidden) {
+        // Keep the old pair visible until both new photographs are ready.
+        // Borrow one spare canvas only for a refresh of an open clue.
+        if (fresh) {
+          spare ??= h('canvas', { width: 540, height: 300 });
+          spare.setAttribute('aria-label', t('Book spines and red ribbon'));
+          refreshing = true;
+        }
+        pending = 2;
+      }
       fresh = false;
-      if (pending) pending = 2;
     },
     update(p: Aisle | undefined, dt: number) {
       if (!p && !near) return;
@@ -164,14 +176,20 @@ export function bookmarkGame(t: Translate, scene: Scene, pause: () => void, focu
         // The bookshelf fills the first view. The second includes the
         // far side of the street, visible at the end of the passage.
         far: detail ? 3 : 20,
-        target: detail ? picture : view,
+        target: detail ? (refreshing ? spare! : picture) : view,
         complete(ok) {
           if (!ok) {
+            refreshing = false;
             pending = 0;
             picture.hidden = view.hidden = true;
             search.hint = true;
             showHint();
           } else if (--pending === 0) {
+            if (refreshing && spare) {
+              picture.replaceWith(spare);
+              [picture, spare] = [spare, picture];
+              refreshing = false;
+            }
             fresh = true;
             images.style.visibility = '';
           }

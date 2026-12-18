@@ -109,6 +109,7 @@ export function streetRain(scene: T.Scene) {
       // clock under reduced motion, keeping the wet highlights in place.
       if (drops.visible && !still) U.uPaneTime.value = (U.uPaneTime.value + dt) % 12;
       geometry.instanceCount = Math.floor(count * U.uShower.value);
+      return strength;
     },
     dispose() {
       drops.removeFromParent();

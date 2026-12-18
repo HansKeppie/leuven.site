@@ -294,6 +294,7 @@ import { lookSettings } from './cameraLook.ts';
 import { travelMotion } from './travelMotion.ts';
 import { copyLocation, linkedView } from './locationLink.ts';
 import { stairMotion, stepPace } from './churchStairs.ts';
+import { clueLight } from './clueLight.ts';
 import { galleryCamera } from './galleryCamera.ts';
 import { canResume, resumeGround, type returnPoints } from './returnPoint.ts';
 import {
@@ -330,6 +331,7 @@ export function enterStreet(
   ambient.layers.enable(reservationLayer);
   scene.add(sun);
   const sky = streetSky(fog, sun, ambient);
+  const clueChanged = clueLight();
   const oldDof = en.post.dof,
     oldEdges = en.post.edgeK;
   en.post.dof = 0;
@@ -3142,6 +3144,9 @@ export function enterStreet(
       }
     }
     const ovenStep = oven.panel.open && !document.hidden ? dt : 0;
+    // Keep a passing shower in sync with open clue photos while walks,
+    // timers and other activities remain paused behind the dialog.
+    const clueStep = booking.panel.open || bookmark.panel.open ? dt : 0;
     if (oven.panel.open || butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
         chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || lunch.panel.open || booking.panel.open || plates.panel.open || bookmark.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
@@ -3175,13 +3180,14 @@ export function enterStreet(
     const localWeather = weather.value === 'live' ? en.streetWeather?.() : undefined;
     const { conditions, missing } = streetConditions(weather.value, localWeather);
     setText(weatherNotice, missing ? 'Local weather unavailable · Clear skies' : '');
-    rain.update(dt, weather.value, rainLevel(conditions), reduced);
-
+    const rainTarget = rain.update(clueStep || dt, weather.value, rainLevel(conditions), reduced);
     if (sky.update(mode, Date.now(), conditions)) {
-      booking.lightChanged();
-      bookmark.lightChanged();
       en.sDirty = true;
       propTick = -Infinity;
+    }
+    if (clueChanged(mode, U.uShower.value, rainTarget, conditions.cloud ?? 0, U.uLamps.value, U.uSunDir.value.y)) {
+      booking.lightChanged();
+      bookmark.lightChanged();
     }
     const balloon = flight.mode === 'balloon';
     const { trip } = flight;
@@ -4902,7 +4908,11 @@ export function enterStreet(
       : bookmark.panel.open ? bookmark.frame()
       : puzzle.panel.open ? puzzle.frame(windows.loadedHeight(lukemieke.file)) : undefined;
     if (closeUp) takeCloseUp(cam, en.canvas, closeUp, (lens) => en.post.render(scene, lens, renderOptions));
-    else if (indoors && en.city.group.visible && streetHidden(indoors.room, cam.position, en.frustum, indoors.height)) {
+    // These clues can refresh while the player reads them. Always put
+    // the street view back before the browser presents the frame, even
+    // if the player cancels between two shelf photographs.
+    const drawStreet = !closeUp || booking.panel.open || bookmark.panel.open;
+    if (drawStreet && indoors && en.city.group.visible && streetHidden(indoors.room, cam.position, en.frustum, indoors.height)) {
       // Only the main view is occluded. Keep loading, shadow and reflection
       // passes intact and restore the tiles before any second camera runs.
       en.city.group.visible = false;
@@ -4911,7 +4921,7 @@ export function enterStreet(
       } finally {
         en.city.group.visible = true;
       }
-    } else en.post.render(scene, cam, renderOptions);
+    } else if (drawStreet) en.post.render(scene, cam, renderOptions);
     const doorway = publicRoom && publicRoom.d < 2.1 && (publicRoom.room === bookshop || publicRoom.room === taproom);
     prepareStreet(doorway ? publicRoom.site : undefined, dt, en.post.rt,
       doorway ? publicRoom.room.entry.yaw : undefined, shopView);

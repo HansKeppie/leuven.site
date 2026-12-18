@@ -428,6 +428,18 @@ node --import tsx cities/leuven/bake/verify-reservation.mjs http://127.0.0.1:878
 BOOKING=1 node --import tsx cities/leuven/bake/verify-clue-speed.mjs http://127.0.0.1:8787 shots/reservation-time
 ```
 
+#### Weather in the clues
+
+Leave a table photo at Raffat or a shelf clue at Barbóék open while the light changes. The pictures follow a passing shower without moving your character or running down an activity timer. The two bookshop views change together. Reopening the same clue in unchanged light reuses the photographs.
+
+[The light check](../../web/src/game/clueLight.ts) waits for rain to settle and accumulates small changes in cloud, sun elevation and lamp brightness. [Test the thresholds](tests/clueLight.test.ts) at 30, 60 and 120 fps. [The browser walk](bake/verify-clue-weather.mjs) advances the clock, starts and stops rain, switches to night, then cancels during a refresh and immediately opens a new clue.
+
+On a 375 px desktop Chrome window in mini, each weather or lighting change took one canvas copy at Raffat and two at Barbóék. The minute tick in fixed daylight took none. The longest interval during those changes was 16.8 ms. The first **F** press in a fresh session took up to 116.7 ms in the same run. The test checks that the player's view returns behind the card before each frame ends.
+
+```sh
+node --import tsx cities/leuven/bake/verify-clue-weather.mjs http://127.0.0.1:8787 shots/clue-weather
+```
+
 ### Baracca at Tiensestraat 34
 
 [Face the left door under the green awning](https://leuven.site/?roam=217.19699,196.40788,1.86663&camera=first&pitch=0.11) or search **Explore** for **Baracca**. Walk straight towards the oven, then turn right just inside. At the end of the short row of stools turn left down [the counter aisle at dusk](https://leuven.site/?roam=209.70806,193.65144,1.86663&camera=first&pitch=-0.06&light=dusk). Look left at the red slicer and the open kitchen. Turn back at the last lamp. The booths are on the far side of the timber screen, reached from the front. Use **E** or the entrance button to go in or out.
