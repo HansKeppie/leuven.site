@@ -4,6 +4,7 @@ import { domus, domusPlan, taproom } from '../../../shared/domus.ts';
 import { hangingGlass, taproomLight } from './taproomLight.ts';
 import { werf, lukemieke } from '../../../shared/fittedFronts.ts';
 import { lunchRoom, lunchPlan } from '../../../shared/lukemieke.ts';
+import { cafeLanterns, lanternFinish } from './cafeLanterns.ts';
 import { glassDoor, lunchLight } from './lunchRoom.ts';
 import { bookshop } from '../../../shared/barboek.ts';
 import { coffeeSurface } from './coffeeSurface.ts';
@@ -240,6 +241,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       return;
     }
     if (file === werf.file) {
+      cafeLanterns(shop.position.y, U.uLamps.value);
       if (sunlight) cafeRay(sunlight, U.uSunDir.value, U.uCloud.value, U.uShower.value);
       if (uRoomCount.value >= uRooms.value.length) return;
       const i = uRoomCount.value++;
@@ -1568,6 +1570,12 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       }
       if (file === delvaux.file) tradingHours = delvauxHours(model);
       receiveStreetSun(model);
+      if (file === werf.file) {
+        for (const kind of ['Brick', 'Canopy', 'Lanterns']) {
+          const finish = materials.get(kind);
+          if (finish instanceof T.MeshStandardMaterial) lanternFinish(finish, kind === 'Lanterns');
+        }
+      }
       const roofs = file === xocolata.file ? ['Roof', 'Solar']
         : west || file === guzzi.file || file === docsBar.file || file === frisador.file || file === nuu.file || file === frietverslinder.file || file === tokio.file || file === deRaaf.file || file === demoSpel.file || file === auFlan.file || file === terEycken.file || file === maHua.file || file === joker.file || file === pureHair.file || file === crelanDD.file || file === printingShop.file ? ['Roof']
         : file === duigem.file ? ['Tile', 'Roof']
@@ -1603,6 +1611,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       disposed = true;
       if (file === crelanDD.file) U.uWilseleDrive.value.set(0, 0, 0, 0);
       if (file === grensstraat.file) U.uGrensDrive.value.set(0, 0, 0, 0);
+      if (file === werf.file) cafeLanterns(-100, 0);
       openings.delete(opening);
       shop.removeFromParent();
       for (const finish of materials.values()) finish.dispose();

@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
+import { checkLanterns, checkHandoff } from './checkLanterns.mjs';
 import { streetWalk } from './streetWalk.mjs';
 import { playableGrid } from '../tests/playableGrid.ts';
 import { walkingRoute } from '../../../web/src/game/walkingRoute.ts';
 import { noor } from '../../../web/src/game/friesDelivery.ts';
+import { deWerf } from '../../../shared/werf.ts';
 import { chipShop } from '../../../shared/pepas.ts';
 
 const origin = process.argv[2] ?? 'http://localhost:8787';
 const grid = playableGrid();
+const lights = process.env.LANTERNS === '1';
 const answer = process.env.WAVE_BACK === '1';
 
 await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, position, syncAim }) => {
@@ -101,6 +104,7 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
     const dry = await steam();
     assert.ok(dry < 0.9 && dry > 0.5);
     await shot('friend');
+    if (lights) await checkLanterns(page,shot);
     await page.evaluate(() => {
       const root = window.scene.getObjectByName('Noor');
       const arm = root.getObjectByName('armloR');
@@ -111,6 +115,7 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
       window.greetingShots = {};
       const start = root.position.clone();
       e.post.render = function (...args) {
+        const startCalls = e.r.info.render.calls;
         const result = draw.apply(this, args);
         const point = arm.localToWorld(pt.set(0.03943, 0.58793, 0.01044));
         root.worldToLocal(point);
@@ -131,6 +136,9 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
                 : null;
         if (name && !window.greetingShots[name]) window.greetingShots[name] = e.canvas.toDataURL('image/jpeg', 0.91);
         if (poses.length > 1400 || caught) e.post.render = draw;
+        if (caught && window.spill) {
+          window.lampHandoff = window.spill({args,calls:e.r.info.render.calls-startCalls,names:['shirt','RunnerPortrait1','Noor’s fries']});
+        }
         return result;
       };
     });
@@ -177,6 +185,7 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
       await page.keyboard.up('w');
     }
     await shot('arrival');
+    if (lights) await checkHandoff(page);
     const { poses, images } = await page.evaluate(() => ({ poses: window.greeting, images: window.greetingShots }));
     for (const [name, url] of Object.entries(images))
       await writeFile((process.argv[3] ?? '/tmp') + '/' + name + '.jpg', Buffer.from(url.split(',')[1], 'base64'));
@@ -228,6 +237,13 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
       '["Boekarest"]',
       '["acco"]',
     ]);
+    if (lights) {
+      await page.setViewportSize({ width: 1100, height: 720 });
+      await arrive(deWerf.approach, deWerf.entry, undefined, true);
+      await walk(deWerf.point(0,-1.88));
+      await aim(deWerf.point(1.34,.1),-.14);
+      await checkLanterns(page,shot,true);
+    }
     console.log('Rain detour, cancel, hot delivery and untimed touch retry passed', { full, wet, dry });
   } catch (error) {
     await shot('error');

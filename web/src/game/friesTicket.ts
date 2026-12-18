@@ -1,4 +1,6 @@
 import { Mesh, MeshStandardMaterial, type Object3D, type Scene } from 'three';
+import { deliverySurface, lanternFinish } from './cafeLanterns.ts';
+import { receiveStreetSun } from './streetLighting.ts';
 import { WaveBack } from './waveBack.ts';
 import type { Point, RoamDrop, WalkGrid } from '../../../shared/game.ts';
 import { GreetingMotion } from './greeting.ts';
@@ -29,6 +31,8 @@ function paperCone() {
     );
   }
   const mesh = new Mesh(m.finish(), new MeshStandardMaterial({ vertexColors: true }));
+  receiveStreetSun(mesh);
+  lanternFinish(mesh.material);
   mesh.name = 'Noor’s fries';
   mesh.visible = false;
   return mesh;
@@ -59,6 +63,7 @@ export function friesTicket(
     },
     'Wave back (G)',
   );
+  const lit = new Map<MeshStandardMaterial, MeshStandardMaterial>();
   let hand: Object3D | undefined;
   let cone: ReturnType<typeof paperCone> | undefined;
   let received: Result | undefined;
@@ -151,6 +156,8 @@ export function friesTicket(
   function clear() {
     wave.hidden = true;
     badge.hidden = true;
+    for (const surface of lit.values()) surface.dispose();
+    lit.clear();
     cone?.geometry.dispose();
     cone?.material.dispose();
     cone = undefined;
@@ -185,6 +192,14 @@ export function friesTicket(
       floor: (x: number, z: number) => number,
     ) {
       if (!friend || panel.open) return;
+      if (!lit.size && friend.root.children.length) {
+        friend.root.traverseVisible((part) => {
+          if (!(part instanceof Mesh) || !(part.material instanceof MeshStandardMaterial) || part === cone) return;
+          const source = part.material;
+          if (!lit.has(source)) lit.set(source, deliverySurface(source));
+          part.material = lit.get(source)!;
+        });
+      }
       const ready = greeting.update(p, dt, occupied, !!received, reduced, reply.guide);
       const { x, z, yaw, speed, pose } = greeting;
       friend.root.position.set(x, floor(x, z), z);
