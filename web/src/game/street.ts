@@ -3064,6 +3064,7 @@ export function enterStreet(
     rain.update(dt, weather.value, rainLevel(conditions), reduced);
 
     if (sky.update(mode, Date.now(), conditions)) {
+      bookmark.lightChanged();
       en.sDirty = true;
       propTick = -Infinity;
     }

@@ -88,3 +88,18 @@ it('restores the shader and pixel size on render failure and permits a retry aft
     warn.mockRestore();
   }
 });
+
+it('bounds indoor clues without shortening the player view or the next outdoor photograph', () => {
+  const { street, source, shot } = setup();
+  const render = closeUpCamera();
+  const original = street.projectionMatrix.clone();
+  for (const far of [3, 20, undefined, 3100]) {
+    render(street, source, { ...shot, far }, (camera) => {
+      const expected = Math.min(far ?? street.far, street.far);
+      expect(camera.far).toBe(expected);
+      expect(new Vector3(0, 0, -expected).applyMatrix4(camera.projectionMatrix).z).toBeCloseTo(1, 6);
+      expect(street.projectionMatrix).toEqual(original);
+      expect(street.far).toBe(2300);
+    });
+  }
+});

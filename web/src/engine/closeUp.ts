@@ -10,6 +10,8 @@ export interface CloseUp {
   // Tangent of half the vertical field of view of the cropped image.
   halfHeight: number;
   overscan?: number;
+  // Limit an indoor photograph to the visible shelf or room.
+  far?: number;
   target: HTMLCanvasElement;
   variant?: { uniform: { value: number }; value: number };
   complete: (ok: boolean) => void;
@@ -33,6 +35,7 @@ export function closeUpCamera() {
     lens.position.set(shot.x, shot.y, shot.z);
     lens.rotation.set(shot.pitch, shot.yaw, 0, 'YXZ');
     lens.zoom = 1;
+    if (shot.far !== undefined) lens.far = Math.min(street.far, shot.far);
     lens.fov = MathUtils.radToDeg(2 * Math.atan(tangent));
     lens.updateProjectionMatrix();
     lens.updateMatrixWorld(true);

@@ -373,6 +373,8 @@ Walk along the aisle between the low shelves and the book tables. Use **Search s
 
 [Check all three routes](tests/bookmark.test.ts) and [try the wrong shelf, an extra clue and a Dutch touch journey](bake/verify-bookmark.mjs).
 
+[Time the first two pictures](bake/verify-clue-speed.mjs) on mini. The shelf camera now sees 3 m and the arch camera 20 m. A fresh visit in Chrome took 43 ms to show the pair in a 1440 px window and 42 ms at 375 px, down from 341 and 272 ms in the same local setup. The longest frame during that first pair went from 200 and 167 ms to 17 ms. These are sample times from desktop Chrome, including an emulated narrow viewport. The same clue opens again without a new render. Switch the light to night and open it once more for two fresh views. [Check that the street camera keeps its full range](tests/closeUp.test.ts).
+
 ### De Werf at Hogeschoolplein 5
 
 [Stand beneath the lanterns](https://leuven.site/?roam=75.19551,294.52474,2.481&camera=first&pitch=0.16) or choose **De Werf** in Explore. Walk between the benches to the counter. Turn left at the first row of chairs, then look back across the window table towards the square. Walk out or use **E** to return to the terrace.

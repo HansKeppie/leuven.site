@@ -26,11 +26,13 @@ export function bookmarkGame(t: Translate, scene: Scene, pause: () => void, focu
   let reader: ReturnType<typeof pedestrian> | undefined;
   let ribbon: ReturnType<typeof bookmark> | undefined;
   let pending = 0;
+  let fresh = false;
   const start = h('button', { hidden: true, onclick: open });
   const title = h('h2', { id: 'bookmark-title' });
   const intro = h('p');
   const picture = h('canvas', { width: 540, height: 300 });
   const view = h('canvas', { width: 540, height: 300 });
+  const images = h('div', { class: 'shelf-views' }, picture, view);
   const hint = h('p');
   const more = h('button', {
     onclick: () => {
@@ -51,7 +53,7 @@ export function bookmarkGame(t: Translate, scene: Scene, pause: () => void, focu
     h('header', {}, h('span', {}, 'Barbóék'), cancel),
     title,
     intro,
-    h('div', { class: 'shelf-views' }, picture, view),
+    images,
     hint,
     h('footer', {}, more, resume),
   );
@@ -62,6 +64,7 @@ export function bookmarkGame(t: Translate, scene: Scene, pause: () => void, focu
     ribbon?.geometry.dispose();
     ribbon?.material.dispose();
     ribbon = undefined;
+    fresh = false;
     pending = 0;
     search.cancel();
   }
@@ -84,7 +87,6 @@ export function bookmarkGame(t: Translate, scene: Scene, pause: () => void, focu
       reader.root.name = 'Barbóék reader';
       ribbon = bookmark();
       scene.add(reader.root, ribbon);
-      pending = 2;
     }
     if (ribbon) ribbon.visible = !found;
     title.textContent = t(
@@ -103,7 +105,11 @@ export function bookmarkGame(t: Translate, scene: Scene, pause: () => void, focu
           ? 'Take the red bookmark back to the reader at the coffee counter.'
           : 'Match the books and the view towards the arch. Find the red ribbon and search its shelf with F or the button.',
     );
-    picture.hidden = view.hidden = thanks || found || pending > 0;
+    pending = thanks || found || fresh ? 0 : 2;
+    picture.hidden = view.hidden = thanks || found;
+    // Reserve both slots immediately. Neither a half-finished pair nor
+    // the previous shelf should appear while the second view renders.
+    images.style.visibility = pending ? 'hidden' : '';
     picture.setAttribute('aria-label', t('Book spines and red ribbon'));
     view.setAttribute('aria-label', t('View towards the arch'));
     cancel.textContent = t('Cancel search');
@@ -118,6 +124,10 @@ export function bookmarkGame(t: Translate, scene: Scene, pause: () => void, focu
     start,
     panel,
     clear,
+    lightChanged() {
+      fresh = false;
+      if (pending) pending = 2;
+    },
     update(p: Aisle | undefined, dt: number) {
       if (!p && !near) return;
       near = p;
@@ -151,13 +161,20 @@ export function bookmarkGame(t: Translate, scene: Scene, pause: () => void, focu
         yaw: detail ? eye.yaw : glance,
         pitch: detail ? -0.04 : -0.08,
         halfHeight: detail ? 0.48 : 0.55,
+        // The bookshelf fills the first view. The second includes the
+        // far side of the street, visible at the end of the passage.
+        far: detail ? 3 : 20,
         target: detail ? picture : view,
         complete(ok) {
           if (!ok) {
             pending = 0;
+            picture.hidden = view.hidden = true;
             search.hint = true;
             showHint();
-          } else if (--pending === 0) picture.hidden = view.hidden = false;
+          } else if (--pending === 0) {
+            fresh = true;
+            images.style.visibility = '';
+          }
         },
       };
     },
