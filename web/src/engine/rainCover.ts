@@ -1,4 +1,5 @@
-import { bikeShelters, clinicRoof } from '../../../shared/gasthuisberg.ts';
+import { platformRain } from './clinicRain.ts';
+import { bikeShelters } from '../../../shared/gasthuisberg.ts';
 import { motorwayPoint, motorwayBearing, rennesPoint, rennesBearing } from '../../../shared/rennes.ts';
 import { spoed, spoedPlan } from '../../../shared/spoed.ts';
 import { kater, katerPlan } from '../../../shared/kater.ts';
@@ -48,6 +49,7 @@ const arcade = { ...brusselsestraat, yaw: -brusselsestraat.bearing * Math.PI / 1
 export const visibleRain = 0.01;
 export const cafeCover = { left: -9.11, right: 5.42, back: -6.85, front: 1.61 };
 export const rainCover = /* glsl */ `
+  ${platformRain}
   uniform float uAwningFloor;
   bool underCover(vec3 p) {
     vec2 ring = ${local({ ...rennesPoint(0, 0), yaw: rennesBearing })};
@@ -80,8 +82,7 @@ export const rainCover = /* glsl */ `
         ${stanSides.map(({a,b,c}) => `dot(cornerBar, vec2(${a},${b})) < ${-c}`).join(' && ')}) return true;
     vec2 guides = ${local(via)};
     if (p.y < 36.92 && abs(guides.x) < ${viaPlan.halfWidth} && guides.y > -${viaPlan.depth} && guides.y < .16) return true;
-    vec2 clinic = ${local(clinicRoof)};
-    if (abs(clinic.x) < ${clinicRoof.half}.0 && abs(clinic.y) < ${clinicRoof.width/2}.0 && p.y < 55.02-.045*clinic.x) return true;
+    if (byPlatform(p) && platformEdge(p) < 0.) return true;
     if (p.x < -1728. && p.x > -2244. && p.z > 11. && p.z < 359.) {
       vec2 eastRack = ${local(bikeShelters[0])};
       if (abs(eastRack.x)<4.03 && abs(eastRack.y)<1.52 && p.y<56.78-.006*eastRack.x-.017*eastRack.y) return true;

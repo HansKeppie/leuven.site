@@ -1,3 +1,4 @@
+import { platformRain, platformGlints } from './clinicRain.ts';
 import { rennesStreet, rennesConcrete } from './rennes.ts';
 import { spoedPlan } from '../../../shared/spoed.ts';
 import { tower } from '../../../shared/provincieplein.ts';
@@ -48,6 +49,8 @@ varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; va
 uniform vec3 uPal[41]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo;
 uniform float uStreetMaterials,uGroundOverlay,uPedestrianGrade;
 ${wetPaving}
+${platformRain}
+${platformGlints}
 uniform vec3 uPavingDoor;
 uniform vec4 uSpoedFloor,uReceptionFloor,uGrensDrive,uWilseleDrive;
 uniform sampler2D uSetts,uSettsRelief,uPavers,uPaversRelief,uAsphalt,uAsphaltRelief,uStreetSurface; uniform vec4 uStreetSurfaceBox;
@@ -711,7 +714,15 @@ void main(){
     absorption=mix(.47,.23,paint);
     film=1.-.62*paint;
   }
-  alb=mix(alb,vec3(.86,.88,.92),clamp(sn,0.,1.)); alb*=1.-absorption*uWet*(1.-sn)*(road>.5||!veg?1.:.45);
+  bool clinicPaving=uStreet>.5 && byPlatform(vW);
+  float exposed=1.;
+  if(clinicPaving){
+    float edge=platformEdge(vW);
+    exposed=smoothstep(-.26,.18,edge+.17*(noise(vW.xz*4.9)-.5));
+    film*=exposed;
+  }
+  float moisture=uWet*exposed;
+  alb=mix(alb,vec3(.86,.88,.92),clamp(sn,0.,1.)); alb*=1.-absorption*moisture*(1.-sn)*(road>.5||!veg?1.:.45);
   float detail=0.,surfaceAO=quayAO;
   vec2 slope=vec2(0.);
   if(pavers || setts || asphalt || turf){
@@ -727,7 +738,7 @@ void main(){
   }
   // Use only the relief slope. The geometric normal can already contain
   // derivatives. Evaluate before any material-dependent lighting branch.
-  float spread=uStreet>.5 ? pavingVariance(slope,px)*uWet : 0.;
+  float spread=uStreet>.5 ? pavingVariance(slope,px)*moisture : 0.;
   vec3 c=litSurface(alb,N,vW,surfaceAO,geometryNormal);
   if(panelGlass>0.){
     vec3 R=reflect(normalize(vW-cameraPosition),N);
@@ -737,7 +748,7 @@ void main(){
     vec3 V=normalize(cameraPosition-vW);
     float grazing=pow(1.-clamp(dot(N,V),0.,1.),5.);
     float r=pavement.roughness;
-    if(setts) r*=1.-.46*(1.-film)*uWet;
+    if(setts) r*=1.-.46*(1.-film)*moisture;
     float fresnel=.028+max(0.,1.-r-.028)*grazing;
     // A rough dielectric reflects a broad patch of sky in both sunlight and shade.
     vec3 R=reflect(-V,N);
@@ -749,15 +760,19 @@ void main(){
     c*=mix(vec3(.88,.87,.85),vec3(1.09),smoothstep(.28,.76,grime));
     vec3 V=normalize(cameraPosition-vW);
     float gloss=pow(1.-clamp(dot(N,V),0.,1.),4.);
-    c+=mix(uSkyCol,uHorizon,.35)*gloss*surfaceAO*(.018+.13*uWet*smoothstep(.58,.93,grime));
+    c+=mix(uSkyCol,uHorizon,.35)*gloss*surfaceAO*(.018+.13*moisture*smoothstep(.58,.93,grime));
     vec3 reflection=reflect(-V,N);
     c+=uSunCol*filteredGlint(dot(reflection,uSunDisc),95.,spread)*discVisibility(reflection)*surfaceAO*.26*shadowAt(vW,geometryNormal);
   }
-  if(uWet>.02&&!veg&&sn<.5){ vec3 V=normalize(cameraPosition-vW); vec3 R=reflect(-V,normalize(N+vec3(noise(vW.xz*.09)-.5,0.,noise(vW.zx*.09+.4)-.5)*.05)); float fr=.03+.6*pow(1.-max(V.y,0.),5.); float pool=uStreet*smoothstep(.15,.83,uWet)*(1.-smoothstep(.14,.37,noise(vW.xz*.27)+noise(vW.zx*1.16)*.16));
+  if(moisture>.02&&!veg&&sn<.5){ vec3 V=normalize(cameraPosition-vW); vec3 R=reflect(-V,normalize(N+vec3(noise(vW.xz*.09)-.5,0.,noise(vW.zx*.09+.4)-.5)*.05)); float fr=.03+.6*pow(1.-max(V.y,0.),5.); float pool=uStreet*smoothstep(.15,.83,moisture)*(1.-smoothstep(.14,.37,noise(vW.xz*.27)+noise(vW.zx*1.16)*.16));
     c=mix(c,c*.67+sky(R,spread)*(.087+.39*fr),pool*.64*film);
-    if(uStreet<.5 || !(setts||pavers||asphalt)) c+=sky(R)*fr*uWet*(road>.5?1.:.35); }
+    if(uStreet<.5 || !(setts||pavers||asphalt)) c+=sky(R)*fr*moisture*(road>.5?1.:.35); }
   if(uWetLampCount>0 && uStreet>.5 && (asphalt||setts||pavers) && sn<.5 && uStreetReflPass<.5) {
     c+=wetHeadlights(vW,geometryNormal,N,film,rough,spread)*surfaceAO;
+  }
+  if(clinicPaving && moisture>.015 && sn<.5 && uStreetReflPass<.5){
+    float glint=platformStrips(vW,cameraPosition,px,noise(vW.xz*9.));
+    c+=vec3(1.,.86,.64)*glint*film*moisture*(.18+.75*uLamps)*surfaceAO;
   }
   ${'' /* street lamps */}
   if(uStreet<.5&&road>.5&&feature!=33&&feature!=34&&uLamps>.01){

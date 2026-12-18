@@ -52,7 +52,7 @@ export function tyreSpray(scene: T.Scene) {
       depthWrite: false,
       forceSinglePass: true,
       side: T.DoubleSide,
-      uniforms: { clock, night: U.uNight, uAwningFloor: U.uAwningFloor },
+      uniforms: { clock, night: U.uNight, uRainSlope: U.uRainSlope, uAwningFloor: U.uAwningFloor },
       vertexShader: `
       ${rainCover}
       uniform float clock,night;

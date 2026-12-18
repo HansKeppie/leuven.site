@@ -68,6 +68,7 @@ export const U = {
   uTownHallRelief: map(), uTownHallReady: f(0),
   uQuayReady: f(0), uQuayStone: map(), uQuayNormal: map(),
   uShower: f(0),
+  uRainSlope: { value: new THREE.Vector2() },
   uWetLampCount: f(0),
   uWetLamps: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
   uWetLines: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },

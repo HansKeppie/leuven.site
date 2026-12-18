@@ -6,6 +6,7 @@ import { rainCover, visibleRain } from '../engine/rainCover.ts';
 // share the same wrap offset so crossing a boundary never draws a long line.
 export function streetRain(scene: T.Scene) {
   const count = 14000;
+  const drift = new T.Vector2(), fall = { value: 0 };
   const geometry = new T.InstancedBufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
   geometry.setIndex([0, 1, 2, 2, 1, 3]);
@@ -21,9 +22,11 @@ export function streetRain(scene: T.Scene) {
     new T.ShaderMaterial({
       uniforms: {
         ...shopUniforms,
-        clock: U.uTime,
+        clock: fall,
         rain: U.uShower,
         uAwningFloor: U.uAwningFloor,
+        uRainSlope: U.uRainSlope,
+        drift: { value: drift },
         night: U.uNight,
         torch: U.uTorch,
         aim: U.uTorchDir,
@@ -40,14 +43,17 @@ export function streetRain(scene: T.Scene) {
     ${rainCover}
     ${DIPPED_BEAM}
     uniform float clock,rain,night;
+    uniform vec2 drift;
     uniform vec4 torch,bus;
     uniform vec3 aim;
     attribute vec4 seed;
     varying vec2 v;
     varying vec3 light;
     void main(){
-      vec3 velocity=vec3(1.7+.6*seed.x,-9.-5.*seed.w,.55);
-      vec3 delta=mod(seed.xyz*26.+velocity*clock-cameraPosition,26.)-13.;
+      float speed=9.+5.*seed.w;
+      vec2 sideways=uRainSlope*11.5;
+      vec3 velocity=vec3(sideways.x,-speed,sideways.y);
+      vec3 delta=mod(seed.xyz*26.+vec3(drift.x,-speed*clock,drift.y)-cameraPosition,26.)-13.;
       vec3 world=delta+cameraPosition;
       vec2 fromBus=world.xz-bus.xy;
       bool aboard=dot(bus.zw,bus.zw)>.5 && abs(dot(bus.zw,fromBus))<6.12 && abs(dot(vec2(bus.w,-bus.z),fromBus))<1.34;
@@ -111,6 +117,15 @@ export function streetRain(scene: T.Scene) {
               : T.MathUtils.clamp(0.38 + 0.38 * Math.sin(elapsed * 0.071) + 0.21 * Math.sin(elapsed * 0.123), 0, 1);
       U.uShower.value = T.MathUtils.damp(U.uShower.value, strength, 2.4, dt);
       drops.visible = U.uShower.value > visibleRain;
+      // Integrate horizontal displacement instead of scaling elapsed
+      // time by the latest forecast. A change of wind cannot jump a drop.
+      // Retain the last footprint while the paving dries.
+      if (drops.visible) U.uRainSlope.value.copy(U.uWind.value).multiplyScalar(Math.min(0.47, 0.78 * U.uWave.value));
+      if (drops.visible && !still) {
+        fall.value = (fall.value + dt) % 3600;
+        drift.addScaledVector(U.uRainSlope.value, 11.5 * dt);
+        drift.set(drift.x % 26, drift.y % 26);
+      }
       // All three rivulet speeds repeat after twelve seconds. Pause the
       // clock under reduced motion, keeping the wet highlights in place.
       if (drops.visible && !still) U.uPaneTime.value = (U.uPaneTime.value + dt) % 12;
@@ -121,6 +136,7 @@ export function streetRain(scene: T.Scene) {
       drops.removeFromParent();
       geometry.dispose();
       drops.material.dispose();
+      U.uRainSlope.value.set(0, 0);
       U.uShower.value = U.uPaneTime.value = 0;
       for (const foot of U.uFootfalls.value) foot.w = 0;
     },
