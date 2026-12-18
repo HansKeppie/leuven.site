@@ -1,0 +1,88 @@
+/* Keep the thumbstick above both rows of actions at the counter. */
+@media (any-pointer: coarse) and (max-width: 650px) {
+  .street-ui.compact-actions:has(.fries-start:not([hidden])) .roam-interact {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .street-ui.compact-actions:has(.fries-start:not([hidden])) .roam-interact button {
+    white-space: normal;
+    padding: 6px;
+  }
+  .street-ui.compact-actions:has(.fries-start:not([hidden])) .street-pad {
+    bottom: calc(132px + env(safe-area-inset-bottom));
+  }
+}
+.fries-heat:not([hidden]) {
+  margin-top: 6px;
+  padding: 3px 13px 3px 9px;
+  border-radius: 12px;
+  background: #351610ee;
+  color: #ffedc4;
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  font-size: 13px;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.fries-cone {
+  position: relative;
+  height: 36px;
+  width: 23px;
+}
+.fries-cone::before,
+.fries-cone::after {
+  content: '';
+  position: absolute;
+}
+.fries-cone::before {
+  background: #ffce58;
+  width: 4px;
+  left: 9px;
+  top: 10px;
+  height: 14px;
+  box-shadow:
+    -5px 3px #f4a53e,
+    5px 2px #ffd772;
+}
+.fries-cone::after {
+  inset: 18px 0 0;
+  background: linear-gradient(165deg, #fff5d5 30%, #c53421 32% 53%, #fff5d5 55%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.fries-steam {
+  display: flex;
+  justify-content: space-evenly;
+}
+.fries-steam i {
+  border-left: 2px solid white;
+  border-radius: 50%;
+  height: 9px;
+  width: 3px;
+  transform: skew(-12deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fries-steam:not(.still) i {
+    animation: hot-fries 1.6s ease-out infinite;
+  }
+  .fries-steam i:nth-child(2) {
+    animation-delay: -0.53s;
+  }
+  .fries-steam i:nth-child(3) {
+    animation-delay: -1.07s;
+  }
+}
+@keyframes hot-fries {
+  from {
+    opacity: 0;
+    transform: translate(-1px, 4px);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(2px, -3px) skew(-16deg);
+  }
+}

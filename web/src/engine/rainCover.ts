@@ -24,6 +24,8 @@ export function ticketHallCover(x: number, z: number) {
 }
 
 const arcade = { ...brusselsestraat, yaw: -brusselsestraat.bearing * Math.PI / 180 };
+export const visibleRain = 0.01;
+export const cafeCover = { left: -9.11, right: 5.42, back: -6.85, front: 1.61 };
 export const rainCover = /* glsl */ `
   uniform float uAwningFloor;
   bool underCover(vec3 p) {
@@ -32,7 +34,8 @@ export const rainCover = /* glsl */ `
     if (p.y < 24.01 && books.x > -4.4 && books.x < 9.11 && books.y > -12.22 && books.y < 0.) return true;
     // Dining room and the slatted awning at Hogeschoolplein 5.
     vec2 cafe = ${local(werf)};
-    if (p.y < 37.46 && cafe.x > -9.11 && cafe.x < 5.42 && cafe.y > -6.85 && cafe.y < 1.61) return true;
+    if (p.y < 37.46 && cafe.x > ${cafeCover.left} && cafe.x < ${cafeCover.right}
+        && cafe.y > ${cafeCover.back} && cafe.y < ${cafeCover.front}) return true;
     // Pepas has an angled entrance. Leave both pavements wet right up
     // to the sill but keep the tiles and the counter dry behind the bevel.
     if (p.y < 35.72 && p.z > 294.06 && p.z < 298.5 && p.x < -2.1875 && p.x > -8.38

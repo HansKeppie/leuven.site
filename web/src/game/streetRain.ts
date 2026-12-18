@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { U, shopUniforms, ROOM_MASK } from '../engine/env.ts';
-import { rainCover } from '../engine/rainCover.ts';
+import { rainCover, visibleRain } from '../engine/rainCover.ts';
 
 // Drop centres repeat in a camera-relative volume. Both ends of a streak
 // share the same wrap offset so crossing a boundary never draws a long line.
@@ -104,7 +104,7 @@ export function streetRain(scene: T.Scene) {
               ? 1
               : T.MathUtils.clamp(0.38 + 0.38 * Math.sin(elapsed * 0.071) + 0.21 * Math.sin(elapsed * 0.123), 0, 1);
       U.uShower.value = T.MathUtils.damp(U.uShower.value, strength, 2.4, dt);
-      drops.visible = U.uShower.value > 0.01;
+      drops.visible = U.uShower.value > visibleRain;
       // All three rivulet speeds repeat after twelve seconds. Pause the
       // clock under reduced motion, keeping the wet highlights in place.
       if (drops.visible && !still) U.uPaneTime.value = (U.uPaneTime.value + dt) % 12;

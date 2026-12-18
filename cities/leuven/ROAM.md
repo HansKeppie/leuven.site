@@ -354,6 +354,14 @@ At the counter, press **F** or tap **Pack orders**. Read the ticket, choose **St
 
 The combinations are fictional. [Check the scoring and corrections](tests/chipOrders.test.ts) and [play in English and Dutch on keyboard and touch](bake/verify-orders.mjs).
 
+#### Fries for Noor
+
+[Start at the Pepas door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16). Press **E** to enter, then **G** or **Deliver fries** at the counter. Pick up a cone, leave the shop and follow the gold line on foot. Look for Noor in yellow under the awning at De Werf on Hogeschoolplein.
+
+The steam fades over 90 seconds of play in dry weather. Full rain speeds up cooling by 70% outside the shop and the café awning. Above half heat the fries arrive hot. Below that they stay warm until the steam runs out. **No timer** keeps the cone hot for the whole walk. Taking a ride, changing destinations or choosing **End delivery** cancels the trip. After the handoff, **Back to Pepas** returns you to the front door.
+
+[Check cooling, shelter and the clear approach](tests/friesDelivery.test.ts). [Walk the route, take a wet detour and retry on touch](bake/verify-fries-delivery.mjs).
+
 ### Lukemieke at Vlamingenstraat 55
 
 [Start on the pavement](https://leuven.site/?roam=172.95,544.84,-2.5952). The restaurant door is on the left, below the first of three arches. From either end of the street, look for the narrow green lettering on the projecting board. The old canvas awning covered the windows and the map roof started just above it. The two dormers and higher roof now meet the adjoining walls. The tile gives a 5.78 m frontage. The roof pitch, depth of the upper floor and heights of the arches are estimates. Use `Lukemieke` for the walk.

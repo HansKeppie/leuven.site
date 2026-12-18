@@ -187,6 +187,8 @@ import { cafePace, deWerf } from '../../../shared/werf.ts';
 import { aislePoint, cafeArrival, seatTaken, windowSeat, type WindowChair } from '../../../shared/werfSeats.ts';
 import { cafeCamera, cafeLevel, cafeMotion } from './cafeStairs.ts';
 import { chipShop, pepas } from '../../../shared/pepas.ts';
+import { noor } from './friesDelivery.ts';
+import { friesTicket } from './friesTicket.ts';
 import { orderCounter } from './chipOrders.ts';
 import { shopExposure } from './shopExposure.ts';
 import { frituur } from './pepas.ts';
@@ -1301,6 +1303,8 @@ export function enterStreet(
   }, () => look.focus());
   const chocolates = chocolateCounter(t, pauseAtCounter, () => look.focus());
   const orders = orderCounter(t, pauseAtCounter, () => look.focus());
+  const delivery = friesTicket(t, scene, pauseAtCounter, () => look.focus(),
+    () => places.setMarker(delivery.run.pin), () => go(chipShop.approach));
   const programme = theatreProgramme(pauseAtCounter, () => look.focus());
   let inspecting = false;
   const fanlight = h('button', { hidden: true, onclick() {
@@ -1854,7 +1858,8 @@ export function enterStreet(
     class: 'bus-cancel',
     hidden: true,
     onclick: () => {
-      if (wafers.run.pin && places.marker === wafers.run.pin) {
+      if (delivery.run.pin && places.marker === delivery.run.pin) places.setMarker();
+      else if (wafers.run.pin && places.marker === wafers.run.pin) {
         wafers.run.cancel();
         places.setMarker();
       } else if (places.marker === platformMarker) places.setMarker();
@@ -1942,7 +1947,7 @@ export function enterStreet(
     look,
     players.speech.layer,
     speech.element,
-    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, balloonStops, hunt.card, destination, cancelWalk, transitNotice, weatherNotice),
+    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, balloonStops, hunt.card, delivery.badge, destination, cancelWalk, transitNotice, weatherNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     players.chat.panel,
     minimap.element,
@@ -1967,6 +1972,7 @@ export function enterStreet(
       chocolates.start,
       programme.start,
       orders.start,
+      delivery.start,
       fanlight,
       butterflies.observe,
       pottery.start,
@@ -1993,6 +1999,7 @@ export function enterStreet(
     hunt.panel,
     programme.panel,
     orders.panel,
+    delivery.panel,
     loop.panel,
     loop.badge,
     photos.preview,
@@ -2012,7 +2019,7 @@ export function enterStreet(
       look, explore, ride, view, back, options, tips.element, flyingTips.element,
       limitLabel, cancelWalk, balloonStops, remount, readBook, fromTower, playBells, photos.quick, hallGuide.button,
       chocolates.start,
-      programme.start, programme.panel, orders.start,
+      programme.start, programme.panel, orders.start, delivery.start,
       loop.panel,
     );
     propTick = -Infinity;
@@ -2164,7 +2171,7 @@ export function enterStreet(
       ...snack, room: chipShop, site: pepas, name: 'Pepas Vegan Frituur',
       height: fries.height, pavement: 1.38, detail: 'Vegan snack counter',
       action: snack.inside ? 'Back to Naamsestraat (E)' : 'Enter Pepas (E)',
-      help: snack.d <= -1.04 ? 'WASD move   ·   Drag to look   ·   F pack orders   ·   E exit' : 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+      help: snack.d <= -1.04 && !delivery.run.pin ? 'WASD move   ·   Drag to look   ·   F pack orders   ·   G deliver fries   ·   E exit' : 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
     };
     const wing = mainSquare.entrance;
     const reception = wing && entranceHall.visit(person);
@@ -2816,7 +2823,7 @@ export function enterStreet(
         e.preventDefault();
         return;
       }
-      if (landingScore.panel.open || pottery.panel.open || loop.panel.open || orders.panel.open || programme.panel.open) return;
+      if (landingScore.panel.open || pottery.panel.open || loop.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) return;
       if (tower.panel.open) {
         tower.key(e);
         return;
@@ -2906,6 +2913,7 @@ export function enterStreet(
         if (e.code === 'KeyF' && !flowers.give.hidden) flowers.give.click();
         if (e.code === 'KeyF' && !chocolates.start.hidden) chocolates.start.click();
         if (e.code === 'KeyF' && !orders.start.hidden) orders.start.click();
+        if (e.code === 'KeyG' && !delivery.start.hidden) delivery.start.click();
         if (e.code === 'KeyF' && !programme.start.hidden) programme.start.click();
         if (e.code === 'KeyF' && !fanlight.hidden) fanlight.click();
         if (e.code === 'KeyF' && !walk.hidden) walk.click();
@@ -3007,7 +3015,7 @@ export function enterStreet(
       }
     }
     if (butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
-        chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || orders.panel.open || programme.panel.open) dt = 0;
+        chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -3376,7 +3384,8 @@ export function enterStreet(
       coffee = undefined;
     }
     programme.start.hidden = indoors?.room !== foyer;
-    orders.start.hidden = indoors?.room !== chipShop || indoors.d > -1.04;
+    orders.start.hidden = indoors?.room !== chipShop || indoors.d > -1.04 || !!delivery.run.pin;
+    delivery.start.hidden = orders.start.hidden;
     fanlight.hidden = indoors?.room !== entranceHall;
     if (inspecting && (fanlight.hidden || !inspectingFanlight(person))) inspecting = false;
     if (!fanlight.hidden) setText(fanlight, inspecting ? 'See whole hall (F)' : 'Inspect fanlight (F)');
@@ -3936,7 +3945,7 @@ export function enterStreet(
     if (waitingForChurch) action.disabled = !sanctuary.failed;
     root.classList.toggle(
       'compact-actions',
-      !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
+      !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
     );
     view.hidden = fall.active || vault.active || football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
     jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
@@ -4064,7 +4073,7 @@ export function enterStreet(
     transferPress(boat ?? bus.actionBus, bus.here);
     orderPress(order);
     flyingTips.update(flight.mode === 'glide' && !flight.course.status, bindings.label('jump'), usingPad);
-    tips.update(onFoot && !hunt.walk.clue && !wafers.run.pin && !football.active && !card.open && !photos.preview.open, distance, yaw);
+    tips.update(onFoot && !hunt.walk.clue && !delivery.run.pin && !wafers.run.pin && !football.active && !card.open && !photos.preview.open, distance, yaw);
     copy.hidden = !onFoot || football.active || !!currentJump || winter.active;
     setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');
     setText(jump, car.active || cycle?.engine ? 'Brake' : boat ? 'Horn' : cycle ? 'Bell' : 'Jump');
@@ -4244,6 +4253,19 @@ export function enterStreet(
                                             : 'WASD move   ·   Drag to look   ·   Shift run   ·   Space jump   ·   C bike   ·   B board   ·   V camera   ·   P postcard   ·   H hide',
     );
     hunt.update(nav, person, onFoot, places.marker);
+    const cone = delivery.run.pin;
+    if (cone) {
+      const walking = !cycle && !person.riding && !car.active && !bus.onboard &&
+        !rail.active && !winter.aboard && !flight.mode && !boat && !seated && (!room || indoors?.room === chipShop);
+      const result = delivery.run.advance(nav, person, walking, places.marker, dt, U.uShower.value);
+      if (result === 'cancelled') {
+        if (places.marker === cone) places.setMarker();
+        delivery.clear();
+      } else if (result) {
+        places.arrive();
+        delivery.show(result);
+      } else delivery.update(reduced);
+    }
     const parcel = wafers.run.pin;
     if (parcel) {
       const canDeliver = !cycle && !person.riding && !car.active && !bus.onboard &&
@@ -4274,7 +4296,7 @@ export function enterStreet(
     }
     loop.badge.hidden = !gateVisible;
     destination.hidden = !!flight.mode || !pin;
-    cancelWalk.hidden = destination.hidden || (pin !== platformMarker && pin !== wafers.run.pin);
+    cancelWalk.hidden = destination.hidden || (pin !== platformMarker && pin !== wafers.run.pin && pin !== delivery.run.pin);
     if (!cancelWalk.hidden) setText(cancelWalk, pin === platformMarker ? 'Cancel walk' : 'End delivery');
     if (pin && !flight.mode) {
       const metres = Math.round(route?.metres ?? Math.hypot(pin.x - x, pin.z - z));
@@ -4628,6 +4650,19 @@ export function enterStreet(
       else if (!car.driving && !flight.mode && !boat && !winter.aboard && !football.active)
         contacts.add(x, ground + entranceLift + (atWerf ? climbSteps : 0), z, yaw, false, 1.2 * jumpShadow(airborne?.phase), 1.08, 1.23);
     }
+    const friend = delivery.friend;
+    if (friend) {
+      const { root } = friend;
+      root.visible = Math.hypot(noor.x - x, noor.z - z) < 50;
+      if (root.visible) {
+        const y = floor(noor.x, noor.z);
+        root.position.set(noor.x, y, noor.z);
+        root.rotation.y = Math.atan2(x - noor.x, z - noor.z);
+        friend.update(dt, 0);
+        shadowCasters.push(root);
+        contacts.add(noor.x, y, noor.z, root.rotation.y, false);
+      }
+    }
     people.update(
       person,
       nav,
@@ -4729,6 +4764,7 @@ export function enterStreet(
     car.dispose();
     players.dispose();
     rooms.dispose();
+    delivery.clear();
     fries.dispose();
     windows.dispose();
     areas.dispose();
