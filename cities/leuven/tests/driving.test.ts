@@ -2,11 +2,15 @@ import { readFileSync } from 'node:fs';
 import { it, expect, beforeAll } from 'vitest';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { readStreetLayouts } from '../../../server/src/game/streetFixtures.ts';
+import { clearPath } from '../../../shared/game.ts';
+import { landmarks } from '../../../web/src/game/guide.ts';
 import { Powertrain, type Engine, type RoadInput } from '../../../web/src/game/powertrain.ts';
 import { driveTone, type RideSound } from '../../../web/src/game/driveSound.ts';
-import { garageVisit, installMotors, motorFromKey, motorPart } from '../../../web/src/game/motorcycles.ts';
+import { garages, garageVisit, installMotors, motorFromKey, motorPart } from '../../../web/src/game/motorcycles.ts';
 import { cyclist, frameShape } from '../../../web/src/game/cyclist.ts';
-import { parkedApproach, StreetParking } from '../../../web/src/game/streetParking.ts';
+import { along, parkedApproach, StreetParking } from '../../../web/src/game/streetParking.ts';
+import { squareWalks } from '../../../web/src/game/squareWalks.ts';
 import { riderFall } from '../../../web/src/game/riderFall.ts';
 import { takeBike } from '../../../web/src/game/takeBike.ts';
 import { playableGrid } from './playableGrid.ts';
@@ -58,9 +62,10 @@ it('matches pitch to engine speed, muffles cabin sound and adds spray, freewheel
   expect(driveTone({ ...ride, ...drift, kind: 'car' }).scrub).toBeGreaterThan(0);
 });
 
-const parking = new StreetParking([]);
+const parking = new StreetParking(readStreetLayouts('cities/leuven/static').living ?? []);
 parking.addMotors();
-const grid = playableGrid().withFixtures(parking.fixtures);
+// playableGrid already includes the ordinary racks and parked cars.
+const grid = playableGrid().withFixtures(parking.motors.flatMap((bay) => bay.fixtures));
 const flat = () => 0;
 beforeAll(async () => {
   const bytes = readFileSync('cities/leuven/static/game/Motorcycles.glb');
@@ -68,12 +73,50 @@ beforeAll(async () => {
 });
 
 it('gives each motorcycle a distinct shared key and a clear approach from the guide', () => {
-  expect(new Set(parking.motors.map((b) => b.key)).size).toBe(6);
+  const keys = parking.motors.map((b) => b.key);
+  expect(new Set(keys).size).toBe(garages.length);
+  expect(keys.slice(0, 6)).toEqual([
+    'cycling:-70000005:0',
+    'cycling:-70000006:3',
+    'cycling:-70000005:6',
+    'cycling:-70000006:9',
+    'cycling:-70000005:12',
+    'cycling:-70000006:15',
+  ]);
   parking.motors.forEach((bay, i) => {
     expect(motorFromKey(bay.key)).toBe(bay.motor);
     const p = { ...garageVisit(i), pitch: 0, velocity: 0, riding: false };
     expect(parkedApproach(bay, p, grid, flat), bay.key).toBeDefined();
   });
+});
+
+it.each([
+  ['Grote Markt', 'street'],
+  ['Oude Markt', 'street'],
+  ['Vismarkt', 'mx'],
+  ['Hogeschoolplein', 'mx'],
+])('keeps the %s motorcycle accessible from the square with a clear ride out', (square, kind) => {
+  const i = garages.findIndex((g) => g.square === square);
+  const bay = parking.motors[i];
+  const [, x, z] = landmarks.find(([name]) => name === square)!;
+  const p = { ...garageVisit(i), pitch: 0, velocity: 0, riding: false };
+  expect(bay.motor).toBe(kind);
+  expect(Math.hypot(x - bay.x, z - bay.z)).toBeLessThan(12);
+  expect(clearPath(grid, { x, z }, p)).toBe(true);
+  expect(squareWalks.every((path) => path.nearest(bay).distance > 2)).toBe(true);
+  expect(parking.nearby(p).map(({ bay }) => bay.key)).toEqual([bay.key]);
+  expect(parkedApproach(bay, p, grid, flat)?.stop).toEqual({ x: bay.x, z: bay.z });
+  expect(grid.positionOpen(bay)).toBe(false);
+  try {
+    parking.observe([{ key: bay.key }]);
+    expect(parking.nearby(p)).toHaveLength(0);
+    for (const side of [-0.6, 0, 0.6]) {
+      expect(clearPath(grid, along(bay, -1, side), along(bay, 16, side))).toBe(true);
+    }
+  } finally {
+    parking.observe([]);
+  }
+  expect(grid.positionOpen(bay)).toBe(false);
 });
 
 it.each([0, 1])('grounds both tyres and rides the same articulated model at 15 and 120 fps from site %i', (i) => {

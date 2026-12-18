@@ -2,13 +2,19 @@ import * as T from 'three';
 import { finish as F } from './livingFinish.ts';
 import type { Motor } from './powertrain.ts';
 
-export const garages: { motor: Motor; x: number; z: number; yaw: number }[] = [
+// The bay index is part of the shared vehicle key. Append new locations
+// so older tabs can still recognise every parked bike they know about.
+export const garages: { motor: Motor; x: number; z: number; yaw: number; square?: string }[] = [
   { motor: 'street', x: 931, z: -138, yaw: 1.828 },
   { motor: 'mx', x: -656, z: 1367, yaw: 0.5236 },
   { motor: 'street', x: 467, z: 131, yaw: 2.618 },
   { motor: 'mx', x: 95, z: -571, yaw: 5.236 },
   { motor: 'street', x: 1241, z: 936, yaw: 3.0107 },
   { motor: 'mx', x: 1052, z: 58, yaw: 3.5343 },
+  { motor: 'street', x: 94, z: 77.5, yaw: 1.39626, square: 'Grote Markt' },
+  { motor: 'street', x: -80, z: 192, yaw: -1.22173, square: 'Oude Markt' },
+  { motor: 'mx', x: -65.5, z: -174, yaw: -0.87266, square: 'Vismarkt' },
+  { motor: 'mx', x: 67.2, z: 273.4, yaw: -2.81319, square: 'Hogeschoolplein' },
 ];
 export function garageVisit(i: number) {
   const { x, z, yaw } = garages[i],

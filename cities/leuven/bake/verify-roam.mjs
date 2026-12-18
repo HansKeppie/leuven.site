@@ -147,8 +147,10 @@ try {
   await p.locator('.roam-guide').getByRole('button', { name: 'Kessel-Lo', exact: true }).click();
   await p.waitForSelector('.roam-marker:text("Kessel-Lo")');
   assert.ok(travel(atLibrary, await position(p)) < 0.1);
+  // Visit every destination in the unfiltered list. Search-only vehicle
+  // pickups reuse their square and have no visit stamp of their own.
   const stops = await p
-    .locator('.roam-places>button')
+    .locator('.roam-places>button:not([hidden])')
     .evaluateAll((nodes) => nodes.map((b) => b.getAttribute('aria-label')));
   assert.ok(stops.length >= 34);
   assert.ok(stops.includes('Sportkot'));

@@ -1,4 +1,4 @@
-import { garageVisit } from './motorcycles.ts';
+import { garages, garageVisit } from './motorcycles.ts';
 import { runway } from './vaultMotion.ts';
 import { abbeyView } from '../../../shared/parkabdij.ts';
 import { hooverView } from '../../../shared/hooverplein.ts';
@@ -198,9 +198,9 @@ export function guide(
     if (marker) announce?.('Arrived at ' + marker.name);
     setMarker();
   }
-  function select(name: string, drop: RoamDrop, venue?: Venue) {
+  function select(name: string, drop: RoamDrop, venue?: Venue, radius?: number) {
     card.close();
-    if (choice.value === 'mark') setMarker(venue ? shopMarker(venue) : { name, x: drop.x, z: drop.z });
+    if (choice.value === 'mark') setMarker(venue ? shopMarker(venue) : { name, x: drop.x, z: drop.z, radius });
     else {
       setMarker();
       go(drop);
@@ -220,6 +220,16 @@ export function guide(
     }
     stops.append(button);
     return { name, x, z, button, search: [name, aliases, preview?.caption].join(' ') };
+  });
+  // These squares already count as destinations. Offer the exact pickup
+  // points in search without duplicating them in the visit tally.
+  const pickups = garages.flatMap(({ square, motor }, i) => {
+    if (!square) return [];
+    const name = square + (motor === 'mx' ? ' · MX dirt bike' : ' · Road motorcycle');
+    const button = h('button', { onclick: () => select(name, garageVisit(i), undefined, 1.8) }, name);
+    stops.append(button);
+    const kind = motor === 'mx' ? 'crossmotoren motocross' : 'wegmotoren';
+    return [{ name, button, search: [name, kind, 'motorcycles motorbikes motorfietsen centrum centre center'].join(' ') }];
   });
   const stamps = new Set<string>();
   try {
@@ -495,6 +505,10 @@ export function guide(
       button.hidden = !show('Places') || !match(search);
       if (!button.hidden) locations++;
     }
+    for (const { search, button } of pickups) {
+      button.hidden = !searching || !show('Places') || !match(search);
+      if (!button.hidden) locations++;
+    }
     for (const { button, v } of trail) {
       button.hidden = !show('Shops') || !match([v.name, v.street, v.trade, v.item, 'winkel shop'].join(' '));
       if (!button.hidden) stores++;
@@ -517,6 +531,9 @@ export function guide(
   bar.oninput = filter;
   function open() {
     section = 'All';
+    // The automatic translator skips place names. These four buttons
+    // also contain a vehicle label that can change between visits.
+    for (const { button, name } of pickups) button.textContent = translate(name);
     bar.value = '';
     card.returnValue = '';
     card.style.setProperty('--guide-sheet', 'url("' + gameAsset('explore.webp') + '")');

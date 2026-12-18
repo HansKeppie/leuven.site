@@ -16,6 +16,26 @@ Pedestrians try to make room for passing riders. An unexpected impact with a boa
 
 Choose **Explore → Pole vault** or [go to the runway at Gaston Roelants](https://leuven.site/?roam=2180.607,-395.415,3.09573). On foot, press **E** or tap **Pole vault** to start the run. Press **E** or **Space**, or tap **Plant pole**, while the pointer is in the green zone. Clear the bar to raise it by 20 cm, from 4.46 m up to 5.26 m. A miss lets you retry the same height. **Z** or **Leave runway** returns you to your starting spot. Your best height stays in this browser.
 
+### Motorbikes in the centre
+
+Search **Explore** for `motorbike centrum` or `motorfiets centrum`. Choose a bike to jump beside it, or use **Set a marker** for a walk to the pickup. These vehicles share the existing square destinations and add no extra stops to the visit tally.
+
+| Square | Ride |
+| --- | --- |
+| [Grote Markt](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=day&torch=off) | Red road motorcycle |
+| [Oude Markt](https://leuven.site/?roam=-79.47329,193.44713,0.34907&camera=first&pitch=-0.44&light=day&torch=off) | Red road motorcycle |
+| [Vismarkt](https://leuven.site/?roam=-64.51010,-172.82030,0.69814&camera=first&pitch=-0.44&light=day&torch=off) | Orange MX dirt bike |
+| [Hogeschoolplein](https://leuven.site/?roam=65.74230,273.89670,-1.24239&camera=first&pitch=-0.44&light=day&torch=off) | Orange MX dirt bike |
+
+Press **E** or tap **Ride motorcycle** or **Ride MX**. Press **W** or push the stick forward to pull away. Stop with **S** or **Brake** and get off with **C** or **Dismount**. A bike in use by another player is unavailable.
+
+The [parking list](../../web/src/game/motorcycles.ts) keeps the original six vehicle keys. The [access tests](tests/driving.test.ts) check the walk from each square and clearance in front of each bike. The [browser walk](bake/verify-centre-motorbikes.mjs) also checks the old Bondgenotenlaan link, saved visits and a small touch screen.
+
+```sh
+npm test -- cities/leuven/tests/driving.test.ts cities/leuven/tests/streetParking.test.ts
+node --import tsx cities/leuven/bake/verify-centre-motorbikes.mjs http://127.0.0.1:8787 shots/centre-motorbikes
+```
+
 ### Entering a shop in traffic
 
 [Face the Pepas door](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) or [the green entrance to Domus](https://leuven.site/?roam=184.99668,124.41155,2.36841&camera=first&pitch=0.16). When a bicycle passes, **E** and the touch button still take you inside. To choose a vehicle, turn back towards the street while it is in reach. Small corrections to your aim leave the current choice alone.
