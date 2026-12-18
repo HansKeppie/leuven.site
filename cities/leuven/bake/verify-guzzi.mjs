@@ -2,6 +2,80 @@ import assert from 'node:assert/strict';
 import { trattoria, guzziDoor } from '../../../shared/guzzi.ts';
 import { verifyWalkIn } from './verifyWalkIn.mjs';
 
+const moving = process.env.GARDEN === '1';
+// Redraw a single instant with an unchanged camera, exposure, grain
+// and room. Only the new garden draw receives the two wind samples.
+async function compareGarden(page, label) {
+  const result = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const { e } = window.lb;
+        const draw = e.post.render;
+        e.post.render = function (scene, cam, ...args) {
+          e.post.render = draw;
+          const garden = scene.getObjectByName('Guzzi_Garden');
+          const wind = e.r.properties.get(garden.material).uniforms?.uBreeze.value;
+          if (!wind || !garden.visible) {
+            draw.call(this, scene, cam, ...args);
+            resolve(null);
+            return;
+          }
+          const before = wind.clone();
+          const sheet = document.createElement('canvas');
+          const w = (sheet.width = e.canvas.width),
+            h = (sheet.height = e.canvas.height);
+          const ctx = sheet.getContext('2d', { willReadFrequently: true });
+          const original = e.r.renderBufferDirect;
+          let calls = 0;
+          e.r.renderBufferDirect = function (camera, world, geo, mat, object) {
+            if (object === garden) calls++;
+            return original.apply(this, arguments);
+          };
+          const snapshot = (t, strength) => {
+            wind.set(0.8, -0.6, t, strength);
+            draw.call(e.post, scene, cam, ...args);
+            ctx.drawImage(e.canvas, 0, 0);
+            return ctx.getImageData(0, 0, w, h).data;
+          };
+          try {
+            const still = snapshot(1, 0),
+              calm = snapshot(2.4, 0),
+              wave = snapshot(1, 1),
+              later = snapshot(2.4, 1);
+            let resting = 0,
+              gust = 0,
+              breeze = 0;
+            for (let i = 0; i < still.length; i += 4) {
+              if (Math.abs(still[i + 1] - calm[i + 1]) > 3) resting++;
+              if (Math.abs(still[i + 1] - wave[i + 1]) > 6) gust++;
+              if (Math.abs(wave[i + 1] - later[i + 1]) > 6) breeze++;
+            }
+            // Sample the right sill in model coordinates to distinguish
+            // its moving shadow from the leaves above it.
+            let sill = 0;
+            const sample = cam.position.clone();
+            for (let x = -0.22; x < 1.6; x += 0.011)
+              for (let z = -9.363; z < -9.08; z += 0.008) {
+                sample.set(x, 0.324, z).applyMatrix4(garden.matrixWorld).project(cam);
+                if (Math.abs(sample.x) > 1 || Math.abs(sample.y) > 1 || Math.abs(sample.z) > 1) continue;
+                const i = 4 * (Math.floor((sample.x + 1) * w * 0.5) + w * Math.floor((1 - sample.y) * h * 0.5)) + 1;
+                if (Math.abs(wave[i] - later[i]) > 6) sill++;
+              }
+            resolve({ resting, gust, breeze, calls, sill, wind: before.toArray() });
+          } finally {
+            e.r.renderBufferDirect = original;
+            wind.copy(before);
+            draw.call(this, scene, cam, ...args);
+          }
+        };
+      }),
+  );
+  console.log(label, result);
+  assert.ok(result && result.calls === 4 && !result.resting);
+  assert.ok(result.wind[3] > 0);
+  if (label !== 'Pavement') assert.ok(result.gust > 85 && result.breeze > 85 && result.sill > 50);
+}
+
 const at = trattoria.at;
 await verifyWalkIn({
   name: 'Ristorante Guzzi',
@@ -32,6 +106,7 @@ await verifyWalkIn({
     await button('Ga Ristorante Guzzi binnen (E)').waitFor({ timeout: 3000 });
   },
   async tour({ page, walk, look, frames, inside, lighting }) {
+    if (moving) await compareGarden(page, 'Pavement');
     const { entry, approach } = trattoria;
     await walk(at(-5.1, 3.8));
     await look('menu', at(0, 0), 0.24);
@@ -56,11 +131,27 @@ await verifyWalkIn({
     await look('garden', at(-1.02, -9.43), 0.04);
     await walk(at(-1.02, -7.54));
     await look('terrace', at(1.23, -9.43), -0.136);
+    if (moving) {
+      await compareGarden(page, 'Through glass');
+      await look('sill', at(0.87, -9.18), -0.49);
+      await compareGarden(page, 'Sill');
+      const motion = page.getByLabel('Travel motion', { exact: true });
+      await motion.selectOption('reduced', { force: true });
+      await page.waitForFunction(
+        () =>
+          window.lb.e.r.properties.get(window.scene.getObjectByName('Guzzi_Garden').material).uniforms.uBreeze.value
+            .w === 0,
+      );
+      await look('still', at(0.87, -9.18), -0.49);
+      await motion.selectOption('full', { force: true });
+      await look('return', at(1.23, -9.43), -0.136);
+    }
     await frames('Garden room');
     await lighting('dusk');
     await page.getByLabel('Weather', { exact: true }).selectOption('rain', { force: true });
     await page.waitForFunction(() => window.lb.U.uShower.value > 0.97);
     await look('evening', at(-1.02, -2.03), -0.04);
+    if (moving) assert.equal(await page.evaluate(() => window.scene.getObjectByName('Guzzi_Garden').visible), false);
     await walk(turn);
     await walk(corner);
     await look('exit', guzziDoor, -0.2);

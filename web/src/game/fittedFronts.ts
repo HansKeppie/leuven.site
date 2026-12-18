@@ -1,6 +1,7 @@
 import { staal, steelCafe, steelPlan } from '../../../shared/staal.ts';
 import { trattoria } from '../../../shared/guzzi.ts';
 import { guzziLight } from './guzziLight.ts';
+import { gardenBreeze, gardenLight } from './guzziGarden.ts';
 import { mok, mokBar, mokPlan } from '../../../shared/mok.ts';
 import { coffeeHouse, coffeePlan, coffeeWindows, madmum } from '../../../shared/madmum.ts';
 import { mokLight } from './mokLight.ts';
@@ -229,6 +230,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   // The kiosk takes the entire shell. The two entrances only open
   // below their lintels. The brick rows only replace the old roof.
   let sunlight: T.Vector3 | undefined;
+  const garden = file === guzzi.file ? gardenBreeze() : undefined;
   let cafeContact: T.Texture | undefined;
   const borrowed = file === besloten.file ? new T.Vector2() : undefined;
   const pour = file === madmum.file ? espressoPour() : undefined;
@@ -241,7 +243,10 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   function opening(view?: StreetView) {
     tradingHours?.();
     const { uRooms, uRoomSize, uRoomCount } = shopUniforms;
-    if (view) diningRoom?.(view, shop.position.y);
+    if (view) {
+      diningRoom?.(view, shop.position.y);
+      garden?.update(view, shop.position.y);
+    }
     if (file === lukemieke.file) {
       if (view) swing?.(view.visitor ?? view.eye, view.motionStep, view.others);
       if (uRoomCount.value >= uRooms.value.length) return;
@@ -1588,6 +1593,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       if (kind === 'Pane') doorReflection(surface, rail);
       if (kind === 'Pane' || kind === 'ShopGlass') surface.opacity = .19;
     }
+    if (garden && kind === 'Garden' && surface instanceof T.MeshStandardMaterial) gardenLight(surface, garden.wind);
     if (file === guzzi.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       guzziLight(surface);
     if (file === guzzi.file && kind === 'ShopGlass') surface.opacity = .14;
@@ -1665,7 +1671,10 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
         swing = glassDoor(model, rail);
         diningRoom = roomDisplay(model, lunchRoom);
       }
-      if (file === guzzi.file) diningRoom = roomDisplay(model, trattoria);
+      if (garden) {
+        garden.bind(model);
+        diningRoom = roomDisplay(model, trattoria);
+      }
       if (file === staal.file) diningRoom = roomDisplay(model, steelCafe);
       if (file === mok.file) diningRoom = roomDisplay(model, mokBar);
       if (file === madmum.file) {

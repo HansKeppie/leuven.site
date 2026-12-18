@@ -210,30 +210,8 @@ def garden():
             rng.choice(["485f39", "566a47", "20362d", "354933"]),
             6,
         )
-    # Stems and pointed leaves in front of the darker canopy.
-    for j in range(13):
-        x0 = left + 0.37 + j * 0.473
-        top = rng.uniform(1.36, 3.54)
-        x1 = x0 + rng.uniform(-0.341, 0.341)
-        rod((x0, 0.15, -10.29), (x1, top, -10.196), 0.023, "45372d", 5)
-        for k in range(40):
-            t = rng.uniform(0.25, 1)
-            x = x0 + (x1 - x0) * t
-            y = 0.15 + (top - 0.15) * t
-            z = rng.uniform(-10.225, -10.078)
-            a = rng.uniform(-0.7, 1.15)
-            w = (1 if k % 2 else -1) * rng.uniform(0.107, 0.3)
-            u, v = w * cos(a), abs(w) * sin(a)
-            add(
-                [
-                    (x, y, z),
-                    (x + 0.58 * u - 0.31 * v, y + 0.58 * v + 0.31 * u, z + 0.057),
-                    (x + u, y + v, z + 0.078),
-                    (x + 0.52 * u + 0.28 * v, y + 0.52 * v - 0.28 * u, z + 0.037),
-                ],
-                [(0, 1, 2, 3)],
-                rng.choice(["6f7641", "748954", "465839", "38472d"]),
-            )
+    for side in [-1, 1]:
+        box(axis + side * 1.737, 0.266, -9.2215, 1.94, 0.114, 0.341, "ad9276")
     for x in [-2.73, 0.716]:
         rod((x, 0.137, -10.08), (x, 2.53, -10.08), 0.028, iron)
         loft(
@@ -294,3 +272,118 @@ def lights():
         y = 2.998 + 0.08 * cos(j * 1.37)
         oval(x, y, -9.732, 0.041, 0.067, 0.041, "ffbf69", 7)
         rod((x, y, -9.732), (x, 3.65, -9.732), 0.009, iron, 5)
+
+
+def flexible():
+    """Plant joints, cloth and two sunlit strips, all in one garden draw."""
+    from math import exp
+    import bpy
+    from blender_mesh import save
+
+    bindings = []
+    casts = []
+
+    def bind(root, height, weights):
+        for weight in weights:
+            bindings.append((root, height, weight))
+
+    # Each leaf starts on its own stem. Store the joint height on all
+    # its corners, so tip flutter cannot separate the leaf from the stem.
+    for j in range(13):
+        x0 = left + 0.37 + j * 0.473
+        top = rng.uniform(1.36, 3.54)
+        x1 = x0 + rng.uniform(-0.341, 0.341)
+
+        def stalk(t):
+            return (x0 + (x1 - x0) * t, 0.15 + (top - 0.15) * t, -10.29 + 0.094 * t)
+
+        for i in range(8):
+            a, b = stalk(i / 8), stalk((i + 1) / 8)
+            rod(a, b, 0.017, "45372d", 5)
+            bind(x0, a[1], [0] * 5)
+            bind(x0, b[1], [0] * 5)
+        for k in range(40):
+            x, y, z = stalk(rng.uniform(0.25, 1))
+            length = rng.uniform(0.073, 0.179)
+            a = rng.uniform(-0.7, 1.15)
+            w = (1 if k % 2 else -1) * rng.uniform(0.107, 0.3)
+            u, v = w * cos(a), abs(w) * sin(a)
+            points = [
+                (x, y, z),
+                (x + 0.58 * u - 0.31 * v, y + 0.58 * v + 0.31 * u, z + length * 0.52),
+                (x + u, y + v, z + length),
+                (x + 0.52 * u + 0.28 * v, y + 0.52 * v - 0.28 * u, z + length * 0.38),
+                (x + 0.5 * u, y + 0.5 * v, z + length * 0.73),
+            ]
+            add(points, [(0, 1, 2, 4), (2, 3, 0, 4)], rng.choice(["6f7641", "748954", "465839", "38472d"]))
+            bind(x0, y, [0, 0.57, 1, 0.51, 0.5])
+            # Project the four lower leaf corners along an oblique ray.
+            # Sample their silhouette only where it actually meets a sill.
+            quad = [(px + 0.19 * (py - 0.324), pz + 0.79 * (py - 0.324)) for px, py, pz in points[:4]]
+            if min(q[1] for q in quad) < -9.03 and max(q[1] for q in quad) > -9.43:
+                casts.append(quad)
+
+    # Joint height zero marks a loose hem. Work between the actual
+    # twelve corners of the canopy to keep the top seam stitched shut.
+    for centre in [-2.73, 0.716]:
+        for panel in range(12):
+            a, b = panel * pi / 6, (panel + 1) * pi / 6
+
+            def seam(t, w):
+                k = 1 + w * (0.012 + 0.017 * sin(pi * t))
+                x = centre + k * 1.51 * (cos(a) * (1 - t) + cos(b) * t)
+                z = -10.08 - k * 0.515 * (sin(a) * (1 - t) + sin(b) * t)
+                return (x, 2.29 - w * (0.121 + 0.048 * sin(pi * t)), z)
+
+            for i in range(6):
+                for lo, hi, c in [(0, 0.45, "d7ccaf"), (0.45, 0.91, "cec2a6"), (0.91, 1, "823c2f")]:
+                    add(
+                        [seam(i / 6, lo), seam((i + 1) / 6, lo), seam((i + 1) / 6, hi), seam(i / 6, hi)],
+                        [(0, 1, 2, 3)],
+                        c,
+                    )
+                    bind(centre, 0, [lo, lo, hi, hi])
+
+    # The upper faces of the two sills carry the projected light. Advect
+    # the light inside a fixed rim so it cannot cross the metal frames.
+    nx, nz = 94, 15
+    for side in [-1, 1]:
+        centre = axis + side * 1.737
+        shade = [[0.0] * (nx + 1) for _ in range(nz + 1)]
+        for quad in casts:
+            x0, z0 = quad[0]
+            x1, z1 = quad[2]
+            dx, dz = (x1 - x0) * 0.5, (z1 - z0) * 0.5
+            cx, cz = x0 + dx, z0 + dz
+            for j in range(nz + 1):
+                z = -9.392 + 0.341 * j / nz
+                if abs(z - cz) > 0.28:
+                    continue
+                for i in range(nx + 1):
+                    x = centre + 1.94 * (i / nx - 0.5)
+                    if abs(x - cx) > 0.26:
+                        continue
+                    d = max(0.001, dx * dx + dz * dz)
+                    along = ((x - cx) * dx + (z - cz) * dz) / d
+                    across = ((z - cz) * dx - (x - cx) * dz) / d
+                    shade[j][i] = max(shade[j][i], min(1.0, exp(1.1 - 2.2 * (along**2 + 3.1 * across**2))))
+        pts = []
+        quads = []
+        for j in range(nz + 1):
+            for i in range(nx + 1):
+                x = centre + 1.94 * (i / nx - 0.5)
+                z = -9.392 + 0.341 * j / nz
+                k = len(pts)
+                pts.append((x, 0.324, z))
+                bind(x, -1, [shade[j][i]])
+                if i < nx and j < nz:
+                    quads.append((k, k + nx + 1, k + nx + 2, k + 1))
+        add(pts, quads, "dbc6a7", len(quads))
+
+    assert len(bindings) == len(vertices)
+    save("Guzzi_Garden")
+    mesh = bpy.data.meshes["Guzzi_Garden"]
+    for i, name in enumerate(["_root", "_joint", "_weight"]):
+        channel = mesh.attributes.new(name=name, type="FLOAT", domain="POINT")
+        channel.data.foreach_set("value", [row[i] for row in bindings])
+    mesh.update()

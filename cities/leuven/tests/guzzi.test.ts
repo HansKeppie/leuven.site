@@ -45,7 +45,7 @@ it('reserves the 9.96 m frontage of number 5 once and leaves both adjacent house
 it('keeps the letters above the menu window, the porch open and the round sign over the grey gate', async () => {
   const { scene } = await model();
   const parts =
-    'Box Dormers Entry FineStone Footway Gate Glass Hall Led Menu Name Roof Room Sash ShopGlass Surround Window';
+    'Box Dormers Entry FineStone Footway Garden Gate Glass Hall Led Menu Name Roof Room Sash ShopGlass Surround Window';
   checkBlender(scene, {
     metres: [10.373, 12.072, 11.853],
     tolerance: 0.005,

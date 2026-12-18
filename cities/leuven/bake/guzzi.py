@@ -474,6 +474,7 @@ def display():
 
     dining.room()
     finish("Room")
+    dining.flexible()
 
 
 def gate():
@@ -547,6 +548,7 @@ bpy.ops.export_scene.gltf(
     filepath=str(here.parent / "static/game/Guzzi.glb"),
     export_format="GLB",
     export_yup=True,
+    export_attributes=True,
     export_materials="NONE",
     export_vertex_color="ACTIVE",
 )

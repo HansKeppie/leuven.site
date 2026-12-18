@@ -413,6 +413,18 @@ node --import tsx cities/leuven/bake/verify-guzzi.mjs http://127.0.0.1:8787 shot
 SMALL=1 node --import tsx cities/leuven/bake/verify-w232.mjs http://127.0.0.1:8787 shots/guzzi-street
 ```
 
+#### A breeze at the garden window
+
+[Look across the right table in daylight](https://leuven.site/?roam=291.68443,500.65798,-2.09614&camera=first&pitch=-0.136&light=day). Watch a gust reach the red trim, bend the tall stems and lift the leaf tips. Look down at the patches of shade on the stone sill. They soften in rain and fade towards evening. The flowers on the indoor tables stay still.
+
+[The generator](bake/guzzi_interior.py) attaches each of the 520 leaves to one of 13 stems. It estimates the sill shadows from an angled projection of the leaves. [The shader](../../web/src/game/guzziGarden.ts) uses the street wind to move that pattern, the plants and the parasol fringe in a single extra draw. Turning away skips the draw and pauses the clock. Reduced motion keeps the calm pose.
+
+[Check the joints, still air and narrow views](tests/guzziGarden.test.ts). For the [browser comparison](bake/verify-guzzi.mjs), hold the camera and lighting fixed and render each of two wind speeds at two times. Both calm frames should match. Look for changes on the sills as well as in the canopy.
+
+```sh
+GARDEN=1 node --import tsx cities/leuven/bake/verify-guzzi.mjs http://127.0.0.1:8787 shots/garden
+```
+
 ### MOK at Diestsestraat 165
 
 [Face the open doorway beside the chapel](https://leuven.site/?roam=643.97466,-179.51539,0.28605&camera=first&pitch=0.16) or search **Explore** for **MOK**. Walk straight through the left door and turn right to see the till and [espresso machine at dusk](https://leuven.site/?roam=642.24131,-187.02130,-1.28474&camera=first&pitch=-0.16&light=dusk). Follow the hanging bulbs towards the arch. The pickup end of the bar is beside the two wooden stools. Turn around for the view out to the window seats and Diestsestraat.
