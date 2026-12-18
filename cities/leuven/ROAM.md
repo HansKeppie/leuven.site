@@ -353,6 +353,18 @@ npm test -- cities/leuven/tests/passTimings.test.ts
 node --import tsx cities/leuven/bake/verify-pass-times.mjs http://127.0.0.1:8787 shots/pass-times
 ```
 
+## Sunset and blue hour
+
+[Face the library from Ladeuzeplein](https://leuven.site/?roam=413,140,-2.116&camera=first&pitch=0.207&light=dusk&torch=off). In **Explore**, search for **Sunset views** to look out across the rooftops. Choose **Next view** twice for the harbour. The sunset preset holds the light still. For the changing evening sky, select **Leuven time** in the street settings around sunset.
+
+The [sky palette](../../web/src/engine/twilight.ts) approximates the light along the horizon, the glow towards the sun and the pink band above it. The disc follows the solar elevation through the horizon. The separate direction used to cast shadows has a 3.2° floor. The [evening walk](bake/verify-twilight.mjs) samples eight times from the balcony, visits the roof and canal, then returns to the player. The [postcard check](bake/verify-sunset.mjs) also exercises image export and restores the original lighting.
+
+```sh
+npm test -- cities/leuven/tests/twilight.test.ts
+node --import tsx cities/leuven/bake/verify-twilight.mjs http://127.0.0.1:8787 shots/twilight
+node --import tsx cities/leuven/bake/verify-sunset.mjs http://127.0.0.1:8787 shots/sunset
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.

@@ -1,3 +1,4 @@
+import { twilightAir, twilightSky, twilightUniforms } from './twilight.ts';
 import { streetClouds } from './streetClouds.ts';
 import { CITY } from '../../../shared/city.ts';
 import * as THREE from 'three';
@@ -46,6 +47,7 @@ export const ROOM_MASK = /* glsl */ `
   }
 `;
 export const U = {
+  ...twilightUniforms,
   ...shopUniforms,
   ...actorShadowUniforms,
   ...streetLampUniforms,
@@ -252,7 +254,13 @@ float cloudAt(vec2 xz){
   return smoothstep(.74-uCloud*.5,.98-uCloud*.42,n+.06);
 }
 float cloudShadow(vec3 wp){ return 1.-.5*cloudAt(wp.xz-uSunDir.xz/max(uSunDir.y,.25)*1400.)*smoothstep(0.,.15,uCloud)*(1.-smoothstep(.8,1.,uCloud)); }
-vec3 sky(vec3 d){ float h=max(d.y,0.); vec3 c=mix(uHorizon,uZenith,1.-exp(-h*3.6)); float s=max(dot(d,uSunDir),0.); c+=uSunCol*(pow(s,350.)*1.2+pow(s,9.)*.055)*(1.-uCloud*.85); return c; }
+${twilightAir}
+${twilightSky}
+vec3 sky(vec3 d){
+  vec3 c=skyGradient(d,mix(uHorizon,uZenith,1.-exp(-max(d.y,0.)*3.6)));
+  float s=max(dot(d,uSunDisc),0.);
+  return c+uSunCol*(pow(s,350.)*1.2+pow(s,9.)*.055)*(1.-uCloud*.85)*discVisibility(d);
+}
 vec3 litSurface(vec3 alb, vec3 N, vec3 wp, float ao, vec3 geometryNormal){
   float ndl=max(dot(N,uSunDir),0.); float sh=0.;
   if(ndl>0.){
@@ -267,7 +275,7 @@ vec3 litSurface(vec3 alb, vec3 N, vec3 wp, float ao, vec3 geometryNormal){
 }
 vec3 lit(vec3 alb, vec3 N, vec3 wp, float ao){return litSurface(alb,N,wp,ao,N);}
 ${FOG_FRAG}
-vec3 fog(vec3 c, vec3 wp, vec3 cam){ return mix(c,uFogCol,fogAmount(wp,cam)); }
+vec3 fog(vec3 c, vec3 wp, vec3 cam){ return mix(c,hazeColour(wp-cam),fogAmount(wp,cam)); }
 vec3 terrainN(vec2 xz,float k){
   vec2 uv=(xz-uHeightBox.xy)/uHeightBox.zw, e=1./vec2(textureSize(uHeight,0));
   float l=texture(uHeight,uv-vec2(e.x,0.)).r,r=texture(uHeight,uv+vec2(e.x,0.)).r,d=texture(uHeight,uv-vec2(0.,e.y)).r,t=texture(uHeight,uv+vec2(0.,e.y)).r;

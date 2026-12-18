@@ -1,3 +1,4 @@
+import { twilightAir, twilightUniforms } from './twilight.ts';
 import { CITY } from '../../../shared/city.ts';
 import * as THREE from 'three';
 import { FOG_FRAG, U } from './env.ts';
@@ -85,6 +86,7 @@ export class Post {
     uniform float uShadowOn,uShower,streetClock;
     uniform vec4 uFootfalls[4];
     uniform vec3 uSunCol,uSunDir;
+    ${twilightAir}
     ${FOG_FRAG}
     ${rainCover}
     float lz(float z){ return near*far/(far-z*(far-near)); }
@@ -97,7 +99,7 @@ export class Post {
     // Integrate light through the city shadow atlas. Transform the ray once.
     vec3 sunMist(vec3 dir,float distanceToSurface) {
       if(reflections<.5 || uShadowOn<.5 || distanceToSurface<2.)return vec3(0.);
-      float forward=max(0.,dot(dir,uSunDir));
+      float forward=max(0.,dot(dir,uSunDisc));
       float phase=.12+.34*pow(forward,4.)+1.12*pow(forward,22.);
       float reach=min(distanceToSurface,68.);
       vec3 start=(uShadowMat*vec4(eye,1.)).xyz*.5+.5;
@@ -176,7 +178,7 @@ export class Post {
       float layer=exp(-max(0.,ray.y)*.13)*min(1.,35./max(1.,-ray.y));
       float bank=texture2D(uNoise,world.xz*.008-vec2(time*.004,time*.001)).r;
       float mist=1.-exp(-max(0.,dist-4.)*(.00021+(.0002+bank*.00024+uShower*.009)*layer));
-      vec3 atmosphere=mix(uFogCol,vec3(.29,.375,.46)*(1.-night*.82),uShower*.67);
+      vec3 atmosphere=mix(hazeColour(ray),vec3(.29,.375,.46)*(1.-night*.82),uShower*.67);
       return mix(c,atmosphere,mist*.71)+shafts;
     }
     void main(){ vec2 p=vUv-.5; float depth=texture2D(d,vUv).r, z=lz(depth); vec4 scene=texture2D(t,vUv); vec3 c=scene.rgb;
@@ -185,7 +187,7 @@ export class Post {
       if(uStreet<.5 && depth<1. && occlusion>0.){
         vec4 world=worldFromClip*vec4(vUv*2.-1.,depth*2.-1.,1.);
         // The scene already includes fog. Only light from the surface receives contact shadows.
-        surface=max(vec3(0.),c-uFogCol*fogAmount(world.xyz/world.w,eye));
+        surface=max(vec3(0.),c-hazeColour(world.xyz/world.w-eye)*fogAmount(world.xyz/world.w,eye));
       }
       c-=surface*vec3(1.,.985,.96)*occlusion;
       if(uStreet>.5)c=streetLight(c,depth,z,clamp(scene.a,0.,1.));
@@ -224,7 +226,7 @@ export class Post {
 
   constructor(private r: THREE.WebGLRenderer) {
     const { uStreet, uFogCol, uFogDen, uHaze, uFocusDist, uHeightBox, uNoise } = U;
-    Object.assign(this.mGrade.uniforms, {
+    Object.assign(this.mGrade.uniforms, twilightUniforms, {
       uFootfalls: U.uFootfalls, streetClock: U.uTime, uShadowMap: U.uShadowMap, uShadowMat: U.uShadowMat, uShadowOn: U.uShadowOn,
       uSunCol: U.uSunCol, uSunDir: U.uSunDir, uShower: U.uShower, uAwningFloor: U.uAwningFloor, uStreet, uFogCol, uFogDen, uHaze, uFocusDist, uHeightBox, uNoise });
     this.quad.frustumCulled = false; this.scene.add(this.quad);

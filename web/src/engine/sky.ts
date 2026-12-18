@@ -1,3 +1,4 @@
+import { twilightAir, twilightSky, updateTwilight } from './twilight.ts';
 import { streetClouds } from './streetClouds.ts';
 import * as THREE from 'three';
 import { CENTER } from '../../../shared/model.ts';
@@ -13,6 +14,10 @@ export function sunMoon(ms: number, lat: number = CENTER.lat, lon: number = CENT
   return { sun: hz(...eq(L, 0)), moon: hz(...eq(ll, mb)), phase: ph, illum: (1 - Math.cos(ph * 2 * Math.PI)) / 2 };
 }
 const dir = (alt: number, az: number, o: THREE.Vector3) => o.set(Math.cos(alt * R) * Math.sin(az * R), Math.sin(alt * R), -Math.cos(alt * R) * Math.cos(az * R));
+export function sunPosition(ms: number, out: THREE.Vector3) {
+  const { sun } = sunMoon(ms);
+  return dir(sun.alt, sun.az, out);
+}
 const S = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export interface WeatherLike { tempC?: number; cloud?: number; precipMmH?: number; snowMmH?: number; snowDepthM?: number; visibilityM?: number; windMps?: number; windDir?: number; wx?: string }
@@ -33,7 +38,10 @@ export function applySky(ms: number, w: WeatherLike, season: { leaf: number; aut
   const k0 = KEYS[i], k1 = KEYS[i + 1], t = Math.min(1, Math.max(0, (a - k0.a) / (k1.a - k0.a))), mix = (n: 'sun' | 'sky' | 'gnd' | 'hor' | 'zen') => k0[n].map((v, j) => v + (k1[n][j] - v) * t);
   const cl = Math.min(1, w.cloud ?? 0.25), ov = S(0.55, 1, cl), thick = Math.max(ov, Math.min(1, (w.precipMmH ?? 0) * 0.35)), s = mix('sun'), sk = mix('sky'), gd = mix('gnd'), ho = mix('hor'), ze = mix('zen');
   const day = S(-4, 10, a), lum = (c: number[]) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, gray = (c: number[], k: number, m = 1) => { const l = lum(c); return c.map((v, j) => (v + (l * [0.96, 1, 1.05][j] - v) * k) * m); };
-  // the visible disc shifts lower in the sky get a floor so shadows stay long but readable
+  // Keep the 3.2 degree floor for shadows alone. The visible sun, water
+  // highlights and the glow in the haze follow the real solar elevation.
+  dir(a, sun.az, U.uSunDisc.value);
+  updateTwilight(a, thick);
   dir(Math.max(a, 3.2), sun.az, U.uSunDir.value); const sunK = 1 - thick * 0.86; U.uSunCol.value.fromArray(gray(s, thick * 0.8, sunK));
   const skB = 1 + thick * 0.5 * day; U.uSkyCol.value.fromArray(gray(sk, thick * 0.75, skB)); U.uGndCol.value.fromArray(gray(gd, thick * 0.6, 1 + thick * 0.25)); U.uHorizon.value.fromArray(gray(ho, thick * 0.85, 1 - thick * 0.2)); U.uZenith.value.fromArray(gray(ze, thick * 0.85, 1 + thick * 0.2 * day));
   /* at twilight the distance goes blue, not pink, so warm light in the foreground stands against it */ const tw = 0.34 * S(9, 1, a) * S(-12, -4, a);
@@ -61,6 +69,8 @@ export function phenology(ms: number) {
 export const stormFront = /* glsl */ `
 uniform sampler2D uNoise;
 uniform float uStreet,uShower;
+${twilightAir}
+${twilightSky}
 ${streetClouds}
 vec3 storm(vec3 d, vec3 base, float sun) {
   vec2 p=cloudUV(cameraPosition,d);
@@ -69,7 +79,32 @@ vec3 storm(vec3 d, vec3 base, float sun) {
   float bright=clamp(.47+3.4*(mass-cloudMass(p+uSunDir.xz*.008)),0.,1.);
   vec3 rim=uSunCol*(.12+pow(sun,6.)*.53)*bright;
   vec3 bank=mix(uHorizon, uZenith, .6)*mix(1.85,.36,smoothstep(.42,.75,mass)*uCloud);
+  bank=mix(bank,bank*vec3(.52,.59,.78)+uRose*(.48+bright*.78)+uAfterglow*pow(sun,6.)*.29,uTwilightMix);
   return mix(base*(1.-.33*uShower),bank+rim*(1.-uShower*.65)+vec3(.012,.017,.024)*uNight,cover)
        + uSunCol*.16*pow(sun,5.)*(1.-cover);
+}
+`;
+
+export const skyFragment = /* glsl */ `
+precision highp float;
+varying vec3 vD;
+uniform vec3 uHorizon,uZenith,uFogCol,uSunDir,uSunCol,uMoonDir;
+uniform float uNight,uMoon,uCloud;
+${stormFront}
+float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
+void main(){
+  vec3 d=normalize(vD);
+  vec3 base=mix(uFogCol,mix(uHorizon,uZenith,1.-exp(-max(d.y,0.)*4.)),smoothstep(-.02,.10,d.y));
+  vec3 c=skyGradient(d,base);
+  float s=clamp(dot(d,uSunDisc),0.,1.);
+  float day=pow(s,1800.)*8.+pow(s,24.)*.12;
+  float dusk=smoothstep(.999954,.99998,s)*9.+.45*pow(s,60.)+.63*pow(s,770.);
+  c+=uSunCol*mix(day,dusk,uTwilightMix)*(1.-uCloud*.8)*discVisibility(d);
+  vec3 q=floor(d*420.);
+  float st=step(.9975,h(q));
+  c+=st*uNight*(1.-uCloud)*.5*smoothstep(0.,.2,d.y);
+  c+=vec3(.8,.85,1.)*smoothstep(.99985,.9999,dot(d,uMoonDir))*uNight*2.*uMoon;
+  if(uStreet>.5)c=storm(d,c,s);
+  gl_FragColor=vec4(c,1.);
 }
 `;

@@ -48,7 +48,7 @@ void main(){
     float sediment=noise(vW.xz*.007)+.28*noise(vW.xz*.031+uWind*uTime*.001);
     wc=mix(vec3(.036,.073,.064),vec3(.076,.108,.073),smoothstep(.38,1.08,sediment));
   }
-  float sh=shadowAt(vW,vec3(0.,1.,0.)); sh=mix(1.,sh,clamp(dot(uSunCol,vec3(.333))*.75-.1,0.,1.))*cloudShadow(vW); /* tower shadows leave the water as the sun does */
+  float sh=shadowAt(vW,vec3(0.,1.,0.)); sh=mix(1.,sh,clamp(dot(uSunCol,vec3(.333))*.75-.1,0.,1.))*(uStreet>.5?cloudLight(vW):cloudShadow(vW)); /* tower shadows leave the water as the sun does */
   vec3 c=wc*(uSunCol*(.22+.5*max(uSunDir.y,0.))*(.35+.65*sh)+uSkyCol*1.05);
 
   // sky, then the city itself: the scene mirrored about the waterline, broken by the waves and drawn out toward the viewer
@@ -85,7 +85,7 @@ void main(){
   c=mix(c,env,k)+tail*1.9;
 
   // sun: a broad glint and a field of sparkle; moon: a soft path
-  vec3 Hv=normalize(V+uSunDir); float nh=max(dot(N,Hv),0.), day=smoothstep(-.02,.1,uSunDir.y)*(1.-uCloud*.8)*sh;
+  vec3 Hv=normalize(V+uSunDisc); float nh=max(dot(N,Hv),0.), day=smoothstep(-.02,.1,uSunDisc.y)*(1.-uCloud*.8)*sh;
   float spark=smoothstep(.56,.9,noise(vW.xz*.23+uWind*uTime*.045))*fade;
   c+=uSunCol*(pow(nh,mix(90.,420.,fade))*.5+pow(nh,700.)*spark*5.)*day;
   c+=vec3(.5,.6,.85)*uMoon*pow(max(dot(N,normalize(V+uMoonDir)),0.),160.)*.4;

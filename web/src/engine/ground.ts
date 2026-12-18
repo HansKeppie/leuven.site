@@ -698,7 +698,7 @@ void main(){
   vec3 c=litSurface(alb,N,vW,surfaceAO,geometryNormal);
   if(panelGlass>0.){
     vec3 R=reflect(normalize(vW-cameraPosition),N);
-    c+=mix(uHorizon,uSkyCol,clamp(R.y,0.,1.))*.075*panelGlass;
+    c+=skyGradient(R,mix(uHorizon,uSkyCol,clamp(R.y,0.,1.)))*.075*panelGlass;
   }
   if(detail>0.){
     vec3 V=normalize(cameraPosition-vW);
@@ -707,8 +707,9 @@ void main(){
     if(setts) r*=1.-.46*(1.-film)*uWet;
     float fresnel=.028+max(0.,1.-r-.028)*grazing;
     // A rough dielectric reflects a broad patch of sky in both sunlight and shade.
-    float skyHeight=mix(max(0.,reflect(-V,N).y),.65,r*r);
-    c+=mix(uHorizon,uSkyCol,skyHeight)*fresnel*surfaceAO*detail;
+    vec3 R=reflect(-V,N);
+    float skyHeight=mix(max(0.,R.y),.65,r*r);
+    c+=mix(mix(uHorizon,lowAir(R),uTwilightMix),uSkyCol,skyHeight)*fresnel*surfaceAO*detail;
   }
   if(uStreet>.5 && (setts||pavers||asphalt)){
     float grime=noise(vW.xz*.026)+.36*noise(vW.zx*.24);
@@ -717,7 +718,7 @@ void main(){
     float gloss=pow(1.-clamp(dot(N,V),0.,1.),4.);
     c+=mix(uSkyCol,uHorizon,.35)*gloss*surfaceAO*(.018+.13*uWet*smoothstep(.58,.93,grime));
     vec3 reflection=reflect(-V,N);
-    c+=uSunCol*pow(max(0.,dot(reflection,uSunDir)),95.)*surfaceAO*.26*shadowAt(vW,geometryNormal);
+    c+=uSunCol*pow(max(0.,dot(reflection,uSunDisc)),95.)*discVisibility(reflection)*surfaceAO*.26*shadowAt(vW,geometryNormal);
   }
   if(uWet>.02&&!veg&&sn<.5){ vec3 V=normalize(cameraPosition-vW); vec3 R=reflect(-V,normalize(N+vec3(noise(vW.xz*.09)-.5,0.,noise(vW.zx*.09+.4)-.5)*.05)); float fr=.03+.6*pow(1.-max(V.y,0.),5.); float pool=uStreet*smoothstep(.15,.83,uWet)*(1.-smoothstep(.14,.37,noise(vW.xz*.27)+noise(vW.zx*1.16)*.16));
     c=mix(c,c*.67+sky(R)*(.087+.39*fr),pool*.64*film);

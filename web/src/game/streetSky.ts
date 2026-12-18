@@ -3,7 +3,7 @@ import type { DirectionalLight, FogExp2, HemisphereLight } from 'three';
 import { CITY } from '../../../shared/city.ts';
 import type { StreetLightMode } from '../../../shared/game.ts';
 import { U } from '../engine/env.ts';
-import { applySky, sunMoon, phenology, type WeatherLike } from '../engine/sky.ts';
+import { applySky, sunMoon, sunPosition, phenology, type WeatherLike } from '../engine/sky.ts';
 import { hourIn } from '../ui/dom.ts';
 
 const local = new Intl.DateTimeFormat('en-GB', {
@@ -46,6 +46,7 @@ export function streetSceneTime(mode: StreetLightMode, at: number) {
 const streetNumbers = [
   U.uFogDen,
   U.uHaze,
+  U.uTwilightMix,
   U.uNight,
   U.uLamps,
   U.uLeaf,
@@ -59,12 +60,21 @@ const streetNumbers = [
   U.uMoon,
   U.uHour,
 ];
-const streetVectors = [U.uSunCol, U.uSkyCol, U.uGndCol, U.uFogCol, U.uSunDir, U.uHorizon, U.uZenith, U.uMoonDir];
+const streetVectors = [
+  U.uSunCol, U.uSkyCol, U.uGndCol, U.uFogCol, U.uSunDir, U.uHorizon, U.uZenith, U.uMoonDir,
+  U.uSunDisc, U.uLowAir, U.uAfterglow, U.uRose,
+];
 
 export function streetSky(fog: FogExp2, sun: DirectionalLight, ambient: HemisphereLight) {
   const savedNumbers = streetNumbers.map((uniform) => uniform.value);
   const savedVectors = streetVectors.map((uniform) => uniform.value.clone());
   const savedWind = U.uWind.value.clone();
+  // Project the visible disc between successive ephemeris samples. Do
+  // not rebuild the street's shadow atlas on every intervening frame.
+  const from = U.uSunDisc.value.clone(), to = from.clone();
+  function trackSun(at: number) {
+    U.uSunDisc.value.lerpVectors(from, to, (at - minute * 60_000) / 60_000).normalize();
+  }
   const state = { time: Date.now(), night: 0, soft: 0.3, expo: 1.24 };
   let minute = -1,
     lastCloud = -1,
@@ -84,7 +94,10 @@ export function streetSky(fog: FogExp2, sun: DirectionalLight, ambient: Hemisphe
         rain = weather?.precipMmH ?? 0;
       const direction = weather?.windDir ?? 230, speed = weather?.windMps ?? 3;
       if (currentMinute === minute && mode === previousMode && cloud === lastCloud && rain === lastRain &&
-          direction === lastDirection && speed === lastSpeed) return false;
+          direction === lastDirection && speed === lastSpeed) {
+        if (mode === 'live') trackSun(at);
+        return false;
+      }
       lastDirection = direction;
       lastSpeed = speed;
       lastCloud = cloud;
@@ -110,6 +123,11 @@ export function streetSky(fog: FogExp2, sun: DirectionalLight, ambient: Hemisphe
               wet: 0.57,
             },
       );
+      if (mode === 'live') {
+        from.copy(U.uSunDisc.value);
+        sunPosition(time + 60_000, to);
+        trackSun(at);
+      }
       if (mode === 'dusk') {
         U.uLamps.value = 0.83;
         U.uHorizon.value.y *= 0.86;
