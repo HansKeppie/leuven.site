@@ -692,11 +692,14 @@ The [shared platform](../../shared/gasthuisberg.ts) locates the shelter and both
 
 [Stand opposite the middle bench at night](https://leuven.site/?roam=-1691.09826,53.87886,0.104&camera=first&pitch=-0.61&light=night&torch=off). Choose **Rain**, look for the ceiling strips in the wet paving and walk towards the glass to reach the dry area. Choose **Clear** and watch the drops stop while the reflections linger. The [roof projection](../../web/src/engine/clinicRain.ts) follows the grade and the wind. The [rain walk](bake/verify-clinic-rain.mjs) measures the waterline in both wind directions and checks the reflections on desktop and phone.
 
+[Look along the edge of the roof](https://leuven.site/?roam=-1696.92358,51.04830,-1.74118&camera=first&pitch=0.04&light=night&torch=off). Select **Rain** and **Full motion**. Beads gather on the timber and catch the wind as they fall. Look down at the wet edge for the splashes. Set **Clear** and watch the last seams drain. **Reduced motion** holds the beads on the lip. The [runoff](../../web/src/game/clinicDrips.ts) uses one instanced draw with up to 108 droplets on high and 54 on mini. The [bus test](tests/clinicDrips.test.ts) follows line 11 in a crosswind. The [browser walk](bake/verify-clinic-drips.mjs) compares the same frame with and without the droplets and checks the end of the shower.
+
 The [street furniture batches](../../web/src/game/streetInstances.ts) keep each visible row in layout order. On a walk, the renderer samples the floor again and sends just the span of changed transforms. A change to the number of visible items also refreshes the bounds. The [placement tests](tests/streetInstances.test.ts) cover the edges of the draw radius, a distant jump, terrain changes while away and multiple writes before the next draw.
 
 ```sh
-npm test -- cities/leuven/tests/clinicRoute.test.ts cities/leuven/tests/binnenringbus.test.ts cities/leuven/tests/streetInstances.test.ts cities/leuven/tests/clinicRain.test.ts
+npm test -- cities/leuven/tests/clinicRoute.test.ts cities/leuven/tests/binnenringbus.test.ts cities/leuven/tests/streetInstances.test.ts cities/leuven/tests/clinicRain.test.ts cities/leuven/tests/clinicDrips.test.ts
 node --import tsx cities/leuven/bake/verify-clinic-rain.mjs http://localhost:8787 shots/clinic-rain
+node --import tsx cities/leuven/bake/verify-clinic-drips.mjs http://localhost:8787 shots/clinic-drips
 node --import tsx cities/leuven/bake/verify-clinic-route.mjs http://localhost:8787 shots/clinic-route
 ```
 
