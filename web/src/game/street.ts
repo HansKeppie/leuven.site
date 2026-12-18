@@ -13,7 +13,7 @@ import { baracca, pizzaArrival, pizzaDoor, pizzeria } from '../../../shared/bara
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
 import { sampleStreetWind } from '../engine/streetWind.ts';
-import { prepareLanding, streetPrograms, streetTileBudget } from './streetPrograms.ts';
+import { prepareLanding, prepareStationTraffic, streetPrograms, streetTileBudget } from './streetPrograms.ts';
 import { streetHidden, type StreetView, type HiddenWindow } from './roomVisibility.ts';
 import { closeUpCamera } from '../engine/closeUp.ts';
 import { fruitStand, marketBag } from './marketBag.ts';
@@ -678,6 +678,7 @@ export function enterStreet(
     ),
   );
   const car = parkedCar(scene, floor, start);
+  const trafficReady = prepareStationTraffic(start, car.parked, prepareMesh);
   let carOffer: ReturnType<typeof car.prompt>;
   const people = population(
     scene, floor, signal, audio, (x, z) => traversal.footing(x, z),
@@ -688,7 +689,7 @@ export function enterStreet(
   const actorShadows = streetActorShadows(en.r, follow.model.root);
   const prepareStreet = streetPrograms(
     en.r, scene, cam, () => en.city.streetMaterials(),
-    () => {
+    trafficReady ? undefined : () => {
       for (const actor of people.traffic()) if (actor.vehicle) return actor.vehicle.streetMeshes();
     },
     people.rainwear,

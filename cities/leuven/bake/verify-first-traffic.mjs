@@ -3,6 +3,8 @@ import { watchFirstDraw } from './firstDraw.mjs';
 import assert from 'node:assert/strict';
 const origin = process.argv[2] ?? 'http://localhost:8787';
 const local = new URL(origin).protocol !== 'https:';
+const slow = process.argv.includes('--slow');
+const preparedOnly = process.argv.includes('--prepared');
 const count = local ? Number(process.env.TRIALS ?? 10) : 1;
 assert.ok(Number.isInteger(count) && count > 0);
 const sample = [];
@@ -24,11 +26,38 @@ for (let i = 0; i < count; i++) {
       localStorage.setItem('leuven.stamps', '["Boekarest"]');
       localStorage.setItem('leuven.postcards', '["Rechtestraat"]');
     });
+    // Simulate an overloaded map-to-street transition without altering
+    // routes, spawn rules or materials. Let asset callbacks finish before
+    // the first frame and use the engine's own 100 ms limit on slow ticks.
+    if (slow)
+      await page.addInitScript(() => {
+        let real;
+        Object.defineProperty(window, 'lb', {
+          configurable: true,
+          get() {
+            return real;
+          },
+          set(lb) {
+            real = lb;
+            if (!lb?.e) return;
+            const engine = lb.e,
+              run = engine.frame;
+            let last = 0;
+            engine.frame = function (dt, now) {
+              if (!this.streetFrame || window.cars?.length >= 16) return run.apply(this, arguments);
+              if (!window.trafficArmed || now - last < 100) return;
+              last = now;
+              return run.call(this, 0.1, now);
+            };
+          },
+        });
+      });
     await page.goto(origin + '/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off', {
       waitUntil: 'domcontentloaded',
     });
     await page.waitForFunction(() => window.lb?.e?.streetFrame);
     if (process.env.REVISION) assert.equal(await page.evaluate(() => window.lb.revision), process.env.REVISION);
+    if (slow) await page.waitForTimeout(2100);
     await watchFirstDraw(page, 'Tyre spray');
     await page.evaluate(() => {
       const e = window.lb.e,
@@ -36,7 +65,16 @@ for (let i = 0; i < count; i++) {
         direct = r.renderBufferDirect,
         run = e.streetFrame,
         draw = e.post.render;
-      let frame;
+      let frame,
+        vehicle = false;
+      const gl = r.getContext();
+      for (const key of ['linkProgram', 'getUniformLocation']) {
+        const original = gl[key];
+        gl[key] = function () {
+          if (vehicle) frame[key]++;
+          return original.apply(this, arguments);
+        };
+      }
       // Only count the main pass. Shadow casters can be outside the camera.
       const traffic = new WeakSet();
       const prepare = r.compileAsync;
@@ -49,7 +87,9 @@ for (let i = 0; i < count; i++) {
       r.renderBufferDirect = function (camera, scene, g, m, o) {
         if (!frame || !traffic.has(o) || m.isMeshDepthMaterial) return direct.apply(this, arguments);
         const start = performance.now();
+        vehicle = true;
         const result = direct.apply(this, arguments);
+        vehicle = false;
         const ms = performance.now() - start;
         frame.draws++;
         frame.draw += ms;
@@ -73,8 +113,18 @@ for (let i = 0; i < count; i++) {
         return draw.apply(this, arguments);
       };
       window.cars = [];
+      window.trafficArmed = true;
       e.streetFrame = function () {
-        frame = { index: window.cars.length, start: performance.now(), draws: 0, draw: 0, arrivals: 0, slow: [] };
+        frame = {
+          index: window.cars.length,
+          start: performance.now(),
+          draws: 0,
+          draw: 0,
+          linkProgram: 0,
+          getUniformLocation: 0,
+          arrivals: 0,
+          slow: [],
+        };
         run.apply(this, arguments);
         const f = window.trace.at(-1);
         frame.total = f.work;
@@ -99,6 +149,9 @@ for (let i = 0; i < count; i++) {
       i,
       at: first,
       cars: f.count,
+      carLinks: f.linkProgram,
+      carLookups: f.getUniformLocation,
+      firstFrame: frames[0].total,
       work: f.total,
       beforeDraw: f.work,
       draw: f.draw,
@@ -126,6 +179,11 @@ for (let i = 0; i < count; i++) {
       assert.ok(f.draws > 0 && f.count > 0);
       await shot('vehicles');
     }
+    if (slow) assert.ok(first < 24, 'Expected vehicles during initial loading');
+    if (preparedOnly) {
+      assert.equal(f.linkProgram, 0);
+      assert.equal(f.getUniformLocation, 0);
+    }
     sample.push(result);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !window.lb.e.streetFrame);
@@ -136,7 +194,19 @@ for (let i = 0; i < count; i++) {
     ]);
   });
 }
-for (const key of ['work', 'beforeDraw', 'draw', 'links', 'uniforms', 'interval', 'max', 'preparation']) {
+for (const key of [
+  'firstFrame',
+  'carLinks',
+  'carLookups',
+  'work',
+  'beforeDraw',
+  'draw',
+  'links',
+  'uniforms',
+  'interval',
+  'max',
+  'preparation',
+]) {
   const values = sample.map((row) => row[key]).sort((a, b) => a - b);
   console.log(
     key,
@@ -155,7 +225,7 @@ console.log(
 
 // Leave during the approach, before the first vehicle reaches this
 // narrow view. Use the same renderer for the return from the map.
-if (local)
+if (local && !slow)
   await streetWalk('Early station exit', async ({ page, position }) => {
     await page.setViewportSize({ width: 375, height: 760 });
     await page.addInitScript(() => {

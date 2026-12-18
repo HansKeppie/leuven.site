@@ -132,7 +132,7 @@ node --import tsx cities/leuven/bake/verify-station-start.mjs http://127.0.0.1:8
 
 [Face the bus stops at dusk](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off) in a narrow window. The [traffic test](bake/verify-first-traffic.mjs) measures the first frame that submits road vehicles to the main camera, excluding shadows. It also checks the previous 30 frames, the preparation frames, leaving early and resuming from the map.
 
-On a Mac mini M4 at 60 Hz with Chrome at 375 × 760 on mini, ten fresh profiles per build gave the following results. Both builds submitted 33 vehicle draws on the first traffic frame.
+The first change spread work across the approach. On a Mac mini M4 at 60 Hz with Chrome at 375 × 760 on mini, ten fresh profiles per build gave the following results. Both builds submitted 33 vehicle draws on the first traffic frame.
 
 | First traffic frame | Before | After |
 | --- | ---: | ---: |
@@ -142,10 +142,32 @@ On a Mac mini M4 at 60 Hz with Chrome at 375 × 760 on mini, ten fresh profiles 
 | Programs linked | 3 | 0 |
 | Uniform lookups | 85 | 0 |
 
-[Street preparation](../../web/src/game/streetPrograms.ts) takes one wheel, pane or needle at a time from the first car already on its route. None of those preparation frames missed a refresh in this run. [The van loader](../../web/src/game/koerier.ts) omits the unused alpha channel on opaque parts so they share the wheel and body program with other vehicles. [The colour check](tests/koerier.test.ts) compares all the channels with the original model and checks every discarded alpha value. This test measures the approach after the first scene load. Loading the street itself can still take several long frames.
+Away from the station, [street preparation](../../web/src/game/streetPrograms.ts) takes one wheel, pane or needle at a time from the first car already on its route. None of those preparation frames missed a refresh in this run. [The van loader](../../web/src/game/koerier.ts) omits the unused alpha channel on opaque parts so they share the wheel and body program with other vehicles. [The colour check](tests/koerier.test.ts) compares all the channels with the original model and checks every discarded alpha value. This test measures the approach after the first scene load. Loading the street itself can still take several long frames.
 
 ```sh
 node --import tsx cities/leuven/bake/verify-first-traffic.mjs http://127.0.0.1:8787 shots/traffic
+```
+
+#### Traffic during a slow station arrival
+
+A slow start can bring the cars into view before frame 24. Within 85 metres of the junction, [street preparation](../../web/src/game/streetPrograms.ts) now borrows a wheel, a window and an instrument needle from the estate already parked there. It starts the three programs during loading, resolves new uniforms on completion and leaves all the parts attached to the car.
+
+The [traffic test](bake/verify-first-traffic.mjs) with **--slow** holds back the first street frame for 2.1 seconds to let the routes arrive, then runs the first 16 frames at the engine’s 100 ms step limit. Seven vehicles started on frame zero. The first visible traffic on frame 15 had nine vehicles in the scene and 30 draws in both builds. Six fresh profiles per build on the same Mac mini gave these medians.
+
+| First visible traffic under load | Before | After |
+| --- | ---: | ---: |
+| Programs linked during car draws | 2 | 0 |
+| Uniform lookups during car draws | 45 | 0 |
+| Vehicle submission time | 12.8 ms | 0.5 ms |
+| Main thread work | 31.5 ms | 22.2 ms |
+| Interval to the following frame | 33.8 ms | 24.6 ms |
+
+The slow case still exceeds a refresh. At normal speed, ten fresh runs kept the 33 draws, with no new vehicle links or lookups. The median interval was 16.7 ms and the slowest was 17.3 ms. These measurements cover the first visible traffic, excluding the delay imposed before loading.
+
+```sh
+npm test -- cities/leuven/tests/streetPrograms.test.ts cities/leuven/tests/koerier.test.ts
+TRIALS=6 node --import tsx cities/leuven/bake/verify-first-traffic.mjs http://127.0.0.1:8787 shots/slow-traffic --slow --prepared
+node --import tsx cities/leuven/bake/verify-first-traffic.mjs http://127.0.0.1:8787 shots/traffic --prepared
 ```
 
 #### First raincoats at the station

@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 import * as T from 'three';
 import type { StreetView } from '../../../web/src/game/roomVisibility.ts';
 import { streetTurf } from '../../../web/src/game/streetTurf.ts';
-import { prepareLanding, streetPrograms, streetTileBudget } from '../../../web/src/game/streetPrograms.ts';
+import { estate } from '../../../web/src/game/estate.ts';
+import { prepareLanding, prepareStationTraffic, streetPrograms, streetTileBudget } from '../../../web/src/game/streetPrograms.ts';
 
 const door = { x: 0, z: 0, yaw: 0 };
 type Program = { program: boolean; getUniforms(): void };
@@ -57,6 +58,34 @@ function fixture(
   };
   return { scene, step, calls, compiled, uploads, buffers };
 }
+
+it('prepares the existing station estate before the road graph arrives without detaching its parts', () => {
+  const car = estate(() => 0);
+  const drop = { x: 1005, z: -132 };
+  const expected = car.streetMeshes();
+  const parents = expected.map((m) => m.parent);
+  const calls: T.Object3D[] = [];
+  const link: ReturnType<typeof prepareLanding> = (m, resolve) => {
+    expect(resolve).toBe('uniforms');
+    calls.push(m);
+  };
+  try {
+    expect(prepareStationTraffic(door, [car], link)).toBe(false);
+    expect(prepareStationTraffic(drop, [], link)).toBe(false);
+    expect(calls).toEqual([]);
+    expect(prepareStationTraffic(drop, new Set([car]), link)).toBe(true);
+    expect(calls).toHaveLength(3);
+    for (const [i, part] of expected.entries()) {
+      expect(calls[i]).toBe(part);
+      expect(part.parent).toBe(parents[i]);
+    }
+    expect(expected[0].geometry.getAttribute('color').itemSize).toBe(3);
+    expect((expected[1].material as T.Material).transparent).toBe(true);
+    expect(expected[2].name).toBe('Instrument needle');
+  } finally {
+    car.dispose();
+  }
+});
 
 it('borrows one live traffic material at a time and stops after the first car', async () => {
   const metal = new T.MeshStandardMaterial(), glass = new T.MeshStandardMaterial(), gauge = new T.MeshBasicMaterial();

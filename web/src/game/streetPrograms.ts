@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { stationJunction } from '../../../shared/martelarenplein.ts';
 import { firstRaincoat } from './crowd.ts';
 import { nextWindow, type StreetView, type HiddenWindow } from './roomVisibility.ts';
 import type { Point, RoamDrop } from '../../../shared/game.ts';
@@ -49,6 +50,22 @@ export function prepareLanding(
   player.addEventListener('childadded', ready);
   signal.addEventListener('abort', detach, { once: true });
   return link;
+}
+
+// At the station the second wave can reach the eye before the first
+// 24 frames have elapsed. The parked estate already owns all three
+// material variants and has the same vertex layout as the passing van.
+export function prepareStationTraffic(
+  start: Point,
+  parked: Iterable<{ streetMeshes(): readonly T.Mesh[] }>,
+  link: ReturnType<typeof prepareLanding>,
+) {
+  if (Math.hypot(start.x - stationJunction.x, start.z - stationJunction.z) > 85) return false;
+  for (const car of parked) {
+    for (const mesh of car.streetMeshes()) link(mesh, 'uniforms');
+    return true;
+  }
+  return false;
 }
 
 // A turn from the counter can reveal the other half of the city in
