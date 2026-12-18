@@ -1,0 +1,7 @@
+{
+  "floor": 0.211, "halfWidth": 5.1, "depth": 13.64, "door": -4.32, "opening": 0.585,
+  "counter": -0.94, "crossbar": -4.16, "screen": 1.98,
+  "stoolInset": 0.847, "stoolRadius": 0.237,
+  "booths": [-1.76, -4.26, -6.76, -9.26, -11.76],
+  "shelves": [-5.16, -7.52, -9.88, -12.24]
+}

@@ -343,6 +343,17 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### Baracca at Tiensestraat 34
+
+[Face the left door under the green awning](https://leuven.site/?roam=217.19699,196.40788,1.86663&camera=first&pitch=0.11) or search **Explore** for **Baracca**. Walk straight towards the oven, then turn right just inside. At the end of the short row of stools turn left down [the counter aisle at dusk](https://leuven.site/?roam=209.70806,193.65144,1.86663&camera=first&pitch=-0.06&light=dusk). Look left at the red slicer and the open kitchen. Turn back at the last lamp. The booths are on the far side of the timber screen, reached from the front. Use **E** or the entrance button to go in or out.
+
+The [reference photographs](SOURCES.md) show the long counter from both ends. The room depth, furniture spacing, oven and position of the kitchen are estimates. [Check both aisles, the terrace and the ground below the floor](tests/baracca.test.ts), [walk the route on keyboard and touch](bake/verify-baracca.mjs) and [check the doorway in rain](bake/verify-rain-cover.mjs).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/baracca.py
+node --import tsx cities/leuven/bake/verify-baracca.mjs http://127.0.0.1:8787 shots/baracca
+```
+
 ### Domus at Tiensestraat 8
 
 [Start between the terrace tables](https://leuven.site/?roam=184.99668,124.41155,2.36841&camera=first&pitch=0.16) or search **Explore** for **Domus**. Walk through the green doorway or press **E** to enter. Continue past the timber tables and under the gallery to [the brass taps](https://leuven.site/?roam=175.1009,134.03668,2.36841&camera=first&pitch=-0.12). Turn around to [see the ironwork and chandelier](https://leuven.site/?roam=175.1009,134.03668,5.51&camera=first&pitch=0.16&light=dusk). Walk back through the door or use **E** to return to Tiensestraat.

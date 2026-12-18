@@ -1,3 +1,4 @@
+import { pizzeria } from '../../../shared/baracca.ts';
 import type { Frustum, Object3D } from 'three';
 import type { Point } from '../../../shared/game.ts';
 import { chipShop, shopPoint } from '../../../shared/pepas.ts';
@@ -10,7 +11,7 @@ import { deWerf } from '../../../shared/werf.ts';
 export type StreetView = { eye: Point; visitor?: Point; frustum: Frustum };
 export type RevealShop = (view?: StreetView) => void;
 
-type PublicRoom = typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
+type PublicRoom = typeof pizzeria | typeof lunchRoom | typeof chipShop | typeof deWerf | typeof bookshop | typeof taproom;
 type Opening = readonly [Point, Point, number, number];
 
 // Looking in from the street, list the left jamb first. The same
@@ -31,6 +32,7 @@ const lunchWindows: readonly Opening[] = [
   [lunchRoom.point(-0.66, 0.15), lunchRoom.point(0.66, 0.15), 0.14, 3.56],
   ...[0, 1.91].map((x): Opening => [lunchRoom.at(x - 0.66, 0.15), lunchRoom.at(x + 0.66, 0.15), 1.076, 3.56]),
 ];
+const pizzaWindows: readonly Opening[] = [[pizzeria.at(-5.09, 0.52), pizzeria.at(5.09, 0.52), 0.17, 2.52]];
 const taproomWindows: readonly Opening[] = [[taproom.at(-2.39, 0.51), taproom.at(2.39, 0.51), 0, 2.5]];
 const readingWindows: readonly Opening[] = [
   [bookshop.point(-1.32, 0), bookshop.point(1.32, 0), 0, 2.98],
@@ -86,6 +88,7 @@ export function streetHidden(
 
 export function roomVisible(room: PublicRoom, view: StreetView, level: number) {
   if (room.visit(view.eye)?.inside) return true;
+  if (room === pizzeria) return through(pizzaWindows[0], view, level);
   const windows =
     room === lunchRoom
       ? lunchWindows
@@ -104,6 +107,7 @@ export function roomVisible(room: PublicRoom, view: StreetView, level: number) {
 // its façade or remove the opening cut in the underlying street tile.
 export function roomDisplay(model: Object3D, room: PublicRoom) {
   const names =
+    room === pizzeria ? ['Baracca_Room', 'Baracca_Led'] :
     room === lunchRoom
       ? ['Lukemieke_Room', 'Lukemieke_Led']
       : room === chipShop

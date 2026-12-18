@@ -1,3 +1,4 @@
+import { baracca, baraccaPlan } from '../../../shared/baracca.ts';
 import { domus, domusPlan } from '../../../shared/domus.ts';
 import { lunchPlan } from '../../../shared/lukemieke.ts';
 import { barboek, lukemieke, mediterranee, werf } from '../../../shared/fittedFronts.ts';
@@ -33,6 +34,8 @@ export const rainCover = /* glsl */ `
   bool underCover(vec3 p) {
     vec2 lunch = ${local(lukemieke)};
     if (p.y < 42.86 && abs(lunch.x) < ${lunchPlan.halfWidth} && lunch.y > -${lunchPlan.depth} && lunch.y < .15) return true;
+    vec2 pizza = ${local(baracca)};
+    if (p.y < 34.78 && abs(pizza.x) < ${baraccaPlan.halfWidth} && pizza.y > -${baraccaPlan.depth} && pizza.y < .49) return true;
     vec2 taps = ${local(domus)};
     if (p.y < 35.85 && abs(taps.x) < ${domusPlan.halfWidth} && taps.y > -${domusPlan.depth} && taps.y < .44) return true;
     // The bookshop includes the covered passage off Schrijnmakersstraat.

@@ -1,3 +1,4 @@
+import { baraccaPlan } from '../../../shared/baracca.ts';
 import { domusPlan } from '../../../shared/domus.ts';
 import * as THREE from 'three';
 import { board, bold, chalk, iron, sans, serif, shelves, Shopfront } from './leuvenShopfrontJoinery.ts';
@@ -127,23 +128,12 @@ export function domus(s: Shopfront) {
 
 export function baracca(s: Shopfront) {
   const h = s.width / 2, m = s.model;
-  s.room('#886344', '#695445', (c) => {
-    shelves(c, 129, 341, ['#744532', '#736139', '#d4a667', '#4a4434'], 'bottles');
-    c.fillStyle = '#a36845';
-    c.fillRect(442, 123, 240, 111);
-    c.fillStyle = '#5e382c';
-    c.beginPath();
-    c.ellipse(553, 225, 65, 56, 0, Math.PI, 0);
-    c.fill();
-    c.fillStyle = '#da8745';
-    c.beginPath();
-    c.ellipse(550, 227, 35, 16, 0, Math.PI, 0);
-    c.fill();
-    c.fillStyle = '#3d3530';
-    c.fillRect(127, 239, 564, 36);
-  });
-  s.door(-h + .23, -h + 1.23, 2.54, '#5e4637');
-  const a = -h + 1.31, b = h - .15;
+  const { door, opening } = baraccaPlan;
+  const a = door + opening + .086, b = h - .15;
+  s.block(-h, door - opening, .04, 2.56, '#503a2e');
+  s.block(door + opening, a, .04, 2.56, '#503a2e');
+  s.block(b, h, .04, 2.56, '#503a2e');
+  s.block(door - opening, door + opening, 2.49, 2.56, '#503a2e');
   for (let i = 0; i < 3; i++) s.sash(a + (b - a) * i / 3, a + (b - a) * (i + 1) / 3, .38, 2.49, '#503a2e', .52, .083);
   s.block(a, b, .055, .35, '#594133');
   s.block(-h, h, 2.52, 3.12, '#524537');

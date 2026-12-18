@@ -1,3 +1,4 @@
+import { pizzeria } from '../../../shared/baracca.ts';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -115,6 +116,12 @@ try {
   await button('Enter Lukemieke (E)').click();
   await button('Back to Vlamingenstraat (E)').waitFor();
   await checks('lunch', true, [lunchRoom.point(0,-2),lunchRoom.at(0,-9),lunchRoom.at(-2,-3)].map(p=>({...p,y:40.85})));
+  await arrive(pizzeria.approach);
+  await page.waitForFunction(() => window.scene?.getObjectByName('Baracca_Room'));
+  await checks('pizza-street', false, [pizzeria.point(0,.62), pizzeria.at(5.42,-3)].map(p=>({...p,y:32.3})));
+  await button('Enter Baracca (E)').click();
+  await button('Back to Tiensestraat (E)').waitFor();
+  await checks('pizzeria', true, [pizzeria.point(0,-2),pizzeria.at(.58,-9),pizzeria.at(2.71,-4)].map(p=>({...p,y:32.3})));
   await arrive(taproom.approach);
   await page.waitForFunction(() => window.scene?.getObjectByName('Domus_Room'));
   await checks('tiensestraat', false, [taproom.point(0,.62), taproom.at(2.69,-3)].map(p=>({...p,y:31.8})));

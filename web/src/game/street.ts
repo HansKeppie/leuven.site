@@ -1,3 +1,4 @@
+import { baracca, pizzaArrival, pizzaDoor, pizzeria } from '../../../shared/baracca.ts';
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
 import { streetPrograms } from './streetPrograms.ts';
@@ -699,8 +700,9 @@ export function enterStreet(
   const shopView = { eye: cam.position, frustum: en.frustum, visitor: person };
   const lunchLink = !resuming && lunchArrival(start);
   const tapLink = !resuming && domusArrival(start);
-  const aisle = lunchLink || tapLink || bookLink || (!resuming && cafeArrival(start));
-  const entryFile = lunchLink ? lukemieke.file : tapLink ? domus.file : bookLink ? barboek.file : werf.file;
+  const pizzaLink = !resuming && pizzaArrival(start);
+  const aisle = pizzaLink || lunchLink || tapLink || bookLink || (!resuming && cafeArrival(start));
+  const entryFile = pizzaLink ? baracca.file : lunchLink ? lukemieke.file : tapLink ? domus.file : bookLink ? barboek.file : werf.file;
   let entranceWait = 0;
   let coffee: THREE.Object3D | undefined;
   let currentJump: ReturnType<typeof jumpFrom> | undefined,
@@ -1733,6 +1735,7 @@ export function enterStreet(
       ['tafelrond', visitRoom('Stadhuis entrance hall', entranceHall),
         'stadhuis antichambre ontvangsthal inkomhal onthaal town hall city hall grote markt bovenlicht fanlight'],
       ['margherita', visitRoom('Lukemieke', lunchRoom), 'lukemieke vegetarian veggie groenten buffet vlamingenstraat 55'],
+      ['margherita', visitRoom('Baracca', pizzeria), 'baracca pizzeria italian food fuel marble counter tiensestraat 34'],
       ['margherita', visitRoom('Domus', taproom), 'domus huisbrouwerij brasserie toog taproom tiensestraat 8'],
       ['margherita', visitRoom('Barbóék', bookshop), 'barboek boekhandel lezers koffie books coffee schrijnmakersstraat 17'],
       ['margherita', visitRoom('De Werf', deWerf), 'dewerf knabbel babbelcafé hogeschoolplein 5 café'],
@@ -2159,6 +2162,16 @@ export function enterStreet(
         ...lunch, room: lunchRoom, site: lunchDoor, name: 'Lukemieke',
         height: height + lunchRoom.y, pavement: 1.25, detail: 'Vegetarian dining room',
         action: lunch.inside ? 'Back to Vlamingenstraat (E)' : 'Enter Lukemieke (E)',
+        help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+      };
+    }
+    const pizza = pizzeria.visit(person);
+    if (pizza) {
+      const height = windows.loadedHeight(baracca.file);
+      if (height !== undefined) return {
+        ...pizza, room: pizzeria, site: pizzaDoor, name: 'Baracca',
+        height: height + pizzeria.y, pavement: 1.25, detail: 'Open kitchen and marble counter',
+        action: pizza.inside ? 'Back to Tiensestraat (E)' : 'Enter Baracca (E)',
         help: 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
       };
     }
@@ -3299,6 +3312,8 @@ export function enterStreet(
                 if (mainSquare.entrance && entranceHall.nearby(p)) return entranceHall.walk(nav, p, dx, dz);
                 if (lunchRoom.nearby(p) && windows.loadedHeight(lukemieke.file) !== undefined)
                   return lunchRoom.walk(nav, p, dx, dz);
+                if (pizzeria.nearby(p) && windows.loadedHeight(baracca.file) !== undefined)
+                  return pizzeria.walk(nav, p, dx, dz);
                 if (taproom.nearby(p) && windows.loadedHeight(domus.file) !== undefined) {
                   const pace = currentJump ? 1 : tapSteps.pace(p, input.sprint);
                   return taproom.walk(nav, p, dx * pace, dz * pace);
@@ -3649,7 +3664,7 @@ export function enterStreet(
       flight.wing,
       car.posed || fall.active,
       stairs,
-      publicRoom?.room === bookshop || publicRoom?.room === lunchRoom ? cafeCamera({ u: 0, d: publicRoom.d }) :
+      publicRoom?.room === bookshop || publicRoom?.room === lunchRoom || publicRoom?.room === pizzeria ? cafeCamera({ u: 0, d: publicRoom.d }) :
       atWerf ? cafeCamera(atWerf) :
       taproom.nearby(person) ? taproomCamera(person, windows.loadedHeight(domus.file)) :
       spiral.at !== undefined ? { length: 0.79, open: p => p.y < ground + 2.92 } :
