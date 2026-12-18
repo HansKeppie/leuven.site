@@ -248,7 +248,7 @@ import { contactShadows } from './contact.ts';
 import { shopMirror } from './shopMirror.ts';
 import { wetHeadlights } from './wetHeadlights.ts';
 import { streetActorShadows } from './streetLighting.ts';
-import { bandagisterie, belleVueLamp, filosofia, fomarLamp, lukemieke, mediterranee, vlinderPaving, wilseleLevel } from '../../../shared/fittedFronts.ts';
+import { bandagisterie, filosofia, lukemieke, mediterranee, vlinderPaving, wilseleLevel } from '../../../shared/fittedFronts.ts';
 import { streetSky } from './streetSky.ts';
 import { addShopfronts } from './shopfronts.ts';
 import { addCentralStorefronts } from './leuvenCentralFronts.ts';
@@ -260,6 +260,7 @@ import type { StreetLayouts } from '../../../shared/streetDetails.ts';
 import { addMarketTerraces } from './streetPropsFinish.ts';
 import { streetMinimap } from './minimap.ts';
 import { createStreetProp } from './art.ts';
+import { nearbyProps, placeLamp, type StreetProp } from './nearbyProps.ts';
 import { excursions, entrance, type Outing } from './excursions.ts';
 import { jumpFrom, jumpShadow } from './jump.ts';
 import { guide, guideDirections, mapMarker, type Marker } from './guide.ts';
@@ -521,7 +522,9 @@ export function enterStreet(
   let propTick = -Infinity;
   const propTemplates = new Map<string, THREE.Group>(),
     visibleProps = new Map<number, THREE.Group>();
-  let props: [Parameters<typeof createStreetProp>[0], number, number, number][] = [];
+  const nearby = new Set<number>();
+  let props: StreetProp[] = [];
+  let propsAt = nearbyProps(props);
   void fetch('/city/street-props.json?v=' + encodeURIComponent(en.city.version), { signal })
     .then((r) => (r.ok ? r.json() : []))
     .then((list: typeof props) => {
@@ -537,18 +540,9 @@ export function enterStreet(
       props.forEach(([kind, x, z, angle], i) => {
         if (kind === 'bike') parking.addProp(x, z, (angle * Math.PI) / 180, i);
       });
-      for (const p of props) {
-        const [kind, px, pz] = p;
-        if (kind !== 'lamp' && kind !== 'wall-lamp') continue;
-        // Put the lamp south of Bondgenotenlaan behind the curved kerb.
-        if (px === 996.03 && pz === -141.4) {
-          p[1] = 993.46;
-          p[2] = -140.74;
-        }
-        const u = 0.969 * (px - 954.3) - 0.246 * (pz + 140.7),
-          v = 0.246 * (px - 954.3) + 0.969 * (pz + 140.7);
-        if (u > 6 && u < 106 && v > -57 && v < 48) p[0] = 'column';
-      }
+      props.forEach(placeLamp);
+      propsAt = nearbyProps(props);
+      propTick = -Infinity;
     })
     .catch(() => {});
   const rooms = shopRooms(scene, floor);
@@ -4451,7 +4445,7 @@ export function enterStreet(
         traversal.streetName(x, z) ||
         nearestName ||
         modeName;
-      const nearby = new Set<number>();
+      nearby.clear();
       const lamps: {
         x: number;
         y: number;
@@ -4501,20 +4495,12 @@ export function enterStreet(
           const distance = (x - p.x) ** 2 + (z - p.z) ** 2;
           if (distance < 35 ** 2) lamps.push({ x: p.x, y: floor(p.x, p.z) + 5.04, z: p.z, distance, strength: 2.5 });
         }
-      props.forEach(([kind, px, pz, angle], i) => {
-        // Keep the light on the fitted pole at Willem Coosemansstraat
-        // and on the taller lantern beside Waversebaan 201.
-        const waversebaan = kind === 'lamp' && px === -741.5 && pz === 2180.15;
-        const fittedLamp = waversebaan || (kind === 'lamp' && px === 1276.94 && pz === -59.55);
-        if (fittedLamp) {
-          const light = waversebaan ? fomarLamp : belleVueLamp;
-          px = light.x;
-          pz = light.z;
-        }
-        if (kind === 'lamp' && replacesPost(px, pz)) return;
-        if (kind === 'lamp' && (mechelsestraat.replacesLamp(px, pz) || leuvenStreetscape.replacesLamp(px, pz))) return;
-        if (Math.abs(px - x) > 85 || Math.abs(pz - z) > 85) return;
-        if (parking.missingProps.has(i)) return;
+      const ids = propsAt(x, z, parking.missingProps);
+      for (let j = 0; j < ids.length; j++) {
+        const i = ids[j], p = props[i];
+        const kind = p[0], px = p[1], pz = p[2], angle = p[3], fittedLamp = p[4];
+        if (kind === 'lamp' && (replacesPost(px, pz) || mechelsestraat.replacesLamp(px, pz) ||
+          leuvenStreetscape.replacesLamp(px, pz))) continue;
         nearby.add(i);
         const distance = (px - x) ** 2 + (pz - z) ** 2;
         if (
@@ -4526,13 +4512,13 @@ export function enterStreet(
           const reach = kind === 'column' || fittedLamp ? 0 : kind === 'lamp' ? 0.46 : 0.65;
           lamps.push({
             x: px + reach * Math.cos(heading),
-            y: floor(px, pz) + (waversebaan ? 6.84 : kind === 'lamp' ? 3.58 : 4.07),
+            y: floor(px, pz) + (fittedLamp === 'waversebaan' ? 6.84 : kind === 'lamp' ? 3.58 : 4.07),
             z: pz - reach * Math.sin(heading),
             distance,
             strength: 1.65,
           });
         }
-        if (fittedLamp || visibleProps.has(i)) return;
+        if (fittedLamp || visibleProps.has(i)) continue;
         let base = propTemplates.get(kind);
         if (!base) {
           base = createStreetProp(kind);
@@ -4543,7 +4529,7 @@ export function enterStreet(
         model.rotation.y = (angle * Math.PI) / 180;
         visibleProps.set(i, model);
         scene.add(model);
-      });
+      }
       if (U.uLamps.value > 0.005) {
         for (const { x: px, y: py, z: pz } of [...mechelsestraat.lights, ...leuvenStreetscape.lamps]) {
           const distance = (px - x) ** 2 + (pz - z) ** 2;

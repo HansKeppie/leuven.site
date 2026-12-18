@@ -32,6 +32,23 @@ The ground shader shares four lamps between the two nearest vehicles facing towa
 
 Pass `--brakes` to [the same walk](bake/verify-wet-headlights.mjs) to check the red component at the stop and through the turn. Over 90 frames of the same turn on mini, the 95th percentile was 16.8 ms with the reflections off and 16.7 ms with them on.
 
+#### Twenty laps by the station
+
+[Loop around the same kerb on mini](bake/verify-rainy-turn.mjs) in rain at dusk. After two warm-up laps, hold **W** and **Right** for 20 circles at a fixed simulation step. The walk records the intervals between browser frames and the time spent submitting each frame. It saves the ten nearest street lights in `lamps.json` for comparison. [Compare the cached lookup against a full map scan](tests/nearbyProps.test.ts), including the exact 85 m boundary and removed bikes.
+
+On this desktop in Chrome, the 2,400 measured frames gave the following results. The cars and buses vary between runs.
+
+| Measure | Full scan | Nearby candidates |
+| --- | ---: | ---: |
+| Frame interval p95 | 16.7 ms | 16.8 ms |
+| Worst interval | 16.8 ms | 16.8 ms |
+| Intervals over 33.34 ms | 0 | 0 |
+| Frame submission p95 | 7.0 ms | 7.1 ms |
+| Textures at finish | 179 | 179 |
+| JS heap after collection | 103.45 MiB | 103.55 MiB |
+
+Run separately with `--sample` for a four-lap Chrome allocation profile. The largest single allocation site was the scan over the city prop list, estimated at 96 MB. The revised lookup reuses nearby indices until the player moves more than 24 m on either axis. Total sampled allocations fell from 657 MB to 530 MB. The ten street lights were identical, both colours of vehicle reflection appeared and frame times were effectively unchanged.
+
 ## Shop placement
 
 The map snapshot contains 972 shop window records across 189 named streets and squares. The bake matches named street-level businesses to nearby walls facing the same street. The [fitting pass](bake/fit-windows.mjs) measures rendered wall triangles, adjusts widths and angles where masonry would hide a shop, and corrects two corner locations. Placement, extent and occupancy are estimates. Individually modeled fronts replace generic windows on Muntstraat, the market squares and at the walk-in shops.
