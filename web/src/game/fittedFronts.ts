@@ -3,6 +3,7 @@ import { guzziLight } from './guzziLight.ts';
 import { mok, mokBar, mokPlan } from '../../../shared/mok.ts';
 import { coffeeHouse, coffeePlan, coffeeWindows, madmum } from '../../../shared/madmum.ts';
 import { mokLight } from './mokLight.ts';
+import { espressoPour } from './espressoPour.ts';
 import { coffeeLight } from './coffeeLight.ts';
 import { besloten, comicPlan, comicShop } from '../../../shared/comics.ts';
 import { comicLight } from './comicLight.ts';
@@ -228,6 +229,8 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   let sunlight: T.Vector3 | undefined;
   let cafeContact: T.Texture | undefined;
   const borrowed = file === besloten.file ? new T.Vector2() : undefined;
+  const pour = file === madmum.file ? espressoPour() : undefined;
+  let liquid: T.Object3D | undefined;
   const fire = file === baracca.file ? ovenFire() : undefined;
   let oven: T.Object3D | undefined;
   const rail = file === lukemieke.file ? new T.Vector2(-1, 0) : undefined;
@@ -253,6 +256,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       return;
     }
     if (file === madmum.file) {
+      if (liquid && pour) liquid.visible = pour.update(view?.espresso, view?.motionStep ?? 0, !!view?.reduced);
       // Cut through the two glazed walls only. Stop the longer cut
       // short of the house next door on Tiensestraat.
       if (uRoomCount.value + 2 > uRooms.value.length) return;
@@ -1579,6 +1583,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       mokLight(surface);
     if (file === madmum.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       coffeeLight(surface);
+    if (pour && kind === 'Shot' && surface instanceof T.MeshStandardMaterial) pour.shade(surface);
     if (file === madmum.file && kind === 'ShopGlass') surface.opacity = .13;
     if (borrowed && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       comicLight(surface, borrowed);
@@ -1647,7 +1652,11 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       }
       if (file === guzzi.file) diningRoom = roomDisplay(model, trattoria);
       if (file === mok.file) diningRoom = roomDisplay(model, mokBar);
-      if (file === madmum.file) diningRoom = roomDisplay(model, coffeeHouse);
+      if (file === madmum.file) {
+        diningRoom = roomDisplay(model, coffeeHouse);
+        liquid = model.getObjectByName('Madmum_Shot');
+        if (liquid) liquid.visible = false;
+      }
       if (file === besloten.file) diningRoom = roomDisplay(model, comicShop);
       if (file === raffat.file) diningRoom = roomDisplay(model, peacockRoom);
       if (fire) {

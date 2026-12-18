@@ -17,6 +17,12 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void) 
   const game = new Espresso();
   let floor: number | undefined;
   const start = h('button', { class: 'espresso-start', hidden: true, onclick: open });
+  let above = false;
+  const angle = h('button', { class: 'shot-angle', onclick: () => setAngle(!above) });
+  function setAngle(value: boolean) {
+    above = value;
+    angle.textContent = t(above ? 'Side view' : 'From above') + ' (V)';
+  }
   const exit = h('button', { onclick: () => panel.close() });
   const title = h('strong', { id: 'espresso-title' });
   const grind = h('b', {}),
@@ -39,13 +45,14 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void) 
         }
       },
     },
-    h('header', {}, h('div', {}, h('small', {}, 'MADMUM  /  38'), title), exit),
+    h('header', {}, h('div', {}, h('small', {}, 'MADMUM  /  38'), title), angle, exit),
     h('section', {}, recipe, numbers, scale, hint, controls),
   );
   function open() {
     if (floor === undefined || panel.open || start.hidden) return;
     pause();
     game.reset();
+    setAngle(false);
     exit.textContent = t('Close');
     recipe.textContent = t('Target') + '   34–38 g  ·  26–30 s';
     panel.showModal();
@@ -120,6 +127,7 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void) 
     game,
     key(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+      if (e.code === 'KeyV') angle.click();
       if (e.code === 'KeyE') panel.close();
       const n = Number(e.code.replace(/^(Digit|Numpad)/, ''));
       if (n > 0 && n <= 4) controls.querySelectorAll('button')[n - 1]?.click();
@@ -146,8 +154,10 @@ export function espressoBar(t: Translate, pause: () => void, focus: () => void) 
         else render();
       }
       const group = coffeePlan.machine + coffeePlan.group;
-      const depth = Math.min(0.665, Math.max(0.382, 0.237 / cam.aspect));
-      const pitch = 0.29;
+      const depth = above
+        ? Math.min(0.37, Math.max(0.194, 0.144 / cam.aspect))
+        : Math.min(0.665, Math.max(0.382, 0.237 / cam.aspect));
+      const pitch = above ? 0.76 : 0.41;
       const eye = coffeeHouse.at(group, coffeePlan.counter - coffeePlan.tray - depth * Math.cos(pitch), Math.PI);
       cam.position.set(eye.x, floor + coffeePlan.worktop + 0.14 + Math.sin(pitch) * depth, eye.z);
       cam.rotation.set(-pitch, eye.yaw, 0, 'YXZ');

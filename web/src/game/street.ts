@@ -4594,7 +4594,9 @@ export function enterStreet(
     shopView.returnView = undefined;
     shopView.reading = issues.list;
     shopView.pizza = oven.panel.open ? oven.game : undefined;
-    shopView.motionStep = reduced ? 0 : oven.panel.open ? ovenStep : dt;
+    shopView.espresso = barista.panel.open ? barista.game : undefined;
+    shopView.reduced = reduced;
+    shopView.motionStep = reduced ? 0 : barista.panel.open ? brewStep : oven.panel.open ? ovenStep : dt;
     windows.update(x, z, traversal.heightRevision, shopView);
     fries.reveal(shopView);
     canopy.update(dt, x, z, windows.loadedHeight, reduced);

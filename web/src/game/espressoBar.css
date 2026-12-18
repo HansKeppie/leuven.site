@@ -101,3 +101,16 @@
   .espresso-bar header small { display: none; }
   .shot-controls button { flex: 1 1 auto; }
 }
+.espresso-bar header .shot-angle {
+  margin-left: auto;
+}
+@media (max-width: 485px) {
+  .espresso-bar header .shot-angle {
+    order: 1;
+    margin-right: auto;
+    margin-left: 0;
+  }
+  .espresso-bar header div {
+    flex-basis: calc(100% - 94px);
+  }
+}

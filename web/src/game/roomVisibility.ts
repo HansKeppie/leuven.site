@@ -2,6 +2,7 @@ import { trattoria } from '../../../shared/guzzi.ts';
 import type { ReadingList } from './readingList.ts';
 import { mokBar, mokPlan } from '../../../shared/mok.ts';
 import { coffeeHouse, coffeePlan } from '../../../shared/madmum.ts';
+import type { Espresso } from './espresso.ts';
 import type { Pizza } from './pizza.ts';
 import { comicShop } from '../../../shared/comics.ts';
 import type { Roster } from '../../../shared/presence.ts';
@@ -24,6 +25,8 @@ export type StreetView = {
   frustum: Frustum;
   motionStep?: number;
   pizza?: Pizza;
+  espresso?: Espresso;
+  reduced?: boolean;
   reading?: ReadingList;
   hiddenWindows?: HiddenWindow[];
   returnView?: Point;

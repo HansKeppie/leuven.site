@@ -24,6 +24,61 @@ await streetWalk('Madmum espresso', async ({ page, arrive, walk, shot, position 
   const wait = (ms) => page.waitForTimeout(ms);
   const after = () =>
     page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));
+  const crema = process.env.CREMA === '1';
+  async function liquid() {
+    await after();
+    return page.evaluate(() => {
+      const mesh = window.scene.getObjectByName('Madmum_Shot');
+      if (!mesh.visible) return null;
+      const { uBowl, uStream, uEddy } = window.lb.e.r.properties.get(mesh.material).uniforms;
+      return { cup: uBowl.value.toArray(), jet: uStream.value.toArray(), swirl: uEddy.value.toArray() };
+    });
+  }
+  async function compare() {
+    const samples = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const e = window.lb.e;
+          const mesh = window.scene.getObjectByName('Madmum_Shot');
+          const { uStream } = e.r.properties.get(mesh.material).uniforms;
+          const draw = e.post.render;
+          e.post.render = function (...args) {
+            e.post.render = draw;
+            const canvas = document.createElement('canvas');
+            const w = (canvas.width = e.canvas.width),
+              h = (canvas.height = e.canvas.height);
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            function render() {
+              draw.apply(e.post, args);
+              ctx.drawImage(e.canvas, 0, 0);
+              return ctx.getImageData(0, 0, w, h).data;
+            }
+            mesh.visible = false;
+            const empty = render();
+            mesh.visible = true;
+            const width = uStream.value.z;
+            uStream.value.z = 0;
+            const full = render();
+            uStream.value.z = width;
+            const flowing = render();
+            let surface = 0,
+              left = 0,
+              right = 0;
+            for (let i = 0; i < flowing.length; i += 4) {
+              if (Math.abs(full[i + 1] - empty[i + 1]) > 25) surface++;
+              if (Math.abs(flowing[i] - full[i]) > 36) {
+                if ((i / 4) % w < w / 2) left++;
+                else right++;
+              }
+            }
+            resolve({ left, right, surface });
+          };
+        }),
+    );
+    console.log('Cup pixels', samples);
+    assert.ok(samples.left > 10 && samples.right > 10);
+    return samples.surface;
+  }
   const axes = () => page.evaluate(() => [...window.cam.position.toArray(), ...window.cam.quaternion.toArray()]);
   const at = coffeeHouse.at;
   const weight = async () => parseFloat(await panel.locator('.shot-readings b').nth(1).textContent());
@@ -43,6 +98,7 @@ await streetWalk('Madmum espresso', async ({ page, arrive, walk, shot, position 
     await see('Grind 6');
     await wait(340);
     await shot('ready');
+    if (crema) assert.equal(await liquid(), null);
     await key('2');
     for (let i = 0; i < 6; i++) await key('2');
     await key('1');
@@ -58,14 +114,50 @@ await streetWalk('Madmum espresso', async ({ page, arrive, walk, shot, position 
     assert.ok(grams > 16 && grams < 18);
     assert.equal(await weight(), grams);
     await shot('practice');
+    const halfway = crema ? await liquid() : null;
+    if (crema) {
+      const side = await compare();
+      await key('v');
+      await after();
+      await shot('above');
+      assert.ok((await compare()) > side);
+      assert.deepEqual(await liquid(), halfway);
+    }
     for (let i = 0; i < 3; i++) await key('2');
     await see('36.0 g');
     await see('28.0 s');
+    if (crema) {
+      const poured = await liquid();
+      assert.ok(poured.cup[0] > halfway.cup[0] && poured.cup[2] > halfway.cup[2]);
+      assert.ok(poured.jet[2] > 0 && Math.abs(poured.cup[0] - poured.jet[1]) < 0.00001);
+      await shot('crema');
+      await compare();
+    }
     await key('1');
     await see('Balanced shot. Ready to serve!');
+    if (crema) {
+      await page.waitForFunction(
+        () => {
+          const mesh = window.scene.getObjectByName('Madmum_Shot');
+          return window.lb.e.r.properties.get(mesh.material).uniforms.uStream.value.w > 0;
+        },
+        null,
+        { timeout: 1600 },
+      );
+      await shot('drop');
+      await wait(1650);
+      const settled = await liquid();
+      assert.equal(settled.swirl[1], 0);
+      assert.equal(settled.jet[2], 0);
+      assert.equal(settled.jet[3], 0);
+    }
     await shot('balanced');
     await key('1');
     await see('Grind 4');
+    if (crema) {
+      assert.equal(await liquid(), null);
+      await key('v');
+    }
     await key('1');
     await page.waitForFunction(
       () => parseFloat(document.querySelectorAll('.shot-readings b')[1].textContent) > 35,
@@ -105,6 +197,15 @@ await streetWalk('Madmum espresso', async ({ page, arrive, walk, shot, position 
     await button('Dial in the espresso (F)').waitFor();
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    if (crema)
+      await page.evaluate(() => {
+        const post = window.lb.e.post,
+          draw = post.render;
+        post.render = function (scene, ...args) {
+          window.scene = scene;
+          return draw.call(this, scene, ...args);
+        };
+      });
     const options = page.locator('.roam-options > summary');
     await options.click();
     await page.getByLabel('Language / Taal').selectOption('nl');
@@ -140,7 +241,24 @@ await streetWalk('Madmum espresso', async ({ page, arrive, walk, shot, position 
     for (let i = 0; i < 7; i++) await tap('4 s erbij');
     await see('36.0 g');
     await shot('phone-pour');
+    if (crema) {
+      await tap('Van boven (V)');
+      const still = await liquid();
+      assert.equal(still.swirl[1], 0);
+      assert.equal(still.swirl[0], 0);
+      await shot('phone-above');
+      await compare();
+      await page.setViewportSize({ width: 320, height: 760 });
+      await shot('narrow');
+      await tap('Van opzij (V)');
+      assert.deepEqual(await liquid(), still);
+    }
     await tap('Stop de pomp');
+    if (crema) {
+      const stopped = await liquid();
+      assert.equal(stopped.jet[3], 0);
+      assert.equal(stopped.swirl[3], 0);
+    }
     await see('Mooi in balans. Klaar om te serveren!');
     await tap('Volgende espresso');
     await tap('Grover');

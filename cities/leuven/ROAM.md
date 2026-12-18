@@ -418,10 +418,14 @@ Press **1** to start and again to stop. The clock runs four times as fast. If wa
 
 For practice, start at setting 4. Press **2** to start practice and **2** seven more times to advance in four-second steps. Press **1** to stop at 36 g and 28 seconds. Try setting 6 to see how quickly the cup reaches the same weight.
 
+#### Watch the cup fill
+
+Press **V** or tap **From above** to see the two streams meet the coffee. The level follows the weight and the [shape of the bowl](../../shared/madmum.json). The flow lightens as the shot runs. Stop the pump and look for the last drops as the crema settles. In practice the pour holds between steps. Reduced motion keeps the liquid still and skips the falling drops. Press **V** again for the side view.
+
 [Check the timing, cutoffs and displayed precision](tests/espresso.test.ts) and [play both modes with keyboard and touch](bake/verify-espresso.mjs). Check that leaving midway clears the scale and restores the camera.
 
 ```sh
-node --import tsx cities/leuven/bake/verify-espresso.mjs http://127.0.0.1:8787 shots/espresso
+CREMA=1 node --import tsx cities/leuven/bake/verify-espresso.mjs http://127.0.0.1:8787 shots/espresso
 ```
 
 ### Het Besloten Land at Parijsstraat 16

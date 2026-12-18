@@ -41,6 +41,12 @@ export function coffeeLight(surface: MeshStandardMaterial) {
         float drum=smoothstep(.55,1.34,distance(p.xz,vec2(-2.341,-1.274)));
         shade*=(.33+.67*min(bar,min(seat,drum)))*(.3+.7*smoothstep(.79,1.72,side));
         diffuseColor.rgb=tile*(.56+.73*noise);
+      }else if(p.z>-6. && p.y>${coffeePlan.worktop + coffeePlan.bowl} && p.y<${coffeePlan.worktop + 0.17}){
+        // The thick lip shades the inside wall of the cup.
+        float inset=${coffeePlan.worktop + 0.17}-p.y;
+        vec2 cup=p.xz-vec2(${coffeePlan.machine + coffeePlan.group},${coffeePlan.counter - coffeePlan.tray});
+        if(length(cup)<.045-inset*${coffeePlan.slope})
+          shade*=mix(1.,.26,smoothstep(.0,.038,inset)*(1.+cup.y*4.));
       }else if(p.z < -6.67){
         vec2 b=p.xy*vec2(4.32,12.08);
         b.x+=mod(floor(b.y),2.)*.5;

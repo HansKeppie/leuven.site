@@ -196,10 +196,10 @@ def brew_group(x, y, z, active):
     turned(x, y + 0.29, z, [(0, 0.064), (0.023, 0.077)], dark, 24)
     turned(x, y + 0.256, z, [(0, 0.026), (0.017, 0.044), (0.028, 0.062), (0.045, 0.065)], steel, 24)
     for side in (-1, 1):
-        a = x + side * 0.021
+        a = x + side * p["split"]
         rod((x, y + 0.268, z), (a, y + 0.248, z), 0.008, silver, 10)
         turned(a, y + 0.228, z, [(0, 0.005), (0.005, 0.007), (0.023, 0.007)], brass, 12)
-        turned(a, y + 0.227, z, [(0, 0.0036), (0.002, 0.0036)], dark, 10)
+        turned(a, y + p["outlet"], z, [(0, 0.0036), (0.002, 0.0036)], dark, 10)
     outward = 1 if active else -1
     rod((x, y + 0.311, z), (x + outward * 0.112, y + 0.298, z - 0.105), 0.019, steel)
     rod((x + outward * 0.094, y + 0.3, z - 0.087), (x + outward * 0.226, y + 0.275, z - 0.221), 0.026, walnut, 14)
@@ -228,9 +228,9 @@ def brew_group(x, y, z, active):
             (0.068, 0.052),
             (0.071, 0.05),
             (0.071, 0.046),
-            (0.069, 0.045),
-            (0.032, 0.041),
-            (0.012, 0.029),
+            (0.069, 0.043),
+            (0.068, p["radius"] + p["slope"] * (0.167 - p["bowl"])),
+            (p["bowl"] - 0.099, p["radius"]),
         ],
         ivory,
         40,
@@ -259,6 +259,24 @@ def brew_group(x, y, z, active):
             blue,
             6,
         )
+
+
+def pour():
+    # Green tags the liquid surface, red the threads, blue the last drops.
+    # A single mesh follows the cup volume and disappears between shots.
+    lip, bed = p["outlet"], p["bowl"]
+    n = 64
+    add(
+        [(0.043 * cos(i * 2 * pi / n), bed, -0.043 * sin(i * 2 * pi / n)) for i in range(n)],
+        [list(range(n))],
+        "00ff00",
+    )
+    for u in (-p["split"], p["split"]):
+        profile = [((bed - lip) * i / 12, 0.0024 + 0.0009 * (i / 12) ** 4) for i in range(12, -1, -1)]
+        turned(u, lip, 0, profile, "ff0000", 10)
+        oval(u, lip, 0, 0.0028, 0.0045, 0.0028, "0000ff", 10)
+    move(0, p["machine"] + p["group"], floor + p["worktop"], p["counter"] - p["tray"])
+    save("Madmum_Shot")
 
 
 def espresso(x, y, z):
@@ -514,6 +532,7 @@ roaster(*p["roaster"])
 seating()
 move(0, 0, floor, 0)
 save("Madmum_Room")
+pour()
 for x, y, z, r in pendants:
     oval(x, y + floor, z, r, r, r, "ffdc94", 14)
 save("Madmum_Led")
