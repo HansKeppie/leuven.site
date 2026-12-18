@@ -225,6 +225,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   // below their lintels. The brick rows only replace the old roof.
   let sunlight: T.Vector3 | undefined;
   let cafeContact: T.Texture | undefined;
+  const borrowed = file === besloten.file ? new T.Vector2() : undefined;
   const fire = file === baracca.file ? ovenFire() : undefined;
   let oven: T.Object3D | undefined;
   const rail = file === lukemieke.file ? new T.Vector2(-1, 0) : undefined;
@@ -263,7 +264,10 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       uRoomSize.value[j].set(length / 2, shop.position.y - .56, shop.position.y + 3.07, 3.23);
       return;
     }
-    if (file === besloten.file) {
+    if (borrowed) {
+      const reading = view?.reading;
+      const gap = reading?.held;
+      borrowed.set(gap?.x ?? 0, gap?.z ?? (reading?.wanted ? 1 : 0));
       if (uRoomCount.value >= uRooms.value.length) return;
       const i = uRoomCount.value++;
       uRooms.value[i].set(besloten.x, besloten.z, Math.sin(besloten.yaw), Math.cos(besloten.yaw));
@@ -1571,8 +1575,8 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     if (file === madmum.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       coffeeLight(surface);
     if (file === madmum.file && kind === 'ShopGlass') surface.opacity = .13;
-    if (file === besloten.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
-      comicLight(surface);
+    if (borrowed && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
+      comicLight(surface, borrowed);
     if (file === raffat.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       raffatLight(surface);
     if (fire) {

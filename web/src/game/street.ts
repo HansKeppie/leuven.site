@@ -193,6 +193,7 @@ import { lunchRoom, lunchArrival, lunchDoor } from '../../../shared/lukemieke.ts
 import { domus, domusArrival, domusDoor, taproom, tapSteps } from '../../../shared/domus.ts';
 import { pizzaOven } from './pizzaOven.ts';
 import { lunchGame } from './lunchGame.ts';
+import { issueCard } from './issueCard.ts';
 import { reservationCard } from './reservationCard.ts';
 import { reservationLayer } from './reservation.ts';
 import { tableCards } from './tableCards.ts';
@@ -1338,6 +1339,7 @@ export function enterStreet(
     pauseAtCounter();
   }, () => look.focus(), height => audio.pizzaPeel(height));
   const lunch = lunchGame(t, pauseAtCounter, () => look.focus());
+  const issues = issueCard(t, pauseAtCounter, () => look.focus());
   const booking = reservationCard(t, pauseAtCounter, () => look.focus());
   const plates = tableCards(t, scene, pauseAtCounter, () => look.focus());
   const bookmark = bookmarkGame(t, scene, pauseAtCounter, () => look.focus());
@@ -2019,6 +2021,7 @@ export function enterStreet(
       programme.start,
       oven.start,
       lunch.start,
+      issues.start,
       booking.start,
       plates.start,
       bookmark.start,
@@ -2052,6 +2055,7 @@ export function enterStreet(
     programme.panel,
     oven.panel,
     lunch.panel,
+    issues.panel,
     booking.panel,
     plates.panel,
     bookmark.panel,
@@ -2952,6 +2956,10 @@ export function enterStreet(
         e.preventDefault();
         return;
       }
+      if (issues.panel.open) {
+        issues.key(e);
+        return;
+      }
       if (landingScore.panel.open || pottery.panel.open || loop.panel.open || booking.panel.open || plates.panel.open || bookmark.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) return;
       if (oven.panel.open) {
         oven.key(e);
@@ -3029,7 +3037,7 @@ export function enterStreet(
         return;
       if (!e.repeat) {
         const cameraKey = bindings.matches('camera', e.code);
-        const clueKey = e.code === 'KeyF' && (!booking.start.hidden || !bookmark.start.hidden);
+        const clueKey = e.code === 'KeyF' && (!issues.start.hidden || !booking.start.hidden || !bookmark.start.hidden);
         if (cameraKey || clueKey || /^(Key[WASD]|Arrow|Shift)/.test(e.code)) listen();
         else unlock();
         if (cameraKey) view.click();
@@ -3054,6 +3062,7 @@ export function enterStreet(
         if (e.code === 'KeyF' && !chocolates.start.hidden) chocolates.start.click();
         if (e.code === 'KeyF' && !oven.start.hidden) oven.start.click();
         if (e.code === 'KeyF' && !lunch.start.hidden) lunch.start.click();
+        if (e.code === 'KeyF' && !issues.start.hidden) issues.start.click();
         if (e.code === 'KeyF' && !booking.start.hidden) booking.start.click();
         if (e.code === 'KeyF' && !plates.start.hidden) plates.start.click();
         if (e.code === 'KeyF' && !bookmark.start.hidden) bookmark.start.click();
@@ -3165,7 +3174,7 @@ export function enterStreet(
     // timers and other activities remain paused behind the dialog.
     const clueStep = booking.panel.open || bookmark.panel.open ? dt : 0;
     if (oven.panel.open || butterflies.field.open || card.open || photos.preview.open || sunset.panel.open ||
-        chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || lunch.panel.open || booking.panel.open || plates.panel.open || bookmark.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) dt = 0;
+        chocolates.panel.open || shopping.panel.open || puzzle.panel.open || diningGame.panel.open || wafers.panel.open || hunt.panel.open || pottery.panel.open || loop.panel.open || lunch.panel.open || issues.panel.open || booking.panel.open || plates.panel.open || bookmark.panel.open || orders.panel.open || delivery.panel.open || programme.panel.open) dt = 0;
     const nav = winter.update(grid, person, dt, traversal.heightRevision);
     if (winter.aboard && chimePending && winter.elevation() - floor(person.x, person.z) > 21.6 && audio.audible) {
       chimePending = false;
@@ -3557,6 +3566,7 @@ export function enterStreet(
     programme.start.hidden = indoors?.room !== foyer;
     oven.update(indoors?.room === pizzeria ? indoors : undefined);
     lunch.update(indoors?.room === lunchRoom ? indoors : undefined);
+    issues.update(indoors?.room === comicShop ? indoors : undefined);
     booking.update(indoors?.room === peacockRoom ? indoors : undefined);
     plates.update(indoors?.room === taproom ? indoors : undefined);
     bookmark.update(indoors?.room === bookshop ? indoors : undefined, dt);
@@ -4141,7 +4151,7 @@ export function enterStreet(
     if (waitingForChurch) action.disabled = !sanctuary.failed;
     root.classList.toggle(
       'compact-actions',
-      !oven.start.hidden || !lunch.start.hidden || !booking.start.hidden || !plates.start.hidden || !bookmark.start.hidden || !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
+      !oven.start.hidden || !lunch.start.hidden || !issues.start.hidden || !booking.start.hidden || !plates.start.hidden || !bookmark.start.hidden || !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
     );
     view.hidden = fall.active || vault.active || football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
     jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
@@ -4533,6 +4543,7 @@ export function enterStreet(
     mechelsestraat.update(x, z, traversal.heightRevision, U.uLamps.value);
     mechelsestraatShops.update(x, z, traversal.heightRevision);
     hiddenWindows.length = 0;
+    shopView.reading = issues.list;
     shopView.pizza = oven.panel.open ? oven.game : undefined;
     shopView.motionStep = reduced ? 0 : oven.panel.open ? ovenStep : dt;
     windows.update(x, z, traversal.heightRevision, shopView);
@@ -4922,6 +4933,7 @@ export function enterStreet(
     const closeUp = shopping.panel.open ? shopping.frame(windows.loadedHeight(mediterranee.file))
       : diningGame.panel.open ? diningGame.frame(windows.loadedHeight(filosofia.file))
       : lunch.panel.open ? lunch.frame()
+      : issues.panel.open ? issues.frame()
       : booking.panel.open ? booking.frame()
       : plates.panel.open ? plates.frame()
       : bookmark.panel.open ? bookmark.frame()
@@ -4930,7 +4942,7 @@ export function enterStreet(
     // These clues can refresh while the player reads them. Always put
     // the street view back before the browser presents the frame, even
     // if the player cancels between two shelf photographs.
-    const drawStreet = !closeUp || booking.panel.open || bookmark.panel.open;
+    const drawStreet = !closeUp || issues.panel.open || booking.panel.open || bookmark.panel.open;
     if (drawStreet && indoors && en.city.group.visible && streetHidden(indoors.room, cam.position, en.frustum, indoors.height)) {
       // Only the main view is occluded. Keep loading, shadow and reflection
       // passes intact and restore the tiles before any second camera runs.
@@ -4973,6 +4985,7 @@ export function enterStreet(
     players.dispose();
     rooms.dispose();
     lunch.clear();
+    issues.clear();
     booking.clear();
     plates.clear();
     bookmark.clear();

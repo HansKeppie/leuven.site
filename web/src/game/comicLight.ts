@@ -1,4 +1,5 @@
-import { Color, TextureLoader, SRGBColorSpace, type MeshStandardMaterial } from 'three';
+import { comicRacks } from './readingList.ts';
+import { Color, TextureLoader, SRGBColorSpace, type MeshStandardMaterial, type Vector2 } from 'three';
 import { U } from '../engine/env.ts';
 import { comicPlan } from '../../../shared/comics.ts';
 
@@ -27,7 +28,7 @@ const gloss = `
   }
 `;
 
-export function comicLight(surface: MeshStandardMaterial) {
+export function comicLight(surface: MeshStandardMaterial, borrowed: Vector2) {
   const covers = new TextureLoader().load('/game/materials/stripboeken.png');
   covers.flipY = false;
   covers.colorSpace = SRGBColorSpace;
@@ -36,6 +37,7 @@ export function comicLight(surface: MeshStandardMaterial) {
   surface.addEventListener('dispose', () => covers.dispose());
   surface.customProgramCacheKey = () => 'Comic shelves';
   surface.onBeforeCompile = (shader) => {
+    shader.uniforms.uBorrowed = { value: borrowed };
     shader.uniforms.uDusk = U.uLamps;
     shader.uniforms.uJacketLamp = { value: new Color(1, 0.84, 0.64) };
     shader.uniforms.uConcrete = U.uNoise;
@@ -56,7 +58,7 @@ export function comicLight(surface: MeshStandardMaterial) {
       `,
       );
     shader.fragmentShader =
-      'varying vec3 vBookshop, vReader, vJacket; uniform float uDusk; uniform vec3 uJacketLamp; uniform sampler2D uConcrete;\n' +
+      'varying vec3 vBookshop, vReader, vJacket; uniform vec2 uBorrowed; uniform float uDusk; uniform vec3 uJacketLamp; uniform sampler2D uConcrete;\n' +
       gloss +
       shader.fragmentShader
         .replace(
@@ -71,6 +73,16 @@ export function comicLight(surface: MeshStandardMaterial) {
           `
         #include <emissivemap_fragment>
         vec3 p=vBookshop-vec3(0.,${comicPlan.floor},0.);
+        // The narrow retaining rail stays in front of the gap left by
+        // the selected comic. Its yellow edge marks both featured rows.
+        if (uBorrowed.y!=0. && abs(p.y-1.436)<.163) {
+          if (abs(p.x-uBorrowed.x)<.072 && abs(p.z-uBorrowed.y)<.116) discard;
+          float centre=p.x<0.? ${comicRacks[0].centre} : ${comicRacks[1].centre};
+          if (abs(p.z-centre)<.5 && abs(abs(p.x)-2.568)<.0095 && abs(p.y-1.295)<.015) {
+            diffuseColor.rgb=vec3(.99,.52,.021);
+            totalEmissiveRadiance+=vec3(.82,.34,.0);
+          }
+        }
         float aisle=abs(p.x);
         float table=min(abs(p.z+${-comicPlan.islands[0]}),abs(p.z+${-comicPlan.islands[1]}));
         vec2 edge=max(vec2(aisle,table)-vec2(${comicPlan.width / 2},${comicPlan.length / 2}),vec2(0.));

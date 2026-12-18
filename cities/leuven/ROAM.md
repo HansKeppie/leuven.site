@@ -415,6 +415,18 @@ Run the walk below with `GLOSS=1` to compare each view twice with the same camer
 node --import tsx cities/leuven/bake/verify-comics.mjs http://127.0.0.1:8787 shots/comics
 ```
 
+#### The missing issue at Het Besloten Land
+
+[Start at the till](https://leuven.site/?roam=-85.57289,98.34825,1.00897&camera=first&pitch=-0.16). Press **F** or tap **The missing issue**. Look at the title, number and cover. Choose **Keep looking**, face the street and follow the directions to a yellow shelf. Reopen the list with **F** if you need a reminder.
+
+At the shelf press **F** and tap a cover or press **1–4**. Check the number before pressing **Enter** to take it. Try a different issue in the same series. Look for the gap on the shelf after a correct pick. Carry the book back to the red stool, press **F** to hand it in and choose **New list** to try the other aisle. Cancelling the search or leaving the shop puts the book back.
+
+The [four lists](../../web/src/game/readingList.ts) use titles printed on the shop model. [Check the positions against the cover sheet](tests/readingList.test.ts) and [walk both aisles with keyboard and touch](bake/verify-issue.mjs).
+
+```sh
+node --import tsx cities/leuven/bake/verify-issue.mjs http://127.0.0.1:8787 shots/issue
+```
+
 ### Raffat at Naamsestraat 45
 
 [Face the planted sign at dusk](https://leuven.site/?roam=1.43463,333.92969,-1.6543&camera=first&pitch=0.28&light=dusk) or search **Explore** for **Raffat**. Walk under the hanging plants, up three low steps and past the [peacock mural](https://leuven.site/?roam=11.67999,335.49243,-3.1243&camera=first&pitch=-0.10). Follow the diagonal floorboards to the bar. Turn left, then left again and climb the 17 steps to [look down into the entrance](https://leuven.site/?roam=10.15541,333.68519,1.48729&camera=first&pitch=-0.42&light=dusk&torch=off). The stair and the upper table share a landing. The rail stops a sprint. Walk back down or press **E** to return to the street.

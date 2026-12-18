@@ -1,3 +1,4 @@
+import type { ReadingList } from './readingList.ts';
 import { mokBar, mokPlan } from '../../../shared/mok.ts';
 import { coffeeHouse, coffeePlan } from '../../../shared/madmum.ts';
 import type { Pizza } from './pizza.ts';
@@ -22,6 +23,7 @@ export type StreetView = {
   frustum: Frustum;
   motionStep?: number;
   pizza?: Pizza;
+  reading?: ReadingList;
   hiddenWindows?: HiddenWindow[];
 };
 export type RevealShop = (view?: StreetView) => void;
