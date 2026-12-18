@@ -355,6 +355,12 @@ The [interior photos](SOURCES.md) guide the finishes. The ground floor is open t
 
 [Stand under the glass rack at dusk](https://leuven.site/?roam=175.05796,133.99478,2.36841&camera=first&pitch=0.19&light=dusk) and sidestep along the counter. The two brass lamps leave narrow moving reflections on the 36 glasses. Look through the rims at the wooden shelves and down at the six enamel tap badges. The [glassware test](tests/domus.test.ts) checks both rails under each foot. [Compare both ends of the bar in daylight and at dusk](bake/verify-goblets.mjs). The rack used one draw per frame on mini over 91 frames.
 
+#### Set the tables at Domus
+
+[Start at the brass taps](https://leuven.site/?roam=175.11521,134.05065,2.36841&camera=first&pitch=-0.16&light=dusk). Press **F** or tap **Set the tables**. The card shows the empty mat and the print above the table. Walk along the aisle, move towards that table and choose **Lay the plate**. Pick the seat closest to the bar or the door. A wrong guess keeps the plate in your hands. **Another clue** gives directions from the entrance.
+
+Collect the next plate at the bar. After three correct settings the lunch shift ends. Leaving Domus or choosing **End shift** restores the dining room. [Check the routes](tests/tableService.test.ts) and [play the shift on keyboard and in Dutch on touch](bake/verify-table-service.mjs).
+
 ### Barbóék at Schrijnmakersstraat 17
 
 [Start at the arch](https://leuven.site/?roam=40.95955,-116.70645,0.4766&camera=first&pitch=0.16) or search Explore for **Barbóék**. Walk between the books in the passage and turn right after the open door. Follow the shelves to the gap by the chandelier. Turn left to [see the blackboard and the book table](https://leuven.site/?roam=39.32815,-127.53473,-0.32899&camera=first&pitch=-0.16).

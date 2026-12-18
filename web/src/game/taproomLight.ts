@@ -1,26 +1,38 @@
-import { MeshBasicMaterial } from 'three';
+import { MeshBasicMaterial, Mesh, Vector2, type Scene } from 'three';
 import type { MeshStandardMaterial } from 'three';
 import { domusPlan } from '../../../shared/domus.ts';
 import { U } from '../engine/env.ts';
+
+const emptyPlaces = new WeakMap<MeshStandardMaterial, Vector2>();
+
+export function setEmptyPlace(scene: Scene, setting?: { x: number; plate: number }) {
+  const mesh = scene.getObjectByName('Domus_Room');
+  if (mesh instanceof Mesh) emptyPlaces.get(mesh.material)?.set(setting?.x ?? 0, setting?.plate ?? 0);
+}
 
 // All six tables share the same place settings and chair spacing.
 // Fold the floor into one bay to evaluate the contacts below their
 // legs, avoiding a texture upload or a light per table.
 export function taproomLight(surface: MeshStandardMaterial) {
+  const empty = new Vector2();
+  emptyPlaces.set(surface, empty);
   surface.customProgramCacheKey = () => 'Domus chandeliers';
   surface.onBeforeCompile = (shader) => {
+    shader.uniforms.uEmptyPlace = { value: empty };
     shader.uniforms.uDusk = U.uLamps;
     shader.uniforms.uOak = U.uNoise;
     shader.vertexShader =
       'varying vec3 vTaproom;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTaproom=position;');
     shader.fragmentShader =
-      'varying vec3 vTaproom; uniform float uDusk; uniform sampler2D uOak;\n' +
+      'varying vec3 vTaproom; uniform vec2 uEmptyPlace; uniform float uDusk; uniform sampler2D uOak;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `
       #include <emissivemap_fragment>
       vec3 p=vTaproom-vec3(0.,${domusPlan.floor},0.);
+      // Only a plate lies within 14 cm of its centre, above the placemat.
+      if(uEmptyPlace.x!=0. && p.y>.7967 && p.y<.827 && distance(p.xz,uEmptyPlace)<.14) discard;
       float bay=clamp(floor((-p.z-.915)/2.49),0.,p.x>0.?1.:3.);
       vec2 q=abs(vec2(p.x-(p.x>0.?1.59:-1.64),p.z+2.16+bay*2.49));
       float edge=min(2.4-abs(p.x),p.z+12.32);
