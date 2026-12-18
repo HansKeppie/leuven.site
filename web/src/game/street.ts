@@ -198,6 +198,7 @@ import {
 } from '../../../shared/muntstraat.ts';
 import { restaurantStreet } from './muntstraat.ts';
 import { chairs, dinnerTrail, towardNextTable } from './dining.ts';
+import { bikeRacks, type ParkedBike } from './bikeRack.ts';
 import { bikeStart, canRemount, cycleMotion, cycleStep, dismount, mount, parkBike, type Cycle } from './cycling.ts';
 import { circuitMenu, type StationCircuit } from './stationCircuit.ts';
 import { stationHotels } from './stationHotels.ts';
@@ -573,7 +574,8 @@ export function enterStreet(
   let seatFacing = 0;
   let cycle: Cycle | undefined;
   let lastRide: Cycle['taken'];
-  let parkedBike: ReturnType<typeof parkBike> | undefined;
+  const racks = bikeRacks(playerFloor);
+  let parkedBike: ParkedBike | undefined = racks.restore();
   let take: ReturnType<typeof people.offer>;
   let motorBrake = false;
   let bikeHint = 0,
@@ -1219,6 +1221,22 @@ export function enterStreet(
     people.pickup(person, bikePaths) ??
     (parkedBike && canRemount(bikePaths, playerFloor, person, parkedBike) ? parkedBike : undefined);
   const remount = h('button', { class: 'roam-action', hidden: true, onclick: () => cycleRide() }, 'Remount bike (C)');
+  const findBike = h('button', {
+    class: 'roam-bus',
+    hidden: true,
+    onclick: () => {
+      const rack = parkedBike?.rack;
+      if (!rack) return;
+      card.close();
+      places.setMarker(rack.marker);
+      look.focus();
+    },
+  }, 'Find my bike');
+  function leaveRack() {
+    if (!parkedBike?.rack) return;
+    if (places.marker === parkedBike.rack.marker) places.setMarker();
+    racks.remember();
+  }
   const loop = circuitMenu(() => {
     card.close();
     stop();
@@ -1245,9 +1263,13 @@ export function enterStreet(
           look.focus();
           return;
         }
-        parkedBike = parkBike(person, cycle);
+        parkedBike = racks.nearest(bikePaths, person, stop, cycle) ?? parkBike(person, cycle);
         Object.assign(person, stop);
-        strideYaw = person.yaw = cycle.yaw;
+        strideYaw = person.yaw = parkedBike.rack?.yaw ?? cycle.yaw;
+        if (parkedBike.rack) {
+          racks.remember(parkedBike.rack);
+          speech.announce('Bike parked · ' + parkedBike.rack.side);
+        }
       }
       bikeHint = 0;
       cycle = undefined;
@@ -1278,6 +1300,7 @@ export function enterStreet(
         cycle.fallen = cycle.impact = 0;
         if (circuit) cycle.circuit = circuit;
         tips.close();
+        leaveRack();
         parkedBike = undefined;
       } else bikeHint = performance.now() + 2400;
     }
@@ -1882,6 +1905,7 @@ export function enterStreet(
       ['diest', visitInno],
       ['woensdag', visitFlorist],
       ['woensdag', visitRemy, 'de becker remyplein kessel lo plein zonder markt ordinary square'],
+      ['cycling', findBike, 'bicycle bike cycling parking fiets fietsenstalling gasthuisberg uz'],
       ['bakfiets', breadRide],
       ['martelarenplein', loop.visit, 'cycling circuit bicycle loop bike station fietsronde fietsen rondje martelarenplein'],
       ['muziekkiosk', concert],
@@ -2009,7 +2033,7 @@ export function enterStreet(
       else if (wafers.run.pin && places.marker === wafers.run.pin) {
         wafers.run.cancel();
         places.setMarker();
-      } else if (places.marker === platformMarker) places.setMarker();
+      } else if (places.marker === platformMarker || places.marker === parkedBike?.rack?.marker) places.setMarker();
       look.focus();
     },
   }, 'Cancel walk');
@@ -2058,6 +2082,8 @@ export function enterStreet(
         );
         planner.walk.hidden = places.localBike.hidden || !!cycle?.round;
         sunset.start.hidden = places.localBike.hidden || !!cycle || person.riding || !!currentJump;
+        findBike.hidden = !parkedBike?.rack;
+        if (parkedBike?.rack) findBike.textContent = 'Find my bike · ' + parkedBike.rack.side;
         places.localBike.textContent = cycle ? 'Dismount bike' : remount.hidden ? 'Ride a bike here' : 'Remount bike';
         winterWalk.textContent = winter.active ? 'Back to Ferris wheel' : 'Leuvense Kerstmarkt · Ferris wheel';
         endWinter.hidden = !winter.active;
@@ -3770,7 +3796,10 @@ export function enterStreet(
     }
     if (cycle?.impact && !onRamp && fall.start(cycle, person, ridingSpace)) {
       if (cycle.taken) lastRide = cycle.taken;
-      else parkedBike = { x: person.x, z: person.z, bike: cycle };
+      else {
+        leaveRack();
+        parkedBike = { x: person.x, z: person.z, bike: cycle };
+      }
       cycle = undefined;
       stop();
     }
@@ -4160,9 +4189,10 @@ export function enterStreet(
       standInBasket(follow.model.root, park.balloon);
       if (!trip.inside) follow.model.update(dt, 0, false, { kind: 'balloon', motion: trip.motion.balance });
     }
-    if (parkedBike && Math.hypot(parkedBike.x - x, parkedBike.z - z) < 100) {
-      const { bike, x: bx, z: bz } = parkedBike;
-      follow.bike.update(bike, bx, playerFloor(bx, bz), bz, reduced);
+    if (parkedBike && (!cycle || cycle.taken) && Math.hypot(parkedBike.x - x, parkedBike.z - z) < 100) {
+      const { bike, rack } = parkedBike;
+      const { x: bx, z: bz } = rack?.frame ?? parkedBike;
+      follow.bike.update(bike, bx, (rack?.surface ?? playerFloor)(bx, bz), bz, reduced, rack);
     }
     // A fallen delivery bike stays at the crash site until the round resumes.
     fishMarket.update(x, z, traversal.heightRevision, dt, cycle ?? parkedBike?.bike, follow.bike.root);
@@ -4870,8 +4900,9 @@ export function enterStreet(
     }
     loop.badge.hidden = !gateVisible;
     destination.hidden = !!flight.mode || !pin;
-    cancelWalk.hidden = destination.hidden || (pin !== platformMarker && pin !== wafers.run.pin && pin !== delivery.run.pin);
-    if (!cancelWalk.hidden) setText(cancelWalk, pin === platformMarker ? 'Cancel walk' : 'End delivery');
+    const markedWalk = pin === platformMarker || pin === parkedBike?.rack?.marker;
+    cancelWalk.hidden = destination.hidden || (!markedWalk && pin !== wafers.run.pin && pin !== delivery.run.pin);
+    if (!cancelWalk.hidden) setText(cancelWalk, markedWalk ? 'Cancel walk' : 'End delivery');
     if (pin && !flight.mode) {
       const metres = Math.round(route?.metres ?? Math.hypot(pin.x - x, pin.z - z));
       const distance = metres < 1000 ? metres + ' m' : (metres / 1000).toFixed(1) + ' km';
@@ -5229,7 +5260,7 @@ export function enterStreet(
       shadowCasters.push(follow.bike.root);
       if (parkedBike) {
         const { x, y, z } = follow.bike.root.position;
-        contacts.add(x, y, z, parkedBike.bike.yaw, false, 1, 0.6, 1.9);
+        contacts.add(x, y, z, parkedBike.rack?.yaw ?? parkedBike.bike.yaw, false, 1, 0.6, 1.9);
       }
     }
     if (follow.board.root.visible) shadowCasters.push(follow.board.root);

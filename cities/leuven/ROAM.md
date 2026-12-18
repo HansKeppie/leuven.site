@@ -678,12 +678,17 @@ node --import tsx cities/leuven/bake/verify-clinic-route.mjs http://localhost:87
 
 Start on [Ring Zuid](https://leuven.site/?roam=-1568,29.9,1.66164&camera=first&pitch=-0.04&light=day&torch=off). Compare [Oost beside the bus lane](https://leuven.site/?roam=-1680,59,2.12132&camera=first&pitch=-0.04&light=day&torch=off) and [West after dark](https://leuven.site/?roam=-2280,344,-1.76131&camera=first&pitch=-0.09&light=night&torch=off). Both car parks have signs and nearby covered racks, with [a bank of bicycles at Oost](https://leuven.site/?roam=-1732.62789,13.56323,2.20501&camera=first&pitch=-0.17&light=day&torch=off). The garages are scenery. The wayfinding reflects the playable roads and does not track construction or traffic diversions.
 
+[Park at Oost](https://leuven.site/?roam=-1735.09371,17.88107,1.444&camera=first&pitch=-0.39&light=day&torch=off) or [park at West](https://leuven.site/?roam=-2236.605,357.70,0&camera=first&pitch=-0.39&light=day&torch=off). Press **C** to start cycling and **C** again to dismount in front of the rack. On touch, use **Ride a bike here** and **Dismount bike** in Explore. The blue bicycle goes into a free slot. After visiting Spoed, choose **Find my bike** in Explore. Follow the line and press **C** or tap **Remount bike** to ride away. Cancelling the walk keeps the spot. Starting a new personal ride elsewhere frees it.
+
+The [parking code](../../web/src/game/bikeRack.ts) saves only a known rack and slot on this device. The [route tests](tests/bikeRack.test.ts) cover both walks from Spoed and all twelve free slots. The [browser walk](bake/verify-bike-rack.mjs) checks Dutch and English, reloading, both ways to remount and starting a new ride.
+
 [Ride towards Spoed](https://leuven.site/?roam=-1993.19529,354.03338,2.02675&camera=first&pitch=-0.09&light=day&torch=off) with **C** and **W**. Watch the front wheel rise over the crossing and look right for the green drop-off posts by the entrance. The two raised crossings use a [shared ten-centimetre rise](../../shared/gasthuisberg.ts) for street travel and [painted paving](../../web/src/game/campusDetails.ts). The [browser walk](bake/verify-campus-details.mjs) tests the two approaches, a wet night, the bicycle racks, both directions across the platform lane and a touch visit.
 
 [Face the Oost sign after dark](https://leuven.site/?roam=-1680,59,2.12132&camera=first&pitch=0.07&light=night&torch=off). Press **T** and pan sideways. Select **Rain** to see the lettering in the paving. The [sign material](../../web/src/game/signSheet.ts) returns light towards the torch or headlamp and fades as the viewpoint moves away from that axis. Its response is an artistic approximation of [retroreflection](https://highways.dot.gov/safety/other/visibility/nighttime-visibility-sign-retroreflectivity-frequently-asked-questions).
 
 ```sh
-npm test -- cities/leuven/tests/campusDetails.test.ts cities/leuven/tests/clinicRoute.test.ts cities/leuven/tests/reflectiveSigns.test.ts
+npm test -- cities/leuven/tests/campusDetails.test.ts cities/leuven/tests/clinicRoute.test.ts cities/leuven/tests/reflectiveSigns.test.ts cities/leuven/tests/bikeRack.test.ts
+node --import tsx cities/leuven/bake/verify-bike-rack.mjs http://localhost:8787 shots/bike-rack
 node --import tsx cities/leuven/bake/verify-reflective-signs.mjs http://localhost:8787 shots/reflective-signs
 node --import tsx cities/leuven/bake/verify-campus-details.mjs http://localhost:8787 shots/campus
 ```

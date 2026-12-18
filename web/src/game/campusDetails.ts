@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { campusCrossings, campusPoint } from '../../../shared/gasthuisberg.ts';
+import { rackSpacing, residentBikes, slabRise } from './bikeRack.ts';
 import { streetModel } from './streetModel.ts';
 
 type Crossing = (typeof campusCrossings)[number];
@@ -107,7 +108,7 @@ export function bollard() {
 export function bikeParking(west: boolean) {
   const m = streetModel();
   const post = '#d5b779';
-  const bikes = [-4, -3, 0, 2, 4];
+  const bikes = residentBikes;
   // Bake the shade against the rear slats and the two small contact
   // patches under each parked bicycle into the slab's vertex colours.
   const slab = new T.BoxGeometry(7.88, 0.23, 2.88, 66, 1, 24).translate(0, -0.071, 0);
@@ -120,7 +121,7 @@ export function bikeParking(west: boolean) {
     const edge = Math.max(Math.abs(u) - 2.89, d - 0.28);
     let factor = 0.4 + 0.6 * T.MathUtils.smoothstep(edge, -0.6, 1.08);
     for (const slot of bikes) {
-      const offset = (u - slot * 0.595) / 0.121,
+      const offset = (u - slot * rackSpacing) / 0.121,
         wheel = (Math.abs(d) - 0.545) / 0.234;
       factor *= 1 - 0.76 * Math.exp(-offset * offset - wheel * wheel);
     }
@@ -140,7 +141,7 @@ export function bikeParking(west: boolean) {
   for (const x of [-1.8, 1.8]) m.box(x, 2.49, 0.33, 2.23, 0.038, 0.119, '#fff6bb');
   m.box(0, 0.137, -0.75, 6.65, 0.115, 0.12, steel);
   for (let i = -5; i <= 5; i++) {
-    const x = i * 0.595,
+    const x = i * rackSpacing,
       h = i % 2 ? 0.54 : 0.38;
     for (const a of [-0.067, 0.067]) {
       m.rod([x + a, 0.098, -0.2], [x + a, h, -0.7], 0.025, zinc);
@@ -174,7 +175,7 @@ export function bikeParking(west: boolean) {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
       z = pos.getZ(i);
-    const y = west ? Math.max(0.018 * x + 0.107 * z, -0.05 * x + 0.164 * z - 0.093) : -0.006 * x - 0.017 * z;
+    const y = slabRise(west, x, z);
     pos.setY(i, pos.getY(i) + y);
   }
   g.computeVertexNormals();
