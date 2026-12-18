@@ -25,9 +25,9 @@ function pipeline() {
   const post = new Post(renderer as unknown as WebGLRenderer);
   post.aoOn = false;
   const camera = new PerspectiveCamera(65, 1, 0.1, 1500);
-  function frame(contactAO: boolean) {
+  function frame(contactAO: boolean, mistGain?: number) {
     passes.length = 0;
-    post.render(new Scene(), camera, { contactAO, night: 0, soft: 0, dist: 5, time: 0, expo: 1, flash: 0 });
+    post.render(new Scene(), camera, { contactAO, mistGain, night: 0, soft: 0, dist: 5, time: 0, expo: 1, flash: 0 });
     return passes;
   }
   return { post, frame };
@@ -64,4 +64,20 @@ it('does not apply the previous contact pass when occlusion is turned off', () =
   const map = frame(false);
   expect(map[0].material.uniforms.contact.value).toBe(0);
   expect(grade.uniforms.aoK.value).toBe(1);
+});
+
+it('fades shafts inside the doorway independently of wet reflections without another draw', () => {
+  const { post, frame } = pipeline();
+  post.size(721, 405, 721, 405);
+  const count = frame(true).length;
+  for (const [gain, expected] of [[0, 0], [0.42, 0.42], [undefined, 1]]) {
+    const passes = frame(true, gain);
+    const grade = passes.find((p) => p.material.uniforms.mistGain)!.material;
+    expect(grade.uniforms.mistGain.value).toBe(expected);
+    expect(grade.uniforms.reflections.value).toBe(1);
+    expect(passes).toHaveLength(count);
+  }
+  post.reflOn = false;
+  const grade = frame(true).find((p) => p.material.uniforms.mistGain)!.material;
+  expect(grade.uniforms.mistGain.value).toBe(0);
 });

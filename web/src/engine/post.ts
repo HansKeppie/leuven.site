@@ -80,6 +80,7 @@ export class Post {
     uniform mat4 worldFromClip,clipFromWorld; uniform float reflections; uniform vec3 eye,uFogCol; uniform float uStreet,uFogDen,uHaze,uFocusDist;
     uniform vec4 uHeightBox; uniform sampler2D uNoise;
     uniform highp sampler2DShadow uShadowMap;
+    uniform float mistGain;
     uniform mat4 uShadowMat;
     uniform float uShadowOn,uShower,streetClock;
     uniform vec4 uFootfalls[4];
@@ -95,21 +96,33 @@ export class Post {
       // look: a firmer toe by day for clarity, a gentler one at night so the dark keeps its colour
       float l=dot(v,vec3(.2126,.7152,.0722)); v=pow(max(v,0.),vec3(mix(1.44,1.27,soft))); v=l+(v-l)*mix(1.34,1.42,night); return I*clamp(v,0.,1.); }
     // Integrate light through the city shadow atlas. Transform the ray once.
-    vec3 sunMist(vec3 dir,float distanceToSurface) {
-      if(reflections<.5 || uShadowOn<.5 || distanceToSurface<2.)return vec3(0.);
+    float sunMist(vec3 dir,float distanceToSurface) {
+      if(distanceToSurface<2.)return 0.;
       float forward=max(0.,dot(dir,uSunDisc));
       float phase=.12+.34*pow(forward,4.)+1.12*pow(forward,22.);
       float reach=min(distanceToSurface,68.);
       vec3 start=(uShadowMat*vec4(eye,1.)).xyz*.5+.5;
       vec3 delta=(uShadowMat*vec4(dir*reach,0.)).xyz*.5;
-      float jitter=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      // A fixed two-axis sequence spreads the four offsets in each
+      // fragment quad without adding another texture or temporal noise.
+      float jitter=fract(dot(gl_FragCoord.xy,vec2(.262731,.41421356)));
       float light=0.;
       for(int i=0;i<9;i++){
         float f=(float(i)+jitter)/9.;
         vec3 q=start+delta*f;
         light+=texture(uShadowMap,q)*(1.-f*.45);
       }
-      return uSunCol*(light/45.)*phase*(1.-exp(-reach*.008))*(1.-.7*uShower);
+      return (light*mistGain/45.)*phase*(1.-exp(-reach*.008))*(1.-.7*uShower);
+    }
+    float softenMist(float v,float z){
+      // Reconstruct from the two adjacent lanes of this quad. Derive
+      // their directions from parity so flipped and odd targets agree.
+      vec2 side=1.-2.*mod(floor(gl_FragCoord.xy),2.);
+      vec2 delta=-.5*side*vec2(dFdx(side.x),dFdy(side.y));
+      vec2 dz=vec2(dFdx(z),dFdy(z))*delta;
+      // Use the pair's shared mean depth on both sides of a silhouette.
+      vec2 gate=1.-smoothstep(vec2(.003),vec2(.02),abs(dz)/max(vec2(1.),z+.5*dz));
+      return v+.22*dot(gate*delta,vec2(dFdx(v),dFdy(v)));
     }
     // A randomly timed capillary wave in each world-space patch of standing water.
     vec2 ripple(vec2 p){
@@ -169,7 +182,11 @@ export class Post {
       vec4 w=worldFromClip*vec4(vUv*2.-1.,depth*2.-1.,1.);
       vec3 world=w.xyz/w.w, ray=world-eye;
       vec3 N=normalize(cross(dFdx(world),dFdy(world)));
-      vec3 shafts=sunMist(normalize(ray),length(ray));
+      vec3 shafts=vec3(0.);
+      if(mistGain>0. && uShadowOn>.5){
+        float reach=length(ray);
+        shafts=uSunCol*softenMist(sunMist(normalize(ray),reach),reach);
+      }
       if(depth>=1.)return c+shafts;
       // Only trace through depressions on upward facing pavement. Fade at the
       // border and reject foreground objects that occlude the reflected ray.
@@ -257,6 +274,7 @@ export class Post {
   constructor(private r: THREE.WebGLRenderer) {
     const { uStreet, uFogCol, uFogDen, uHaze, uFocusDist, uHeightBox, uNoise } = U;
     Object.assign(this.mGrade.uniforms, twilightUniforms, {
+      mistGain: { value: 0 },
       uFootfalls: U.uFootfalls, streetClock: U.uTime, uShadowMap: U.uShadowMap, uShadowMat: U.uShadowMat, uShadowOn: U.uShadowOn,
       uSunCol: U.uSunCol, uSunDir: U.uSunDir, uShower: U.uShower, uAwningFloor: U.uAwningFloor, uStreet, uFogCol, uFogDen, uHaze, uFocusDist, uHeightBox, uNoise });
     this.quad.frustumCulled = false; this.scene.add(this.quad);
@@ -339,7 +357,7 @@ export class Post {
   }
 
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }
-  render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, o: { night: number; soft: number; dist: number; time: number; expo: number; flash: number; contactAO?: boolean }) {
+  render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, o: { night: number; soft: number; dist: number; time: number; expo: number; flash: number; mistGain?: number; contactAO?: boolean }) {
     const r = this.r; r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); const D = this.rt.depthTexture;
     const aoEnabled = this.aoOn || o.contactAO;
     if (aoEnabled) {
@@ -365,6 +383,7 @@ export class Post {
     }
     const u = this.mGrade.uniforms; u.t.value = this.rt.texture; u.d.value = D; u.a.value = this.ao2.texture; u.b.value = up.texture; u.m1.value = this.mips[0].texture; u.m2.value = (this.mips[1] ?? this.mips[0]).texture;
     u.reflections.value = this.reflOn ? 1 : 0;
+    u.mistGain.value = this.reflOn ? (o.mistGain ?? 1) : 0;
     u.clipFromWorld.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     u.worldFromClip.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
     u.eye.value.setFromMatrixPosition(cam.matrixWorld);

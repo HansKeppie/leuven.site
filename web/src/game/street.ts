@@ -5268,6 +5268,8 @@ export function enterStreet(
       time: now / 1000,
       flash: 0,
       contactAO: en.post.aoOn,
+      // Fade the outdoor shafts as the camera crosses a shop threshold.
+      mistGain: indoors ? 1 - THREE.MathUtils.smoothstep(Math.min(-indoors.d, -indoors.room.local(cam.position).d), 0, 1.2) : 1,
     };
     const closeUp = shopping.panel.open ? shopping.frame(windows.loadedHeight(mediterranee.file))
       : diningGame.panel.open ? diningGame.frame(windows.loadedHeight(filosofia.file))

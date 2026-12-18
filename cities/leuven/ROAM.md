@@ -443,6 +443,20 @@ node --import tsx cities/leuven/bake/verify-bar-exposure.mjs http://127.0.0.1:87
 node --import tsx cities/leuven/bake/verify-pepas-light.mjs http://127.0.0.1:8787 shots/pepas-light
 ```
 
+## Morning mist in Sint-Donatuspark
+
+[Stand beside the pond](https://leuven.site/?roam=176.66,520.48,-1.42&camera=first&pitch=0.25&light=morning&torch=off). Choose **Clear**, turn slowly from the path towards the [upper canopy](https://leuven.site/?roam=176.66,520.48,-1.06&camera=first&pitch=0.53&light=morning&torch=off) and stop. Check that the light between the branches stays still and that nearby people keep their outlines. In a shop the shafts fade as both you and the camera cross the threshold.
+
+The [mist shader](../../web/src/engine/post.ts) takes nine samples along each viewing ray. It borrows some light from the two neighbouring fragments in the same quad. A relative depth difference of 2% cuts off that contribution. A trial with a 64 by 64 blue-noise texture improved a flat test patch but increased error among the trees. The shipped offsets use a fixed sequence computed from the pixel coordinates.
+
+The [comparison](bake/verify-sun-mist.mjs) renders both versions against the same street depth and shadow map. It isolates the shafts, checks a sharp depth boundary and measures the smoothed squared error against a 72-sample reference. On the local seven-view park walk this error fell by 8.5%. The denser reference runs only in the check.
+
+```sh
+npm test -- cities/leuven/tests/contactShadows.test.ts cities/leuven/tests/shopExposure.test.ts
+node --import tsx cities/leuven/bake/verify-sun-mist.mjs http://127.0.0.1:8787 shots/sun-mist
+node --import tsx cities/leuven/bake/verify-wet-rays.mjs http://127.0.0.1:8787 shots/wet-rays
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.
