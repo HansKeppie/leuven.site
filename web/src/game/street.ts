@@ -215,6 +215,7 @@ import { friesTicket } from './friesTicket.ts';
 import { orderCounter } from './chipOrders.ts';
 import { shopExposure } from './shopExposure.ts';
 import { frituur } from './pepas.ts';
+import { chipCustomers } from './chipCustomers.ts';
 import { shopRooms } from './shopRooms.ts';
 import { chocolateCounter } from './chocolates.ts';
 import { doorstep, nearVenue, shopWalk, type Venue } from './venues.ts';
@@ -580,6 +581,7 @@ export function enterStreet(
     .catch(() => {});
   const rooms = shopRooms(scene, floor);
   const reflectHeadlights = wetHeadlights();
+  const customers = chipCustomers(scene, floor, audio);
   const fries = frituur(scene, floor, (mesh) => en.r.compileAsync(mesh, cam, scene));
   const exposure = shopExposure();
   const factory = stellaTour(scene, () => {
@@ -4921,6 +4923,7 @@ export function enterStreet(
       else if (!car.driving && !flight.mode && !boat && !winter.aboard && !football.active)
         contacts.add(x, ground + entranceLift + (stepped ? climbSteps : 0), z, yaw, false, 1.2 * jumpShadow(airborne?.phase), 1.08, 1.23);
     }
+    customers.update(person, dt, fries.ready ? fries.height : undefined, U.uShower.value, contacts, shadowCasters);
     const friend = delivery.friend;
     if (friend) {
       const { root } = friend;
@@ -5062,6 +5065,7 @@ export function enterStreet(
     plates.clear();
     bookmark.clear();
     delivery.clear();
+    customers.dispose();
     fries.dispose();
     windows.dispose();
     areas.dispose();

@@ -65,7 +65,7 @@ export function standingMotion(figure: Object3D, seed: number) {
       }
       applied = false;
     },
-    apply(dt: number, weight: number, walk = 0) {
+    apply(dt: number, weight: number, walk = 0, towards?: number) {
       if (!weight && !walk) return;
       for (const { bone, position, rotation } of saved) {
         position.copy(bone.position);
@@ -73,7 +73,10 @@ export function standingMotion(figure: Object3D, seed: number) {
       }
       applied = true;
       time += dt * rate;
-      if (walk) {
+      if (towards !== undefined) {
+        neck.quaternion.premultiply(turn.setFromAxisAngle(yaw, towards * 0.84));
+        waist.quaternion.premultiply(turn.setFromAxisAngle(twist, towards * 0.16));
+      } else if (walk) {
         const look = walk * (0.78 + 0.22 * Math.sin(time * 1.6));
         neck.quaternion.premultiply(turn.setFromAxisAngle(yaw, glance.turn * look));
         neck.quaternion.premultiply(turn.setFromAxisAngle(pitch, glance.tilt * look));
@@ -81,7 +84,7 @@ export function standingMotion(figure: Object3D, seed: number) {
       if (!weight) return;
       const breath = Math.sin(time * 1.52 + 0.19 * Math.sin(0.63 * time));
       const lean = balance(dt) * weight,
-        gaze = look(dt) * weight;
+        gaze = towards === undefined ? look(dt) * weight : 0;
       const dx = 0.031 * lean;
       pelvis.position.addScaledVector(lateral, dx);
       waist.position.addScaledVector(shift, dx);

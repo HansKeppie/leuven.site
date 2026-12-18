@@ -806,6 +806,12 @@ Walk in from the sun and turn left towards the till. The view brightens graduall
 
 With sound on, pause on the doormat. Traffic and rain recede as the fryer becomes audible behind the till. The tile gives a shorter tap than the pavement. **Ambience** controls the fryer and **Effects** controls your footsteps. [Cross the threshold ten times, check the levels and mute both channels](bake/verify-fryer.mjs).
 
+#### Passing in the Pepas doorway
+
+[Stand on the mat facing the counter](https://leuven.site/?roam=-2.49552,298.59820,0.63755&camera=first&pitch=-0.13). Take a short step forward and wait. One customer holds back inside while the other waits on the pavement. Back up with **S** or the touch stick and watch them look across, pass shoulder to shoulder and move back to the middle of the path. The two customers react to your own movements in this browser.
+
+[Replay the turn at 30, 60 and 120 fps](tests/chipQueue.test.ts). Both paths matched at every tenth of a second for 40 seconds. The route follows the same opening as the player, with a tighter lane at the glass. The animation uses the distance travelled around the corner and sideways. [Walk through and back](bake/verify-pepas.mjs) with `CUSTOMERS=1` to check the wait, the crossing, the two street approaches, keyboard, touch and saved progress.
+
 #### Pack orders at Pepas
 
 At the counter, press **F** or tap **Pack orders**. Read the ticket, choose **Start packing**, then pick a snack, a portion of fries and a sauce. **Check ticket** lets you look again without losing your choices. **Hand over** checks the tray and points out the first item to fix. Finish all three orders to see how many you got right on the first attempt. You can close the game at any time.
