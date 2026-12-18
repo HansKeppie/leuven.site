@@ -251,7 +251,22 @@ async function run(label, touch, rolling, drop) {
         console.log(label, 'waiting for a clear door');
       }
       await button('Park and exit (E)').waitFor({ timeout: 18000 });
+      // On a slow touch frame the bus can reach the door between Playwright's
+      // actionability check and pointerdown. Retry only a tap that landed on
+      // the disabled clearance warning. An ignored enabled tap must still fail.
+      if (touch) await page.evaluate(() => {
+        window.blockedExitTap = false;
+        document.addEventListener('pointerdown', (event) => {
+          const target = event.target.closest('button');
+          window.blockedExitTap = target?.disabled && target.textContent === 'Move for door clearance';
+        }, { capture: true, once: true });
+      });
       await click('Park and exit (E)', 'e');
+      if (touch && await page.evaluate(() => window.blockedExitTap)) {
+        console.log(label, 'door blocked at pointerdown, waiting for the bus to pass');
+        await button('Park and exit (E)').waitFor({ timeout: 18000 });
+        await click('Park and exit (E)', 'e');
+      }
       // A bus may pass the closed door as soon as both feet are back
       // on the pavement. Wait for walking controls, independent of when
       // it will be safe to open the door again.

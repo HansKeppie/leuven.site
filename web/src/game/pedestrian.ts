@@ -27,13 +27,34 @@ import {
 import { receiveStreetSun } from './streetLighting.ts';
 import { boardClips, type BoardWeights } from './boardStance.ts';
 
+// A glTF texture has flipY off, straight alpha and its own colour space.
+// Preserve all three while preparing the large atlases before first use.
+export async function prepareActorMap(map: T.Texture<HTMLImageElement | ImageBitmap>) {
+  if (map.image.width < 512 || typeof createImageBitmap !== 'function') return;
+  try {
+    map.image = await createImageBitmap(map.image, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  } catch {
+    // A browser may support bitmaps but decline these conversion options.
+    // The source image can still be uploaded normally.
+  }
+}
+
 const cache = new Map<string, Promise<GLTF>>();
 export function modelFile(name: string) {
   const existing = cache.get(name);
   if (existing) return existing;
   const loader = new GLTFLoader();
   loader.register((parser) => {
-    parser.textureLoader = new T.TextureLoader(parser.options.manager);
+    const textures = new T.TextureLoader(parser.options.manager);
+    // Keep embedded images on the normal image-loading path. The actor
+    // rig owns one cached copy of each atlas for the lifetime of the city.
+    if (name === 'Survivor' && typeof createImageBitmap === 'function') {
+      const load = textures.load.bind(textures);
+      textures.load = (url, done, progress, fail) => load(url, (texture) => {
+        void prepareActorMap(texture).then(() => done?.(texture));
+      }, progress, fail);
+    }
+    parser.textureLoader = textures;
     return { name: 'LeuvenEmbeddedImages' };
   });
   const file = loader.loadAsync(gameAsset(name + '.glb')).then((gltf) => {

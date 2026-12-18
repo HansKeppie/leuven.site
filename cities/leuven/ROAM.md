@@ -79,6 +79,34 @@ DRY=1 TRIALS=1 node --import tsx cities/leuven/bake/verify-spray-start.mjs http:
 SLOW=1 TRIALS=3 node --import tsx cities/leuven/bake/verify-spray-start.mjs http://127.0.0.1:8787 shots/splash-slow
 ```
 
+#### Loading the station on foot
+
+[Arrive on the pavement](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off) in a fresh browser. Walk forward as the view opens. Watch for the first walkers and the driver behind the windscreen. The [landing code](../../web/src/game/streetPrograms.ts) starts linking ground shaders while the grid loads, then uses the player’s rig to prepare the crowd. The [bus](../../web/src/game/buses.ts) uses the interval while its driver takes a seat to prepare the glass and cabin. [Larger character textures](../../web/src/game/pedestrian.ts) use image bitmaps where supported. The original image remains available if decoding fails.
+
+[The station trace](bake/verify-station-start.mjs) opens a fresh Chrome profile at each width, presses **W** after the first street render and records the first ten draws in `frames.json`. Check the bus and pedestrian submissions separately from tile uploads. The fleet count includes buses awaiting drivers. The bus and walker times below measure the end of the first render containing their respective meshes. The complete view requires both plus an empty tile queue. Shader driver calls, uploads and submissions overlap within a frame.
+
+Medians in milliseconds from six runs per build and width, alternating the order of the builds against the same local tiles on a 60 Hz M4 Mac mini using mini quality. Widths are browser viewports. Input starts at the key event timestamp. Arrival times start at navigation.
+
+| Measurement | 375 px before | 375 px after | 1440 px before | 1440 px after |
+| --- | ---: | ---: | ---: | ---: |
+| First frame work | 307.6 | 135.8 | 377.9 | 199.0 |
+| Slowest of the next nine frames | 394.4 | 222.2 | 367.7 | 242.3 |
+| Walking character submissions at first appearance | 148.6 | 81.2 | 148.4 | 80.7 |
+| First bus submissions | 31.5 | 8.4 | 29.5 | 5.6 |
+| Key to movement | 16.9 | 10.0 | 18.9 | 16.7 |
+| First interactive view | 949.4 | 826.4 | 1020.3 | 861.8 |
+| First fleet objects | 1274.3 | 1125.1 | 1321.0 | 1149.8 |
+| Bus visible | 2005.2 | 1720.6 | 1994.9 | 1709.5 |
+| Walker visible | 2012.7 | 1720.6 | 1994.9 | 1709.5 |
+| Complete view | 2105.9 | 1731.9 | 2194.1 | 1995.0 |
+
+Several frames during the initial load still exceed one refresh. The slowest desktop key press took 47.7 ms to show movement, up from 21.3 ms. One grass draw still spent 19.5 ms on first use despite starting shader compilation early. The [first traffic test](bake/verify-first-traffic.mjs) measures a different event, the first visible **cars** after the initial crowd.
+
+```sh
+npm test -- cities/leuven/tests/streetPrograms.test.ts cities/leuven/tests/actorMap.test.ts
+TRIALS=6 node --import tsx cities/leuven/bake/verify-station-start.mjs http://127.0.0.1:8787 shots/station-start
+```
+
 #### First cars at the station
 
 [Face the bus stops at dusk](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off) in a narrow window. The [traffic test](bake/verify-first-traffic.mjs) measures the first frame that submits road vehicles to the main camera, excluding shadows. It also checks the previous 30 frames, the preparation frames, leaving early and resuming from the map.

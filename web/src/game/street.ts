@@ -12,7 +12,7 @@ import { baracca, pizzaArrival, pizzaDoor, pizzeria } from '../../../shared/bara
 import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
 import { sampleStreetWind } from '../engine/streetWind.ts';
-import { streetPrograms, streetTileBudget } from './streetPrograms.ts';
+import { prepareLanding, streetPrograms, streetTileBudget } from './streetPrograms.ts';
 import { streetHidden, type StreetView, type HiddenWindow } from './roomVisibility.ts';
 import { closeUpCamera } from '../engine/closeUp.ts';
 import { fruitStand, marketBag } from './marketBag.ts';
@@ -404,7 +404,10 @@ export function enterStreet(
     spray = tyreSpray(scene),
     canopy = awningRain(scene),
     prints = stationPrints(scene, floor);
+  const prepareMesh = prepareLanding(en.r, scene, cam, () => en.post.rt, en.city.streetGround(), follow.model.root, signal);
   const turf = streetTurf(scene, floor, (x, z) => traversal.canPlant(x, z));
+  // The ground can finish loading on the very first movement frame.
+  prepareMesh(turf.mesh);
   // The full 30CC building replaces the old ground-floor shopfront.
   const central = (layouts.details?.centralStorefronts ?? []).filter((s) => s.id !== 'schouwburg');
   const leuvenStreetscape = addLeuvenStreetscape(
@@ -674,7 +677,7 @@ export function enterStreet(
   const people = population(
     scene, floor, signal, audio, (x, z) => traversal.footing(x, z),
     (x, z) => traversal.streetLevel(x, z, en.city.height(x, z)),
-    car, playerFloor, parking,
+    car, playerFloor, parking, prepareMesh,
   );
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r, follow.model.root);

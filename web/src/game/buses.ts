@@ -43,7 +43,14 @@ type Bus = BusTrip & {
   motion: RideMotion;
   driver?: ReturnType<typeof pedestrian>;
 };
-export function buses(scene: T.Scene, floor: (x: number, z: number) => number, signal: AbortSignal, audio: GameAudio, zebra: RectorCrossing) {
+export function buses(
+  scene: T.Scene,
+  floor: (x: number, z: number) => number,
+  signal: AbortSignal,
+  audio: GameAudio,
+  zebra: RectorCrossing,
+  prepareBus?: (bus: T.Group) => void,
+) {
   const fleet: Bus[] = [];
   let template: T.Group | undefined;
   let passenger: Bus | undefined, platform: Bus | undefined;
@@ -218,6 +225,12 @@ export function buses(scene: T.Scene, floor: (x: number, z: number) => number, s
     bus.driver = driver;
     bus.motion.reset(bus.speed);
     model.add(sign, rear, driver.root);
+    // The cockpit stays hidden until its driver has a seated pose.
+    // Use this interval to link the fleet's shared glass and cabin shaders.
+    if (prepareBus) {
+      prepareBus(model);
+      prepareBus = undefined;
+    }
     scene.add(model);
     bus.model = model;
     bus.chassis = busChassis(model, floor);

@@ -101,6 +101,7 @@ export function population(
   parked?: Pick<ReturnType<typeof parkedCar>, 'blocks' | 'root'>,
   riderFloor = floor,
   parking?: StreetParking,
+  prepareBus?: (bus: T.Group) => void,
 ) {
   const seats = [platformSeats[0], platformSeats[2], treeSeats[0]];
   const passengers = [...waitingAtShelter, ...seats];
@@ -117,7 +118,7 @@ export function population(
   // Both directions of line 2 use the junction below the ring road.
   const lowerRoad = (x: number, z: number) => nearEngels(x, z) ? floor(x, z) : streetLevel(x, z);
   const zebra = new RectorCrossing();
-  const service = buses(scene, lowerRoad, signal, audio, zebra);
+  const service = buses(scene, lowerRoad, signal, audio, zebra, prepareBus);
   const onBridge = new WeakSet<Path>();
   const ramp = new Path(spiral.map(p => [p.x, p.z]));
   const elevation = (path: Path, at: number) => path === ramp

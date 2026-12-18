@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import * as T from 'three';
 import type { StreetView } from '../../../web/src/game/roomVisibility.ts';
-import { streetPrograms, streetTileBudget } from '../../../web/src/game/streetPrograms.ts';
+import { streetTurf } from '../../../web/src/game/streetTurf.ts';
+import { prepareLanding, streetPrograms, streetTileBudget } from '../../../web/src/game/streetPrograms.ts';
 
 const door = { x: 0, z: 0, yaw: 0 };
 type Program = { program: boolean; getUniforms(): void };
@@ -525,4 +526,52 @@ it('waits for a visible walker, avoids a per-frame crowd scan and skips a hood a
   walker = true;
   for (let i = 0; i < 30; i++) frame();
   expect(calls).toEqual([[coat]]);
+});
+
+it('links the packed ground and the first complete rig during loading, restoring the live target', () => {
+  const renderer = new T.WebGLRenderTarget(), hdr = new T.WebGLRenderTarget();
+  let active = renderer, current = hdr;
+  const scene = new T.Scene(), player = new T.Group(), camera = new T.PerspectiveCamera();
+  const base = new T.ShaderMaterial(), road = new T.ShaderMaterial();
+  const calls: T.Object3D[] = [];
+  const driver = {
+    getRenderTarget: () => active,
+    setRenderTarget: (target: T.WebGLRenderTarget) => { active = target; },
+    properties: { has: (material: T.Material) => material === road },
+    compileAsync(object: T.Object3D, cam: T.Camera, lights: T.Scene) {
+      expect(active).toBe(current);
+      expect(cam).toBe(camera);
+      expect(lights).toBe(scene);
+      calls.push(object);
+      return Promise.resolve(object);
+    },
+  } as unknown as T.WebGLRenderer;
+  const controller = new AbortController();
+  const prepare = prepareLanding(driver, scene, camera, () => current, [base, road], player, controller.signal);
+  expect(active).toBe(renderer);
+  expect(calls).toHaveLength(1);
+  expect((calls[0] as T.Mesh).material).toEqual([base]);
+  expect((calls[0] as T.Mesh).geometry.attributes).toEqual({});
+  const turf = streetTurf(scene, () => 0, () => true);
+  turf.update(0, 0, false);
+  prepare(turf.mesh);
+  expect(calls[1]).toBe(turf.mesh);
+  expect(turf.mesh.geometry.isInstancedBufferGeometry).toBe(true);
+  expect(turf.mesh.visible).toBe(false);
+  turf.dispose();
+  current = new T.WebGLRenderTarget();
+  const rig = new T.Group();
+  rig.add(new T.SkinnedMesh());
+  player.add(rig);
+  player.add(new T.Mesh());
+  expect(calls).toHaveLength(3);
+  expect(calls[2]).toBe(rig);
+  expect(rig.parent).toBe(player);
+  expect(active).toBe(renderer);
+
+  const returning = new T.Group();
+  prepareLanding(driver, scene, camera, () => current, [road], returning, controller.signal);
+  controller.abort();
+  returning.add(new T.Group());
+  expect(calls).toHaveLength(3);
 });

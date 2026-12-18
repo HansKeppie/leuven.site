@@ -3,6 +3,45 @@ import { firstRaincoat } from './crowd.ts';
 import { nextWindow, type StreetView, type HiddenWindow } from './roomVisibility.ts';
 import type { Point, RoamDrop } from '../../../shared/game.ts';
 
+// Start the heaviest programs while the grid and the first actors load.
+// Keep the lighting and render target of the real street. Never wait for
+// a link, force a draw or hold back the first usable pavement.
+export function prepareLanding(
+  renderer: T.WebGLRenderer,
+  scene: T.Scene,
+  camera: T.PerspectiveCamera,
+  target: () => T.WebGLRenderTarget,
+  terrain: T.Material[],
+  player: T.Group,
+  signal: AbortSignal,
+) {
+  function link(root: T.Object3D) {
+    const previous = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(target());
+      void renderer.compileAsync(root, camera, scene);
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+  }
+  const packed = terrain.filter((material) => !renderer.properties.has(material));
+  if (packed.length) link(new T.Mesh(new T.BufferGeometry(), packed));
+
+  // The player's rig is constructed before its neighbours. It already
+  // contains all four portraits, including the ones hidden on this actor.
+  function detach() {
+    player.removeEventListener('childadded', ready);
+    signal.removeEventListener('abort', detach);
+  }
+  function ready({ child }: { child: T.Object3D }) {
+    detach();
+    link(child);
+  }
+  player.addEventListener('childadded', ready);
+  signal.addEventListener('abort', detach, { once: true });
+  return link;
+}
+
 // A turn from the counter can reveal the other half of the city in
 // one frame. Ask the renderer to prepare a few of those materials at
 // a time during the approach, using the same HDR target as the street.

@@ -100,6 +100,7 @@ export function streetTurf(
   scene.add(mesh);
   let lastX = Infinity, lastZ = Infinity;
   return {
+    mesh,
     update(x: number, z: number, enabled: boolean) {
       mesh.visible = enabled;
       if (!enabled) return;

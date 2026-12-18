@@ -133,6 +133,12 @@ export class City {
     if (!this.workers.length) for (let i = 0; i < Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 1)); i++) { const w = new Worker(new URL('./tile.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e) => { const j = this.jobs.get(e.data.id); this.jobs.delete(e.data.id); if (e.data.error) j?.no(e.data.error); else j?.ok(e.data); }; this.workers.push(w); }
     return new Promise((ok, no) => { const id = ++this.jid; this.jobs.set(id, { ok, no }); this.workers[id % this.workers.length].postMessage({ id, url: new URL(url, location.href).href, streetOverlay, roofs, blockTileSize }); });
   }
+  // Packed ground geometry uses pos4 and attr. None of the four
+  // programs needs position, normals or a tile to start linking.
+  streetGround() {
+    const { base, overlay, structure, water } = this.mats;
+    return [base, overlay, structure, water];
+  }
   // These shaders can arrive several frames after the local pavement.
   // Read once after update, when the street trees have been created.
   streetMaterials() {
