@@ -1,4 +1,4 @@
-import { Group, MathUtils, type MeshStandardMaterial, type Object3D } from 'three';
+import { Group, MathUtils, type Material, type Vector2, type MeshStandardMaterial, type Object3D } from 'three';
 import { lunchRoom, lunchPlan } from '../../../shared/lukemieke.ts';
 import { U } from '../engine/env.ts';
 import type { Point } from '../../../shared/game.ts';
@@ -10,9 +10,10 @@ export function lunchSwing(p: Point) {
   const approach = Math.hypot(d, Math.max(0, Math.abs(u) - 0.28) * 1.6);
   return -Math.PI * 0.5 * (1 - MathUtils.smoothstep(approach, 1.34, 2.77));
 }
-export function glassDoor(model: Object3D) {
+const jamb = { x: -1.313, z: 0.15 };
+export function glassDoor(model: Object3D, rail: Vector2) {
   const hinge = new Group();
-  hinge.position.set(-1.313, 0, 0.15);
+  hinge.position.set(jamb.x, 0, jamb.z);
   hinge.name = 'Lukemieke hinge';
   model.add(hinge);
   for (const name of ['Lukemieke_Door', 'Lukemieke_Pane']) {
@@ -21,20 +22,63 @@ export function glassDoor(model: Object3D) {
     hinge.add(part);
   }
   return (visitor: Point) => {
-    hinge.rotation.y = lunchSwing(visitor);
+    const angle = lunchSwing(visitor);
+    if (angle === hinge.rotation.y) return;
+    hinge.rotation.y = angle;
+    // Unit vector from jamb to handle, in the floor's local xz plane.
+    rail.set(-Math.cos(angle), Math.sin(angle));
   };
 }
 
-export function lunchLight(surface: MeshStandardMaterial) {
+// The strip of light tracks the angle of the glass, with parallax along
+// its length. Keep the existing street reflection underneath.
+export function doorReflection(surface: Material, rail: Vector2) {
+  const windows = surface.onBeforeCompile;
+  surface.customProgramCacheKey = () => 'Lukemieke swinging glass';
+  surface.onBeforeCompile = function (shader, renderer) {
+    windows.call(this, shader, renderer);
+    shader.uniforms.uRail = { value: rail };
+    shader.vertexShader =
+      'varying vec3 vDoorLight;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+      vec3 toEye = -(modelViewMatrix * vec4(position,1.)).xyz;
+      vDoorLight = vec3(${jamb.x}-position.x,position.y,dot(toEye,modelViewMatrix[0].xyz));`,
+      );
+    shader.fragmentShader =
+      'varying vec3 vDoorLight; uniform vec2 uRail;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      float side = vDoorLight.z / max(length(vViewPosition), .01);
+      float centre = 1.032 + .91*uRail.y + .115*side;
+      float offset = vDoorLight.x - centre + .053*(vDoorLight.y-1.6);
+      float pixel = max(.001, fwidth(offset));
+      float bar = 1.-smoothstep(.006,.026+pixel,abs(offset));
+      float rim = 1.-smoothstep(.001,.007+pixel,abs(offset-.044));
+      float soft = 1.-smoothstep(.0,.125,abs(offset));
+      float gleam = (.8*bar+.34*rim+.17*soft)*(.016/max(.016,pixel))
+                      *(1.-smoothstep(.18,1.44,abs(vDoorLight.y-1.67)));
+      vec3 tint = mix(vec3(1.48,1.79,1.98),vec3(1.41,.84,.39),uLitWindows);
+      outgoingLight += gleam*tint;
+      diffuseColor.a += .19*gleam;
+      #include <opaque_fragment>`,
+      );
+  };
+}
+
+export function lunchLight(surface: MeshStandardMaterial, rail: Vector2) {
   surface.customProgramCacheKey = () => 'Lukemieke tiled aisle';
   surface.onBeforeCompile = (shader) => {
+    shader.uniforms.uRail = { value: rail };
     shader.uniforms.uLamps = U.uLamps;
     shader.uniforms.uGrain = U.uNoise;
     shader.vertexShader =
       'varying vec3 vLunch;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLunch=position;');
     shader.fragmentShader =
-      'varying vec3 vLunch; uniform float uLamps; uniform sampler2D uGrain;\n' +
+      'varying vec3 vLunch; uniform vec2 uRail; uniform float uLamps; uniform sampler2D uGrain;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `
@@ -45,6 +89,16 @@ export function lunchLight(surface: MeshStandardMaterial) {
       float shade=.56+.44*smoothstep(0.,.49,min(2.76-abs(p.x),p.z+10.96));
       float grain=texture2D(uGrain,(p.xz+p.y*vec2(.17,1.))*vec2(.38,2.08)).r;
       if(abs(p.y)<.002){
+        // Contact under the rail, plus the soft shadow cast into the aisle.
+        if (p.x < -1.0 && p.z > -1.52) {
+          vec2 fromJamb=p.xz-vec2(${jamb.x},${jamb.z});
+          vec2 foot=fromJamb-uRail*clamp(dot(fromJamb,uRail),0.,1.198);
+          vec2 penumbra=fromJamb+mix(vec2(.044,.17),vec2(-.049,-.052),uLamps);
+          penumbra-=uRail*clamp(dot(penumbra,uRail),0.,1.198);
+          float contact=1.-smoothstep(.028,.102,length(foot));
+          float castRail=1.-smoothstep(.026,.154,length(penumbra));
+          shade*=(1.-.52*contact)*(1.-(.43-.16*uLamps)*castRail);
+        }
         // Narrow bands of small blue and red squares between cream tiles.
         vec2 uv=vec2(p.x-p.z,p.x+p.z)*2.699;
         float strip=mod(floor(uv.y),5.);

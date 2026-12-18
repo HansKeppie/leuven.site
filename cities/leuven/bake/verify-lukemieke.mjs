@@ -31,6 +31,7 @@ await verifyWalkIn({
     await button('Ga Lukemieke binnen (E)').waitFor({ timeout: 3000 });
   },
   async tour({ page, walk, look, frames, inside, lighting }) {
+    if (process.env.GLASS === '1') await checkGlass({ page, walk, look, lighting });
     await walk(lunchRoom.point(0, -2.16));
     assert.ok(await inside());
     await walk(at(0.21, -1.92));
@@ -46,7 +47,8 @@ await verifyWalkIn({
       const data = await page.evaluate(async () => {
         const { r } = window.lb.e;
         const draw = r.renderBufferDirect;
-        let calls = 0, triangles = 0;
+        let calls = 0,
+          triangles = 0;
         r.renderBufferDirect = function (...args) {
           if (args[4]?.name === 'Lukemieke_Room') {
             calls++;
@@ -89,3 +91,76 @@ await verifyWalkIn({
     await page.keyboard.press('v');
   },
 });
+
+async function checkGlass({ page, walk, look, lighting }) {
+  // Compare identical frames with and without the two lighting terms.
+  await page.evaluate(() => {
+    const pane = window.scene.getObjectByName('Lukemieke_Pane');
+    const room = window.scene.getObjectByName('Lukemieke_Room');
+    const { e } = window.lb;
+    function omit(mesh, term, substitute) {
+      const material = mesh.material;
+      const flat = material.clone();
+      flat.customProgramCacheKey = () => 'Without ' + term;
+      flat.onBeforeCompile = function (shader, renderer) {
+        material.onBeforeCompile.call(this, shader, renderer);
+        shader.fragmentShader = shader.fragmentShader.replace(term, substitute);
+      };
+      return { mesh, material, flat };
+    }
+    const surfaces = [
+      omit(pane, 'float gleam = ', 'float gleam = 0.*'),
+      omit(room, /shade\s*\*=.*castRail.*;/, ''),
+    ];
+    window.compareDoor = () =>
+      new Promise((resolve) => {
+        const draw = e.post.render;
+        e.post.render = function (...args) {
+          e.post.render = draw;
+          const canvas = document.createElement('canvas');
+          canvas.width = e.canvas.width;
+          canvas.height = e.canvas.height;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          function frame(flat) {
+            for (const s of surfaces) s.mesh.material = flat ? s.flat : s.material;
+            draw.apply(e.post, args);
+            ctx.drawImage(e.canvas, 0, 0);
+            return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          }
+          const flat = frame(true),
+            lit = frame(false);
+          let bright = 0,
+            shade = 0;
+          for (let i = 0; i < lit.length; i += 4) {
+            const gain = lit[i] - flat[i];
+            if (gain > 14) bright++;
+            if (gain < -7) shade++;
+          }
+          resolve({ bright, shade, angle: pane.parent.rotation.y });
+        };
+      });
+    window.releaseDoor = () => surfaces.forEach((s) => s.flat.dispose());
+  });
+  const point = lunchRoom.point;
+  const compare = async (label, d, pitch) => {
+    await walk(point(0, d));
+    await look(label, point(0.24, -0.26), pitch);
+    const data = await page.evaluate(() => window.compareDoor());
+    console.log(label, data);
+    return data;
+  };
+  for (const light of ['day', 'night']) {
+    await lighting(light);
+    const outside = await compare(light + '-out', 1.91, -0.21);
+    const reverse = await compare(light + '-back', 2.93, -0.14);
+    const inside = await compare(light + '-in', -2.37, -0.27);
+    const rail = await compare(light + '-rail', -1.42, -0.77);
+    assert.ok(reverse.angle > outside.angle && outside.angle < -0.15);
+    assert.ok(rail.angle < inside.angle);
+    assert.ok(outside.bright > 75 && inside.bright > 75);
+    assert.ok(rail.shade > 70);
+    await walk(lunchRoom.approach);
+  }
+  await page.evaluate(() => window.releaseDoor());
+  await lighting('day');
+}

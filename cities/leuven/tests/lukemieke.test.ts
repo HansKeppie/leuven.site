@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
+import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector2, Vector3 } from 'three';
 import { lunchRoom, lunchPlan, lunchArrival } from '../../../shared/lukemieke.ts';
 import { lukemieke } from '../../../shared/fittedFronts.ts';
 import { glassDoor, lunchSwing } from '../../../web/src/game/lunchRoom.ts';
@@ -35,7 +35,19 @@ it('moves the glass, lettering and pull out of the doorway and shuts again behin
     Uint8Array.from(readFileSync('cities/leuven/static/game/Lukemieke.glb')).buffer,
     '',
   );
-  const move = glassDoor(scene);
+  const rail = new Vector2(-1, 0);
+  const move = glassDoor(scene, rail);
+  const leaf = scene.getObjectByName('Lukemieke_Door')!;
+  // Trace the bottom left corner through a reversal from either side.
+  for (const side of [-1, 1]) {
+    for (const d of [3, 2.44, 2.055, 2.5, 2.055, 1.45, 0, 1.29, 2.055, 3]) {
+      move(lunchRoom.point(0, d * side));
+      const toe = leaf.localToWorld(new Vector3(-2.509, 0.16, 0.15));
+      expect(toe.x).toBeCloseTo(-1.313 + rail.x * 1.196, 6);
+      expect(toe.z).toBeCloseTo(0.15 + rail.y * 1.196, 6);
+      if (d === 2.055) expect(rail.y).toBeCloseTo(-Math.SQRT1_2, 6);
+    }
+  }
   scene.traverse((m) => {
     if (m instanceof Mesh) m.material = new MeshBasicMaterial({ side: DoubleSide });
   });

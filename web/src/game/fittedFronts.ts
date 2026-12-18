@@ -7,7 +7,7 @@ import { hangingGlass, taproomLight } from './taproomLight.ts';
 import { werf, lukemieke } from '../../../shared/fittedFronts.ts';
 import { lunchRoom, lunchPlan } from '../../../shared/lukemieke.ts';
 import { cafeLanterns, lanternFinish } from './cafeLanterns.ts';
-import { glassDoor, lunchLight } from './lunchRoom.ts';
+import { glassDoor, lunchLight, doorReflection } from './lunchRoom.ts';
 import { bookshop } from '../../../shared/barboek.ts';
 import { coffeeSurface } from './coffeeSurface.ts';
 import { readingLight } from './readingLight.ts';
@@ -215,6 +215,7 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
   // The kiosk takes the entire shell. The two entrances only open
   // below their lintels. The brick rows only replace the old roof.
   let sunlight: T.Vector3 | undefined;
+  const rail = file === lukemieke.file ? new T.Vector2(-1, 0) : undefined;
   let swing: ReturnType<typeof glassDoor> | undefined;
   let diningRoom: ReturnType<typeof roomDisplay> | undefined;
   function opening(view?: StreetView) {
@@ -1510,8 +1511,9 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     const cached = materials.get(kind);
     if (cached) return cached;
     const surface = file === domus.file && kind === 'Goblets' ? hangingGlass() : finish(kind);
-    if (file === lukemieke.file) {
-      if (kind === 'Room' && surface instanceof T.MeshStandardMaterial) lunchLight(surface);
+    if (rail) {
+      if (kind === 'Room' && surface instanceof T.MeshStandardMaterial) lunchLight(surface, rail);
+      if (kind === 'Pane') doorReflection(surface, rail);
       if (kind === 'Pane' || kind === 'ShopGlass') surface.opacity = .19;
     }
     if (file === baracca.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
@@ -1567,8 +1569,8 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
       model.traverse((o) => {
         if (o instanceof T.Mesh) o.material = material(o.name.split('_').at(-1)!);
       });
-      if (file === lukemieke.file) {
-        swing = glassDoor(model);
+      if (rail) {
+        swing = glassDoor(model, rail);
         diningRoom = roomDisplay(model, lunchRoom);
       }
       if (file === baracca.file) diningRoom = roomDisplay(model, pizzeria);
