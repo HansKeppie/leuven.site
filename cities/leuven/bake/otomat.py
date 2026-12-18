@@ -9,7 +9,7 @@ import sys
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from blender_mesh import add, box, move, oval, rod, save, sign, turned, vertices
-from shop_elevation import begin, export, pane
+from shop_elevation import begin, export, pane, valance
 
 p = json.loads((here.parents[2] / "shared/otomat.json").read_text())
 rng = Random(6926921)
@@ -68,7 +68,7 @@ def facade():
         for i in range(start, len(vertices)):
             a, b, c = vertices[i]
             vertices[i] = (a - 0.21 + (k - 5.5) * 0.634, b - 0.97, c + 3.395 + 0.205 * b)
-    box(-0.21, 3.131, 1.652, 7.602, 0.268, 0.067, black)
+    valance(-0.21, 3.265, 1.681, 7.602, 0.268, black)
     sign("O T O M A T", -3.039, 3.132, 1.692, 1.273, 0.129, china)
     sign("pizza   •   beer", -0.183, 3.125, 1.692, 1.445, 0.121, china)
     for u in (-3.81, 3.405):

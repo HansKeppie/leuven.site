@@ -444,6 +444,21 @@ Use the [street check](bake/verify-shop-elevation.mjs) with the model name in ea
 node --import tsx cities/leuven/bake/verify-shop-elevation.mjs http://127.0.0.1:8787 shots/lukemieke Lukemieke
 ```
 
+### Wind on Tiensestraat
+
+Watch [Otomat’s long black awning](https://leuven.site/?roam=222.25730,205.39580,-1.2725&camera=first&pitch=0.185&light=day&torch=off) and [the shorter one at Madmum](https://leuven.site/?roam=219.81890,199.55063,1.8749&camera=first&pitch=0.185&light=day&torch=off). Look along the bottom seam, then follow the band of shade across the glass. The two awnings face opposite directions. Each catches [the street gust](../../web/src/engine/streetWind.ts) at its own position. The longer, heavier cloth at Otomat trails the wind a little more. **Reduced** travel motion holds both still.
+
+The [cloth shader](../../web/src/game/canvasWind.ts) curves each strip without stretching it. It keeps the arms rigid, carries the lettering with the fabric and uses the lower edge to estimate how much skylight reaches the window. The strips share the original façade draws. The shade is an approximation that fades at dusk.
+
+[Check the pinned rail, folds and lettering](tests/canvasWind.test.ts). [Compare still air and two wind samples](bake/verify-canvas.mjs) by holding the street steady and changing the cloth and the shade separately. The test also turns away from the street inside Otomat and checks the wind against the trees on the first frame back.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/madmum.py
+blender -b --factory-startup --python-exit-code 1 --python cities/leuven/bake/otomat.py
+npm test -- cities/leuven/tests/canvasWind.test.ts
+node --import tsx cities/leuven/bake/verify-canvas.mjs http://127.0.0.1:8787 shots/canvas
+```
+
 ### Otomat at Tiensestraat 33
 
 [Stand across the street](https://leuven.site/?roam=222.25730,205.39580,-1.27250&camera=first&pitch=0.186&light=day&torch=off). Look under the black canopy for the letters on the green transom. From the [three steps on the right](https://leuven.site/?roam=224.40074,207.60334,-1.2725&camera=first&pitch=0.16), walk straight in or press **E**. Turn slightly left by the yellow drinks cooler. Follow the taps past the stools, then [look back along the table](https://leuven.site/?roam=235.47248,200.19517,1.99542&camera=first&pitch=0.055&light=day&torch=off). Turn around and continue between the benches to the [open kitchen](https://leuven.site/?roam=237.75958,199.16112,-1.14618&camera=first&pitch=-0.119&light=day&torch=off). Walk back past the ladder and crates to the window.

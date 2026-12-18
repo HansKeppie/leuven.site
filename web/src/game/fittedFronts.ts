@@ -10,6 +10,7 @@ import { mokLight } from './mokLight.ts';
 import { espressoPour } from './espressoPour.ts';
 import { steelLight } from './steelLight.ts';
 import { noshLight } from './noshLight.ts';
+import { canvasWind } from './canvasWind.ts';
 import { otomatLight } from './otomatLight.ts';
 import { coffeeLight } from './coffeeLight.ts';
 import { besloten, comicPlan, comicShop } from '../../../shared/comics.ts';
@@ -1624,6 +1625,12 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     if (file === nosh.file && kind === 'ShopGlass') surface.opacity = .125;
     if (file === nosh.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       noshLight(surface);
+    if (surface instanceof T.MeshStandardMaterial) {
+      if (file === otomat.file && (kind === 'Front' || kind === 'ShopGlass'))
+        canvasWind(surface, 'Otomat', kind === 'ShopGlass');
+      if (file === madmum.file && (kind === 'Awning' || kind === 'ShopGlass'))
+        canvasWind(surface, 'Madmum', kind === 'ShopGlass');
+    }
     if (file === otomat.file && kind === 'ShopGlass') surface.opacity = .125;
     if (file === otomat.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       otomatLight(surface);

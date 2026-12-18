@@ -9,7 +9,7 @@ from random import Random
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from blender_mesh import add, box, loft, move, oval, rod, save, sign, turned, vertices
-from shop_elevation import begin, export, pane
+from shop_elevation import begin, export, pane, valance
 
 p = json.loads((here.parents[2] / "shared/madmum.json").read_text())
 rng = Random(38)
@@ -145,7 +145,7 @@ def street():
     # Retractable black canopy with three folding struts.
     for j in range(22):
         box(side / 2, 3.072 - j * 0.029, 0.161 + j * 0.086, side - 0.219, 0.052, 0.109, black)
-    box(side / 2, 2.391, 2.011, side - 0.203, 0.163, 0.061, black)
+    valance(side / 2, 2.4725, 2.042, side - 0.203, 0.163, black)
     sign("M A D M U M", 3.662, 2.391, 2.051, 1.427, 0.112, ivory)
     for x in (0.184, side / 2, side - 0.183):
         rod((x, 2.187, 0.176), (x, 2.457, 1.977), 0.023, black)
