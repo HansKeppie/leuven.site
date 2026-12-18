@@ -75,7 +75,7 @@ export function westBridgeCeiling({ x, y, z }: Point & { y: number }) {
 // A single skin for rendering, foot contact and tyre contact. The city
 // height grid follows the trench under the bridge. Interpolate the deck
 // between its banks, blending back below the surveyed surface at each end.
-function build(bridge: Crossing, ground: Height) {
+function build(bridge: Crossing, ground: Height, collision: boolean) {
   const { point, span, axis, grade, centre } = bridge;
   const road = bridge === ring ? 31 : 32;
   const width = bridge === ring ? 34 : 38;
@@ -117,6 +117,7 @@ function build(bridge: Crossing, ground: Height) {
       for (const d of [1, 3, 0, 0, 3, 2]) {
         const k = base + d;
         si.push(k);
+        if (!collision) continue;
         const point = [-1500 + sp[4 * k] / 16, -500 + sp[4 * k + 2] / 16, sp[4 * k + 1] / 16];
         top.push(...point);
         if (bank) banks.push(...point);
@@ -190,7 +191,8 @@ export function westBridgeTile(tile: Sections, ground: Height) {
   const { sp, sa, si, ssurface } = tile;
   if (!sp || !si) return;
   const omit = new Uint8Array(sp.length / 4);
-  const g = { sp: [] as number[], sa: [] as number[], si: [] as number[], ssurface: [] as number[] };
+  const parts: ReturnType<typeof build>[] = [];
+  let vertices = sp.length / 4, indices = 0;
   for (const { bridge, corners, count, bed, road } of sources) {
     const starts = corners.map(([x, z]) => {
       for (let i = 0; i < sp.length; i += 4)
@@ -200,22 +202,42 @@ export function westBridgeTile(tile: Sections, ground: Height) {
     });
     if (starts.includes(-1)) continue;
     for (const start of starts) omit.fill(1, start, start + count * 10);
-    const part = build(bridge, ground);
-    const offset = g.sp.length / 4;
-    g.sp.push(...part.sp);
-    g.si.push(...part.si.map((i) => i + offset));
-    g.sa.push(...part.sa);
-    g.ssurface.push(...part.ssurface);
+    const part = build(bridge, ground, false);
+    parts.push(part);
+    vertices += part.sp.length / 4;
+    indices += part.si.length;
   }
-  if (!g.sp.length) return;
-  const base = sp.length / 4;
-  tile.sp = Int16Array.from([...sp, ...g.sp]);
-  tile.sa = Uint8Array.from([...sa, ...g.sa]);
-  tile.ssurface = new Uint8Array(base + g.ssurface.length);
-  if (ssurface) tile.ssurface.set(ssurface);
-  tile.ssurface.set(g.ssurface, base);
-  const keep = Array.from<number>(si).filter((k) => !omit[k]);
-  tile.si = Uint32Array.from([...keep, ...g.si.map((i) => i + base)]);
+  if (!parts.length) return;
+
+  // The worker has already transferred the original buffers. Keep their
+  // numbering and append directly to the final, tightly sized attributes.
+  for (let i = 0; i < si.length; i++) if (!omit[si[i]]) indices++;
+  const positions = new Int16Array(vertices * 4);
+  const attributes = new Uint8Array(vertices * 4);
+  const surfaces = new Uint8Array(vertices);
+  // 0xffff is the restart index in WebGL 2.
+  const triangles = si instanceof Uint32Array || vertices > 65535
+    ? new Uint32Array(indices)
+    : new Uint16Array(indices);
+  positions.set(sp);
+  attributes.set(sa);
+  if (ssurface) surfaces.set(ssurface);
+  let base = sp.length / 4, next = 0;
+  for (let i = 0; i < si.length; i++) {
+    const k = si[i];
+    if (!omit[k]) triangles[next++] = k;
+  }
+  for (const part of parts) {
+    positions.set(part.sp, base * 4);
+    attributes.set(part.sa, base * 4);
+    surfaces.set(part.ssurface, base);
+    for (const index of part.si) triangles[next++] = base + index;
+    base += part.sp.length / 4;
+  }
+  tile.sp = positions;
+  tile.sa = attributes;
+  tile.ssurface = surfaces;
+  tile.si = triangles;
 }
 export function westBridgeDecks(points: Float32Array, ground: Height, upper?: number[]) {
   for (const { bridge, count, decks, bed } of sources) {
@@ -226,7 +248,7 @@ export function westBridgeDecks(points: Float32Array, ground: Height, upper?: nu
       if (decks.some(([x, z]) => points[i + 6] === x && points[i + 7] === z)) starts.push(i);
     }
     if (starts.length !== 2) continue;
-    const g = build(bridge, ground);
+    const g = build(bridge, ground, true);
     upper?.push(...g.top);
     const [a, b] = starts;
     const result = new Float32Array(points.length - 2 * length + g.banks.length);

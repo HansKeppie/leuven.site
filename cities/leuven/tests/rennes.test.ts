@@ -20,6 +20,35 @@ import { sampleStreetTerrain, SurfaceTriangles } from '../../../shared/streetGro
 import { TrafficTile } from '../../../web/src/engine/trafficRoads.ts';
 import { playableGrid } from './playableGrid.ts';
 
+it('appends the two ring lanes without truncating wide indices or altering neighbouring structures', () => {
+  for (const [size, Index, Result] of [
+    [83, Uint16Array, Uint16Array],
+    [83, Uint32Array, Uint32Array],
+    [65534, Uint16Array, Uint32Array],
+  ] as const) {
+    const sp = new Int16Array(size * 4);
+    const sa = new Uint8Array(size * 4);
+    for (const [start, x, z] of [[0, -1206.4375, -360.6875], [40, -1200.125, -374.5]]) {
+      sp.set([(x + 1500) * 16, 0, (z + 500) * 16, 0], start * 4);
+      sa[start * 4] = 27;
+      sa[(start + 32) * 4] = 31;
+    }
+    const si = new Index([0, 1, 2, 80, 81, 82, 40, 41, 42]);
+    const ssurface = new Uint8Array(size);
+    ssurface[82] = 9;
+    const tile = { sp, sa, si, ssurface };
+    westBridgeTile(tile, () => 40);
+    expect(tile.si).toBeInstanceOf(Result);
+    expect([...tile.si.subarray(0, 3)]).toEqual([80, 81, 82]);
+    expect(Math.min(...tile.si.subarray(3))).toBe(size);
+    expect(Math.max(...tile.si.subarray(3))).toBe(tile.sp.length / 4 - 1);
+    expect(tile.ssurface[82]).toBe(9);
+    expect(tile.ssurface.length).toBe(tile.sp.length / 4);
+    expect(tile.sa.length).toBe(tile.sp.length);
+    expect(si[0]).toBe(0);
+  }
+});
+
 it.runIf(tilesCity() === 'leuven')(
   'separates the two Rennes-Singel carriageways from Brusselsestraat and fits their banks',
   () => {

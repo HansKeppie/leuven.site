@@ -573,6 +573,10 @@ Continue west from Brusselsepoort to the [motorway underpass](https://leuven.sit
 node --import tsx cities/leuven/bake/verify-west-bridge.mjs http://localhost:8787 shots/west-bridge
 ```
 
+The western ground tile already arrives from the [worker](../../web/src/engine/tile.worker.ts) by ownership transfer. [The bridge patch](../../shared/rennes.ts) now writes directly into four final arrays, skips collision triangles for the rendering pass and keeps the original index width unless the combined vertex count needs 32 bits. The two spans have identical positions, attributes, surfaces and index values. The 3,594 indices take 7,188 bytes instead of 14,376.
+
+On an M4 Mac mini in Chrome, three alternating pairs per tier loaded the underpass and evicted and reloaded that tile five times each. Median first tile build went from 4.1 to 3.5 ms on both high and mini. The median reload went from 1.2 to 0.8 ms. Over the first 30 intervals around each reload, median p95 and worst frame were 18.1 and 21.3 ms before, 18.0 and 19.9 ms after on high. Mini went from 18.4 and 20.2 ms to 18.5 and 20.1 ms. These are warm returns. The first page load still included intervals over 170 ms.
+
 ### Checking steep approaches
 
 [The approach survey](bake/approachSurvey.ts) ranks the original road segments by terrain slope in three tiles between the ring and Gasthuisberg. It checks the twelve steepest qualifying segments per tile and three full crossings at Brusselsepoort plus six at the motorway. Samples are at most 10 cm apart along each wheel path and the centre line. The marks on the ground follow the land triangles even under the bridge. The wheels must follow the visible road on their own level.
