@@ -1982,6 +1982,7 @@ export function enterStreet(
       bookmark.start,
       orders.start,
       delivery.start,
+      delivery.wave,
       fanlight,
       butterflies.observe,
       pottery.start,
@@ -2030,7 +2031,7 @@ export function enterStreet(
       look, explore, ride, view, back, options, tips.element, flyingTips.element,
       limitLabel, cancelWalk, balloonStops, remount, readBook, fromTower, playBells, photos.quick, hallGuide.button,
       chocolates.start,
-      programme.start, programme.panel, orders.start, delivery.start,
+      programme.start, programme.panel, orders.start, delivery.start, delivery.wave,
       loop.panel,
     );
     propTick = -Infinity;
@@ -2949,6 +2950,7 @@ export function enterStreet(
         if (e.code === 'KeyF' && !bookmark.start.hidden) bookmark.start.click();
         if (e.code === 'KeyF' && !orders.start.hidden) orders.start.click();
         if (e.code === 'KeyG' && !delivery.start.hidden) delivery.start.click();
+        else if (e.code === 'KeyG' && !delivery.wave.hidden) delivery.wave.click();
         if (e.code === 'KeyF' && !programme.start.hidden) programme.start.click();
         if (e.code === 'KeyF' && !fanlight.hidden) fanlight.click();
         if (e.code === 'KeyF' && !walk.hidden) walk.click();
@@ -3652,6 +3654,7 @@ export function enterStreet(
       breweryPosition ? visitorCamera(person) : park.ready ? gateCamera(person) : undefined,
       reduced,
       gesture?.time,
+      !airborne && !cycle && !person.riding ? delivery.hand : undefined,
     );
     if (cycle?.engine && !reduced && !cycle.taken?.busy) cam.rotateZ(0.088 * cycle.bank);
     if (fall.active) fall.render(cam, follow.model, dt, bikePaths, reduced, shoulder);
@@ -4315,7 +4318,7 @@ export function enterStreet(
       } else if (result) {
         places.arrive();
         delivery.receive(result, person);
-      } else delivery.update(reduced);
+      } else delivery.update(reduced, nav, person, dt);
     }
     const parcel = wafers.run.pin;
     if (parcel) {

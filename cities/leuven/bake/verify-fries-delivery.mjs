@@ -8,6 +8,7 @@ import { chipShop } from '../../../shared/pepas.ts';
 
 const origin = process.argv[2] ?? 'http://localhost:8787';
 const grid = playableGrid();
+const answer = process.env.WAVE_BACK === '1';
 
 await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, position, syncAim }) => {
   await page.addInitScript(() => {
@@ -133,6 +134,42 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
         return result;
       };
     });
+    async function waveBack(touch) {
+      const offer = button('Wave back (G)');
+      await page.keyboard.down('w');
+      try {
+        await offer.waitFor({ timeout: 6000 });
+      } finally {
+        await page.keyboard.up('w');
+      }
+      await shot(touch ? 'phone-offer' : 'offer');
+      if (touch) await tap('Wave back (G)');
+      else await page.keyboard.press('g');
+      await offer.waitFor({ state: 'hidden', timeout: 1000 });
+      await badge.filter({ hasText: 'Meet under the awning' }).waitFor({ timeout: 1500 });
+      await page.waitForTimeout(540);
+      await shot(touch ? 'phone-reply' : 'reply');
+      const wrist = await page.evaluate(() => {
+        if (!window.scene.getObjectByName('Toss Hands')?.visible) return;
+        const hand = window.scene.getObjectByName('Local player').getObjectByName('ikhandR');
+        return hand.getWorldPosition(hand.position.clone()).project(window.cam).toArray();
+      });
+      console.log('Projected wrist', wrist);
+      assert.ok(wrist && Math.abs(wrist[0]) < .79 && Math.abs(wrist[1]) < .79);
+      if (!touch) {
+        await page.waitForTimeout(1090);
+        await shot('point');
+        const hand = await page.evaluate(() => {
+          const root = window.scene.getObjectByName('Noor');
+          const arm = root.getObjectByName('armloR');
+          const p = arm.localToWorld(root.position.clone().set(.03943,.58793,.01044));
+          return p.sub(root.position).toArray();
+        });
+        console.log('Pointing hand', hand);
+        assert.ok(hand[1] > 1.18 && hand[1] < 1.42 && Math.hypot(hand[0],hand[2]) > .5);
+      }
+    }
+    if (answer) await waveBack(false);
     await page.keyboard.down('w');
     try {
       await menu.filter({ hasText: 'Still piping hot!' }).waitFor({ timeout: 15000 });
@@ -169,6 +206,21 @@ await streetWalk('Fries delivery', async ({ page, arrive, walk, aim, shot, posit
     await badge.filter({ hasText: 'No timer' }).waitFor();
     await shot('phone');
     assert.equal(await steam(), 1);
+    if (answer) {
+      await syncAim();
+      await page.keyboard.down('Shift');
+      try {
+        for (const point of next.value.slice(1)) {
+          if (Math.hypot(point.x - noor.x, point.z - noor.z) < 2) break;
+          await walk(point);
+        }
+      } finally {
+        await page.keyboard.up('Shift');
+      }
+      await aim(noor, -0.055);
+      await waveBack(true);
+      await badge.filter({ hasText: 'No timer' }).waitFor();
+    }
     await tap('End delivery');
     await marker.waitFor({ state: 'hidden' });
     await page.waitForFunction(() => !window.scene.getObjectByName('Noor'));

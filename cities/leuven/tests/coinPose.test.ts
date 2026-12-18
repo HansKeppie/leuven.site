@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { activityPose } from '../../../web/src/game/activityPose.ts';
 import { coinInHand, COIN_GESTURE, COIN_RELEASE } from '../../../web/src/game/coinPose.ts';
+import { fitWrists } from '../../../web/src/game/survivorRun.ts';
 import { coinSleeve } from '../../../web/src/game/coinSleeve.ts';
 import { runnerWear } from '../../../web/src/game/runnerWear.ts';
 
@@ -137,4 +138,27 @@ it('reuses just the right sleeve and hand with the same skin, pose and jacket in
   }
   sleeve.dispose();
   expect(scene.children).toEqual([owner]);
+});
+
+it('opens the palm above the wrist and keeps it fitted while the courier waves', () => {
+  const { owner, bone, rig } = player();
+  const arm = bone('armloR'), wrist = bone('ikhandR');
+  const fit = arm.worldToLocal(position(wrist));
+  const idle = wrist.quaternion.clone();
+  const settle = fitWrists(owner);
+  for (const sweep of [-0.09, 0, 0.09]) {
+    const pose = { kind: 'greeting' as const, reply: true, sweep, wave: 1, look: 0, reach: 0 };
+    rig.apply(pose);
+    settle();
+    rig.wave(pose);
+    expect(arm.localToWorld(fit.clone()).distanceTo(position(wrist))).toBeLessThan(0.001);
+    for (const name of ['f2R002', 'f2R']) {
+      const phalanx = bone(name);
+      expect(position(phalanx).y).toBeGreaterThan(position(wrist).y + 0.08);
+      const direction = new T.Vector3(0, 1, 0).applyQuaternion(phalanx.getWorldQuaternion(new T.Quaternion()));
+      expect(direction.y).toBeGreaterThan(0.9);
+    }
+    rig.restore();
+    expect(wrist.quaternion.angleTo(idle)).toBeLessThan(0.001);
+  }
 });

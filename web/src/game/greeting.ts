@@ -5,6 +5,7 @@ import { noor } from './friesDelivery.ts';
 
 const { smoothstep, clamp, lerp } = MathUtils;
 const home = deWerf.point(2, 0.92);
+const dryEnd = deWerf.point(-1.35, 1.12);
 const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export type Greeting = {
@@ -13,6 +14,10 @@ export type Greeting = {
   wave: number;
   sweep: number;
   reach: number;
+  reply?: boolean;
+  span?: number;
+  guide?: number;
+  direction?: number;
 };
 
 // Keep the delivery destination fixed. The last half metre is Noor's
@@ -32,7 +37,7 @@ export class GreetingMotion {
   }
   readonly pose: Greeting = { kind: 'greeting', look: 0, wave: 0, sweep: 0, reach: 0 };
 
-  update(person: Point, dt: number, occupied: (p: Point) => boolean, received: boolean, reduced: boolean) {
+  update(person: Point, dt: number, occupied: (p: Point) => boolean, received: boolean, reduced: boolean, guide = 0) {
     const distance = Math.hypot(person.x - noor.x, person.z - noor.z);
     const outside = deWerf.local(person).d > 0.42;
     if (!this.noticed && outside && distance < 13) {
@@ -40,7 +45,12 @@ export class GreetingMotion {
       this.elapsed = 0;
     }
     if (!received && (distance > 16 || !outside)) this.noticed = false;
-    const target = this.noticed || received ? Math.atan2(person.x - this.x, person.z - this.z) : home.yaw;
+    const visitor = this.noticed || received ? Math.atan2(person.x - this.x, person.z - this.z) : home.yaw;
+    // Look along the dry side of the canopy. Turn the shoulders just
+    // enough to keep the gesture in front of the body.
+    if (reduced || received || !this.noticed) guide = 0;
+    const shelter = Math.atan2(dryEnd.x - this.x, dryEnd.z - this.z);
+    const target = visitor + turn(shelter - visitor) * 0.49 * guide;
     // The head finds the player before the shoulders follow. Always
     // take the shorter arc when the heading crosses north.
     this.gaze += turn(target - this.gaze) * -Math.expm1(-12 * dt);
@@ -66,7 +76,9 @@ export class GreetingMotion {
     const wave = this.noticed && !reduced ? hello * (1 - smoothstep(s, 0.1, 0.76)) : 0;
     pose.wave += (wave - pose.wave) * -Math.expm1(-17 * dt);
     pose.sweep = 0.115 * Math.sin(10.3 * (this.elapsed - 0.48));
-    pose.look = reduced ? 0 : clamp(turn(this.gaze - this.yaw), -0.82, 0.82);
+    pose.guide = guide;
+    pose.direction = turn(shelter - this.yaw);
+    pose.look = reduced ? 0 : clamp(turn(this.gaze - this.yaw) + pose.direction * guide * 0.61, -0.82, 0.82);
     // If someone stops in the way, accept from the original spot.
     // The player's time and score have already been recorded on arrival.
     const handoff = received ? smoothstep(this.transfer, 0.06, 0.5) : 0;

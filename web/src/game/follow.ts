@@ -1,3 +1,4 @@
+import type { Greeting } from './greeting.ts';
 import { coinSleeve } from './coinSleeve.ts';
 import { basinZip, cableAt } from './zipMotion.ts';
 import { zipline } from './zipline.ts';
@@ -57,7 +58,10 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
       passage?: { length: number; open: (p: T.Vector3) => boolean | undefined },
       still = false,
       coinTime?: number,
+      reply?: Greeting,
     ) {
+      // Keep the full wave in view on a narrow portrait screen.
+      if (reply) reply.span = enabled ? 1 : Math.min(1, cam.aspect * .91);
       origin.copy(cam.position);
       if (!riding) board.dismount();
       bike.root.visible = board.root.visible = model.root.visible = false;
@@ -81,10 +85,10 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
           cam.position.set(-0.12, mx ? 1.5 : 1.45, still ? 0 : 1.16 * cycle.bank);
           cam.position.applyAxisAngle(up, take.bike.root.rotation.y).add(take.bike.root.position);
           cam.rotation.x += (still ? 0 : cycle.grade * 0.55) - 0.085;
-        } else if (coinTime !== undefined && nav) {
+        } else if ((coinTime !== undefined || reply) && nav) {
           model.root.position.set(origin.x, floor(origin.x, origin.z) + lift, origin.z);
           model.root.rotation.set(0, facing + Math.PI, 0, 'YXZ');
-          model.update(dt, 0, false, { kind: 'coin', time: coinTime });
+          model.update(dt, 0, false, coinTime !== undefined ? { kind: 'coin', time: coinTime } : reply);
           sleeve.show();
         }
         return;
@@ -198,7 +202,7 @@ export function followCamera(scene: T.Scene, floor: (x: number, z: number) => nu
         backwards,
         coinTime !== undefined
           ? { kind: 'coin', time: coinTime }
-          : stairs ? { stairs } : (flight ?? (phase === undefined ? undefined : { phase, floor })),
+          : reply ? reply : stairs ? { stairs } : (flight ?? (phase === undefined ? undefined : { phase, floor })),
       );
     },
     dispose() {

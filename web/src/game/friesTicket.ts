@@ -1,5 +1,6 @@
 import { Mesh, MeshStandardMaterial, type Object3D, type Scene } from 'three';
-import type { Point } from '../../../shared/game.ts';
+import { WaveBack } from './waveBack.ts';
+import type { Point, RoamDrop, WalkGrid } from '../../../shared/game.ts';
 import { GreetingMotion } from './greeting.ts';
 import { streetModel } from './streetModel.ts';
 import { h } from '../ui/dom.ts';
@@ -43,6 +44,21 @@ export function friesTicket(
 ) {
   const run = new FriesDelivery();
   let greeting = new GreetingMotion();
+  let reply = new WaveBack();
+  const wave = h(
+    'button',
+    {
+      class: 'fries-start',
+      hidden: true,
+      onclick() {
+        if (reply.answer()) {
+          wave.hidden = true;
+          focus();
+        }
+      },
+    },
+    'Wave back (G)',
+  );
   let hand: Object3D | undefined;
   let cone: ReturnType<typeof paperCone> | undefined;
   let received: Result | undefined;
@@ -109,18 +125,23 @@ export function friesTicket(
     run.collect(timed);
     mark();
     greeting = new GreetingMotion();
+    reply = new WaveBack();
     friend = pedestrian(5, 'bystander');
     friend.root.name = 'Noor';
     scene.add(friend.root);
     badge.hidden = false;
   }
-  function update(reduced: boolean) {
+  function update(reduced: boolean, nav: Pick<WalkGrid, 'positionOpen'>, p: RoamDrop, dt: number) {
+    reply.update(nav, p, dt, reduced);
+    wave.hidden = !reply.offered;
     const heat = Math.ceil(run.heat * 100);
-    const text = !run.timed
-      ? t('No timer')
-      : !heat
-        ? t('Cold fries')
-        : t(run.wet ? 'Heat in rain' : 'Heat') + ' ' + heat + '%';
+    const text = reply.acknowledged
+      ? t('Meet under the awning')
+      : !run.timed
+        ? t('No timer')
+        : !heat
+          ? t('Cold fries')
+          : t(run.wet ? 'Heat in rain' : 'Heat') + ' ' + heat + '%';
     if (label.textContent !== text) {
       label.textContent = text;
       steam.style.opacity = String(heat / 100);
@@ -128,6 +149,7 @@ export function friesTicket(
     steam.classList.toggle('still', reduced);
   }
   function clear() {
+    wave.hidden = true;
     badge.hidden = true;
     cone?.geometry.dispose();
     cone?.material.dispose();
@@ -140,11 +162,16 @@ export function friesTicket(
   return {
     run,
     start,
+    wave,
+    get hand() {
+      return run.pin ? reply.hand : undefined;
+    },
     panel,
     badge,
     receive(result: Result, person: Point) {
       pause();
       badge.hidden = true;
+      wave.hidden = true;
       received = result;
       handoffDistance = Math.max(0.54, Math.hypot(person.x - greeting.x, person.z - greeting.z) - 0.23);
       cone = paperCone();
@@ -158,7 +185,7 @@ export function friesTicket(
       floor: (x: number, z: number) => number,
     ) {
       if (!friend || panel.open) return;
-      const ready = greeting.update(p, dt, occupied, !!received, reduced);
+      const ready = greeting.update(p, dt, occupied, !!received, reduced, reply.guide);
       const { x, z, yaw, speed, pose } = greeting;
       friend.root.position.set(x, floor(x, z), z);
       friend.root.rotation.y = yaw;

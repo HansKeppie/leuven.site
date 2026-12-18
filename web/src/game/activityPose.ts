@@ -99,7 +99,7 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
     pelvis = bone('pelvis'),
     neck = bone('neck');
   const moved = [waist, pelvis, neck];
-  const fingers = [bone('f2R002'), bone('f2R'), bone('f1R004')];
+  const fingers = [bone('f2R002'), bone('f2R'), bone('f1R004'), bone('f1R'), bone('f1R002')];
   const chains = ['L', 'R'].flatMap((side, i) =>
     [false, true].map((arm) => {
       const base = bone((arm ? 'armup' : 'legup') + side),
@@ -127,8 +127,28 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
     before: new T.Vector3(),
     rotation: new T.Quaternion(),
   }));
+  const right = bones.find(({ j }) => j.name === 'ikhandR')!;
   let active = false;
   return {
+    // The wrist follows the cuff first. Roll just the hand so that the
+    // fingers open upwards and the back of the hand faces the courier.
+    wave(frame: Greeting) {
+      const amount = frame.wave * (1 - (frame.guide ?? 0)) * (1 - frame.reach);
+      if (amount < .003) return;
+      const rotation = new T.Quaternion().setFromEuler(new T.Euler(0, Math.PI / 2, Math.PI, 'YXZ'));
+      rotation.premultiply(new T.Quaternion().setFromAxisAngle(v(0, 0, 1), -frame.sweep * 2.4));
+      const world = owner.getWorldQuaternion(new T.Quaternion());
+      const local = right.j.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(world);
+      const target = local.clone().multiply(rotation).multiply(local.invert()).multiply(right.q);
+      right.j.quaternion.slerp(target, amount);
+      const axis = v(0, 0, 1).applyQuaternion(rotation).applyQuaternion(world);
+      turnJoint(fingers[0], axis, -.82 * amount);
+      turnJoint(fingers[1], axis, -.76 * amount);
+      turnJoint(fingers[2], axis, .21 * amount);
+      // The middle, ring and little fingers share a curled base joint.
+      turnJoint(fingers[3], axis, -.98 * amount);
+      turnJoint(fingers[4], axis, -.28 * amount);
+    },
     restore() {
       if (!active) return;
       for (const { j, before, rotation } of bones) {
@@ -157,11 +177,20 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
         turnJoint(neck, up, frame.look);
         turnJoint(waist, across, .092 * frame.reach);
         turnJoint(neck, across, .13 * frame.reach);
-        const weight = Math.min(1, frame.wave + frame.reach);
+        const guide = frame.guide ?? 0;
+        const weight = Math.min(1, Math.max(frame.wave, guide) + frame.reach);
         if (!weight) return;
-        const hand = v(-.435 + frame.sweep, 1.64, .29).lerp(v(-.183, 1.19, .485), frame.reach / (frame.reach + frame.wave));
-        for (const { sign, palm } of chains) {
-          if (sign < 0 && palm) palm(owner.localToWorld(hand), v(-.53, -.75, -.44).applyQuaternion(turn));
+        const hand = frame.reply
+          ? v((-.155 + .68 * frame.sweep) * (frame.span ?? 1), 1.598, .507)
+          : v(-.435 + frame.sweep, 1.64, .29);
+        if (guide) {
+          const a = frame.direction ?? 0;
+          hand.lerp(v(-.184 + .482 * Math.sin(a), 1.297, .482 * Math.cos(a)), guide / (guide + frame.wave));
+        }
+        hand.lerp(v(-.183, 1.19, .485), frame.reach / (frame.reach + frame.wave + guide));
+        for (const { sign, palm, grip } of chains) {
+          const solve = frame.reply ? grip : palm;
+          if (sign < 0 && solve) solve(owner.localToWorld(hand), v(-.53, -.75, -.44).applyQuaternion(turn));
         }
         for (const { j, rotation } of bones)
           if (j.name === 'armupR' || j.name === 'armloR') j.quaternion.slerp(rotation, 1 - weight);

@@ -286,6 +286,7 @@ export function pedestrian(
       if (playing && activityRig) {
         activityRig.apply(playing);
         if (playing.kind !== 'coin' && playing.kind !== 'balloon' && playing.kind !== 'driver' && !seated) settleWrists?.();
+        if (playing.kind === 'greeting') activityRig.wave(playing);
       } else if (jump && spring) {
         spring.apply(jump.phase, jump.floor);
         settleWrists?.();
