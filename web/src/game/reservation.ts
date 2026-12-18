@@ -5,6 +5,10 @@ const downstairs = raffatPlan.floor + 3 * raffatPlan.step;
 const [first, middle, last] = raffatPlan.tables;
 const landing = -5.179;
 
+// Each crop ends inside the restaurant. Keep the model on the street
+// layer too, but omit the street behind the walls from the seat photos.
+export const reservationLayer = 7;
+
 // Put the lens above the centre of an actual leather chair. Aim from
 // that chair across the table at a different landmark for each booking.
 function view(table: number, x: number, z: number, side: number, toward: number[], pitch: number, hint: string) {
@@ -19,6 +23,7 @@ function view(table: number, x: number, z: number, side: number, toward: number[
       pitch,
       halfHeight: 0.56,
       far: 13,
+      layer: reservationLayer,
     },
     height: (table === 3 ? raffatPlan.gallery : downstairs) + 1.18,
   };

@@ -192,6 +192,7 @@ import { domus, domusArrival, domusDoor, taproom, tapSteps } from '../../../shar
 import { pizzaOven } from './pizzaOven.ts';
 import { lunchGame } from './lunchGame.ts';
 import { reservationCard } from './reservationCard.ts';
+import { reservationLayer } from './reservation.ts';
 import { tableCards } from './tableCards.ts';
 import { bookmarkGame } from './bookmarkGame.ts';
 import { serveCoffee } from './coffeeSurface.ts';
@@ -323,6 +324,8 @@ export function enterStreet(
   atmosphere.onBeforeRender = en.sky.onBeforeRender;
   scene.add(atmosphere);
   const sun = new THREE.DirectionalLight();
+  sun.layers.enable(reservationLayer);
+  ambient.layers.enable(reservationLayer);
   scene.add(sun);
   const sky = streetSky(fog, sun, ambient);
   const oldDof = en.post.dof,

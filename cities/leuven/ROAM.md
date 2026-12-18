@@ -398,8 +398,11 @@ node --import tsx cities/leuven/bake/verify-raffat.mjs http://127.0.0.1:8787 sho
 
 Try **New reservation** after the first match. One of the four seats is upstairs by the hanging plants. You can cancel on the card or leave the restaurant. [Check both floors and the four camera positions](tests/reservation.test.ts). [Walk all four routes, change the lighting and try the stairs in Dutch on a phone](bake/verify-reservation.mjs).
 
+The four photo views show the restaurant and its lighting. The camera skips the street and passing riders behind the walls. [Measure the first clue](bake/verify-clue-speed.mjs) and repeat it after a lighting change. In one local desktop Chrome run the photo became visible in 14 ms at 1440 px and 17 ms at 375 px, down from 58 and 126 ms. The longest frame fell from 33 and 100 ms to 17 ms in both windows. The narrow view used mini. Reopening the same clue needed no new draw or canvas copy. The check also cancels a photo on the stairs and verifies that the next booking keeps its own picture.
+
 ```sh
 node --import tsx cities/leuven/bake/verify-reservation.mjs http://127.0.0.1:8787 shots/reservation
+BOOKING=1 node --import tsx cities/leuven/bake/verify-clue-speed.mjs http://127.0.0.1:8787 shots/reservation-time
 ```
 
 ### Baracca at Tiensestraat 34

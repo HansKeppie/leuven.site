@@ -89,6 +89,22 @@ it('restores the shader and pixel size on render failure and permits a retry aft
   }
 });
 
+it('keeps an indoor layer local to one photograph even if drawing it fails', () => {
+  const { street, source, shot } = setup();
+  const render = closeUpCamera();
+  street.layers.enable(2);
+  for (const layer of [7, 0]) {
+    expect(() =>
+      render(street, source, { ...shot, layer }, (camera) => {
+        expect(camera.layers.mask).toBe(1 << layer);
+        expect(street.layers.mask).toBe(5);
+        throw Error('interrupted');
+      }),
+    ).toThrow('interrupted');
+    render(street, source, shot, (camera) => expect(camera.layers.mask).toBe(5));
+  }
+});
+
 it('bounds indoor clues without shortening the player view or the next outdoor photograph', () => {
   const { street, source, shot } = setup();
   const render = closeUpCamera();

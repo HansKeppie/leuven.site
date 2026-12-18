@@ -12,6 +12,7 @@ export interface CloseUp {
   overscan?: number;
   // Limit an indoor photograph to the visible shelf or room.
   far?: number;
+  layer?: number;
   target: HTMLCanvasElement;
   variant?: { uniform: { value: number }; value: number };
   complete: (ok: boolean) => void;
@@ -32,6 +33,7 @@ export function closeUpCamera() {
     const scale = (shot.overscan ?? 1) * Math.max(1, aspect / street.aspect);
     const tangent = shot.halfHeight * scale;
     lens.copy(street, false);
+    if (shot.layer !== undefined) lens.layers.set(shot.layer);
     lens.position.set(shot.x, shot.y, shot.z);
     lens.rotation.set(shot.pitch, shot.yaw, 0, 'YXZ');
     lens.zoom = 1;
