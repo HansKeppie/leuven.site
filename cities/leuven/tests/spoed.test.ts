@@ -134,3 +134,21 @@ it('rests all eight tyres on the concrete and keeps the foot route around the st
   for (const z of [-3.74, -11.5]) for (let x = 0; x >= -8.8; x -= 0.1) expect(room.access(x, z)).toBe(true);
   material.dispose();
 });
+
+it('matches all twelve overhead strip reflections to the installed fixtures', async () => {
+  const { bayStrips } = await import('../../../web/src/game/spoedLobby.ts');
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(readFileSync('cities/leuven/static/game/Spoed.glb')).buffer,
+    '',
+  );
+  const lights = scene.getObjectByName('Spoed_Led')!;
+  const mat = new MeshBasicMaterial({ side: DoubleSide });
+  (lights as Mesh).material = mat;
+  for (const x of bayStrips.x)
+    for (let i = 0; i < 4; i++) {
+      const z = bayStrips.first - i * bayStrips.step;
+      const ray = new Raycaster(new Vector3(x, 1, z), new Vector3(0, 1, 0));
+      expect(ray.intersectObject(lights)[0].point.y).toBeCloseTo(p.floor + bayStrips.y - 0.0215, 3);
+    }
+  mat.dispose();
+});

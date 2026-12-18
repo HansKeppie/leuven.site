@@ -1,4 +1,4 @@
-import { slidingDoors, receptionLight, bayLight } from './spoedLobby.ts';
+import { slidingDoors, receptionLight, bayLight, spoedGlass } from './spoedLobby.ts';
 import { spoed, spoedPlan, emergencyRoom } from '../../../shared/spoed.ts';
 import { kater, jazzRoom, katerPlan } from '../../../shared/kater.ts';
 import { via, travelCafe, viaPlan } from '../../../shared/via.ts';
@@ -1722,14 +1722,12 @@ export function fittedDisplay(file: string, openings: Set<RevealShop>) {
     if (file === via.file && kind === 'ShopGlass') surface.opacity = .124;
     if (file === via.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)
       viaLight(surface);
+    if (file === spoed.file && kind === 'Led' && surface instanceof T.MeshBasicMaterial) surface.color.multiplyScalar(2.35);
     if (file === spoed.file && kind === 'Lobby' && surface instanceof T.MeshStandardMaterial)
       receptionLight(surface);
-    if (file === spoed.file && kind === 'Fleet' && surface instanceof T.MeshStandardMaterial) {
-      surface.roughness = .46;
-      surface.emissive.setRGB(.012, .014, .016);
-    }
-    if (file === spoed.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial) {
-      bayLight(surface);
+    if (file === spoed.file && surface instanceof T.MeshStandardMaterial) {
+      if (kind === 'Fleet' || kind === 'Room' || kind === 'Entry') bayLight(surface, kind, U);
+      if (kind === 'Screen') spoedGlass(surface);
     }
     if (file === kater.file && kind === 'ShopGlass') surface.opacity = .124;
     if (file === kater.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)

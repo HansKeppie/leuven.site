@@ -547,6 +547,8 @@ Open [Herestraat](https://leuven.site/?roam=-2043.59968,378.36394,0.45595&camera
 
 Look left in the covered lane to see [the ambulances and folding stretcher](https://leuven.site/?roam=-2050.37,365.35,2.44&camera=first&pitch=-0.245&light=day&torch=off). The parked units face opposite ways. Take the clear aisle beside the green pillars to reach the waiting room.
 
+[Step into the bay at dusk](https://leuven.site/?roam=-2046.88,371.76445,0.45595&camera=first&pitch=-0.33&light=dusk&torch=off). Select **Rain** and face the sliding doors. Look down at the two damp tracks, then up at the glass as you approach. [The shader](../../web/src/game/spoedLobby.ts) reflects the ceiling fixtures in both surfaces using their local positions. The floor dries toward reception.
+
 The [Blender generator](bake/spoed.py) fits two sloping aprons to the street. The right portal is the walkable route. The public bay is level behind it. The [shared plan](../../shared/spoed.json) sets the floor height and the opening in the hillside. See [building references](SOURCES.md) for the shortened approach.
 
 ```sh
@@ -555,6 +557,7 @@ npm test -- cities/leuven/tests/spoed.test.ts
 node --import tsx cities/leuven/bake/verify-spoed.mjs http://localhost:8787 shots/spoed
 node --import tsx cities/leuven/bake/verify-spoed-reception.mjs http://localhost:8787 shots/spoed-reception
 node --import tsx cities/leuven/bake/verify-spoed-ambulances.mjs http://localhost:8787 shots/spoed-ambulances
+node --import tsx cities/leuven/bake/verify-spoed-light.mjs http://localhost:8787 shots/spoed-light
 ```
 
 ## Station clock at dusk

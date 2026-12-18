@@ -1,6 +1,6 @@
 import { MathUtils, type MeshStandardMaterial, type Object3D } from 'three';
 import type { Point } from '../../../shared/game.ts';
-import { emergencyRoom, spoedPlan } from '../../../shared/spoed.ts';
+import { emergencyRoom, spoed, spoedPlan } from '../../../shared/spoed.ts';
 import type { StreetView } from './roomVisibility.ts';
 
 function distance(visitor: Point) {
@@ -76,21 +76,67 @@ export function receptionLight(surface: MeshStandardMaterial) {
   };
 }
 
-// The vans stay parked. Shade the concrete immediately below the chassis
-// and wheels without another transparent quad or shadow-map pass.
-export function bayLight(surface: MeshStandardMaterial) {
-  surface.emissive.setRGB(0.055, 0.074, 0.078);
-  surface.customProgramCacheKey = () => 'Spoed bay';
+// The four transverse beams in spoed.py each carry three strips. Resolve
+// the nearest strip in the bay frame, including on the moving glass.
+export const bayStrips = { x: [-7.64, -0.25, 2.77], first: -2.26, step: 3.01, y: 3.002 };
+const panels = /* glsl */ `
+  vec2 nearestStrip(vec2 p) {
+    vec3 dx=abs(p.x-vec3(${bayStrips.x.join(',')}));
+    float z=p.y-(${bayStrips.first});
+    return vec2(min(dx.x,min(dx.y,dx.z)),abs(z+${bayStrips.step}*clamp(floor(.5-z/${bayStrips.step}),0.,3.)));
+  }
+  float panel(vec2 delta,vec2 size,float blur){
+    vec2 spread=clamp(fwidth(delta)+blur,vec2(.01),vec2(.97));
+    vec2 mask=1.-smoothstep(size-spread,size+spread,delta);
+    return mask.x*mask.y;
+  }
+`;
+const bayVertex = /* glsl */ `
+  #include <begin_vertex>
+  vBay=position;
+  vSight=-(modelViewMatrix*vec4(position,1.)).xyz*mat3(modelViewMatrix);
+`;
+const varyings = 'varying vec3 vBay, vSight;\n';
+
+export function spoedGlass(surface: MeshStandardMaterial) {
+  surface.opacity = 0.091;
+  surface.forceSinglePass = true;
+  surface.customProgramCacheKey = () => 'Spoed sliding glass';
   surface.onBeforeCompile = (shader) => {
     shader.vertexShader =
-      'varying vec3 vBay;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBay=position;');
+      varyings +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        bayVertex +
+          `
+      vBay.x+=dot(modelMatrix[3].xz-vec2(${spoed.x},${spoed.z}),modelMatrix[0].xz);`,
+      );
     shader.fragmentShader =
-      'varying vec3 vBay;\n' +
+      varyings +
+      panels +
       shader.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
+        '#include <opaque_fragment>',
         `
-      #include <emissivemap_fragment>
+      // The mirror ray heads up only on the part of the pane above the eye.
+      vec3 eye=normalize(vSight);
+      float height=eye.z>0.?${bayStrips.y}:3.185;
+      vec2 hit=vBay.xz+vec2(-eye.x,eye.z)*((height+${spoedPlan.floor}-vBay.y)/max(.035,-eye.y));
+      vec2 lobby=hit+vec2(8.076,21.658);
+      vec2 stepSize=vec2(3.60,2.403);
+      lobby-=stepSize*clamp(floor(lobby/stepSize+.5),vec2(0.),vec2(3.));
+      vec2 away=nearestStrip(hit);
+      float strip=panel(away,vec2(.867,.136),.10)+.24*exp(-dot(away*away,vec2(1.48,5.)));
+      float ceiling=panel(abs(lobby),vec2(.577,.266),.061);
+      float sheen=(eye.z>0.?strip:ceiling)*smoothstep(.033,.087,-eye.y);
+      float edge=pow(1.-min(1.,abs(eye.z)),4.);
+      diffuseColor.a+=.22*sheen+.23*edge;
+      outgoingLight+=(eye.z>0.?vec3(.69,.94,1.):vec3(1.,.876,.696))*(1.52*sheen+.35*edge);
+      #include <opaque_fragment>`,
+      );
+  };
+}
+
+const contactShadows = /* glsl */ `
       if(abs(vBay.y-${spoedPlan.floor})<.025 && vBay.x<-2.9) {
         vec2 p=abs(vec2(min(abs(vBay.x-(${spoedPlan.ambulances[0]})),abs(vBay.x-(${spoedPlan.ambulances[1]}))),
                         vBay.z-(${spoedPlan.vehicleDepth})));
@@ -102,7 +148,61 @@ export function bayLight(surface: MeshStandardMaterial) {
         shade*=.72+.28*smoothstep(.14,.55,length(max(q-vec2(.02,.62),vec2(0.))));
         diffuseColor.rgb*=shade;
         totalEmissiveRadiance*=shade;
-      }`,
+      }`;
+
+// Carry a thin film in from the street on two wheel paths. Only this
+// wet concrete gets a reflected image of the overhead strips.
+const tracks = /* glsl */ `
+  if(bayWet>.001) {
+    // receiveStreetSun supplies the shared noise texture. Keep derivatives
+    // outside position-dependent branches, including at the ramp edges.
+    vec2 p=vBay.xz;
+    float grit=texture2D(uNoise,p*vec2(.79,.26)).r-.5;
+    float lane=min(abs(p.x-.15),abs(p.x+4.57));
+    float path=abs(lane-.848+.041*sin(p.y*1.6)+.072*grit);
+    float damp=(1.-smoothstep(.076,.199,path))*smoothstep(-9.,-.31,p.y+grit*1.2);
+    float exposed=1.-smoothstep(.032,.15,vBay.y-${spoedPlan.floor});
+    if (p.x<-2.49 && p.x>-6.66 && p.y>-3.2 && p.y<.32) exposed=1.;
+    if (p.x>-1.92 && p.x<2.25 && p.y>.49) exposed=1.;
+    float film=exposed*bayWet*max(damp,smoothstep(-1.32,1.14,p.y+grit*.54));
+    vec3 sight=normalize(vSight);
+    vec2 hit=p-sight.xz*((${bayStrips.y + spoedPlan.floor}-vBay.y)/max(.08,sight.y));
+    vec2 delta=nearestStrip(hit+vec2(.029,.149)*grit);
+    float reflection=panel(delta,vec2(.867,.136),.21)+.16*exp(-dot(delta,delta));
+    diffuseColor.rgb*=(1.-.44*film)*(1.+.093*grit*film);
+    totalEmissiveRadiance+=vec3(.72,.89,1.)*film*reflection*(.11+.42*pow(1.-clamp(sight.y,0.,1.),3.));
+  }
+`;
+
+export function bayLight(
+  surface: MeshStandardMaterial,
+  kind: 'Room' | 'Entry' | 'Fleet',
+  env: Pick<typeof import('../engine/env.ts').U, 'uWet' | 'uLamps'>,
+) {
+  const floor = kind === 'Room';
+  const fleet = kind === 'Fleet';
+  if (fleet) surface.roughness = 0.46;
+  surface.customProgramCacheKey = () => 'Spoed bay ' + kind;
+  surface.onBeforeCompile = (shader) => {
+    shader.uniforms.bayWet = env.uWet;
+    shader.uniforms.bayNight = env.uLamps;
+    shader.vertexShader = varyings + shader.vertexShader.replace('#include <begin_vertex>', bayVertex);
+    shader.fragmentShader =
+      varyings +
+      panels +
+      'uniform float bayWet,bayNight;\n' +
+      shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `
+      #include <emissivemap_fragment>
+      vec2 dst=nearestStrip(vBay.xz);
+      float pool=1./(1.+dot(dst*dst,vec2(.42,.91)));
+      float lobbyGlow=(1.-smoothstep(.9,3.8,abs(vBay.x)))*(1.-smoothstep(.3,3.1,abs(vBay.z+12.39)));
+      float street=bayNight*smoothstep(-4.19,.88,vBay.z);
+      vec3 fill=vec3(.79,.923,1.)*(.102+pool*.54)+vec3(1.,.631,.314)*street*.67+vec3(1.,.865,.67)*lobbyGlow*.43;
+      ${floor ? tracks : ''}
+      totalEmissiveRadiance+=diffuseColor.rgb*fill*${fleet ? '1.24' : '.84'};
+      ${floor ? contactShadows : ''}`,
       );
   };
 }
