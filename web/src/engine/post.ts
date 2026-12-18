@@ -125,6 +125,48 @@ export class Post {
       float envelope=(1.-smoothstep(.2,.32,r))*(1.-age)*smoothstep(0.,.09,age);
       return d/max(.001,r)*sin(wave*150.)*exp(-abs(wave)*35.)*envelope;
     }
+    // Up to 16 depth reads. Bracket the first crossing with 12 probes,
+    // bisect three times, then check the interpolated surface itself.
+    vec3 wetReflection(vec3 world,vec3 direction){
+      vec3 start=(clipFromWorld*vec4(world,1.)).xyw;
+      vec3 stepRay=(clipFromWorld*vec4(direction,0.)).xyw;
+      // Stop at the frustum edge. The last coarse step can straddle a
+      // window and the screen boundary as the camera turns.
+      vec2 leave=min((start.z-start.xy)/max(stepRay.xy-stepRay.z,vec2(.00001)),
+                     (start.z+start.xy)/max(-stepRay.xy-stepRay.z,vec2(.00001)));
+      float end=min(48.,min(leave.x,leave.y));
+      float low=.12,front=0.,high=.32;
+      for(int i=0;i<12;i++){
+        high=min(end,high*1.435+.14);
+        vec3 p=start+stepRay*high;
+        if(p.z<=near || high<=low)break;
+        vec2 uv=p.xy/p.z*.5+.5;
+        float back=p.z-lz(texture2D(d,uv).r);
+        if(back<=0.){
+          low=high;
+          front=back;
+          continue;
+        }
+        for(int j=0;j<3;j++){
+          float mid=.5*(low+high);
+          p=start+stepRay*mid;
+          float gap=p.z-lz(texture2D(d,p.xy/p.z*.5+.5).r);
+          if(gap>0.){high=mid;back=gap;}
+          else{low=mid;front=gap;}
+        }
+        // A foreground silhouette can cross the ray without touching it.
+        // On a miss keep the sky and local lights already in the paving.
+        float hit=mix(low,high,-front/max(.00001,back-front));
+        p=start+stepRay*hit;
+        uv=p.xy/p.z*.5+.5;
+        float error=abs(p.z-lz(texture2D(d,uv).r));
+        float thickness=min(.38,.075+.011*hit);
+        float edge=max(abs(uv.x-.5),abs(uv.y-.5));
+        float certainty=(1.-smoothstep(.41,.5,edge))*(1.-smoothstep(.33*thickness,thickness,error));
+        return vec3(uv,certainty*(1.-smoothstep(36.,48.,hit)));
+      }
+      return vec3(0.);
+    }
     vec3 streetLight(vec3 c,float depth,float z,float film){
       vec4 w=worldFromClip*vec4(vUv*2.-1.,depth*2.-1.,1.);
       vec3 world=w.xyz/w.w, ray=world-eye;
@@ -155,20 +197,10 @@ export class Post {
           }
           c+=vec3(.15,.19,.22)*wet*length(rain);
           vec3 reflected=normalize(ray*vec3(1.,-1.,1.)+(vec3(.012,.043,.016)*fine+vec3(rain.x,rain.y,0.)*.078)*z);
-          float tRay=.32;
-          for(int i=0;i<16;i++){
-            tRay=tRay*1.29+.14;
-            vec4 clip=clipFromWorld*vec4(world+reflected*tRay,1.);
-            vec2 uv=clip.xy/clip.w*.5+.5;
-            if(any(greaterThan(abs(uv-.5),vec2(.5))))break;
-            float diff=clip.w-lz(texture2D(d,uv).r);
-            if(diff>0.){
-              float edge=1.-smoothstep(.43,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
-              float strength=wet*edge*(1.-smoothstep(.4,tRay*.45+.5,diff));
-              vec3 light=texture2D(m1,uv).rgb;
-              c=mix(c,light,strength*(.22+.48*pow(1.-abs(reflected.y),3.)));
-              break;
-            }
+          vec3 hit=wetReflection(world,reflected);
+          if(hit.z>0.){
+            vec3 light=texture2D(m1,hit.xy).rgb;
+            c=mix(c,light,wet*hit.z*(.22+.48*pow(1.-abs(reflected.y),3.)));
           }
         }
       }

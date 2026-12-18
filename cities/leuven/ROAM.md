@@ -378,6 +378,20 @@ node --import tsx cities/leuven/bake/verify-street-shadows.mjs http://127.0.0.1:
 node --import tsx cities/leuven/bake/verify-player-shadow.mjs http://127.0.0.1:8787 shots/player-shadow
 ```
 
+## Station windows in puddles
+
+[Look down the street from Martelarenplein](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.24&light=dusk&torch=off). Choose **Rain** in the weather settings. Turn slowly past the windows, poles and moving vehicles. Watch the reflections near the edges of the screen and switch back to **Clear** to check the dry road.
+
+The [puddle shader](../../web/src/engine/post.ts) uses up to 12 depth samples to find a surface crossing, three to narrow the interval and one to check the result. A foreground object that passes in front of the ray can produce a false crossing. The last check rejects large depth gaps there. Reflections also fade at the screen boundary and from 36 to 48 metres along the ray. Outside the view, [sky light and local headlight reflections](../../web/src/engine/ground.ts) remain on the road. Off-screen windows have no image to sample.
+
+The [window test](bake/verify-wet-rays.mjs) measures 128 known depths in the running shader, checks a foreground obstruction and an empty view, and measures both fades. The [longer walk](bake/verify-rainy-turn.mjs) follows lights through 20 turns after warm-up.
+
+```sh
+npm test -- cities/leuven/tests/wetHeadlights.test.ts
+node --import tsx cities/leuven/bake/verify-wet-rays.mjs http://127.0.0.1:8787 shots/wet-rays
+node --import tsx cities/leuven/bake/verify-rainy-turn.mjs http://127.0.0.1:8787 shots/rainy-turn
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.
