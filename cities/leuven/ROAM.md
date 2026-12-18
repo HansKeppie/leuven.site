@@ -52,6 +52,19 @@ With multiplayer on, [watch from the opposite pavement](https://leuven.site/?roa
 
 [Replay the drive with two missing updates](bake/verify-tyres.mjs). The browser intercepts the room connection locally. Over 9.42 m forward and 4.84 m in reverse, the old animation turned the wrong way for 15, 30 and 60 frames at 30, 60 and 120 fps respectively. All three replays now show zero reversed frames and no drift while stopped. [Check the change of vehicle and a bend through the angle boundary](tests/sharedRide.test.ts).
 
+#### Tyre spray in puddles
+
+[Stand beside the junction at dusk](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off) and choose **Rain** under **Weather**. Look just behind the rear wheels of a passing car. To drive, [wait for the cream van](https://leuven.site/?roam=840,-111.48,-1.318&camera=third), press **E** and turn as you pull away. Other players see the spray if they have rain on.
+
+[The spray](../../web/src/game/tyreSpray.ts) samples the puddle texture along each wheel track. The front wheels throw water in the direction set by their steering. Reversing flips the fan. The droplets fall under gravity and stop at the height where they left the road. They share one draw with up to 240 drops on mini and 896 on other settings. Reduced motion disables the spray.
+
+[Check steering, dry patches, a jump in position and the particle limit](tests/tyreSpray.test.ts). [Compare frames from behind the van](bake/verify-tyres.mjs) at 30, 60 and 120 fps, then [watch from a second browser](bake/verify-shared-ride.mjs) during the keyboard and touch drives.
+
+```sh
+SPRAY=1 node --import tsx cities/leuven/bake/verify-tyres.mjs http://127.0.0.1:8787 shots/spray
+SPRAY=1 node --import tsx cities/leuven/bake/verify-take-car.mjs http://127.0.0.1:8787 shots/spray-pair cameras-van-stopped --peer
+```
+
 ### Reflections on the station approach
 
 [Look down Bondgenotenlaan at night](https://leuven.site/?roam=1001.8,-141.8,0.89855&camera=first&pitch=-0.16&light=night&torch=off). Select **Rain** and wait for a car to turn onto Tiensevest. The two strips of light follow its headlamps across wet asphalt. The paint on the crossing and the pavement texture break up each reflection.

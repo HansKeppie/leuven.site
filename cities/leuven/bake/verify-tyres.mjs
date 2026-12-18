@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { streetWalk } from './streetWalk.mjs';
 import { tyreRadius } from '../../../web/src/game/livingVehicles.ts';
 
@@ -36,6 +38,43 @@ await streetWalk('Van tyres', async ({ page, arrive, aim, shot, position }) => {
   const p = await position();
   assert.ok(Math.hypot(p.x - start.x, p.z - start.z) < 0.1);
   await aim(target, -0.145);
+  const wet = process.env.SPRAY === '1';
+  if (wet) {
+    await page.getByLabel('Weather', { exact: true }).selectOption('rain', { force: true });
+    await page.waitForFunction(() => window.lb.U.uShower.value > 0.97);
+    await page.evaluate(() => {
+      const { e } = window.lb;
+      const draw = e.post.render;
+      e.post.render = function (scene, cam, options) {
+        window.captureSpray = (car, drops) => {
+          const copy = cam.clone(),
+            { x, y, z } = car.position;
+          copy.position.set(x - 4.9, y + 1.14, z + 4.3);
+          copy.lookAt(x - 0.8, y + 0.58, z);
+          copy.fov = 35;
+          copy.updateProjectionMatrix();
+          copy.updateMatrixWorld(true);
+          const sheet = document.createElement('canvas');
+          const w = (sheet.width = e.canvas.width),
+            h = (sheet.height = e.canvas.height);
+          const ctx = sheet.getContext('2d', { willReadFrequently: true });
+          function frame(visible) {
+            drops.visible = visible;
+            draw.call(e.post, scene, copy, options);
+            ctx.drawImage(e.canvas, 0, 0);
+            return ctx.getImageData(0, 0, w, h).data;
+          }
+          const before = frame(false),
+            after = frame(true);
+          let changed = 0;
+          for (let i = 0; i < before.length; i += 4) if (Math.abs(before[i + 1] - after[i + 1]) > 9) changed++;
+          window.wetView = sheet.toDataURL('image/jpeg', 0.95);
+          return changed;
+        };
+        return draw.apply(this, arguments);
+      };
+    });
+  }
   await page.evaluate((radius) => {
     const { e } = window.lb,
       review = window.room.onmessage;
@@ -88,6 +127,8 @@ await streetWalk('Van tyres', async ({ page, arrive, aim, shot, position }) => {
       for (let i = 0; i < 20; i++) e.frame(0.05, (stamp += 50));
       const car = window.scene.getObjectByName('Vehicle 801');
       const wheels = ['Front left', 'Rear left', 'Front right', 'Rear right'].map((name) => car.getObjectByName(name));
+      const drops = window.captureSpray && window.scene.getObjectByName('Tyre spray');
+      const spray = { forward: 0, reverse: 0, wrong: 0, peak: 0, pixels: 0 };
       let x = car.position.x,
         angle = wheels[0].rotation.z,
         bad = 0,
@@ -102,6 +143,22 @@ await streetWalk('Van tyres', async ({ page, arrive, aim, shot, position }) => {
         e.frame(1 / fps, (stamp += 1000 / fps));
         const dx = car.position.x - x,
           delta = wheels[0].rotation.z - angle;
+        if (drops && drops.visible) {
+          const { spawn, launch } = drops.geometry.attributes;
+          const time = drops.material.uniforms.clock.value;
+          spray.peak = Math.max(spray.peak, drops.geometry.instanceCount);
+          for (let j = 0; j < drops.geometry.instanceCount; j++) {
+            const age = time - spawn.getW(j);
+            if (age < -0.00001 || age >= 1 / fps || Math.abs(dx) < 0.002) continue;
+            const tx = spawn.getX(j) - (car.position.x - age * fps * dx),
+              tz = spawn.getZ(j) - car.position.z;
+            if (!wheels.some((w) => Math.hypot(w.position.x - tx, w.position.z - tz) < 0.008)) continue;
+            if (dx > 0) spray.forward++;
+            else spray.reverse++;
+            if (dx * launch.getX(j) >= 0 || tz * launch.getZ(j) <= 0) spray.wrong++;
+          }
+          if (!spray.pixels && car.position.x > 1000.6 && dx > 0) spray.pixels = window.captureSpray(car, drops);
+        }
         const roll = -radius * Math.atan2(Math.sin(delta), Math.cos(delta));
         if (Math.abs(dx) < 1e-6) {
           drift += Math.abs(roll);
@@ -116,7 +173,7 @@ await streetWalk('Van tyres', async ({ page, arrive, aim, shot, position }) => {
         x = car.position.x;
         angle = wheels[0].rotation.z;
       }
-      return { fps, bad, slip, forward, reverse, stopped, drift };
+      return { fps, bad, slip, forward, reverse, stopped, drift, spray };
     };
   }, tyreRadius);
   await page.waitForFunction(() => window.scene.getObjectByName('Vehicle 801')?.getObjectByName('Rear left'));
@@ -124,9 +181,22 @@ await streetWalk('Van tyres', async ({ page, arrive, aim, shot, position }) => {
     const result = await page.evaluate((fps) => window.reviewWheels(fps), fps);
     console.log(result);
     if (process.env.BASELINE) continue;
+    if (wet) {
+      const { forward, reverse, wrong, pixels, peak } = result.spray;
+      assert.ok(forward > 30 && reverse > 15 && !wrong && peak <= 240 && pixels > 60);
+      const data = await page.evaluate(() => window.wetView);
+      await writeFile(
+        join(process.argv[3] ?? 'shots', 'spray-' + fps + '.jpg'),
+        Buffer.from(data.split(',')[1], 'base64'),
+      );
+    }
     assert.equal(result.bad, 0);
     assert.ok(result.slip < 0.0005 && result.drift < 0.0005 && result.stopped >= fps * 0.4);
     assert.ok(Math.abs(result.forward - 9.42) < 0.001 && Math.abs(result.reverse - 4.84) < 0.001);
+  }
+  if (wet) {
+    await page.getByLabel('Travel motion', { exact: true }).selectOption('reduced', { force: true });
+    assert.equal(await page.evaluate(() => window.reviewWheels(30).spray.peak), 0);
   }
   await shot('parked');
   assert.deepEqual(await page.evaluate(() => [localStorage['leuven.stamps'], localStorage['leuven.postcards']]), [

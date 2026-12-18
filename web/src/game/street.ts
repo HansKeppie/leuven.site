@@ -252,6 +252,7 @@ import { h } from '../ui/dom.ts';
 import { ticketHallCover } from '../engine/rainCover.ts';
 import { stationPrints } from './stationPrints.ts';
 import { awningRain } from './awningRain.ts';
+import { tyreSpray } from './tyreSpray.ts';
 import { streetRain } from './streetRain.ts';
 import { impactEffects, type Impact } from './impact.ts';
 import { riderFall } from './riderFall.ts';
@@ -395,6 +396,7 @@ export function enterStreet(
   const clearSpiral = stationSpiral(scene);
   const follow = followCamera(scene, playerFloor),
     rain = streetRain(scene),
+    spray = tyreSpray(scene),
     canopy = awningRain(scene),
     prints = stationPrints(scene, floor);
   const turf = streetTurf(scene, floor, (x, z) => traversal.canPlant(x, z));
@@ -4945,6 +4947,7 @@ export function enterStreet(
       crash,
     );
     reflectHeadlights(people.traffic(), cam.position, nav, car.driven);
+    spray.update(shadowCasters, car.driven?.root, cam.position, dt, reduced, en.quality === 'mini');
     audio.playRoad(soundWall, !!nave, enclosed);
     square.shadows(person, cam.position, shadowCasters, contacts);
     flowers.update(
@@ -5118,6 +5121,7 @@ export function enterStreet(
     sky.restore();
     contacts.dispose();
     follow?.dispose();
+    spray.dispose();
     rain?.dispose();
     prints.dispose();
     canopy.dispose();

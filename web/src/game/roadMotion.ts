@@ -26,6 +26,12 @@ function spring(rate: number, travel: number) {
   };
 }
 
+// View effects can reuse the four terrain samples without querying the
+// street again. Register the live contacts for the lifetime of the car.
+type WheelContact = { mesh: T.Mesh; z: number; ground: number; px: number; pz: number };
+const contacts = new WeakMap<T.Object3D, readonly WheelContact[]>();
+export const wheelContacts = (root: T.Object3D) => contacts.get(root);
+
 // +X points along the bonnet, +Z to the right of the driver. Each wheel
 // follows its own contact point. Only the body rocks on the suspension.
 export function roadVehicle(
@@ -51,6 +57,7 @@ export function roadVehicle(
       return { mesh, x, z, ground: 0, px: 0, pz: 0 };
     }),
   );
+  contacts.set(root, wheels);
   const suspension =
     slot === 3
       ? {
