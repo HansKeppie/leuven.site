@@ -82,6 +82,12 @@ export function modelFile(name: string) {
 
 type Seat = 'diner' | 'bench' | 'reader';
 const chairs = new Map<string, T.AnimationClip>();
+const playerClips = new Set(['cycle', 'steer', ...boardClips]);
+
+// All Survivor meshes share the same upright bind space. Allow a full
+// stride, a seated turn and a reach through the car door. A first-pose
+// vertex scan is expensive and locks each hand to its starting pose.
+const crowdBounds = new T.Sphere(new T.Vector3(0, 1.55, 0), 2.45);
 
 export function pedestrian(
   seed: number,
@@ -124,6 +130,7 @@ export function pedestrian(
         if (o instanceof T.SkinnedMesh) {
           skeleton ??= o.skeleton;
           o.skeleton = skeleton;
+          if (!player && role) o.boundingSphere = crowdBounds.clone();
         }
         if (!(o instanceof T.Mesh)) return;
         if (broad && (o.material.name === 'Cotton work coat' || o.name === 'manpants'))
@@ -143,6 +150,7 @@ export function pedestrian(
 
       mixer = new T.AnimationMixer(figure);
       for (const clip of animations) {
+        if (!player && role && playerClips.has(clip.name)) continue;
         if (!seated || clip.name === 'Idle' || (role === 'boarding' && clip.name === 'Walk')) actions.set(clip.name, mixer.clipAction(clip));
       }
       const idle = actions.get('Idle');

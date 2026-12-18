@@ -183,6 +183,29 @@ npm test -- cities/leuven/tests/trafficCabins.test.ts cities/leuven/tests/vanSus
 TRIALS=6 node --import tsx cities/leuven/bake/verify-first-traffic.mjs http://127.0.0.1:8787 shots/wave --slow --prepared --reuse
 ```
 
+#### First draw of the crowd
+
+[Stand at the station at dusk](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off). In the slow test the first crowd reaches the renderer on frame 1. A separate trace found 425 scans of skinned meshes in that frame. Three runs spent 104 to 120 ms just finding the bounds. Five drivers added another 35 scans one frame after their cars appeared.
+
+[Each pedestrian](../../web/src/game/pedestrian.ts) now starts with a sphere that covers the moving body in the model’s own coordinates. It scales with the person. The crowd also skips binding the player’s board and bicycle animations. The [pose tests](tests/crowdBounds.test.ts) check every visible skinned vertex during walking, sitting, steering and opening a car or van door. The player retains separate camera handling.
+
+Six fresh profiles of each build at 375 × 760 on mini, Chrome on the Mac mini M4 at 60 Hz. Median main thread times come from the [slow station test](bake/verify-first-traffic.mjs). Both builds kept the same nine drivers, vehicle positions, five reused bodies and 30 vehicle draws.
+
+| Event | Before | After |
+| --- | ---: | ---: |
+| First crowd | 227.9 ms | 117.75 ms |
+| Vehicle arrival | 19.2 ms | 20.85 ms |
+| New drivers | 15.95 ms | 7.5 ms |
+
+All 35 driver bounds were ready before drawing. The median for both vehicle frames together dropped from 35 to 28.45 ms, measured by adding the two times in each run. The first of those frames was slower in isolation. The median interval at vehicle arrival was 23.65 ms under simulated load. That frame still needs work.
+
+At ordinary speed the second street frame took 62.2 ms before and 61.9 ms after. The frame after the first visible cars dropped from 13.1 to 5.75 ms. Both builds kept a median interval of 16.7 ms at the first visible vehicle draw. None of the twenty visits missed a refresh there. The test reports local timings and asserts only scene invariants.
+
+```sh
+npm test -- cities/leuven/tests/crowdBounds.test.ts cities/leuven/tests/rainwear.test.ts cities/leuven/tests/takeCar.test.ts
+TRIALS=6 node --import tsx cities/leuven/bake/verify-first-traffic.mjs http://127.0.0.1:8787 shots/drivers --slow --prepared --reuse --bounds
+```
+
 #### First raincoats at the station
 
 [Look toward the bus stops](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off). Let traffic arrive in clear weather, then select **Rain**. As the shower builds, [the renderer](../../web/src/game/streetPrograms.ts) prepares one hood and one skinned coat on separate frames. It borrows the geometry from [a pedestrian in view](../../web/src/game/population.ts). The other walkers can share both programs. [The gait test](tests/rainwear.test.ts) checks that the sleeves, headwear and stride still follow the original animation.

@@ -5,6 +5,7 @@ const origin = process.argv[2] ?? 'http://localhost:8787';
 const local = new URL(origin).protocol !== 'https:';
 const slow = process.argv.includes('--slow');
 const reuse = process.argv.includes('--reuse');
+const bounded = process.argv.includes('--bounds');
 const preparedOnly = process.argv.includes('--prepared');
 const count = local ? Number(process.env.TRIALS ?? 10) : 1;
 assert.ok(Number.isInteger(count) && count > 0);
@@ -87,6 +88,7 @@ for (let i = 0; i < count; i++) {
       const known = new WeakSet();
       const shells = new WeakSet();
       r.renderBufferDirect = function (camera, scene, g, m, o) {
+        if (frame && o.isSkinnedMesh && !m.isMeshDepthMaterial) frame.people++;
         if (!frame || !traffic.has(o) || m.isMeshDepthMaterial) return direct.apply(this, arguments);
         const start = performance.now();
         vehicle = true;
@@ -110,6 +112,18 @@ for (let i = 0; i < count; i++) {
               +car.position.x.toFixed(2),
               +car.position.z.toFixed(2),
             ]);
+          // Driver meshes attach between the route refresh and the next frame.
+          // Inspect the bounds before the main camera can compute missing ones.
+          if (frame.index === 16) {
+            for (const car of cars) {
+              const driver = car.getObjectByName('Motorist');
+              if (!driver?.children.length) continue;
+              frame.drivers++;
+              driver.traverseVisible((part) => {
+                if (part.isSkinnedMesh && !part.boundingSphere) frame.unbounded++;
+              });
+            }
+          }
           for (const car of cars)
             if (!known.has(car)) {
               known.add(car);
@@ -131,6 +145,9 @@ for (let i = 0; i < count; i++) {
           index: window.cars.length,
           start: performance.now(),
           draws: 0,
+          drivers: 0,
+          people: 0,
+          unbounded: 0,
           draw: 0,
           linkProgram: 0,
           getUniformLocation: 0,
@@ -167,6 +184,11 @@ for (let i = 0; i < count; i++) {
       carLinks: f.linkProgram,
       carLookups: f.getUniformLocation,
       firstFrame: frames[0].total,
+      firstCrowd: frames[1].total,
+      afterArrival: next.total,
+      people: next.people,
+      drivers: frames[16].drivers,
+      unbounded: frames[16].unbounded,
       work: f.total,
       beforeDraw: f.work,
       draw: f.draw,
@@ -204,6 +226,12 @@ for (let i = 0; i < count; i++) {
       assert.equal(f.reused, f.arrivals, 'Rebuilt a vehicle shell between traffic updates');
       assert.equal(new Set(f.lanes.map(([id]) => id)).size, f.count);
     }
+    if (bounded) {
+      assert.ok(reuse, 'Use --slow --reuse with --bounds');
+      assert.equal(next.drivers, f.count);
+      assert.equal(next.unbounded, 0);
+      assert.ok(next.people > 0);
+    }
     if (preparedOnly) {
       assert.equal(f.linkProgram, 0);
       assert.equal(f.getUniformLocation, 0);
@@ -220,6 +248,8 @@ for (let i = 0; i < count; i++) {
 }
 for (const key of [
   'firstFrame',
+  'firstCrowd',
+  'afterArrival',
   'carLinks',
   'carLookups',
   'work',
