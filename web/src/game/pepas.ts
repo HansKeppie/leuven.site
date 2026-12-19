@@ -1,3 +1,4 @@
+import { counterFloor } from './skinWrap.ts';
 import * as T from 'three';
 import { chipShop, pepas, shopPoint } from '../../../shared/pepas.ts';
 import { shopUniforms } from '../engine/env.ts';
@@ -115,6 +116,7 @@ export function frituur(
       return root.position.y;
     },
     update(x: number, z: number, heightRevision: number, dt: number, reduced: boolean) {
+      counterFloor.value = -1e4;
       const distance = Math.hypot(x - pepas.x, z - pepas.z);
       if (distance > 98) {
         if (active) root.removeFromParent();
@@ -140,6 +142,7 @@ export function frituur(
       }
       if (!active) scene.add(root);
       active = true;
+      counterFloor.value = root.position.y;
       steam.update(x, z, dt, reduced);
       const i = uRoomCount.value++;
       uRooms.value[i].set(centre.x, centre.z, 1, 0);
@@ -147,6 +150,7 @@ export function frituur(
     },
     dispose() {
       disposed = true;
+      counterFloor.value = -1e4;
       steam.dispose();
       root.removeFromParent();
       for (const mat of Object.values(materials)) mat.dispose();

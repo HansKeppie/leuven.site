@@ -1161,6 +1161,21 @@ gap between submissions in the first 65 draws on a turn went from 104 to
 times were 71 → 72 ms and 71 → 69 ms. The stationary High run took 18 ms
 longer from draw one to sixteen. The biggest improvement was the Mini turn.
 
+#### Faces in mixed light
+
+At [Pepas](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16&light=day&torch=off), press **E** and look towards the customers under the spotlights. Compare midday and dusk. At [the ER desk](https://leuven.site/?roam=-2050.27999,359.60949,1.38193&camera=first&pitch=-0.225&light=day&torch=off) watch the receptionist turn. On Brusselsestraat, check the edge of the arcade in third person.
+
+The [portrait shader](../../web/src/game/skinWrap.ts) softens the transition from light to shade. It averages the diffuse cosine over a wider interval in red than blue and normalises each channel to retain its total energy. The direct light still uses the original cap shadow, normal map and specular response. The two Pepas ceiling tracks and the red sign add local diffuse light. The [hospital shader](../../web/src/game/spoedProbes.ts) applies the panel correction at the painted face vertices. Both are approximations inspired by [GPU Gems on diffuse wrap](https://developer.nvidia.com/gpugems/gpugems/part-iii-materials/chapter-16-real-time-approximations-subsurface-scattering).
+
+```sh
+npm test -- cities/leuven/tests/skinWrap.test.ts
+node --import tsx cities/leuven/bake/verify-skin-wrap.mjs http://localhost:8787 shots/faces --gpu
+```
+
+The [comparison](bake/verify-skin-wrap.mjs) renders one fixed pose with the original light, with local lamps and with the full correction. Check the cap, hair, coats and walls in the matched views. On two runs of 12 views, all changes stayed inside the face mesh. The largest increase in mean absolute difference when swapping preview and original textures was under 0.03 on an 8-bit channel.
+
+For each view, 24 alternating pairs of GPU queries timed just the head, seven draws per query. In Chrome on an M4 Mac mini, the median paired cost ranged from −0.021 to +0.094 ms at 480 × 480 and −0.007 to +0.052 ms at 240 × 240 with Mini emulation. The slowest increase was in the Pepas close-up. Allow for noise in the timings and recheck on physical phones.
+
 #### Fitting the bridge approaches
 
 After requesting the landing tile, the browser sends a copy of the height grid to a [tile worker](../../web/src/engine/tile.worker.ts). The worker [fits the roads](../../web/src/engine/bridgeDecks.ts) with the same terrain samples and approach code as the server. It returns two buffers, one for the full surface and one for the upper lanes. A walk that ends during the request ignores the result. The next walk can use the completed fit.

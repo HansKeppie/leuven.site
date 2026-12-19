@@ -1,5 +1,5 @@
 import { ambulanceTransfer, transferContacts } from './spoedTransfer.ts';
-import { visitorLight } from './spoedProbes.ts';
+import { visitorHead, visitorLight } from './spoedProbes.ts';
 import { waitingRoom } from './spoedVisitors.ts';
 import { slidingDoors, receptionLight, bayLight, spoedGlass } from './spoedLobby.ts';
 import { spoed, spoedPlan, emergencyRoom } from '../../../shared/spoed.ts';
@@ -281,7 +281,7 @@ export function fittedDisplay(
       if (disposed) return;
       const group = scene.clone();
       group.traverse(o => {
-        if (o instanceof T.Mesh) o.material = material(o.name.split('_').at(-1)!);
+        if (o instanceof T.Mesh) o.material = material(visitorHead(o) ? 'VisitorFace' : o.name.split('_').at(-1)!);
       });
       receiveStreetSun(group);
       if (prepareBay) await prepareBay(group);
@@ -1777,7 +1777,7 @@ export function fittedDisplay(
       if (kind === 'Lobby') receptionLight(surface, chair, arrivals);
       if (kind === 'Fleet' || kind === 'Room' || kind === 'Entry') bayLight(surface, kind, U, chair, arrivals);
       if (kind === 'Screen') spoedGlass(surface);
-      if (kind === 'Visitor') visitorLight(surface, U);
+      if (kind === 'Visitor' || kind === 'VisitorFace') visitorLight(surface, U, kind === 'VisitorFace');
     }
     if (file === kater.file && kind === 'ShopGlass') surface.opacity = .124;
     if (file === kater.file && kind === 'Room' && surface instanceof T.MeshStandardMaterial)

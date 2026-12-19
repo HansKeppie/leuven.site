@@ -1,4 +1,5 @@
-import type { MeshStandardMaterial } from 'three';
+import { BufferAttribute, type Mesh, type MeshStandardMaterial } from 'three';
+import { skinWrap } from './skinWrap.ts';
 import { spoed, spoedPlan } from '../../../shared/spoed.ts';
 
 const c = Math.cos(spoed.yaw).toFixed(8),
@@ -32,25 +33,57 @@ export const visitorProbes = /* glsl */ `
   }
 `;
 
+// These are the six solid paints in the visitor, transfer and desk
+// generators. Match them in the same linear space as blender_mesh.py.
+// Hair, glasses and lips share the draw with the face.
+const paints = new Map([
+  ['Staff', 0xc98c6c],
+  ['Reader', 0xab694d],
+  ['Guest', 0xe6b492],
+  ['Rider', 0x865037],
+  ['Lead', 0xa16445],
+  ['Guide', 0xe5b68f],
+]);
+export function visitorHead(mesh: Mesh) {
+  const name = /^Spoed_(\w+)Head_Visitor$/.exec(mesh.name);
+  if (!name) return false;
+  const paint = paints.get(name[1]);
+  if (paint === undefined) return false;
+  const g = mesh.geometry;
+  if (g.hasAttribute('faceSkin')) return true;
+  const c = g.getAttribute('color');
+  const weights = new Uint8Array(c.count);
+  const [r, green, b] = [16, 8, 0].map((shift) => (((paint >> shift) & 255) / 255) ** 2.2);
+  for (let i = 0; i < c.count; i++) {
+    if (Math.abs(c.getX(i) - r) < 0.003 && Math.abs(c.getY(i) - green) < 0.003 && Math.abs(c.getZ(i) - b) < 0.003)
+      weights[i] = 1;
+  }
+  g.setAttribute('faceSkin', new BufferAttribute(weights, 1));
+  return true;
+}
+
 // Evaluate on the posed vertices. A shoulder, wheel or hand has its own
 // model matrix, and rotating the camera must not relight any of them.
 export function visitorLight(
   surface: MeshStandardMaterial,
   env: Pick<typeof import('../engine/env.ts').U, 'uSkyCol'>,
+  head = false,
 ) {
-  surface.customProgramCacheKey = () => 'Spoed visitor probes';
+  surface.customProgramCacheKey = () => (head ? 'Spoed visitor faces' : 'Spoed visitor probes');
   surface.onBeforeCompile = (shader) => {
     shader.uniforms.visitorSky = env.uSkyCol;
     const varying = 'varying vec3 vVisitorFill;\n';
     shader.vertexShader =
       varying +
+      (head ? 'attribute float faceSkin;\n' + skinWrap : '') +
       visitorProbes +
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `
       #include <project_vertex>
-      vVisitorFill=visitorFill((modelMatrix*vec4(transformed,1.)).xyz,
-        transformDirectionByInverseViewMatrix(transformedNormal,viewMatrix));`,
+      vec3 panelNormal=transformDirectionByInverseViewMatrix(transformedNormal,viewMatrix);
+      vVisitorFill=visitorFill((modelMatrix*vec4(transformed,1.)).xyz,panelNormal);
+      ${head ? 'vVisitorFill+=faceSkin*vec3(.39,.36,.33)*skinWrap(panelNormal.y);' : ''}`,
       );
     shader.fragmentShader =
       varying +

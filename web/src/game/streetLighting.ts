@@ -1,3 +1,4 @@
+import { portraitDiffuse } from './skinWrap.ts';
 import { galleryLight } from '../engine/galleryLight.ts';
 import { streetClouds } from '../engine/streetClouds.ts';
 import * as THREE from 'three';
@@ -181,6 +182,8 @@ export function receiveStreetSun(root: THREE.Object3D, character = false) {
     for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
       if (!(material instanceof THREE.MeshStandardMaterial) || patched.has(material)) continue;
       patched.add(material);
+      const portrait = character && /^Runner [0-3] photographed skin$/.test(material.name);
+      if (portrait) material.defines = { ...material.defines, LEUVEN_PORTRAIT: 1 };
       const compile = material.onBeforeCompile;
       material.onBeforeCompile = function (shader, renderer) {
         compile.call(this, shader, renderer);
@@ -241,6 +244,7 @@ export function receiveStreetSun(root: THREE.Object3D, character = false) {
           }
           #include <opaque_fragment>
         `);
+        if (portrait) portraitDiffuse(shader);
       };
       material.needsUpdate = true;
     }
