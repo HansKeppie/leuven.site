@@ -142,6 +142,17 @@ npm test -- cities/leuven/tests/rearMirror.test.ts
 node --import tsx cities/leuven/bake/verify-rear-mirror.mjs http://localhost:8787 shots/rear-mirror
 ```
 
+#### Rain on the side window
+
+[Stand beside the green estate](https://leuven.site/?roam=967.097,-153.717,-2.72159&camera=first&pitch=-0.31&light=day&torch=off) and choose **Rain**. Look along the top seal for small drops. Larger ones roll down, collect beads and leave a narrow trail. Choose **Drive car** and watch the glass swing out. Brake to bend the moving trails forward. **Reduced motion** holds the beads still. The shared roof check hides them below the ring.
+
+[Window water](../../web/src/game/windowWater.ts) follows one driver’s door at a time, including the van. It uses a single draw within 14 m of the current car, up to 196 beads on High or 98 on Mini. The browser check looks across the cabin and from the pavement, then places the same pane below and above the bridge.
+
+```sh
+npm test -- cities/leuven/tests/windowWater.test.ts
+node --import tsx cities/leuven/bake/verify-window-water.mjs http://localhost:8787 shots/window-water
+```
+
 #### Reverse parking at Martelarenplein
 
 [Start beside the green estate](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=third&pitch=-0.16&light=day&torch=off). Walk forward and choose **Drive car**. Pull forward a couple of metres until the prompt changes. Stop with **Space** or **Brake**. Reverse with **S** or pull back on the stick. Brake again when the prompt appears. Try it from the driver's seat with **V**.

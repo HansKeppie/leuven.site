@@ -49,7 +49,9 @@ export function vanModel(column: T.Vector3) {
     g.setAttribute('position', new T.Float32BufferAttribute(points.flat(), 3));
     g.setIndex([0, 1, 2, 2, 3, 0]);
     g.computeVertexNormals();
-    parent.add(new T.Mesh(g, glass));
+    const sheet = new T.Mesh(g, glass);
+    if (parent === door) sheet.name = 'Driver window';
+    parent.add(sheet);
   }
   box(-0.375, 1.17, 0, 0.063, 1.684, 1.766, trim, F.cloth);
   if (!courier) {

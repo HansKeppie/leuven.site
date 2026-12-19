@@ -294,6 +294,7 @@ import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { shopMirror } from './shopMirror.ts';
+import { driverWindow } from './windowWater.ts';
 import { reverseLights } from './reverseLights.ts';
 import { rearMirror } from './rearMirror.ts';
 import { poseQueue } from './poseQueue.ts';
@@ -636,6 +637,7 @@ export function enterStreet(
   const rooms = shopRooms(scene, floor);
   const reflectHeadlights = wetHeadlights();
   const reversing = reverseLights();
+  const glassRain = driverWindow();
   const customers = chipCustomers(scene, floor, audio);
   const fries = frituur(scene, floor, (mesh) => en.r.compileAsync(mesh, cam, scene));
   const exposure = shopExposure();
@@ -5317,6 +5319,7 @@ export function enterStreet(
       take?.target,
       crash,
     );
+    glassRain.update(car.root, cam.position, car.driving ? person.velocity : 0, dt, reduced, en.quality === 'mini');
     reversing.update(car.reversing ? car.driven : undefined);
     reflectHeadlights(people.traffic(), cam.position, nav, car.driven);
     spray.update(shadowCasters, car.driven?.root, cam.position, dt, reduced, en.quality === 'mini');
@@ -5420,7 +5423,7 @@ export function enterStreet(
       const campus = streetDetails.campusTurn();
       const meshes = cam.aspect >= 1 ? streetDetails.turnMeshes() : [];
       const portraits = () => follow.model.root.children.length ? turnTextures(cam, people.traffic()) : undefined;
-      prepareSpare([rain.mesh, spray.mesh, ...campus, ...meshes], campus.length ? portraits : undefined);
+      prepareSpare([rain.mesh, spray.mesh, ...campus, ...meshes, glassRain.mesh], campus.length ? portraits : undefined);
     }
     // On the first wide turn after mounting at Grote Markt these three
     // programs first drew together on two frames. The shops stream in
@@ -5465,6 +5468,7 @@ export function enterStreet(
     debris.dispose();
     vault.dispose();
     reversing.dispose();
+    glassRain.dispose();
     car.dispose();
     players.dispose();
     rooms.dispose();

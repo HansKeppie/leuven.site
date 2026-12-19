@@ -66,7 +66,9 @@ function cabinModel(variant: number) {
     );
     pane.setIndex([0, 1, 2, 2, 3, 0]);
     pane.computeVertexNormals();
-    parent.add(new T.Mesh(pane, glass));
+    const sheet = new T.Mesh(pane, glass);
+    if (parent === door) sheet.name = 'Driver window';
+    parent.add(sheet);
   }
   // The taxi keeps its roof sign when the door opens.
   if (variant === 5) {
