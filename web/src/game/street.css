@@ -3190,3 +3190,10 @@
 :where(.street-ui button, .street-ui summary) {
   touch-action: manipulation;
 }
+
+/* These targets share fingers with the stick and camera. Keep the settings
+   panel, chat history and scrolling guides outside the gesture boundary. */
+.street-ui :is(.street-actions > button, .street-actions > details > summary,
+  .street-head button, .roam-interact button, .roam-jump, .street-minimap) {
+  touch-action: none;
+}

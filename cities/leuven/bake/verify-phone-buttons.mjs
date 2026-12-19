@@ -32,6 +32,68 @@ try {
   await page.getByRole('button', { name: 'Third person', exact: true }).waitFor();
   await page.keyboard.press('v');
   await page.getByRole('button', { name: 'First person', exact: true }).waitFor();
+  const center = async (selector, id) => {
+    const box = await page.locator(selector).boundingBox();
+    assert.ok(box, selector);
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2, id };
+  };
+  const viewport = () => page.evaluate(() => [visualViewport.scale, visualViewport.offsetLeft, visualViewport.offsetTop]);
+  const thumb = () => page.locator('.stick-thumb').evaluate(el => el.style.transform);
+  for (const [width, height] of [[320, 640], [640, 320]]) {
+    await page.setViewportSize({ width, height });
+    const initial = await viewport();
+    const jump = await center('.roam-jump', 3);
+    const stick = await center('.street-pad', 1);
+    const look = { x: width / 2, y: height / 2, id: 2 };
+    const position = () => page.evaluate(() => {
+      const { x, z } = window.lb.U.uTorch.value;
+      return { x, z };
+    });
+    const start = await position();
+    await touch('touchStart', stick);
+    stick.y -= 24;
+    await touch('touchMove', stick);
+    await touch('touchStart', stick, look);
+    await touch('touchStart', stick, look, jump);
+    for (let i = 0; i < 5; i++) {
+      look.x += 8;
+      await touch('touchMove', stick, look, jump);
+    }
+    await page.waitForFunction(({ x, z }) => {
+      const p = window.lb.U.uTorch.value;
+      return Math.hypot(p.x - x, p.z - z) > 0.3;
+    }, start, { timeout: 5000 });
+    assert.ok(await thumb());
+    assert.ok(await page.locator('.roam-jump').evaluate(el => el.classList.contains('touch-pressed')));
+    await touch('touchCancel');
+    await page.waitForFunction(() => !document.querySelector('.touch-pressed') && !document.querySelector('.stick-thumb').style.transform);
+    assert.deepEqual(await viewport(), initial);
+
+    // Begin a spread on the camera label and the neighbouring control.
+    const a = await center('.street-actions > button:nth-child(3)', 1);
+    const b = await center('.street-actions > details > summary', 2);
+    await touch('touchStart', a, b);
+    for (let step = 0; step < 8; step++) {
+      a.x -= 9;
+      b.x += 5;
+      await touch('touchMove', a, b);
+    }
+    await touch('touchEnd');
+    await page.waitForTimeout(250);
+    assert.deepEqual(await viewport(), initial, 'Pinch changed the page viewport');
+    assert.equal(await page.locator('.roam-options').evaluate(el => el.open), false);
+
+    // Cross a finger from the gap between buttons over the action strip.
+    const edge = await page.locator('.street-actions > details > summary').boundingBox();
+    const gap = { x: edge.x - 2, y: edge.y + edge.height / 2, id: 4 };
+    await touch('touchStart', gap);
+    await touch('touchStart', gap, stick);
+    await touch('touchMove', { ...gap, x: stick.x, y: stick.y }, { ...stick, x: gap.x, y: gap.y });
+    await touch('touchEnd');
+    await page.waitForFunction(() => !document.querySelector('.stick-thumb').style.transform);
+    assert.deepEqual(await viewport(), initial);
+    console.log('Three fingers, cancellation, pinch and crossing', width);
+  }
   // Exercise native click delivery before the long-press check intercepts it.
   await page.evaluate(() => {
     window.addEventListener('click', event => {
