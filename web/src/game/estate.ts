@@ -11,6 +11,9 @@ import { mirrorMount, mirrorSize } from './rearMirror.ts';
 
 // Hard points shared by the operating parts and the contact animation.
 // The car faces +X. The driver's side is -Z.
+// The visitor's estate at Oost has a working front passenger door.
+// Give it a distinct cabin in the model cache.
+export const passenger = -2;
 export const hinge = new T.Vector3(0.85, 0, -0.855);
 export const outside = new T.Vector3(-0.364, 0.818, -0.962);
 export const pull = new T.Vector3(0.29, 0.905, -0.66);
@@ -57,7 +60,8 @@ function cabinModel(variant: number) {
     steering = propModel();
   const { box, rod, paint } = cabin;
   const door = new T.Group();
-  door.name = 'Driver door';
+  const right = variant === passenger;
+  door.name = right ? 'Passenger door' : 'Driver door';
   // Keep the windows separate from the opaque panels. Visibility
   // through the screens is identical from inside and outside.
   function windowPane(parent: T.Object3D, ...corners: [number, number, number][]) {
@@ -69,7 +73,7 @@ function cabinModel(variant: number) {
     pane.setIndex([0, 1, 2, 2, 3, 0]);
     pane.computeVertexNormals();
     const sheet = new T.Mesh(pane, glass);
-    if (parent === door) sheet.name = 'Driver window';
+    if (parent === door) sheet.name = right ? 'Passenger window' : 'Driver window';
     parent.add(sheet);
     return sheet;
   }
@@ -90,7 +94,7 @@ function cabinModel(variant: number) {
     const z = s * 0.855,
       top = s * 0.735,
       seat = s * 0.432;
-    const m = s < 0 ? panel : cabin;
+    const m = (right ? s > 0 : s < 0) ? panel : cabin;
     // Rocker, rear quarter, B pillar and fixed part of the front wing.
     box(0, 0.23, z, 2 * wing, 0.105, 0.064, trim, F.rubber);
     box(-(wing + 0.585) / 2, 0.591, z, wing - 0.579, 0.68, 0.075, colour, F.paintwork);
@@ -114,7 +118,7 @@ function cabinModel(variant: number) {
     m.rod([-0.565, 0.887, z], [-0.565, 1.628 - drop, top], 0.023, trim);
     m.rod([0.833, 0.887, z], [0.61, 1.628 - drop, top], 0.023, trim);
     m.rod([-0.565, 1.628 - drop, top], [0.61, 1.628 - drop, top], 0.019, trim);
-    windowPane(s < 0 ? door : body, [-0.564, 0.89, z], [0.834, 0.89, z], [0.613, 1.63, top], [-0.564, 1.63, top]);
+    windowPane(m === panel ? door : body, [-0.564, 0.89, z], [0.834, 0.89, z], [0.613, 1.63, top], [-0.564, 1.63, top]);
     m.box(outside.x, outside.y, s * 0.895, 0.225, 0.072, 0.012, trim);
     m.box(outside.x, outside.y, -s * outside.z, 0.19, 0.032, 0.034, chrome, F.chrome);
     m.box(pull.x, pull.y, -s * pull.z, 0.203, 0.034, 0.033, leather, F.cloth);
@@ -173,8 +177,9 @@ function cabinModel(variant: number) {
   );
   rim.quaternion.copy(neutral);
   door.add(new T.Mesh(panel.finish(), metal));
-  door.children.forEach((c) => c.position.sub(hinge));
   door.position.copy(hinge);
+  if (right) door.position.z *= -1;
+  door.children.forEach((c) => c.position.sub(door.position));
   body.add(door, rim, new T.Mesh(cabin.finish(), metal));
   return { body, shell, wheel, metal, glass, slot, drop, neutral, count: 0, courier: false };
 }
@@ -229,10 +234,10 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
   const { shell, wheel, metal, glass, slot, drop, neutral } = model;
   const drive = roadVehicle(slot, shell, wheel, metal, floor);
   const { root, body } = drive;
-  root.name = variant < 0 ? 'Station estate' : 'driving';
+  root.name = variant === passenger ? 'Oost estate' : variant < 0 ? 'Station estate' : 'driving';
   body.add(model.body.clone());
-  const keys = variant < 0 ? keyFob(body) : undefined;
-  const screen = variant < 0 ? wipers(body.getObjectByName('Windscreen') as T.Mesh, metal) : undefined;
+  const keys = variant === -1 ? keyFob(body) : undefined;
+  const screen = variant === -1 ? wipers(body.getObjectByName('Windscreen') as T.Mesh, metal) : undefined;
   const van = slot === 3;
   // The detailed courier shell has its own rear lamp positions.
   const stops = new T.BoxGeometry(0.012, 0.049, 0.33);
@@ -257,7 +262,7 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
     body.add(mesh);
     return mesh;
   });
-  const door = body.getObjectByName('Driver door')!;
+  const door = body.getObjectByName(variant === passenger ? 'Passenger door' : 'Driver door')!;
   const rim = body.getObjectByName('Steering rim')!;
   receiveStreetSun(root, true);
   return {

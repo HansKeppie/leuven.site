@@ -229,6 +229,33 @@ The [key](../../web/src/game/estateFinder.ts) gives a single amber pulse and a s
 node --import tsx cities/leuven/bake/verify-estate-finder.mjs http://localhost:8787 shots/find-estate
 ```
 
+#### Lost car at Oost
+
+[Start outside Spoed](https://leuven.site/?roam=-2038.75821,376.88064,-1.18185&camera=first&pitch=-0.16&light=day&torch=off).
+Open **Explore**, search for **Oost** and select **Lost car at Oost**.
+Choose **Direct** for a 491 m walk. **Bike racks** takes a 581 m route past
+the cycle shelter and across the bus lane at the line 11 crossing.
+Both walks start clear of the reversing ambulance. The visitor and the
+parking spot are fictional. The routes use the streets in this map release.
+
+Follow the gold line on the minimap or press **J** for a compass heading and
+distance to the next bend. Near Oost, tap **Key** or press **K** and listen
+for the chirp. Follow the flash to the green estate and walk around the
+back. Stand just behind the front passenger handle and press **E** to open
+the door. All actions have buttons. **Cancel** clears the walk and **Done**
+removes the visitor's car. Your own car stays where you left it.
+
+[Walk both paths in the grid](tests/oostWalk.test.ts) and check the direct
+walk in a browser. The browser check also starts the bike rack route on a
+muted phone with reduced motion. The test compares the key's audio settings
+at 5 and 35 metres in an offline context. At 35 metres the signal amplitude
+is about 13% of the close value.
+
+```sh
+npm test -- cities/leuven/tests/oostWalk.test.ts
+node --import tsx cities/leuven/bake/verify-oost-walk.mjs http://localhost:8787 shots/oost-walk
+```
+
 #### Swinging keys
 
 Try [the green estate](#looking-around-the-cabin) and hold **2** while accelerating gently and braking. Look for the gold L below the ignition on the right of the steering column. It swings towards the windscreen when braking and towards the outside of a turn. In **Reduced motion** it hangs still.

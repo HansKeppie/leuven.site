@@ -51,6 +51,8 @@ import { underpassCeiling } from '../../../shared/hoegaard.ts';
 import { northParking } from '../../../shared/philipsNorth.ts';
 import { standInBasket } from './basketMotion.ts';
 import { views as balloonViews } from './balloon.ts';
+import { lostCar } from './lostCar.ts';
+import { oostStart } from './oostWalk.ts';
 import { navigationLanguage } from './navigationLanguage.ts';
 import { oudebaanParking } from '../../../shared/oudebaanParking.ts';
 import { valducRoof } from '../../../shared/valduc.ts';
@@ -260,7 +262,7 @@ import { stadhuis } from './stadhuis.ts';
 import { pieterskerk } from './pieterskerk.ts';
 import { type Tier } from '../engine/device.ts';
 import { StreetParking, parkedApproach, type Bay } from './streetParking.ts';
-import { parkedCar } from './parkedCar.ts';
+import { overlaps, parkedCar } from './parkedCar.ts';
 import { population } from './population.ts';
 import { followCamera } from './follow.ts';
 import { streetConditions, streetWeather, rainLevel } from './livingTime.ts';
@@ -727,13 +729,26 @@ export function enterStreet(
     ),
   );
   const car = parkedCar(scene, playerFloor, start);
+  const visitor = lostCar(scene, playerFloor, (value) => t(value), () => look.focus(), (key) => {
+    unlock();
+    key.locate(reduced, audio.effectsOutput);
+  });
   const glance = cabinLook();
   const trafficReady = prepareStationTraffic(start, car.parked, prepareMesh);
   let carOffer: ReturnType<typeof car.prompt>;
   const people = population(
     scene, floor, signal, audio, (x, z) => traversal.footing(x, z),
     (x, z) => traversal.streetLevel(x, z, en.city.height(x, z)),
-    car, playerFloor, parking, prepareMesh, poseQueue(cam.position, en.frustum), en.quality === 'mini',
+    {
+      // Pedestrians steer around the visitor's car. It cannot be driven
+      // away or substituted for the one saved by Find my car.
+      get root() { return visitor.parked ?? car.root; },
+      blocks(p, kind, facing) {
+        if (car.blocks(p, kind, facing)) return true;
+        const parked = visitor.parked;
+        return !!parked && (visitor.blocks(p) || !!overlaps(1, parked.position, parked.rotation.y, p, kind, { facing }));
+      },
+    }, playerFloor, parking, prepareMesh, poseQueue(cam.position, en.frustum), en.quality === 'mini',
   );
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r, follow.model.root);
@@ -999,7 +1014,18 @@ export function enterStreet(
     air.reset();
     drag = undefined;
   }
+  const visitOost = h('button', {
+    class: 'roam-bus',
+    onclick() {
+      card.close();
+      stop();
+      places.setMarker();
+      go(oostStart);
+      visitor.start();
+    },
+  }, 'Lost car at Oost');
   function go(drop: RoamDrop) {
+    if (visitor.active) visitor.reset();
     bridgeTravel.reset();
     bridgeTravel.update(drop);
     hunt.cancel();
@@ -1934,6 +1960,7 @@ export function enterStreet(
       ['diest', visitInno],
       ['woensdag', visitFlorist],
       ['woensdag', visitRemy, 'de becker remyplein kessel lo plein zonder markt ordinary square'],
+      ['stadsbus', visitOost, 'lost car spoed guest oost gasthuisberg hospital auto kwijt parking bezoekers sleutel spare key'],
       ['martelarenplein', findCar, 'car green estate parking key auto sleutel parkeerplaats wagen'],
       ['cycling', findBike, 'bicycle bike cycling parking fiets fietsenstalling gasthuisberg uz'],
       ['bakfiets', breadRide],
@@ -2156,7 +2183,7 @@ export function enterStreet(
     look,
     players.speech.layer,
     speech.element,
-    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, balloonStops, hunt.card, delivery.badge, destination, cancelWalk, parkingNotice, transitNotice, weatherNotice),
+    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, balloonStops, hunt.card, delivery.badge, destination, visitor.panel, cancelWalk, parkingNotice, transitNotice, weatherNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     players.chat.panel,
     minimap.element,
@@ -2828,6 +2855,12 @@ export function enterStreet(
   }
   action.onclick = () => {
     if (fall.active) return;
+    if (visitor.ready && !currentJump) {
+      stop();
+      visitor.open();
+      look.focus();
+      return;
+    }
     if (vault.active || vaultOffer) {
       stop();
       vault.press(person);
@@ -3362,6 +3395,7 @@ export function enterStreet(
           heldBeforeDialog.add(e.code);
           explore.click();
         }
+        if (visitor.active && !cameraKey && !interactKey) visitor.shortcut(e.code);
         if (e.code === 'KeyP' && placed) photos.request();
         if (e.code === 'KeyH') root.classList.toggle('clean-view');
         if (e.code === 'KeyB') ride.click();
@@ -3885,6 +3919,7 @@ export function enterStreet(
       !vault.active &&
       ((bus.covers(person) && !bus.covers({ x: ox, z: oz })) ||
         (people.blocksBike(person) && !people.blocksBike({ x: ox, z: oz })) ||
+        (visitor.blocks(person) && !visitor.blocks({ x: ox, z: oz })) ||
         (car.blocks(person, 'walking') && !car.blocks({ x: ox, z: oz }, 'walking')))
     ) {
       person.x = ox;
@@ -4698,6 +4733,17 @@ export function enterStreet(
       action.hidden = action.disabled = false;
       setText(action, factory.exhibit.action);
     }
+    if (visitor.active) {
+      if (places.marker || car.active || cycle || person.riding || flight.mode || bus.onboard || boat || rail.active || winter.aboard)
+        visitor.reset();
+      else {
+        visitor.update(person, dt, reduced, traversal.heightRevision);
+        if (visitor.ready && onFoot && !currentJump) {
+          action.hidden = action.disabled = false;
+          setText(action, 'Open passenger door (E)');
+        }
+      }
+    }
     if (gesture) action.hidden = jump.hidden = ride.hidden = true;
     if (vaultOffer || vault.active) {
       const offer = vaultOffer ? 'Pole vault (E)' : vault.action;
@@ -4936,11 +4982,14 @@ export function enterStreet(
       } else if (progress === 'cancelled' && places.marker === parcel) places.setMarker();
     }
     if (!car.finder.ready && places.marker === car.finder.marker) places.setMarker();
-    const pin = boat ? undefined : (round?.pin ?? lap?.pin ?? places.marker);
-    const walking = !flight.mode && !bus.onboard && !rail.active && !winter.aboard && !room && pin === places.marker;
+    const oostPin = visitor.pin;
+    const pin = boat ? undefined : (round?.pin ?? lap?.pin ?? oostPin ?? places.marker);
+    const walking = !flight.mode && !bus.onboard && !rail.active && !winter.aboard && !room && (pin === places.marker || pin === oostPin);
     const route = lap?.pin ? lap.route(nav, person) : rail.station === 1 && !rail.onboard && pin && pin === platformMarker
       ? fromPlatform(person, directions(nav, rampJoin, pin))
       : directions(nav, person, walking ? pin : undefined);
+    if (oostPin) visitor.hint(person, route);
+    const bearingOnly = oostPin && !visitor.line;
     let gateVisible = false;
     if (lap?.pin && route) {
       const { x, z } = lap.pin;
@@ -4954,7 +5003,7 @@ export function enterStreet(
       }
     }
     loop.badge.hidden = !gateVisible;
-    destination.hidden = !!flight.mode || !pin;
+    destination.hidden = !!flight.mode || !pin || !!bearingOnly;
     const markedWalk = pin === platformMarker || pin === car.finder.marker || pin === parkedBike?.rack?.marker;
     cancelWalk.hidden = destination.hidden || (!markedWalk && pin !== wafers.run.pin && pin !== delivery.run.pin);
     if (!cancelWalk.hidden) setText(cancelWalk, markedWalk ? 'Cancel walk' : 'End delivery');
@@ -4973,10 +5022,10 @@ export function enterStreet(
           ? (target ?? flight.course.target ?? pin)
           : flight.mode
             ? undefined
-            : (pin ?? entrance),
+            : bearingOnly ? undefined : (pin ?? entrance),
       thermal?.centre,
       players.others,
-      route,
+      bearingOnly ? undefined : route,
       !!round?.pin,
       lap?.pin ? lap.path : undefined,
       onFoot,
@@ -5301,12 +5350,14 @@ export function enterStreet(
     if (parking.revision !== parkingRevision) propTick = -Infinity;
     flight.showCable(players.onZip);
     if (fishMarket.bike.visible) shadowCasters.push(fishMarket.bike);
-    for (const { root } of car.parked) {
+    function parkedShadow(root: THREE.Group) {
       const p = root.position;
-      if (Math.hypot(p.x - x, p.z - z) >= 45) continue;
+      if (Math.hypot(p.x - x, p.z - z) >= 45) return;
       shadowCasters.push(root);
       contacts.add(p.x, p.y, p.z, root.rotation.y + Math.PI / 2, false, 2, 2.45, 5.5);
     }
+    for (const { root } of car.parked) parkedShadow(root);
+    if (visitor.parked) parkedShadow(visitor.parked);
     for (const { root } of car.drivers) {
       const p = root.position;
       if (Math.hypot(p.x - x, p.z - z) >= 45) continue;
@@ -5510,6 +5561,7 @@ export function enterStreet(
     vault.dispose();
     reversing.dispose();
     glassRain.dispose();
+    visitor.reset();
     car.dispose();
     players.dispose();
     rooms.dispose();

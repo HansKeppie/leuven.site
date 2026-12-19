@@ -3077,3 +3077,28 @@
     left: calc(103px + env(safe-area-inset-left));
   }
 }
+
+.oost-walk {
+  width: fit-content;
+  max-width: min(390px, 92vw);
+  margin-top: 7px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: var(--glass);
+  font-size: 13px;
+  font-weight: 600;
+}
+.oost-title { margin-bottom: 7px; }
+.oost-walk > div:last-child { display: flex; flex-wrap: wrap; gap: 5px; }
+.street-ui .oost-walk button {
+  background: #d3fff51c;
+  padding: 10px;
+  font-size: inherit;
+  color: var(--mint);
+  pointer-events: auto;
+}
+.street-ui .oost-walk button:hover { background: #d3fff536; }
+@media (max-width: 430px) {
+  .oost-walk { font-size: 12px; padding: 8px; }
+  .street-ui .oost-walk button { padding: 10px 7px; }
+}
