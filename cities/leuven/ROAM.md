@@ -798,6 +798,8 @@ node cities/leuven/bake/profile-street-start.mjs http://127.0.0.1:8787 3 shots/k
 
 In the detailed run, `early` groups the first second of CPU samples by the outermost call. The five longest gaps appear in `hitch` with that interval's samples and the slowest measured GL call on a mesh. The capture directory holds the raw profiles, long animation frames and timing spans. The GL spans sit inside the rendering spans and can overlap sampled CPU time. Compare them on the same timeline. The optional build directory supplies the exact client code and matching source maps. City data still comes from the local server.
 
+Check the later gap around draws six to ten separately. [Walkers and platform visitors](../../web/src/game/poseQueue.ts) in the camera frustum or within 22 m get their first pose immediately. Other first poses share about 1.6 ms per frame, with at least one prepared each time. Turn back towards the street while the crowd loads. Anyone newly in view should appear on that frame even if the budget ran out. At Martelarenplein check the waiting passengers, bench visitors, passing cyclist and seated drivers. Repeat after leaving the area before the character model arrives.
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.

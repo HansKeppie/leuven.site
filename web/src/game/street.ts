@@ -295,6 +295,7 @@ import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { shopMirror } from './shopMirror.ts';
 import { rearMirror } from './rearMirror.ts';
+import { poseQueue } from './poseQueue.ts';
 import { wetHeadlights } from './wetHeadlights.ts';
 import { streetActorShadows } from './streetLighting.ts';
 import { bandagisterie, filosofia, lukemieke, mediterranee, vlinderPaving, wilseleLevel } from '../../../shared/fittedFronts.ts';
@@ -725,7 +726,7 @@ export function enterStreet(
   const people = population(
     scene, floor, signal, audio, (x, z) => traversal.footing(x, z),
     (x, z) => traversal.streetLevel(x, z, en.city.height(x, z)),
-    car, playerFloor, parking, prepareMesh,
+    car, playerFloor, parking, prepareMesh, poseQueue(cam.position, en.frustum),
   );
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r, follow.model.root);

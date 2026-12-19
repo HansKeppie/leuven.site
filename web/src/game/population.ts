@@ -1,3 +1,4 @@
+import type { PoseQueue } from './poseQueue.ts';
 import { nearWestBridge } from '../../../shared/rennes.ts';
 import { knockdown, pedestrianContact, reactToTraffic, type Passage } from './pedestrianImpact.ts';
 import type { Impact } from './impact.ts';
@@ -104,6 +105,7 @@ export function population(
   riderFloor = floor,
   parking?: StreetParking,
   prepareBus?: (bus: T.Group) => void,
+  poses?: PoseQueue,
 ) {
   const seats = [platformSeats[0], platformSeats[2], treeSeats[0]];
   const passengers = [...waitingAtShelter, ...seats];
@@ -532,7 +534,7 @@ export function population(
       }
       near.sort((a, b) => a.distance - b.distance);
       const { seed, phase } = chooseWalker(serial, near);
-      walk = pedestrian(seed, 'bystander', false, phase);
+      walk = pedestrian(seed, 'bystander', false, phase, poses);
       root = walk.root;
     } else if (kind === 'cycling') {
       if (!cycles.has(slot)) cycles.set(slot, cyclistShape(slot));
@@ -833,6 +835,7 @@ export function population(
     land: (event: Impact) => void = () => {},
   ) {
     time += dt;
+    poses?.update();
     parkedMotors(p, contacts, casters);
     const waitingNow = waitingBike;
     waitingBike = undefined;
@@ -844,7 +847,7 @@ export function population(
       for (const [i, spot] of people.entries()) {
         const seated = i >= standing;
         if (!group[i]) {
-          const actor = pedestrian(seed + i, seated ? 'bench' : 'bystander');
+          const actor = pedestrian(seed + i, seated ? 'bench' : 'bystander', false, undefined, poses);
           actor.root.name = seated && letter === 'B' ? 'Bench visitor' : 'Platform ' + letter + ' · Waiting';
           actor.root.rotation.y = spot.yaw;
           scene.add(actor.root);

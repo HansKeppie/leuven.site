@@ -1,3 +1,4 @@
+import type { PoseQueue } from './poseQueue.ts';
 import { streetBitmap } from '../engine/streetImage.ts';
 import type { Greeting } from './greeting.ts';
 import { activityPose, type Activity } from './activityPose.ts';
@@ -92,6 +93,7 @@ export function pedestrian(
   role?: 'bystander' | 'greeter' | 'keeper' | 'driver' | 'passenger' | 'boarding' | 'motorist' | Seat,
   player = false,
   firstStep = (seed * 0.217) % 1,
+  poses?: PoseQueue,
 ) {
   const broad = role === 'bystander' && seed % 3 === 1;
   const seated = role === 'driver' || role === 'passenger' || role === 'boarding';
@@ -117,9 +119,8 @@ export function pedestrian(
   let settleWrists: (() => void) | undefined,
     fade = 0;
   const actions = new Map<string, T.AnimationAction>();
-  void modelFile('Survivor')
-    .then(({ scene, animations }) => {
-      if (disposed) return;
+  function assemble({ scene, animations }: GLTF) {
+    try {
       const figure = clone(scene);
       figure.scale.setScalar(0.54 * size);
       figure.traverse((o) => {
@@ -176,6 +177,15 @@ export function pedestrian(
       idle?.stop();
       root.add(figure);
       if (player) rider = figure;
+    } catch (e) {
+      console.warn('Could not prepare pedestrian', e);
+    }
+  }
+  void modelFile('Survivor')
+    .then((source) => {
+      if (disposed) return;
+      if (poses) poses.add(root, () => assemble(source));
+      else assemble(source);
     })
     .catch((e) => console.warn('Could not load pedestrian', e));
   return {
@@ -349,6 +359,7 @@ export function pedestrian(
     },
     dispose() {
       disposed = true;
+      poses?.cancel(root);
       riding?.dispose();
       mixer?.stopAllAction();
       skeleton?.dispose();
