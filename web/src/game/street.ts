@@ -849,6 +849,28 @@ export function enterStreet(
   let usingPad = false;
   const heldBeforeDialog = new Set<string>();
   const root = h('div', { class: 'street-ui' });
+  // A long touch can clear :active before the finger lifts. Keep feedback
+  // per pointer without taking capture away from the stick or held actions.
+  const pressedControls = new Map<number, Element>();
+  root.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch' || !(event.target instanceof Element)) return;
+    const control = event.target.closest('button:enabled, summary');
+    if (!control) return;
+    pressedControls.set(event.pointerId, control);
+    control.classList.add('touch-pressed');
+  });
+  const releaseControl = (event: PointerEvent) => {
+    const control = pressedControls.get(event.pointerId);
+    if (!control) return;
+    pressedControls.delete(event.pointerId);
+    if (![...pressedControls.values()].includes(control)) control.classList.remove('touch-pressed');
+  };
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+    window.addEventListener(type, releaseControl, { capture: true, signal });
+  root.addEventListener('contextmenu', event => {
+    if (event.target instanceof Element && event.target.closest('button, summary, .street-pad') &&
+        matchMedia('(any-pointer: coarse)').matches) event.preventDefault();
+  });
   const language = navigationLanguage(root, stop);
   const t = language.text;
   const dashboard = instruments(root);
