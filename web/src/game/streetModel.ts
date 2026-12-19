@@ -33,14 +33,14 @@ export function streetModel() {
   ) {
     paint(new THREE.CylinderGeometry(top, bottom, h, sides).translate(x, y, z), color, grain);
   }
-  function rod(a: Point3, b: Point3, r: number, color: string, sides = 6) {
+  function rod(a: Point3, b: Point3, r: number, color: string, sides = 6, grain = 0) {
     const start = new THREE.Vector3(...a),
       end = new THREE.Vector3(...b);
     const axis = end.clone().sub(start);
     const g = new THREE.CylinderGeometry(r, r, axis.length(), sides, 1, true);
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, axis.normalize()));
     start.lerp(end, 0.5);
-    paint(g.translate(start.x, start.y, start.z), color);
+    paint(g.translate(start.x, start.y, start.z), color, grain);
   }
   function box(x: number, y: number, z: number, w: number, h: number, d: number, color: string, grain = 0) {
     paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), color, grain);

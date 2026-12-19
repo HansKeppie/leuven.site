@@ -141,6 +141,28 @@ All 14 image pairs matched before tone mapping. The table sums the seven scene m
 
 The grid sometimes reduced the station cost, but the result at the crossing varied enough to reverse the overall gain. Keep it in the comparison tool until it gives repeatable savings. The game still uses the [linear lamp loop](../../web/src/engine/env.ts).
 
+#### Reflections on the bicycle racks
+
+Reverse the green estate between the racks at Martelarenplein. Watch the top
+bars and rims in the lower corners of the mirror. Both levels of rack detail
+use the same chrome finish. Where one pixel spans several reflected elevations,
+the shader widens the transition between ground and sky. Close, flat surfaces
+keep the detailed skyline. Widening by the full variation of the normals,
+inspired by [specular antialiasing](https://yusuketokuyoshi.com/papers/2019/ImprovedGeometricSpecularAA.pdf),
+also brightened upright bars that reflected the ground all the way across.
+
+Run [verify-rack-metal](bake/verify-rack-metal.mjs) against a local build. It
+isolates the sky contribution in the actual rear lens at two positions along
+the bay. Each pass covers twelve frames, 22 mm apart. Against a 4 × 4 sample
+reference, the filter cut squared error in frame differences by 31–40% and
+in individual frames by 22–38% across both mirror sizes. Total reflected sky
+stayed within 5% of the reference.
+
+In a separate GPU check on an M4, a batch of five racks viewed from 15 angles
+at night took 1.23 ms before and 1.25 ms after on High. These are medians
+across four runs per version. Mini varied from 0.18 to 0.34 ms across day
+and night on the same desktop GPU. Check phone hardware separately.
+
 #### Road markings in the headlight beam
 
 [Look uphill at Brusselsepoort](https://leuven.site/?roam=-1194.45,-363.1,0.887&camera=first&pitch=-0.163&light=night&torch=on) or [face the crossing at Gasthuisberg](https://leuven.site/?roam=-1993.19529,354.03338,2.02675&camera=first&pitch=-0.09&light=night&torch=on). Toggle the light with **T**. The white paint returns a narrow band of light towards the lamp. Rain weakens it. Bare road, worn gaps, the red table and tactile pads keep their normal lighting.

@@ -22,8 +22,8 @@ export function streetObject(kind: Furniture, v: number, near = true, missing = 
   switch (kind) {
     case 'rack':
       for (const s of sides) {
-        for (const x of [-0.64, 0.64]) rod([x, 0, s * 0.31], [x, 0.71, s * 0.31], 0.024, grey);
-        rod([-0.64, 0.71, s * 0.31], [0.64, 0.71, s * 0.31], 0.024, grey);
+        for (const x of [-0.64, 0.64]) rod([x, 0, s * 0.31], [x, 0.71, s * 0.31], 0.024, grey, 6, F.chrome);
+        rod([-0.64, 0.71, s * 0.31], [0.64, 0.71, s * 0.31], 0.024, grey, 6, F.chrome);
       }
       if (!(missing & 1)) bike(-0.56, v);
       if (!(missing & 2)) bike(0.02, 2);
