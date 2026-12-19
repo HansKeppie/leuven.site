@@ -14,10 +14,11 @@ export function travelMotion() {
     h('option', { value: 'system' }, 'Motion · System'),
     h('option', { value: 'reduced' }, 'Reduced motion'),
     h('option', { value: 'full' }, 'Full motion'),
+    h('option', { value: 'motor' }, 'Motorcycle blur'),
   );
   try {
     const saved = localStorage.getItem(key);
-    if (saved === 'full' || saved === 'reduced') selector.value = saved;
+    if (saved === 'full' || saved === 'reduced' || saved === 'motor') selector.value = saved;
   } catch {
     /* Follow the device preference. */
   }

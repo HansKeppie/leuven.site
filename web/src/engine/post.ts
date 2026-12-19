@@ -1,3 +1,4 @@
+import { rush, type BikeExposure } from './bikeLens.ts';
 import { cabinRain, cabinUniforms } from './cabinRain.ts';
 import { bloomDown, bloomRange } from './bloom.ts';
 import { twilightAir, twilightUniforms } from './twilight.ts';
@@ -93,6 +94,7 @@ export class Post {
     ${rainCover}
     ${cabinRain}
     float lz(float z){ return near*far/(far-z*(far-near)); }
+    ${rush}
     vec3 agx(vec3 v){
       const mat3 M=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);
       const mat3 I=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);
@@ -242,6 +244,7 @@ export class Post {
       return mix(c,atmosphere,mist*.71)+shafts;
     }
     void main(){ vec2 p=vUv-.5; float depth=texture2D(d,vUv).r, z=lz(depth); vec4 scene=texture2D(t,vUv); vec3 c=scene.rgb;
+      if(shutter>0.)c=bikeEdges(c,depth,z);
       float occlusion=depth<.99999 ? (1.-texture2D(a,vUv).r)*aoK : 0.;
       vec3 surface=c;
       if(uStreet<.5 && depth<1. && occlusion>0.){
@@ -287,7 +290,7 @@ export class Post {
   constructor(private r: THREE.WebGLRenderer) {
     const { uStreet, uFogCol, uFogDen, uHaze, uFocusDist, uHeightBox, uNoise } = U;
     Object.assign(this.mGrade.uniforms, twilightUniforms, cabinUniforms, {
-      mistGain: { value: 0 },
+      mistGain: { value: 0 }, shutter: { value: 0 }, bikeFromClip: { value: new THREE.Matrix4() },
       uFootfalls: U.uFootfalls, streetClock: U.uTime, uShadowMap: U.uShadowMap, uShadowMat: U.uShadowMat, uShadowOn: U.uShadowOn,
       uSunCol: U.uSunCol, uSunDir: U.uSunDir, uShower: U.uShower, uRainSlope: U.uRainSlope, uAwningFloor: U.uAwningFloor, uStreet, uFogCol, uFogDen, uHaze, uFocusDist, uHeightBox, uNoise });
     this.quad.frustumCulled = false; this.scene.add(this.quad);
@@ -370,7 +373,7 @@ export class Post {
   }
 
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }
-  render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, o: { night: number; soft: number; dist: number; time: number; expo: number; flash: number; mistGain?: number; contactAO?: boolean }, glass?: GlassOverlay) {
+  render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, o: { night: number; soft: number; dist: number; time: number; expo: number; flash: number; mistGain?: number; contactAO?: boolean; ride?: BikeExposure }, glass?: GlassOverlay) {
     const r = this.r; r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); const D = this.rt.depthTexture;
     const aoEnabled = this.aoOn || o.contactAO;
     if (aoEnabled) {
@@ -399,6 +402,8 @@ export class Post {
     u.mistGain.value = this.reflOn ? (o.mistGain ?? 1) : 0;
     u.clipFromWorld.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     u.worldFromClip.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
+    u.shutter.value = o.ride?.shutter ?? 0;
+    if (o.ride) u.bikeFromClip.value.multiplyMatrices(o.ride.earlier, u.worldFromClip.value);
     u.eye.value.setFromMatrixPosition(cam.matrixWorld);
     u.bloom.value = this.bloomOn ? (0.012 + 0.03 * o.night) * this.glow.gain : 0; u.aoK.value = aoEnabled ? (o.contactAO ? .69 : 1 - 0.4 * o.night) : 0; u.night.value = o.night; u.soft.value = Math.max(o.night, o.soft); u.dof.value = this.dof * this.dofMax; u.time.value = o.time; u.expo.value = o.expo; u.near.value = cam.near; u.far.value = cam.far; u.foc.value = o.dist; u.flash.value = o.flash;
     this.pass(this.mGrade, this.ldr);

@@ -331,6 +331,7 @@ import { gamepad, navigateGuide } from './gamepad.ts';
 import { streetSpeech } from './streetSpeech.ts';
 import { localProgress } from './localProgress.ts';
 import { lookSettings } from './cameraLook.ts';
+import { bikeLens } from '../engine/bikeLens.ts';
 import { travelMotion } from './travelMotion.ts';
 import { copyLocation, linkedView } from './locationLink.ts';
 import { stairMotion, stepPace } from './churchStairs.ts';
@@ -456,6 +457,7 @@ export function enterStreet(
     layouts.details?.civicFurnishings,
   );
   const motion = travelMotion();
+  const rideExposure = bikeLens();
   let reduced = motion.reduced;
   const stepMotion = stairMotion(playerFloor);
   const galleryEye = galleryCamera();
@@ -5462,6 +5464,9 @@ export function enterStreet(
       time: now / 1000,
       flash: 0,
       contactAO: en.post.aoOn,
+      ride: rideExposure(cam, now / 1000, person.velocity,
+        !!cycle?.engine && motion.selector.value === 'motor' && !reduced && !shoulder && !fall.active &&
+        !cycle.impact && !currentJump && !cycle.taken?.busy && dt > 0),
       // Fade the outdoor shafts as the camera crosses a shop threshold.
       mistGain: indoors ? 1 - THREE.MathUtils.smoothstep(Math.min(-indoors.d, -indoors.room.local(cam.position).d), 0, 1.2) : 1,
     };

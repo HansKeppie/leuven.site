@@ -39,6 +39,19 @@ node --import tsx cities/leuven/bake/verify-centre-motorbikes.mjs http://127.0.0
 node --import tsx cities/leuven/bake/verify-small-guide.mjs http://127.0.0.1:8787 shots/small-guide
 ```
 
+### Motorcycle blur
+
+Pick **Motorcycle blur** under **Travel motion** and take the red motorcycle at [Grote Markt](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=day&torch=off). In first person, accelerate past 25 km/h and watch the paving at either side. **Full motion** keeps the original sharp view. The optional blur follows the device's reduced motion setting too.
+
+The [camera history](../../web/src/engine/bikeLens.ts) keeps one transform. The colour pass checks both neighbouring depths before mixing the samples, with a 12 ms exposure limit and at most 3.8 pixels of reach on either side. It skips the centre, nearby controls and abrupt depth and colour changes. The test regrades a moving frame with and without the effect. All central pixels matched on keyboard and touch.
+
+On an M4 Mac mini in Chrome, enabling the effect added a median 0.13 ms at 1440 × 900 and 0.02 ms at 320 × 680 in six sets of 18 interleaved GPU comparisons each. Desktop differences ranged from −0.30 to +0.31 ms. Comparing the disabled branch against a shader with the call removed was noisier still, with a median change of +0.11 ms on desktop and +0.01 ms on Mini. These are colour pass measurements on one machine. Physical phone costs are unknown.
+
+```sh
+npm test -- cities/leuven/tests/bikeLens.test.ts cities/leuven/tests/travelMotion.test.ts
+node --import tsx cities/leuven/bake/verify-bike-lens.mjs http://127.0.0.1:8787 shots/bike-lens
+```
+
 ### Road motorcycle at night
 
 [Start at Grote Markt](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=night&torch=off). Choose **Rain** and press **E**. The bright centre follows the front wheel, with a wide patch of light on the cobbles. Watch the light on the legs of passing pedestrians. Press **V** for the view from behind. The MX bike, cars, vans and hand torch keep their round spots.

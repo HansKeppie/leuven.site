@@ -6,6 +6,7 @@ import { boardingLawn } from '../../../shared/arenberg.ts';
 it('follows device changes until a traveller makes a choice', () => {
   for (const system of [false, true]) {
     expect(reduceTravelMotion('system', system)).toBe(system);
+    expect(reduceTravelMotion('motor', system)).toBe(system);
     expect(reduceTravelMotion('corrupt', system)).toBe(system);
     expect(reduceTravelMotion('reduced', system)).toBe(true);
     expect(reduceTravelMotion('full', system)).toBe(false);
