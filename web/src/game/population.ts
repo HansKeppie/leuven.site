@@ -40,7 +40,7 @@ import { bikeApproach, bikeSpace, takeBike, yieldToPlayer } from './takeBike.ts'
 import { cyclistWalk } from './cyclistWalk.ts';
 import { pavement } from './rejoin.ts';
 import { frameShape, cyclist, cyclistShape } from './cyclist.ts';
-import { Path, type StreetRoute } from './routes.ts';
+import { Path, routeCentre, type StreetRoute } from './routes.ts';
 import { trafficCabins } from './estate.ts';
 import { trafficCar, type Occupied } from './trafficCar.ts';
 import { overlaps, type parkedCar } from './parkedCar.ts';
@@ -437,6 +437,7 @@ export function population(
     return ride;
   }
   const cabins = trafficCabins();
+  let nextCabin = 0;
   const body = propMaterial();
   let interval = 0,
     lastX = Infinity,
@@ -444,11 +445,12 @@ export function population(
     serial = 0;
   let time = 0;
   const cycleLimits = new WeakMap<Path, Route>();
+  const centre = { x: 0, z: 0 };
   function index(route: Route) {
     route.access = marketAccess(route);
     if (route.access === 'forward' || route.access === 'shopping') cycleLimits.set(route.path, route);
     for (let d = 0; d < route.path.length + 60; d += 60) {
-      const { x, z } = route.path.at(d);
+      const { x, z } = routeCentre(route.path, d, centre);
       const key = cell(x, z);
       if (!routes.has(key)) routes.set(key, new Set());
       routes.get(key)!.add(route);
@@ -499,6 +501,8 @@ export function population(
       interval = 0;
     })
     .catch((e) => {
+      nextCabin = 3;
+      cabins.afterRefresh();
       if (!signal.aborted) console.warn('Street routes unavailable', e);
     });
 
@@ -834,6 +838,10 @@ export function population(
     offered?: Traveller['bike'],
     land: (event: Impact) => void = () => {},
   ) {
+    // Give the first pavement draw the whole frame. While the routes
+    // load, build one shared body per subsequent update. The van needs
+    // its courier model, so leave it to the normal arrival path.
+    if (!routes.size && nextCabin < 3 && time > 0) cabins.keep(nextCabin++);
     time += dt;
     poses?.update();
     parkedMotors(p, contacts, casters);
@@ -881,7 +889,7 @@ export function population(
     const visible = service.update(p, dt, contacts, casters, blockedSpace);
     if ((interval -= dt) <= 0 || Math.hypot(lastX - p.x, lastZ - p.z) > 26) {
       refresh(p, nav, night, visible);
-      cabins.afterRefresh();
+      if (routes.size) cabins.afterRefresh();
       interval = 1.5;
     }
     if (bell !== lastBell || !rider) {

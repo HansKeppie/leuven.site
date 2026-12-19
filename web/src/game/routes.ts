@@ -24,6 +24,15 @@ function sample(path: Path, s: number, point: Point) {
   point.z = a[1] + (b[1] - a[1]) * t;
 }
 
+// Cell indexing needs one centreline sample, without the two extra
+// samples and trigonometry for lane heading. Keep the corrected path
+// on streets that divert traffic away from a kerb.
+export function routeCentre(path: Path, distance: number, point: Point) {
+  if (path.at !== Path.prototype.at) return path.at(distance);
+  sample(path, distance, point);
+  return point;
+}
+
 /** Arc length, in metres, shared by walking, cycling, driving and bus stops. */
 export class Path {
   distances = [0];

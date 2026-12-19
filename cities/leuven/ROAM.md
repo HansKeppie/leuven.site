@@ -860,6 +860,15 @@ node --import tsx cities/leuven/bake/verify-clinic-route.mjs http://localhost:87
 node --import tsx cities/leuven/bake/verify-rennes-ride.mjs http://localhost:8787 shots/dressing-ride
 ```
 
+Watch the gap **after draw four** while traffic loads. The [population update](../../web/src/game/population.ts) can now build one of three shared car bodies per frame after the first street view, until the route list arrives. The [first traffic test](bake/verify-first-traffic.mjs) checks the first arrivals and leaving early. Also check a cyclist and a takeover on a corrected route. Run the [handover test](bake/verify-take-car.mjs) with the filter `^estate-` to catch the queue on Bondgenotenlaan, upstream of the stop. Expect four passes covering moving and stopped cars on keyboard and touch. A filter that selects no routes fails. The route index skips heading calculations on plain paths only.
+
+On an M4 Mac mini in Chrome, 15 alternating pairs of fresh starts per tier gave these medians in milliseconds. Mini used an emulated viewport. The largest stall fell, with a tradeoff in the 95th percentile as the work spread across earlier frames.
+
+| Tier | First draw | Gap after draw four | Worst gap | 95th percentile | First nine gaps combined |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| High | 669 → 667 | 76 → 59 | 76 → 71 | 51 → 54 | 365 → 350 |
+| Mini | 663 → 668 | 72 → 58 | 73 → 67 | 53 → 57 | 350 → 342 |
+
 #### Fitting the bridge approaches
 
 After requesting the landing tile, the browser sends a copy of the height grid to a [tile worker](../../web/src/engine/tile.worker.ts). The worker [fits the roads](../../web/src/engine/bridgeDecks.ts) with the same terrain samples and approach code as the server. It returns two buffers, one for the full surface and one for the upper lanes. A walk that ends during the request ignores the result. The next walk can use the completed fit.

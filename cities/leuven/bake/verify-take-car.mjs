@@ -207,7 +207,9 @@ async function run(label, touch, rolling, drop) {
       await page.waitForFunction(() => window.carTrial.travel >= 2.85, null, { timeout: 3000 });
       await release();
     }
-    await page.waitForFunction(() => window.carTrial.rows.at(-1)?.player[0] < 0.46, null, { timeout: 16000 });
+    await page.waitForFunction(() => window.carTrial.rows.at(-1)?.player[0] < 0.46, null, {
+      timeout: label.startsWith('estate-') ? 36000 : 16000,
+    });
     const offer = high ? 'Take van (E)' : 'Take car (E)';
     await button(offer).waitFor({ timeout: 16000 });
     assert.equal(await page.locator('.rider-pin:not([hidden]), .rider-hint:not([hidden])').count(), 1);
@@ -356,8 +358,12 @@ try {
     'cameras-van': '840,-111.48,-1.318',
     kerb: '-1879.268,-603.080,-1.889',
     avenue: '830,-108.95,-1.318',
-    estate: '857,-115.8,-1.318',
+    // Stand beside the upstream queue. The stop line around x=839
+    // can keep the estate west of the former observation point.
+    estate: '826.5,-108.06,-1.318',
   };
+  const match = filter && new RegExp(filter);
+  let runs = 0;
   for (const [site, drop] of Object.entries(routes))
     for (const [rolling, touch] of [
       [true, false],
@@ -367,8 +373,11 @@ try {
     ]) {
       if (site === 'cameras-van' && rolling) continue;
       const label = site + (rolling ? '-rolling' : '-stopped') + (touch ? '-touch' : '-keys');
-      if (!filter || new RegExp(filter).test(label)) await run(label, touch, rolling, drop);
+      if (match && !match.test(label)) continue;
+      runs++;
+      await run(label, touch, rolling, drop);
     }
+  assert.ok(runs, 'No car handover matched ' + filter);
   assert.deepEqual(errors, []);
   if (!filter)
     for (const model of ['Car 1', 'Car 2', 'Car 3', 'Van'])

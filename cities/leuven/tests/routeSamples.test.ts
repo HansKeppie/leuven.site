@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Path } from '../../../web/src/game/routes.ts';
+import { Path, routeCentre } from '../../../web/src/game/routes.ts';
 
 it('keeps the points on both sides of a turn independent when another walker samples the path', () => {
   const path = new Path([
@@ -55,6 +55,25 @@ it('keeps the original 5.2 metre heading sample on a route with close bends and 
       expect(p.x).toBeCloseTo(x - 0.8 * Math.cos(heading), 12);
       expect(p.z).toBeCloseTo(z + 0.8 * Math.sin(heading), 12);
       expect(p.heading).toBeCloseTo(heading, 12);
+    }
+  }
+});
+
+it('indexes the same centre as the lane sampler, including corrected streets', () => {
+  class Diverted extends Path {
+    override at(d: number) {
+      const p = super.at(d);
+      p.z += 2;
+      return p;
+    }
+  }
+  const points: [number, number][] = [[0, 0], [120, 0], [120, 0], [123, 92]];
+  const scratch = { x: 0, z: 0 };
+  for (const route of [new Path(points), new Diverted(points)]) {
+    for (let d = 0; d < route.length + 60; d += 60) {
+      const p = routeCentre(route, d, scratch);
+      const old = route.at(d);
+      expect([p.x, p.z]).toEqual([old.x, old.z]);
     }
   }
 });

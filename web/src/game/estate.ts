@@ -189,6 +189,13 @@ function releaseCabin(variant: number, model: Cabin) {
   glass.dispose();
 }
 
+function acquireCabin(variant: number) {
+  let model = fleet.get(variant);
+  if (!model) fleet.set(variant, (model = cabinModel(variant)));
+  model.count++;
+  return model;
+}
+
 // Traffic refreshes every 1.5 s. A van can leave its route just before
 // the next one arrives. Bridge that gap with one reference per variant.
 // Keep only the shared model, never a driver, dent or moving part.
@@ -196,11 +203,7 @@ export function trafficCabins() {
   const held = new Map<number, Cabin>();
   return {
     keep(variant: number) {
-      if (held.has(variant)) return;
-      const model = fleet.get(variant);
-      if (!model) return;
-      model.count++;
-      held.set(variant, model);
+      if (!held.has(variant)) held.set(variant, acquireCabin(variant));
     },
     afterRefresh() {
       for (const [variant, model] of held) {
@@ -217,9 +220,7 @@ export function trafficCabins() {
 }
 
 export function estate(floor: (x: number, z: number) => number, variant = -1) {
-  let model = fleet.get(variant);
-  if (!model) fleet.set(variant, (model = cabinModel(variant)));
-  model.count++;
+  const model = acquireCabin(variant);
   const { shell, wheel, metal, glass, slot, drop, neutral } = model;
   const drive = roadVehicle(slot, shell, wheel, metal, floor);
   const { root, body } = drive;

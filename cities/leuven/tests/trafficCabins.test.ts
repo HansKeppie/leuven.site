@@ -55,3 +55,21 @@ it('releases the last reserved cabin on exit without invalidating a car in use',
   car.dispose();
   expect(taken).toHaveBeenCalledOnce();
 });
+
+it('reserves the first three road bodies before the first traveller and frees unused styles', () => {
+  const cabins = trafficCabins();
+  for (const slot of [0, 1, 2]) cabins.keep(slot);
+  const old = estate(floor, 1);
+  const next = estate(floor, 0);
+  const unused = vi.fn(), retained = vi.fn();
+  old.body.geometry.addEventListener('dispose', unused);
+  next.body.geometry.addEventListener('dispose', retained);
+  old.dispose();
+  expect(unused).not.toHaveBeenCalled();
+  cabins.afterRefresh();
+  expect(unused).toHaveBeenCalledOnce();
+  next.dispose();
+  expect(retained).not.toHaveBeenCalled();
+  cabins.dispose();
+  expect(retained).toHaveBeenCalledOnce();
+});

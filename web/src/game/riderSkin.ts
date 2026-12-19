@@ -31,23 +31,28 @@ export function prepareCyclists(scene: T.Object3D) {
 export function commuter(style: number, offset: number, parked = false) {
   const skin = commuters[style % 4];
   if (!skin || parked) return skin;
-  const geometry = skin.geometry.clone();
+  // The bike builder immediately merges these attributes into its own
+  // buffers. Only copy the attributes that need a different format.
+  const geometry = new T.BufferGeometry();
+  geometry.setIndex(skin.geometry.index);
+  Object.assign(geometry.attributes, skin.geometry.attributes);
   const { color, skinIndex } = geometry.attributes;
   const count = color.count;
   const surface = geometry.getAttribute('_finish');
-  const finishes = new Float32Array(count);
+
   const rgb = new Float32Array(count * 3);
   const indices = new Uint16Array(count * 4);
   for (let i = 0; i < count; i++) {
-    finishes[i] = surface?.getX(i) ?? finish.cloth;
-    rgb.set([color.getX(i), color.getY(i), color.getZ(i)], i * 3);
+    rgb[i * 3] = color.getX(i);
+    rgb[i * 3 + 1] = color.getY(i);
+    rgb[i * 3 + 2] = color.getZ(i);
     for (let j = 0; j < 4; j++) indices[4 * i + j] = skinIndex.getComponent(i, j) + offset;
   }
   geometry.setAttribute('color', new T.BufferAttribute(rgb, 3));
   geometry.setAttribute('skinIndex', new T.BufferAttribute(indices, 4));
   // Match the bike's attributes so its rider still fits in one skinned draw.
   geometry.deleteAttribute('_finish');
-  geometry.setAttribute('finishKind', new T.BufferAttribute(finishes, 1));
+  geometry.setAttribute('finishKind', surface ?? new T.BufferAttribute(new Float32Array(count).fill(finish.cloth), 1));
   return { ...skin, geometry };
 }
 
