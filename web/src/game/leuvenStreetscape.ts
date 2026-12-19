@@ -53,7 +53,7 @@ const flowerLamps = [[-17.78, 50.48, 190], [-16.05, 45.4, 195], [19.93, 58.65, 2
 
 export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?: CorridorFrontage, furnishings: readonly CivicFurnishing[] = []) {
   const lamps: THREE.Vector3[] = [];
-  if (!frontage) return { group: undefined, lamps, casters: [], replacesLamp: () => false, update() {}, dispose() {} };
+  if (!frontage) return { group: undefined, lamps, civic: [], casters: [], replacesLamp: () => false, update() {}, dispose() {} };
   const root = new THREE.Group();
   root.name = 'Leuven street furnishings';
   const architecture = new THREE.Group();
@@ -228,7 +228,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
   receiveStreetSun(root);
   let previousRevision = -1;
   return {
-    group: root, lamps, casters, board, tafelrond, library, shed,
+    group: root, lamps, casters, board, tafelrond, library, shed, civic: [tafelrond[0], library[0], statue],
     replacesLamp: (x: number, z: number) => replacesBruulLamp(x, z) || flowerLamps.some(([px, pz]) => Math.hypot(x - px, z - pz) < .35),
     update(x: number, z: number, revision: number) {
       scenery.update(x, z, revision);

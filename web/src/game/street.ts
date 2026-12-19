@@ -22,7 +22,7 @@ import { squareClues, squareStart } from './squareClues.ts';
 import { waferMenu, waferPickup } from './waferDelivery.ts';
 import { sampleStreetWind } from '../engine/streetWind.ts';
 import { prepareTurn, turnTextures } from './turnPrograms.ts';
-import { prepareLanding, prepareStationTraffic, streetPrograms, streetTileBudget } from './streetPrograms.ts';
+import { prepareCivicTurn, prepareLanding, prepareStationTraffic, streetPrograms, streetTileBudget } from './streetPrograms.ts';
 import { streetHidden, type StreetView, type HiddenWindow } from './roomVisibility.ts';
 import { closeUpCamera } from '../engine/closeUp.ts';
 import { fruitStand, marketBag } from './marketBag.ts';
@@ -744,7 +744,7 @@ export function enterStreet(
     },
     people.rainwear,
   );
-  let firstTurn = true;
+  let streetDraws = 0;
   const marketMotor = garages.find((bay) => bay.square === 'Grote Markt')!;
   let marketFrames = 60;
   const tileBudget = streetTileBudget();
@@ -5452,14 +5452,19 @@ export function enterStreet(
         en.city.group.visible = true;
       }
     } else if (drawStreet) en.post.render(scene, cam, renderOptions, driver ? car.driven?.screen?.lens.draw : undefined);
-    if (firstTurn && drawStreet) {
-      firstTurn = false;
-      // A narrow turn at K1 still exposes a crossing, the Spoed sign
-      // and the first pedestrian. Other street batches need a wider arc.
-      const campus = streetDetails.campusTurn();
-      const meshes = cam.aspect >= 1 ? streetDetails.turnMeshes() : [];
-      const portraits = () => follow.model.root.children.length ? turnTextures(cam, people.traffic()) : undefined;
-      prepareSpare([rain.mesh, spray.mesh, ...campus, ...meshes, glassRain.mesh], campus.length ? portraits : undefined);
+    if (drawStreet && streetDraws < 2) {
+      streetDraws++;
+      if (streetDraws === 1) {
+        // A narrow turn at K1 still exposes a crossing, the Spoed sign
+        // and the first pedestrian. Other street batches need a wider arc.
+        const campus = streetDetails.campusTurn();
+        const meshes = cam.aspect >= 1 ? streetDetails.turnMeshes() : [];
+        const portraits = () => follow.model.root.children.length ? turnTextures(cam, people.traffic()) : undefined;
+        prepareSpare([rain.mesh, spray.mesh, ...campus, ...meshes, glassRain.mesh], campus.length ? portraits : undefined);
+      } else if (cam.aspect >= 1) {
+        // The first draw already queues the street trees and ground.
+        prepareCivicTurn(leuvenStreetscape.civic, terraces.casters, prepareMesh);
+      }
     }
     // On the first wide turn after mounting at Grote Markt these three
     // programs first drew together on two frames. The shops stream in

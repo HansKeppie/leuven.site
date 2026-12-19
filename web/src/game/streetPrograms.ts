@@ -53,6 +53,28 @@ export function prepareLanding(
   return link;
 }
 
+// A wide turn from the west of town can bring all five finishes into
+// the frustum together. Link one representative per finish and vertex
+// layout after the first view, without forcing a draw or reading uniforms.
+export function prepareCivicTurn(
+  civic: readonly T.Mesh[],
+  terraces: readonly T.InstancedMesh[],
+  link: ReturnType<typeof prepareLanding>,
+) {
+  const batch = new T.Group();
+  for (const meshes of [civic, terraces]) {
+    const seen = new Set<T.Mesh['material']>();
+    for (const mesh of meshes) {
+      if (seen.has(mesh.material)) continue;
+      seen.add(mesh.material);
+      // Leave the fountain's moving water and inscription out. The
+      // terrace batches have no children and need their instancing.
+      batch.children.push(mesh.children.length ? new T.Mesh(mesh.geometry, mesh.material) : mesh);
+    }
+  }
+  if (batch.children.length) link(batch);
+}
+
 // At the station the second wave can reach the eye before the first
 // 24 frames have elapsed. The parked estate already owns all three
 // material variants and has the same vertex layout as the passing van.

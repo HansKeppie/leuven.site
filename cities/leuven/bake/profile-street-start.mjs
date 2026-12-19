@@ -1,3 +1,4 @@
+import { passClock } from '../../../web/src/engine/passTimings.ts';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -9,15 +10,19 @@ import { existsSync, readFileSync } from 'node:fs';
 // A capture directory enables CPU samples, GL timings and long frames.
 // An optional Vite build with hidden source maps names the sampled code.
 const turn = process.argv.includes('--turn');
-const [origin = 'http://127.0.0.1:8787', runs = '1', out, build] = process.argv.slice(2).filter((arg) => arg !== '--turn');
+const present = process.argv.includes('--present');
+const [origin = 'http://127.0.0.1:8787', runs = '1', out, build] = process.argv
+  .slice(2)
+  .filter((arg) => arg !== '--turn' && arg !== '--present');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
 assert.ok(Number.isInteger(+runs) && +runs > 0);
+if (present) assert.ok(out, '--present needs a capture directory');
 if (out) await mkdir(out, { recursive: true });
 
 // Install before the engine is exposed. Track when each frame starts,
 // when the renderer receives it, and how much time passes between them.
 // GL calls are nested inside passes. Never force a sync or sum nested spans.
-function setup({ tier, detail, turn }) {
+function setup({ tier, detail, turn, present }) {
   sessionStorage.setItem('lb.force', '1');
   localStorage.setItem('lb.quality', JSON.stringify(tier));
   localStorage.setItem('leuven.multiplayer', 'off');
@@ -68,6 +73,7 @@ function setup({ tier, detail, turn }) {
       engine = value.e;
       const { post, r } = engine;
       const render = post.render;
+      const clock = present && window.k1Clock(r.getContext());
       if (detail) {
         for (const name of ['frame', 'shadow', 'streetReflection']) time(engine, name);
         time(engine.city, 'update');
@@ -99,8 +105,19 @@ function setup({ tier, detail, turn }) {
       }
       post.render = function (...args) {
         if (!engine.streetFrame) return render.apply(this, args);
+        const index = draws.length;
+        const sample = {};
+        if (clock && index < 65) {
+          clock.poll();
+          if (index < 10) {
+            performance.mark('street-draw-' + index);
+            clock.begin(sample);
+          } else if (index === 64) clock.dispose();
+        }
         const at = now();
         const ret = render.apply(this, args);
+        const ms = now() - at;
+        if (clock && index < 10) clock.end();
         // Dispatch the same relative motion immediately after draw four.
         // Keep the pointer-lock stand-in local to this one handler call.
         if (turn && draws.length === 3) {
@@ -112,13 +129,15 @@ function setup({ tier, detail, turn }) {
             delete document.pointerLockElement;
           }
         }
-        draws.push({
-          at,
-          ms: now() - at,
-          calls: r.info.render.calls,
-          programs: r.info.programs.length,
-          textures: r.info.memory.textures,
-        });
+        draws.push(
+          Object.assign(sample, {
+            at,
+            ms,
+            calls: r.info.render.calls,
+            programs: r.info.programs.length,
+            textures: r.info.memory.textures,
+          }),
+        );
         return ret;
       };
       window.arrival = { draws, long, spans };
@@ -169,6 +188,39 @@ function samples(profile, epoch) {
     return [...elapsed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   };
 }
+// Match the mark inside the animation frame on the same renderer thread.
+// A presentation can arrive after another frame starts. Join on Chrome's
+// animation frame id, never on whichever presentation is nearest in time.
+function presentations(events, draws) {
+  const shown = new Map();
+  for (const e of events) if (e.name === 'AnimationFrame::Presentation' && e.args.id) shown.set(e.args.id, e.ts);
+  const frames = events
+    .filter((e) => e.name === 'AnimationFrame' && e.ph === 'b' && e.args.id)
+    .sort((a, b) => a.ts - b.ts);
+  let previous;
+  return draws.slice(0, 10).map((draw, index) => {
+    const mark = events.find((e) => e.name === 'street-draw-' + index);
+    const here = (e) => e.pid === mark.pid && e.tid === mark.tid && e.ts <= mark.ts;
+    const frame = mark && frames.findLast(here);
+    const end = frame && shown.get(frame.args.id);
+    const at =
+      end &&
+      end >= mark.ts &&
+      !events.some((e) => e.name === 'AnimationFrame' && e.ph === 'e' && e.ts > frame.ts && here(e))
+        ? end
+        : null;
+    const gap = at && previous && at > previous ? (at - previous) / 1000 : null;
+    previous = at;
+    return {
+      draw: index + 1,
+      submittedGap: index ? draw.at + draw.ms - draws[index - 1].at - draws[index - 1].ms : null,
+      presentedGap: gap,
+      presentation: at ? mark.args.data.startTime + (at - mark.ts) / 1000 : null,
+      cpu: draw.ms,
+      gpu: draw.gpuMs ?? null,
+    };
+  });
+}
 async function start(tier, trial) {
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL ?? 'chrome' });
   try {
@@ -181,7 +233,8 @@ async function start(tier, trial) {
     page.on('console', (m) => {
       if (/shader error|webgl.*invalid/i.test(m.text())) errors.push(m.text());
     });
-    await page.addInitScript(setup, { tier, detail: !!out, turn });
+    if (present) await page.addInitScript({ content: 'window.k1Clock = ' + passClock.toString() });
+    await page.addInitScript(setup, { tier, detail: !!out, turn, present });
     if (build)
       await page.route('**/*', (route) => {
         const path = new URL(route.request().url()).pathname;
@@ -189,12 +242,28 @@ async function start(tier, trial) {
           return route.fulfill({ path: join(build, path === '/' ? 'index.html' : path) });
         return route.continue();
       });
+    const events = [];
     const cdp = out && (await page.context().newCDPSession(page));
     if (cdp) {
       await cdp.send('Performance.enable');
       await cdp.send('Profiler.enable');
       await cdp.send('Profiler.setSamplingInterval', { interval: 250 });
       await cdp.send('Profiler.start');
+      if (present) {
+        cdp.on('Tracing.dataCollected', ({ value }) => {
+          for (const e of value)
+            if (
+              e.name.startsWith('street-draw-') ||
+              e.name === 'AnimationFrame::Presentation' ||
+              e.name === 'AnimationFrame'
+            )
+              events.push(e);
+        });
+        await cdp.send('Tracing.start', {
+          categories: 'blink.user_timing,devtools.timeline',
+          transferMode: 'ReportEvents',
+        });
+      }
     }
     await page.goto(origin + '/?roam=-1972.61316,344.61557,1.12170&camera=first&pitch=.16&light=day&torch=off', {
       waitUntil: 'domcontentloaded',
@@ -207,24 +276,28 @@ async function start(tier, trial) {
     const { draws, spans, long } = result;
     assert.ok(draws[0].calls > 0 && draws[0].programs > 0);
     assert.ok(draws.slice(1).every((d, i) => d.at >= draws[i].at));
-    let profileData;
+    let profileData, display;
     if (cdp) {
+      if (present) {
+        const finished = new Promise((resolve) => cdp.once('Tracing.tracingComplete', resolve));
+        await cdp.send('Tracing.end');
+        await finished;
+        display = presentations(events, draws);
+      }
       const { profile } = await cdp.send('Profiler.stop');
       const { metrics } = await cdp.send('Performance.getMetrics');
       const epoch = metrics.find((m) => m.name === 'NavigationStart').value * 1000;
       assert.ok(Number.isFinite(epoch) && profile.samples?.length > 0);
       profileData = { profile, epoch };
-      await writeFile(join(out, tier + '-' + trial + '.json'), JSON.stringify({ ...result, profile, epoch }));
+      await writeFile(join(out, tier + '-' + trial + '.json'), JSON.stringify({ ...result, profile, epoch, display }));
     }
-    const frames = draws
-      .slice(1, 65)
-      .map((d, i) => ({
-        after: i + 1,
-        gap: d.at - draws[i].at,
-        render: draws[i].ms,
-        programs: d.programs - draws[i].programs,
-        textures: d.textures - draws[i].textures,
-      }));
+    const frames = draws.slice(1, 65).map((d, i) => ({
+      after: i + 1,
+      gap: d.at - draws[i].at,
+      render: draws[i].ms,
+      programs: d.programs - draws[i].programs,
+      textures: d.textures - draws[i].textures,
+    }));
     frames.sort((a, b) => b.gap - a.gap);
     const peak = frames[0],
       from = draws[peak.after - 1].at;
@@ -249,6 +322,7 @@ async function start(tier, trial) {
         peak,
         early,
         hitch,
+        display,
         p95: frames[3].gap,
         ...(out && {
           idle: idle?.at,

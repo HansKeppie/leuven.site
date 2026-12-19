@@ -3,7 +3,7 @@ import * as T from 'three';
 import type { StreetView } from '../../../web/src/game/roomVisibility.ts';
 import { streetTurf } from '../../../web/src/game/streetTurf.ts';
 import { estate } from '../../../web/src/game/estate.ts';
-import { prepareLanding, prepareStationTraffic, streetPrograms, streetTileBudget } from '../../../web/src/game/streetPrograms.ts';
+import { prepareCivicTurn, prepareLanding, prepareStationTraffic, streetPrograms, streetTileBudget } from '../../../web/src/game/streetPrograms.ts';
 
 const door = { x: 0, z: 0, yaw: 0 };
 type Program = { program: boolean; getUniforms(): void };
@@ -662,4 +662,29 @@ it('resolves new turf uniforms only after linking and only while the scene and p
     expect(reads).toBe(mode === 'live' ? 1 : 0);
     controller.abort();
   }
+});
+
+it('links just one mesh per civic or terrace finish without moving the real fountain or its water', () => {
+  const parent = new T.Group(), water = new T.Mesh();
+  const stone = new T.MeshStandardMaterial(), cover = new T.MeshStandardMaterial();
+  const facade = new T.Mesh(new T.BoxGeometry(), stone), fountain = new T.Mesh();
+  fountain.add(water);
+  const seat = new T.InstancedMesh(facade.geometry, stone, 1);
+  const shade = new T.InstancedMesh(facade.geometry, cover, 2);
+  parent.add(facade, fountain, seat, shade);
+  const calls: T.Mesh[] = [];
+  const link: ReturnType<typeof prepareLanding> = (group, resolve) => {
+    expect(resolve).toBeUndefined();
+    group.traverse(o => { if (o instanceof T.Mesh) calls.push(o); });
+    return new Promise(() => {});
+  };
+  prepareCivicTurn([], [], link);
+  expect(calls).toHaveLength(0);
+  prepareCivicTurn([facade, fountain], [seat, seat, shade], link);
+  expect(calls.map(o => o.material)).toEqual([stone, fountain.material, stone, cover]);
+  expect(calls.map(o => o instanceof T.InstancedMesh)).toEqual([false, false, true, true]);
+  expect(calls[0].geometry).toBe(facade.geometry);
+  expect(parent.children).toEqual([facade, fountain, seat, shade]);
+  for (const mesh of parent.children) expect(mesh.parent).toBe(parent);
+  expect(water.parent).toBe(fountain);
 });

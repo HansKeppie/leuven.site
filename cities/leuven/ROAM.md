@@ -971,6 +971,28 @@ TRIALS=2 node --import tsx cities/leuven/bake/verify-first-traffic.mjs http://12
 node --import tsx cities/leuven/bake/verify-cyclists.mjs http://127.0.0.1:8787 shots/traffic-cyclists
 ```
 
+#### What happens on the fifth frame
+
+Turning east from K1 brings five finishes into the camera frustum together. The library, Fonske, a stone façade, café furniture and parasols each triggered a first-use wait. The [street renderer](../../web/src/game/streetPrograms.ts) starts linking one mesh per finish after the second street draw on landscape screens. It leaves the original meshes in place. The fountain's water and inscription load separately. Portrait screens skip the extra work.
+
+In the first trial, starting the links during loading delayed the first High draw by 27 ms on the turn route. Starting just after the first draw instead increased the worst stationary gap from 73 to 89 ms. These are medians from the third trial on an M4 Mac mini in Chrome, in milliseconds. Each row alternates the original build and the new one. There were five pairs with the turn and ten stationary pairs per setting. Mini used an emulated phone. The cyclist column records when the first visible bicycle joins the scene, even if it is outside the viewport.
+
+| Start | First draw | Cyclist | Gap after draw five | Worst gap | 95th percentile | First nine gaps combined |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| High · turn | 679.0 → 672.4 | 1075.9 → 1008.7 | 117.2 → 62.2 | 117.2 → 104.1 | 71.8 → 65.3 | 574.9 → 533.3 |
+| High · still | 679.3 → 667.8 | 974.0 → 958.0 | 9.6 → 18.1 | 73.9 → 73.0 | 45.6 → 44.2 | 342.4 → 358.0 |
+| Mini · turn | 669.2 → 655.3 | 883.3 → 884.8 | 68.1 → 72.4 | 99.9 → 101.8 | 66.4 → 66.0 | 484.0 → 498.2 |
+| Mini · still | 678.7 → 670.7 | 886.8 → 880.5 | 29.7 → 29.0 | 69.7 → 68.6 | 51.7 → 53.1 | 337.6 → 341.2 |
+
+For a closer look, add `--present` to a local [profile](bake/profile-street-start.mjs) with a capture directory. The first ten draws include CPU submission time for the post renderer, which includes the main scene, and a separate GPU query. Chrome joins each marked draw to its presentation by animation frame ID. Missing presentation events, disjoint timer readings and unavailable GPU queries leave null values. Tracing itself affects frame timing, so compare like runs.
+
+```sh
+node cities/leuven/bake/profile-street-start.mjs http://127.0.0.1:8787 3 shots/k1-turn --turn --present
+node cities/leuven/bake/profile-street-start.mjs http://127.0.0.1:8787 3 shots/k1-still --present
+```
+
+In three traced High turns per build, the fifth draw's median CPU time changed from 97.3 to 46.3 ms, GPU time from 11.7 to 14.2 ms and the gap between the fourth and fifth presentations from 111.4 to 66.2 ms. Later frames can still stall for over 100 ms while loading people and portrait textures.
+
 #### Fitting the bridge approaches
 
 After requesting the landing tile, the browser sends a copy of the height grid to a [tile worker](../../web/src/engine/tile.worker.ts). The worker [fits the roads](../../web/src/engine/bridgeDecks.ts) with the same terrain samples and approach code as the server. It returns two buffers, one for the full surface and one for the upper lanes. A walk that ends during the request ignores the result. The next walk can use the completed fit.
