@@ -55,7 +55,7 @@ it('builds the white front with its band, canopy and passage', async () => {
     metres: [24.43, 10.53, 17.4],
     tolerance: 0.02,
     parts: Object.fromEntries(
-      ['Brick', 'Frames', 'Letters', 'Pots', 'Render', 'Tile', 'Trim', 'Window'].map((k) => ['Groeve_' + k, 1]),
+      ['Brick', 'Display', 'Frames', 'Led', 'Letters', 'Pots', 'Render', 'ShopGlass', 'Tile', 'Trim', 'Window'].map((k) => ['Groeve_' + k, 1]),
     ),
   });
   const ray = flat(scene);
@@ -64,7 +64,11 @@ it('builds the white front with its band, canopy and passage', async () => {
     Array.from({ length: 60 }, (_, i) => ray(a + ((b - a) * i) / 59, y)).filter((n) => n === name).length;
   expect(letters(-9.2, -5.9, 3.17, 'Groeve_Letters')).toBeGreaterThan(10);
   expect(letters(-0.8, 3.4, 3.17, 'Groeve_Letters')).toBeGreaterThan(10);
-  expect(ray(-0.6, 1.6)).toBe('Groeve_Window');
+  // The shop glass sits 1.5 m back, with frames and lit shelves behind it.
+  const behind = new Raycaster(new Vector3(-0.6, 1.6, 4), new Vector3(0, 0, -1)).intersectObject(scene);
+  expect(behind[0].object.name).toBe('Groeve_ShopGlass');
+  expect(behind[0].point.z).toBeLessThan(-1.4);
+  expect(behind.map((h) => h.object.name)).toContain('Groeve_Display');
   // The passage is open to glazed doors 2.2 m in.
   const hit = new Raycaster(new Vector3(-7.5, 1.2, 4), new Vector3(0, 0, -1)).intersectObject(scene)[0];
   expect(hit.object.name).toBe('Groeve_Window');
