@@ -84,7 +84,7 @@ block(centre[0], centre[1], 6.15, eave_right, -0.55, 0, shade)
 block(centre[1], stair, 0, eave_right, -depth, 0, render)
 # The stair column at the north-west end, grey clad above the door.
 block(stair, end, 0, eave_right, -shallow, 0, render)
-block(stair + 0.05, end - 0.05, 2.6, 7.0, 0, 0.02, clad)
+block(stair + 0.05, end - 0.05, 2.6, 7.0, 0, 0.005, clad)
 # The rear wing of number 478 behind the shop.
 block(9.6, 15.4, 0, 3.4, -15.0, -depth + 0.1, shade)
 # Pale grey panels on the garage side of the passage.
@@ -115,7 +115,7 @@ gable_end(total, eave_next, 0, -shallow, 34 * pi / 180, beige)
 # Pale cornices, the clad box on the left roof and the flat canopy.
 block(-0.15, canopy[0], eave_left - 0.3, eave_left, 0, 0.35, "dedcd6")
 block(canopy[1], end + 0.1, eave_right - 0.45, eave_right, 0, 0.6, "dedcd6")
-block(0.75, 2.3, 6.1, 9.2, -1.1, 0.0, clad)
+block(0.75, 2.3, 6.1, 9.2, -1.1, 0.06, clad)
 block(0.7, 2.35, 9.2, 9.35, -1.2, 0.08, "5f6368")
 # The canopy rises towards the street over the glazed centre.
 c0, c1 = u(canopy[0]), u(canopy[1])
@@ -157,7 +157,7 @@ def mullions(u0, u1, y0, y1, cols, rows, t=0.07, d=0.04):
 openings = [
     (1.3, 4.4, 3.75, 5.75, 3, 3),
     (6.4, 7.3, 4.5, 6.1, 1, 2),
-    (1.25, 2.05, 6.35, 8.7, 1, 2),
+    (1.25, 2.05, 6.35, 8.7, 1, 2, 0.09),
     (5.7, 8.1, 0.3, 2.4, 1, 1),
     (9.25, 14.4, 0.15, 2.7, 4, 2, -0.5),
     (9.25, 14.4, 3.65, 6.15, 4, 4, -0.5),
