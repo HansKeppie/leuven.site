@@ -32,6 +32,31 @@ try {
   await page.getByRole('button', { name: 'Third person', exact: true }).waitFor();
   await page.keyboard.press('v');
   await page.getByRole('button', { name: 'First person', exact: true }).waitFor();
+  // Exercise native click delivery before the long-press check intercepts it.
+  await page.evaluate(() => {
+    window.addEventListener('click', event => {
+      if (event.target.closest('.street-actions > button, .street-actions > details > summary, .roam-jump'))
+        window.taps.push(event.target.closest('button, summary').textContent.trim());
+    }, true);
+  });
+  for (const [width, height] of [[320, 640], [640, 320]]) {
+    await page.setViewportSize({ width, height });
+    const camera = page.locator('.street-actions > button').nth(2);
+    const settings = page.locator('.street-actions > details > summary');
+    const before = await page.evaluate(() => {
+      window.taps = [];
+      return [visualViewport.scale, visualViewport.offsetLeft, visualViewport.offsetTop];
+    });
+    for (const [el, edge] of [[camera, false], [camera, false], [settings, true], [camera, true], [settings, true], [camera, true]]) {
+      const r = await el.boundingBox();
+      await page.touchscreen.tap(r.x + (edge ? 4 : r.width / 2), r.y + r.height / 2);
+    }
+    await page.waitForFunction(() => window.taps.length >= 6, null, { timeout: 5000 });
+    assert.deepEqual(await page.evaluate(() => window.taps),
+      ['First person', 'Third person', 'Settings', 'First person', 'Settings', 'Third person']);
+    assert.deepEqual(await page.evaluate(() => [visualViewport.scale, visualViewport.offsetLeft, visualViewport.offsetTop]), before);
+    assert.ok(['manipulation', 'none'].includes(await camera.evaluate(el => getComputedStyle(el).touchAction)));
+  }
   await page.evaluate(() => {
     window.releases = 0;
     window.menus = 0;

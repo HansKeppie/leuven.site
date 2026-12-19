@@ -3184,3 +3184,9 @@
     box-shadow: inset 0 2px 5px #03151470;
   }
 }
+
+/* Rapid taps activate the button without waiting for a browser double tap.
+   Keep the more restrictive rules for instruments and hold controls. */
+:where(.street-ui button, .street-ui summary) {
+  touch-action: manipulation;
+}
