@@ -1,3 +1,4 @@
+import { setHidden } from './visibility.ts';
 import { h, svg } from '../ui/dom.ts';
 import { hallMarker, type LibraryVisit } from '../../../shared/bibliotheek.ts';
 import { gameAsset } from './assets.ts';
@@ -152,7 +153,7 @@ export function entranceGuide() {
   function update(p: RoamDrop, reading?: LibraryVisit) {
     if (visit !== reading) active = false;
     visit = reading;
-    button.hidden = !reading;
+    setHidden(button, !reading);
     if (!reading) return;
     let text = 'Show entrance';
     let showArrow = false;
@@ -168,7 +169,7 @@ export function entranceGuide() {
       }
     }
     if (label.textContent !== text) {
-      close.hidden = !active;
+      setHidden(close, !active);
       arrow.style.display = showArrow ? '' : 'none';
       label.textContent = text;
       button.setAttribute('aria-label', active ? text + ' · Hide directions' : text);

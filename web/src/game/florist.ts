@@ -1,3 +1,4 @@
+import { setHidden } from './visibility.ts';
 import * as T from 'three';
 import { clearPath, type Point, type WalkGrid } from '../../../shared/game.ts';
 import { flowerTable, remy } from '../../../shared/beckerRemy.ts';
@@ -266,7 +267,8 @@ export function florist(scene: T.Scene, leave: () => void) {
           if (allow) neighbour = bouquetRecipient(neighbours(), given, nav, p, cam.rotation.y);
         } else held.visible = false;
       }
-      give.hidden = cue.hidden = !neighbour;
+      setHidden(cue, !neighbour);
+      setHidden(give, !neighbour);
       if (neighbour) pointTo(neighbour, cam);
     },
     dispose() {

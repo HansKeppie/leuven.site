@@ -1,16 +1,34 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { playerViews } from './playerViews.mjs';
+import { lightingWalk } from './lightingWalk.mjs';
 import { stops } from '../../../shared/kruidtuin.ts';
 
-await playerViews('butterfly-motion', async ({ enter, out }) => {
+const out = process.argv[3] ?? '/tmp/leuven-butterfly-motion';
+await lightingWalk('butterfly-motion', async ({ page, arrive }) => {
+  await page.setViewportSize({ width: 850, height: 626 });
   for (const [index, stop] of stops.entries()) {
-    const page = await enter([stop.at.x, stop.at.z, stop.at.yaw].join(','));
-    await page.setViewportSize({ width: 850, height: 626 });
-    await page.waitForFunction((name) => window.trial.scene.getObjectByName(name)?.visible, stop.nl);
+    // A close wall can hide the avatar. Wait for the insect and its
+    // action at each flower bed, independently of the player's backpack.
+    const { x, z, yaw } = stop.at;
+    await arrive(
+      stop.at,
+      { x: x - Math.sin(yaw), z: z - Math.cos(yaw) },
+      undefined,
+      process.env.LB_QUALITY === 'mini',
+    );
+    await page.keyboard.press('h');
+    await page.waitForFunction((name) => window.scene.getObjectByName(name)?.visible, stop.nl);
+    const observe = page.getByRole('button', { name: 'Spot butterfly (F)', exact: true });
+    await observe.waitFor();
+    await observe.click();
+    const modal = page.locator('dialog[open]');
+    assert.ok((await modal.innerText()).includes(stop.nl));
+    await modal.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: 'View ' + stop.nl + ' (F)', exact: true }).waitFor();
+    await page.keyboard.press('h');
     await page.evaluate(({ nl, bloom }) => {
-      const t = window.trial,
+      const t = (window.trial = { scene: window.scene }),
         engine = window.lb.e,
         draw = engine.post.render,
         bug = t.scene.getObjectByName(nl);
@@ -90,13 +108,15 @@ await playerViews('butterfly-motion', async ({ enter, out }) => {
         { timeout: 23000 },
       )
       .catch(() => {});
-    const { stats, images } = await page.evaluate(() => ({ stats: window.trial.metrics, images: window.trial.images }));
+    const { stats, images } = await page.evaluate(() => ({
+      stats: window.trial.metrics,
+      images: window.trial.images,
+    }));
     console.log(stop.nl, stats, Object.keys(images));
     for (const [key, url] of Object.entries(images))
       await writeFile(join(out, index + '-' + key + '.jpg'), Buffer.from(url.split(',')[1], 'base64'));
     assert.ok(stats.miss < 0.023 && stats.error < 0.001 && stats.motion > 0.0001 && stats.rest > 38);
     assert.ok(stats.wing > 1.16 && stats.roll > 0.1 && stats.altitude > 0.9);
     assert.equal(Object.keys(images).length, 5);
-    await page.close();
   }
 });

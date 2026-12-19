@@ -1,3 +1,4 @@
+import { setHidden } from './visibility.ts';
 import { MathUtils } from 'three';
 import type { Point } from '../../../shared/game.ts';
 import { ground as pitch } from '../../../shared/denDreef.ts';
@@ -99,7 +100,7 @@ export function liftControls() {
       up.title = 'Hold ' + label + ' to lift';
     },
     read(enabled: boolean, space: boolean, shift: boolean) {
-      element.hidden = !enabled;
+      setHidden(element, !enabled);
       if (!enabled) reset();
       const climb = enabled && (space || [...pointers.values()].includes(1));
       const descend = enabled && !climb && (shift || [...pointers.values()].includes(-1));

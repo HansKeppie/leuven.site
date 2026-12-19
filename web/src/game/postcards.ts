@@ -1,3 +1,4 @@
+import { setHidden } from './visibility.ts';
 import { nearbyShop, shopWalk } from './shopWalk.ts';
 import type { exhibition } from './exhibition.ts';
 import { h } from '../ui/dom.ts';
@@ -319,12 +320,12 @@ export function postcards(
     const site = walking ? viewpoint(person) : undefined;
     const bank = walking ? riverWalk.find(p => Math.hypot(p.x - person.x, p.z - person.z) < 3.5) : undefined;
     const shop = walking ? framedShop(person) : undefined;
-    quick.hidden = !scenicRide && !shop && !bank && (!site || !ready);
+    setHidden(quick, !scenicRide && !shop && !bank && (!site || !ready));
     if (!pending) return;
     pending = false;
     const subject = shop ?? bank;
     const missed = walking && !subject && !site ? nearbyShop(person) : undefined;
-    retry.hidden = !missed;
+    setHidden(retry, !missed);
     retry.textContent = t('Frame this detail');
     retry.onclick = missed ? () => {
       preview.close();

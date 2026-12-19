@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { butterflyBody, butterflyPose } from './butterflyMotion.ts';
 import { h } from '../ui/dom.ts';
+import { setHidden } from './visibility.ts';
 import { stops, butterflyPath } from '../../../shared/kruidtuin.ts';
 
 type Stop = (typeof stops)[number];
@@ -337,7 +338,7 @@ export function butterflyTrail(
         m.children[0].rotation.y = wing;
         m.children[1].rotation.y = -wing;
       }
-      observe.hidden = active < 0;
+      setHidden(observe, active < 0);
       if (active >= 0) {
         const name = stops[active].nl;
         const text = known.has(name) ? 'View ' + name + ' (F)' : 'Spot butterfly (F)';

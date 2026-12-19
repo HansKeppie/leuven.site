@@ -1,3 +1,4 @@
+import { setHidden } from './visibility.ts';
 import * as THREE from 'three';
 import { storefrontPoint, type CentralStorefront } from '../../../shared/streetDetails.ts';
 import type { RoamDrop } from '../../../shared/game.ts';
@@ -135,7 +136,7 @@ export function potteryWorkbench(
       if (!place || !foot) return;
       const distance = Math.hypot(x - place.x, z - place.z);
       root.visible = distance < 80;
-      start.hidden = !standing || distance > 2.8 || (!clay && !failed) || loading;
+      setHidden(start, !standing || distance > 2.8 || (!clay && !failed) || loading);
       if (!root.visible) return;
       if (!clay && !loading && !failed) void load();
       root.position.set(place.x, floor(foot.x, foot.z) + .7225, place.z);

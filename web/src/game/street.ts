@@ -1,3 +1,4 @@
+import { setHidden } from './visibility.ts';
 import { chalkCourse } from './chalkCourse.ts';
 import { pavingDoor } from './roomOverlay.ts';
 import { nearWestBridge, westBridgeRoof, westBridgeCeiling, WestBridgeTravel } from '../../../shared/rennes.ts';
@@ -3988,7 +3989,7 @@ export function enterStreet(
       coffee.visible = false;
       coffee = undefined;
     }
-    programme.start.hidden = indoors?.room !== foyer;
+    setHidden(programme.start, indoors?.room !== foyer);
     barista.update(indoors?.room === coffeeHouse ? indoors : undefined);
     oven.update(indoors?.room === pizzeria ? indoors : undefined);
     service.update(indoors?.room === musselRoom ? indoors : undefined, dt);
@@ -4001,9 +4002,9 @@ export function enterStreet(
     plates.update(indoors?.room === taproom ? indoors : undefined);
     bookmark.update(indoors?.room === bookshop ? indoors : undefined, dt);
     const servingTray = trays.update(person, indoors?.room === chipShop ? fries.height : undefined, reduced ? 0 : dt);
-    orders.start.hidden = servingTray || indoors?.room !== chipShop || indoors.d > -1.04 || !!delivery.run.pin;
-    delivery.start.hidden = orders.start.hidden;
-    fanlight.hidden = indoors?.room !== entranceHall;
+    setHidden(orders.start, servingTray || indoors?.room !== chipShop || indoors.d > -1.04 || !!delivery.run.pin);
+    setHidden(delivery.start, orders.start.hidden);
+    setHidden(fanlight, indoors?.room !== entranceHall);
     if (inspecting && (fanlight.hidden || !inspectingFanlight(person))) inspecting = false;
     if (!fanlight.hidden) setText(fanlight, inspecting ? 'See whole hall (F)' : 'Inspect fanlight (F)');
     const greenhouse = visitGarden && 'house' in visitGarden ? visitGarden : undefined;
@@ -4011,7 +4012,7 @@ export function enterStreet(
     const onRoof = flight.mode === 'terrace';
     const onDeck = flight.mode === 'deck' || onRoof;
     const shopRoom = shop?.inside ? shop.v : undefined;
-    chocolates.start.hidden = shopRoom?.trade !== 'chocolate';
+    setHidden(chocolates.start, shopRoom?.trade !== 'chocolate');
     if (shopRoom && places.marker?.entrance?.venue === shopRoom) places.arrive();
     const breweryPosition = factory.ready && !flight.mode && !car.active && !bus.onboard && !cycle && !person.riding &&
       byBrewery(person) ? localBrewery(person) : undefined;
@@ -4344,7 +4345,7 @@ export function enterStreet(
     // The projected dot remains visible above the action buttons if the
     // ground ring drops below the bottom of the view during a steep flare.
     const spot = flight.landingPoint;
-    landingPin.hidden = !spot;
+    setHidden(landingPin, !spot);
     if (spot) {
       landingScreen.copy(spot).project(cam);
       const x = THREE.MathUtils.clamp((1 + landingScreen.x) * innerWidth / 2, 20, innerWidth - 20);
@@ -4419,21 +4420,21 @@ export function enterStreet(
     const atDock = ship || pierAction();
     const gate = boat && gates[boat.gate];
     const seat: CafeSeat | false | undefined = !boat && !flight.mode && !bus.onboard && (cafe ? cafeSeat(person) : cafes.nearby(person));
-    action.disabled = football.busy || !!(publicRoom && 'taken' in publicRoom && publicRoom.taken);
+    let actionDisabled = football.busy || !!(publicRoom && 'taken' in publicRoom && publicRoom.taken);
 
-    stand.hidden = !rail.seated;
+    setHidden(stand, !rail.seated);
     if (!stand.hidden) setText(stand, rail.walking ? 'Window seat (F)' : 'Walk aisle (F)');
-    readBook.hidden = !reading;
+    setHidden(readBook, !reading);
     hallGuide.update(person, reading);
-    nextView.hidden = !nave;
+    setHidden(nextView, !nave);
     if (nave) setText(nextView, churchViews[(nave.view + 1) % churchViews.length].title + ' (F)');
-    playBells.hidden = flight.mode !== 'deck';
-    fromTower.hidden = flight.mode !== 'deck' || !library.ready;
-    browse.hidden = !gallery?.inside;
-    removePrint.hidden = !gallery?.inside || gallery.index < 0 || gallery.index >= arts.art.count;
+    setHidden(playBells, flight.mode !== 'deck');
+    setHidden(fromTower, flight.mode !== 'deck' || !library.ready);
+    setHidden(browse, !gallery?.inside);
+    setHidden(removePrint, !gallery?.inside || gallery.index < 0 || gallery.index >= arts.art.count);
     if (gallery?.inside) setText(browse, gallery.index < 0 ? 'View prints (F)' : 'Next print (F)');
     const excursion = localActions();
-    switchPlay.hidden = !football.active && (excursion?.primary !== 'stadium' || !stadium.ready);
+    setHidden(switchPlay, !football.active && (excursion?.primary !== 'stadium' || !stadium.ready));
     if (!switchPlay.hidden)
       setText(
         switchPlay,
@@ -4470,7 +4471,7 @@ export function enterStreet(
     coinOffer = standing && !toss && musician.caseReady && !!coinAim(person, musician.casePosition);
     pottery.update(x, z, standing);
     const pickup = standing ? nearbyBike() : undefined;
-    remount.hidden = !pickup;
+    let remountHidden = !pickup;
     if (pickup) setText(remount, pickup.bike.engine ? 'Remount motorcycle (C)' : 'Remount bike (C)');
     const prior = take?.target;
     vaultOffer = standing && atVault;
@@ -4487,8 +4488,8 @@ export function enterStreet(
     );
     const bayHint = chalkHint || car.parkingHint(people, carOffer, traversal.heightRevision);
     if (bayHint) setText(parkingNotice, bayHint);
-    parkingNotice.hidden = !bayHint;
-    if (canTake && !carOffer && !take && spiral.at === undefined && remount.hidden) {
+    setHidden(parkingNotice, !bayHint);
+    if (canTake && !carOffer && !take && spiral.at === undefined && remountHidden) {
       for (const { bay } of parking.nearby(person)) {
         if (bay.bike) {
           if (bay.motor && !people.motorReady(bay)) continue;
@@ -4511,7 +4512,7 @@ export function enterStreet(
     if (!take && canTake && !carOffer && !parkedOffer) take = people.offer(person, nav);
     // A cyclist and a driver can share the same button. Project the
     // selected vehicle only. The mirror stays with the sprung body.
-    riderPin.hidden = riderHint.hidden = true;
+    let pinVisible = false;
     const marker = carOffer?.marker;
     if (take || marker) {
       if (marker) {
@@ -4532,15 +4533,16 @@ export function enterStreet(
       riderScreen.project(cam);
       const { x, y, z } = riderScreen;
       if (Math.abs(z) < 1 && Math.abs(x) < 1 - 18 / innerWidth && Math.abs(y) < 1 - 24 / innerHeight) {
-        riderPin.hidden = false;
+        pinVisible = true;
         riderPin.style.transform = `translate(${(1 + x) * innerWidth / 2}px,${(1 - y) * innerHeight / 2}px)`;
       } else {
-        riderHint.hidden = false;
         const vehicle = marker ? (marker.slot === 3 ? 'Van' : 'Car') : 'Bicycle';
         setText(riderHint, vehicle + (behind ? ' behind you' : right < 0 ? ' on your left' : ' on your right'));
       }
     }
-    action.hidden = rail.onboard
+    setHidden(riderPin, !pinVisible);
+    setHidden(riderHint, pinVisible || (!take && !marker));
+    let actionHidden = rail.onboard
       ? !rail.arrived
       : round
         ? !handoff
@@ -4562,21 +4564,21 @@ export function enterStreet(
           !near &&
           !bus.onboard &&
           !bus.platform;
-    serve.hidden = !order || (order.served && !dinner.next());
+    setHidden(serve, !order || (order.served && !dinner.next()));
     if (order) {
       serve.disabled = !lane.ready;
       setText(serve, order.served ? 'Next table (F)' : 'Order ' + courses[order.table.room.course] + ' (F)');
     }
     const stroll = walkFromStop(bus.here);
     const transfer = busConnection();
-    walk.hidden = !stroll && !balloon && !transfer && !flight.course.active && !target && !boat;
+    let walkHidden = !stroll && !balloon && !transfer && !flight.course.active && !target && !boat;
     if (boat) setText(walk, 'Reset boat (F)');
     if (flight.course.active || target) setText(walk, 'Free flight (F)');
     if (transfer) setText(walk, 'Walk to bus 2 · Campus Arenberg (F)');
     if (balloon) setText(walk, trip.paused ? 'Resume (F)' : 'Hover (F)');
     if (stroll) setText(walk, 'Walk to ' + stroll[0] + ' (F)');
     const winterInvite = canOpenWinter();
-    zip.hidden =
+    let zipHidden =
       excursion?.primary === 'platform'
         ? true
         : round
@@ -4628,10 +4630,10 @@ export function enterStreet(
     detail.classList.toggle('bus-stop', bus.onboard);
     root.classList.toggle('on-bus', bus.onboard || (rail.onboard && !rail.walking));
     root.classList.toggle('on-balloon', balloon);
-    balloonStops.hidden = !balloon;
+    setHidden(balloonStops, !balloon);
     root.classList.toggle('on-rings', flight.course.active || !!target);
     root.classList.toggle('on-boat', !!boat);
-    stick.element.hidden = fall.active || vault.active || (rail.onboard && !rail.walking) || balloon || !!seated || winter.aboard || bus.onboard;
+    setHidden(stick.element, fall.active || vault.active || (rail.onboard && !rail.walking) || balloon || !!seated || winter.aboard || bus.onboard);
     setText(
       view,
       rail.onboard
@@ -4653,15 +4655,15 @@ export function enterStreet(
                 : 'Third person',
     );
     const waitingForChurch = excursion?.primary === 'retryChurch';
-    if (waitingForChurch) action.disabled = !sanctuary.failed;
+    if (waitingForChurch) actionDisabled = !sanctuary.failed;
     root.classList.toggle(
       'compact-actions',
       servingTray || !barista.start.hidden || !oven.start.hidden || !lunch.start.hidden || !service.start.hidden || !bagel.start.hidden || !issues.start.hidden || !booking.start.hidden || !plates.start.hidden || !bookmark.start.hidden || !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
     );
-    view.hidden = fall.active || vault.active || football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
-    jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
-    ride.hidden =
-      jump.hidden || !!boat || churchLift > 0.01 || entranceLift > 0.01 || stageHeight > 0.01 || passage > 0.01;
+    setHidden(view, fall.active || vault.active || football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated);
+    let jumpHidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
+    let rideHidden =
+      jumpHidden || !!boat || churchLift > 0.01 || entranceLift > 0.01 || stageHeight > 0.01 || passage > 0.01;
     setText(
       action,
       carOffer?.label ??
@@ -4718,39 +4720,39 @@ export function enterStreet(
                               : 'Library tower (E)'),
     );
     if (carOffer || car.active) {
-      action.hidden = !carOffer;
-      action.disabled = !!carOffer?.blocked;
+      actionHidden = !carOffer;
+      actionDisabled = !!carOffer?.blocked;
       if (car.active) {
-        jump.hidden = !car.driving;
-        zip.hidden = ride.hidden = true;
+        jumpHidden = !car.driving;
+        zipHidden = rideHidden = true;
       }
     }
     if (cycle?.taken?.busy) {
-      zip.hidden = jump.hidden = ride.hidden = true;
-      action.hidden = !cycle.taken.canCancel;
-      if (!action.hidden) setText(action, 'Cancel (E)');
+      zipHidden = jumpHidden = rideHidden = true;
+      actionHidden = !cycle.taken.canCancel;
+      if (!actionHidden) setText(action, 'Cancel (E)');
     }
     if (boat?.vessel) {
-      zip.hidden = true;
-      action.hidden = !!boat.transfer;
-      action.disabled = !inReach(boat);
-      if (boat.transfer) walk.hidden = true;
+      zipHidden = true;
+      actionHidden = !!boat.transfer;
+      actionDisabled = !inReach(boat);
+      if (boat.transfer) walkHidden = true;
       if (boat.lesson && boat.lesson.elapsed < handover) {
-        walk.hidden = true;
+        walkHidden = true;
         const offer = lessonAction(boat);
-        action.hidden = !offer;
-        action.disabled = !offer;
+        actionHidden = !offer;
+        actionDisabled = !offer;
         if (offer) setText(action, offer);
       }
     }
     if (lap) {
-      action.hidden = false;
-      zip.hidden = lap.finished;
+      actionHidden = false;
+      zipHidden = lap.finished;
       setText(action, lap.finished ? 'Continue cycling (E)' : 'End circuit (E)');
       setText(zip, lap.assist ? 'Pause ride (Z)' : 'Follow route (Z)');
     }
     if (visiting && factory.exhibit?.action) {
-      action.hidden = action.disabled = false;
+      actionHidden = actionDisabled = false;
       setText(action, factory.exhibit.action);
     }
     if (visitor.active) {
@@ -4759,24 +4761,33 @@ export function enterStreet(
       else {
         visitor.update(person, dt, reduced, traversal.heightRevision);
         if (visitor.ready && onFoot && !currentJump) {
-          action.hidden = action.disabled = false;
+          actionHidden = actionDisabled = false;
           setText(action, 'Open passenger door (E)');
         }
       }
     }
-    if (gesture) action.hidden = jump.hidden = ride.hidden = true;
+    if (gesture) actionHidden = jumpHidden = rideHidden = true;
     if (vaultOffer || vault.active) {
       const offer = vaultOffer ? 'Pole vault (E)' : vault.action;
-      action.hidden = !offer;
-      action.disabled = false;
+      actionHidden = !offer;
+      actionDisabled = false;
       if (offer) setText(action, offer);
       if (vault.active) {
-        jump.hidden = ride.hidden = true;
-        zip.hidden = false;
+        jumpHidden = rideHidden = true;
+        zipHidden = false;
         setText(zip, 'Leave runway (Z)');
       }
     }
-    if (fall.active) action.hidden = jump.hidden = ride.hidden = zip.hidden = remount.hidden = true;
+    if (fall.active) actionHidden = jumpHidden = rideHidden = zipHidden = remountHidden = true;
+    // Resolve activity overrides before touching the DOM. Hiding a focused
+    // action even briefly can drop focus during the next frame.
+    setHidden(action, actionHidden);
+    setHidden(jump, jumpHidden);
+    setHidden(ride, rideHidden);
+    setHidden(walk, walkHidden);
+    setHidden(zip, zipHidden);
+    setHidden(remount, remountHidden);
+    if (action.disabled !== actionDisabled) action.disabled = actionDisabled;
     const subject =
       (vault.active || vaultOffer ? vault : undefined) ??
       (visiting ? factory.exhibit : undefined) ??
@@ -4796,7 +4807,7 @@ export function enterStreet(
     orderPress(order);
     flyingTips.update(flight.mode === 'glide' && !flight.course.status, bindings.label('jump'), usingPad);
     tips.update(onFoot && !hunt.walk.clue && !delivery.run.pin && !wafers.run.pin && !football.active && !card.open && !photos.preview.open, distance, yaw);
-    copy.hidden = !onFoot || football.active || !!currentJump || winter.active;
+    setHidden(copy, !onFoot || football.active || !!currentJump || winter.active);
     setText(ride, person.riding || cycle ? 'Dismount' : 'Ride board');
     setText(jump, car.active || cycle?.engine ? 'Brake' : boat ? 'Horn' : cycle ? 'Bell' : 'Jump');
     if (!flight.mode && wasAirborne) {
@@ -4807,13 +4818,13 @@ export function enterStreet(
     const altitude = Math.round(lift) + ' m above ground';
     const thermal = flight.thermal;
     risingAir.update(dt, reduced, thermal);
-    gauge.hidden = flight.mode !== 'glide' && !balloon;
+    setHidden(gauge, flight.mode !== 'glide' && !balloon);
     if (!gauge.hidden) {
       const rate = Math.round(flight.vertical * 10) / 10;
       setText(climbRate, (rate > 0 ? '+' : '') + rate.toFixed(1) + ' m/s');
       gauge.classList.toggle('rising', rate > 0.05);
       gauge.classList.toggle('limited', flight.limited);
-      if (limitLabel.hidden === flight.limited) limitLabel.hidden = !flight.limited;
+      setHidden(limitLabel, !flight.limited);
       const note = flight.landingLabel ?? (balloon
         ? trip.grounded
           ? 'On the lawn'
@@ -5022,10 +5033,10 @@ export function enterStreet(
         setText(loop.badge, n === lap.path.length ? '↩' : String(n));
       }
     }
-    loop.badge.hidden = !gateVisible;
-    destination.hidden = !!flight.mode || !pin || !!bearingOnly;
+    setHidden(loop.badge, !gateVisible);
+    setHidden(destination, !!flight.mode || !pin || !!bearingOnly);
     const markedWalk = pin === platformMarker || pin === car.finder.marker || pin === parkedBike?.rack?.marker;
-    cancelWalk.hidden = destination.hidden || (!markedWalk && pin !== wafers.run.pin && pin !== delivery.run.pin);
+    setHidden(cancelWalk, destination.hidden || (!markedWalk && pin !== wafers.run.pin && pin !== delivery.run.pin));
     if (!cancelWalk.hidden) setText(cancelWalk, markedWalk ? 'Cancel walk' : 'End delivery');
     if (pin && !flight.mode) {
       const metres = Math.round(route?.metres ?? Math.hypot(pin.x - x, pin.z - z));
@@ -5180,7 +5191,7 @@ export function enterStreet(
         }
       }
       if (!flight.mode && !bus.onboard && !sunset.view) visit(x, z, nav);
-      locationLabel.textContent =
+      const here =
         (balloon && t(trip.title)) ||
         excursion?.here ||
         (flight.mode === 'glide' && Math.hypot(x - field.x, z - field.z) < 123 && 'Den Dreef') ||
@@ -5200,6 +5211,7 @@ export function enterStreet(
         traversal.streetName(x, z) ||
         nearestName ||
         modeName;
+      if (locationLabel.textContent !== here) locationLabel.textContent = here;
       nearby.clear();
       const lamps: {
         x: number;

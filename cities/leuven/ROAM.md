@@ -52,6 +52,25 @@ npm test -- cities/leuven/tests/chalkRun.test.ts cities/leuven/tests/driving.tes
 node --import tsx cities/leuven/bake/verify-chalk-run.mjs http://localhost:8787 shots/chalk-run
 ```
 
+### Street control updates
+
+The [control check](bake/verify-street-controls.mjs) counts repeated visibility and disabled attributes in the street interface. It also checks that the motorcycle and chalk buttons keep focus and that the status text changes from zero gates to the next gate in English and Dutch. It measures the settled view at K1, an uninterrupted turn there and a moving motorcycle at Grote Markt.
+
+On an M4 Mac mini in Chrome, two pairs in alternating order went from 34–35 repeated writes per frame to zero. Mean style and layout time per frame in milliseconds was as follows.
+
+| View | Desktop before | Desktop after | 320 px Mini before | 320 px Mini after |
+| --- | ---: | ---: | ---: | ---: |
+| K1 at rest | 0.24 | 0.02 | 0.26 | 0.03 |
+| Turning at K1 | 0.31 | 0.05 | 0.30 | 0.06 |
+| Riding through the gates | 0.56 | 0.36 | 0.56 | 0.38 |
+
+Frame gaps at the 95th percentile stayed close to 16.8 ms except for one previous desktop ride at 33.3 ms during another browser check. Script time varied in both directions. These runs show less style work and do not establish an increase in frame rate. Mini used Chrome touch emulation.
+
+```sh
+npm test -- cities/leuven/tests/visibility.test.ts
+node --import tsx cities/leuven/bake/verify-street-controls.mjs http://localhost:8787 shots/street-controls --detail
+```
+
 ### Motorcycle blur
 
 Pick **Motorcycle blur** under **Travel motion** and take the red motorcycle at [Grote Markt](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=day&torch=off). In first person, accelerate past 25 km/h and watch the paving at either side. **Full motion** keeps the original sharp view. The optional blur follows the device's reduced motion setting too.

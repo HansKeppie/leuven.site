@@ -1,3 +1,4 @@
+import { setHidden } from './visibility.ts';
 import * as T from 'three';
 import type { StreetBike } from './pullCyclist.ts';
 import { h } from '../ui/dom.ts';
@@ -19,7 +20,7 @@ export function instruments(root: HTMLElement) {
   );
   root.append(gauge);
   return (engine: Powertrain | undefined, v: number) => {
-    gauge.hidden = !engine;
+    setHidden(gauge, !engine);
     if (!engine) return;
     const value = String(Math.round(Math.abs(v) * 3.6));
     if (speed.textContent !== value) speed.textContent = value;
