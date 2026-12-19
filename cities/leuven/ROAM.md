@@ -39,6 +39,19 @@ node --import tsx cities/leuven/bake/verify-centre-motorbikes.mjs http://127.0.0
 node --import tsx cities/leuven/bake/verify-small-guide.mjs http://127.0.0.1:8787 shots/small-guide
 ```
 
+### Stop on the chalk line
+
+[Walk up to the red motorcycle at Grote Markt](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=day&torch=off). Press **E** to get on. Stay still and wait for a clear lane. Choose **Chalk run** or press **G**. The markings are a fictional practice activity for the game.
+
+Ride through the three chevrons with **W** and **A / D** or the touch stick. Aim the front wheel between the white corners. Watch the remaining distance and tap **Space** or **Brake** to stop on the stripe. There is no timer. The bike slows on approach and waits if someone crosses. Each gate is worth up to 20 points for steering accuracy. The stopping distance is worth up to 40 points. The signed distance comes from the actual [front wheel](../../web/src/game/cyclist.ts) centre projected onto the course.
+
+At the far end, choose **Return run** when the lane clears. Steer around on the spot until the arrows are ahead, then ride back. **G** ends an active run and **C** dismounts. Both remove the temporary marks. The score belongs to the current ride. The [browser check](bake/verify-chalk-run.mjs) rides both directions, repeats on touch in reduced motion and verifies that dismounting clears the course.
+
+```sh
+npm test -- cities/leuven/tests/chalkRun.test.ts cities/leuven/tests/driving.test.ts
+node --import tsx cities/leuven/bake/verify-chalk-run.mjs http://localhost:8787 shots/chalk-run
+```
+
 ### Motorcycle blur
 
 Pick **Motorcycle blur** under **Travel motion** and take the red motorcycle at [Grote Markt](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=day&torch=off). In first person, accelerate past 25 km/h and watch the paving at either side. **Full motion** keeps the original sharp view. The optional blur follows the device's reduced motion setting too.

@@ -1,3 +1,4 @@
+import { chalkCourse } from './chalkCourse.ts';
 import { pavingDoor } from './roomOverlay.ts';
 import { nearWestBridge, westBridgeRoof, westBridgeCeiling, WestBridgeTravel } from '../../../shared/rennes.ts';
 import { spoed, spoedArrival, emergencyRoom } from '../../../shared/spoed.ts';
@@ -1264,6 +1265,7 @@ export function enterStreet(
       (spiral.at !== undefined ? spiral.contains(p) :
         !!(winter.grid ?? traversal.walkGrid)?.positionOpen(p) && bridgeTravel.permits(p)) && !bus.covers(p) && !car.blocks(p, 'walking'),
   };
+  const chalk = chalkCourse(scene, playerFloor, t, () => look.focus());
   const nearbyBike = () =>
     people.pickup(person, bikePaths) ??
     (parkedBike && canRemount(bikePaths, playerFloor, person, parkedBike) ? parkedBike : undefined);
@@ -2197,6 +2199,7 @@ export function enterStreet(
       riderHint,
       action,
       remount,
+      chalk.button,
       zip,
       walk,
       serve,
@@ -3428,7 +3431,8 @@ export function enterStreet(
         if (e.code === 'KeyF' && !orders.start.hidden) orders.start.click();
         if (e.code === 'KeyF' && !trays.give.hidden) trays.give.click();
         if (e.code === 'KeyG' && !trays.swap.hidden) trays.swap.click();
-        if (e.code === 'KeyG' && !album.start.hidden) album.start.click();
+        if (e.code === 'KeyG' && !chalk.button.hidden) chalk.button.click();
+        else if (e.code === 'KeyG' && !album.start.hidden) album.start.click();
         else if (e.code === 'KeyG' && !delivery.start.hidden) delivery.start.click();
         else if (e.code === 'KeyG' && !delivery.wave.hidden) delivery.wave.click();
         if (e.code === 'KeyF' && !programme.start.hidden) programme.start.click();
@@ -3754,6 +3758,7 @@ export function enterStreet(
       if (cycle.engine) {
         const held = input.brake;
         input.brake ||= motorBrake;
+        chalk.limit(input);
         if (held || !person.velocity) motorBrake = false;
       }
       cycle.taken.step(ridingSpace, person, input, dt, reduced);
@@ -4476,7 +4481,11 @@ export function enterStreet(
     parkedOffer = undefined;
     take = canTake && prior ? people.offer(person, nav, prior) : undefined;
     carOffer = (canTake && !take) || car.active ? car.prompt(person, nav, people) : undefined;
-    const bayHint = car.parkingHint(people, carOffer, traversal.heightRevision);
+    const chalkHint = chalk.update(
+      cycle?.engine && !cycle.taken?.busy ? cycle.taken?.bike : undefined, person.velocity,
+      bikePaths, people.traffic(), players.others, traversal.heightRevision,
+    );
+    const bayHint = chalkHint || car.parkingHint(people, carOffer, traversal.heightRevision);
     if (bayHint) setText(parkingNotice, bayHint);
     parkingNotice.hidden = !bayHint;
     if (canTake && !carOffer && !take && spiral.at === undefined && remount.hidden) {
@@ -5618,6 +5627,7 @@ export function enterStreet(
     musicPark.dispose();
     hoorn.dispose();
     fishMarket.dispose();
+    chalk.dispose();
     trays.dispose();
     service.dispose();
     bagel.dispose();

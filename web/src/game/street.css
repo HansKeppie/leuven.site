@@ -2454,6 +2454,16 @@
   }
 }
 
+/* Keep the practice button between the thumbstick and brake. */
+@media (any-pointer: coarse) and (max-width: 425px) {
+  .street-ui .roam-interact .chalk-run {
+    width: clamp(72px, 100vw - 232px, 124px);
+    padding: 6px;
+    white-space: normal;
+    line-height: 1.15;
+  }
+}
+
 .street-ui.playing-organ > :not(.organ-console) {
   visibility: hidden;
 }
