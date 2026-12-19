@@ -15,6 +15,7 @@ import { shopRoofs } from '../../../shared/oudebaanShops.ts';
 import { neighbourhoodRoofs } from '../../../shared/neighbourhoodRoofs.ts';
 import { oudebaanRoofs } from '../../../shared/oudebaanFronts.ts';
 import { chapelShell } from '../../../shared/kapel.ts';
+import { kouterShell } from '../../../shared/kouterstraat.ts';
 import { hartShell } from '../../../shared/heiligHart.ts';
 import { lowerMatShell } from '../../../shared/arenaField.ts';
 import { standShell } from '../../../shared/arenaStand.ts';
@@ -52,6 +53,7 @@ export function fitCoarseBuildings(s: Sections, t: CoarseTile) {
     if (t.tx === -1) jacobShell(s, t.cx, t.cz);
     if (t.tx === 0 && t.kind === 'm') diestRoofs(s);
   }
+  if (t.kind === 'm' && t.tx === -3 && t.ty === 2) kouterShell(s, t.cx, t.cz);
   if (t.kind === 'm' && t.tx === 1 && t.ty === -2) { westEndRoofs(s); esplanadeRoofs(s,1500); }
   if (t.kind === 'm' && t.tx === 2 && t.ty === -2) { shopRoofs(s, t.cx, t.cz); philipsRoofs(s); esplanadeRoofs(s,2500); crownRoofs(s); }
   if (t.kind === 'm' && (t.tx === 3 || t.tx === 4)) {

@@ -14,6 +14,7 @@ import { shopRoofs } from './oudebaanShops.ts';
 import { neighbourhoodRoofs } from './neighbourhoodRoofs.ts';
 import { oudebaanRoofs } from './oudebaanFronts.ts';
 import { chapelShell } from './kapel.ts';
+import { kouterShell } from './kouterstraat.ts';
 import { indoorShell } from './indoor.ts';
 import { hartShell } from './heiligHart.ts';
 import { lowerMatShell } from './arenaField.ts';
@@ -64,6 +65,7 @@ export function decodeTile(buf: ArrayBuffer, surveyedRoofs = false): { head: any
     gymnasiumPassage(s);
     campusShell(s, -500, 1500);
   }
+  if (surveyedRoofs && head.names?.includes('Bunker He7 antitankcentrum Herent (KW-linie)')) kouterShell(s, -2500, -2500);
   delete head.s; return { head, s };
 }
 export function decodeHeight(buf: ArrayBuffer, w: number, h: number): Int16Array {

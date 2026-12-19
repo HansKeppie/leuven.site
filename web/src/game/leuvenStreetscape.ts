@@ -13,6 +13,8 @@ import { loopX, loopZ, loopLamps } from '../../../shared/rondelaanLoop.ts';
 import { roseX, roseZ, roseLamps } from '../../../shared/rozenCourt.ts';
 import { kx, kz, courtHouses, courtPosts } from '../../../shared/korbeekhof.ts';
 import { courtFront, courtLamp } from './korbeekhof.ts';
+import { kouterHomes } from './kouterstraat.ts';
+import { kouter } from '../../../shared/kouterstraat.ts';
 import { oudebaanCorner } from './rozenlaan.ts';
 import { bendX, bendZ, bendHouses } from '../../../shared/oudebaanBend.ts';
 import { bendFront } from './oudebaanBend.ts';
@@ -89,6 +91,7 @@ export function addLeuvenStreetscape(scene: THREE.Scene, floor: Floor, frontage?
     streetFronts(root, casters, depth, 'Rondelaan · island', loopX, loopZ, () => [islandHouse(), northBungalow()]),
     streetFronts(root, casters, depth, 'Korbeekhof · courtyard', kx, kz + 26, () => courtHouses.map(courtFront)),
     streetFronts(root, casters, depth, 'Oudebaan · 70–78', bendX, bendZ, () => bendHouses.map(bendFront)),
+    streetFronts(root, casters, depth, 'Kouterstraat · 31 and 33', kouter.x, kouter.z, kouterHomes),
   ];
   const crossings = bierbeekSignals(root, floor, fixtures, casters, depth);
   function place(
