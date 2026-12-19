@@ -52,7 +52,7 @@ it('reserves the front from end to end and leaves the next doors alone', async (
 it('builds the white front with its band, canopy and passage', async () => {
   const { scene } = await model(groeve.file);
   checkBlender(scene, {
-    metres: [24.45, 11.51, 16.94],
+    metres: [20.96, 11.51, 16.94],
     tolerance: 0.02,
     parts: Object.fromEntries(
       ['Display', 'Led', 'Letters', 'Pots', 'Render', 'ShopGlass', 'Tile', 'Trim', 'Window'].map((k) => ['Groeve_' + k, 1]),

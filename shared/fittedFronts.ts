@@ -2049,7 +2049,7 @@ export const groeve = {
   z: -3012.11,
   yaw: 2.3446,
   left: -10.5,
-  right: 13.68,
+  right: 9.92,
   passage: [-9.25, -5.8],
   depth: 9.25,
   wing: [-0.9, 4.9, 15],

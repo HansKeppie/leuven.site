@@ -7,8 +7,8 @@ from photographs of the shop (Hans Keppens, December 2026). Its street
 faces -Y with the pavement at Z = 0 and the 20.425 m front centred on
 X = 0. This script drops the paving, the studio and the cameras, thins
 the tiles and the topiary, bakes each material's base colour into vertex
-colours, groups the faces into the game's named parts and adds the brick
-neighbour that fills the rest of the mapped block. Dimensions in the
+colours, groups the faces into the game's named parts and adds the low
+rear wing behind number 478. Dimensions in the
 supplied model are estimates.
 """
 
@@ -136,13 +136,8 @@ for k, chunks in sorted(parts.items()):
             y = -y0
             add([(x0 + SHIFT, z0, y), (x1 + SHIFT, z0, y), (x1 + SHIFT, z1, y), (x0 + SHIFT, z1, y)], [(0, 1, 2, 3)], c)
     if k == "Render":
-        # The brick house that fills the mapped block up to u = 13.68.
-        x0, x1 = 10.21 + SHIFT, 13.68
-        box((x0 + x1) / 2, 3.6, -3.04, x1 - x0, 7.2, 6.08, "a89f8f")
         # The low rear wing of number 478 (estimated, as in groeve.py).
         box(2.0, 1.7, -12.15, 5.8, 3.4, 5.8, "d9d5cb")
-        for y0, y1 in ((0.9, 2.3), (3.9, 5.5)):
-            box((x0 + x1) / 2, (y0 + y1) / 2, 0.005, x1 - x0 - 0.9, y1 - y0, 0.04, "1c2127")
     save("Groeve_" + k)
 
 # Decimated tiles leave a few doubled faces. Let Blender drop them.
