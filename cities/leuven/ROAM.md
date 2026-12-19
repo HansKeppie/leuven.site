@@ -2160,6 +2160,17 @@ npm test -- cities/leuven/tests/chipTray.test.ts cities/leuven/tests/chipOrders.
 node --import tsx cities/leuven/bake/verify-chip-tray.mjs http://127.0.0.1:8787 shots/chip-tray
 ```
 
+#### Where the shadows move
+
+The [tray shader](../../web/src/game/trayShade.ts) darkens the paper under the food and the metal under each carton and hand. A shared pair of values moves each carton’s shadow to its table when served. The contacts use the existing surfaces and draws. Hand position follows the two fixed grips. The shadow shape approximates the fingers as a group.
+
+Use `--shade` for the [comparison](bake/trayProbe.mjs) in daylight on desktop and under the red sign at night on Mini. It renders each surface from above at one millimetre per pixel. A fixed ellipse left 68% darkening on the empty side after serving. The moving shadow went from 72% to zero there and reached zero 7.1 cm beyond the table contact. Check that the paper stays shaded, both grips remain visible and the tables clear at the end of the shift.
+
+```sh
+npm test -- cities/leuven/tests/trayShade.test.ts
+node --import tsx cities/leuven/bake/verify-chip-tray.mjs http://127.0.0.1:8787 shots/tray-shade --shade
+```
+
 #### A regular at Pepas
 
 [Enter from Naamsestraat](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) with **E**, press **F** and choose **Serve a regular** on the first ticket. On touch, tap **Enter Pepas**, **Pack orders** and **Serve a regular**. Sam or Jules comes up from the queue. Pick a snack, fries and sauce. **Show the tray** to your customer. A head shake comes with a hint about the row to fix. **Check ticket** keeps your selections. After a nod, choose **Take payment** and **Next visit**.

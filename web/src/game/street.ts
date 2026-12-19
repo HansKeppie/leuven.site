@@ -1512,7 +1512,7 @@ export function enterStreet(
   const booking = reservationCard(t, pauseAtCounter, () => look.focus());
   const plates = tableCards(t, scene, pauseAtCounter, () => look.focus());
   const bookmark = bookmarkGame(t, scene, pauseAtCounter, () => look.focus());
-  const trays = trayService(t, scene, () => look.focus());
+  const trays = trayService(t, scene, fries.served, () => look.focus());
   const orders = orderCounter(t, pauseAtCounter, () => look.focus(), customers, trays);
   const delivery = friesTicket(t, scene, pauseAtCounter, () => look.focus(),
     () => places.setMarker(delivery.run.pin), () => go(chipShop.approach));

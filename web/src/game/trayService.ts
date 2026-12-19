@@ -1,11 +1,11 @@
-import type { Scene } from 'three';
+import type { Scene, Vector2 } from 'three';
 import type { Point } from '../../../shared/game.ts';
 import { h } from '../ui/dom.ts';
 import { benchPlace, BenchOrders, diners } from './benchOrders.ts';
 import { chipTray } from './chipTray.ts';
 import type { Translate } from './navigationLanguage.ts';
 
-export function trayService(t: Translate, scene: Scene, focus: () => void) {
+export function trayService(t: Translate, scene: Scene, servedTables: Vector2, focus: () => void) {
   let run: BenchOrders | undefined, tray: ReturnType<typeof chipTray> | undefined;
   let near: number | undefined,
     miss = false;
@@ -91,7 +91,7 @@ export function trayService(t: Translate, scene: Scene, focus: () => void) {
     dispose,
     begin(meals: number[][]) {
       dispose();
-      tray = chipTray(scene, meals);
+      tray = chipTray(scene, meals, servedTables);
       run = new BenchOrders();
       show();
     },

@@ -9,9 +9,11 @@ import {
   type Object3D,
   type Scene,
   SphereGeometry,
+  Vector2,
   Vector3,
 } from 'three';
 import { shopPoint } from '../../../shared/pepas.ts';
+import { shadeTray, tableU, trayBase, trayPaper } from './trayShade.ts';
 import { diners } from './benchOrders.ts';
 import { pedestrian } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
@@ -30,7 +32,7 @@ function emblem(m: Model, i: number, y: number, z: number) {
 
 function carton(i: number, [snack, size, sauce]: number[]) {
   const m = streetModel();
-  m.box(0, 0.004, 0, 0.194, 0.008, 0.252, cream);
+  m.box(0, 0.004, 0, 0.194, 0.008, 0.252, cream, trayPaper);
   for (const side of [-1, 1]) {
     m.box(side * 0.095, 0.027, 0, 0.006, 0.052, 0.25, cream);
     m.box(0, 0.027, side * 0.123, 0.194, 0.052, 0.006, cream);
@@ -82,8 +84,9 @@ function carton(i: number, [snack, size, sauce]: number[]) {
 
 // Created only when the second ticket is packed. Each carton changes
 // parent on delivery so the same food stays visible on the table.
-export function chipTray(scene: Scene, tickets: number[][]) {
+export function chipTray(scene: Scene, tickets: number[][], served = new Vector2()) {
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
+  shadeTray(material, served);
   const parts: Mesh[] = [];
   function part(m: Model, name: string, parent: Object3D) {
     const mesh = new Mesh(m.finish(), material);
@@ -96,8 +99,8 @@ export function chipTray(scene: Scene, tickets: number[][]) {
   tray.name = 'Pepas divided tray';
   scene.add(tray);
   const m = streetModel();
-  m.box(0, 0, 0, 0.452, 0.016, 0.298, wine);
-  for (const x of [-0.218, 0, 0.218]) m.box(x, 0.017, 0, 0.009, 0.038, 0.289, wine);
+  m.box(0, 0, 0, 0.452, 0.016, 0.298, wine, trayBase);
+  for (const x of [-0.218, 0, 0.218]) m.box(x, 0.017, 0, 0.009, 0.038, 0.289, wine, x === 0 ? 0 : trayBase);
   for (const z of [-0.144, 0.144]) m.box(0, 0.017, z, 0.444, 0.038, 0.009, wine);
   part(m, 'Pepas tray base', tray);
   const trim = streetModel();
@@ -118,7 +121,7 @@ export function chipTray(scene: Scene, tickets: number[][]) {
     sign.box(0, 0.31, 0, 0.122, 0.127, 0.013, cream);
     emblem(sign, i, 0.31, 0.008);
     const card = part(sign, 'Pepas table · ' + name, scene);
-    const place = shopPoint(1.974, table);
+    const place = shopPoint(tableU, table);
     return { guest, seat, food, card, place };
   });
   receiveStreetSun(tray);
@@ -151,6 +154,7 @@ export function chipTray(scene: Scene, tickets: number[][]) {
   return {
     hands,
     update(height: number, dt: number, done: boolean[], active: number) {
+      served.set(Number(done[0]), Number(done[1]));
       selected.position.x = active ? -0.108 : 0.108;
       if (done.every(Boolean)) tray.visible = false;
       tables.forEach(({ guest, seat, food, card, place }, i) => {
@@ -171,6 +175,7 @@ export function chipTray(scene: Scene, tickets: number[][]) {
         mesh.removeFromParent();
         mesh.geometry.dispose();
       }
+      served.set(0, 0);
       material.dispose();
       tray.removeFromParent();
     },

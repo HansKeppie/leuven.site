@@ -2,25 +2,29 @@ import * as T from 'three';
 import { chipShop, pepas, shopPoint } from '../../../shared/pepas.ts';
 import { shopUniforms } from '../engine/env.ts';
 import { roomDisplay, type StreetView } from './roomVisibility.ts';
+import { tableShade } from './trayShade.ts';
 import { chipSteam } from './chipSteam.ts';
 import { modelFile } from './pedestrian.ts';
 import { receiveStreetSun } from './streetLighting.ts';
 
 // Local light on the brick, bench and display. No point lights or extra
 // shadow passes on the street. The falloff stays attached to the fittings.
-function shopFinish() {
+function shopFinish(served: T.Vector2) {
   const mat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.79 });
-  mat.customProgramCacheKey = () => 'Pepas interior';
+  mat.customProgramCacheKey = () => 'Pepas interior 2';
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uPepasServed = { value: served };
     shader.vertexShader =
       'varying vec3 vShop;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vShop = position;');
     shader.fragmentShader =
+      tableShade +
       'varying vec3 vShop;\n' +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `
       #include <emissivemap_fragment>
+      diffuseColor.rgb *= 1. - tableContact(vShop);
       vec3 neon = (vShop - vec3(3.0,1.66,-1.67)) * vec3(1.7,2.1,1.02);
       vec3 shelf = (vShop - vec3(1.97,1.1,-4.41)) * vec3(0.9,1.18,2.0);
       float lamp = min(abs(vShop.z+1.19),abs(vShop.z+3.32));
@@ -49,9 +53,10 @@ export function frituur(
   root.name = 'Pepas Vegan Frituur';
   root.rotation.y = Math.PI / 2;
   const corner = shopPoint(0, 0);
+  const served = new T.Vector2();
   const materials = {
     Front: new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide }),
-    Room: shopFinish(),
+    Room: shopFinish(served),
     Glass: new T.MeshStandardMaterial({
       vertexColors: true,
       roughness: 0.18,
@@ -99,6 +104,7 @@ export function frituur(
   const centre = shopPoint(0.96875, 0);
   let revision = -1;
   return {
+    served,
     reveal(view: StreetView) {
       if (active) kitchen?.(view, root.position.y);
     },

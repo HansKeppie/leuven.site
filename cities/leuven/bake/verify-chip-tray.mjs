@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { lightingWalk } from './lightingWalk.mjs';
 import { chipShop, pepas, shopPoint } from '../../../shared/pepas.ts';
 
+const compare = process.argv.includes('--shade');
+const { trayProbe } = compare ? await import('./trayProbe.mjs') : {};
+
 await lightingWalk(
   'Pepas tray for two',
   async ({ page, arrive, walk, aim, syncAim, shot, phone, select, position }) => {
@@ -30,6 +33,7 @@ await lightingWalk(
       };
       if (small) {
         await phone(chipShop.approach, pepas);
+        if (compare) await select('Street lighting', 'night');
         await select('Language / Taal', 'nl');
       } else {
         await arrive(chipShop.approach, pepas);
@@ -61,6 +65,7 @@ await lightingWalk(
       await aim(shopPoint(2.69, -1.7), -0.29);
       await page.waitForTimeout(500);
       await shot(tag + '-tray');
+      if (compare) await trayProbe(page, tag, 0);
       assert.equal(
         await page.evaluate(
           () =>
@@ -88,11 +93,19 @@ await lightingWalk(
           (name) => window.scene.getObjectByName('Pepas order · ' + name)?.parent === window.scene,
           name,
         );
+        if (compare) {
+          await aim(shopPoint(1.974, d), -0.78);
+          await trayProbe(page, tag, index + 1);
+        }
         await shot(tag + '-served-' + name);
       }
       assert.match(await note.innerText(), small ? /Beide bestellingen/ : /Both orders/);
       await press(small ? 'Dienst afronden (F)' : 'Finish shift (F)', 'f');
       await note.waitFor({ state: 'hidden' });
+      if (compare) {
+        await trayProbe(page, tag, -1);
+        await shot(tag + '-clear');
+      }
       if (small) continue;
       await walk(chipShop.entry);
       await load();
