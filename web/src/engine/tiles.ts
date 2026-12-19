@@ -1,3 +1,4 @@
+import { turnTrace } from './turnTrace.ts';
 import { westBridgeTile } from '../../../shared/rennes.ts';
 import { removeSpiralTile } from '../../../shared/stationSpiral.ts';
 import { centreRoofs } from '../../../shared/korbeekHomes.ts';
@@ -65,8 +66,8 @@ export interface CityMeta {
   lat0: number; lon0: number; tile: number; cell: number; gx0: number; gn0: number; gw: number; gh: number; built: string; v?: string;
   tiles: Record<'g' | 'f' | 'b' | 'm' | 'l' | 't', [number, number][]>; hoods: { n: string; x: number; y: number; a: number; r: [number, number][] }[]; styles: string[];
 }
-type Decoded = { head: any; s: Sections; bytes: number };
-interface Tile { traffic?: TrafficTile; trees?: Int16Array; waterPatches?: Float32Array; bank?: THREE.Mesh; key: string; kind: string; tx: number; ty: number; cx: number; cz: number; state: 0 | 1 | 2 | 3; objs: THREE.Object3D[]; used: number; info?: Int16Array; names?: string[]; bytes: number; wantT: number; fails: number }
+type Decoded = { timing?: { origin: number; request: number; decode: number; done: number }; head: any; s: Sections; bytes: number };
+interface Tile { queued?: number; traffic?: TrafficTile; trees?: Int16Array; waterPatches?: Float32Array; bank?: THREE.Mesh; key: string; kind: string; tx: number; ty: number; cx: number; cz: number; state: 0 | 1 | 2 | 3; objs: THREE.Object3D[]; used: number; info?: Int16Array; names?: string[]; bytes: number; wantT: number; fails: number }
 
 /** normalized int16 -> metres */
 const SC = 32767 / 16;
@@ -138,7 +139,7 @@ export class City {
       const id = ++this.jid;
       this.jobs.set(id, { ok, no });
       const transfer = options.decks ? [options.decks.heights.buffer] : [];
-      this.workers[id % this.workers.length].postMessage({ id, url: new URL(url, location.href).href, ...options }, transfer);
+      this.workers[id % this.workers.length].postMessage({ id, trace: !!turnTrace, url: new URL(url, location.href).href, ...options }, transfer);
     });
   }
   // Fitting is per map release, not per walk. A cancelled walk can leave
@@ -451,13 +452,14 @@ export class City {
     if (!t) { const S = kind === 'f' || kind === 'l' ? 4000 : 1000; t = { key, kind, tx, ty, cx: tx * S + S / 2, cz: -(ty * S + S / 2), state: 0, objs: [], used: 0, bytes: 0, wantT: 0, fails: 0 }; this.tiles.set(key, t); }
     return t;
   }
-  private want(t: Tile | null, pri: number) { if (!t) return; t.used = this.frame; t.wantT = pri; if (t.state === 0) { t.state = 1; this.queue.push(t); } }
+  private want(t: Tile | null, pri: number) { if (!t) return; t.used = this.frame; t.wantT = pri; if (t.state === 0) { t.state = 1; if (turnTrace) t.queued = performance.now(); this.queue.push(t); } }
   private pump() {
     if (this.queue.length > 1) this.queue.sort((a, b) => a.wantT - b.wantT);
     while (this.inflight < 10 && this.queue.length) {
       const t = this.queue.shift()!;
       if (this.frame - t.used > 90) { t.state = 0; continue; }
       this.inflight++;
+      const sent = turnTrace ? performance.now() : 0;
       // All of Leuven is walkable. Independently interpolated roads can sink
       // below a slope anywhere, including beyond the detailed centre mask.
       const streetOverlay = t.kind === 'g' && this.meta.city === 'leuven';
@@ -466,7 +468,28 @@ export class City {
         roofs: t.kind === 'b' && this.meta.city === 'leuven' ? 'render' : undefined,
         blockTileSize: this.meta.city === 'leuven' ? (t.kind === 'f' || t.kind === 'l' ? 4000 : 1000) : undefined,
       })
-        .then((d) => this.ready.push(() => { this.build(t, d); t.state = 2; this.built++; }))
+        .then(d => {
+          const ready = turnTrace ? performance.now() : 0;
+          if (turnTrace && d.timing) {
+            const w = d.timing, offset = w.origin - performance.timeOrigin;
+            turnTrace.record('queue', t.queued ?? sent, t.key, sent);
+            turnTrace.record('dispatch', sent, t.key, offset + w.request);
+            turnTrace.record('fetch', offset + w.request, t.key, offset + w.decode);
+            turnTrace.record('decode', offset + w.decode, t.key, offset + w.done);
+            turnTrace.record('delivery', offset + w.done, t.key, ready);
+          }
+          this.ready.push(() => {
+            const start = turnTrace ? performance.now() : 0;
+            this.build(t, d);
+            t.state = 2;
+            this.built++;
+            if (turnTrace) {
+              turnTrace.record('ready', ready, t.key, start);
+              turnTrace.record('build', start, t.key);
+              for (const o of t.objs) turnTrace.firstDraw(o, t.key);
+            }
+          });
+        })
         .catch(() => { t.fails++; setTimeout(() => { t.state = 0; }, Math.min(30000, 1000 * 2 ** t.fails)); })
         .finally(() => { this.inflight--; });
     }

@@ -5,9 +5,10 @@ import { drapeOverlay } from './drapeOverlay.ts';
 import { streetBlocks } from './streetBlocks.ts';
 import { roofNormals } from './roofNormals.ts';
 const post = postMessage as unknown as (m: unknown, t?: Transferable[]) => void;
-onmessage = async (e: MessageEvent<{ id: number; url: string; decks?: DeckTerrain; streetOverlay?: boolean; blockTileSize?: number; roofs?: 'render' | 'collision' }>) => {
+onmessage = async (e: MessageEvent<{ trace?: boolean; id: number; url: string; decks?: DeckTerrain; streetOverlay?: boolean; blockTileSize?: number; roofs?: 'render' | 'collision' }>) => {
   const { id, url, streetOverlay, roofs } = e.data;
   try {
+    const request = e.data.trace ? performance.now() : 0;
     const r = await fetch(url);
     if (!r.ok) throw new Error(String(r.status));
     if (e.data.decks) {
@@ -15,7 +16,9 @@ onmessage = async (e: MessageEvent<{ id: number; url: string; decks?: DeckTerrai
       post({ id, s }, [s.road.buffer, s.ring.buffer]);
       return;
     }
-    const { head, s } = decodeTile(await r.arrayBuffer(), !!roofs);
+    const data = await r.arrayBuffer();
+    const decode = e.data.trace ? performance.now() : 0;
+    const { head, s } = decodeTile(data, !!roofs);
     if (streetOverlay) Object.assign(s, drapeOverlay(s));
     if (roofs === 'render') {
       const normal = roofNormals(s.p, s.a, s.i);
@@ -37,7 +40,8 @@ onmessage = async (e: MessageEvent<{ id: number; url: string; decks?: DeckTerrai
       bytes += a.byteLength;
       return a.buffer as ArrayBuffer;
     });
-    post({ id, head, s, bytes }, buffers);
+    const timing = e.data.trace ? { origin: performance.timeOrigin, request, decode, done: performance.now() } : undefined;
+    post({ id, head, s, bytes, timing }, buffers);
   } catch (err) {
     post({ id, error: String(err) });
   }

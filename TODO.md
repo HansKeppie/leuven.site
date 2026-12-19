@@ -1,20 +1,33 @@
 # Leuven free roam · releases still to make
 
-**926 release-sized issues** cover 13 Gasthuisberg and street issues, 4 Grote Markt street musician features, 3 player improvements, 3 multiplayer features, 3 chat features, 5 street sound improvements, 9 vehicle theft features, 20 movement reviews, 152 game, city and testing improvements, 2 bridge fixes, 5 De Hoorn features, 3 Vaartkom boating features, 2 Dataminded frontage studies, 5 parts of the Stella brewery tour, 8 along [Philipslaan](#philipslaan), 19 around [Oudebaan](#oudebaan-and-the-surrounding-streets), 20 around the [athletics tracks](#athletics-tracks-and-surrounding-grounds), 12 optional outings, 352 location reviews, 31 walk-in venues, 16 priority rendering improvements and 239 ideas from forty-seven rounds of playtesting.
+**932 release-sized issues** cover 6 desktop performance improvements, 13 Gasthuisberg and street issues, 4 Grote Markt street musician features, 3 player improvements, 3 multiplayer features, 3 chat features, 5 street sound improvements, 9 vehicle theft features, 20 movement reviews, 152 game, city and testing improvements, 2 bridge fixes, 5 De Hoorn features, 3 Vaartkom boating features, 2 Dataminded frontage studies, 5 parts of the Stella brewery tour, 8 along [Philipslaan](#philipslaan), 19 around [Oudebaan](#oudebaan-and-the-surrounding-streets), 20 around the [athletics tracks](#athletics-tracks-and-surrounding-grounds), 12 optional outings, 352 location reviews, 31 walk-in venues, 16 priority rendering improvements and 239 ideas from forty-seven rounds of playtesting.
 
-**Resume here · 19 December 2026.** The last implementation was **IDEA246** in `d9fd4a1`, item 235 in the current series. Round 47 added [IDEA247–251](#ideas-from-the-return-ride). Start with **IDEA247**. After five more implementations, at item 240, research and add the next gameplay, graphics and engine ideas.
+**Resume here · 19 December 2026.** The last implementation was **IDEA246** in `d9fd4a1`, item 235 in the current series. Round 47 added [IDEA247–251](#ideas-from-the-return-ride). Start with **PERF01**. Resume **IDEA247** after the performance work. After five more implementations, at item 240, research and add the next gameplay, graphics and engine ideas.
 
 Keep this shared backlog in Git. For each implementation, follow [the project checks](AGENTS.md), update its checkbox and push a separate commit to `main`. Check [the deployment](docs/DEPLOY.md) before sharing a playable link for a visible change. Some completed entries refer to old screenshots and reports that are absent from this checkout.
 
 Pick **one checkbox** for a release. Its ID stays with that work, even if the order changes. Each issue has a scope and a way to verify it. Street reviews share the acceptance check at the top of their section. Unless a row says otherwise, it works against the current game without another open ticket. The order below is a recommendation.
 
-**First priority** — keep improving smoothness, lighting and shaders. The [first sixteen rendering issues](#priority-rendering-work) are complete. Start with [launch timing, mirrors and wet tyres](#ideas-from-the-return-ride).
+## Smooth turns on everyday desktops
+
+**First priority** — keep steering and looking around responsive when a new street comes into view. Use a Mac mini as the reference machine. Asset loading is a suspected cause. Use the measurements below to choose fixes and skip work the trace rules out.
+
+For each change, repeat the **IDEA37** station-to-Bondgenotenlaan turn and two quick reversals in a local production build. Compare five fresh-cache and five warm-cache runs before and after on the same map, display and quality settings. Report p95, p99 and worst frame time during turns, plus counts over 33, 50 and 100 ms. Aim for zero frames over 100 ms and at least halve stalls over 50 ms where present. Check for late buildings, missing collision and delayed steering.
+
+- [ ] **PERF01 · Capture the freeze.** Record the Mac model, memory, browser, resolution and refresh rate. Add an opt-in trace matching slow frames to input, tile requests, [worker decoding](web/src/engine/tile.worker.ts), queue waits, scene construction and first draws. Compare a stationary camera turn with riding around the corner. Identify the largest measured delay and save traces under `shots/`.
+  - [x] Add and smoke-test the [opt-in turn trace](docs/STREET_VIEW.md#trace-a-slow-turn). Linux Chrome captured station input, worker, queue, build and first-draw events in `shots/still.json`. The Mac mini comparison and diagnosis remain open.
+- [ ] **PERF02 · Keep one large tile from blocking a frame.** Measure individual [tile builds](web/src/engine/tiles.ts) that run past the ready queue’s time limit. Split expensive optional work across frames. Test a burst of completed tiles and verify nearby ground and collision stay ready.
+- [ ] **PERF03 · Load the street you turn into first.** Revisit pending work after a sharp turn. Prioritize visible nearby gaps over distant detail and use spare capacity for side streets. Under throttled loading, compare time to the first complete view and bytes downloaded on both left and right turns.
+- [ ] **PERF04 · Smooth the first draw.** Separate shader compilation from first buffer and texture uploads in a cold run. Prepare only the costly nearby resources during spare frame time. Verify fewer first-view stalls without increasing time to first control or reducing image quality.
+- [ ] **PERF05 · Avoid rebuilding the street behind you.** Count evictions, repeat decodes and uploads while circling the same block ten times. Retain recently visible tiles within the existing memory budget when that saves work. Check that memory levels off and reversing direction stays smooth.
+- [ ] **PERF06 · Catch regressions on the same corner.** Add a repeatable local replay with fixed inputs and local assets. Report per-turn timings and readiness against the PERF01 baseline. Verify an injected delay appears in the report and keep hardware timing thresholds out of shared CI.
 
 | Where to start | What ships |
 | --- | --- |
+| [Smooth turns on everyday desktops](#smooth-turns-on-everyday-desktops) | **First priority** · PERF01–06 · Mac mini corner freezes |
 | [Gasthuisberg and Spoed](#gasthuisberg-and-spoed) | **Priority** · UZ01–13 · Road repair, emergency department, ambulances, campus and frame times |
 | [Motorbikes in the centre](#walking-and-cycling) | Completed · MOVE14 · [Four centre pickups](cities/leuven/ROAM.md#motorbikes-in-the-centre) |
-| [Engine, lighting and shaders](#priority-rendering-work) | **First priority** · RENDER01–16 · Dynamic daylight, richer dusk and rain, smoother turns |
+| [Engine, lighting and shaders](#priority-rendering-work) | Completed · RENDER01–16 · Dynamic daylight, richer dusk and rain, smoother turns |
 | [Guitar on Grote Markt](#guitar-on-grote-markt) | Completed · MUSIC01–04 · [Hear the guitar and toss a coin](cities/leuven/ROAM.md#guitar-on-grote-markt) |
 | [Dataminded at Vismarkt](#dataminded-at-vismarkt) | Completed · [Vismarkt 17 in daylight and at dusk](cities/leuven/ROAM.md#dataminded-at-vismarkt-17) |
 | [Oudebaan and the surrounding streets](#oudebaan-and-the-surrounding-streets) | Completed · [Oudebaan 24 and central Korbeek-Lo](cities/leuven/ROAM.md#oudebaan-24-and-the-neighbouring-houses) |

@@ -1,3 +1,4 @@
+import { turnTrace } from './turnTrace.ts';
 import { skyFragment } from './sky.ts';
 import * as THREE from 'three';
 import { U, makeNoise } from './env.ts';
@@ -160,7 +161,10 @@ export class Engine {
   manual = false;
   start() {
     let last = performance.now(), acc = 0, n = 0; const loop = () => {
-      requestAnimationFrame(loop); if (document.hidden || this.manual) { last = performance.now(); acc = n = 0; return; } const now = performance.now(), raw = now - last; last = now; const dt = Math.min(0.1, raw / 1000); acc += raw; n++; if (acc > 500) { this.fps = (n * 1000) / acc; this.frameMs = acc / n; acc = 0; n = 0; this.adapt(now); } this.frame(dt, now);
+      requestAnimationFrame(loop); if (document.hidden || this.manual) { last = performance.now(); acc = n = 0; return; } const now = performance.now(), raw = now - last; last = now; const dt = Math.min(0.1, raw / 1000); acc += raw; n++; if (acc > 500) { this.fps = (n * 1000) / acc; this.frameMs = acc / n; acc = 0; n = 0; this.adapt(now); }
+      turnTrace?.record('interval', now - raw, undefined, now);
+      this.frame(dt, now);
+      turnTrace?.record('frame', now);
     }; loop();
   }
   /**

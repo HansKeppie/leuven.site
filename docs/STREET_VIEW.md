@@ -60,3 +60,11 @@ node --import tsx cities/leuven/bake/verify-rollback.mjs 8798 shots/rollback
 ```
 
 The [touch check](../tools/check-touch.sh) runs the street shader check first, then covers walking, two organ keys held together, and glider lift and release. It deliberately drops release events in its final negative test. The map check pairs an earlier version descriptor with the current navigation assets, verifies rejection before listening, then walks in the matching city. The rollback check switches a single browser between two builds. It checks cached assets, station visits, shop stamps and postcards in both directions. Inspect `shots/rollback/result.json` for the hashes and saved state.
+
+## Trace a slow turn
+
+Open [the station approach](http://127.0.0.1:8787/?turnTrace&roam=966.16,-152.60,-1.151&camera=third&pitch=-0.16&light=day&torch=off) in the local build. Use the arrow keys to turn and reverse twice. Repeat while driving with E and W. In Chrome DevTools run `copy(JSON.stringify(window.turnTrace.snapshot()))` after each run and save the clipboard under `shots/`. Reload without `turnTrace` to disable recording. The last 50,000 samples stay in memory. The trace stores event types and timing only for input.
+
+Each sample covers `start` through `start + ms` in milliseconds on the page performance clock. Sort by start time when comparing threads. For a long `interval` between animation callbacks, inspect the `frame` starting at its left edge and overlapping input events. Input duration measures time to the capture listener. Match tiles by `tile` across the request queue, worker dispatch, fetch including body read, decode including geometry preparation, delivery to the main thread, ready queue and scene build. Each object's `firstDraw` measures CPU submission between Three.js render hooks. GPU completion and work before those hooks are outside that measurement. Worker and queue times can overlap frames and each other.
+
+Record the machine, RAM, browser version, viewport, display refresh rate and quality alongside each capture. Follow the [turn comparison protocol](../TODO.md#smooth-turns-on-everyday-desktops) for cache resets and repetitions.
