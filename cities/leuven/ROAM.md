@@ -140,6 +140,17 @@ npm test -- cities/leuven/tests/rearMirror.test.ts
 node --import tsx cities/leuven/bake/verify-rear-mirror.mjs http://localhost:8787 shots/rear-mirror
 ```
 
+#### Reverse parking at Martelarenplein
+
+[Start beside the green estate](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=third&pitch=-0.16&light=day&torch=off). Walk forward and choose **Drive car**. Pull forward a couple of metres until the prompt changes. Stop with **Space** or **Brake**. Reverse with **S** or pull back on the stick. Brake again when the prompt appears. Try it from the driver's seat with **V**.
+
+The [blue bay](../../web/src/game/stationBay.ts) is a practice marking between the bicycle racks. The check mark requires a reverse approach, four tyres inside, a full stop and space to open the door. If someone steps in, wait for the bay to clear. Pull forward to retry at any time. Leaving the car ends the exercise.
+
+```sh
+npm test -- cities/leuven/tests/stationBay.test.ts
+node --import tsx cities/leuven/bake/verify-station-bay.mjs http://localhost:8787 shots/station-bay
+```
+
 #### Station drive profile
 
 The [chase camera](../../web/src/game/parkedCar.ts) takes one snapshot of nearby cars and one update of the mount transform for the 32 points between the driver and the camera. [The obstruction check](tests/vanSuspension.test.ts) pulls another car up behind the player and checks that the camera eases back when it leaves.

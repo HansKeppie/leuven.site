@@ -202,6 +202,7 @@
   text-transform: none;
   text-shadow: none;
 }
+.street-parking,
 .street-transit,
 .street-weather:not(:empty) {
   width: fit-content;

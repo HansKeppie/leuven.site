@@ -6,6 +6,7 @@ import { along, type Bay, type StreetParking } from './streetParking.ts';
 import { clearPath, type Point, type Explorer, type WalkGrid } from '../../../shared/game.ts';
 import type { SharedVehicle } from '../../../shared/presence.ts';
 import { blocksEntrance } from './vehicleParking.ts';
+import { stationBay as square, stationParking } from './stationBay.ts';
 import { van } from './van.ts';
 import { takeVanPose, vanPose } from './vanPose.ts';
 import { carPose, seated, stance as carStance } from './carPose.ts';
@@ -17,7 +18,6 @@ import type { pedestrian } from './pedestrian.ts';
 
 const { smoothstep, damp, lerp } = T.MathUtils;
 const half = Math.PI / 2;
-const square = { x: 967.821, z: -151.85, yaw: 0.42 };
 const south = { x: 1044, z: -66, yaw: 0.249 };
 type Floor = (x: number, z: number) => number;
 type Car = ReturnType<typeof estate>;
@@ -127,6 +127,8 @@ export function placePlayer(
 }
 export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   let car = estate(floor);
+  const station = car,
+    practice = stationParking(scene, floor);
   let { root, body } = car;
   let tall = false,
     stance = carStance;
@@ -797,10 +799,17 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     camera,
     action,
     prompt,
+    parkingHint(road: Road, offer: VehiclePrompt | undefined, revision: number) {
+      const seatedHere = active && time === seated && !leaving && car === station;
+      const near = seatedHere && (state.x - square.x) ** 2 + (state.z - square.z) ** 2 <= 18 ** 2;
+      const occupied = near && !!blockedByTraffic(road, square, square.yaw, true);
+      return practice.show(near ? root : undefined, speed, occupied, !!offer && !offer.blocked, revision);
+    },
     fromBay,
     park,
     blocks,
     dispose() {
+      practice.dispose();
       for (const d of drivers) d.dispose();
       for (const c of parked) c.dispose();
       for (const c of cabins.values()) c.dispose();

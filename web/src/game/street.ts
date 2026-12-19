@@ -849,6 +849,7 @@ export function enterStreet(
   const detail = h('span', {}, 'Loading streets…');
   const speech = streetSpeech(t);
   const transitNotice = h('div', { class: 'street-transit', hidden: true });
+  const parkingNotice = h('div', { class: 'street-parking', role: 'status', hidden: true });
   const weatherNotice = h('div', { class: 'street-weather', role: 'status' });
   const transit = streetTransit(
     layouts.tracks ?? {},
@@ -2125,7 +2126,7 @@ export function enterStreet(
     look,
     players.speech.layer,
     speech.element,
-    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, balloonStops, hunt.card, delivery.badge, destination, cancelWalk, transitNotice, weatherNotice),
+    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, balloonStops, hunt.card, delivery.badge, destination, cancelWalk, parkingNotice, transitNotice, weatherNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     players.chat.panel,
     minimap.element,
@@ -4388,6 +4389,9 @@ export function enterStreet(
     parkedOffer = undefined;
     take = canTake && prior ? people.offer(person, nav, prior) : undefined;
     carOffer = (canTake && !take) || car.active ? car.prompt(person, nav, people) : undefined;
+    const bayHint = car.parkingHint(people, carOffer, traversal.heightRevision);
+    if (bayHint) setText(parkingNotice, bayHint);
+    parkingNotice.hidden = !bayHint;
     if (canTake && !carOffer && !take && spiral.at === undefined && remount.hidden) {
       for (const { bay } of parking.nearby(person)) {
         if (bay.bike) {
