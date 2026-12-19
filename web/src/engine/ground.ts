@@ -1,3 +1,4 @@
+import { pavingScan } from './pavingScan.ts';
 import { brakePool } from './brakePool.ts';
 import { roadReturn } from './roadReturn.ts';
 import { platformRain, platformGlints } from './clinicRain.ts';
@@ -81,14 +82,7 @@ ${kapelPaint}
 ${southernPaint}
 ${CITY.id === 'leuven' ? finsePaint : ''}
 ${hertogPaint}
-// The two columns of this matrix are the world-XZ directions of increasing U and V.
-const mat2 paverAxes=mat2(.8660254,.5,-.5,.8660254);
-struct Pavement { vec2 slope; float roughness; float ao; };
-Pavement pavementData(vec4 packedMap,mat2 axes){
-  vec2 xy=packedMap.rg*2.-1.;
-  float nz=sqrt(max(.05,1.-dot(xy,xy)));
-  return Pavement(axes*(xy/nz),packedMap.b,clamp((packedMap.a*255.-128.)/127.,0.,1.));
-}
+${pavingScan}
 void main(){
   #ifdef RAIL_CUT
   if(belowBridge(vW.xz)) discard;
@@ -316,7 +310,7 @@ void main(){
   Pavement pavement=Pavement(vec2(0.),1.,1.);
   if(pavers){
     // Share metre-space UVs between adjoining road ribbons and filled surfaces.
-    vec2 uv=transpose(paverAxes)*vW.xz/2.5;
+    vec2 uv=pavingUV(vW.xz);
     paverColor=texture2D(uPavers,uv).rgb;
     pavement=pavementData(texture2D(uPaversRelief,uv),paverAxes);
   }
@@ -392,7 +386,7 @@ void main(){
   if(uStreet>.5 && (m==17||m==27||m==28||m==29)){
     if(uStreetMaterials>.5){
       // A 2.5 m scan of fan-laid setts. Fixed metre UVs align adjacent OSM polygons.
-      vec2 uv=transpose(paverAxes)*vW.xz/2.5;
+      vec2 uv=pavingUV(vW.xz);
       if(setts){
         vec3 granite=texture2D(uSetts,uv).rgb;
         float grey=dot(granite,vec3(.2126,.7152,.0722));

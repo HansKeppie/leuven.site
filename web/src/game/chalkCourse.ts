@@ -1,3 +1,4 @@
+import { chalkFinish } from './chalkFinish.ts';
 import * as T from 'three';
 import type { Point } from '../../../shared/game.ts';
 import type { Roster } from '../../../shared/presence.ts';
@@ -19,17 +20,23 @@ import { receiveStreetSun } from './streetLighting.ts';
 
 // Two strokes form a chalk chevron. One, two and three bars distinguish
 // the gates even when the colour is hard to see in the rain.
+// Let the fractional edge extend beyond the nominal width at low angles.
+const margin = 0.036;
 function paint(run: ChalkRun) {
   const pos: number[] = [],
-    rgb: number[] = [];
+    rgb: number[] = [],
+    strokes: number[] = [];
   const white = new T.Color('#fff7da'),
     mint = new T.Color('#61e8da'),
     yellow = new T.Color('#ffca49');
   function stroke(d: number, x: number, u: number, v: number, w: number, colour: T.Color) {
-    const half = (w * 0.5) / Math.hypot(u, v);
+    const length = Math.hypot(u, v),
+      half = (w * 0.5 + margin) / length;
     const p = (end: number, side: number) => {
-      const q = chalkPoint(d + end * u - side * half * v, x + end * v + side * half * u, run.dir);
+      const along = end + (end * 2 - 1) * margin / length;
+      const q = chalkPoint(d + along * u - side * half * v, x + along * v + side * half * u, run.dir);
       pos.push(q.x, 0, q.z);
+      strokes.push((along - 0.5) * length, side * (w * 0.5 + margin), length * 0.5, w * 0.5);
       rgb.push(colour.r, colour.g, colour.b);
     };
     p(0, -1);
@@ -56,17 +63,8 @@ function paint(run: ChalkRun) {
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
-  g.computeVertexNormals();
-  const m = new T.Mesh(
-    g,
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.92,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -2,
-    }),
-  );
+  g.setAttribute('stroke', new T.Float32BufferAttribute(strokes, 4));
+  const m = new T.Mesh(g, chalkFinish());
   m.name = 'Grote Markt · chalk gates';
   receiveStreetSun(m);
   return m;
@@ -197,6 +195,7 @@ export function chalkCourse(scene: T.Scene, floor: (x: number, z: number) => num
         const p = marks.geometry.getAttribute('position');
         for (let i = 0; i < p.count; i++) p.setY(i, floor(p.getX(i), p.getZ(i)) + 0.018);
         p.needsUpdate = true;
+        marks.geometry.computeVertexNormals();
         marks.geometry.computeBoundingSphere();
         revision = tiles;
       }

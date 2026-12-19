@@ -65,6 +65,19 @@ npm test -- cities/leuven/tests/chalkRun.test.ts cities/leuven/tests/driving.tes
 node --import tsx cities/leuven/bake/verify-chalk-run.mjs http://localhost:8787 shots/chalk-run
 ```
 
+### Chalk in the rain
+
+[Start on Grote Markt at night](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=night&torch=off). Select **Rain**, take the motorcycle with **E** and press **G** when the lane clears. Look just inside each corner mark. The mint bars count from one to three. Check the same route in daylight.
+
+The [chalk](../../web/src/game/chalkFinish.ts) uses the [same relief and UVs](../../web/src/engine/pavingScan.ts) as the fan-laid setts. Rain darkens the pigment and erodes the edges. The chalk absorbs the existing film on raised stones while the joints still catch reflections. A smooth coating in the [comparison](bake/verify-wet-chalk.mjs) leaves the underlying film intact. Neither material should introduce water on a dry stone.
+
+At a low camera angle the initial stroke lost up to 22% of its area against a 3 × 3 sample reference. Letting partial coverage extend beyond the nominal width kept 94.5–96.8% of the reference area in six views per weather setting. Squared error in the change between frames, divided by total reference coverage, fell from 0.048 to 0.0036. On an M4 Mac mini the new finish cost an extra 0.002–0.006 ms per isolated draw in two comparisons on desktop and emulated Mini. This excludes the rest of the city.
+
+```sh
+npm test -- cities/leuven/tests/chalkRun.test.ts
+node --import tsx cities/leuven/bake/verify-wet-chalk.mjs http://localhost:8787 shots/wet-chalk
+```
+
 ### Street control updates
 
 The [control check](bake/verify-street-controls.mjs) counts repeated visibility and disabled attributes in the street interface. It also checks that the motorcycle and chalk buttons keep focus and that the status text changes from zero gates to the next gate in English and Dutch. It measures the settled view at K1, an uninterrupted turn there and a moving motorcycle at Grote Markt.

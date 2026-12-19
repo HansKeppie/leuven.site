@@ -1,4 +1,4 @@
-import { Group, Scene } from 'three';
+import { Group, Mesh, Scene } from 'three';
 import { chalkCourse } from '../../../web/src/game/chalkCourse.ts';
 import { expect, it, vi } from 'vitest';
 import { chalkAt, chalkLane, chalkPoint, ChalkRun, laneClear, stripe } from '../../../web/src/game/chalkRun.ts';
@@ -120,6 +120,21 @@ it('waits for a crossing, ignores walkers behind, and clears the lane on dismoun
   course.button.click();
   expect(update()).toContain('Gates 0/3');
   expect(scene.children).toHaveLength(1);
+  const gates = scene.children[0] as Mesh;
+  const stroke = gates.geometry.getAttribute('stroke');
+  const pos = gates.geometry.getAttribute('position');
+  expect(stroke.count).toBe(pos.count);
+  for (let i = 0; i < stroke.count; i += 6) {
+    // Each stroke carries distances in metres from its centre to the
+    // vertex and the two edges. Widths stay constant on a tilted road.
+    const distance = (j: number) => Math.hypot(pos.getX(i + j) - pos.getX(i), pos.getZ(i + j) - pos.getZ(i));
+    expect(2 * Math.abs(stroke.getY(i))).toBeCloseTo(distance(1), 4);
+    expect(2 * Math.abs(stroke.getX(i))).toBeCloseTo(distance(4), 4);
+    expect(Math.abs(stroke.getX(i)) - stroke.getZ(i)).toBeCloseTo(0.036, 5);
+    expect(Math.abs(stroke.getY(i)) - stroke.getW(i)).toBeCloseTo(0.036, 5);
+    expect(stroke.getX(i)).toBe(-stroke.getX(i + 2));
+    expect(stroke.getY(i)).toBe(-stroke.getY(i + 2));
+  }
   expect(ride().forward).toBeLessThan(0.11);
   place(8);
   expect(update(3)).toContain('Gates 2/3');
