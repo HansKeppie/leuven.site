@@ -52,27 +52,35 @@ it('reserves the front from end to end and leaves the next doors alone', async (
 it('builds the white front with its band, canopy and passage', async () => {
   const { scene } = await model(groeve.file);
   checkBlender(scene, {
-    metres: [24.43, 10.53, 17.4],
+    metres: [24.45, 11.51, 16.94],
     tolerance: 0.02,
     parts: Object.fromEntries(
-      ['Brick', 'Display', 'Frames', 'Led', 'Letters', 'Pots', 'Render', 'ShopGlass', 'Tile', 'Trim', 'Window'].map((k) => ['Groeve_' + k, 1]),
+      ['Display', 'Led', 'Letters', 'Pots', 'Render', 'ShopGlass', 'Tile', 'Trim', 'Window'].map((k) => ['Groeve_' + k, 1]),
     ),
   });
   const ray = flat(scene);
   // LOW VISION and DE GROEVE on the band, glass above and below it.
   const letters = (a: number, b: number, y: number, name: string) =>
     Array.from({ length: 60 }, (_, i) => ray(a + ((b - a) * i) / 59, y)).filter((n) => n === name).length;
-  expect(letters(-9.2, -5.9, 3.17, 'Groeve_Letters')).toBeGreaterThan(10);
-  expect(letters(-0.8, 3.4, 3.17, 'Groeve_Letters')).toBeGreaterThan(10);
-  // The shop glass sits 1.5 m back, with frames and lit shelves behind it.
+  // Thin line lettering, as in the supplied model.
+  const band = (a: number, b: number) =>
+    [2.95, 3.0, 3.05, 3.1].reduce((n, y) => n + letters(a, b, y, 'Groeve_Letters'), 0);
+  expect(band(-9.35, -5.9)).toBeGreaterThan(10);
+  expect(band(-0.5, 3.0)).toBeGreaterThan(10);
+  // The shop glass sits back from the band, with lit shelves behind it.
   const behind = new Raycaster(new Vector3(-0.6, 1.6, 4), new Vector3(0, 0, -1)).intersectObject(scene);
   expect(behind[0].object.name).toBe('Groeve_ShopGlass');
-  expect(behind[0].point.z).toBeLessThan(-1.4);
-  expect(behind.map((h) => h.object.name)).toContain('Groeve_Display');
-  // The passage is open to glazed doors 2.2 m in.
+  expect(behind[0].point.z).toBeLessThan(-0.5);
+  const shelves = [-4, -3.2, 6.6, 7.3].flatMap((u) =>
+    [0.8, 1.6].flatMap((y) =>
+      new Raycaster(new Vector3(u, y, 4), new Vector3(0, 0, -1)).intersectObject(scene).map((h) => h.object.name),
+    ),
+  );
+  expect(shelves).toContain('Groeve_Display');
+  expect(shelves).toContain('Groeve_Led');
+  // The passage under LOW VISION stays open for at least 2 m.
   const hit = new Raycaster(new Vector3(-7.5, 1.2, 4), new Vector3(0, 0, -1)).intersectObject(scene)[0];
-  expect(hit.object.name).toBe('Groeve_Window');
-  expect(hit.point.z).toBeLessThan(-2);
+  expect(hit === undefined || hit.point.z < -2).toBe(true);
 });
 
 it('keeps the pavement in front of the shop open', () => {

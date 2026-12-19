@@ -2051,7 +2051,7 @@ export const groeve = {
   left: -10.5,
   right: 13.68,
   passage: [-9.25, -5.8],
-  depth: 9.05,
+  depth: 9.25,
   wing: [-0.9, 4.9, 15],
 };
 
