@@ -76,6 +76,7 @@ it('cannot get full marks by riding off the course or far past the stop', () => 
     run.update(chalkPoint(0.7, 0, 1), 0);
     run.update(chalkPoint(d, x, 1), 2);
     expect(run.result?.stop).toBe(0);
+    expect(run.comparison(-1)).toBeUndefined();
   }
 });
 
@@ -154,4 +155,21 @@ it('waits for a crossing, ignores walkers behind, and clears the lane on dismoun
   expect(scene.children).toHaveLength(0);
   expect(course.button.hidden).toBe(true);
   course.dispose();
+});
+
+it('reverses gate order and mirrors signed errors only when riding back', () => {
+  const run = new ChalkRun(1);
+  run.update(chalkPoint(0.7, 0, 1), 0);
+  expect(run.comparison(-1)).toBeUndefined();
+  for (const [i, gate] of run.gates.entries()) {
+    const error = [0.13, -0.29, 0.86][i];
+    run.update(chalkPoint(gate.d - 0.15, gate.side + error - 0.12, 1), 2);
+    run.update(chalkPoint(gate.d + 0.1, gate.side + error + 0.08, 1), 2);
+  }
+  expect(run.passed).toBe(2);
+  expect(run.comparison(-1)).toBeUndefined();
+  run.update(chalkPoint(stripe - 0.25, 0, 1), 0);
+  expect(run.comparison(-1)).toEqual({ offsets: [-86, 29, -13], stop: -25 });
+  expect(run.comparison(1)).toEqual({ offsets: [13, -29, 86], stop: -25 });
+  expect(run.offsets).toEqual([13, -29, 86]);
 });

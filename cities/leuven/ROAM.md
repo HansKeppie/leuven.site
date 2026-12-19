@@ -65,6 +65,16 @@ npm test -- cities/leuven/tests/chalkRun.test.ts cities/leuven/tests/driving.tes
 node --import tsx cities/leuven/bake/verify-chalk-run.mjs http://localhost:8787 shots/chalk-run
 ```
 
+### Two chalk rides
+
+Finish all three gates and stop near the stripe, then choose **Return run**. Each gold tick shows which side of the arrow your front wheel crossed on the previous ride. On the way back you meet the last gate first, so [the comparison](../../web/src/game/chalkRun.ts) reverses the order and swaps left and right relative to the new arrows. The table shows how far you missed each target in centimetres. Smaller numbers are better.
+
+**Hide marks** leaves the distances on screen. **Reset comparison** clears the previous ride while you finish the current one. Ending the exercise or dismounting clears both rows. Nothing is saved between rides on different bikes. The [browser check](bake/verify-chalk-run.mjs) toggles the marks before braking with Space and checks the Dutch controls on a narrow touch screen.
+
+```sh
+node --import tsx cities/leuven/bake/verify-chalk-run.mjs http://localhost:8787 shots/chalk-comparison --compare
+```
+
 ### Crossing the practice lane
 
 [Take the motorcycle on Grote Markt](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=day&torch=off). Start the chalk run with **G**, wait about two seconds and pull away. Watch the two diagonal paths approaching the middle gate. If you brake early the walkers can finish crossing. Keep riding and they can shorten their strides, look towards you and wait outside the marks. A walker already in the lane still has priority.

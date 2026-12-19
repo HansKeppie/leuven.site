@@ -1,3 +1,4 @@
+import { chalkComparison } from './chalkComparison.ts';
 import { chalkFinish } from './chalkFinish.ts';
 import * as T from 'three';
 import type { Point } from '../../../shared/game.ts';
@@ -12,6 +13,7 @@ import {
   launchSide,
   stripe,
   type Direction,
+  type GateRecord,
 } from './chalkRun.ts';
 import type { Translate } from './navigationLanguage.ts';
 import type { StreetBike } from './pullCyclist.ts';
@@ -22,7 +24,7 @@ import { receiveStreetSun } from './streetLighting.ts';
 // the gates even when the colour is hard to see in the rain.
 // Let the fractional edge extend beyond the nominal width at low angles.
 const margin = 0.036;
-function paint(run: ChalkRun) {
+function paint(run: ChalkRun, previous?: GateRecord) {
   const pos: number[] = [],
     rgb: number[] = [],
     strokes: number[] = [];
@@ -60,7 +62,20 @@ function paint(run: ChalkRun) {
     stroke(stripe - 0.34, 1.18 * sign, 0.4, 0, 0.105, yellow);
     for (let j = 0; j < 4; j++) stroke(stripe - 0.35, 0.15 * sign + j * 0.225 * sign, 0, 0.116 * sign, 0.124, yellow);
   }
+  // Append the gold ticks last. Changing the draw range hides them
+  // without allocating another material or adding a draw call.
+  const gateVertices = pos.length / 3;
+  if (previous) {
+    for (const [i, offset] of previous.offsets.entries()) {
+      const { d, side } = run.gates[i];
+      const x = side + offset / 100;
+      stroke(d - 0.67, x, 0.18, 0, 0.063, yellow);
+      stroke(d - 0.5, x - 0.068, 0, 0.136, 0.044, yellow);
+    }
+  }
   const g = new T.BufferGeometry();
+  g.setDrawRange(0, pos.length / 3);
+  g.userData.gateVertices = gateVertices;
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
   g.setAttribute('stroke', new T.Float32BufferAttribute(strokes, 4));
@@ -82,6 +97,7 @@ export function chalkCourse(scene: T.Scene, floor: (x: number, z: number) => num
     interrupted = false,
     paused = false,
     holding = false;
+  const comparison = chalkComparison(t, focus);
   const front = new T.Vector3(),
     forward = new T.Vector3();
   const button = h('button', {
@@ -96,6 +112,7 @@ export function chalkCourse(scene: T.Scene, floor: (x: number, z: number) => num
     },
   });
   function clear() {
+    comparison.clear();
     if (marks) {
       marks.removeFromParent();
       marks.material.dispose();
@@ -133,6 +150,8 @@ export function chalkCourse(scene: T.Scene, floor: (x: number, z: number) => num
   }
   return {
     button,
+    panel: comparison.panel,
+    refresh: comparison.refresh,
     crossing(speed: number) {
       if (!run?.previous || run.result) return;
       return { dir: run.dir, along: run.previous.along - 0.7, speed: paused ? 0 : speed };
@@ -187,10 +206,17 @@ export function chalkCourse(scene: T.Scene, floor: (x: number, z: number) => num
       if (requested) {
         requested = false;
         if (launch && !blocked && laneClear(grid)) {
+          const previous = run?.comparison(launch);
           clear();
           coast = false;
           run = new ChalkRun(launch);
-          marks = paint(run);
+          marks = paint(run, previous);
+          if (previous) {
+            const g = marks.geometry;
+            comparison.start(previous, (enabled) => {
+              g.setDrawRange(0, enabled ? g.getAttribute('position').count : g.userData.gateVertices);
+            });
+          }
           scene.add(marks);
           revision = -1;
         } else interrupted = true;
@@ -209,6 +235,7 @@ export function chalkCourse(scene: T.Scene, floor: (x: number, z: number) => num
         if (!run.previous && !turned(bike, run.dir)) return t('Turn towards the arrows');
         // A stop imposed by a pedestrian is not a scored braking attempt.
         if (!resumed) run.update(bike.front.getWorldPosition(front), speed);
+        comparison.update(run);
         if (run.result) holding = true;
         if (!run.result) {
           const dist = Math.round(run.distance * 10) / 10;

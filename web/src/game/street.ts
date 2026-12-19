@@ -2198,7 +2198,7 @@ export function enterStreet(
     look,
     players.speech.layer,
     speech.element,
-    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, balloonStops, hunt.card, delivery.badge, destination, visitor.panel, cancelWalk, parkingNotice, transitNotice, weatherNotice),
+    h('div', { class: 'street-head' }, locationLabel, detail, players.badge, players.chat.toggle, hallGuide.button, balloonStops, hunt.card, delivery.badge, destination, visitor.panel, cancelWalk, parkingNotice, chalk.panel, transitNotice, weatherNotice),
     h('div', { class: 'street-actions' }, explore, ride, view, options, back),
     players.chat.panel,
     minimap.element,
@@ -2292,12 +2292,13 @@ export function enterStreet(
   function showLanguage() {
     showBindings();
     trays.refresh();
+    chalk.refresh();
     language.refresh(
       look, explore, ride, view, back, options, tips.element, flyingTips.element,
       limitLabel, cancelWalk, balloonStops, remount, readBook, fromTower, playBells, photos.quick, hallGuide.button,
       chocolates.start,
       programme.start, programme.panel, orders.start, delivery.start, delivery.wave,
-      loop.panel,
+      loop.panel, chalk.panel,
     );
     propTick = -Infinity;
   }

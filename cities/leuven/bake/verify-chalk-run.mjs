@@ -17,6 +17,14 @@ await lightingWalk('Chalk run at Grote Markt', async ({ page, arrive, select, sh
     await touch('touchStart', await point(b));
     await touch('touchEnd');
   };
+  const compare = process.argv.includes('--compare');
+  const panel = page.locator('.chalk-comparison');
+  const table = () => panel.locator('tbody td').allTextContents();
+  const ticks = () =>
+    page.evaluate(() => {
+      const g = window.scene.getObjectByName('Grote Markt · chalk gates').geometry;
+      return (g.drawRange.count - g.userData.gateVertices) / 12;
+    });
   const status = page.locator('.street-parking');
   const offer = button('Ride motorcycle (E)');
   const chalk = button('Chalk run (G)');
@@ -113,9 +121,41 @@ await lightingWalk('Chalk run at Grote Markt', async ({ page, arrive, select, sh
     assert.match(score, /Gates [1-6]\d\/60 · Stop [1-4]\d\/40/);
     console.log(tag, 'result', score);
     await shot(tag + '-score');
+    if (compare) assert.ok(await panel.isHidden());
     await press('Return run (G)', 'g');
     await wait('Turn towards');
     await shot(tag + '-return');
+    if (compare) {
+      await panel.waitFor();
+      const last = await table();
+      console.log(tag, 'first ride', last);
+      assert.ok(last.slice(0, 3).every((n) => Number(n) >= 20 && Number(n) <= 32));
+      assert.ok(score.includes(last[3] + ' cm'));
+      assert.deepEqual(last.slice(4), ['–', '–', '–', '–']);
+      assert.equal(await ticks(), 3);
+      if (small) {
+        await select('Language / Taal', 'nl');
+        await shot('phone-compare-nl');
+        const bar = await page.locator('.street-actions').boundingBox();
+        const header = await page.locator('.street-head').boundingBox();
+        assert.ok(bar.y + bar.height <= header.y, 'Map must clear the ride details');
+        assert.ok(header.x + header.width <= page.viewportSize().width);
+        await tap(button('Verberg sporen'));
+        assert.equal(await ticks(), 0);
+        await tap(button('Toon sporen'));
+        assert.equal(await ticks(), 3);
+        await tap(button('Wis vergelijking'));
+        assert.ok(await panel.isHidden());
+        assert.equal(await ticks(), 0);
+        await select('Language / Taal', 'en');
+      } else {
+        await button('Hide marks').focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await ticks(), 0);
+        await button('Show marks').click();
+        assert.equal(await ticks(), 3);
+      }
+    }
     if (!small) {
       // Steer on the spot, allowing for the short steering decay after key-up.
       await page.keyboard.down('a');
@@ -144,9 +184,20 @@ await lightingWalk('Chalk run at Grote Markt', async ({ page, arrive, select, sh
       await wait('/60');
       console.log('back', await status.textContent());
       await shot('desktop-back');
+      if (compare) {
+        const readings = await table();
+        console.log('Both rides', readings);
+        assert.ok(readings.every((n) => /^\d+$/.test(n)));
+        assert.ok((await status.textContent()).includes(readings[7] + ' cm'));
+        assert.equal(await ticks(), 3);
+      }
     }
     await press('Dismount', 'c');
     await page.waitForFunction(() => !window.scene.getObjectByName('Grote Markt · chalk gates'));
+    if (compare) {
+      assert.ok(await panel.isHidden());
+      assert.ok((await table()).every((n) => n === '–'));
+    }
     await shot(tag + '-clear');
   }
 });

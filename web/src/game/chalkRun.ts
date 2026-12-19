@@ -42,7 +42,23 @@ export function laneClear(grid: { positionOpen: (p: Point) => boolean }) {
   return true;
 }
 
+export type GateRecord = { offsets: number[]; stop: number };
+
 export class ChalkRun {
+  readonly offsets: number[] = [];
+  private completed = false;
+  comparison(dir: Direction): GateRecord | undefined {
+    if (!this.completed || !this.result) return;
+    // The opposite approach meets the last gate first. Mirror the signed
+    // distance from its arrow, which also changes side on the return leg.
+    const offsets = this.offsets.slice();
+    if (dir !== this.dir) {
+      offsets.reverse();
+      for (let i = 0; i < offsets.length; i++) offsets[i] = -offsets[i] || 0;
+    }
+    return { offsets, stop: this.result.cm };
+  }
+
   readonly gates = [
     { d: 3.4, side: -0.26 },
     { d: 7, side: 0.26 },
@@ -66,7 +82,9 @@ export class ChalkRun {
       const gate = this.gates[this.crossed];
       if (last.along >= gate.d || here.along < gate.d) break;
       const t = (gate.d - last.along) / (here.along - last.along);
-      const error = Math.abs(last.side + t * (here.side - last.side) - gate.side);
+      const offset = last.side + t * (here.side - last.side) - gate.side;
+      this.offsets.push(Math.round(100 * offset) || 0);
+      const error = Math.abs(offset);
       if (error <= 0.72) {
         this.passed++;
         this.points += Math.round(20 * (1 - error / 0.82));
@@ -77,6 +95,7 @@ export class ChalkRun {
     if (off || (this.crossed === this.gates.length && Math.abs(speed) < 0.06)) {
       const cm = Math.round(-100 * this.distance) || 0;
       const stop = off || Math.abs(here.side) > 1.2 ? 0 : Math.max(0, 40 - Math.round(Math.abs(cm) * 0.25));
+      this.completed = !off;
       this.result = { steering: this.points, stop, cm };
     }
   }
