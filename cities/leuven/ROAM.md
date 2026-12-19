@@ -807,6 +807,14 @@ In the detailed run, `early` groups the first second of CPU samples by the outer
 
 Check the later gap around draws six to ten separately. [Walkers and platform visitors](../../web/src/game/poseQueue.ts) in the camera frustum or within 22 m get their first pose immediately. Other first poses share about 1.6 ms per frame, with at least one prepared each time. Turn back towards the street while the crowd loads. Anyone newly in view should appear on that frame even if the budget ran out. At Martelarenplein check the waiting passengers, bench visitors, passing cyclist and seated drivers. Repeat after leaving the area before the character model arrives.
 
+The [detail loader](../../web/src/game/dressingCells.ts) groups the city file into 64 m squares. Each square holds four whole neighbourhood tiles, so preparing them separately preserves the order of local objects and sounds. It processes an 88 m margin before the sound and scenery updates and uses idle time for the next ring. Test with idle callbacks withheld, then jump between the platform and Spoed. Check that the crossing, bikes and platform reappear on return. Compare road height and collisions on the ride under Brusselsepoort.
+
+```sh
+npm test -- cities/leuven/tests/dressingCells.test.ts
+node --import tsx cities/leuven/bake/verify-clinic-route.mjs http://localhost:8787 shots/dressing-return
+node --import tsx cities/leuven/bake/verify-rennes-ride.mjs http://localhost:8787 shots/dressing-ride
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.

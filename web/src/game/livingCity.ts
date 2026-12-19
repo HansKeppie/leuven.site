@@ -1,3 +1,4 @@
+import { dressingCells } from './dressingCells.ts';
 import type { StreetParking } from './streetParking.ts';
 import { parkVehicle } from './livingVehicles.ts';
 import { kreatos } from '../../../shared/fittedFronts.ts';
@@ -128,82 +129,85 @@ export function livingCity(
     'signal',
     'tree',
   ]);
+  let visit: ReturnType<typeof dressingCells> | undefined;
   void Promise.all([fetch(gameAsset('dressing.json'), { signal }).then((r): Promise<Detail[]> => r.json()), frontage])
     .then(([items, sites]) => {
       if (signal.aborted) return;
-      for (const item of items) {
-        // The seated musician and his easel replace the loose guitar case.
-        if (item[0] === 'busker' && item[1] === 69 && item[2] === 89) continue;
-        // OSM crossing 3100609086 has no road markings. The landing stones
-        // on either side of the bend belong to the graded paving mesh.
-        if (item[0] === 'crossing' && item[1] === 117.95 && item[2] === 62.3) continue;
-        // A second zebra on IJzerenwegstraat would put its tactile
-        // landing inside the corner window. Keep the one by the N2 sign.
-        if (
-          item[0] === 'crossing' &&
-          item[1] === kreatos.duplicateCrossing.x &&
-          item[2] === kreatos.duplicateCrossing.z
-        )
-          continue;
-        // The signed crossing follows the road grade in rectorPaint.
-        if (item[0] === 'crossing' && item[1] === rectorZebra.x && item[2] === rectorZebra.z) continue;
-        // Keep the prefabricated railings clear of the two sluice crossings.
-        if (item[0] === 'bank' && item[1] > -104 && item[1] < -89 && item[2] > -724 && item[2] < -708) continue;
-        // The two parapets replace loose sections of bank on the covered Dijle.
-        if (item[0] === 'bank' && item[1] > -160 && item[1] < -132 && item[2] > -30 && item[2] < 7) continue;
-        // Canal walls, ironwork and street doors are built into the Begijnhof model.
-        if (
-          item[1] > -395 &&
-          item[1] < -177 &&
-          item[2] > 808 &&
-          item[2] < 974 &&
-          (item[0] === 'wall' || (item[0] === 'bank' && item[2] < 912))
-        )
-          continue;
-        if (['scraps', 'bags', 'suitcase'].includes(item[0])) continue;
-        // Keep generic address plates off the customised brewery walls.
-        if (item[0] === 'wall' && item[1] > -80 && item[1] < -26.9 && item[2] > -846.2 && item[2] < -806.2) continue;
-        // The new threshold under the Doc's Bar canopy replaces this tuft.
-        if (item[0] === 'paving' && item[1] === -847.6 && item[2] === -246.47) continue;
-        // The loose slab and tuft at Janseniusstraat 10 intersect Nectar's inset doormat.
-        if (item[0] === 'paving' && item[1] === -461.93 && item[2] === 502.74) continue;
-        // The procedural market awning would otherwise cross the museum doorway.
-        if (item[0] === 'wall' && Math.hypot(item[1] - museum.x, item[2] - museum.z) < 7.3) continue;
-        if (item[0] === 'wall' && sites.hasDisplay(item[1], item[2])) continue;
-        sound.add(item);
-        activity.add(item);
-        prints.add(item);
-        const [type, a, b, yaw, seed] = item;
-        const extra = (k: DetailKind, out: number) =>
-          index.add(a, b, [k, a + out * Math.sin(yaw), b + out * Math.cos(yaw), yaw, seed]);
-        const area = district(a, b);
-        if (type === 'wall' && area === 'vaart' && seed % 7 === 0) continue;
-        if (type === 'river' && seed % 19) continue;
-        if (type === 'wall') {
-          if (seed % 173 === 0) extra('niche', 0);
-          if (area === 'kessel' && seed % 6 === 0) extra('toy', 0.43);
-        }
-        if (type === 'paving') {
-          // The paving runs right up to the doors at Noordoever.
-          // Keep the post and chain out of fitted shop entrances.
+      visit = dressingCells(items, (block) => {
+        for (const item of block) {
+          // The seated musician and his easel replace the loose guitar case.
+          if (item[0] === 'busker' && item[1] === 69 && item[2] === 89) continue;
+          // OSM crossing 3100609086 has no road markings. The landing stones
+          // on either side of the bend belong to the graded paving mesh.
+          if (item[0] === 'crossing' && item[1] === 117.95 && item[2] === 62.3) continue;
+          // A second zebra on IJzerenwegstraat would put its tactile
+          // landing inside the corner window. Keep the one by the N2 sign.
           if (
-            area === 'vaart' &&
-            seed % 11 === 0 &&
-            !sites.hasDisplay(a - 0.28 * Math.sin(yaw), b - 0.28 * Math.cos(yaw))
+            item[0] === 'crossing' &&
+            item[1] === kreatos.duplicateCrossing.x &&
+            item[2] === kreatos.duplicateCrossing.z
           )
-            extra('dock', -0.28);
-          if (area === 'grote') {
-            if (seed % 19 === 0) extra('lantern', -0.14);
             continue;
+          // The signed crossing follows the road grade in rectorPaint.
+          if (item[0] === 'crossing' && item[1] === rectorZebra.x && item[2] === rectorZebra.z) continue;
+          // Keep the prefabricated railings clear of the two sluice crossings.
+          if (item[0] === 'bank' && item[1] > -104 && item[1] < -89 && item[2] > -724 && item[2] < -708) continue;
+          // The two parapets replace loose sections of bank on the covered Dijle.
+          if (item[0] === 'bank' && item[1] > -160 && item[1] < -132 && item[2] > -30 && item[2] < 7) continue;
+          // Canal walls, ironwork and street doors are built into the Begijnhof model.
+          if (
+            item[1] > -395 &&
+            item[1] < -177 &&
+            item[2] > 808 &&
+            item[2] < 974 &&
+            (item[0] === 'wall' || (item[0] === 'bank' && item[2] < 912))
+          )
+            continue;
+          if (['scraps', 'bags', 'suitcase'].includes(item[0])) continue;
+          // Keep generic address plates off the customised brewery walls.
+          if (item[0] === 'wall' && item[1] > -80 && item[1] < -26.9 && item[2] > -846.2 && item[2] < -806.2) continue;
+          // The new threshold under the Doc's Bar canopy replaces this tuft.
+          if (item[0] === 'paving' && item[1] === -847.6 && item[2] === -246.47) continue;
+          // The loose slab and tuft at Janseniusstraat 10 intersect Nectar's inset doormat.
+          if (item[0] === 'paving' && item[1] === -461.93 && item[2] === 502.74) continue;
+          // The procedural market awning would otherwise cross the museum doorway.
+          if (item[0] === 'wall' && Math.hypot(item[1] - museum.x, item[2] - museum.z) < 7.3) continue;
+          if (item[0] === 'wall' && sites.hasDisplay(item[1], item[2])) continue;
+          sound.add(item);
+          activity.add(item);
+          prints.add(item);
+          const [type, a, b, yaw, seed] = item;
+          const extra = (k: DetailKind, out: number) =>
+            index.add(a, b, [k, a + out * Math.sin(yaw), b + out * Math.cos(yaw), yaw, seed]);
+          const area = district(a, b);
+          if (type === 'wall' && area === 'vaart' && seed % 7 === 0) continue;
+          if (type === 'river' && seed % 19) continue;
+          if (type === 'wall') {
+            if (seed % 173 === 0) extra('niche', 0);
+            if (area === 'kessel' && seed % 6 === 0) extra('toy', 0.43);
           }
+          if (type === 'paving') {
+            // The paving runs right up to the doors at Noordoever.
+            // Keep the post and chain out of fitted shop entrances.
+            if (
+              area === 'vaart' &&
+              seed % 11 === 0 &&
+              !sites.hasDisplay(a - 0.28 * Math.sin(yaw), b - 0.28 * Math.cos(yaw))
+            )
+              extra('dock', -0.28);
+            if (area === 'grote') {
+              if (seed % 19 === 0) extra('lantern', -0.14);
+              continue;
+            }
+          }
+          if (type === 'wall') {
+            if (seed % 3 === 0) extra('hardware', 0);
+          }
+          if (type === 'paving' && seed % 5 === 0) extra('leaves', 0);
+          if (!decorations.has(item[0]) || (item[0] === 'tree' && item[4] % 7)) continue;
+          index.add(item[1], item[2], item);
         }
-        if (type === 'wall') {
-          if (seed % 3 === 0) extra('hardware', 0);
-        }
-        if (type === 'paving' && seed % 5 === 0) extra('leaves', 0);
-        if (!decorations.has(item[0]) || (item[0] === 'tree' && item[4] % 7)) continue;
-        index.add(item[1], item[2], item);
-      }
+      }, signal);
       lastX = Infinity;
     })
     .catch((e) => {
@@ -294,6 +298,9 @@ export function livingCity(
     return parkedBikes;
   }
   return {
+    prepare(x: number, z: number) {
+      visit?.(x, z);
+    },
     activity,
     sound,
     update,

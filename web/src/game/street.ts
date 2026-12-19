@@ -4944,6 +4944,7 @@ export function enterStreet(
       onFoot,
     );
     const rhythm = climate?.update(sky.state.time, U.uHour.value, dt, U.uShower.value);
+    living?.prepare(x, z);
     living?.sound.update(audio, x, z, now / 1000, U.uHour.value, rhythm?.rain ?? 0, (a, b) =>
       traversal.soundOccluded(x, z, a, b),
     );
