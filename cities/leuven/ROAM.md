@@ -608,6 +608,12 @@ node --import tsx cities/leuven/bake/verify-bar-exposure.mjs http://127.0.0.1:87
 node --import tsx cities/leuven/bake/verify-pepas-light.mjs http://127.0.0.1:8787 shots/pepas-light
 ```
 
+## Leaves in Sint-Donatuspark
+
+[Look up through the canopy](https://leuven.site/?roam=176.66,520.48,-1.06&camera=first&pitch=0.53&light=morning&torch=off). Choose **Full motion** and **Clear**. Watch one spray against the sky. Its stem follows the bough and its tips turn in the gust. Rain dampens that smaller movement. Select **Reduced motion** to hold the canopy still.
+
+Run `npm test -- cities/leuven/tests/leafBend.test.ts` to check the attachment points in both tree meshes. With the game running locally, `node --import tsx cities/leuven/bake/verify-leaf-bend.mjs http://localhost:8787 shots/leaf-bend` compares the same trees with and without tip movement on High and Mini. It checks still air, the wind clock wrapping and the shared wind and distance inputs for shadows.
+
 ## Morning mist in Sint-Donatuspark
 
 [Stand beside the pond](https://leuven.site/?roam=176.66,520.48,-1.42&camera=first&pitch=0.25&light=morning&torch=off). Choose **Clear**, turn slowly from the path towards the [upper canopy](https://leuven.site/?roam=176.66,520.48,-1.06&camera=first&pitch=0.53&light=morning&torch=off) and stop. Check that the light between the branches stays still and that nearby people keep their outlines. In a shop the shafts fade as both you and the camera cross the threshold.

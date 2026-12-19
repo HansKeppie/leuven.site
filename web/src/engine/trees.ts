@@ -87,6 +87,25 @@ const streetTreeVertex =
   `
 ${STREET_GUST}
 uniform vec4 uStreetWind;
+uniform float uShower;
+uniform vec3 uStreetTreeRange;
+// Both tip vertices of each spray share a canopy normal. Use it for
+// branch phase so the two triangles stay together. The range origin
+// is the player even when drawing a shadow or the rear-view mirror.
+vec3 leafBend(vec2 card,vec3 branch,float seed,float gust,vec2 root){
+  if(card.y<.5||uStreetWind.w<=0.) return vec3(0.);
+  vec2 offset=root-uStreetTreeRange.xy;
+  float d2=dot(offset,offset);
+  if(d2>=2304.) return vec3(0.);
+  float phase=dot(branch,vec3(3.2,5.1,-3.7))+6.28*seed;
+  float beat=sin(7.31*uStreetWind.z+phase)+.42*sin(12.63*uStreetWind.z-1.6*phase);
+  float flex=uStreetWind.w*(.16+.84*smoothstep(.04,1.18,abs(gust)));
+  flex*=(1.-.26*uShower)*(1.-smoothstep(144.,2304.,d2));
+  vec2 along=uStreetWind.xy;
+  vec2 side=vec2(-along.y,along.x);
+  vec2 drift=.0032*along*beat+.0024*side*sin(8.27*uStreetWind.z-phase);
+  return flex*vec3(drift.x,.0042*beat,drift.y);
+}
 attribute vec4 tree;
 attribute float pruning;
 varying vec2 vUV;
@@ -117,8 +136,12 @@ void main(){
   float gust=streetGust(tree.xz,uStreetWind.xy,t);
   float sway=gust+.16*sin(1.12*t+seed*6.28+position.y*4.);
   p.xz+=uStreetWind.xy*(uStreetWind.w*.009*sway*position.y*position.y);
-  vLocal=position; vW=tree.xyz+p*tree.w; vN=vec3(0.);
+  vec3 bend=leafBend(uv,normal,seed,gust,tree.xz);
+  vLocal=position; vW=tree.xyz+(p+bend)*tree.w; vN=vec3(0.);
   vN.xz=rotate*normal.xz; vN.y=normal.y;
+  // Tilt the tip normal with the moving edge of the spray.
+  vec2 tilt=6.*(bend.xz-uStreetWind.xy*bend.y);
+  vN+=vec3(tilt.x*vN.y,-dot(tilt,vN.xz),tilt.y*vN.y);
   vShade=seed; vUV=uv;
   gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);
 }`;
@@ -161,7 +184,7 @@ void main(){
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
 }`;
 
-function streetTreeGeometry(grove = false) {
+export function streetTreeGeometry(grove = false) {
   const capacity = grove ? GROVE_LIMIT : STREET_TREE_LIMIT;
   const pos: number[] = [],
     uv: number[] = [],
@@ -292,7 +315,10 @@ export class StreetTrees {
     const barkScan = { value: null as THREE.Texture | null };
     const barkNormals = { value: null as THREE.Texture | null };
     const barkReady = { value: 0 };
-    const uniforms = { ...U, uStreetWind: streetWind, leafAtlas, barkScan, barkNormals, barkReady };
+    const uniforms = {
+      ...U, uStreetWind: streetWind, uStreetTreeRange: treeUniforms.uStreetTreeRange,
+      leafAtlas, barkScan, barkNormals, barkReady,
+    };
     const material = new THREE.ShaderMaterial({
       uniforms,
       vertexShader: streetTreeVertex,
