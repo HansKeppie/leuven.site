@@ -211,6 +211,8 @@ node --import tsx cities/leuven/bake/verify-window-water.mjs http://localhost:87
 
 [Start beside the green estate](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=third&pitch=-0.16&light=day&torch=off). Walk forward and choose **Drive car**. Pull forward a couple of metres until the prompt changes. Stop with **Space** or **Brake**. Reverse with **S** or pull back on the stick. Brake again when the prompt appears. Try it from the driver's seat with **V**.
 
+When lined up between the bicycle racks, the estate reverses at up to 2 m/s. Hold **Shift** for full reverse. A quick brake tap keeps slowing the car until it stops even if the tap crosses a frame boundary. Holding the brake for 170 ms or more lets you lift off and resume steering under power. The [parking check](bake/verify-station-bay.mjs) records when the cue appears, when the brake event arrives and how far the car travels before stopping. It waits an extra 230 ms on the second attempt.
+
 The [blue bay](../../web/src/game/stationBay.ts) is a practice marking between the bicycle racks. The check mark requires a reverse approach, four tyres inside, a full stop and space to open the door. If someone steps in, wait for the bay to clear. Pull forward to retry at any time. Leaving the car ends the exercise.
 
 ```sh

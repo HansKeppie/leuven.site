@@ -6,7 +6,7 @@ import { along, type Bay, type StreetParking } from './streetParking.ts';
 import { clearPath, type Point, type Explorer, type WalkGrid } from '../../../shared/game.ts';
 import type { SharedVehicle } from '../../../shared/presence.ts';
 import { blocksEntrance } from './vehicleParking.ts';
-import { stationBay as square, stationParking } from './stationBay.ts';
+import { alongBay, stationBay as square, stationParking } from './stationBay.ts';
 import { van } from './van.ts';
 import { takeVanPose, vanPose } from './vanPose.ts';
 import { cabinSeal } from './cabinSound.ts';
@@ -155,6 +155,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   let pedestrianHit: { root: T.Object3D; motion: Passage } | undefined;
   let speed = 0,
     steer = 0,
+    brakeHeld = 0,
     braking = false,
     active = false,
     leaving = false;
@@ -505,11 +506,12 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     // Allow time to step up to the cab without slowing the approach.
     const actionTime = tall && time >= 0 ? dt * 0.828 : dt;
     if (driving) {
+      const parking = car === station && input.forward < 0 && !input.sprint && alongBay(state.x, state.z, state.yaw);
       const steps = Math.max(1, Math.ceil(dt * 120)),
         tick = dt / steps;
       for (let i = 0; i < steps; i++) {
         // Do not feed suspension motion back into the engine.
-        speed = engine.step(speed, input, tick, braking, car.grade());
+        speed = engine.step(speed, input, tick, braking, car.grade(), parking);
         steer = engine.turn;
         if (speed && !roll(nav, road, tick)) {
           engine.hit(speed);
@@ -517,7 +519,11 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
           break;
         }
       }
-      if (!speed || input.brake) braking = false;
+      // A quick key press can straddle a render frame. Keep that stop
+      // request latched just like a tap between frames. A sustained pedal
+      // returns control to the accelerator as soon as the driver lifts.
+      if (braking && input.brake) brakeHeld += dt;
+      if (!speed || brakeHeld >= 0.17) braking = false;
     } else if (motorist) {
       // Preserve the actual wheel angles and roll to rest during
       // the approach. Both characters plant before the reach.
@@ -852,6 +858,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
             : (speed < 0 ? 'Reverse' : 'Driving') + ' · ' + Math.round(Math.abs(speed) * 3.6) + ' km/h';
     },
     brake() {
+      brakeHeld = 0;
       braking = true;
     },
     refresh(revision: number, dt = 0) {

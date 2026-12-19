@@ -10,6 +10,14 @@ const halfLength = 2.76,
   halfWidth = 1.34;
 type Tyre = { px: number; pz: number };
 
+// Walking pace when manoeuvring between these two racks. The driver
+// must still steer and stop. A through road or a turn is outside the bay.
+export function alongBay(x: number, z: number, yaw: number) {
+  const dx = x - stationBay.x, dz = z - stationBay.z;
+  const ahead = dx * c - dz * s;
+  return ahead > -2 && ahead < 7 && Math.abs(dx * s + dz * c) < 0.8 && Math.cos(yaw - stationBay.yaw) > 0.96;
+}
+
 export function parkingTrial() {
   let ready = false,
     reverseFrom = -Infinity;

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import * as T from 'three';
-import { parkingTrial, stationBay as bay } from '../../../web/src/game/stationBay.ts';
+import { alongBay, parkingTrial, stationBay as bay } from '../../../web/src/game/stationBay.ts';
 import { parkedCar } from '../../../web/src/game/parkedCar.ts';
 import { dutchNavigation } from '../../../web/src/game/navigationLanguage.ts';
 import { playableGrid } from './playableGrid.ts';
@@ -80,4 +80,51 @@ it('checks the live traffic and service lane again if someone arrives before exi
   expect(scene.getObjectByName('Station parking bay')?.visible).toBe(false);
   car.dispose();
   expect(scene.getObjectByName('Station parking bay')).toBeUndefined();
+});
+
+it.each([15, 30, 60])('allows a deliberate brake tap with or without a held frame at %i Hz', (hz) => {
+  const nav = playableGrid();
+  const road = { traffic: () => [], service: { covers: () => false } };
+  for (const delay of [0, 0.16, 0.3]) {
+    const stops = [];
+    for (const tapFrames of [0, 1, Infinity]) {
+      const car = parkedCar(new T.Scene(), () => 29);
+      const p = { x: 966.463, z: -152.733, yaw: -1.151, pitch: 0, riding: false, velocity: 0 };
+      const hint = () => car.parkingHint(road, car.prompt(p, nav, road), 0);
+      function tick(forward = 0, brake = false) {
+        car.step(p, { ...p, forward, strafe: 0, sprint: false, brake }, nav, road, 1 / hz);
+        return hint();
+      }
+      try {
+        hint();
+        car.action(p);
+        for (let i = 0; i < 5 * hz; i++) tick();
+        for (let i = 0; i < Math.round(0.76 * hz); i++) tick(1);
+        for (let i = 0; i < hz; i++) tick(0, true);
+        let cue = '';
+        for (let i = 0; i < 3 * hz && !cue.startsWith('Brake'); i++) cue = tick(-1);
+        expect(cue).toMatch(/Brake/);
+        for (let i = 0; i < Math.round(delay * hz); i++) tick(-1);
+        car.brake();
+        for (let i = 0; i < hz; i++) tick(0, i < tapFrames);
+        expect(hint(), 'delay ' + delay + ', held frames ' + tapFrames).toBe(success);
+        stops.push(car.root.position.x);
+      } finally {
+        car.dispose();
+      }
+    }
+    expect(Math.max(...stops) - Math.min(...stops)).toBeLessThan(0.001);
+  }
+});
+
+it('keeps the parking pace local to the approach between the station racks', () => {
+  const within = (x: number, z: number, yaw = bay.yaw) => {
+    const p = tyre(x, z);
+    return alongBay(p.px, p.pz, yaw);
+  };
+  expect(within(2.5, 0.1)).toBe(true);
+  expect(within(0, 0)).toBe(true);
+  expect(within(2.5, 1.6)).toBe(false);
+  expect(within(2.5, 0, bay.yaw + 0.6)).toBe(false);
+  expect(within(8, 0)).toBe(false);
 });

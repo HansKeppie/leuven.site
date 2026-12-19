@@ -26,7 +26,7 @@ export class Powertrain {
   impact = 0;
   braking = false;
   constructor(readonly kind: Engine) {}
-  step(speed: number, input: RoadInput, dt: number, brake = false, slope = 0) {
+  step(speed: number, input: RoadInput, dt: number, brake = false, slope = 0, parking = false) {
     const cfg = profiles[this.kind],
       v = Math.abs(speed);
     const two = this.kind === 'mx' || this.kind === 'street';
@@ -75,7 +75,8 @@ export class Powertrain {
     );
     this.impact = Math.max(0, this.impact - 3.7 * dt);
     const top = cfg.top * (this.boosting ? 1.29 : 1) * (rough ? cfg.grip : 1);
-    const target = brake || input.brake ? 0 : Math.max(two ? 0 : -5.5, throttle * (throttle < 0 ? 5.5 : top));
+    const reverse = parking ? 2 : 5.5;
+    const target = brake || input.brake ? 0 : Math.max(two ? 0 : -reverse, throttle * (throttle < 0 ? reverse : top));
     const pull =
       cfg.accel *
       grip *
