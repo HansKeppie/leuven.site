@@ -46,6 +46,7 @@ vertices, faces, details, colours, weights, finishes = [], [], [], [], [], []
 # Vertex tags share the street shader's finish table. They keep each
 # rider, clothing and bicycle in the original single skinned draw.
 CLOTH, SKIN, HAIR, SHELL, METAL, RUBBER = 15, 12, 13, 14, 7, 6
+ANKLE_TAPE = 18
 
 
 def shade(ink, light):
@@ -593,9 +594,11 @@ def leg(index, side):
     loft(hip, [(y, x, r * size, w * size) for y, x, r, w in reversed(rows)], twill, leg_bind, 16, .95)
     seam([(hip[0] + x, hip[1] + y, hip[2] + side * w * size) for y, x, r, w in rows[2:]],
          .0026, shade(denim, 1.35), leg_bind, 5)
-    if index in (0, 2) and side == 1:
-        loft(hip, [(-.727, 0, .052 * size, .047 * size), (-.696, 0, .051 * size, .047 * size)], trim, shin, 12)
-        loft(hip, [(-.715, 0, .054 * size, .048 * size), (-.707, 0, .053 * size, .048 * size)], reflect, shin, 12)
+    if index < 4 and (index % 2 == 0 or side == 1):
+        loft(hip, [(-.727, .001, .055 * size, .051 * size), (-.696, -.004, .053 * size, .049 * size)], trim, shin, 12)
+        start = len(vertices)
+        loft(hip, [(-.719, 0, .057 * size, .053 * size), (-.701, -.003, .055 * size, .051 * size)], reflect, shin, 12)
+        material(start, ANKLE_TAPE)
     loft(hip, [(-0.807, 0, 0.044, 0.044), (-0.772, 0, 0.047, 0.046)], night, shin, 12)
     loft(hip, [(-0.797, 0, 0.046, 0.045), (-0.791, 0, 0.046, 0.046)], trim, shin, 12)
     loft(hip, [(-0.881, 0, 0.034, 0.033), (-0.785, 0, 0.036, 0.035)], cream, shin, 10)

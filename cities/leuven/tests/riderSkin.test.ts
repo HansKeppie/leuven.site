@@ -84,6 +84,24 @@ it.each([0, 1, 2, 3])('keeps rider %i surface finishes when combining the Blende
   }
 });
 
+it.each([0, 1, 2, 3])('keeps the reflective inserts on commuter %i’s moving shins', (style) => {
+  const { geometry, distant, names } = cyclistShape(style);
+  const { finishKind, skinIndex, skinWeight } = geometry.attributes;
+  const bones = new Set<string>();
+  const far = new Set(geometry.index!.array.slice(0, distant!.drawRange.count));
+  for (let i = 0; i < finishKind.count; i++) {
+    if (finishKind.getX(i) !== finish.ankleTape) continue;
+    expect(skinWeight.getX(i)).toBe(1);
+    expect(far.has(i)).toBe(true);
+    bones.add(names[skinIndex.getX(i)]);
+  }
+  expect([...bones].sort()).toEqual(style % 2 ? ['Shin 1'] : ['Shin -1', 'Shin 1']);
+  geometry.dispose();
+  const empty = frameShape(style, true, true);
+  expect(new Set(empty.geometry.attributes.finishKind.array).has(finish.ankleTape)).toBe(false);
+  empty.geometry.dispose();
+});
+
 it('ships independent Blender skins with shared weights over the bending joints', () => {
   const skins = ['Commuter0', 'Commuter1', 'Commuter2', 'Commuter3', 'PlayerKit'].map((name) => riderSkin(scene, name));
   expect(new Set(skins.map((s) => s.geometry)).size).toBe(5);

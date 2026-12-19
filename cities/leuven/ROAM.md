@@ -128,6 +128,17 @@ The [paint shader](../../web/src/engine/roadReturn.ts) estimates the effect for 
 node --import tsx cities/leuven/bake/verify-road-return.mjs http://localhost:8787 shots/road-return
 ```
 
+#### Reflective ankle bands
+
+[Face the oncoming cyclists on Bondgenotenlaan](https://leuven.site/?roam=965,-139.428,1.82002&camera=first&pitch=-0.217&light=night&torch=on). Watch the ankles above the pedals as a rider slows at the crossing. Press **T** to toggle the torch. Each commuter wears a reflective strip on one or both trouser legs.
+
+The [stitching](bake/characters/cyclists.py) follows the shin bones in the same draw as the frame and rider. The [lighting check](bake/verify-ankle-tape.mjs) isolates each band in the driver's view and compares it with a spectator looking across the beam and a driver with the lamp off. The [riding check](bake/verify-cyclists.mjs) follows the cranks through pedalling, coasting and stopping.
+
+```sh
+node --import tsx cities/leuven/bake/verify-ankle-tape.mjs http://localhost:8787 shots/ankle-tape
+node --import tsx cities/leuven/bake/verify-cyclists.mjs http://localhost:8787 shots/cyclists
+```
+
 #### Paint in sunlight and under lamps
 
 [Face the bonnet on Martelarenplein](https://leuven.site/?roam=970.70486,-153.515,2.0944&camera=first&pitch=-0.216&light=day&torch=off). Step sideways to move the sun across the green paint. Follow the wider band of sky along the doors. Set street lighting to Night and drive past the lamps.

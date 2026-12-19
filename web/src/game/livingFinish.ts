@@ -22,6 +22,7 @@ export const finish = {
   outerwear: 15,
   cycleFront: 16,
   cycleRear: 17,
+  ankleTape: 18,
 } as const;
 
 // Wrap the corners of a box without adding triangles to the large flat faces.
@@ -109,7 +110,7 @@ export function propMaterial(reach = 0) {
       tile = undefined;
     }
   });
-  material.customProgramCacheKey = () => 'leuven-props-6-' + reach;
+  material.customProgramCacheKey = () => 'leuven-props-7-' + reach;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uCycleLight = U.uLamps;
     shader.uniforms.uPatina = { value: grain };
@@ -214,6 +215,16 @@ export function propMaterial(reach = 0) {
    }else if(kind==${finish.cycleFront}. || kind==${finish.cycleRear}.){
      vec3 lens=kind==${finish.cycleFront}.?vec3(6.,5.3,3.8):vec3(3.1,.078,.024);
      outgoingLight+=lens*uCycleLight;
+   }else if(kind==${finish.ankleTape}. && uTorch.w>0.){
+     // Return the beam towards its source as the stitched band follows the shin.
+     vec3 ray=vStreetWorld-uTorch.xyz;
+     float d2=max(.01,dot(ray,ray));
+     vec3 dir=ray*inversesqrt(d2);
+     float beam=streetBeam(dir,dot(dir,uTorchDir))*uTorch.w/(16.+d2);
+     vec3 n=transformDirectionByInverseViewMatrix(normal,viewMatrix);
+     float facing=smoothstep(.05,.46,dot(-dir,n));
+     float back=smoothstep(.957,.998,dot(normalize(vStreetWorld-cameraPosition),dir));
+     outgoingLight+=vec3(.94,1.,.84)*2.6*facing*back*(1.-smoothstep(1225.,2500.,d2))*beam/(.5+beam);
    }
    ${reach ? `if(length(vViewPosition)>${reach}.0-9.*fract(dot(gl_FragCoord.xy,vec2(.75487766,.56984029)))) discard;` : ''}
    #include <opaque_fragment>
