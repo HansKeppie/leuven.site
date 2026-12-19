@@ -27,6 +27,8 @@ const aoSource = /* glsl */ `
  *
  * The edge stage belongs to a display mode. Its shader and target are made the first time a mode asks for it.
  */
+export type GlassOverlay = (r: THREE.WebGLRenderer, cam: THREE.PerspectiveCamera, colour: THREE.Texture, depth: THREE.DepthTexture, exposure: number) => void;
+
 export class Post {
   private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private scene = new THREE.Scene(); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   rt!: THREE.WebGLRenderTarget; refl!: THREE.WebGLRenderTarget; private ao!: THREE.WebGLRenderTarget; private ao2!: THREE.WebGLRenderTarget; private ldr!: THREE.WebGLRenderTarget;
@@ -368,7 +370,7 @@ export class Post {
   }
 
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }
-  render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, o: { night: number; soft: number; dist: number; time: number; expo: number; flash: number; mistGain?: number; contactAO?: boolean }) {
+  render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, o: { night: number; soft: number; dist: number; time: number; expo: number; flash: number; mistGain?: number; contactAO?: boolean }, glass?: GlassOverlay) {
     const r = this.r; r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); const D = this.rt.depthTexture;
     const aoEnabled = this.aoOn || o.contactAO;
     if (aoEnabled) {
@@ -400,6 +402,9 @@ export class Post {
     u.eye.value.setFromMatrixPosition(cam.matrixWorld);
     u.bloom.value = this.bloomOn ? (0.012 + 0.03 * o.night) * this.glow.gain : 0; u.aoK.value = aoEnabled ? (o.contactAO ? .69 : 1 - 0.4 * o.night) : 0; u.night.value = o.night; u.soft.value = Math.max(o.night, o.soft); u.dof.value = this.dof * this.dofMax; u.time.value = o.time; u.expo.value = o.expo; u.near.value = cam.near; u.far.value = cam.far; u.foc.value = o.dist; u.flash.value = o.flash;
     this.pass(this.mGrade, this.ldr);
+    // The full-size graded target is bound now. The street depth and
+    // filtered half-size colour are both safe to sample without a copy.
+    if (glass && D) glass(r, cam, this.mips[0].texture, D, o.expo);
     let out = this.ldr; if (this.edgeK > 0 && this.edges) { try { out = this.drawEdges(cam, this.edges, o.time, o.dist); } catch (e) { console.warn('edge stage off:', e); this.edges = null; this.edgeK = 0; this.edgeFailed = true; } }
     const f = this.mFinal.uniforms; f.t.value = out.texture; f.px.value.set(1 / this.w, 1 / this.h); f.sharp.value = this.sharp; this.pass(this.mFinal, null);
   }

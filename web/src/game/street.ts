@@ -5432,7 +5432,7 @@ export function enterStreet(
       } finally {
         en.city.group.visible = true;
       }
-    } else if (drawStreet) en.post.render(scene, cam, renderOptions);
+    } else if (drawStreet) en.post.render(scene, cam, renderOptions, driver ? car.driven?.screen?.lens.draw : undefined);
     if (firstTurn && drawStreet) {
       firstTurn = false;
       // A narrow turn at K1 still exposes a crossing, the Spoed sign

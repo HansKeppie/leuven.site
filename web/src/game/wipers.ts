@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { U } from '../engine/env.ts';
 import { rainCover, visibleRain } from '../engine/rainCover.ts';
+import { windLens, growth, outward as out, returning as back } from './windLens.ts';
 import { finish, propModel } from './livingFinish.ts';
 
 // Metres in the plane of the glass, measured left and uphill from its sill.
@@ -10,9 +11,7 @@ const sill = 0.036,
   tip = 0.679;
 const rest = 0.098,
   arc = 1.56;
-const out = 0.64,
-  back = 0.72,
-  stroke = out + back;
+const stroke = out + back;
 
 export function bladeAngle(seconds: number) {
   const phase = seconds < out ? seconds / out : Math.max(0, (stroke - seconds) / back);
@@ -81,7 +80,8 @@ function drops(height: number, halfBottom: number, halfTop: number) {
     vertexShader: `
     ${rainCover}
     attribute vec4 bead;
-    uniform float clock,previous,angle,wet,mode;
+    ${growth}
+    uniform float angle;
     varying vec2 uvDrop;
     varying float ridge,opacity;
     void main(){
@@ -104,13 +104,7 @@ function drops(height: number, halfBottom: number, halfTop: number) {
         float gather=falling?.72*smoothstep(-.4,-.08,turn):smoothstep(.06,.48,clock);
         opacity=mode>0.?gather*(1.-smoothstep(0.,.32,turn)):0.;
       }else{
-        float f=bead.w;
-        if(f>=0. && mode!=0.){
-          float first=f*${out},last=${stroke}-f*${back};
-          float elapsed=clock-(clock>=last?last:first);
-          if(clock<first) elapsed=previous>0.?clock+previous-last:1000.;
-          opacity=mode<0.?0.:smoothstep(.04,.44+bead.z*78.,elapsed*wet);
-        }
+        opacity=dropGrowth(bead);
         p+=position.xy*bead.z*sqrt(opacity);
       }
       vec4 local=vec4(p,.002,1.);
@@ -164,9 +158,11 @@ export function wipers(glass: T.Mesh, metal: T.Material) {
   });
   frame.add(film);
   glass.add(frame);
+  const lens = windLens(film);
   let time = 0;
   return {
     mesh: film,
+    lens,
     update(dt: number, driving: boolean, still: boolean, mini: boolean, near: boolean) {
       const wet = U.uShower.value;
       frame.visible = near;
@@ -195,6 +191,7 @@ export function wipers(glass: T.Mesh, metal: T.Material) {
     dispose() {
       frame.removeFromParent();
       strip.dispose();
+      lens.dispose();
       film.geometry.dispose();
       film.material.dispose();
     },

@@ -206,6 +206,16 @@ npm test -- cities/leuven/tests/wipers.test.ts
 node --import tsx cities/leuven/bake/verify-wipers.mjs http://localhost:8787 shots/wipers
 ```
 
+#### Street lights in the drops
+
+Use the [windscreen wiper view](#windscreen-wipers) and watch the larger beads at the edge as a light passes. Each [drop](../../web/src/game/windLens.ts) shows an inverted patch of the filtered street. The driver sees it on wet glass with full motion. The renderer samples the first half-size bloom level after grading and tests the source and destination against the main depth buffer. This leaves the mirror and steering wheel alone.
+
+The [browser check](bake/verify-wind-lens.mjs) puts a red and a blue light behind a bead, checks the reversal, blocks the whole view and checks the swept area. On a local M4, 16 alternating GPU batches of 18 draws gave about 0.004 ms per extra draw at 1440 × 900. Copying the half-size image first took about 0.10 ms per draw. At 320 × 680 on the same machine the results were about 0.001 and 0.079 ms. These isolated draws exclude the rest of the frame.
+
+```sh
+node --import tsx cities/leuven/bake/verify-wind-lens.mjs http://localhost:8787 shots/wind-lens
+```
+
 #### Rain on the side window
 
 [Stand beside the green estate](https://leuven.site/?roam=967.097,-153.717,-2.72159&camera=first&pitch=-0.31&light=day&torch=off) and choose **Rain**. Look along the top seal for small drops. Larger ones roll down, collect beads and leave a narrow trail. Choose **Drive car** and watch the glass swing out. Brake to bend the moving trails forward. **Reduced motion** holds the beads still. The shared roof check hides them below the ring.
