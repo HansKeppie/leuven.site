@@ -15,7 +15,7 @@ try {
   await page.addInitScript(() => {
     sessionStorage.setItem('lb.force', '1');
     localStorage.setItem('lb.quality', '"mini"');
-    localStorage.setItem('leuven.multiplayer', 'off');
+    localStorage.setItem('leuven.multiplayer', 'on');
     localStorage.setItem('leuven.language.v1', 'en');
     localStorage.setItem('leuven.postcards.v1', '["kerk"]');
   });
@@ -37,6 +37,18 @@ try {
     assert.ok(box, selector);
     return { x: box.x + box.width / 2, y: box.y + box.height / 2, id };
   };
+  async function spread() {
+    const a = await center('.street-actions > button:nth-child(3)', 1);
+    const b = await center('.street-actions > details > summary', 2);
+    await touch('touchStart', a, b);
+    for (let step = 0; step < 8; step++) {
+      a.x -= 9;
+      b.x += 5;
+      await touch('touchMove', a, b);
+    }
+    await touch('touchEnd');
+    await page.waitForTimeout(250);
+  }
   const viewport = () => page.evaluate(() => [visualViewport.scale, visualViewport.offsetLeft, visualViewport.offsetTop]);
   const thumb = () => page.locator('.stick-thumb').evaluate(el => el.style.transform);
   for (const [width, height] of [[320, 640], [640, 320]]) {
@@ -70,16 +82,7 @@ try {
     assert.deepEqual(await viewport(), initial);
 
     // Begin a spread on the camera label and the neighbouring control.
-    const a = await center('.street-actions > button:nth-child(3)', 1);
-    const b = await center('.street-actions > details > summary', 2);
-    await touch('touchStart', a, b);
-    for (let step = 0; step < 8; step++) {
-      a.x -= 9;
-      b.x += 5;
-      await touch('touchMove', a, b);
-    }
-    await touch('touchEnd');
-    await page.waitForTimeout(250);
+    await spread();
     assert.deepEqual(await viewport(), initial, 'Pinch changed the page viewport');
     assert.equal(await page.locator('.roam-options').evaluate(el => el.open), false);
 
@@ -94,6 +97,28 @@ try {
     assert.deepEqual(await viewport(), initial);
     console.log('Three fingers, cancellation, pinch and crossing', width);
   }
+  // Only the local server is connected. Leave the chat draft unsent.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.locator('.roam-chat-toggle').tap();
+  const draft = page.getByRole('textbox', { name: 'Message' });
+  await draft.fill('Station');
+  await draft.evaluate(el => el.setSelectionRange(0, 3));
+  assert.deepEqual(await draft.evaluate(el => [el.selectionStart, el.selectionEnd, getComputedStyle(el).userSelect]), [0, 3, 'text']);
+  await page.locator('.chat-close').tap();
+  await page.locator('.roam-options > summary').tap();
+  const menu = page.locator('.roam-options > div');
+  const box = await menu.boundingBox();
+  assert.ok(box);
+  const finger = { x: box.x + 7, y: box.y + box.height * 0.8, id: 1 };
+  await touch('touchStart', finger);
+  for (let i = 0; i < 6; i++) {
+    finger.y -= 16;
+    await touch('touchMove', finger);
+  }
+  await touch('touchEnd');
+  await page.waitForFunction(() => document.querySelector('.roam-options > div').scrollTop > 0, null, { timeout: 5000 });
+  await page.locator('.roam-options > summary').tap();
+  console.log('Chat selection and settings scroll');
   // Exercise native click delivery before the long-press check intercepts it.
   await page.evaluate(() => {
     window.addEventListener('click', event => {
@@ -159,6 +184,12 @@ try {
     }
   }
   assert.equal(await page.evaluate(() => localStorage.getItem('leuven.postcards.v1')), '["kerk"]');
+  // The check must actually detect a browser that takes over the gesture.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addStyleTag({ content: '.street-actions > button, .street-actions > details > summary { touch-action: auto !important }' });
+  await spread();
+  await page.waitForFunction(() => visualViewport.scale > 1.05, null, { timeout: 5000 });
+  console.log('Negative control zoomed to', (await viewport())[0]);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

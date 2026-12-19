@@ -24,4 +24,5 @@ until grep -Fq "server on http://localhost:$PORT" "$out/server.log" && curl -fs 
   sleep 1
 done
 node cities/leuven/bake/verify-street-shaders.mjs "$url" "$out/shaders"
+node cities/leuven/bake/verify-phone-buttons.mjs "$url"
 node cities/leuven/bake/verify-touch-regression.mjs "$url" "$out"
