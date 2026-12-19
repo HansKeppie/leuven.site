@@ -786,6 +786,18 @@ node --import tsx cities/leuven/bake/verify-slat-filter.mjs http://localhost:878
 node --import tsx cities/leuven/bake/profile-motorcycle-turn.mjs http://127.0.0.1:8787 3 --campus > shots/campus-turn.jsonl
 ```
 
+#### First second at K1
+
+The [startup profiler](bake/profile-street-start.mjs) opens a fresh local Chrome process for each visit and alternates high and mini. Start with the uninstrumented build. Compare the time to the first render, its cost, the longest interval between the next 64 draws and the 95th percentile. All times are in milliseconds. Use a separate run to attribute delays because CPU sampling and GL timing change when work finishes.
+
+```sh
+node cities/leuven/bake/profile-street-start.mjs http://127.0.0.1:8787 3 > shots/k1-first.jsonl
+node_modules/.bin/vite build --config web/vite.config.ts --sourcemap hidden --outDir "$PWD/shots/k1-build"
+node cities/leuven/bake/profile-street-start.mjs http://127.0.0.1:8787 3 shots/k1-cpu shots/k1-build > shots/k1-detail.jsonl
+```
+
+In the detailed run, `early` groups the first second of CPU samples by the outermost call. The five longest gaps appear in `hitch` with that interval's samples and the slowest measured GL call on a mesh. The capture directory holds the raw profiles, long animation frames and timing spans. The GL spans sit inside the rendering spans and can overlap sampled CPU time. Compare them on the same timeline. The optional build directory supplies the exact client code and matching source maps. City data still comes from the local server.
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.

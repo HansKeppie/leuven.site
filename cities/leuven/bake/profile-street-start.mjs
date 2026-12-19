@@ -1,0 +1,250 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { SourceMap } from 'node:module';
+import { existsSync, readFileSync } from 'node:fs';
+
+// Local builds only. Run without a capture directory for the baseline.
+// A capture directory enables CPU samples, GL timings and long frames.
+// An optional Vite build with hidden source maps names the sampled code.
+const [origin = 'http://127.0.0.1:8787', runs = '1', out, build] = process.argv.slice(2);
+assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
+assert.ok(Number.isInteger(+runs) && +runs > 0);
+if (out) await mkdir(out, { recursive: true });
+
+// Install before the engine is exposed. Track when each frame starts,
+// when the renderer receives it, and how much time passes between them.
+// GL calls are nested inside passes. Never force a sync or sum nested spans.
+function setup({ tier, detail }) {
+  sessionStorage.setItem('lb.force', '1');
+  localStorage.setItem('lb.quality', JSON.stringify(tier));
+  localStorage.setItem('leuven.multiplayer', 'off');
+  localStorage.setItem('leuven.language.v1', 'en');
+  const draws = [],
+    spans = [],
+    long = [];
+  let engine, current, mesh;
+  const now = () => performance.now();
+  if (detail) {
+    if (PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')) {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries())
+          long.push({ at: e.startTime, ms: e.duration, blocked: e.blockingDuration, render: e.renderStart });
+      }).observe({ type: 'long-animation-frame' });
+    }
+    const idle = window.requestIdleCallback;
+    if (idle)
+      window.requestIdleCallback = (fn, options) =>
+        idle((deadline) => {
+          const at = now();
+          fn(deadline);
+          spans.push({ name: 'idle', at, ms: now() - at });
+        }, options);
+  }
+  function time(obj, name) {
+    const original = obj[name];
+    if (typeof original !== 'function') return;
+    obj[name] = function (...args) {
+      const at = now();
+      const value = original.apply(this, args);
+      const ms = now() - at;
+      if (ms >= 0.5) {
+        const label =
+          mesh &&
+          (mesh.name || mesh.parent?.name || mesh.material?.name || Object.keys(mesh.geometry.attributes).join(' '));
+        spans.push({ name, at, ms, mesh: label });
+      }
+      return value;
+    };
+  }
+  Object.defineProperty(window, 'lb', {
+    configurable: true,
+    get: () => current,
+    set(value) {
+      current = value;
+      if (!value?.e?.post || value.e === engine) return;
+      engine = value.e;
+      const { post, r } = engine;
+      const render = post.render;
+      if (detail) {
+        for (const name of ['frame', 'shadow', 'streetReflection']) time(engine, name);
+        time(engine.city, 'update');
+        for (const name of ['initTexture', 'render', 'compile', 'setRenderTarget']) time(r, name);
+        const direct = r.renderBufferDirect;
+        r.renderBufferDirect = function (camera, scene, g, m, o, group) {
+          mesh = o;
+          try {
+            return direct.call(this, camera, scene, g, m, o, group);
+          } finally {
+            mesh = undefined;
+          }
+        };
+        const gl = r.getContext();
+        for (const name of [
+          'texSubImage2D',
+          'texImage2D',
+          'bufferData',
+          'bufferSubData',
+          'linkProgram',
+          'compileShader',
+          'getProgramParameter',
+          'getUniformLocation',
+          'getProgramInfoLog',
+          'getShaderInfoLog',
+          'getAttribLocation',
+        ])
+          time(gl, name);
+      }
+      post.render = function (...args) {
+        if (!engine.streetFrame) return render.apply(this, args);
+        const at = now();
+        const ret = render.apply(this, args);
+        draws.push({
+          at,
+          ms: now() - at,
+          calls: r.info.render.calls,
+          programs: r.info.programs.length,
+          textures: r.info.memory.textures,
+        });
+        return ret;
+      };
+      window.arrival = { draws, long, spans };
+    },
+  });
+}
+
+// Attribute samples to the outermost application call. Using a single
+// category per sample keeps nested loaders from counting the same work
+// twice. V8 timestamps and NavigationStart use the same monotonic clock.
+function samples(profile, epoch) {
+  const files = new Map(),
+    byId = new Map(),
+    parent = new Map();
+  for (const n of profile.nodes) {
+    byId.set(n.id, n.callFrame);
+    for (const child of n.children ?? []) parent.set(child, n.id);
+  }
+  function label(node) {
+    const f = byId.get(node);
+    const file = f.url.split('/').pop();
+    if (build && file.endsWith('.js')) {
+      if (!files.has(file)) {
+        const path = join(build, 'assets', file + '.map');
+        files.set(file, existsSync(path) ? new SourceMap(JSON.parse(readFileSync(path, 'utf8'))) : null);
+      }
+      const entry = files.get(file)?.findEntry(f.lineNumber, f.columnNumber);
+      if (entry?.originalSource) return entry.originalSource.split('/').pop() + ':' + (entry.originalLine + 1);
+    }
+    return f.functionName || file || '(anonymous)';
+  }
+  const elapsed = new Map();
+  const names = new Map();
+  return (start, end) => {
+    elapsed.clear();
+    let at = profile.startTime / 1000 - epoch;
+    for (const [i, id] of profile.samples.entries()) {
+      const from = at;
+      at += profile.timeDeltas[i] / 1000;
+      const ms = Math.min(end, at) - Math.max(start, from);
+      if (ms <= 0) continue;
+      let node = id;
+      while (parent.has(node) && parent.has(parent.get(node))) node = parent.get(node);
+      if (!names.has(node)) names.set(node, label(node));
+      const key = names.get(node);
+      elapsed.set(key, (elapsed.get(key) ?? 0) + ms);
+    }
+    return [...elapsed.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  };
+}
+async function start(tier, trial) {
+  const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL ?? 'chrome' });
+  try {
+    const page = await browser.newPage({
+      viewport: tier === 'mini' ? { width: 320, height: 680 } : { width: 1120, height: 710 },
+      hasTouch: tier === 'mini',
+    });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => {
+      if (/shader error|webgl.*invalid/i.test(m.text())) errors.push(m.text());
+    });
+    await page.addInitScript(setup, { tier, detail: !!out });
+    if (build)
+      await page.route('**/*', (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === '/' || path.startsWith('/assets/'))
+          return route.fulfill({ path: join(build, path === '/' ? 'index.html' : path) });
+        return route.continue();
+      });
+    const cdp = out && (await page.context().newCDPSession(page));
+    if (cdp) {
+      await cdp.send('Performance.enable');
+      await cdp.send('Profiler.enable');
+      await cdp.send('Profiler.setSamplingInterval', { interval: 250 });
+      await cdp.send('Profiler.start');
+    }
+    await page.goto(origin + '/?roam=-1972.61316,344.61557,1.12170&camera=first&pitch=.16&light=day&torch=off', {
+      waitUntil: 'domcontentloaded',
+    });
+    await page.waitForFunction(
+      () => window.arrival?.draws.length >= 65 && performance.now() - window.arrival.draws[0].at >= 1050,
+    );
+    const result = await page.evaluate(() => window.arrival);
+    assert.deepEqual(errors, []);
+    const { draws, spans, long } = result;
+    assert.ok(draws[0].calls > 0 && draws[0].programs > 0);
+    assert.ok(draws.slice(1).every((d, i) => d.at >= draws[i].at));
+    let profileData;
+    if (cdp) {
+      const { profile } = await cdp.send('Profiler.stop');
+      const { metrics } = await cdp.send('Performance.getMetrics');
+      const epoch = metrics.find((m) => m.name === 'NavigationStart').value * 1000;
+      assert.ok(Number.isFinite(epoch) && profile.samples?.length > 0);
+      profileData = { profile, epoch };
+      await writeFile(join(out, tier + '-' + trial + '.json'), JSON.stringify({ ...result, profile, epoch }));
+    }
+    const frames = draws
+      .slice(1, 65)
+      .map((d, i) => ({
+        after: i + 1,
+        gap: d.at - draws[i].at,
+        render: draws[i].ms,
+        programs: d.programs - draws[i].programs,
+        textures: d.textures - draws[i].textures,
+      }));
+    frames.sort((a, b) => b.gap - a.gap);
+    const peak = frames[0],
+      from = draws[peak.after - 1].at;
+    const costs = spans.filter((s) => s.at >= from && s.at < from + peak.gap).sort((a, b) => b.ms - a.ms);
+    const idle = spans.find((s) => s.name === 'idle' && s.at > draws[0].at);
+    const measure = profileData && samples(profileData.profile, profileData.epoch);
+    const early = measure?.(draws[0].at, draws[0].at + 1000);
+    const hitch =
+      measure &&
+      frames.slice(0, 5).map((f) => {
+        const start = draws[f.after - 1].at;
+        const gl = spans.filter((s) => s.at >= start && s.at < start + f.gap && s.mesh).sort((a, b) => b.ms - a.ms)[0];
+        return { after: f.after, gap: f.gap, cpu: measure(start, start + f.gap), gl };
+      });
+    console.log(
+      JSON.stringify({
+        tier,
+        trial,
+        first: draws[0],
+        peak,
+        early,
+        hitch,
+        p95: frames[3].gap,
+        ...(out && {
+          idle: idle?.at,
+          slow: long.filter((s) => s.at + s.ms > draws[0].at && s.at < draws[0].at + 1000).length,
+          costs: costs.slice(0, 5),
+        }),
+      }),
+    );
+  } finally {
+    await browser.close();
+  }
+}
+for (let i = 0; i < +runs; i++) for (const tier of i % 2 ? ['mini', 'high'] : ['high', 'mini']) await start(tier, i);
