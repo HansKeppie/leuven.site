@@ -1,14 +1,20 @@
 /** Fetches and decodes tiles off the main thread. */
+import { fitDecks, type DeckTerrain } from './bridgeDecks.ts';
 import { decodeTile } from './codec.ts';
 import { drapeOverlay } from './drapeOverlay.ts';
 import { streetBlocks } from './streetBlocks.ts';
 import { roofNormals } from './roofNormals.ts';
 const post = postMessage as unknown as (m: unknown, t?: Transferable[]) => void;
-onmessage = async (e: MessageEvent<{ id: number; url: string; streetOverlay?: boolean; blockTileSize?: number; roofs?: 'render' | 'collision' }>) => {
+onmessage = async (e: MessageEvent<{ id: number; url: string; decks?: DeckTerrain; streetOverlay?: boolean; blockTileSize?: number; roofs?: 'render' | 'collision' }>) => {
   const { id, url, streetOverlay, roofs } = e.data;
   try {
     const r = await fetch(url);
     if (!r.ok) throw new Error(String(r.status));
+    if (e.data.decks) {
+      const s = fitDecks(await r.arrayBuffer(), e.data.decks);
+      post({ id, s }, [s.road.buffer, s.ring.buffer]);
+      return;
+    }
     const { head, s } = decodeTile(await r.arrayBuffer(), !!roofs);
     if (streetOverlay) Object.assign(s, drapeOverlay(s));
     if (roofs === 'render') {

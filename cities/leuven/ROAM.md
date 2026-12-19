@@ -829,6 +829,19 @@ node --import tsx cities/leuven/bake/verify-clinic-route.mjs http://localhost:87
 node --import tsx cities/leuven/bake/verify-rennes-ride.mjs http://localhost:8787 shots/dressing-ride
 ```
 
+#### Fitting the bridge approaches
+
+After requesting the landing tile, the browser sends a copy of the height grid to a [tile worker](../../web/src/engine/tile.worker.ts). The worker [fits the roads](../../web/src/engine/bridgeDecks.ts) with the same terrain samples and approach code as the server. It returns two buffers, one for the full surface and one for the upper lanes. A walk that ends during the request ignores the result. The next walk can use the completed fit.
+
+Compare the transferred arrays with the server calculation on the installed map. At [Brusselsepoort](https://leuven.site/?roam=-1199.68441,-365.86039,1.12651&level=upper&camera=first&pitch=-0.22&light=day&torch=off), reload both levels before riding in each direction. Repeat at the motorway.
+
+```sh
+npm test -- cities/leuven/tests/bridgeDecks.test.ts
+node --import tsx cities/leuven/bake/verify-bridge-level.mjs http://localhost:8787 shots/deck-level
+node --import tsx cities/leuven/bake/verify-rennes-ride.mjs http://localhost:8787 shots/deck-ride
+node --import tsx cities/leuven/bake/verify-west-bridge.mjs http://localhost:8787 shots/deck-west
+```
+
 ## Station clock at dusk
 
 [Face the station on Martelarenplein](https://leuven.site/?roam=1027.65,-161.95,-1.3214&light=dusk) and look up above the central doors. The dial lights up with the street lamps. The hands keep Brussels time when you change the light in Settings.

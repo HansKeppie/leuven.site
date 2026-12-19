@@ -401,6 +401,7 @@ export function enterStreet(
     signal,
     layouts,
     (x, z) => en.city.height(x, z),
+    en.city.streetDecks(),
     en.city.meta.pedestrianGrades,
     parking.fixtures,
   );

@@ -12,7 +12,8 @@ import { hooverFixtures, onHooverplein } from '../../../shared/hooverplein.ts';
 import { schoolFixtures, atCollege } from '../../../shared/hogeschoolplein.ts';
 import { bruulFixtures, bruulPath } from '../../../shared/bruul.ts';
 import { rectorPaving } from '../../../shared/rector.ts';
-import { leuvenDecks, bridgePath } from '../../../shared/bridgeApproaches.ts';
+import type { StreetDecks } from '../engine/bridgeDecks.ts';
+import { bridgePath } from '../../../shared/bridgeApproaches.ts';
 import { neighbourhoodName } from './oudebaanStreets.ts';
 import { publicPavement, oudebaanFixtures, oudebaanSurface } from '../../../shared/oudebaan.ts';
 import { portalHeight } from '../../../shared/pieterskerk.ts';
@@ -77,7 +78,7 @@ export class Traversal {
   heightRevision = 0;
   private grades?: SurfaceTriangles;
   failed = false;
-  constructor(version: string, signal: AbortSignal, layouts: StreetLayouts, ground: (x: number, z: number) => number, hasGrades = false, furniture = (layouts.living ?? []).flatMap(footprints)) {
+  constructor(version: string, signal: AbortSignal, layouts: StreetLayouts, ground: (x: number, z: number) => number, decks: Promise<StreetDecks | undefined>, hasGrades = false, furniture = (layouts.living ?? []).flatMap(footprints)) {
     this.heverlee = heverleeGrade(ground);
     this.terrace = provinceTerrace(ground);
     const get = (name: string) =>
@@ -126,15 +127,12 @@ export class Traversal {
         if (grid) setStreetSurface(grid.cells, grid.x, grid.z, grid.width, grid.height, grid.step);
       })
       .catch(() => {});
-    void get('bridge-decks.bin')
-      .then((r) => r.arrayBuffer())
-      .then((buffer) => {
-        const upper: number[] = [];
-        this.decks = new SurfaceTriangles(leuvenDecks(new Float32Array(buffer), ground, upper));
-        this.ring = new SurfaceTriangles(Float32Array.from(upper));
-        this.heightRevision++;
-      })
-      .catch(() => {});
+    void decks.then((surfaces) => {
+      if (!surfaces || signal.aborted) return;
+      this.decks = new SurfaceTriangles(surfaces.road);
+      this.ring = new SurfaceTriangles(surfaces.ring);
+      this.heightRevision++;
+    });
     if (hasGrades)
       void get(PEDESTRIAN_GRADES_FILE)
         .then((r) => r.arrayBuffer())

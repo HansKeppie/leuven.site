@@ -56,6 +56,7 @@ import { waterMaterial, shore } from './water.ts';
 import { streetBankIndices, streetWaterPatches } from './streetWater.ts';
 import { decodeHeight, type Sections } from './codec.ts';
 import { StreetTrees, lampMaterial, treeDepth, treeGeometry, treeMaterial, treeUniforms } from './trees.ts';
+import { deckTerrain, type DeckTerrain, type StreetDecks } from './bridgeDecks.ts';
 import { sampleStreetTerrain } from '../../../shared/streetGround.ts';
 
 export interface CityMeta {
@@ -131,9 +132,29 @@ export class City {
   budget = 260e6;
 
   private workers: Worker[] = []; private jobs = new Map<number, { ok: (d: Decoded) => void; no: (e: unknown) => void }>(); private jid = 0;
-  private decode(url: string, streetOverlay = false, roofs?: 'render' | 'collision', blockTileSize?: number): Promise<Decoded> {
+  private decode(url: string, options: { streetOverlay?: boolean; roofs?: 'render' | 'collision'; blockTileSize?: number; decks?: DeckTerrain } = {}): Promise<Decoded> {
     if (!this.workers.length) for (let i = 0; i < Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 1)); i++) { const w = new Worker(new URL('./tile.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e) => { const j = this.jobs.get(e.data.id); this.jobs.delete(e.data.id); if (e.data.error) j?.no(e.data.error); else j?.ok(e.data); }; this.workers.push(w); }
-    return new Promise((ok, no) => { const id = ++this.jid; this.jobs.set(id, { ok, no }); this.workers[id % this.workers.length].postMessage({ id, url: new URL(url, location.href).href, streetOverlay, roofs, blockTileSize }); });
+    return new Promise((ok, no) => {
+      const id = ++this.jid;
+      this.jobs.set(id, { ok, no });
+      const transfer = options.decks ? [options.decks.heights.buffer] : [];
+      this.workers[id % this.workers.length].postMessage({ id, url: new URL(url, location.href).href, ...options }, transfer);
+    });
+  }
+  // Fitting is per map release, not per walk. A cancelled walk can leave
+  // its request running for the next arrival without changing that walk.
+  private fittedDecks?: Promise<StreetDecks | undefined>;
+  streetDecks() {
+    if (!this.fittedDecks) {
+      const decks = deckTerrain(this.meta, this.heightData);
+      this.fittedDecks = this.decode('/city/bridge-decks.bin?v=' + encodeURIComponent(this.version), { decks })
+        .then(({ s }) => ({ road: s.road, ring: s.ring }))
+        .catch(() => {
+          this.fittedDecks = undefined;
+          return undefined;
+        });
+    }
+    return this.fittedDecks;
   }
   // Packed ground geometry uses pos4 and attr. None of the four
   // programs needs position, normals or a tile to start linking.
@@ -167,12 +188,13 @@ export class City {
   prepareGround(x: number, z: number) {
     this.want(this.get('g', Math.floor(x / 1000), Math.floor(-z / 1000)), 0);
     this.pump();
+    void this.streetDecks();
   }
   /** Read the rendered surface triangles on demand after the render buffers have uploaded. */
   async loadSurfaceTile(kind: 'b' | 'm' | 'g', tx: number, ty: number): Promise<Sections | undefined> {
     const key = `${tx}_${ty}`;
     if (!this.have[kind]?.has(key)) return;
-    const { s } = await this.decode(`/city/${kind}/${key}.bin?v=${this.version}`, false, kind === 'b' && this.meta.city === 'leuven' ? 'collision' : undefined);
+    const { s } = await this.decode(`/city/${kind}/${key}.bin?v=${this.version}`, { roofs: kind === 'b' && this.meta.city === 'leuven' ? 'collision' : undefined });
     // At street scale the overlay and base share the same surface.
     if (kind === 'g' && this.meta.city === 'leuven') delete s.op;
     return s;
@@ -439,8 +461,11 @@ export class City {
       // All of Leuven is walkable. Independently interpolated roads can sink
       // below a slope anywhere, including beyond the detailed centre mask.
       const streetOverlay = t.kind === 'g' && this.meta.city === 'leuven';
-      this.decode(`/city/${t.kind}/${t.tx}_${t.ty}.bin?v=${this.version}`, streetOverlay, t.kind === 'b' && this.meta.city === 'leuven' ? 'render' : undefined,
-        this.meta.city === 'leuven' ? (t.kind === 'f' || t.kind === 'l' ? 4000 : 1000) : undefined)
+      this.decode(`/city/${t.kind}/${t.tx}_${t.ty}.bin?v=${this.version}`, {
+        streetOverlay,
+        roofs: t.kind === 'b' && this.meta.city === 'leuven' ? 'render' : undefined,
+        blockTileSize: this.meta.city === 'leuven' ? (t.kind === 'f' || t.kind === 'l' ? 4000 : 1000) : undefined,
+      })
         .then((d) => this.ready.push(() => { this.build(t, d); t.state = 2; this.built++; }))
         .catch(() => { t.fails++; setTimeout(() => { t.state = 0; }, Math.min(30000, 1000 * 2 ** t.fails)); })
         .finally(() => { this.inflight--; });
