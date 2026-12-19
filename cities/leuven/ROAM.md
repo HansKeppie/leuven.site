@@ -153,6 +153,18 @@ npm test -- cities/leuven/tests/cabinLook.test.ts
 node --import tsx cities/leuven/bake/verify-cabin-look.mjs http://localhost:8787 shots/cabin-look
 ```
 
+#### Swinging keys
+
+Try [the green estate](#looking-around-the-cabin) and hold **2** while accelerating gently and braking. Look for the gold L below the ignition on the right of the steering column. It swings towards the windscreen when braking and towards the outside of a turn. In **Reduced motion** it hangs still.
+
+[The key ring](../../web/src/game/keyFob.ts) follows the sprung body. A damped pendulum keeps the length fixed and takes steps of at most 1/240 second. Test the same sequence of starts, turns and stops at 15, 30, 60 and 120 fps. In the browser, check visibility through the spokes, distance to both knees and the hands at full lock.
+
+```sh
+npm test -- cities/leuven/tests/keyFob.test.ts
+node --import tsx cities/leuven/bake/verify-key-fob.mjs http://localhost:8787 shots/key-fob
+node --import tsx cities/leuven/bake/verify-cabin-view.mjs http://localhost:8787 shots/key-hands
+```
+
 #### Sound through the car door
 
 Walk up to [the car at Martelarenplein](#looking-around-the-cabin) in **First person**. Choose **Rain** and raise **Ambience**. Get in, wait for the door to close and step out again. The high hiss of rain and tyres fades as the door shuts. The idle of your own engine stays clear. The chase camera hears the street outside.

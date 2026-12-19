@@ -747,9 +747,11 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     }
   }
   return {
-    windscreen(dt: number, eye: T.Vector3, still: boolean, mini: boolean) {
+    cabinDetails(dt: number, eye: T.Vector3, still: boolean, mini: boolean) {
       const near = station.root.visible && station.root.position.distanceToSquared(eye) < 20 ** 2;
-      station.screen!.update(dt, active && car === station, still, mini, near);
+      const aboard = active && car === station;
+      station.screen!.update(dt, aboard, still, mini, near);
+      station.keys!.update(dt, speed, station.root.rotation.y, aboard && !still, near);
     },
     takePedestrianHit() {
       const event = pedestrianHit;

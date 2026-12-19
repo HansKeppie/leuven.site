@@ -5,6 +5,7 @@ import { axleOffset, rollingTyre, vehicle } from './livingVehicles.ts';
 import { vanModel } from './van.ts';
 import { roadVehicle, wheelContacts } from './roadMotion.ts';
 import { receiveStreetSun } from './streetLighting.ts';
+import { keyBarrel, keyFob } from './keyFob.ts';
 import { wipers } from './wipers.ts';
 import { mirrorMount, mirrorSize } from './rearMirror.ts';
 
@@ -158,6 +159,7 @@ function cabinModel(variant: number) {
   paint(new T.PlaneGeometry(mirrorSize.x, mirrorSize.y).applyMatrix4(mirrorMount), chrome, F.glass);
   rod([.714,1.56,0],[.716,1.69,0],.011,trim);
   rod(hub.toArray(), [0.712, 0.801, hub.z], 0.045, trim, 12);
+  if (variant < 0) keyBarrel(cabin);
   steering.paint(new T.TorusGeometry(radius, 0.017, 8, 42), trim, F.rubber);
   steering.box(0, 0, 0, 0.318, 0.038, 0.024, chrome, F.chrome);
   steering.box(0, -0.093, 0, 0.041, 0.151, 0.031, trim);
@@ -229,6 +231,7 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
   const { root, body } = drive;
   root.name = variant < 0 ? 'Station estate' : 'driving';
   body.add(model.body.clone());
+  const keys = variant < 0 ? keyFob(body) : undefined;
   const screen = variant < 0 ? wipers(body.getObjectByName('Windscreen') as T.Mesh, metal) : undefined;
   const van = slot === 3;
   // The detailed courier shell has its own rear lamp positions.
@@ -260,6 +263,7 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
   return {
     ...drive,
     screen,
+    keys,
     streetMeshes() {
       const pane = body.getObjectByProperty('material', glass) as T.Mesh;
       return [wheelContacts(root)![0].mesh, pane, needles[0]];
@@ -293,6 +297,7 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
     dispose() {
       root.removeFromParent();
       if (body.geometry !== shell) body.geometry.dispose();
+      keys?.dispose();
       screen?.dispose();
       gauge.dispose();
       indicator.dispose();
