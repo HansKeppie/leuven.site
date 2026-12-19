@@ -2186,6 +2186,17 @@ npm test -- cities/leuven/tests/trayShade.test.ts
 node --import tsx cities/leuven/bake/verify-chip-tray.mjs http://127.0.0.1:8787 shots/tray-shade --shade
 ```
 
+#### Handing over a carton
+
+Choose **Full motion** for the [handoff](../../web/src/game/cartonPass.ts). When the symbols match, the customer leans forward, plants one hand beside the bottles and takes the near edge of the box with the other. The tray lowers to keep the table in view. The customer draws the box back and the table shadow fades in. The last portion must land before **Finish shift** appears. **Reduced motion** places the order immediately.
+
+The transfer follows a short scripted arc from the tray to the guest. The initial position is captured once, so looking away never drags the meal. Check a turn, a mid-reach exit through the door, then both tables on touch. The [rig test](tests/cartonPass.test.ts) measures the grip at 15, 30, 60 and 120 fps using the exported seated models.
+
+```sh
+npm test -- cities/leuven/tests/cartonPass.test.ts
+node --import tsx cities/leuven/bake/verify-chip-tray.mjs http://localhost:8787 shots/carton-pass --pass
+```
+
 #### A regular at Pepas
 
 [Enter from Naamsestraat](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) with **E**, press **F** and choose **Serve a regular** on the first ticket. On touch, tap **Enter Pepas**, **Pack orders** and **Serve a regular**. Sam or Jules comes up from the queue. Pick a snack, fries and sauce. **Show the tray** to your customer. A head shake comes with a hint about the row to fix. **Check ticket** keeps your selections. After a nod, choose **Take payment** and **Next visit**.

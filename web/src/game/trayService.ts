@@ -45,27 +45,32 @@ export function trayService(t: Translate, scene: Scene, servedTables: Vector2, f
   function show() {
     if (!run) return;
     const served = near !== undefined && run.done[near];
-    const lead = run.finished
-      ? t('Both orders delivered!')
-      : label(run.side) + ' · ' + t(run.side ? 'Right side' : 'Left side');
-    const detail = t(
-      run.finished
-        ? 'Enjoy your meal!'
-        : miss
-          ? 'Try the other side of the tray.'
-          : served
-            ? 'Go to the other table.'
-            : near === undefined
-              ? 'Walk to the tables under the red sign.'
-              : 'Match the symbol on the table.',
-    );
+    const waiting = run.finished && !tray?.complete;
+    const lead = waiting
+      ? t('Serving the last order…')
+      : run.finished
+        ? t('Both orders delivered!')
+        : label(run.side) + ' · ' + t(run.side ? 'Right side' : 'Left side');
+    const detail = waiting
+      ? ''
+      : t(
+          run.finished
+            ? 'Enjoy your meal!'
+            : miss
+              ? 'Try the other side of the tray.'
+              : served
+                ? 'Go to the other table.'
+                : near === undefined
+                  ? 'Walk to the tables under the red sign.'
+                  : 'Match the symbol on the table.',
+        );
     if (ticket.textContent !== lead) ticket.textContent = lead;
     if (hint.textContent !== detail) hint.textContent = detail;
     note.hidden = false;
     swap.hidden = run.done.some(Boolean);
     const toggle = t('Switch sides (G)');
     if (swap.textContent !== toggle) swap.textContent = toggle;
-    give.hidden = !run.finished && (near === undefined || !!served);
+    give.hidden = waiting || (!run.finished && (near === undefined || !!served));
     const button = run.finished
       ? t('Finish shift (F)')
       : near !== undefined
@@ -96,7 +101,7 @@ export function trayService(t: Translate, scene: Scene, servedTables: Vector2, f
       show();
     },
     hand() {
-      return run && !run.finished ? tray?.hands : undefined;
+      return tray?.carrying ? tray.hands : undefined;
     },
     update(person: Point, height: number | undefined, dt: number) {
       if (!tray || !run) return false;
@@ -110,7 +115,9 @@ export function trayService(t: Translate, scene: Scene, servedTables: Vector2, f
         miss = false;
         show();
       }
+      const complete = tray.complete;
       tray.update(height, dt, run.done, run.side);
+      if (!complete && tray.complete) show();
       return true;
     },
   };

@@ -1,3 +1,4 @@
+import { cartonPass } from './cartonPass.ts';
 import {
   BoxGeometry,
   CapsuleGeometry,
@@ -86,7 +87,8 @@ function carton(i: number, [snack, size, sauce]: number[]) {
 // parent on delivery so the same food stays visible on the table.
 export function chipTray(scene: Scene, tickets: number[][], served = new Vector2()) {
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
-  shadeTray(material, served);
+  const lifted = new Vector2();
+  shadeTray(material, lifted);
   const parts: Mesh[] = [];
   function part(m: Model, name: string, parent: Object3D) {
     const mesh = new Mesh(m.finish(), material);
@@ -122,10 +124,14 @@ export function chipTray(scene: Scene, tickets: number[][], served = new Vector2
     emblem(sign, i, 0.31, 0.008);
     const card = part(sign, 'Pepas table · ' + name, scene);
     const place = shopPoint(tableU, table);
-    return { guest, seat, food, card, place };
+    return { guest, seat, card, place, pass: cartonPass(scene, tray, food, place) };
   });
   receiveStreetSun(tray);
-  let phase = 0;
+  let phase = 0,
+    release = 0,
+    offer = 0,
+    lower = 0,
+    withdraw = 0;
   const hands: Greeting = {
     kind: 'greeting',
     look: 0,
@@ -138,6 +144,11 @@ export function chipTray(scene: Scene, tickets: number[][], served = new Vector2
         phase = (phase + rate * dt * 4.4) % (2 * Math.PI);
         const sway = still ? 0 : 0.007 * Math.min(rate / 3, 1);
         centre.set(sway * Math.sin(phase), (first ? 1.273 : 1.04) + sway * Math.cos(2 * phase), first ? 0.525 : 0.44);
+        // Keep sight of the box over the far rim during the catch. Pull
+        // both palms back together before lifting the remaining portion.
+        const back = Math.max(withdraw, lower);
+        centre.y += 0.017 * release - (first ? 0.074 : 0.035) * offer - (first ? 0.303 : 0.093) * back;
+        centre.z += 0.033 * offer - 0.028 * release - (first ? 0.143 : 0.09) * back;
       },
       grip(owner) {
         owner.localToWorld(tray.position.copy(centre));
@@ -153,21 +164,30 @@ export function chipTray(scene: Scene, tickets: number[][], served = new Vector2
   tray.visible = false;
   return {
     hands,
+    get carrying() {
+      return lower < 1;
+    },
+    get complete() {
+      return tables.every(({ pass }) => pass.landed);
+    },
     update(height: number, dt: number, done: boolean[], active: number) {
-      served.set(Number(done[0]), Number(done[1]));
+      lifted.set(Number(done[0]), Number(done[1]));
+      release = offer = withdraw = 0;
+      lower = done.every(Boolean) ? 1 : 0;
       selected.position.x = active ? -0.108 : 0.108;
-      if (done.every(Boolean)) tray.visible = false;
-      tables.forEach(({ guest, seat, food, card, place }, i) => {
+      tables.forEach(({ guest, seat, pass, card, place }, i) => {
         guest.root.position.set(seat.x, height + 0.079, seat.z);
-        guest.update(dt, 0, false, 'seated');
+        const pose = done[i] ? pass.update(height, dt) : 'seated';
+        guest.update(dt, 0, false, pose);
+        served.setComponent(i, pass.contact);
+        release = Math.max(release, pass.release);
+        offer = Math.max(offer, pass.offer);
+        withdraw = Math.max(withdraw, pass.withdraw);
+        lower = Math.min(lower, pass.lower);
         card.position.set(place.x - 0.201, height + 0.788, place.z - 0.072);
-        if (!done[i]) return;
-        if (food.parent === tray) {
-          scene.add(food);
-          food.rotation.y = Math.PI;
-        }
-        food.position.set(place.x, height + 0.788, place.z);
       });
+      selected.visible = !done.every(Boolean);
+      if (lower === 1) tray.visible = false;
     },
     dispose() {
       for (const { guest } of tables) guest.dispose();

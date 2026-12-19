@@ -246,7 +246,9 @@ export function pedestrian(
       spring?.restore();
       standing?.restore();
       const chair = typeof activity === 'object' && 'chair' in activity ? activity.chair : undefined;
-      const pose = typeof activity === 'string' ? activity : chair && chair.sink > 0.19 ? 'seated' : undefined;
+      const meal = typeof activity === 'object' && 'kind' in activity && activity.kind === 'meal';
+      if (meal) activityRig ??= activityPose(root, root);
+      const pose = typeof activity === 'string' ? activity : meal || (chair && chair.sink > 0.19) ? 'seated' : undefined;
       const jump = typeof activity === 'object' && 'floor' in activity ? activity : undefined;
       const playing = typeof activity === 'object' && 'kind' in activity ? activity : undefined;
       // The pack rides on the torso through both board transitions. Keep it

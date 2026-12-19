@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { lightingWalk } from './lightingWalk.mjs';
 import { chipShop, pepas, shopPoint } from '../../../shared/pepas.ts';
 
-const compare = process.argv.includes('--shade');
+const passing = process.argv.includes('--pass');
+const compare = passing || process.argv.includes('--shade');
 const { trayProbe } = compare ? await import('./trayProbe.mjs') : {};
 
 await lightingWalk(
@@ -37,6 +38,7 @@ await lightingWalk(
         await select('Language / Taal', 'nl');
       } else {
         await arrive(chipShop.approach, pepas);
+        if (passing) await select('Travel motion', 'full');
         await page.keyboard.press('h');
       }
       await press(small ? 'Ga Pepas binnen (E)' : 'Enter Pepas (E)', 'e');
@@ -76,6 +78,10 @@ await lightingWalk(
       );
       for (const [index, name] of ['Kit', 'Lou'].entries()) {
         const d = index ? -0.95 : -2.39;
+        if (passing && !small && index) {
+          await page.keyboard.press('v');
+          await syncAim();
+        }
         await walk(shopPoint(1.265, d));
         await aim(shopPoint(2.69, d), -0.4);
         console.log(tag, name, await position());
@@ -93,6 +99,28 @@ await lightingWalk(
           (name) => window.scene.getObjectByName('Pepas order · ' + name)?.parent === window.scene,
           name,
         );
+        if (passing && !small) {
+          const result = await page.waitForFunction((name) => {
+            const get = (k) => window.scene.getObjectByName('Pepas ' + k + ' · ' + name);
+            const box = get('order'),
+              card = get('table'),
+              guest = window.scene.getObjectByName('Pepas · ' + name);
+            const y = box.position.y - card.position.y;
+            if (y > 0.111 || y < 0.045) return;
+            const arm = guest.getObjectByName('armloL');
+            const palm = arm.localToWorld(arm.position.clone().set(-0.05271, 0.53703, -0.03821));
+            return { y, gap: palm.distanceTo(box.localToWorld(box.position.clone().set(-0.061, 0.041, 0.126))) };
+          }, name);
+          await shot(tag + '-pass-' + name);
+          const contact = await result.jsonValue();
+          console.log('contact', name, contact);
+          assert.ok(contact.gap < 0.025);
+          if (!index) await aim(shopPoint(2.69, -0.95), -0.38);
+        }
+        await page.waitForFunction((name) => {
+          const get = (k) => window.scene.getObjectByName('Pepas ' + k + ' · ' + name);
+          return Math.abs(get('order').position.y - get('table').position.y) < 0.000001;
+        }, name);
         if (compare) {
           await aim(shopPoint(1.974, d), -0.78);
           await trayProbe(page, tag, index + 1);
@@ -107,10 +135,22 @@ await lightingWalk(
         await shot(tag + '-clear');
       }
       if (small) continue;
+      if (passing) {
+        await page.keyboard.press('v');
+        await syncAim();
+      }
       await walk(chipShop.entry);
       await load();
-      await walk(chipShop.point(0, -0.8));
-      await walk(chipShop.approach);
+      if (passing) {
+        await walk(shopPoint(1.265, -0.95));
+        await aim(shopPoint(2.69, -0.95), -0.39);
+        await press('Serve Lou (F)', 'f');
+        await page.waitForFunction(() => window.scene.getObjectByName('Pepas order · Lou')?.parent === window.scene);
+        await press('Back to Naamsestraat (E)', 'e');
+      } else {
+        await walk(chipShop.point(0, -0.8));
+        await walk(chipShop.approach);
+      }
       await note.waitFor({ state: 'hidden' });
       assert.equal(
         await page.evaluate(() => window.scene.children.some((o) => /^Pepas (divided|order|table|·)/.test(o.name))),

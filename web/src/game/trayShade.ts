@@ -16,7 +16,7 @@ export const tableShade = /* glsl */ `
   uniform vec2 uPepasServed;
   ${cartonRadius}
   float tableContact(vec3 p) {
-    if(abs(p.y-.787)>.001 || max(uPepasServed.x,uPepasServed.y)<.5)return 0.;
+    if(abs(p.y-.787)>.001 || max(uPepasServed.x,uPepasServed.y)<=0.)return 0.;
     vec2 dist=abs(vec2(p.z)-vec2(${diners.map((v) => v.table).join(',')}));
     float served=dist.x<dist.y?uPepasServed.x:uPepasServed.y;
     return served*cartonShade(vec2(min(dist.x,dist.y),p.x-${tableU}),.071);
@@ -28,10 +28,10 @@ export const trayBase = 1,
 
 // Only the existing metalwork and the inside floor of each carton receive
 // these contacts. Capsule ends soften the space between the fingers.
-export function shadeTray(material: MeshStandardMaterial, served: Vector2) {
+export function shadeTray(material: MeshStandardMaterial, lifted: Vector2) {
   material.customProgramCacheKey = () => 'Pepas tray 1';
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uPepasServed = { value: served };
+    shader.uniforms.uPepasLifted = { value: lifted };
     shader.vertexShader =
       'attribute float finishKind; varying vec4 vMeal;\n' +
       shader.vertexShader.replace(
@@ -41,7 +41,7 @@ export function shadeTray(material: MeshStandardMaterial, served: Vector2) {
     shader.fragmentShader =
       /* glsl */ `
       varying vec4 vMeal;
-      uniform vec2 uPepasServed;
+      uniform vec2 uPepasLifted;
       ${cartonRadius}
       float mealContact(vec4 p) {
         if(p.w<.5 || p.y<.001)return 0.;
@@ -52,7 +52,7 @@ export function shadeTray(material: MeshStandardMaterial, served: Vector2) {
           float food=1.-smoothstep(.053,.102,length(pile*vec2(.96,1.14)));
           return .65*sauce+.36*food;
         }
-        float carried=1.-(p.x>0.?uPepasServed.x:uPepasServed.y);
+        float carried=1.-(p.x>0.?uPepasLifted.x:uPepasLifted.y);
         float box=abs(p.y-.008)<.0001?cartonShade(vec2(abs(p.x)-.108,p.z),.036)*carried:0.;
         vec2 grip=abs(p.xz)-vec2(.219,.037);
         float hand=.44*(1.-smoothstep(.0,.045,length(vec2(grip.x,max(0.,grip.y)))));

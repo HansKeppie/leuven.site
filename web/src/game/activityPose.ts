@@ -1,3 +1,4 @@
+import type { MealReach } from './cartonPass.ts';
 import type { Greeting } from './greeting.ts';
 import type { FallPose } from './riderFall.ts';
 import type { VaultPose } from './poleVault.ts';
@@ -17,6 +18,7 @@ import type { Wing } from '../../../shared/presence.ts';
 
 export type Activity =
   | Greeting
+  | MealReach
   | { kind: 'protest'; time: number }
   | { kind: 'coin'; time: number }
   | ReturnType<typeof stroke>['pose']
@@ -30,7 +32,7 @@ export type Activity =
   | { kind: 'balloon'; motion: Balance }
   | { kind: 'zip'; motion: ZipMotion }
   | { kind: 'glide'; wing: Wing };
-function targets(frame: Exclude<Activity, Greeting | { kind: 'protest' | 'coin' }>) {
+function targets(frame: Exclude<Activity, Greeting | MealReach | { kind: 'protest' | 'coin' }>) {
   switch (frame.kind) {
     case 'scull':
     case 'car':
@@ -166,11 +168,25 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
       for (const { j, p, q, before, rotation } of bones) {
         before.copy(j.position);
         rotation.copy(j.quaternion);
-        if (frame.kind === 'protest' || frame.kind === 'greeting' || j.name.startsWith('f')) continue;
+        if (frame.kind === 'meal' || frame.kind === 'protest' || frame.kind === 'greeting' || j.name.startsWith('f')) continue;
         if (frame.kind === 'vault' && frame.running && !j.name.startsWith('arm') && !j.name.startsWith('ikhand')) continue;
         if (frame.kind === 'coin' && !j.name.startsWith('arm') && !j.name.startsWith('ikhand')) continue;
         j.position.copy(p);
         j.quaternion.copy(q);
+      }
+      if (frame.kind === 'meal') {
+        // Keep the seat and feet on the original clip. Tip from the waist
+        // and brace the right hand beside the bottles while the left takes the lip.
+        turnJoint(waist, v(1,0,0), .34 * frame.reach);
+        turnJoint(neck, v(1,0,0), -.13 * frame.reach);
+        for (const { sign, palm } of chains) {
+          if (!palm) continue;
+          const point = sign > 0 ? frame.palm : owner.localToWorld(carryPoint.set(-.188,.754,.446));
+          palm(point, carryPole.set(sign*.51,-.89,-.29));
+        }
+        for(const {j, rotation} of bones)
+          if (j.name.startsWith('arm')) j.quaternion.slerp(rotation,1-frame.reach);
+        return;
       }
       if (frame.kind === 'greeting') {
         const turn = owner.getWorldQuaternion(new T.Quaternion());
