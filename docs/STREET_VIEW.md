@@ -94,3 +94,20 @@ The twenty PERF02 captures in `shots/perf02/` repeated the [station baseline](#s
 | Driving | Warm | 265 | 70.8 | 204.4 | 260.0 | 281.6 | 243 | 217 | 30 |
 
 All 1,080 position samples had ground and detailed buildings ready. The [queue test](../tests/tileBuildQueue.test.ts) checks that new ground jobs take precedence over outstanding decoration. The phone check also exercised movement and cancellation. The 100 ms stall count fell, but warm driving p95 and both driving maxima rose. The frame-time goals remain open. Real-time inputs, concurrent activity in some baseline runs and the short route limit comparisons.
+
+### Throttled turn comparison
+
+Run `node cities/leuven/bake/profile-turn-loading.mjs http://127.0.0.1:8787 shots/turn-loading` against a fresh local production server. Set `LEUVEN_VULKAN=1` for the station baseline GPU. Each of five pairs uses a new browser context for each direction, delays tile requests by 350 ms, holds the arrow for 15 animation callbacks and waits for the first subsequent callback with zero city pending work. Times include the turn. Bytes sum tile response Content-Length headers from navigation until that callback. This is a conservative readiness proxy because pending work can include offscreen meshes. The JSON includes the initial byte count and per-frame queue sizes.
+
+The first Linux Chrome run on 19 December compared four local variants against PERF02. All timings and byte counts below are medians. The same unchanged scheduler was measured again after the experiments.
+
+| Variant | Left ms | Left bytes | Right ms | Right bytes |
+| --- | ---: | ---: | ---: | ---: |
+| PERF02 | 1,575 | 4,166,033 | 1,561 | 4,350,794 |
+| Reserve two slots during side-street loading | 1,636 | 4,164,488 | 1,600 | 4,343,111 |
+| Delay trees behind visible geometry | 1,700 | 4,458,293 | 1,578 | 4,350,794 |
+| Allow four extra visible requests | 1,710 | 4,623,629 | 1,524 | 4,350,794 |
+| Drop stale requests before dispatch | 1,710 | 4,613,347 | 1,900 | 4,353,612 |
+| PERF02 repeat | 1,899 | 4,615,946 | 1,827 | 4,361,603 |
+
+None consistently improved both directions. Keep the current scheduler. Frame-dependent steering and differences in how much was already loaded at first control limit this comparison. For the next trial, alternate builds, start from the same outstanding requests and use a fixed simulation step to reach the same heading.
