@@ -1,3 +1,4 @@
+import { retiredPortraits } from '../../../web/src/game/portraitMaps.ts';
 import { afterEach, expect, it, vi } from 'vitest';
 import * as T from 'three';
 import { prepareTurn, turnTextures } from '../../../web/src/game/turnPrograms.ts';
@@ -134,4 +135,17 @@ it('waits for the rig and keeps each first texture upload in a separate idle int
   idle(16);
   expect(pending()).toBe(false);
   expect(uploads).toHaveLength(2);
+});
+
+it('skips a portrait that a nearer view has already replaced while waiting for idle time', () => {
+  const { start, idle, uploads } = street();
+  const maps = [new T.Texture(), new T.Texture(), new T.Texture()];
+  start(() => [...maps]);
+  idle(16);
+  idle(16);
+  idle(16);
+  expect(uploads).toEqual([maps[0]]);
+  retiredPortraits.add(maps[1]);
+  idle(16);
+  expect(uploads).toEqual([maps[0], maps[2]]);
 });

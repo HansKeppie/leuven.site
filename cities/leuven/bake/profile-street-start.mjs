@@ -31,6 +31,8 @@ function setup({ tier, detail, turn, present }) {
     spans = [],
     long = [];
   let engine, current, mesh;
+  const uploads = [],
+    firstFace = {};
   const now = () => performance.now();
   if (detail) {
     if (PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')) {
@@ -55,6 +57,26 @@ function setup({ tier, detail, turn, present }) {
       const at = now();
       const value = original.apply(this, args);
       const ms = now() - at;
+      if (name === 'texSubImage2D' || name === 'texImage2D') {
+        // Image sources for these materials use RGBA8 or sRGB8_ALPHA8.
+        // Count level zero only. The driver can allocate additional mips.
+        const image = args.at(-1);
+        if (args[1] === 0 && image?.width && image?.height) {
+          const { width, height } = image;
+          const bytes = args.at(-2) === 5121 && args.at(-3) === 6408 ? width * height * 4 : undefined;
+          uploads.push({
+            draw: draws.length + 1,
+            at,
+            ms,
+            width,
+            height,
+            bytes,
+            source: image.constructor.name,
+            material: mesh?.material?.name,
+            mesh: mesh?.name,
+          });
+        }
+      }
       if (ms >= 0.5) {
         const label =
           mesh &&
@@ -81,6 +103,9 @@ function setup({ tier, detail, turn, present }) {
         const direct = r.renderBufferDirect;
         r.renderBufferDirect = function (camera, scene, g, m, o, group) {
           mesh = o;
+          if (!firstFace.draw && /^Runner [0-3] photographed skin/.test(m?.name)) {
+            Object.assign(firstFace, { draw: draws.length + 1, at: now(), name: m.name });
+          }
           try {
             return direct.call(this, camera, scene, g, m, o, group);
           } finally {
@@ -109,7 +134,7 @@ function setup({ tier, detail, turn, present }) {
         const sample = {};
         if (clock && index < 65) {
           clock.poll();
-          if (index < 10) {
+          if (index < 16) {
             performance.mark('street-draw-' + index);
             clock.begin(sample);
           } else if (index === 64) clock.dispose();
@@ -117,7 +142,7 @@ function setup({ tier, detail, turn, present }) {
         const at = now();
         const ret = render.apply(this, args);
         const ms = now() - at;
-        if (clock && index < 10) clock.end();
+        if (clock && index < 16) clock.end();
         // Dispatch the same relative motion immediately after draw four.
         // Keep the pointer-lock stand-in local to this one handler call.
         if (turn && draws.length === 3) {
@@ -140,7 +165,7 @@ function setup({ tier, detail, turn, present }) {
         );
         return ret;
       };
-      window.arrival = { draws, long, spans };
+      window.arrival = { draws, long, spans, firstFace, uploads };
     },
   });
 }
@@ -198,7 +223,7 @@ function presentations(events, draws) {
     .filter((e) => e.name === 'AnimationFrame' && e.ph === 'b' && e.args.id)
     .sort((a, b) => a.ts - b.ts);
   let previous;
-  return draws.slice(0, 10).map((draw, index) => {
+  return draws.slice(0, 16).map((draw, index) => {
     const mark = events.find((e) => e.name === 'street-draw-' + index);
     const here = (e) => e.pid === mark.pid && e.tid === mark.tid && e.ts <= mark.ts;
     const frame = mark && frames.findLast(here);
@@ -318,6 +343,7 @@ async function start(tier, trial) {
         trial,
         turn,
         first: draws[0],
+        ...(out && { firstFace: result.firstFace.at, firstFaceDraw: result.firstFace.draw }),
         firstNine: draws[9].at - draws[0].at,
         peak,
         early,

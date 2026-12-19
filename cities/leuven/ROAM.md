@@ -1056,7 +1056,7 @@ In the first trial, starting the links during loading delayed the first High dra
 | Mini · turn | 669.2 → 655.3 | 883.3 → 884.8 | 68.1 → 72.4 | 99.9 → 101.8 | 66.4 → 66.0 | 484.0 → 498.2 |
 | Mini · still | 678.7 → 670.7 | 886.8 → 880.5 | 29.7 → 29.0 | 69.7 → 68.6 | 51.7 → 53.1 | 337.6 → 341.2 |
 
-For a closer look, add `--present` to a local [profile](bake/profile-street-start.mjs) with a capture directory. The first ten draws include CPU submission time for the post renderer, which includes the main scene, and a separate GPU query. Chrome joins each marked draw to its presentation by animation frame ID. Missing presentation events, disjoint timer readings and unavailable GPU queries leave null values. Tracing itself affects frame timing, so compare like runs.
+For a closer look, add `--present` to a local [profile](bake/profile-street-start.mjs) with a capture directory. The first sixteen draws include CPU submission time for the post renderer, which includes the main scene, and a separate GPU query. Chrome joins each marked draw to its presentation by animation frame ID. Missing presentation events, disjoint timer readings and unavailable GPU queries leave null values. Tracing itself affects frame timing, so compare like runs.
 
 ```sh
 node cities/leuven/bake/profile-street-start.mjs http://127.0.0.1:8787 3 shots/k1-turn --turn --present
@@ -1064,6 +1064,54 @@ node cities/leuven/bake/profile-street-start.mjs http://127.0.0.1:8787 3 shots/k
 ```
 
 In three traced High turns per build, the fifth draw's median CPU time changed from 97.3 to 46.3 ms, GPU time from 11.7 to 14.2 ms and the gap between the fourth and fifth presentations from 111.4 to 66.2 ms. Later frames can still stall for over 100 ms while loading people and portrait textures.
+
+#### Portraits on the first turn
+
+[Start at K1](https://leuven.site/?roam=-1972.61316,344.61557,1.12170&camera=first&pitch=0.16&light=day&torch=off)
+and turn around. The crowd shares four pairs of [colour and normal maps](../../web/src/game/portraitMaps.ts).
+The first view uses 344 × 368 images. Drawing a nearby wearer requests the
+original pair from the JPEGs already in memory. At a 68° vertical field of view
+that happens about 4.7 m away. All wearers of that face get the same upgrade.
+The small pair is released and a pending turn skips those retired maps.
+
+Use the turn and still commands above. In the JSON capture, `uploads` records
+level-zero image submissions and the first upcoming draw. `bytes` counts
+uncompressed RGBA8 pixels, excluding mip levels and driver overhead.
+`firstFace` identifies the first submitted portrait and its draw. The
+[close-up check](bake/verify-portrait-maps.mjs) switches between two lenses,
+checks the actual image objects, then verifies that stepping back causes no
+new transfers. The mobile check runs in an emulated viewport.
+
+```sh
+node --import tsx cities/leuven/bake/verify-portrait-maps.mjs http://localhost:8787 shots/k1-faces
+```
+
+Warming all eight full textures before the draw with
+[initTexture](https://threejs.org/docs/pages/WebGLRenderer.html#initTexture)
+still took 41–42 ms in upload calls. Decoding the full and small sets together
+increased stationary frame gaps on High. With on-demand decoding, the median
+first upload for all four pairs dropped from 61.8 to 3.9 MiB. The decoder
+holds the compressed bytes until needed. Close views can still incur an
+upload and may show a smaller image for a few frames. In one close-up check
+three remaining pairs finished decoding within 56 ms on the M4.
+
+Six paired cold turns and six paired stationary views per tier in Chrome on
+an M4 Mac mini gave these times in milliseconds. Use the first street draw
+as time zero for the first presented face. Gaps are between displayed frames
+for draws 6–16, including frames that loaded other parts of the scene.
+
+| Camera | First face | p95 gap | Worst gap |
+| --- | ---: | ---: | ---: |
+| Turning, High | 565 → 513 | 108 → 107 | 159 → 161 |
+| Turning, Mini | 493 → 417 | 159 → 120 | 171 → 130 |
+| Still, High | No face drawn | 56 → 64 | 79 → 81 |
+| Still, Mini | No face drawn | 68 → 76 | 80 → 79 |
+
+A second run without tracing used six more pairs per view. The median worst
+gap between submissions in the first 65 draws on a turn went from 104 to
+99 ms on High and 100 to 74 ms on Mini. Standing still, the corresponding
+times were 71 → 72 ms and 71 → 69 ms. The stationary High run took 18 ms
+longer from draw one to sixteen. The biggest improvement was the Mini turn.
 
 #### Fitting the bridge approaches
 

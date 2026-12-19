@@ -1,3 +1,4 @@
+import { retiredPortraits } from './portraitMaps.ts';
 import * as T from 'three';
 
 // Only prepare the outfits that can enter a short horizontal turn.
@@ -79,7 +80,7 @@ export function prepareTurn(
       maps ??= portraits();
       while (maps?.length) {
         const map = maps.shift()!;
-        if (renderer.properties.has(map)) continue;
+        if (retiredPortraits.has(map) || renderer.properties.has(map)) continue;
         renderer.initTexture(map);
         break;
       }

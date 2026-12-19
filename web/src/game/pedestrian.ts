@@ -1,3 +1,4 @@
+import { faceDecode, portraitMaps } from './portraitMaps.ts';
 import type { PoseQueue } from './poseQueue.ts';
 import { streetBitmap } from '../engine/streetImage.ts';
 import type { Greeting } from './greeting.ts';
@@ -49,7 +50,10 @@ export function modelFile(name: string) {
         const embedded = new T.Loader<T.Texture>(parser.options.manager);
         embedded.load = (url, done, progress, fail) => {
           void parser.getDependency('bufferView', image.bufferView)
-            .then((view: ArrayBuffer) => streetBitmap(new Blob([view], { type: image.mimeType }), false))
+            .then((view: ArrayBuffer) => {
+              const blob = new Blob([view], { type: image.mimeType });
+              return /^Runner [0-3] skin /.test(image.name ?? '') ? faceDecode(blob) : streetBitmap(blob, false);
+            })
             .then(done, () => textures.load(url, done, progress, fail));
         };
         return parser.loadTextureImage(index, source, embedded);
@@ -58,6 +62,7 @@ export function modelFile(name: string) {
   });
   const file = loader.loadAsync(gameAsset(name + '.glb')).then((gltf) => {
     if (name === 'Survivor') {
+      portraitMaps(gltf.scene);
       const idle = gltf.animations.find((c) => c.name === 'Idle');
       if (idle) {
         for (const gait of ['Walk', 'Run'] as const) {
