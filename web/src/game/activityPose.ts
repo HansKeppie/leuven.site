@@ -174,12 +174,12 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
       }
       if (frame.kind === 'greeting') {
         const turn = owner.getWorldQuaternion(new T.Quaternion());
-        if (frame.pot) {
+        if (frame.twoHands) {
           // Aim both palms at one rigid vessel, with elbows free to swing.
-          frame.pot.grip(owner);
+          frame.twoHands.grip(owner);
           for (const { sign, palm } of chains) {
             palm?.(
-              owner.localToWorld(frame.pot.palm(sign, carryPoint)),
+              owner.localToWorld(frame.twoHands.palm(sign, carryPoint)),
               carryPole.set(sign * .54, -.73, -.39).applyQuaternion(turn),
             );
           }

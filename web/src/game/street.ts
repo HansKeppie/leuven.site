@@ -233,6 +233,7 @@ import { chipShop, pepas } from '../../../shared/pepas.ts';
 import { noor } from './friesDelivery.ts';
 import { entranceFocus } from './entranceFocus.ts';
 import { friesTicket } from './friesTicket.ts';
+import { trayService } from './trayService.ts';
 import { orderCounter } from './chipOrders.ts';
 import { shopExposure } from './shopExposure.ts';
 import { frituur } from './pepas.ts';
@@ -1511,7 +1512,8 @@ export function enterStreet(
   const booking = reservationCard(t, pauseAtCounter, () => look.focus());
   const plates = tableCards(t, scene, pauseAtCounter, () => look.focus());
   const bookmark = bookmarkGame(t, scene, pauseAtCounter, () => look.focus());
-  const orders = orderCounter(t, pauseAtCounter, () => look.focus(), customers);
+  const trays = trayService(t, scene, () => look.focus());
+  const orders = orderCounter(t, pauseAtCounter, () => look.focus(), customers, trays);
   const delivery = friesTicket(t, scene, pauseAtCounter, () => look.focus(),
     () => places.setMarker(delivery.run.pin), () => go(chipShop.approach));
   const programme = theatreProgramme(pauseAtCounter, () => look.focus());
@@ -2220,6 +2222,8 @@ export function enterStreet(
       plates.start,
       bookmark.start,
       orders.start,
+      trays.give,
+      trays.swap,
       delivery.start,
       delivery.wave,
       fanlight,
@@ -2258,6 +2262,7 @@ export function enterStreet(
     plates.panel,
     bookmark.panel,
     orders.panel,
+    trays.note,
     delivery.panel,
     loop.panel,
     loop.badge,
@@ -2274,6 +2279,7 @@ export function enterStreet(
   jump.className = 'roam-jump';
   function showLanguage() {
     showBindings();
+    trays.refresh();
     language.refresh(
       look, explore, ride, view, back, options, tips.element, flyingTips.element,
       limitLabel, cancelWalk, balloonStops, remount, readBook, fromTower, playBells, photos.quick, hallGuide.button,
@@ -2620,7 +2626,7 @@ export function enterStreet(
       ...snack, room: chipShop, site: pepas, name: 'Pepas Vegan Frituur',
       height: fries.height, pavement: 1.38, detail: 'Vegan snack counter',
       action: snack.inside ? 'Back to Naamsestraat (E)' : 'Enter Pepas (E)',
-      help: snack.d <= -1.04 && !delivery.run.pin ? 'WASD move   ·   Drag to look   ·   F pack orders   ·   G deliver fries   ·   E exit' : 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
+      help: !trays.note.hidden ? 'WASD move   ·   F serve   ·   G switch sides   ·   E exit' : snack.d <= -1.04 && !delivery.run.pin ? 'WASD move   ·   Drag to look   ·   F pack orders   ·   G deliver fries   ·   E exit' : 'WASD move   ·   Drag to look   ·   P postcard   ·   E exit',
     };
     const wing = mainSquare.entrance;
     const reception = wing && entranceHall.visit(person);
@@ -3420,6 +3426,8 @@ export function enterStreet(
         if (e.code === 'KeyF' && !plates.start.hidden) plates.start.click();
         if (e.code === 'KeyF' && !bookmark.start.hidden) bookmark.start.click();
         if (e.code === 'KeyF' && !orders.start.hidden) orders.start.click();
+        if (e.code === 'KeyF' && !trays.give.hidden) trays.give.click();
+        if (e.code === 'KeyG' && !trays.swap.hidden) trays.swap.click();
         if (e.code === 'KeyG' && !album.start.hidden) album.start.click();
         else if (e.code === 'KeyG' && !delivery.start.hidden) delivery.start.click();
         else if (e.code === 'KeyG' && !delivery.wave.hidden) delivery.wave.click();
@@ -3987,7 +3995,8 @@ export function enterStreet(
     booking.update(indoors?.room === peacockRoom ? indoors : undefined);
     plates.update(indoors?.room === taproom ? indoors : undefined);
     bookmark.update(indoors?.room === bookshop ? indoors : undefined, dt);
-    orders.start.hidden = indoors?.room !== chipShop || indoors.d > -1.04 || !!delivery.run.pin;
+    const servingTray = trays.update(person, indoors?.room === chipShop ? fries.height : undefined, reduced ? 0 : dt);
+    orders.start.hidden = servingTray || indoors?.room !== chipShop || indoors.d > -1.04 || !!delivery.run.pin;
     delivery.start.hidden = orders.start.hidden;
     fanlight.hidden = indoors?.room !== entranceHall;
     if (inspecting && (fanlight.hidden || !inspectingFanlight(person))) inspecting = false;
@@ -4258,7 +4267,7 @@ export function enterStreet(
       breweryPosition ? visitorCamera(person) : park.ready ? gateCamera(person) : undefined,
       reduced,
       gesture?.time,
-      service.hand() ?? delivery.hand(!cycle && !person.riding),
+      service.hand() ?? trays.hand() ?? delivery.hand(!cycle && !person.riding),
     );
     if (cycle?.engine && !reduced && !cycle.taken?.busy) cam.rotateZ(0.088 * cycle.bank);
     if (fall.active) fall.render(cam, follow.model, dt, bikePaths, reduced, shoulder);
@@ -4638,7 +4647,7 @@ export function enterStreet(
     if (waitingForChurch) action.disabled = !sanctuary.failed;
     root.classList.toggle(
       'compact-actions',
-      !barista.start.hidden || !oven.start.hidden || !lunch.start.hidden || !service.start.hidden || !bagel.start.hidden || !issues.start.hidden || !booking.start.hidden || !plates.start.hidden || !bookmark.start.hidden || !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
+      servingTray || !barista.start.hidden || !oven.start.hidden || !lunch.start.hidden || !service.start.hidden || !bagel.start.hidden || !issues.start.hidden || !booking.start.hidden || !plates.start.hidden || !bookmark.start.hidden || !orders.start.hidden || !playBells.hidden || !switchPlay.hidden || !!nave || excursion?.primary === 'church' || waitingForChurch,
     );
     view.hidden = fall.active || vault.active || football.challenge || (rail.active && !rail.onboard) || (!!room && !visiting) || onDeck || !!seated;
     jump.hidden = football.active || rail.active || winter.aboard || !!room || !!flight.mode || bus.onboard || !!seated;
@@ -5609,6 +5618,7 @@ export function enterStreet(
     musicPark.dispose();
     hoorn.dispose();
     fishMarket.dispose();
+    trays.dispose();
     service.dispose();
     bagel.dispose();
     wardrobe.dispose();

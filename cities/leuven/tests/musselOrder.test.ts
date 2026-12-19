@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { modelFile, pedestrian } from '../../../web/src/game/pedestrian.ts';
-import { Group, Texture, Vector3 } from 'three';
+import { Group, Scene, Texture, Vector3 } from 'three';
 import { expect, it, vi } from 'vitest';
 import { musselRoom, valckPlan } from '../../../shared/valck.ts';
 import { MusselOrder, settings, servicePoint } from '../../../web/src/game/musselOrder.ts';
+import { chipTray } from '../../../web/src/game/chipTray.ts';
 import { musselPot } from '../../../web/src/game/musselPot.ts';
 
 const near = (x: number, d: number) => servicePoint(musselRoom.local(musselRoom.at(x, d)));
@@ -57,7 +58,7 @@ it('keeps the grips on the same pair of handles through turns and rests the pot 
   dish.dispose();
 });
 
-it('keeps the player’s palms on both handles through a turn in each camera', async () => {
+it.each(['pot', 'tray'])('keeps the player’s palms on the %s through a turn in each camera', async (kind) => {
   const loader = new GLTFLoader();
   loader.register(() => ({ name: 'GeometryOnly', loadTexture: async () => new Texture() }));
   const gltf = await loader.parseAsync(
@@ -70,15 +71,25 @@ it('keeps the player’s palms on both handles through a turn in each camera', a
     await modelFile('Survivor');
     const player = pedestrian(3, undefined, true);
     await Promise.resolve();
-    const pot = musselPot();
-    const pose = { kind: 'greeting' as const, look: 0, wave: 0, sweep: 0, reach: 0, pot };
+    const scene = new Scene();
+    const item =
+      kind === 'pot'
+        ? musselPot()
+        : chipTray(scene, [
+            [0, 0, 0],
+            [1, 1, 1],
+          ]);
+    const pose =
+      'pot' in item ? { kind: 'greeting' as const, look: 0, wave: 0, sweep: 0, reach: 0, twoHands: item } : item.hands;
+    const model = 'pot' in item ? item.pot : scene.getObjectByName('Pepas divided tray')!;
+    const offset = 'pot' in item ? new Vector3(0.188, 0.13, 0) : new Vector3(0.219, 0, 0);
     for (const first of [true, false]) {
       let error = 0;
       for (let i = 0; i < 60; i++) {
         const yaw = i / 20;
         player.root.rotation.y = yaw;
         player.root.position.set(182 - i / 20, 1.027, 135);
-        pot.update(1 / 30, 2.4, false, first);
+        pose.twoHands!.update(1 / 30, 2.4, false, first);
         player.update(1 / 30, first ? 0 : 2.4, false, pose);
         player.root.updateMatrixWorld(true);
         for (const s of [-1, 1]) {
@@ -86,14 +97,14 @@ it('keeps the player’s palms on both handles through a turn in each camera', a
           const grip = bone.localToWorld(
             s > 0 ? new Vector3(-0.05271, 0.53703, -0.03821) : new Vector3(0.03943, 0.58793, 0.01044),
           );
-          const handle = pot.pot.localToWorld(new Vector3(0.188 * s, 0.13, 0));
+          const handle = model.localToWorld(new Vector3(offset.x * s, offset.y, 0));
           error = Math.max(error, grip.distanceTo(handle));
         }
       }
       expect(error, first ? 'first person' : 'over shoulder').toBeLessThan(0.028);
     }
     player.dispose();
-    pot.dispose();
+    item.dispose();
   } finally {
     load.mockRestore();
     vi.unstubAllGlobals();

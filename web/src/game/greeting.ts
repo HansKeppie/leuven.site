@@ -20,7 +20,7 @@ export type Greeting = {
   reach: number;
   reply?: boolean;
   carry?: ConeCarry;
-  pot?: MusselPot;
+  twoHands?: Pick<MusselPot, 'grip' | 'palm' | 'update'>;
   span?: number;
   guide?: number;
   direction?: number;

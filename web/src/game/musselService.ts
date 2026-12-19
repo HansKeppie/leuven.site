@@ -161,7 +161,7 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
     guests.length = 0;
     pot?.dispose();
     pot = undefined;
-    hands.pot = undefined;
+    hands.twoHands = undefined;
     elapsed = 0;
     pending = false;
     start.hidden = true;
@@ -248,7 +248,7 @@ export function musselService(t: Translate, scene: Scene, pause: () => void, foc
     },
     hand() {
       if (order.phase !== 'carry' || !pot) return;
-      hands.pot = pot;
+      hands.twoHands = pot;
       return hands;
     },
   };

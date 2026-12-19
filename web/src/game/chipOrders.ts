@@ -1,3 +1,4 @@
+import type { trayService } from './trayService.ts';
 import type { chipCustomers } from './chipCustomers.ts';
 import { h } from '../ui/dom.ts';
 import type { Translate } from './navigationLanguage.ts';
@@ -11,7 +12,9 @@ const choices = [
 ] as const;
 const labels = ['Snack', 'Fries', 'Sauce'] as const;
 
-export function chipOrders(random = Math.random, regular = false) {
+export function chipOrders(random = Math.random, mode: boolean | 'pair' = false) {
+  const regular = mode === true,
+    pair = mode === 'pair';
   const offset = Math.floor(random() * 3),
     direction = random() < 0.5 ? 1 : 2;
   const tickets = [0, 1, 2].map((i) => [
@@ -27,6 +30,7 @@ export function chipOrders(random = Math.random, regular = false) {
     second[changed] = (second[changed] + 1 + Math.floor(random() * 2)) % choices[changed].length;
     tickets.splice(1, 2, second);
   }
+  if (pair) tickets.pop();
   const tray = [-1, -1, -1];
   let at = 0,
     served = false,
@@ -37,6 +41,10 @@ export function chipOrders(random = Math.random, regular = false) {
     tray,
     changed,
     regular,
+    pair,
+    get packed() {
+      return this.finished ? tickets.map((row) => row.slice()) : undefined;
+    },
     get approved() {
       return accepted && !served;
     },
@@ -90,6 +98,7 @@ export function orderCounter(
   stop: () => void,
   focus: () => void,
   guests: ReturnType<typeof chipCustomers>,
+  service: ReturnType<typeof trayService>,
 ) {
   let round = chipOrders();
   let reading = true;
@@ -99,6 +108,14 @@ export function orderCounter(
       name = guests.visit(false);
       if (!name) return;
       round = chipOrders(Math.random, true);
+      reading = true;
+      show();
+      action.focus();
+    },
+  });
+  const pair = h('button', {
+    onclick() {
+      round = chipOrders(Math.random, 'pair');
       reading = true;
       show();
       action.focus();
@@ -140,7 +157,7 @@ export function orderCounter(
     ticket,
     contents,
     comment,
-    h('footer', {}, regular, reveal, action),
+    h('footer', {}, regular, pair, reveal, action),
   );
 
   function show() {
@@ -149,8 +166,12 @@ export function orderCounter(
     const known = round.regular;
     const approved = round.approved;
     panel.classList.toggle('usual', known);
-    regular.hidden = known || !reading || round.number !== 1 || served;
+    regular.hidden = known || round.pair || !reading || round.number !== 1 || served;
     regular.textContent = t('Serve a regular');
+    pair.hidden = regular.hidden;
+    pair.textContent = t('Tray for two');
+    panel.classList.toggle('pair', round.pair);
+    number.setAttribute('aria-live', 'polite');
     let heading: string;
     if (known) {
       if (complete) heading = 'See you next time!';
@@ -167,8 +188,13 @@ export function orderCounter(
             ? 'Read the ticket'
             : 'Pack the order';
     }
+    if (round.pair && served) heading = complete ? 'Ready for the bench' : 'First box packed';
     title.textContent = t(heading);
-    number.textContent = known ? name + ' · ' + round.number + ' / 2' : t('Ticket') + ' 0' + round.number + ' / 03';
+    number.textContent = round.pair
+      ? service.label(round.number - 1)
+      : known
+        ? name + ' · ' + round.number + ' / 2'
+        : t('Ticket') + ' 0' + round.number + ' / 03';
     close.textContent = t('Close');
     ticket.hidden = !reading && !served && !approved;
     ticket.replaceChildren(
@@ -217,6 +243,22 @@ export function orderCounter(
       action.disabled = !served && !reading && !round.ready;
       return;
     }
+    if (round.pair) {
+      comment.textContent = t(
+        complete
+          ? 'Carry both meals to the tables under the red sign.'
+          : served
+            ? 'Pack the other side of the tray.'
+            : reading
+              ? 'Remember the symbol and the three items.'
+              : 'Choose one from each row.',
+      );
+      action.textContent = t(
+        complete ? 'Take the tray' : served ? 'Next order' : reading ? 'Start packing' : 'Pack this side',
+      );
+      action.disabled = !served && !reading && !round.ready;
+      return;
+    }
     comment.textContent = complete
       ? t('Right first time') + ' · ' + round.perfect + ' / 3'
       : served
@@ -232,6 +274,11 @@ export function orderCounter(
     show();
   }
   function submit() {
+    if (round.pair && round.finished) {
+      service.begin(round.packed!);
+      panel.close();
+      return;
+    }
     if (round.finished) return begin();
     if (round.approved) {
       round.pay();

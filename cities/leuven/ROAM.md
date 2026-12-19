@@ -2135,6 +2135,19 @@ At the counter, press **F** or tap **Pack orders**. Read the ticket, choose **St
 
 The combinations are fictional. [Check the scoring and corrections](tests/chipOrders.test.ts) and [play in English and Dutch on keyboard and touch](bake/verify-orders.mjs).
 
+#### Tray for two at Pepas
+
+[Go to the corner entrance](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16&light=day&torch=off). Press **E** to enter, **F** to pack orders, then choose **Tray for two**. Read each ticket, pack the three items and pick up the tray. These orders and customers are fictional. The [Pepas menu](https://www.pepasfrituur.be/nl/menu) inspired the food.
+
+Turn right towards the red sign. Lou sits at the circle table by the window and Kit at the triangle towards the counter. Walk up to either table. The yellow rim marks the selected side. Use **G** to switch sides and **F** to serve, or tap the corresponding buttons. A mismatch keeps both meals on the tray. Each delivered box stays on its table. There is no timer. Finish the shift or walk back through the corner door to clear the activity.
+
+The [activity](../../web/src/game/trayService.ts) announces the active name and shape to screen readers. The [divided tray](../../web/src/game/chipTray.ts) uses the same two-handed grip as the mussel pot at De Valck. Check the palms through turns in both views. The browser test tries the incorrect side, serves both tables, leaves mid-order and repeats in Dutch on a 320 px viewport.
+
+```sh
+npm test -- cities/leuven/tests/chipTray.test.ts cities/leuven/tests/chipOrders.test.ts cities/leuven/tests/musselOrder.test.ts
+node --import tsx cities/leuven/bake/verify-chip-tray.mjs http://127.0.0.1:8787 shots/chip-tray
+```
+
 #### A regular at Pepas
 
 [Enter from Naamsestraat](https://leuven.site/?roam=-0.53129,301.24994,0.63755&camera=first&pitch=0.16) with **E**, press **F** and choose **Serve a regular** on the first ticket. On touch, tap **Enter Pepas**, **Pack orders** and **Serve a regular**. Sam or Jules comes up from the queue. Pick a snack, fries and sauce. **Show the tray** to your customer. A head shake comes with a hint about the row to fix. **Check ticket** keeps your selections. After a nod, choose **Take payment** and **Next visit**.
