@@ -145,8 +145,8 @@ export function guitarCase(scene: Scene, floor: (x: number, z: number) => number
         shadows.add(x, floor(x, z), z, yaw, false, 1.94, w, h, 0.011);
       }
     },
-    update(near: boolean, grade: number) {
-      if (near && !coin && performance.now() >= retry) void load();
+    update(near: boolean, grade: number, preload = near) {
+      if (preload && !coin && performance.now() >= retry) void load();
       if (!coin || !previous) return;
       if (near && grade !== revision) {
         revision = grade;

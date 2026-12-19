@@ -4,7 +4,7 @@ import { AnimationMixer, type SkinnedMesh, Box3, DoubleSide, Mesh, MeshBasicMate
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clearPath } from '../../../shared/game.ts';
 import { audience, besideGuitar as at, guitarist, easel } from '../../../shared/groteMarkt.ts';
-import { guitarLevel } from '../../../web/src/game/streetGuitar.ts';
+import { guitarLevel, guitarRange } from '../../../web/src/game/streetGuitar.ts';
 import { playableGrid } from './playableGrid.ts';
 
 it('keeps walkers out of the guitar and easel and leaves a complete loop around them', () => {
@@ -148,4 +148,14 @@ it('plays the fingerstyle part on the strings, shifts at the bridge and repeats 
   pose(72.058);
   expect(part('Fret').position.distanceTo(left)).toBeLessThan(0.00001);
   expect(part('Pick').position.distanceTo(wrist)).toBeLessThan(0.00001);
+});
+
+it('preloads the square before the side streets open up and keeps audio local', () => {
+  expect(guitarRange(170).preload).toBe(false);
+  expect(guitarRange(150)).toEqual({ preload: true, visible: false, close: false });
+  for (const metres of [53, 72, 78, 105, 124]) {
+    expect(guitarRange(metres)).toEqual({ preload: true, visible: true, close: false });
+    expect(guitarLevel(metres, false)).toBe(0);
+  }
+  expect(guitarRange(5).close).toBe(true);
 });

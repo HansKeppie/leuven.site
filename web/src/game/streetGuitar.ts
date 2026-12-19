@@ -26,6 +26,12 @@ const contacts = [
   { ...besideGuitar(0.3, 0.58), w: 0.26, d: 0.53, angle: 0.27 },
   { ...easel, w: 1.24, d: 0.79, angle: 0 },
 ];
+// The two open approaches to Grote Markt have sight lines over 100 m.
+// Allow the rig and case to download together before either comes into view.
+export function guitarRange(metres: number) {
+  return { preload: metres < 165, visible: metres < 125, close: metres < 53 };
+}
+
 export function guitarLevel(distance: number, behindWall: boolean) {
   return ((behindWall ? 0.09 : 1) * (1 - MathUtils.smoothstep(distance, 5, 23))) / Math.max(1, distance / 4);
 }
@@ -82,6 +88,7 @@ export function streetGuitar(
   const depth = new MeshDepthMaterial({ colorWrite: false, side: DoubleSide });
   const controller = new AbortController();
   const { signal } = controller;
+  let close = false, nextPose = 0;
   let revision = -1,
     nextModel = 0,
     nextAudio = 0;
@@ -144,22 +151,24 @@ export function streetGuitar(
       return tips.ready;
     },
     get casters() {
-      return player?.visible ? [...fixtures, ...tips.casters] : [];
+      return close && player?.visible ? [...fixtures, ...tips.casters] : [];
     },
     get performer() {
-      return player?.visible ? player : undefined;
+      return close && player?.visible ? player : undefined;
     },
     shade(shadows: ReturnType<typeof contactShadows>) {
-      if (!player?.visible) return;
+      if (!close || !player?.visible) return;
       tips.shade(shadows);
       for (const { x, z, yaw, w, d, angle } of contacts)
         shadows.add(x, floor(x, z), z, yaw + angle, false, 1.55, w, d, 0.012);
     },
     update(ear: Point3, grade: number, output?: GainNode) {
-      const near = Math.hypot(ear.x - guitarist.x, ear.z - guitarist.z) < 53;
-      if (near && !player && performance.now() >= nextModel) void loadModel();
+      const range = guitarRange(Math.hypot(ear.x - guitarist.x, ear.z - guitarist.z));
+      close = range.close;
+      if (range.preload && !player && performance.now() >= nextModel) void loadModel();
+      tips.update(range.visible, grade, range.preload);
       if (!player || !mixer) return;
-      if (near && grade !== revision) {
+      if (range.visible && grade !== revision) {
         revision = grade;
         height = floor(guitarist.x, guitarist.z);
         player.position.y = height;
@@ -168,26 +177,28 @@ export function streetGuitar(
           mesh.updateMatrixWorld();
         }
       }
-      player.visible = near;
-      tips.update(near, grade);
-      for (const mesh of fixtures) mesh.visible = near;
+      player.visible = range.visible;
+      for (const mesh of fixtures) mesh.visible = range.visible;
       // Follow the audio device directly, including after a dropped frame.
       // Continue the performance silently until the browser allows audio.
       const now = performance.now();
       phase = song ? song.time() : (phase + (now - last) / 1000) % duration;
       last = now;
-      if (near) {
+      // Sample the same clock at 10 Hz across the square. Up close, keep
+      // the fingers in sync on every frame and retain the original shadows.
+      if (range.visible && (close || now >= nextPose)) {
+        nextPose = now + 100;
         mixer.setTime(phase);
         player.updateMatrixWorld(true);
       }
       const y = height + 0.774;
       const distance = Math.hypot(ear.x - soundhole.x, ear.y - y, ear.z - soundhole.z);
-      if (!output || distance >= 23 || !near) {
+      if (!output || distance >= 23 || !close) {
         song?.stop();
         song = undefined;
         // A decoded full-length song takes several megabytes. Keep it only
         // for quick returns on the square, release it further afield.
-        if (!near && buffer) {
+        if (!close && buffer) {
           buffer = undefined;
           nextAudio = 0;
         }

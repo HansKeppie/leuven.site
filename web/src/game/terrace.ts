@@ -46,7 +46,7 @@ export function terrace(scene: T.Scene, seats: CafeSeat[], floor: (x: number, z:
     // prevents churn when crossing between two terraces.
     const candidates = seats
       .map((s, i) => ({ s, i, range: Math.hypot(s.x - p.x, s.z - p.z) - (guests.has(s) ? 6 : 0) }))
-      .filter(({ s, range }) => s.occupied && range < 50)
+      .filter(({ s, range }) => s.occupied && range < 90)
       .sort((a, b) => a.range - b.range)
       .slice(0, 22);
     const keep = new Set(candidates.map(({ s }) => s));
