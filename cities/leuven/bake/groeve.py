@@ -204,8 +204,8 @@ def banner(x, y0, y1, word):
     box(u(x), y1 + 0.25, 0.55, 0.28, 0.16, 0.22, "202226")
 
 
-banner(8.0, 3.85, 6.9, "OPTIEK")
-banner(15.85, 4.05, 7.4, "LENZEN")
+banner(7.7, 3.85, 6.9, "OPTIEK")
+banner(16.2, 4.05, 7.2, "LENZEN")
 save("Groeve_Letters")
 
 
