@@ -294,6 +294,7 @@ import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { shopMirror } from './shopMirror.ts';
+import { cabinLook } from './cabinLook.ts';
 import { driverWindow } from './windowWater.ts';
 import { reverseLights } from './reverseLights.ts';
 import { rearMirror } from './rearMirror.ts';
@@ -726,6 +727,7 @@ export function enterStreet(
     ),
   );
   const car = parkedCar(scene, playerFloor, start);
+  const glance = cabinLook();
   const trafficReady = prepareStationTraffic(start, car.parked, prepareMesh);
   let carOffer: ReturnType<typeof car.prompt>;
   const people = population(
@@ -990,6 +992,7 @@ export function enterStreet(
   const pedal = driveBrake(jump, () => car.driving, () => car.brake(), stick.reset);
   function stop() {
     keys.clear();
+    glance.reset();
     controller.reset();
     stick.reset();
     pedal.reset();
@@ -3184,6 +3187,10 @@ export function enterStreet(
     framingMuseum = false;
     framingChurch = false;
     const scale = reduced && flight.mode === 'zip' ? 0.67 : 1;
+    if (car.driving && !shoulder) {
+      glance.turn(dx * sensitivity.horizontal, dy * sensitivity.vertical, document.pointerLockElement === look);
+      return;
+    }
     person.yaw -= dx * sensitivity.horizontal * scale;
     person.pitch = THREE.MathUtils.clamp(person.pitch - dy * sensitivity.vertical * scale, -1.29, 1.34);
   }
@@ -3376,7 +3383,8 @@ export function enterStreet(
         if (bindings.matches('jump', e.code)) jump.click();
       }
       if (e.code === 'Space') e.preventDefault();
-      if (/^(Key[WASD]|Arrow|Shift)/.test(e.code) || bindings.matches('jump', e.code)) {
+      const glanceKey = car.driving && !shoulder && /^Digit[123]$/.test(e.code);
+      if (glanceKey || /^(Key[WASD]|Arrow|Shift)/.test(e.code) || bindings.matches('jump', e.code)) {
         e.preventDefault();
         if (!e.repeat) keys.add(e.code);
       }
@@ -4198,6 +4206,10 @@ export function enterStreet(
     if (cycle?.engine && !reduced && !cycle.taken?.busy) cam.rotateZ(0.088 * cycle.bank);
     if (fall.active) fall.render(cam, follow.model, dt, bikePaths, reduced, shoulder);
     if (car.posed) car.camera(cam, follow.model, shoulder, dt, nav, people, reduced);
+    if (car.driving && !shoulder) {
+      const held = !!drag || !!(pad?.x || pad?.y);
+      glance.apply(cam, dt, held, reduced, down('Digit1') - down('Digit3'), !!down('Digit2'));
+    } else glance.reset();
     if (balloon) {
       trip.camera(cam, person);
       follow.model.root.visible = !trip.inside;
@@ -4824,7 +4836,9 @@ export function enterStreet(
       brouwzaal ? 'WASD walk   ·   Drag to look   ·   Main stairs to Sluisstraat   ·   P postcard' :
       cafe ? 'WASD walk   ·   Drag to look   ·   E sit or stand   ·   Leave through the glass doors' :
       indoors ? indoors.help : car.active
-        ? 'W / S drive or reverse   ·   A / D steer   ·   Shift boost   ·   Space brake   ·   E exit at rest'
+        ? shoulder
+          ? 'W / S drive or reverse   ·   A / D steer   ·   Shift boost   ·   Space brake   ·   E exit at rest'
+          : 'W / S drive or reverse   ·   A / D steer   ·   1 / 2 / 3 look   ·   Shift boost   ·   Space brake   ·   E exit at rest'
         : nave
         ? 'WASD walk   ·   Drag to look   ·   F next view   ·   E play organ   ·   P postcard   ·   Z exit'
         : football.active

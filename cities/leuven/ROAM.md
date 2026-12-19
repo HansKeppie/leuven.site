@@ -142,6 +142,17 @@ npm test -- cities/leuven/tests/rearMirror.test.ts
 node --import tsx cities/leuven/bake/verify-rear-mirror.mjs http://localhost:8787 shots/rear-mirror
 ```
 
+#### Looking around the cabin
+
+[Start behind the estate](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=first&pitch=-0.16&light=day&torch=off), walk forward and choose **Drive car**. Use **First person**. Hold **1** to look through the driver’s window, **2** to check the instruments or **3** to look across the passenger seat. Release to face forward. The same view works in the van.
+
+Drag on the street or use the right stick for a smaller adjustment. On touch, keep one finger on the view while braking with the other. A locked mouse holds the glance for just over half a second after the last movement. **Reduced motion** skips the automatic sweep. [The camera](../../web/src/game/cabinLook.ts) turns around the seated eye without steering the front tyres.
+
+```sh
+npm test -- cities/leuven/tests/cabinLook.test.ts
+node --import tsx cities/leuven/bake/verify-cabin-look.mjs http://localhost:8787 shots/cabin-look
+```
+
 #### Rain on the side window
 
 [Stand beside the green estate](https://leuven.site/?roam=967.097,-153.717,-2.72159&camera=first&pitch=-0.31&light=day&torch=off) and choose **Rain**. Look along the top seal for small drops. Larger ones roll down, collect beads and leave a narrow trail. Choose **Drive car** and watch the glass swing out. Brake to bend the moving trails forward. **Reduced motion** holds the beads still. The shared roof check hides them below the ring.
