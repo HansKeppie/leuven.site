@@ -5333,6 +5333,7 @@ export function enterStreet(
       take?.target,
       crash,
     );
+    car.windscreen(dt, cam.position, reduced, en.quality === 'mini');
     glassRain.update(car.root, cam.position, car.driving ? person.velocity : 0, dt, reduced, en.quality === 'mini');
     reversing.update(car.reversing ? car.driven : undefined);
     reflectHeadlights(people.traffic(), cam.position, nav, car.driven);

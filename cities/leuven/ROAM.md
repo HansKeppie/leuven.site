@@ -162,6 +162,17 @@ npm test -- cities/leuven/tests/cabinRain.test.ts
 node --import tsx cities/leuven/bake/verify-cabin-rain.mjs http://localhost:8787 shots/cabin-rain
 ```
 
+#### Windscreen wipers
+
+[Approach the green estate at dusk](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=first&pitch=-0.16&light=dusk&torch=off). Walk forward, choose **Drive car**, switch to **First person** and select **Rain** with **Full motion**. Watch the cycle racks and passing traffic through the cleared arcs. Water gathers on the leading edge and drains from the glass as the blades turn. The pause between strokes shortens as rain gets heavier. Switch to **Reduced motion** to park both blades and hold the central view clear. Turning off rain lets the blades finish their stroke.
+
+The [wipers](../../web/src/game/wipers.ts) use the corners of the actual windscreen. The glass, hinges and two blades move with the sprung body. A single water draw includes two strips and up to 1,240 beads on High or 620 on Mini. Only the green station estate has powered wipers. [The browser check](bake/verify-wipers.mjs) compares the water in the swept area and outside it, checks the ridges at both ends of a stroke and keeps the rear mirror in view.
+
+```sh
+npm test -- cities/leuven/tests/wipers.test.ts
+node --import tsx cities/leuven/bake/verify-wipers.mjs http://localhost:8787 shots/wipers
+```
+
 #### Rain on the side window
 
 [Stand beside the green estate](https://leuven.site/?roam=967.097,-153.717,-2.72159&camera=first&pitch=-0.31&light=day&torch=off) and choose **Rain**. Look along the top seal for small drops. Larger ones roll down, collect beads and leave a narrow trail. Choose **Drive car** and watch the glass swing out. Brake to bend the moving trails forward. **Reduced motion** holds the beads still. The shared roof check hides them below the ring.

@@ -5,6 +5,7 @@ import { axleOffset, rollingTyre, vehicle } from './livingVehicles.ts';
 import { vanModel } from './van.ts';
 import { roadVehicle, wheelContacts } from './roadMotion.ts';
 import { receiveStreetSun } from './streetLighting.ts';
+import { wipers } from './wipers.ts';
 import { mirrorMount, mirrorSize } from './rearMirror.ts';
 
 // Hard points shared by the operating parts and the contact animation.
@@ -69,6 +70,7 @@ function cabinModel(variant: number) {
     const sheet = new T.Mesh(pane, glass);
     if (parent === door) sheet.name = 'Driver window';
     parent.add(sheet);
+    return sheet;
   }
   // The taxi keeps its roof sign when the door opens.
   if (variant === 5) {
@@ -129,9 +131,10 @@ function cabinModel(variant: number) {
     for (const offset of [-0.104, 0.104])
       rod([-0.57, 1.125, seat + offset], [-0.57, 1.275, seat + offset], 0.011, chrome);
     paint(bevel(0.154, 0.227, 0.339, 0.052).translate(-0.554, 1.294, seat), leather, F.cloth);
-    rod([1.25, 0.876, s * 0.345], [1.15, 1.008, s * 0.345 - 0.356], 0.009, trim);
+    if (variant >= 0) rod([1.25, 0.876, s * 0.345], [1.15, 1.008, s * 0.345 - 0.356], 0.009, trim);
   }
-  windowPane(body, [1.27, 0.837, -0.854], [1.27, 0.837, 0.854], [0.69, 1.674, 0.735], [0.69, 1.674, -0.735]);
+  const front = windowPane(body, [1.27, 0.837, -0.854], [1.27, 0.837, 0.854], [0.69, 1.674, 0.735], [0.69, 1.674, -0.735]);
+  front.name = 'Windscreen';
   windowPane(body, [rear, 0.915, -0.854], [rear, 0.915, 0.854], [rearTop, 1.67, 0.735], [rearTop, 1.67, -0.735]);
   box(-1.22, 0.959, 0, 0.232, 0.182, 1.483, trim);
   box(0.919, 0.791, 0, 0.45, 0.223, 1.665, trim, F.rubber);
@@ -226,6 +229,7 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
   const { root, body } = drive;
   root.name = variant < 0 ? 'Station estate' : 'driving';
   body.add(model.body.clone());
+  const screen = variant < 0 ? wipers(body.getObjectByName('Windscreen') as T.Mesh, metal) : undefined;
   const van = slot === 3;
   // The detailed courier shell has its own rear lamp positions.
   const stops = new T.BoxGeometry(0.012, 0.049, 0.33);
@@ -255,6 +259,7 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
   receiveStreetSun(root, true);
   return {
     ...drive,
+    screen,
     streetMeshes() {
       const pane = body.getObjectByProperty('material', glass) as T.Mesh;
       return [wheelContacts(root)![0].mesh, pane, needles[0]];
@@ -288,6 +293,7 @@ export function estate(floor: (x: number, z: number) => number, variant = -1) {
     dispose() {
       root.removeFromParent();
       if (body.geometry !== shell) body.geometry.dispose();
+      screen?.dispose();
       gauge.dispose();
       indicator.dispose();
       stops.dispose();

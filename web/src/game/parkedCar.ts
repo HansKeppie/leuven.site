@@ -746,6 +746,10 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     }
   }
   return {
+    windscreen(dt: number, eye: T.Vector3, still: boolean, mini: boolean) {
+      const near = station.root.visible && station.root.position.distanceToSquared(eye) < 20 ** 2;
+      station.screen!.update(dt, active && car === station, still, mini, near);
+    },
     takePedestrianHit() {
       const event = pedestrianHit;
       pedestrianHit = undefined;
