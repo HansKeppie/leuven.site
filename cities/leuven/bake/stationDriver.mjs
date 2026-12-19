@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { lightingWalk } from './lightingWalk.mjs';
 
 // Board the same car in both runs. Keep the saved link and postcard
@@ -52,4 +53,39 @@ export async function stationDriver(name, check, sizes = [false, true]) {
       await check({ page, select, shot, button, small, tap, cdp });
     }
   });
+}
+
+export async function parkingControls({ page, small, tap, cdp }) {
+  const pad = small && (await page.locator('.street-pad').boundingBox());
+  const stick = (type, amount) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints:
+        type === 'touchEnd' ? [] : [{ x: pad.x + pad.width / 2, y: pad.y + pad.height / 2 - amount * 22, id: 1 }],
+    });
+  async function move(dir, observe) {
+    const key = dir === 1 ? 'w' : 's';
+    if (small) {
+      await stick('touchStart', 0);
+      await stick('touchMove', dir);
+    } else await page.keyboard.down(key);
+    try {
+      return await observe();
+    } finally {
+      if (small) {
+        await stick('touchEnd', 0);
+        await tap('Brake');
+      } else {
+        await page.keyboard.up(key);
+        await page.keyboard.press('Space');
+      }
+      await page.waitForSelector('.street-head span:text("Driving · 0 km/h")', { timeout: 4500 });
+      assert.ok(
+        await page.evaluate(
+          () => !window.lb.U.uReverseLeft.value.w && !window.scene.getObjectByName('Reversing lights'),
+        ),
+      );
+    }
+  }
+  return move;
 }

@@ -72,7 +72,7 @@ export const U = {
   uRainSlope: { value: new THREE.Vector2() },
   uWetLampCount: f(0),
   uWetLamps: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
-  uWetLines: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },
+  uWetLines: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
   uPaneTime: f(0),
   uAwningFloor: f(-100),
   uFootfalls: { value: Array.from({length: 4}, () => new THREE.Vector4(0,0,0,0)) },

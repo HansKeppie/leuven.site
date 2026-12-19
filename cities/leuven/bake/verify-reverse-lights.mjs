@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { stationDriver } from './stationDriver.mjs';
+import { parkingControls, stationDriver } from './stationDriver.mjs';
 
 // Compare the same instant with and without the projected light. Use the
 // actual mirror camera, then look back towards the car and isolate the paint.
@@ -90,37 +90,7 @@ function compare() {
 }
 
 await stationDriver('Reversing lights', async ({ page, small, tap, select, shot, cdp }) => {
-  const pad = small && (await page.locator('.street-pad').boundingBox());
-  const stick = (type, amount) =>
-    cdp.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints:
-        type === 'touchEnd' ? [] : [{ x: pad.x + pad.width / 2, y: pad.y + pad.height / 2 - amount * 22, id: 1 }],
-    });
-  async function move(dir, observe) {
-    const key = dir === 1 ? 'w' : 's';
-    if (small) {
-      await stick('touchStart', 0);
-      await stick('touchMove', dir);
-    } else await page.keyboard.down(key);
-    try {
-      return await observe();
-    } finally {
-      if (small) {
-        await stick('touchEnd', 0);
-        await tap('Brake');
-      } else {
-        await page.keyboard.up(key);
-        await page.keyboard.press('Space');
-      }
-      await page.waitForSelector('.street-head span:text("Driving · 0 km/h")', { timeout: 4500 });
-      assert.ok(
-        await page.evaluate(
-          () => !window.lb.U.uReverseLeft.value.w && !window.scene.getObjectByName('Reversing lights'),
-        ),
-      );
-    }
-  }
+  const move = await parkingControls({ page, small, tap, cdp });
   await select('Street lighting', 'night');
   await select('Weather', small ? 'rain' : 'clear');
   await page.waitForFunction(

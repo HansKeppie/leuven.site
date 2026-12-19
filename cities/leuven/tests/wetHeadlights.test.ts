@@ -1,6 +1,7 @@
 import { afterEach, it, expect } from 'vitest';
 import { Vector3 } from 'three';
 import { U } from '../../../web/src/engine/env.ts';
+import { reverseLights } from '../../../web/src/game/reverseLights.ts';
 import { wetHeadlights } from '../../../web/src/game/wetHeadlights.ts';
 import { estate } from '../../../web/src/game/estate.ts';
 import { axleOffset } from '../../../web/src/game/livingVehicles.ts';
@@ -124,4 +125,51 @@ it('uses the player van once in the same four slots and blocks red light at a wa
   U.uShower.value = 0;
   reflect([], chase, nav, van);
   expect(U.uWetLampCount.value).toBe(0);
+});
+
+it('fits two red and two white reflections in the same four traces and tests each side of the wall', () => {
+  const lamps = reverseLights();
+  const car = place();
+  place(2);
+  const behind = new Vector3(-7, 2.3, 0);
+  car.body.rotation.z = 0.09;
+  try {
+    lamps.update(car);
+    reflect(fleet, behind, nav, car);
+    const lines = U.uWetLines.value;
+    const lights = U.uWetLamps.value;
+    expect(U.uWetLampCount.value).toBe(4);
+    expect(lines.map((l) => l.w)).toEqual([0, 0, 1, 1]);
+    expect(lights.map((l) => Math.sign(l.w))).toEqual([-1, -1, 1, 1]);
+    const pair = car.body.getObjectByName('Reversing lights')!;
+    for (const [side, source] of pair.children.entries()) {
+      const pos = source.getWorldPosition(new Vector3());
+      const lamp = lights[side + 2],
+        line = lines[side + 2];
+      expect(pos.distanceTo(new Vector3(lamp.x, lamp.y, lamp.z))).toBeLessThan(1e-6);
+      expect(lamp.x + line.z * line.x).toBeCloseTo(behind.x, 5);
+      expect(lamp.z + line.z * line.y).toBeCloseTo(behind.z, 5);
+    }
+    const white = lights[2].w,
+      red = lights[0].w;
+    car.instruments(-0.2, 0.2, true);
+    reflect(fleet, behind, nav, car);
+    expect(lights[2].w).toBe(white);
+    expect(lights[0].w).toBeLessThan(4 * red);
+    reflect(fleet, behind, { wallClear: (p) => p.z < 0 }, car);
+    expect(U.uWetLampCount.value).toBe(2);
+    expect(lines.slice(0, 2).map((l) => l.w)).toEqual([0, 1]);
+    expect(lights.slice(0, 2).every((l) => l.z < 0)).toBe(true);
+    reflect(fleet, eye, nav, car);
+    expect(lines.every((l) => l.w === 0)).toBe(true);
+    reflect(fleet, behind, nav, car);
+    lamps.update();
+    reflect(fleet, behind, nav, car);
+    expect(lines.every((l) => l.w === 0)).toBe(true);
+    U.uShower.value = 0;
+    reflect(fleet, behind, nav, car);
+    expect(U.uWetLampCount.value).toBe(0);
+  } finally {
+    lamps.dispose();
+  }
 });

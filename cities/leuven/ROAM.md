@@ -388,7 +388,13 @@ TRIALS=1 CANCEL=map node --import tsx cities/leuven/bake/verify-first-hood.mjs h
 
 [Look down Bondgenotenlaan at night](https://leuven.site/?roam=1001.8,-141.8,0.89855&camera=first&pitch=-0.16&light=night&torch=off). Select **Rain** and wait for a car to turn onto Tiensevest. The two strips of light follow its headlamps across wet asphalt. The paint on the crossing and the pavement texture break up each reflection.
 
-The ground shader shares four lamps between the two nearest vehicles facing towards or away from you, including your own car in chase view. [Check both lamps, a wall and a stationary car](tests/wetHeadlights.test.ts). [Replay the turn](bake/verify-wet-headlights.mjs) to compare the same view with and without the effect. On mini in desktop Chrome, both runs measured 16.7 ms at the 95th percentile over 90 frames. Clearing the rain disables the effect.
+[Reverse on wet paving at the station](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=third&pitch=-0.16&light=night&torch=off). Choose **Rain**, walk forward and press **E** to drive. Pull forward until the prompt changes, brake with **Space** and hold **S**. Look just inside the red streaks for two shorter white reflections. Each follows the height of its own lens as the body pitches. The [reflection check](bake/verify-reverse-reflections.mjs) isolates each light on the same frame and checks both keyboard and touch.
+
+```sh
+node --import tsx cities/leuven/bake/verify-reverse-reflections.mjs http://localhost:8787 shots/reverse-reflections
+```
+
+The ground shader shares four lamps between the two nearest vehicles facing towards or away from you, including your own car in chase view. When the reversing car is closest and the camera is behind it, all four paths go to its rear lights. [Check both lamps, a wall and a stationary car](tests/wetHeadlights.test.ts). [Replay the turn](bake/verify-wet-headlights.mjs) to compare the same view with and without the effect. On mini in desktop Chrome, both runs measured 16.7 ms at the 95th percentile over 90 frames. Clearing the rain disables the effect.
 
 [Stand behind traffic approaching the junction at dusk](https://leuven.site/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off). Select **Rain** and watch a van brake. The two red strips on the street brighten as it slows down, hold at the stop and fade to the running lights as it pulls away. The model uses actual deceleration in traffic and the brake pedal in the vehicle you drive.
 
