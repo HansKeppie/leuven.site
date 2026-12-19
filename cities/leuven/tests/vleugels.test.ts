@@ -27,7 +27,11 @@ it('fits one listing to the chamfer in GRB 5535606, including the Diestsevest wa
   try {
     const { shops, hasDisplay } = await shopSites(new AbortController().signal);
     expect(
-      shops.filter(([name, street]) => name === 'Bakkerij Vleugels' || street === 'Jean-Baptiste Van Monsstraat'),
+      // The Herent branch on Mechelsesteenweg is a separate listing.
+      shops.filter(
+        ([name, street]) =>
+          (name === 'Bakkerij Vleugels' && street !== 'Mechelsesteenweg') || street === 'Jean-Baptiste Van Monsstraat',
+      ),
     ).toEqual([['Bakkerij Vleugels', 'Jean-Baptiste Van Monsstraat', 'bakery', site.x, site.z, site.yaw, 8.8]]);
     for (const point of [p(site.left), p(2.07), p(4.46), p(4.61, -0.17), p(4.89, -3.04), p(5.13, -5.94), entrance])
       expect(hasDisplay(point.x, point.z)).toBe(true);
