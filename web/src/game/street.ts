@@ -4041,13 +4041,15 @@ export function enterStreet(
     // the walking view's twenty-metre focal distance.
     U.uFocusDist.value = 20 + Math.min(295, Math.max(0, flightLift)) * 1.28;
     rain.shelter(bus.position, wardrobe.panel.open || !!reading || !!nave || rail.seated, car.driven);
-    const enclosed = (car.driving && !shoulder) || (bus.inside && bus.onboard) || rail.seated;
+    const onTransit = (bus.inside && bus.onboard) || rail.seated;
+    const enclosed = (car.driving && !shoulder) || onTransit;
+    const seal = shoulder ? 0 : car.cabinClosure;
     audio.stationHall(enclosed || flight.mode || room || rail.active ? 0 : ticketHallCover(x, z));
     const atCounter = publicRoom?.room === chipShop;
     const cover = atCounter ? 1 - THREE.MathUtils.smoothstep(publicRoom.d, -1.7, .59) : 0;
     audio.chipShop(cover);
     audio.kitchen(publicRoom?.room === pizzeria ? publicRoom : undefined);
-    const rainLevelHere = enclosed || wardrobe.panel.open || (room && !atCounter) ? .19 : 1 - .81 * cover;
+    const rainLevelHere = onTransit || wardrobe.panel.open || (room && !atCounter) ? .19 : (1 - .81 * cover) * (1 - .62 * seal);
     audio.rain(U.uShower.value * rainLevelHere);
     const distance = Math.hypot(x - ox, z - oz),
       speed = distance / Math.max(0.001, dt);
@@ -5338,7 +5340,7 @@ export function enterStreet(
     reversing.update(car.reversing ? car.driven : undefined);
     reflectHeadlights(people.traffic(), cam.position, nav, car.driven);
     spray.update(shadowCasters, car.driven?.root, cam.position, dt, reduced, en.quality === 'mini');
-    audio.playRoad(soundWall, !!nave, enclosed);
+    audio.playRoad(soundWall, !!nave, onTransit, seal);
     square.shadows(person, cam.position, shadowCasters, contacts);
     flowers.update(
       dt,

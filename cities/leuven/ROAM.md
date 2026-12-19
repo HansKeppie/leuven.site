@@ -153,6 +153,17 @@ npm test -- cities/leuven/tests/cabinLook.test.ts
 node --import tsx cities/leuven/bake/verify-cabin-look.mjs http://localhost:8787 shots/cabin-look
 ```
 
+#### Sound through the car door
+
+Walk up to [the car at Martelarenplein](#looking-around-the-cabin) in **First person**. Choose **Rain** and raise **Ambience**. Get in, wait for the door to close and step out again. The high hiss of rain and tyres fades as the door shuts. The idle of your own engine stays clear. The chase camera hears the street outside.
+
+[The cabin filter](../../web/src/game/cabinSound.ts) follows the actual door angle once the driver slides onto the seat. The [browser test](bake/verify-cabin-sound.mjs) measures its response at 160 Hz and 5,800 Hz with the car at rest. It checks that rain and road traffic use one filter on repeated trips, the engine still reaches the effects output when ambience is muted, and both bands return on exit. [The interruption test](tests/interrupt.test.ts) checks backing out of a handover.
+
+```sh
+npm test -- cities/leuven/tests/cabinSound.test.ts cities/leuven/tests/interrupt.test.ts
+node --import tsx cities/leuven/bake/verify-cabin-sound.mjs http://localhost:8787 shots/cabin-sound
+```
+
 #### Dry footwells
 
 From [the driver’s seat](#looking-around-the-cabin), choose **Rain** and hold **2**. The floor beneath the gauges stays dry while rings spread on the paving beyond the sill. The [shelter](../../web/src/engine/cabinRain.ts) moves with the suspension. It clips falling rain and the puddle effect inside the local car and van, leaving the water on the glass and tyre spray outside.

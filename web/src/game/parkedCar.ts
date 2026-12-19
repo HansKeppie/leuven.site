@@ -9,6 +9,7 @@ import { blocksEntrance } from './vehicleParking.ts';
 import { stationBay as square, stationParking } from './stationBay.ts';
 import { van } from './van.ts';
 import { takeVanPose, vanPose } from './vanPose.ts';
+import { cabinSeal } from './cabinSound.ts';
 import { carPose, seated, stance as carStance } from './carPose.ts';
 import { estate } from './estate.ts';
 import { axleOffset } from './livingVehicles.ts';
@@ -822,6 +823,9 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     },
     get active() {
       return active;
+    },
+    get cabinClosure() {
+      return active && frame ? cabinSeal(time, frame.angle) : 0;
     },
     get posed() {
       return !!frame;

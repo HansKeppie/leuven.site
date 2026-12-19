@@ -5,6 +5,7 @@ import { pipeOrgan } from './organSound.ts';
 import { CITY } from '../../../shared/city.ts';
 import { playStreetSound, type StreetSound } from './livingSound.ts';
 import { SpoedSound, type BayMotion } from './spoedSound.ts';
+import { cabinSound } from './cabinSound.ts';
 import { RoadSound, type Vehicle } from './roadSound.ts';
 import { TerraceSound } from './terraceSound.ts';
 import { HearthSound } from './hearthSound.ts';
@@ -45,7 +46,8 @@ export class GameAudio {
   private effects?: GainNode;
   private ambience?: GainNode;
   private traffic?: GainNode;
-  private cabin = 1;
+  private exterior?: ReturnType<typeof cabinSound>;
+  private trafficLevel = 1;
   private drive?: ReturnType<typeof driveSound>;
   private wash?: BiquadFilterNode;
   private air?: GainNode;
@@ -167,7 +169,8 @@ export class GameAudio {
       this.ambience = ctx.createGain();
       this.ambience.connect(this.master);
       this.traffic = ctx.createGain();
-      this.traffic.connect(this.ambience);
+      this.exterior = cabinSound(ctx, this.ambience);
+      this.traffic.connect(this.exterior.input);
       this.effects.gain.value = this.muted ? 0 : this.levels.effects ** 2;
       this.ambience.gain.value = this.muted ? 0 : this.levels.ambience ** 2;
       this.noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
@@ -253,12 +256,12 @@ export class GameAudio {
 
   private rainfall?: GainNode;
   rain(amount: number) {
-    if (!this.ambience || !this.noise) return;
-    const ctx = this.ambience.context;
+    if (!this.exterior || !this.noise) return;
+    const ctx = this.exterior.input.context;
     if (!this.rainfall) {
       this.rainfall = ctx.createGain();
       this.rainfall.gain.value = 0;
-      this.rainfall.connect(this.ambience);
+      this.rainfall.connect(this.exterior.input);
       for (const side of [-1, 1]) {
         const drops = ctx.createBufferSource(),
           pan = ctx.createStereoPanner(),
@@ -584,13 +587,14 @@ export class GameAudio {
   vehicle(id: number, kind: Vehicle, at: Point3, speed: number, coast = false) {
     if (this.audible) this.road.add(this.listenerPosition, id, kind, at, speed, coast);
   }
-  playRoad(wall: (x: number, z: number, a: number, b: number) => boolean, inNave: boolean, inside = false) {
+  playRoad(wall: (x: number, z: number, a: number, b: number) => boolean, inNave: boolean, transit: boolean, seal: number) {
     if (!this.ctx || !this.traffic || !this.noise) return;
     // Keep existing vehicles moving and sounding as the doors close. Only
     // their shared output fades, leaving the player's effects level untouched.
-    const level = inNave ? 0.08 : inside ? 0.48 : 1 - .77 * this.counterCover;
-    if (level !== this.cabin) {
-      this.cabin = level;
+    this.exterior?.update(seal);
+    const level = inNave ? 0.08 : transit ? 0.48 : (1 - .77 * this.counterCover) * (1 - .52 * seal);
+    if (level !== this.trafficLevel) {
+      this.trafficLevel = level;
       this.traffic.gain.setTargetAtTime(level, this.ctx.currentTime, 0.12);
     }
     this.road.mix(this.ctx, this.traffic, this.noise, this.listenerPosition, wall);
@@ -670,6 +674,8 @@ export class GameAudio {
     if (this.ctx && this.ctx.state !== 'closed') void this.ctx.close();
     this.ctx = undefined;
     this.master = undefined;
+    this.exterior?.dispose();
+    this.exterior = undefined;
     this.traffic = undefined;
     this.rainfall = undefined;
     this.fryer = undefined;

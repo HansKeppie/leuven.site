@@ -73,6 +73,7 @@ it.each([0, 1, 2, 3])('keeps a blocked or released traffic vehicle %i on its rou
     expect(traffic.size).toBe(0);
     step(57);
     expect(drive.prompt(p, nav, road)?.label).toBe('Cancel (E)');
+    expect(drive.cabinClosure).toBe(0);
     expect(door.rotation.y).toBeLessThan(-0.001);
     if (reason === 'travel') {
       step(137);
@@ -86,6 +87,7 @@ it.each([0, 1, 2, 3])('keeps a blocked or released traffic vehicle %i on its rou
       else drive.action(p);
       step(1);
       expect(drive.status).toBe('Stepping back');
+      expect(drive.cabinClosure).toBe(0);
       expect(drive.prompt(p, nav, road)).toBeUndefined();
       const angle = door.rotation.y;
       step(1);
