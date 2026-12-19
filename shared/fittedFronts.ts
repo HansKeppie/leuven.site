@@ -2040,6 +2040,21 @@ export const acco = {
   file: 'Acco', x: 584.22, z: 432.59, yaw: -2.2608, left: -21.575, right: 10.747, door: -1.72,
 };
 
+// Mechelsesteenweg 478-480, Herent. The white front spans the mapped
+// shop and most of the next block. Survey frame centred on the front,
+// with the sign band from -10.44 to 9.4 and a passage on the left.
+export const groeve = {
+  file: 'Groeve',
+  x: -2223.84,
+  z: -3012.11,
+  yaw: 2.3446,
+  left: -10.5,
+  right: 13.68,
+  passage: [-9.25, -5.8],
+  depth: 9.05,
+  wing: [-0.9, 4.9, 15],
+};
+
 export const fittedFronts = [
   acco,
   iceMonki,
@@ -2052,7 +2067,7 @@ export const fittedFronts = [
   medina, craenendonck, galerieLouisPierre, tweebronnen, meiers,
   ...layensSites.map(({ walls }) => walls[0]),
   ...brusselsesteenwegSites,
-  bandagisterie, fakbar, pharmanema,
+  bandagisterie, fakbar, pharmanema, groeve,
   brasserie, minnepoort, smidse, frituur, trente, belBo, deVaart, goedhuys, salons, paus, werf,
   ruimtevaart, biotoop, antonius, buurthuis, sizoo, rumba, nachtuil, tajMahal, lama, boule, abdijmolen, mamaye, rawette, fietslab, wok, alma, washoek, lagratcia, wiering, seinhuis, maakleerplek, craquele, voltaire, lucien, vanDeMoer, designDistrict, rosetta, weldadigheid, parkpoort, coureur, vleugels, delendeker, giraffe, lembrechts, groenveld, rebost, celis, herbrand, colpaert, artBarber, sunWash, sar, openBakker, nectar, belleVue, multipharma, fietsenBram, superClean, smederij, pharmacare, delvaux, nieuwRoute, louis, flyBikes, tenHalve, moeys, hermans, nobelberg, fomar, kempeneers, gielis, kastaar, kwadraat, pypen, vertier, davidts, grensstraat, estilo, nieuwstraat, paswerkerij, allure, deBrug, hairConcept, naturel, go4, oliveera, argenta, ilDaino, duigem, clubMet, gloria, brouwers, waypoint, docsBar, ...brusselsWest, kreatos, reynaert, excelsior, ecoWash, footloose, lekkerbekske, dewit, grotteke, xocolata, nouga, frisador, deBlick, postKruidvat, rudi, nuu, robberechts, tokio, deRaaf, fremozia, barFit, barboek, tMore, guzzi, demoSpel, auFlan, terEycken, maHua, joker, pureHair, crelanDD, printingShop, loempia,
 ];
@@ -2245,6 +2260,17 @@ export function fittedFrontFixtures() {
   function post(site: Front, u: number, d: number, radius: number, top: number) {
     obstacles.push({ ...frontPoint(site, u, d), radius, parts: [{ radius, top, bottom: 0 }] });
   }
+  // Optiek De Groeve. Keep the passage on the left open to the yard
+  // and stop at the canopy columns and the two box-ball pots.
+  for (let u = groeve.left + 0.1; u < groeve.right; u += 0.36) {
+    if (u > groeve.passage[0] - 0.05 && u < groeve.passage[1] + 0.05) continue;
+    post(groeve, u, -0.1, 0.17, 6.9);
+  }
+  for (const d of [-0.4, -3, -6, -8.9]) {
+    post(groeve, groeve.passage[0] - 0.12, d, 0.12, 2.9);
+    post(groeve, groeve.passage[1] + 0.12, d, 0.12, 2.9);
+  }
+    for (const u of [-1.8, 4.45]) post(groeve, u, 0.55, 0.28, 1.05);
   // The two fruit stands sit either side of the grocery entrance.
   for (const sign of [-1, 1]) {
     for (const u of [0.85, 1.236, 1.622]) {

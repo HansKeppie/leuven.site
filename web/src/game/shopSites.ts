@@ -7,6 +7,7 @@ import { berlinDisplays } from '../../../shared/brusselsBerlin.ts';
 import { hertogenDisplays } from '../../../shared/brusselsHertogen.ts';
 import { leiDisplays } from '../../../shared/brusselsLei.ts';
 import { Neighbourhood } from '../../../shared/livingCity.ts';
+import { groeve } from '../../../shared/fittedFronts.ts';
 import { abdijmolen, allure, allureWall, alma, antonius, argenta, argentaFace, artBarber, auFlan, barboek, barFit, belBo, belleVue, biotoop, blokkenNext, boule, bouleBevel, bouleSide, bouleWall, brouwers, brusselsWest, celis, clubMet, clubMetSide, colpaert, craquele, crelanDD, davidts, deBlick, deBlickSide, deBrug, deBrugWall, delendeker, delvaux, delvauxCut, delvauxSide, demoSpel, deRaaf, designDistrict, dewit, dewitChamfer, dewitSide, docsBar, duigem, ecoWash, estilo, excelsior, fietsenBram, flyBikes, fomar, footloose, fremozia, frietverslinder, frisador, frontPoint, gielis, giraffe, gloria, go4, go4Wall, grensstraat, groenveld, groenveldCorner, groenveldSide, grotteke, guzzi, hairConcept, halveShelter, herbrand, hermans, hermansDoor, hermansSide, ilDaino, joker, kastaar, kempeneers, kreatos, kwadraat, lagratcia, lama, lamaParijs, lekkerbekske, louis, lucien, maakleerplek, maHua, mamaye, mamayeGable, martens, moeys, motoutlet, multipharma, naturel, nectar, nieuwRoute, nieuwstraat, nijvelseCorner, nobelberg, nouga, nuu, oliveera, openBakker, parkpoort, paswerkerij, pharmacare, postKruidvat, postSide, printingShop, pureHair, pypenFarm, rawette, rawetteSide, rebost, reynaert, reynaertEntry, reynaertHouse, reynaertSide, robberechts, rosetta, rudi, ruimtevaart, sizoo, smederij, sunWash, superClean, tajMahal, tajPassage, tenHalve, terEycken, tMore, tokio, torfs, trente, vanDeMoer, vertier, vleugels, washoek, waypoint, weldadigheid, xocolata } from '../../../shared/fittedFronts.ts';
 import { canalAngle, quay, warehousePoint, warehouseYaw } from '../../../shared/vaartkom.ts';
 import { gameAsset } from './assets.ts';
@@ -842,6 +843,17 @@ export async function shopSites(signal: AbortSignal) {
       ]) {
         const { x, z } = frontPoint(sunWash, u, d);
         index.add(x, z, [shop[0], shop[1], shop[2], x, z, sunWash.yaw - Math.PI / 2, width]);
+      }
+      continue;
+    }
+    if (shop[3] === groeve.x && shop[4] === groeve.z) {
+      // Reserve the whole white front in four spans, so the seven-metre
+      // display search keeps procedural doors off the passage and band.
+      const { left, right, yaw } = groeve;
+      const step = (right - left) / 4;
+      for (let k = 0; k < 4; k++) {
+        const { x, z } = frontPoint(groeve, left + (k + 0.5) * step, 0);
+        index.add(x, z, [shop[0], shop[1], shop[2], x, z, yaw, step]);
       }
       continue;
     }
