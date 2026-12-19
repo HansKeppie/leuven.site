@@ -129,6 +129,17 @@ npm test -- cities/leuven/tests/carPaint.test.ts
 node --import tsx cities/leuven/bake/verify-car-paint.mjs http://localhost:8787 shots/car-paint
 ```
 
+#### Rear-view mirror
+
+[Walk up to the driver's door](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=first&pitch=-0.16&light=day&torch=off). Choose **Drive car**, switch to first person and watch for bikes crossing the square behind you. On narrow screens the same view sits below the top controls. Try Night with Rain and reverse slowly with **S**.
+
+The [mirror](../../web/src/game/rearMirror.ts) reflects the driver's eye through the tilted glass and clips the cabin at its surface. It renders a 288 × 76 image at most once every 30 ms, or 144 × 38 every 65 ms on mini. Switching cameras or leaving the car stops these draws. The [browser check](bake/verify-rear-mirror.mjs) moves a cyclist and a car with its lights on across the rear window during the reflection pass. It compares both sides of the reflected image and counts draws in the chase view.
+
+```sh
+npm test -- cities/leuven/tests/rearMirror.test.ts
+node --import tsx cities/leuven/bake/verify-rear-mirror.mjs http://localhost:8787 shots/rear-mirror
+```
+
 #### Station drive profile
 
 The [chase camera](../../web/src/game/parkedCar.ts) takes one snapshot of nearby cars and one update of the mount transform for the 32 points between the driver and the camera. [The obstruction check](tests/vanSuspension.test.ts) pulls another car up behind the player and checks that the camera eases back when it leaves.

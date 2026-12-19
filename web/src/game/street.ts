@@ -293,6 +293,7 @@ import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { shopMirror } from './shopMirror.ts';
+import { rearMirror } from './rearMirror.ts';
 import { wetHeadlights } from './wetHeadlights.ts';
 import { streetActorShadows } from './streetLighting.ts';
 import { bandagisterie, filosofia, lukemieke, mediterranee, vlinderPaving, wilseleLevel } from '../../../shared/fittedFronts.ts';
@@ -739,6 +740,7 @@ export function enterStreet(
   let marketFrames = 60;
   const tileBudget = streetTileBudget();
   const mirror = shopMirror(en.r, follow.model.root);
+  const rear = rearMirror(en.r, scene);
   const shadowCasters: THREE.Object3D[] = [];
   const projection = new THREE.Matrix4(),
     shadowCentre = new THREE.Vector3(),
@@ -5375,6 +5377,8 @@ export function enterStreet(
     const drawStreet = !closeUp || service.panel.open || bagel.panel.open || issues.panel.open || booking.panel.open || bookmark.panel.open;
     pavingDoor(U.uPavingDoor.value, cam.position, indoors);
     const guestView = customers.portrait(cam, orders.panel);
+    const driver = drawStreet && !guestView && !shoulder && car.driving && car.kind === 'car';
+    rear.draw(cam, driver ? car.driven?.body : undefined, en.quality === 'mini', now);
     if (guestView) {
       // The counter camera looks back across the player's normal position.
       const body = follow.model.root, visible = body.visible;
@@ -5529,6 +5533,7 @@ export function enterStreet(
     platformDrips.dispose();
     turf.dispose();
     mirror.dispose();
+    rear.dispose();
     actorShadows.dispose();
     bicycleShadows.dispose();
     shopfronts.dispose();

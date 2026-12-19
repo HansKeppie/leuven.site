@@ -5,6 +5,7 @@ import { axleOffset, rollingTyre, vehicle } from './livingVehicles.ts';
 import { vanModel } from './van.ts';
 import { roadVehicle, wheelContacts } from './roadMotion.ts';
 import { receiveStreetSun } from './streetLighting.ts';
+import { mirrorMount, mirrorSize } from './rearMirror.ts';
 
 // Hard points shared by the operating parts and the contact animation.
 // The car faces +X. The driver's side is -Z.
@@ -148,8 +149,9 @@ function cabinModel(variant: number) {
   }
   box(0.679, 0.83, 0, 0.046, 0.172, 0.26, '#1b3c46', F.glass);
   for (const x of [-0.088, 0, 0.088]) box(0.655, 0.704, x, 0.035, 0.035, 0.035, chrome);
-  box(0.728, 1.536, 0, 0.067, 0.096, 0.317, trim);
-  box(0.694, 1.536, 0, 0.01, 0.076, 0.291, chrome, F.glass);
+  paint(bevel(mirrorSize.x + .026, mirrorSize.y + .02, .055, .008).translate(0,0,-.031).applyMatrix4(mirrorMount), trim);
+  paint(new T.PlaneGeometry(mirrorSize.x, mirrorSize.y).applyMatrix4(mirrorMount), chrome, F.glass);
+  rod([.714,1.56,0],[.716,1.69,0],.011,trim);
   rod(hub.toArray(), [0.712, 0.801, hub.z], 0.045, trim, 12);
   steering.paint(new T.TorusGeometry(radius, 0.017, 8, 42), trim, F.rubber);
   steering.box(0, 0, 0, 0.318, 0.038, 0.024, chrome, F.chrome);
