@@ -173,3 +173,23 @@ After PERF06, the same browser alternated the previous and staged portrait build
 | Driving | Warm | Staged | 74.3 | 121.6 | 217.1 | 256.5 | 260 | 250 | 24 |
 
 Each row covers 270 intervals. Across modes the first cold turn had 22 intervals over 100 ms versus 30 previously. Warm first turns went from 24 to 28. Overall p95 improved in all four comparisons but median frame times rose slightly and worst driving intervals increased. The change addresses a cold texture stall. Further work is needed to meet the overall frame targets.
+
+### Controlled tile demand
+
+Repeat the [throttled comparison](#throttled-turn-comparison) with `node cities/leuven/bake/profile-turn-loading.mjs http://127.0.0.1:8787 shots/controlled --controlled`. This isolates the scheduler in a disposable browser page. Wait for the initial requests to settle, pause play, empty the tile lookup and rotate the real station lens by six degrees for each of 15 callbacks. The script compares the initial tile keys across trials. It measures time to zero pending work and tile response bytes, excluding initial page load. The [real street replay](#replay-the-station-turn) checks rendering and input separately.
+
+Five paired trials per direction on the same host alternated the previous and candidate builds with 350 ms of added request latency. The candidate ranks completed work by the latest view, lets visible geometry use up to 14 network slots and keeps vegetation and side streets at ten. Workers, queue time limits and aerial streaming are unchanged. Identical initial demand made a difference to the earlier variable-heading experiment.
+
+| View | Previous median ms | New median ms | Previous bytes | New bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Left | 2,698 | 2,212 | 3,632,473 | 3,665,585 |
+| Right | 2,222 | 1,955 | 2,911,422 | 2,822,172 |
+
+A repeat of the fixed station replay on the candidate had no missing ground or building tiles at the sampled positions. Compare with [the preceding build](#replay-the-station-turn). Warm p95 increased in both modes. The measured gain is in filling a view under delayed loading.
+
+| Mode | Cache | Intervals | Median ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms | >100 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stationary | Cold | 270 | 65.5 | 112.0 | 170.0 | 186.0 | 263 | 254 | 18 |
+| Stationary | Warm | 270 | 66.3 | 101.5 | 154.6 | 212.5 | 261 | 250 | 14 |
+| Driving | Cold | 270 | 73.3 | 128.5 | 236.7 | 243.6 | 258 | 244 | 20 |
+| Driving | Warm | 270 | 71.9 | 130.9 | 233.9 | 242.3 | 259 | 242 | 20 |

@@ -1,5 +1,5 @@
 import type { CoarseTile } from './coarseBuildings.ts';
-import { TileBuildQueue } from './tileBuildQueue.ts';
+import { requestLimit, sideStreet, tilePriority, TileBuildQueue } from './tileBuildQueue.ts';
 import { turnTrace } from './turnTrace.ts';
 import { westBridgeTile } from '../../../shared/rennes.ts';
 import { removeSpiralTile } from '../../../shared/stationSpiral.ts';
@@ -411,8 +411,11 @@ export class City {
   }
   private want(t: Tile | null, pri: number) { if (!t) return; t.used = this.frame; t.wantT = pri; if (t.state === 0) { t.state = 1; if (turnTrace) t.queued = performance.now(); this.queue.push(t); } }
   private pump() {
-    if (this.queue.length > 1) this.queue.sort((a, b) => a.wantT - b.wantT);
-    while (this.inflight < 10 && this.queue.length) {
+    const street = !!U.uStreet.value;
+    if (this.queue.length > 1) this.queue.sort(street
+      ? (a, b) => tilePriority(a, this.frame) - tilePriority(b, this.frame)
+      : (a, b) => a.wantT - b.wantT);
+    while (this.queue.length && this.inflight < (street ? requestLimit(this.queue[0], this.frame) : 10)) {
       const t = this.queue.shift()!;
       if (this.frame - t.used > 90) { t.state = 0; continue; }
       this.inflight++;
@@ -447,7 +450,7 @@ export class City {
               turnTrace.record('build', start, t.key);
               for (const o of t.objs) turnTrace.firstDraw(o, t.key);
             }
-          });
+          }, t);
         })
         .catch(() => { t.fails++; setTimeout(() => { t.state = 0; }, Math.min(30000, 1000 * 2 ** t.fails)); })
         .finally(() => { this.inflight--; });
@@ -461,7 +464,8 @@ export class City {
   /** Choose levels for this frame. `dist` is camera distance to each tile in metres. */
   update(cam: THREE.PerspectiveCamera, frustum: THREE.Frustum, focus: THREE.Vector3, budgetMs = 5) {
     this.frame++;
-    this.ready.drain(budgetMs);
+    // Visibility is recomputed below. Use the last completed selection here.
+    this.ready.drain(budgetMs, U.uStreet.value ? this.frame - 1 : undefined);
     const pxScale = Math.tan((cam.fov * Math.PI) / 360) * 2, q = this.quality, sph = new THREE.Sphere();
     const NEAR_G = (3300 * q) / pxScale, FULL = (2100 * q) / pxScale, MID = (6400 * q) / pxScale, TREE = (2700 * q) / pxScale, TREE1 = (1000 * q) / pxScale; let water = false;
     for (const t of this.tiles.values()) if (t.state === 2) for (const o of t.objs) {
@@ -482,7 +486,7 @@ export class City {
       if (d > MID) continue;
       sph.center.set(cx, 60, cz); sph.radius = 800; const vis = frustum.intersectsSphere(sph); sph.radius = 1500; const nearVis = vis || frustum.intersectsSphere(sph);
       if (!nearVis) continue;
-      const pk = `${Math.floor(tx / 4)}_${Math.floor(ty / 4)}`, bit = 2 ** ((((ty % 4) + 4) % 4) * 4 + (((tx % 4) + 4) % 4)), pri = d + (vis ? 0 : 1e5);
+      const pk = `${Math.floor(tx / 4)}_${Math.floor(ty / 4)}`, bit = 2 ** ((((ty % 4) + 4) % 4) * 4 + (((tx % 4) + 4) % 4)), pri = d + (vis ? 0 : sideStreet);
       if (d < NEAR_G) { const g = this.get('g', tx, ty); if (g) { this.want(g, pri); if (g.state === 2) { if (vis) { this.show(g, true); if ((g as any).wet) water = true; } gmask.set(pk, (gmask.get(pk) ?? 0) + bit); } else if (vis) miss++; } }
       const full = d < FULL, b = full ? this.get('b', tx, ty) : null, m = this.get('m', tx, ty); this.want(b, pri + 50); let shown: Tile | null = null;
       if (b && b.state === 2) shown = b; else { this.want(m, pri + 20); if (m && m.state === 2) shown = m; else if (full === false) { const b2 = this.tiles.get(`b${tx}_${ty}`); if (b2?.state === 2) shown = b2; } if (vis && (full ? b : m && !shown)) miss++; }
