@@ -1,51 +1,35 @@
+import type { CoarseTile } from './coarseBuildings.ts';
+import { TileBuildQueue } from './tileBuildQueue.ts';
 import { turnTrace } from './turnTrace.ts';
 import { westBridgeTile } from '../../../shared/rennes.ts';
 import { removeSpiralTile } from '../../../shared/stationSpiral.ts';
-import { centreRoofs } from '../../../shared/korbeekHomes.ts';
 import { dykeTrees } from '../../../shared/parkabdij.ts';
 import { pondGround } from './parkabdij.ts';
 import { sluisGround } from './sluispark.ts';
 import { sluisTile, sluisTrees } from '../../../shared/sluispark.ts';
 import { engelsTile } from '../../../shared/engelsPlein.ts';
 import { removeGardenSpans } from '../../../shared/vaartkomSpans.ts';
-import { ladeuzeRoof } from '../../../shared/ladeuzeRoof.ts';
-import { alaboneurRoof } from '../../../shared/alaboneur.ts';
 import { hooverTrees } from '../../../shared/hooverplein.ts';
 import { hooverGround } from './hooverplein.ts';
-import { schoolTrees, clearKiosk } from '../../../shared/hogeschoolplein.ts';
-import { hogeschoolRoofs } from '../../../shared/hogeschoolRoofs.ts';
+import { schoolTrees } from '../../../shared/hogeschoolplein.ts';
 import { schoolGround } from './hogeschoolplein.ts';
 import { jacobGround } from './jacobsplein.ts';
-import { jacobShell } from '../../../shared/jacobsplein.ts';
-import { streetBlocks } from './streetBlocks.ts';
 import { bruulGround } from './bruul.ts';
 import { brusselsestraatTile, hertogenTile } from '../../../shared/brusselsestraat.ts';
-import { diestRoofs } from '../../../shared/diestRow.ts';
-import { crownRoofs } from '../../../shared/philipsBend.ts';
-import { esplanadeRoofs } from '../../../shared/esplanade.ts';
-import { westEndRoofs } from '../../../shared/hoegaard.ts';
-import { philipsRoofs } from '../../../shared/philipsHomes.ts';
-import { shopRoofs } from '../../../shared/oudebaanShops.ts';
 import { wilseleTile } from '../../../shared/wilsele.ts';
 import { approachTile } from '../../../shared/bridgeApproaches.ts';
-import { neighbourhoodRoofs } from '../../../shared/neighbourhoodRoofs.ts';
-import { oudebaanRoofs } from '../../../shared/oudebaanFronts.ts';
 import { junctionGround } from './bierbeekstraat.ts';
 import { gardenTrees } from '../../../shared/oudebaan.ts';
 import { gardenGround, gardenMaterial, gardenModels } from './oudebaan.ts';
-import { chapelShell } from '../../../shared/kapel.ts';
 import { trailTrees } from '../../../shared/finse.ts';
-import { indoorShell, indoorTrees } from '../../../shared/indoor.ts';
-import { hartShell } from '../../../shared/heiligHart.ts';
-import { lowerMatShell } from '../../../shared/arenaField.ts';
-import { standShell } from '../../../shared/arenaStand.ts';
+import { indoorTrees } from '../../../shared/indoor.ts';
 import * as THREE from 'three';
 import { clearParkTrees, parkTree } from '../../../shared/stadspark.ts';
 import { shiftDelvauxTree } from '../../../shared/fittedFronts.ts';
 import { shiftDiestTrees } from '../../../shared/diestWest.ts';
 import { squareTrees } from '../../../shared/beckerRemy.ts';
 import { parkTrees } from '../../../shared/arenberg.ts';
-import { campusShell, campusBridgeTile } from '../../../shared/sportcampus.ts';
+import { campusBridgeTile } from '../../../shared/sportcampus.ts';
 import { sportkotTrees } from '../../../shared/sportkot.ts';
 import { vaartstraatTile } from '../../../shared/vaartstraatBridge.ts';
 import { cycleBridgeRise } from '../../../shared/railBridges.ts';
@@ -123,7 +107,7 @@ export class City {
   heightData!: Float32Array; meta!: CityMeta; version = '';
   private have: Record<string, Set<string>> = {};
   private tiles = new Map<string, Tile>();
-  private queue: Tile[] = []; private inflight = 0; private ready: (() => void)[] = [];
+  private queue: Tile[] = []; private inflight = 0; private ready = new TileBuildQueue();
   private mats = { base: groundMaterial('base'), overlay: groundMaterial('overlay'), structure: groundMaterial('structure'), grade: groundMaterial('grade'), far: groundMaterial('far'), farov: groundMaterial('faroverlay'), bld: buildingMaterial(false), bldFar: buildingMaterial(true), water: waterMaterial('inland'), waterFar: waterMaterial('far'), sea: waterMaterial('sea') };
   private streetTrees?: StreetTrees;
   private treeGeo = [treeGeometry(1), treeGeometry(0)];
@@ -133,7 +117,7 @@ export class City {
   budget = 260e6;
 
   private workers: Worker[] = []; private jobs = new Map<number, { ok: (d: Decoded) => void; no: (e: unknown) => void }>(); private jid = 0;
-  private decode(url: string, options: { streetOverlay?: boolean; roofs?: 'render' | 'collision'; blockTileSize?: number; decks?: DeckTerrain } = {}): Promise<Decoded> {
+  private decode(url: string, options: { coarse?: CoarseTile; streetOverlay?: boolean; roofs?: 'render' | 'collision'; blockTileSize?: number; decks?: DeckTerrain } = {}): Promise<Decoded> {
     if (!this.workers.length) for (let i = 0; i < Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 1)); i++) { const w = new Worker(new URL('./tile.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e) => { const j = this.jobs.get(e.data.id); this.jobs.delete(e.data.id); if (e.data.error) j?.no(e.data.error); else j?.ok(e.data); }; this.workers.push(w); }
     return new Promise((ok, no) => {
       const id = ++this.jid;
@@ -282,40 +266,6 @@ export class City {
     };
     const masked = (o: THREE.Mesh, which: 'gmask' | 'bmask') => { o.onBeforeRender = (_r, _s, _c, _g, mat: any) => { if (!mat.uniforms?.uMaskLo) return; mat.uniforms.uMaskLo.value = (t as any)[which] ?? 0; mat.uniformsNeedUpdate = true; }; };
     const R = t.kind === 'f' || t.kind === 'l' ? 2900 : 740;
-    if (this.meta.city === 'leuven' && t.ty === 0 && ((t.kind === 'l' && t.tx === 0) || (t.kind === 'm' && t.tx === 2))) {
-      standShell(s, t.cx, t.cz);
-      if (t.kind === 'm') lowerMatShell(s);
-    }
-    if (this.meta.city === 'leuven' && t.tx === 0 && ((t.kind === 'l' && t.ty === -1) || (t.kind === 'm' && t.ty === -3))) {
-      hartShell(s, t.cx, t.cz);
-    }
-    if (this.meta.city === 'leuven' && t.tx === -1 && ((t.kind === 'l' && t.ty === -1) || (t.kind === 'm' && t.ty === -2))) {
-      if (t.kind === 'm') chapelShell(s, t.cx, t.cz);
-      indoorShell(s, t.cx, t.cz);
-      campusShell(s, t.cx, t.cz);
-    }
-    if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 0 && t.ty === -1) {
-      clearKiosk(s);
-      ladeuzeRoof(s);
-      alaboneurRoof(s);
-      hogeschoolRoofs(s);
-      if (s.Blocks) s.Blocks = streetBlocks(s.p, s.i, 1000);
-    }
-    if (this.meta.city === 'leuven' && t.ty === 0 && (t.kind === 'm' || t.kind === 'l')) {
-      // Replacing faces after the worker sorted them invalidates its block ranges.
-      const original = s.i;
-      if (t.tx === -1) jacobShell(s, t.cx, t.cz);
-      if (t.tx === 0 && t.kind === 'm') diestRoofs(s);
-      if (original !== s.i && s.Blocks) s.Blocks = streetBlocks(s.p, s.i, t.kind === 'l' ? 4000 : 1000);
-    }
-    if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 1 && t.ty === -2) { westEndRoofs(s); esplanadeRoofs(s,1500); }
-    if (this.meta.city === 'leuven' && t.kind === 'm' && t.tx === 2 && t.ty === -2) { shopRoofs(s, t.cx, t.cz); philipsRoofs(s); esplanadeRoofs(s,2500); crownRoofs(s); }
-    if (this.meta.city === 'leuven' && t.kind === 'm' && (t.tx === 3 || t.tx === 4)) {
-      if (t.tx === 4 && (t.ty === -2 || t.ty === -3)) centreRoofs(s, t.cz);
-      if (t.ty === -3) oudebaanRoofs(s, t.cx);
-      if (t.tx === 3 && t.ty === -3) shopRoofs(s, t.cx, t.cz);
-      if (t.ty === -2 || t.ty === -3) neighbourhoodRoofs(s, t.cx, t.cz);
-    }
     if (t.kind === 'g') {
       if (this.meta.city === 'leuven' && t.cx === -500 && t.cz === 1500) campusBridgeTile(s);
       if (this.meta.city === 'leuven' && t.tx === 0 && t.ty === 0) {
@@ -370,13 +320,20 @@ export class City {
         }
       }
       if (this.meta.city === 'leuven') for (const area of paintedTiles(t.tx, t.ty)) {
-        const surface = area.build(s, t.cx, t.cz);
-        if (surface) {
-          const road = new THREE.Mesh(draped(surface, R), this.mats.overlay);
-          road.name = area.name;
-          add(road, 3);
-          t.bytes += surface.qp.byteLength + surface.qa.byteLength + surface.qi.byteLength;
-        }
+        const objects = t.objs;
+        this.ready.decorate(() => {
+          if (t.objs !== objects) return; // Evicted before its turn.
+          const start = turnTrace ? performance.now() : 0;
+          const surface = area.build(s, t.cx, t.cz);
+          if (surface) {
+            const road = new THREE.Mesh(draped(surface, R), this.mats.overlay);
+            road.name = area.name;
+            add(road, 3);
+            turnTrace?.firstDraw(road, t.key);
+            t.bytes += surface.qp.byteLength + surface.qa.byteLength + surface.qi.byteLength;
+          }
+          turnTrace?.record('paving', start, t.key);
+        });
       }
       const eastGardens = (t.ty === -3 || t.ty === -2) && (t.tx === 3 || t.tx === 4);
       const philipslaan = (t.tx === 1 || t.tx === 2) && t.ty === -2;
@@ -465,6 +422,8 @@ export class City {
       const streetOverlay = t.kind === 'g' && this.meta.city === 'leuven';
       this.decode(`/city/${t.kind}/${t.tx}_${t.ty}.bin?v=${this.version}`, {
         streetOverlay,
+        coarse: this.meta.city === 'leuven' && (t.kind === 'm' || t.kind === 'l')
+          ? { kind: t.kind, tx: t.tx, ty: t.ty, cx: t.cx, cz: t.cz } : undefined,
         roofs: t.kind === 'b' && this.meta.city === 'leuven' ? 'render' : undefined,
         blockTileSize: this.meta.city === 'leuven' ? (t.kind === 'f' || t.kind === 'l' ? 4000 : 1000) : undefined,
       })
@@ -502,7 +461,7 @@ export class City {
   /** Choose levels for this frame. `dist` is camera distance to each tile in metres. */
   update(cam: THREE.PerspectiveCamera, frustum: THREE.Frustum, focus: THREE.Vector3, budgetMs = 5) {
     this.frame++;
-    const end = performance.now() + budgetMs; while (this.ready.length && performance.now() < end) this.ready.shift()!();
+    this.ready.drain(budgetMs);
     const pxScale = Math.tan((cam.fov * Math.PI) / 360) * 2, q = this.quality, sph = new THREE.Sphere();
     const NEAR_G = (3300 * q) / pxScale, FULL = (2100 * q) / pxScale, MID = (6400 * q) / pxScale, TREE = (2700 * q) / pxScale, TREE1 = (1000 * q) / pxScale; let water = false;
     for (const t of this.tiles.values()) if (t.state === 2) for (const o of t.objs) {

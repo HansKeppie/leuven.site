@@ -81,3 +81,16 @@ On 19 December 2026 the local production build of `caf7392` ran on a MacBookPro1
 | Driving | Warm | 265 | 71.2 | 191.7 | 243.5 | 255.1 | 244 | 226 | 36 |
 
 The largest measured delay was the 389.2 ms synchronous frame in `shots/perf01/still-4-warm.json`. Its only tile build took 3 ms. In `drive-3-warm.json`, 248 ms of the worst 255.1 ms driving interval elapsed inside the frame without a build over 1 ms. The trace cannot separate game logic from GPU waits inside that call. Profile those separately before attributing the freezes to tile loading. Tile work did exceed budget elsewhere, including 72 ms building `m0_-1` during loading. Ground and detailed building tiles at the sampled positions were ready across all 1,080 samples. Synthetic keyboard dispatch measures handler timing only.
+
+### Station turns after moving roof work
+
+The twenty PERF02 captures in `shots/perf02/` repeated the [station baseline](#station-baseline-in-linux-chrome) on the same host, build settings and map. The runs finished before the test suite started. Including loading, medium building builds exceeding 2 ms fell from 61/180 to 2/180, with the maximum falling from 86.9 to 2.2 ms. The worker now edits coarse geometry before its one block sort. Ground builds took a median 4.5 ms, down from 7.05 ms. Decorative paving ran in 100 separate passes, at most one per frame. The slowest still took 16.7 ms. The queue checks the budget between jobs and cannot interrupt a running job.
+
+| Mode | Cache | Intervals | Median ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms | >100 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stationary | Cold | 265 | 65.5 | 93.1 | 189.3 | 196.0 | 249 | 236 | 10 |
+| Stationary | Warm | 265 | 66.0 | 93.1 | 184.1 | 196.2 | 250 | 230 | 10 |
+| Driving | Cold | 265 | 70.8 | 175.7 | 246.8 | 252.8 | 247 | 229 | 23 |
+| Driving | Warm | 265 | 70.8 | 204.4 | 260.0 | 281.6 | 243 | 217 | 30 |
+
+All 1,080 position samples had ground and detailed buildings ready. The [queue test](../tests/tileBuildQueue.test.ts) checks that new ground jobs take precedence over outstanding decoration. The phone check also exercised movement and cancellation. The 100 ms stall count fell, but warm driving p95 and both driving maxima rose. The frame-time goals remain open. Real-time inputs, concurrent activity in some baseline runs and the short route limit comparisons.
