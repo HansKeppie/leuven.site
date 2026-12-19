@@ -11,7 +11,7 @@ import { streetModel } from './streetModel.ts';
 import { bikeShelters, campusCrossings, campusSigns, clinicRoof, dropOff } from '../../../shared/gasthuisberg.ts';
 import { bikeParking, bollard, fitCrossing, raisedCrossing, signFaces, wayfinder } from './campusDetails.ts';
 import { crossingReturn } from '../engine/roadReturn.ts';
-import { filterSlats } from './slats.ts';
+import { shelterMetal } from './shelterMetal.ts';
 import { clinicShelter } from './clinicShelter.ts';
 import { streetPoster, binPrint, stopPrint, campusPrint, clinicPrint } from './streetPrint.ts';
 import { beausiJoinery, beausiDisplay, beausiFasciaPrint } from './beausi.ts';
@@ -361,7 +361,7 @@ export function addStreetDetails(
       const clinic = clinicShelter();
       const platform: Stamp[] = [[clinicRoof.x, clinicRoof.z, clinicRoof.yaw]];
       const fascia = material({ vertexColors: true, roughness: .74, metalness: .16, side: THREE.DoubleSide });
-      filterSlats(fascia, 'timber');
+      shelterMetal(fascia);
       batch('Gasthuisberg platform', clinic.frame, fascia, platform);
       batch('Gasthuisberg windscreen', clinic.glass, glazing, platform);
       batch('Gasthuisberg ceiling lights', clinic.strips,
@@ -395,7 +395,7 @@ export function addStreetDetails(
           crossings.push(fitCrossing(mesh, at, floor));
         }
         bikeShelters.forEach(({ x, z, yaw }, i) => {
-          batch('Fietsenparking ' + (i ? 'West' : 'Oost'), bikeParking(!!i), finish, [[x, z, yaw]]);
+          batch('Fietsenparking ' + (i ? 'West' : 'Oost'), bikeParking(!!i), fascia, [[x, z, yaw]]);
         });
       };
       const boards = mergeGeometries(clinic.boards)!;

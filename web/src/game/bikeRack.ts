@@ -2,6 +2,7 @@ import { bikeShelters, campusPoint } from '../../../shared/gasthuisberg.ts';
 import type { Point, WalkGrid } from '../../../shared/game.ts';
 import { canRemount, cycleMotion, parkBike, type Cycle } from './cycling.ts';
 
+export const rackRoof = { half: 3.98, depth: 1.48, bottom: 2.51, thickness: 0.14 };
 export const rackSpacing = 0.595;
 export const residentBikes = [-4, -3, 0, 2, 4];
 const key = 'leuven.bikeRack.v1';

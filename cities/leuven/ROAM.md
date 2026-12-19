@@ -961,6 +961,17 @@ node --import tsx cities/leuven/bake/verify-clinic-drips.mjs http://localhost:87
 node --import tsx cities/leuven/bake/verify-clinic-route.mjs http://localhost:8787 shots/clinic-route
 ```
 
+### Rails under the campus roofs
+
+Try [Oost](https://leuven.site/?roam=-1734.47164,14.82017,1.83355&camera=first&pitch=-0.39&light=day&torch=off), [West](https://leuven.site/?roam=-2234.68000,357.93000,0.38955&camera=first&pitch=-0.39&light=day&torch=off) and [the platform handrail](https://leuven.site/?roam=-1696.63870,50.88786,0.01081&camera=first&pitch=-0.16&light=night&torch=off). Look across a rail as you sidestep. The outer strip should catch the sky while the face reflecting the ceiling stays darker. In rain, watch for jumps at the edges. At night, press **T** to check the torch still reaches the metal.
+
+The [rail shader](../../web/src/game/shelterMetal.ts) intersects the reflection with the underside of each canopy. At West it fits both triangles through the raised corners. The result changes the sky contribution only. The test samples both eaves and compares nine positions 18 mm apart at each site. The largest adjacent change in the share of covered sky samples was 1.32 percentage points across desktop and Mini. Rails share the existing shelter batches.
+
+```sh
+npm test -- cities/leuven/tests/shelterMetal.test.ts cities/leuven/tests/clinicRain.test.ts
+node --import tsx cities/leuven/bake/verify-shelter-metal.mjs http://127.0.0.1:8787 shots/shelter-metal
+```
+
 ## Gasthuisberg by road
 
 Start on [Ring Zuid](https://leuven.site/?roam=-1568,29.9,1.66164&camera=first&pitch=-0.04&light=day&torch=off). Compare [Oost beside the bus lane](https://leuven.site/?roam=-1680,59,2.12132&camera=first&pitch=-0.04&light=day&torch=off) and [West after dark](https://leuven.site/?roam=-2280,344,-1.76131&camera=first&pitch=-0.09&light=night&torch=off). Both car parks have signs and nearby covered racks, with [a bank of bicycles at Oost](https://leuven.site/?roam=-1732.62789,13.56323,2.20501&camera=first&pitch=-0.17&light=day&torch=off). The garages are scenery. The wayfinding reflects the playable roads and does not track construction or traffic diversions.

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { campusCrossings, campusPoint } from '../../../shared/gasthuisberg.ts';
-import { rackSpacing, residentBikes, slabRise } from './bikeRack.ts';
+import { rackRoof, rackSpacing, residentBikes, slabRise } from './bikeRack.ts';
 import { streetModel } from './streetModel.ts';
 
 type Crossing = (typeof campusCrossings)[number];
@@ -107,6 +107,7 @@ export function bollard() {
 // low front wheel rests. Leave several racks empty to expose their shape.
 export function bikeParking(west: boolean) {
   const m = streetModel();
+  const rail = west ? -2 : -1;
   const post = '#d5b779';
   const bikes = residentBikes;
   // Bake the shade against the rear slats and the two small contact
@@ -127,7 +128,8 @@ export function bikeParking(west: boolean) {
     }
     rgb.setXYZ(i, rgb.getX(i) * factor, rgb.getY(i) * factor, rgb.getZ(i) * factor);
   }
-  m.box(0, 2.58, 0, 7.96, 0.14, 2.96, '#49362e');
+  const { half, depth, bottom, thickness } = rackRoof;
+  m.box(0, bottom + thickness / 2, 0, half * 2, thickness, depth * 2, '#49362e');
   m.box(0, 2.677, 0, 8.06, 0.08, 3.04, '#5b3324');
   for (let i = 0; i < 5; i++) {
     m.box(0, 2.277 + i * 0.09, 1.449, 7.99, 0.066, 0.094, i % 2 ? '#7b3924' : '#59291f');
@@ -144,8 +146,8 @@ export function bikeParking(west: boolean) {
     const x = i * rackSpacing,
       h = i % 2 ? 0.54 : 0.38;
     for (const a of [-0.067, 0.067]) {
-      m.rod([x + a, 0.098, -0.2], [x + a, h, -0.7], 0.025, zinc);
-      m.rod([x + a, h, -0.7], [x + a, 0.129, -0.85], 0.025, zinc);
+      m.rod([x + a, 0.098, -0.2], [x + a, h, -0.7], 0.025, zinc, 10, rail);
+      m.rod([x + a, h, -0.7], [x + a, 0.129, -0.85], 0.025, zinc, 10, rail);
     }
     const index = bikes.indexOf(i);
     if (index === -1) continue;
@@ -163,10 +165,10 @@ export function bikeParking(west: boolean) {
     m.rod([x, 0.36, 0.069], [x, 0.94, 0.197], 0.032, tube);
     m.rod([x, 0.36, 0.069], [x, 0.831, -0.423], 0.032, tube);
     m.rod([x, 0.798, 0.147], [x, 0.831, -0.423], 0.025, tube);
-    m.rod([x, 0.392, -0.556], [x, 1.018, -0.371], 0.022, zinc);
+    m.rod([x, 0.392, -0.556], [x, 1.018, -0.371], 0.022, zinc, 8, rail);
     m.box(x, 0.965, 0.197, 0.16, 0.056, 0.235, steel);
     m.box(x, 1.019, -0.371, 0.452, 0.037, 0.046, steel);
-    m.box(x, 0.807, 0.545, 0.164, 0.035, 0.43, zinc);
+    m.box(x, 0.807, 0.545, 0.164, 0.035, 0.43, zinc, rail);
     m.box(x, 0.781, 0.762, 0.063, 0.062, 0.032, '#cb3f1c');
   }
   const g = m.finish();

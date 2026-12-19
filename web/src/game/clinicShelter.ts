@@ -37,7 +37,7 @@ export function clinicShelter() {
     if (i === 15) continue;
     lights.push(platformPoint(i + 2.5, 0.2));
     strips.box(i + 2.5, 3.023, 0.2, 3.91, 0.039, 0.126, '#fff9de');
-    m.box(i + 2.5, 1.32, -1.703, 4.87, 0.054, 0.03, '#e1e3d8');
+    m.rod([i + 0.065, 1.32, -1.68], [i + 4.935, 1.32, -1.68], 0.027, '#afb7b4', 12, -3);
   }
   for (const x of clinicSeats) {
     for (const a of [-1.25, 1.25]) {
