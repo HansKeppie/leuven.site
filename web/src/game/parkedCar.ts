@@ -364,7 +364,11 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     return { target: target.root, label: target.slot === 3 ? 'Steal van (E)' : 'Steal car (E)' };
   }
   function canCancel() {
-    return !!borrowed && !unwinding && elapsed + duration > 0.18 && elapsed < 0.84;
+    if (leaving || unwinding) return false;
+    if (borrowed) return elapsed + duration > 0.18 && elapsed < 0.84;
+    // Keep the original door clear while reversing a step. Stop offering
+    // cancellation once the player starts pulling the door closed.
+    return !tall && time >= 0.3 && time < 3.21;
   }
   function use(target: Car) {
     car = target;
@@ -379,8 +383,10 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   }
   function action(person: Explorer) {
     if (active) {
-      if (canCancel()) unwinding = true;
-      else if (time === seated && !speed && !atDoor()) leaving = true;
+      if (canCancel()) {
+        unwinding = true;
+        if (!borrowed) leaving = true;
+      } else if (time === seated && !speed && !atDoor()) leaving = true;
       return;
     }
     if (selected) {
@@ -611,7 +617,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         person.z = lerp(from.z, p.z, approach);
       }
       if (leaving) {
-        if (car === station) finder.remember(p);
+        if (car === station && !unwinding) finder.remember(p);
         Object.assign(person, p);
         person.yaw = yaw;
         park();

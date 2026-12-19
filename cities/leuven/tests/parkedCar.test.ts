@@ -203,3 +203,29 @@ it('tracks the moving door and rim with the actual runner, shoes and backpack', 
   expect(seatGap).toBeGreaterThan(-0.004);
   expect(seatGap).toBeLessThan(0.03);
 }, 20000);
+
+it.each([15, 30, 60])('can back out with one foot over the sill at %i Hz', (hz) => {
+  const car = parkedCar(new T.Scene(), (x, z) => 29 + (x - 967.821) * 0.084 + (z + 151.85) * 0.027);
+  const p = player();
+  const door = car.root.getObjectByName('Driver door')!;
+  const tick = () => car.step(p, { ...p, forward: 0, strafe: 0, sprint: false }, nav, road, 1 / hz);
+  try {
+    expect(car.prompt(p, nav, road)?.label).toBe('Drive car (E)');
+    car.action(p);
+    for (let i = 0; i < 2.6 * hz; i++) tick();
+    expect(car.prompt(p, nav, road)?.label).toBe('Cancel (E)');
+    expect(door.rotation.y).toBeLessThan(-1);
+    car.action(p);
+    expect(car.status).toBe('Stepping back');
+    expect(car.prompt(p, nav, road)).toBeUndefined();
+    for (let i = 0; i < 3 * hz; i++) tick();
+    expect(car.active).toBe(false);
+    expect(door.rotation.y).toBe(0);
+    expect(car.finder.ready).toBe(false);
+    expect(car.prompt(p, nav, road)?.label).toBe('Drive car (E)');
+    expect(nav.positionOpen(p)).toBe(true);
+    expect(car.blocks(p, 'walking')).toBe(false);
+  } finally {
+    car.dispose();
+  }
+});

@@ -197,6 +197,18 @@ node --import tsx cities/leuven/bake/verify-ankle-tape.mjs http://localhost:8787
 node --import tsx cities/leuven/bake/verify-cyclists.mjs http://localhost:8787 shots/cyclists
 ```
 
+#### Foot placement at the car door
+
+Walk up to the estate on [Martelarenplein](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=third&pitch=-0.16&light=day&torch=off) or [on the slope](https://leuven.site/?roam=1041.339,-66.727,-1.322&camera=third&pitch=-0.16&light=day&torch=off). Press **E** or tap **Drive car**, then use **Cancel** when one shoe crosses the sill. The player steps back, the door shuts and the car stays available. This works until the door starts closing. An occupied vehicle still has its shorter cancellation window.
+
+The [entry pose](../../web/src/game/carPose.ts) samples the four corners of each planted sole. Shallow surfaces set the pitch and roll. A steep edge supports the foot on its higher side. Passing cars and seated drivers skip these probes. At 15, 30 and 60 fps the test checks the actual shoe mesh against the sill, a level bay, grades in both directions and a 14 cm step. Keyboard and touch checks cancel a step, measure the stationary ankle and enter again.
+
+```sh
+npm test -- cities/leuven/tests/carStep.test.ts cities/leuven/tests/parkedCar.test.ts
+node --import tsx cities/leuven/bake/verify-car-step.mjs http://127.0.0.1:8787 shots/car-step
+node --import tsx cities/leuven/bake/verify-parked-car.mjs http://127.0.0.1:8787 shots/car-grade 'slope|cameras'
+```
+
 #### Paint in sunlight and under lamps
 
 [Face the bonnet on Martelarenplein](https://leuven.site/?roam=970.70486,-153.515,2.0944&camera=first&pitch=-0.216&light=day&torch=off). Step sideways to move the sun across the green paint. Follow the wider band of sky along the doors. Set street lighting to Night and drive past the lamps.

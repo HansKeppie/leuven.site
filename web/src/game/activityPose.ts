@@ -324,6 +324,10 @@ export function activityPose(figure: T.Object3D, owner: T.Object3D) {
             turnJoint(chain.control, axis.clone().applyAxisAngle(roll, frame.lean), tilt);
           } else {
             turnJoint(chain.control, axis, tilt);
+            if (frame.kind === 'car') {
+              const roll = frame.goal(sign).roll;
+              if (roll) turnJoint(chain.control, v(0, 0, 1).applyQuaternion(rotation), roll);
+            }
             if (frame.kind === 'takeBike') turnJoint(chain.control, up, frame.footTurn(sign));
           }
         }

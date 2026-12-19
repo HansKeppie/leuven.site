@@ -6,6 +6,48 @@ const up = v(0, 1, 0);
 export const seated = 4.42;
 export const stance = v(-0.54, 0, -1.36);
 
+type Ground = (x: number, z: number) => number;
+type Contact = { foot: Vector3; tilt: number; roll?: number };
+
+// Four corners of the runner's sole, in the car frame (+X forward).
+// A shallow plane tilts the shoe. A kerb supports it on the upper edge
+// without asking the ankle to match a near-vertical slope.
+function plantShoe(ground: Ground, x: number, z: number): Contact {
+  const heel = x - 0.052,
+    toe = x + 0.252,
+    radius = 0.072;
+  const a = ground(heel, z - radius),
+    b = ground(heel, z + radius);
+  const c = ground(toe, z - radius),
+    d = ground(toe, z + radius);
+  const rise = (c + d - a - b) / (2 * (toe - heel));
+  const cross = (b + d - a - c) / (4 * radius);
+  if (Math.max(Math.abs(rise), Math.abs(cross)) > 0.28 || Math.abs(a + d - b - c) > 0.025)
+    return { foot: v(x, Math.max(a, b, c, d) + 0.038, z), tilt: 0 };
+  const floor = Math.max(
+    a + rise * 0.052 + cross * radius,
+    b + rise * 0.052 - cross * radius,
+    c - rise * 0.252 + cross * radius,
+    d - rise * 0.252 - cross * radius,
+  );
+  return {
+    foot: v(x, floor + 0.038 * Math.hypot(1, rise, cross), z),
+    tilt: -Math.atan(rise),
+    roll: -Math.atan(cross),
+  };
+}
+
+function stepShoe(ground: Ground, x: number, z: number, endX: number, endZ: number, t: number): Contact {
+  if (t === 0) return plantShoe(ground, x, z);
+  if (t === 1) return plantShoe(ground, endX, endZ);
+  const a = plantShoe(ground, x, z),
+    b = plantShoe(ground, endX, endZ);
+  const height = Math.abs(a.foot.y - b.foot.y);
+  const foot = a.foot.lerp(b.foot, t);
+  foot.y += (0.087 + height * 0.52) * Math.sin(t * Math.PI);
+  return { foot, tilt: M.lerp(a.tilt, b.tilt, t), roll: M.lerp(a.roll ?? 0, b.roll ?? 0, t) };
+}
+
 // Use one reversible action, including the hand-off from the exterior
 // latch to the inner loop. Contacts are in metres in the sprung cabin.
 export function carPose(time: number, steer: number, ground: (x: number, z: number) => number, drop = 0) {
@@ -33,20 +75,24 @@ export function carPose(time: number, steer: number, ground: (x: number, z: numb
   const twist = -0.26 * reach + 0.701 * back - 0.547 * through + 0.57 * slide - 0.464 * shut + steer * 0.08;
   const turn = new Quaternion().setFromAxisAngle(up, Math.PI / 2);
   const local = (point: Vector3) => point.sub(place).applyQuaternion(turn.clone().invert());
-  function shoe(x: number, z: number) {
-    return v(x, ground(x, z) + 0.038, z);
-  }
-  const feet = [1, -1].map((sign) => {
+  const feet = [1, -1].map((sign): Contact => {
     const left = sign > 0;
-    const shuffle = left ? step(0.49, 0.96) : step(0.86, 1.44);
-    const plant = left ? step(1.43, 1.88) : 0;
-    const foot = left
-      ? shoe(-0.63, -1.493).lerp(shoe(-0.965, -1.72), shuffle).lerp(shoe(-0.112, -1.25), plant)
-      : shoe(-0.541, -1.278).lerp(shoe(-0.235, -1.164), shuffle);
-    foot.y += 0.087 * (Math.sin(shuffle * Math.PI) + Math.sin(plant * Math.PI));
     const lift = left ? step(2.61, 2.99) : step(1.89, 2.28);
     const across = left ? step(2.86, 3.28) : step(2.2, 2.81);
-    foot.lerp(v(left ? 0.223 : 0.131, 0.398, left ? -1.018 : -0.927), lift);
+    const sill = v(left ? 0.223 : 0.131, 0.398, left ? -1.018 : -0.927);
+    // Seated drivers and passing cars need no pavement samples.
+    const contact: Contact =
+      lift === 1
+        ? { foot: sill, tilt: 0 }
+        : !left
+          ? stepShoe(ground, -0.541, -1.278, -0.235, -1.164, step(0.86, 1.44))
+          : time < 1.43
+            ? stepShoe(ground, -0.63, -1.493, -0.965, -1.72, step(0.49, 0.96))
+            : stepShoe(ground, -0.965, -1.72, -0.112, -1.25, step(1.43, 1.88));
+    const { foot } = contact;
+    contact.tilt *= 1 - lift;
+    if (contact.roll) contact.roll *= 1 - lift;
+    foot.lerp(sill, lift);
     foot.lerp(v(0.483, 0.249, hub.z - 0.134 * sign), across);
     // Keep the loaded knee flexed, including with one shoe outside
     // on a grade and the other already planted in the footwell.
@@ -54,7 +100,7 @@ export function carPose(time: number, steer: number, ground: (x: number, z: numb
     delta.z -= 0.118 * sign;
     const leg = Math.sqrt(Math.max(0, 0.753 ** 2 - delta.x ** 2 - delta.z ** 2));
     centre.y = Math.min(centre.y, foot.y + leg);
-    return foot;
+    return contact;
   });
   const targets = [1, -1].map((sign, i) => {
     const left = sign > 0;
@@ -71,7 +117,8 @@ export function carPose(time: number, steer: number, ground: (x: number, z: numb
       .applyAxisAngle(column, steer)
       .add(hub);
     hand.lerp(grip, left ? rest : step(1.99, 2.67));
-    return { hand: local(hand), foot: local(feet[i]), tilt: 0 };
+    const { foot, tilt, roll } = feet[i];
+    return { hand: local(hand), foot: local(foot), tilt, roll };
   });
   const pose = {
     kind: 'car' as const,
@@ -83,7 +130,7 @@ export function carPose(time: number, steer: number, ground: (x: number, z: numb
       const lift = sign > 0 ? step(2.62, 3.14) : step(2.23, 2.63);
       return v(sign * 0.09, 0.96 * lift, 1 - 0.73 * lift);
     },
-    goal(sign: number) {
+    goal(sign: number): Contact & { hand: Vector3 } {
       return targets[sign > 0 ? 0 : 1];
     },
   };
