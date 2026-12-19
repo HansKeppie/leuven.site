@@ -20,11 +20,12 @@ async function figure(resize = true) {
     canvas = { isConnected: true };
   const actor = new T.Mesh(new T.BoxGeometry(), skin);
   scene.add(actor, actor.clone());
+  const initTexture = vi.fn();
   const render = (z: number) => {
     actor.position.z = z;
     actor.updateMatrixWorld();
     skin.onBeforeRender(
-      { domElement: canvas } as T.WebGLRenderer,
+      { domElement: canvas, initTexture } as unknown as T.WebGLRenderer,
       scene,
       camera,
       actor.geometry,
@@ -32,7 +33,7 @@ async function figure(resize = true) {
       new T.Group(),
     );
   };
-  return { skin, scene, map, normalMap, render, decode, close, canvas };
+  return { skin, scene, map, normalMap, render, decode, close, canvas, initTexture };
 }
 const finish = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -95,4 +96,52 @@ it('keeps the originals on browsers ignoring resize options', async () => {
   expect(skin.map).toBe(map);
   expect(skin.map!.width).toBe(1376);
   expect(decode).toHaveBeenCalledTimes(2);
+});
+
+it('stages the two close textures separately and swaps them together', async () => {
+  const idle: (() => void)[] = [];
+  vi.stubGlobal('requestIdleCallback', (callback: () => void) => idle.push(callback));
+  const { skin, scene, render, map, normalMap, initTexture } = await figure();
+  portraitMaps(scene);
+  render(-2);
+  await finish();
+  expect(idle).toHaveLength(1);
+  idle.shift()!();
+  await finish();
+  expect(initTexture).toHaveBeenCalledOnce();
+  expect(skin.map).toBe(map);
+  expect(skin.normalMap).toBe(normalMap);
+  idle.shift()!();
+  await finish();
+  expect(initTexture.mock.calls.map(([texture]) => texture)).toEqual([skin.map, skin.normalMap]);
+  expect(skin.map!.width).toBe(1376);
+});
+
+it('retires both originals when the renderer leaves between idle uploads', async () => {
+  const idle: (() => void)[] = [];
+  vi.stubGlobal('requestIdleCallback', (callback: () => void) => idle.push(callback));
+  const { skin, scene, render, map, canvas, close, initTexture } = await figure();
+  portraitMaps(scene);
+  render(-2);
+  await finish();
+  idle.shift()!();
+  await finish();
+  canvas.isConnected = false;
+  idle.shift()!();
+  await finish();
+  expect(initTexture).toHaveBeenCalledOnce();
+  expect(skin.map).toBe(map);
+  expect(close).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the working textures if an idle upload fails', async () => {
+  vi.stubGlobal('requestIdleCallback', (callback: () => void) => callback());
+  const { skin, scene, render, map, normalMap, close, initTexture } = await figure();
+  initTexture.mockImplementationOnce(() => { throw Error('upload failed'); });
+  portraitMaps(scene);
+  render(-2);
+  await finish();
+  expect(close).toHaveBeenCalledTimes(2);
+  expect(skin.map).toBe(map);
+  expect(skin.normalMap).toBe(normalMap);
 });

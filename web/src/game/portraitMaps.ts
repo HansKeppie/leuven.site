@@ -37,6 +37,14 @@ function release(small?: T.Texture) {
   small.image = null;
 }
 
+// Upload the pair in separate idle slices, keeping the small pair visible
+// until both originals are resident. Bound the wait on busy displays.
+async function stagePortrait(renderer: T.WebGLRenderer, texture: T.Texture) {
+  if (typeof requestIdleCallback !== 'function') return;
+  await new Promise<void>(resolve => requestIdleCallback(() => resolve(), { timeout: 100 }));
+  if (renderer.domElement.isConnected) renderer.initTexture(texture);
+}
+
 // Cloned actors share the same four materials. Upgrade a pair once
 // for the entire crowd when any of its wearers comes close.
 function prepare(skin: T.MeshStandardMaterial) {
@@ -59,7 +67,18 @@ function prepare(skin: T.MeshStandardMaterial) {
     const reach = 3.15 * camera.projectionMatrix.elements[5];
     if (dx * dx + dy * dy + dz * dz > reach * reach) return;
     skin.onBeforeRender = old;
-    void Promise.all([restore(colour, albedo), restore(normal, relief)]).then(([map, normalMap]) => {
+    void Promise.all([restore(colour, albedo), restore(normal, relief)]).then(async ([map, normalMap]) => {
+      if (map && normalMap && renderer.domElement.isConnected) {
+        try {
+          await stagePortrait(renderer, map);
+          if (renderer.domElement.isConnected) await stagePortrait(renderer, normalMap);
+        } catch {
+          // A failed pre-upload must leave the working material intact.
+          release(map);
+          release(normalMap);
+          return;
+        }
+      }
       if (!map || !normalMap || !renderer.domElement.isConnected) {
         release(map);
         release(normalMap);

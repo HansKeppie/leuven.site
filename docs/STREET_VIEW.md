@@ -111,3 +111,20 @@ The first Linux Chrome run on 19 December compared four local variants against P
 | PERF02 repeat | 1,899 | 4,615,946 | 1,827 | 4,361,603 |
 
 None consistently improved both directions. Keep the current scheduler. Frame-dependent steering and differences in how much was already loaded at first control limit this comparison. For the next trial, alternate builds, start from the same outstanding requests and use a fixed simulation step to reach the same heading.
+
+### Close portrait uploads on the station turn
+
+On 19 December 2026 three fresh driving traces in local Chrome recorded peak synchronous WebGL texture submissions of 122.7, 120.4 and 130 ms during the turn. No observed compile or link submission took 1 ms. The longest observed program query took 1 ms. No buffer upload reached the 0.25 ms logging threshold on those driving turns. A separate capture identified a 115 ms upload of a 1376 × 1472 portrait bitmap. These measurements include driver waits and do not measure asynchronous GPU completion. The experiment wrapped the browser's existing calls without issuing new status queries.
+
+[Close portraits](../web/src/game/portraitMaps.ts) now use separate idle callbacks to upload colour and normal maps before swapping them together. The same near-camera condition starts decoding. Each callback requests a 100 ms timeout to avoid waiting indefinitely under load. Browsers without idle callbacks retain on-demand uploads. In three fresh driving trials the peak synchronous texture submissions were 12.5, 40.6 and 41.9 ms. [The close-view check](../cities/leuven/bake/verify-portrait-maps.mjs) confirmed the original images for all four shared skins and eight retired small bitmaps on both desktop and Mini.
+
+The following separate twenty runs used the [same settings and turn sequence](#station-baseline-in-linux-chrome) as [PERF02](#station-turns-after-moving-roof-work). Raw files are in `shots/perf04b/`.
+
+| Mode | Cache | Intervals | Median ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms | >100 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stationary | Cold | 265 | 67.5 | 98.9 | 131.0 | 233.4 | 254 | 244 | 11 |
+| Stationary | Warm | 265 | 66.5 | 94.9 | 211.8 | 221.8 | 248 | 231 | 12 |
+| Driving | Cold | 265 | 73.1 | 117.8 | 224.2 | 259.1 | 253 | 239 | 28 |
+| Driving | Warm | 265 | 75.0 | 125.9 | 220.6 | 260.7 | 254 | 243 | 34 |
+
+Driving p95 improved in both cache states while stalls over 100 ms rose from 53 to 62 across the ten drives. Every position sample had local ground and detailed buildings. Median navigation to first stationary turn changed from 3,898 to 4,027 ms cold and 3,731 to 3,684 ms warm. This proxy includes browser automation time. A separate first-input measurement is needed to establish whether first control changed.
