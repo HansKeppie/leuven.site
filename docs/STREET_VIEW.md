@@ -136,3 +136,23 @@ Run `node cities/leuven/bake/profile-tile-laps.mjs http://127.0.0.1:8787 shots/t
 The 19 December 2026 run on the station baseline host made 42 new render tile requests during the first lap and none thereafter. No eviction, repeat request or repeat build occurred. The recorder saw 209 buffer submissions backed by newly built tile arrays in lap one and none in later laps. It excludes previously resident buffers and generated meshes. City statistics stayed at 80 tiles and 49 MB after each lap. Near tiles accounted for 44,654,989 bytes against the active 480,000,000 byte cap. Renderer geometry counts rose from 1,857 to 1,941 on lap two, then stayed constant. These counters do not measure total GPU or process memory.
 
 The longest interval in the first five frames after each reversal ranged from 61.3 to 80.6 ms. Whole-lap p95 ranged from 97.0 to 118.1 ms after lap one. Reversals had no extra tile work but the renderer still missed 60 Hz. Keep the existing eviction policy on this evidence. Retest on a longer route if its working set approaches the cap.
+
+### Replay the station turn
+
+With the production server on loopback and adapters disabled, run the [station replay](../cities/leuven/bake/replay-station.mjs). Set `LEUVEN_VULKAN=1` for the Linux reference GPU. Keep these timing trials out of shared CI.
+
+```sh
+node cities/leuven/bake/replay-station.mjs http://127.0.0.1:8787 shots/replay
+node cities/leuven/bake/replay-station.mjs http://127.0.0.1:8787 shots/injected --inject
+```
+
+The normal run opens five fresh contexts for each mode and reloads each for a warm trial. It uses Mini at 640 × 420 and advances the game by 1/15 second per real animation callback. Three consecutive 18-step inputs turn left, right and left. The driver also holds W. Browser scheduling and traffic can still vary. Each raw JSON contains the position, readiness, frame interval and tile trace. Use the rows for intervals because manual stepping bypasses the engine loop's normal frame samples. The per-turn `report.json` includes the corresponding pooled PERF01 p95 for context. In an 18-sample turn the nearest-rank p95 equals the maximum.
+
+The negative control adds 150 ms of main-thread work at step nine of the middle turn. It verifies the delayed interval appears in the report. On 19 December the four delayed intervals ranged from 194.4 to 251.1 ms. The unmodified replay below had no missing local ground or building tiles in 1,080 samples. These fixed-step results are a new comparison point, since PERF01 used variable simulation steps.
+
+| Mode | Cache | Intervals | Median ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms | >100 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stationary | Cold | 270 | 66.9 | 118.8 | 150.8 | 165.5 | 261 | 250 | 23 |
+| Stationary | Warm | 270 | 66.5 | 96.4 | 149.5 | 155.8 | 263 | 251 | 11 |
+| Driving | Cold | 270 | 72.6 | 134.9 | 227.4 | 260.3 | 260 | 246 | 21 |
+| Driving | Warm | 270 | 73.1 | 120.7 | 234.8 | 246.1 | 258 | 246 | 20 |
