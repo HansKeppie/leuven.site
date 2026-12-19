@@ -1,3 +1,4 @@
+import { cabinRain, cabinUniforms } from './cabinRain.ts';
 import { bloomDown, bloomRange } from './bloom.ts';
 import { twilightAir, twilightUniforms } from './twilight.ts';
 import { CITY } from '../../../shared/city.ts';
@@ -88,6 +89,7 @@ export class Post {
     ${twilightAir}
     ${FOG_FRAG}
     ${rainCover}
+    ${cabinRain}
     float lz(float z){ return near*far/(far-z*(far-near)); }
     vec3 agx(vec3 v){
       const mat3 M=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);
@@ -200,7 +202,7 @@ export class Post {
         float fine=texture2D(uNoise,world.xz*.63).r-.5;
         float basin=texture2D(uNoise,world.xz*.039).r+.32*texture2D(uNoise,world.zx*.17).r+.15*fine;
         float wet=smoothstep(.695,.84,basin+uShower*.116)*(1.-smoothstep(25.,38.,z))*film;
-        if(wet>.01 && !underCover(world)){
+        if(wet>.01 && !inCabin(world) && !underCover(world)){
           vec2 rain=vec2(0.);
           if(uShower>.01 && z<14.) {
             rain=(ripple(world.xz*1.6)+ripple(world.zx*2.15+.38).yx)*uShower*(1.-smoothstep(6.,14.,z));
@@ -282,7 +284,7 @@ export class Post {
 
   constructor(private r: THREE.WebGLRenderer) {
     const { uStreet, uFogCol, uFogDen, uHaze, uFocusDist, uHeightBox, uNoise } = U;
-    Object.assign(this.mGrade.uniforms, twilightUniforms, {
+    Object.assign(this.mGrade.uniforms, twilightUniforms, cabinUniforms, {
       mistGain: { value: 0 },
       uFootfalls: U.uFootfalls, streetClock: U.uTime, uShadowMap: U.uShadowMap, uShadowMat: U.uShadowMat, uShadowOn: U.uShadowOn,
       uSunCol: U.uSunCol, uSunDir: U.uSunDir, uShower: U.uShower, uRainSlope: U.uRainSlope, uAwningFloor: U.uAwningFloor, uStreet, uFogCol, uFogDen, uHaze, uFocusDist, uHeightBox, uNoise });

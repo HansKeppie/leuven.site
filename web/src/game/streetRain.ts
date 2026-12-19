@@ -1,3 +1,4 @@
+import { cabinRain, cabinUniforms, coverCabin } from '../engine/cabinRain.ts';
 import * as T from 'three';
 import { U, shopUniforms, ROOM_MASK, DIPPED_BEAM } from '../engine/env.ts';
 import { rainCover, visibleRain } from '../engine/rainCover.ts';
@@ -22,6 +23,7 @@ export function streetRain(scene: T.Scene) {
     new T.ShaderMaterial({
       uniforms: {
         ...shopUniforms,
+        ...cabinUniforms,
         clock: fall,
         rain: U.uShower,
         uAwningFloor: U.uAwningFloor,
@@ -41,6 +43,7 @@ export function streetRain(scene: T.Scene) {
       vertexShader: `
     ${ROOM_MASK}
     ${rainCover}
+    ${cabinRain}
     ${DIPPED_BEAM}
     uniform float clock,rain,night;
     uniform vec2 drift;
@@ -57,7 +60,7 @@ export function streetRain(scene: T.Scene) {
       vec3 world=delta+cameraPosition;
       vec2 fromBus=world.xz-bus.xy;
       bool aboard=dot(bus.zw,bus.zw)>.5 && abs(dot(bus.zw,fromBus))<6.12 && abs(dot(vec2(bus.w,-bus.z),fromBus))<1.34;
-      if(aboard || underCover(world) || shopOpening(world)){
+      if(aboard || inCabin(world) || underCover(world) || shopOpening(world)){
         gl_Position=vec4(2.,2.,2.,1.);
         return;
       }
@@ -88,7 +91,8 @@ export function streetRain(scene: T.Scene) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   return {
     mesh: drops,
-    shelter(pos?: { x: number; z: number; heading: number }, indoors = false) {
+    shelter(pos?: { x: number; z: number; heading: number }, indoors = false, car?: { body: T.Object3D; slot: number }) {
+      coverCabin(drops.visible ? car : undefined);
       if (indoors) drops.visible = false;
       const cover = drops.material.uniforms.bus.value;
       if (pos) cover.set(pos.x, pos.z, Math.sin(pos.heading), Math.cos(pos.heading));
@@ -133,6 +137,7 @@ export function streetRain(scene: T.Scene) {
       return strength;
     },
     dispose() {
+      coverCabin();
       drops.removeFromParent();
       geometry.dispose();
       drops.material.dispose();

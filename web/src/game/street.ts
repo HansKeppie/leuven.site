@@ -4040,7 +4040,7 @@ export function enterStreet(
     // In the air the subject is down on the ground, well beyond
     // the walking view's twenty-metre focal distance.
     U.uFocusDist.value = 20 + Math.min(295, Math.max(0, flightLift)) * 1.28;
-    rain.shelter(bus.position, wardrobe.panel.open || !!reading || !!nave || rail.seated);
+    rain.shelter(bus.position, wardrobe.panel.open || !!reading || !!nave || rail.seated, car.driven);
     const enclosed = (car.driving && !shoulder) || (bus.inside && bus.onboard) || rail.seated;
     audio.stationHall(enclosed || flight.mode || room || rail.active ? 0 : ticketHallCover(x, z));
     const atCounter = publicRoom?.room === chipShop;

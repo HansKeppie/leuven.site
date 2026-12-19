@@ -153,6 +153,15 @@ npm test -- cities/leuven/tests/cabinLook.test.ts
 node --import tsx cities/leuven/bake/verify-cabin-look.mjs http://localhost:8787 shots/cabin-look
 ```
 
+#### Dry footwells
+
+From [the driver’s seat](#looking-around-the-cabin), choose **Rain** and hold **2**. The floor beneath the gauges stays dry while rings spread on the paving beyond the sill. The [shelter](../../web/src/engine/cabinRain.ts) moves with the suspension. It clips falling rain and the puddle effect inside the local car and van, leaving the water on the glass and tyre spray outside.
+
+```sh
+npm test -- cities/leuven/tests/cabinRain.test.ts
+node --import tsx cities/leuven/bake/verify-cabin-rain.mjs http://localhost:8787 shots/cabin-rain
+```
+
 #### Rain on the side window
 
 [Stand beside the green estate](https://leuven.site/?roam=967.097,-153.717,-2.72159&camera=first&pitch=-0.31&light=day&torch=off) and choose **Rain**. Look along the top seal for small drops. Larger ones roll down, collect beads and leave a narrow trail. Choose **Drive car** and watch the glass swing out. Brake to bend the moving trails forward. **Reduced motion** holds the beads still. The shared roof check hides them below the ring.
