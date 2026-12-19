@@ -822,6 +822,9 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     get posed() {
       return !!frame;
     },
+    get reversing() {
+      return active && time === seated && !leaving && speed < 0;
+    },
     get driving() {
       return active && time === seated && !leaving;
     },

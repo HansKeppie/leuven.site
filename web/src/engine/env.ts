@@ -20,6 +20,7 @@ export const STREET_LAMP_LIGHTS = 10;
 export const streetLampUniforms = {
   uTorch: { value: new THREE.Vector4(0,0,0,0) }, uTorchDir: v3(),
   uDipped: f(0),
+  uReverseLeft: { value: new THREE.Vector4(0,0,0,0) }, uReverseRight: v3(), uReverseDir: v3(),
   uStreetLampCount: f(0),
   uStreetLampLights: { value: Array.from({ length: STREET_LAMP_LIGHTS }, () => new THREE.Vector4()) },
 };
@@ -200,6 +201,16 @@ uniform int uStreetLampCount;
 uniform vec4 uTorch;
 uniform vec3 uTorchDir;
 uniform vec4 uStreetLampLights[${STREET_LAMP_LIGHTS}];
+uniform vec4 uReverseLeft;
+uniform vec3 uReverseRight,uReverseDir;
+float reversePool(vec3 ray, vec3 normal) {
+  float d2 = dot(ray,ray);
+  if (d2 >= 36.) return 0.;
+  vec3 dir = ray*inversesqrt(max(.01,d2));
+  float cone = smoothstep(.49,.91,dot(dir,uReverseDir));
+  float facing = max(0.,dot(-dir,normal));
+  return facing*cone*(1.-smoothstep(12.,36.,d2))*3.8/(1.6+d2);
+}
 vec3 streetLampAt(vec3 world, vec3 normal) {
   float light = 0.;
   for (int i = 0; i < ${STREET_LAMP_LIGHTS}; i++) {
@@ -224,6 +235,10 @@ vec3 streetLampAt(vec3 world, vec3 normal) {
     float facing=max(.0,dot(-dir,normal));
     float intensity=spot*(.18+.82*facing)*uTorch.w*smoothstep(.42,1.4,d2)/(12.+d2);
     illumination+=vec3(1.,.93,.74)*intensity;
+  }
+  if(uReverseLeft.w>0.) {
+    float pool=reversePool(world-uReverseLeft.xyz,normal)+reversePool(world-uReverseRight,normal);
+    illumination+=vec3(.86,.95,1.)*pool;
   }
   return illumination;
 }
@@ -315,7 +330,7 @@ vec3 litSurface(vec3 alb, vec3 N, vec3 wp, float ao, vec3 geometryNormal){
   vec3 amb=mix(uGndCol,uSkyCol,N.y*.5+.5);
   if(uStreet>.5)amb*=galleryFill(wp,geometryNormal,uSunCol);
   vec3 moon=vec3(.10,.14,.24)*uMoon*max(dot(N,uMoonDir),0.);
-  vec3 lamps=(uStreetLampCount>0||uTorch.w>0.)?streetLampAt(wp,N):vec3(0.);
+  vec3 lamps=(uStreetLampCount>0||uTorch.w>0.||uReverseLeft.w>0.)?streetLampAt(wp,N):vec3(0.);
   return alb*(uSunCol*ndl*sh+(amb+moon)*ao+lamps+uFlash*vec3(1.6,1.7,2.1));
 }
 vec3 lit(vec3 alb, vec3 N, vec3 wp, float ao){return litSurface(alb,N,wp,ao,N);}

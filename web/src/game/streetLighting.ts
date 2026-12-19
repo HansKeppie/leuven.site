@@ -236,7 +236,7 @@ export function receiveStreetSun(root: THREE.Object3D, character = false) {
             vec3 skyEdge=mix(vec3(.095,.154,.19),vec3(.39,.29,.145),smoothstep(.15,.83,normal.y));
             outgoingLight+=rim*skyEdge*.42 + diffuseColor.rgb*.085;
           }
-          if (uStreetLampCount > 0 || uTorch.w > 0.) {
+          if (uStreetLampCount > 0 || uTorch.w > 0. || uReverseLeft.w > 0.) {
             outgoingLight += diffuseColor.rgb * streetLampAt(vStreetWorld, transformDirectionByInverseViewMatrix(normal, viewMatrix));
           }
           #include <opaque_fragment>

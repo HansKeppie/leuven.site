@@ -151,6 +151,13 @@ npm test -- cities/leuven/tests/stationBay.test.ts
 node --import tsx cities/leuven/bake/verify-station-bay.mjs http://localhost:8787 shots/station-bay
 ```
 
+[Try reversing at night](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=third&pitch=-0.16&light=night&torch=off). The two white [reversing lights](../../web/src/game/reverseLights.ts) sit under the red brakes. Watch them sweep over the blue border from behind the car. In first person, look for light on the racks in the mirror. The hatch hides the nearest paint. Brake to a stop and the white lights go out.
+
+```sh
+npm test -- cities/leuven/tests/reverseLights.test.ts
+node --import tsx cities/leuven/bake/verify-reverse-lights.mjs http://localhost:8787 shots/reverse-lights
+```
+
 #### Braking on a phone
 
 Hold the movement stick forward and to one side. Press **Brake** with your other thumb. You can steer through the stop. Release the pedal to drive again or tap it once to brake to a stop. The left-handed layout swaps the controls.

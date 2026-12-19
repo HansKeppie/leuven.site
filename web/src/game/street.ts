@@ -294,6 +294,7 @@ import { Traversal } from './traversal.ts';
 import { multiplayer } from './multiplayer.ts';
 import { contactShadows } from './contact.ts';
 import { shopMirror } from './shopMirror.ts';
+import { reverseLights } from './reverseLights.ts';
 import { rearMirror } from './rearMirror.ts';
 import { poseQueue } from './poseQueue.ts';
 import { wetHeadlights } from './wetHeadlights.ts';
@@ -633,6 +634,7 @@ export function enterStreet(
     .catch(() => {});
   const rooms = shopRooms(scene, floor);
   const reflectHeadlights = wetHeadlights();
+  const reversing = reverseLights();
   const customers = chipCustomers(scene, floor, audio);
   const fries = frituur(scene, floor, (mesh) => en.r.compileAsync(mesh, cam, scene));
   const exposure = shopExposure();
@@ -5313,6 +5315,7 @@ export function enterStreet(
       take?.target,
       crash,
     );
+    reversing.update(car.reversing ? car.driven : undefined);
     reflectHeadlights(people.traffic(), cam.position, nav, car.driven);
     spray.update(shadowCasters, car.driven?.root, cam.position, dt, reduced, en.quality === 'mini');
     audio.playRoad(soundWall, !!nave, enclosed);
@@ -5459,6 +5462,7 @@ export function enterStreet(
     lights.dispose();
     debris.dispose();
     vault.dispose();
+    reversing.dispose();
     car.dispose();
     players.dispose();
     rooms.dispose();
