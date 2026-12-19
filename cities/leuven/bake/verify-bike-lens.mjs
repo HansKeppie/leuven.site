@@ -1,3 +1,4 @@
+import { serialShaders } from './serialShaders.mjs';
 import { lightingWalk } from './lightingWalk.mjs';
 import assert from 'node:assert/strict';
 import { garageVisit } from '../../../web/src/game/motorcycles.ts';
@@ -50,6 +51,12 @@ await lightingWalk('Peripheral motion on a motorcycle', async ({ page, arrive, s
   const button = (name) => page.getByRole('button', { name, exact: true });
   const cdp = await page.context().newCDPSession(page);
   const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  async function tap(name) {
+    const b = await button(name).boundingBox();
+    await touch('touchStart', { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 });
+    await touch('touchEnd');
+  }
+  if (process.argv.includes('--serial')) await serialShaders(page);
   for (const small of [false, true]) {
     const start = garageVisit(6);
     const facing = { x: 94, z: 77.5 };
@@ -60,14 +67,18 @@ await lightingWalk('Peripheral motion on a motorcycle', async ({ page, arrive, s
     }
     const motion = page.getByLabel('Travel motion', { exact: true });
     assert.notEqual(await motion.inputValue(), 'motor');
+    await page.evaluate(() => {
+      const { r, post } = window.lb.e;
+      const program = () => r.properties.get(post.mGrade).currentProgram?.program;
+      const first = program();
+      if (!first) throw Error('No linked grade');
+      window.reusedGrade = () => program() === first;
+    });
     await select('Travel motion', 'motor');
-    const offer = button('Ride motorcycle (E)');
-    if (small) {
-      const b = await offer.boundingBox();
-      await touch('touchStart', { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 });
-      await touch('touchEnd');
-    } else await page.keyboard.press('e');
-    await page.getByText('Motorcycle · 0 km/h', { exact: true }).waitFor({ timeout: 11000 });
+    if (small) await tap('Ride motorcycle (E)');
+    else await page.keyboard.press('e');
+    const stopped = page.getByText('Motorcycle · 0 km/h', { exact: true });
+    await stopped.waitFor({ timeout: 11000 });
     if (await button('First person').isVisible()) await button('First person').click();
     await page.evaluate(compare);
     await page.waitForTimeout(330);
@@ -83,6 +94,7 @@ await lightingWalk('Peripheral motion on a motorcycle', async ({ page, arrive, s
       const result = await page.evaluate(() => window.checked);
       console.log(small, result);
       await shot(small ? 'mini' : 'road');
+      assert.ok(await page.evaluate(() => window.reusedGrade()));
       assert.equal(result.centre, 0);
       assert.ok(result.rim > 60);
       await select('Travel motion', 'reduced');
@@ -96,5 +108,26 @@ await lightingWalk('Peripheral motion on a motorcycle', async ({ page, arrive, s
       else await page.keyboard.up('w');
       console.log(await page.evaluate(() => window.log.slice(-4)));
     }
+    if (small) await tap('Brake');
+    else await page.keyboard.down('s');
+    try {
+      await stopped.waitFor({ timeout: 6000 });
+    } finally {
+      if (!small) await page.keyboard.up('s');
+    }
+    await select('Travel motion', 'motor');
+    if (small) await tap('Dismount');
+    else await page.keyboard.press('c');
+    const remount = 'Remount motorcycle (C)';
+    await button(remount).waitFor({ timeout: 7000 });
+    const after = await page.evaluate(() => window.log.length);
+    if (small) await tap(remount);
+    else await page.keyboard.press('c');
+    await stopped.waitFor({ timeout: 10000 });
+    await page.waitForTimeout(330);
+    const idle = await page.evaluate((n) => window.log.slice(n), after);
+    assert.ok(idle.length > 0 && idle.every(([k]) => k === 0));
+    assert.ok(await page.evaluate(() => window.reusedGrade()));
+    console.log('Same grade on remount', small, idle.length);
   }
 });

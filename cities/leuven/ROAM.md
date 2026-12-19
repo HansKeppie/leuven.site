@@ -52,6 +52,18 @@ npm test -- cities/leuven/tests/bikeLens.test.ts cities/leuven/tests/travelMotio
 node --import tsx cities/leuven/bake/verify-bike-lens.mjs http://127.0.0.1:8787 shots/bike-lens
 ```
 
+#### Does a separate shader help?
+
+The [comparison](bake/verify-grade-programs.mjs) builds a second shader only in the browser test. It removes the motorcycle calculation, reuses all inputs from a stationary frame, matches the material flags and checks the linked program on a repeat request. It alternates the order of the two passes and reads GPU queries after they complete. The [ride check](bake/verify-bike-lens.mjs) verifies that changing motion mode, dismounting and remounting all keep the same program in the game.
+
+In Chrome on an M4 Mac mini, the simpler version was faster in 573 of 1,152 pairs. The 36 image comparisons matched byte for byte. Across nine batches per view, the median paired saving was 0.008 ms in daylight and −0.002 ms in night rain at 1440 × 900. On Mini at 320 × 680 it was 0.001 ms and −0.001 ms. Two runs used normal browser capabilities and the third hid parallel compilation. There was no consistent saving to justify loading a second program.
+
+```sh
+node --import tsx cities/leuven/bake/verify-grade-programs.mjs http://127.0.0.1:8787 shots/grade-programs --gpu
+node --import tsx cities/leuven/bake/verify-grade-programs.mjs http://127.0.0.1:8787 shots/grade-serial --gpu --serial
+node --import tsx cities/leuven/bake/verify-bike-lens.mjs http://127.0.0.1:8787 shots/ride-serial --serial
+```
+
 ### Road motorcycle at night
 
 [Start at Grote Markt](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=night&torch=off). Choose **Rain** and press **E**. The bright centre follows the front wheel, with a wide patch of light on the cobbles. Watch the light on the legs of passing pedestrians. Press **V** for the view from behind. The MX bike, cars, vans and hand torch keep their round spots.
