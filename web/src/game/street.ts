@@ -733,7 +733,7 @@ export function enterStreet(
   const people = population(
     scene, floor, signal, audio, (x, z) => traversal.footing(x, z),
     (x, z) => traversal.streetLevel(x, z, en.city.height(x, z)),
-    car, playerFloor, parking, prepareMesh, poseQueue(cam.position, en.frustum),
+    car, playerFloor, parking, prepareMesh, poseQueue(cam.position, en.frustum), en.quality === 'mini',
   );
   const contacts = contactShadows(scene, floor);
   const actorShadows = streetActorShadows(en.r, follow.model.root);

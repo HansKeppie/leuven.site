@@ -925,6 +925,31 @@ On an M4 Mac mini in Chrome, 15 alternating pairs of fresh starts per tier gave 
 | High | 669 → 667 | 76 → 59 | 76 → 71 | 51 → 54 | 365 → 350 |
 | Mini | 663 → 668 | 72 → 58 | 73 → 67 | 53 → 57 | 350 → 342 |
 
+#### First traffic during a quick turn
+
+At [the K1 wing](https://leuven.site/?roam=-1972.61316,344.61557,1.12170&camera=first&pitch=0.16&light=day&torch=off), try turning around just as the first street appears. Run the same [startup profiler](bake/profile-street-start.mjs) with `--turn` to send a 782-pixel relative look movement after the fourth draw. Compare `firstNine` with the largest of the first 64 gaps to catch a stall that simply moved later.
+
+The [route builder](../../web/src/game/routeBatch.ts) checks its two-millisecond budget after every 64 routes. It builds a private index, then publishes all the streets and station turns together. Leaving the street cancels it. Larger views start indexing during the model downloads and continue on the next animation frame. Mini waits for the vehicle models and yields between groups, using a timer where the scheduling API is unavailable.
+
+We tried both start times with both ways of yielding. The selection rows compare the preferred combination for each setting to the previous build. The repeat rows use the combined change against the same baseline. Each row gives medians in milliseconds from 15 alternating pairs of fresh Chrome starts on the same M4 Mac mini. Five pairs include the turn. Mini emulates a phone viewport.
+
+| Run | First draw | 95th percentile | Worst gap | First nine combined | Worst gap with turn |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Selection · High | 667.1 → 666.6 | 53.2 → 48.0 | 78.0 → 73.2 | 367.5 → 362.6 | 151.6 → 113.1 |
+| Selection · Mini | 663.6 → 666.8 | 58.8 → 54.9 | 77.7 → 71.1 | 363.2 → 354.7 | 100.7 → 89.6 |
+| Repeat · High | 672.7 → 675.7 | 56.1 → 48.4 | 73.7 → 82.1 | 368.3 → 364.2 | 147.4 → 116.8 |
+| Repeat · Mini | 667.8 → 670.9 | 57.8 → 54.6 | 91.5 → 75.4 | 359.7 → 356.4 | 98.7 → 100.4 |
+
+The 95th percentile and the first nine gaps combined fell in both trials. The repeat also showed a larger worst gap on High and a slightly later first draw on both settings. A fast turn still took more than 100 ms in some runs. Check those separately when changing the first material uploads.
+
+The [exit check](bake/verify-first-traffic.mjs) holds the first decoded route list until the player leaves, verifies cancellation and resumes at the same location. [The cyclist check](bake/verify-cyclists.mjs) waits for the eastbound rider to enter the test lane.
+
+```sh
+node cities/leuven/bake/profile-street-start.mjs http://127.0.0.1:8787 1 --turn
+TRIALS=2 node --import tsx cities/leuven/bake/verify-first-traffic.mjs http://127.0.0.1:8787 shots/traffic-return
+node --import tsx cities/leuven/bake/verify-cyclists.mjs http://127.0.0.1:8787 shots/traffic-cyclists
+```
+
 #### Fitting the bridge approaches
 
 After requesting the landing tile, the browser sends a copy of the height grid to a [tile worker](../../web/src/engine/tile.worker.ts). The worker [fits the roads](../../web/src/engine/bridgeDecks.ts) with the same terrain samples and approach code as the server. It returns two buffers, one for the full surface and one for the upper lanes. A walk that ends during the request ignores the result. The next walk can use the completed fit.

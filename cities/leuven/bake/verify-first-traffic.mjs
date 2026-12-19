@@ -286,6 +286,23 @@ if (local && !slow)
       localStorage.setItem('leuven.multiplayer', 'off');
       localStorage.setItem('lb.quality', '"mini"');
       localStorage.setItem('leuven.return.v1', JSON.stringify({ x: 1005, z: -132, yaw: 0.44192 }));
+      // Hold just the first decoded route list. Counting frames alone
+      // races a fast download or an expensive first street render.
+      const fetch = window.fetch;
+      window.fetch = async (...args) => {
+        const response = await fetch.apply(window, args);
+        if (!window.waitingRoutes && new URL(response.url).pathname === '/game/streets.json') {
+          const read = response.json.bind(response);
+          response.json = async () => {
+            const streets = await read();
+            await new Promise((resume) => {
+              window.waitingRoutes = { resume, signal: args[1].signal };
+            });
+            return streets;
+          };
+        }
+        return response;
+      };
     });
     await page.goto(origin + '/?roam=1005,-132,0.44192&camera=first&pitch=-0.16&light=dusk&torch=off', {
       waitUntil: 'domcontentloaded',
@@ -306,10 +323,16 @@ if (local && !slow)
         return direct.apply(this, arguments);
       };
     });
-    await page.waitForFunction(() => window.frames >= 24);
+    await page.waitForFunction(() => window.frames >= 24 && !!window.waitingRoutes);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !window.lb.e.streetFrame);
     assert.equal(await page.evaluate(() => window.draws), 0);
+    const cancelled = await page.evaluate(() => {
+      const { resume, signal } = window.waitingRoutes;
+      resume();
+      return signal.aborted;
+    });
+    assert.ok(cancelled, 'Leaving the street should cancel the pending route index');
     await page.locator('.resume-walk').click({ timeout: 5000 });
     await page.waitForFunction(() => window.lb.e.streetFrame && window.draws > 0, null, { timeout: 16000 });
     const here = await position();

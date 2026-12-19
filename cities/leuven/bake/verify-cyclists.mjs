@@ -10,12 +10,11 @@ await playerViews('cyclists', async ({ enter, out }) => {
     const label = ride ? 'bike' : 'pavement';
     // Keep the shoulder camera away from the approaching cyclist.
     const page = await enter(ride ? '965,-139.428,-1.04' : '965,-139.428,-1.318');
-    await page.waitForFunction(() => window.trial.scene.getObjectByName('cycling'));
-    if (ride) await page.keyboard.press('c');
-    const save = await film(page, { height: 0.92, distance: 3.64, rise: 0.45 });
-    await page.evaluate(() => {
+    // On a slow arrival the first cyclist can appear before the eastbound
+    // rider has moved aside for the bus. Wait for that rider in this lane.
+    await page.waitForFunction(() => {
       const t = window.trial;
-      const rider = t.scene.children.find(
+      t.eastbound = t.scene.children.find(
         (c) =>
           c.name === 'cycling' &&
           c.userData.trafficId === 'cycling:3700:1' &&
@@ -24,15 +23,13 @@ await playerViews('cyclists', async ({ enter, out }) => {
           Math.abs(c.position.z + 135.18 + (c.position.x - 948.43) * 0.2545) < 0.55 &&
           Math.cos(c.rotation.y) > 0.9,
       );
-      if (!rider)
-        throw Error(
-          'Missing eastbound rider ' +
-            JSON.stringify(
-              t.scene.children
-                .filter((c) => c.name === 'cycling')
-                .map((c) => [c.position.x, c.position.z, c.rotation.y]),
-            ),
-        );
+      return !!t.eastbound;
+    }, null, { timeout: 8000 });
+    if (ride) await page.keyboard.press('c');
+    const save = await film(page, { height: 0.92, distance: 3.64, rise: 0.45 });
+    await page.evaluate(() => {
+      const t = window.trial;
+      const rider = t.eastbound;
       const part = (name) => rider.getObjectByName(name);
       if (!part('Palm 1') || !part('Palm -1')) throw Error('Missing Blender rider');
       t.rows = [];

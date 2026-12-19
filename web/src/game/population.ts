@@ -40,6 +40,7 @@ import { bikeApproach, bikeSpace, takeBike, yieldToPlayer } from './takeBike.ts'
 import { cyclistWalk } from './cyclistWalk.ts';
 import { pavement } from './rejoin.ts';
 import { frameShape, cyclist, cyclistShape } from './cyclist.ts';
+import { nextRouteTask, routeBatch } from './routeBatch.ts';
 import { Path, routeCentre, type StreetRoute } from './routes.ts';
 import { trafficCabins } from './estate.ts';
 import { trafficCar, type Occupied } from './trafficCar.ts';
@@ -106,6 +107,7 @@ export function population(
   parking?: StreetParking,
   prepareBus?: (bus: T.Group) => void,
   poses?: PoseQueue,
+  mini = false,
 ) {
   const seats = [platformSeats[0], platformSeats[2], treeSeats[0]];
   const passengers = [...waitingAtShelter, ...seats];
@@ -131,7 +133,7 @@ export function population(
   function open(nav: WalkGrid, path: Path, p: Point) {
     return path === ramp || (onBridge.has(path) && (onStationDeck(p) || onEngelsDeck(p))) || nav.positionOpen(p);
   }
-  const routes = new Map<number, Set<Route>>();
+  let routes = new Map<number, Set<Route>>();
   let turns = stationTurns([]), cycleTurns = stationTurns([], 'cycling');
   let priority = new StationPriority(turns, cycleTurns);
   const actors = new Set<Traveller>();
@@ -445,17 +447,6 @@ export function population(
     serial = 0;
   let time = 0;
   const cycleLimits = new WeakMap<Path, Route>();
-  const centre = { x: 0, z: 0 };
-  function index(route: Route) {
-    route.access = marketAccess(route);
-    if (route.access === 'forward' || route.access === 'shopping') cycleLimits.set(route.path, route);
-    for (let d = 0; d < route.path.length + 60; d += 60) {
-      const { x, z } = routeCentre(route.path, d, centre);
-      const key = cell(x, z);
-      if (!routes.has(key)) routes.set(key, new Set());
-      routes.get(key)!.add(route);
-    }
-  }
   // A van leaves its first traffic slot with the same body it will keep
   // through a takeover. Use the plain delivery shell if the GLB is offline.
   const delivery = modelFile('Koerier')
@@ -467,14 +458,31 @@ export function population(
   void fetch(gameAsset('streets.json'), { signal })
     .then((r) => r.json())
     .then(async (streets: StreetRoute[]) => {
-      await Promise.all([delivery, riders]);
+      // Separate route indexing from the first vehicle models on Mini.
+      // At larger resolutions, overlap their download with one small
+      // batch per animation frame. Keep the whole index private until
+      // the station turns and both sets of models are ready.
+      const models = Promise.all([delivery, riders]);
+      if (mini) await models;
       if (signal.aborted) return;
-      for (const [id, [mode, oneway, name, points]] of streets.entries()) {
-        if (mode === 'plaza' && name === 'Provincieplein') continue; // replaced in squareWalks
+      const pending = new Map<number, Set<Route>>();
+      const centre = { x: 0, z: 0 };
+      function index(route: Route) {
+        route.access = marketAccess(route);
+        if (route.access === 'forward' || route.access === 'shopping') cycleLimits.set(route.path, route);
+        for (let d = 0; d < route.path.length + 60; d += 60) {
+          const { x, z } = routeCentre(route.path, d, centre);
+          const key = cell(x, z);
+          if (!pending.has(key)) pending.set(key, new Set());
+          pending.get(key)!.add(route);
+        }
+      }
+      const filled = await routeBatch(streets, signal, ([mode, oneway, name, points], id) => {
+        if (mode === 'plaza' && name === 'Provincieplein') return; // replaced in squareWalks
         const market = mode === 'plaza' && name === 'Oude Markt' && oudeMarktWay(points);
         if (market) {
           index({ ...market, oneway: !!oneway, name, id, market: true });
-          continue;
+          return;
         }
         const path =
           name === 'Fietsspiraal Station Leuven' ? ramp :
@@ -488,8 +496,11 @@ export function population(
           name === 'Den Boschsingel' || (mode === 'cycle' && points.some(([x, z]) => onStationDeck({ x, z }))))
           onBridge.add(path);
         if (!courtyard(name, path)) index({ mode, oneway: !!oneway, name, path, id });
-      }
-      const station = routes.get(cell(stationJunction.x, stationJunction.z)) ?? [];
+      }, mini ? nextRouteTask : undefined);
+      if (!filled) return;
+      if (!mini) await models;
+      if (signal.aborted) return;
+      const station = pending.get(cell(stationJunction.x, stationJunction.z)) ?? [];
       turns = stationTurns(station);
       cycleTurns = stationTurns(station, 'cycling');
       priority = new StationPriority(turns, cycleTurns);
@@ -498,6 +509,7 @@ export function population(
       squareWalks.forEach((path, i) => index({ mode: 'path', oneway: false, name: '', path, id: -1 - i }));
       oudebaanWalks.forEach((path, i) => index({ mode: 'path', oneway: false, name: '', path, id: -2000 - i }));
       localRides.forEach((path, i) => index({ mode: 'cycle', oneway: false, name: '', path, id: -2100 - i }));
+      routes = pending;
       interval = 0;
     })
     .catch((e) => {

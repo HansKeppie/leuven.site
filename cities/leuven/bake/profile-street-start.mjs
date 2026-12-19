@@ -8,7 +8,8 @@ import { existsSync, readFileSync } from 'node:fs';
 // Local builds only. Run without a capture directory for the baseline.
 // A capture directory enables CPU samples, GL timings and long frames.
 // An optional Vite build with hidden source maps names the sampled code.
-const [origin = 'http://127.0.0.1:8787', runs = '1', out, build] = process.argv.slice(2);
+const turn = process.argv.includes('--turn');
+const [origin = 'http://127.0.0.1:8787', runs = '1', out, build] = process.argv.slice(2).filter((arg) => arg !== '--turn');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
 assert.ok(Number.isInteger(+runs) && +runs > 0);
 if (out) await mkdir(out, { recursive: true });
@@ -16,7 +17,7 @@ if (out) await mkdir(out, { recursive: true });
 // Install before the engine is exposed. Track when each frame starts,
 // when the renderer receives it, and how much time passes between them.
 // GL calls are nested inside passes. Never force a sync or sum nested spans.
-function setup({ tier, detail }) {
+function setup({ tier, detail, turn }) {
   sessionStorage.setItem('lb.force', '1');
   localStorage.setItem('lb.quality', JSON.stringify(tier));
   localStorage.setItem('leuven.multiplayer', 'off');
@@ -100,6 +101,17 @@ function setup({ tier, detail }) {
         if (!engine.streetFrame) return render.apply(this, args);
         const at = now();
         const ret = render.apply(this, args);
+        // Dispatch the same relative motion immediately after draw four.
+        // Keep the pointer-lock stand-in local to this one handler call.
+        if (turn && draws.length === 3) {
+          const look = document.querySelector('.street-look');
+          Object.defineProperty(document, 'pointerLockElement', { value: look, configurable: true });
+          try {
+            look.onpointermove({ movementX: 782, movementY: 0 });
+          } finally {
+            delete document.pointerLockElement;
+          }
+        }
         draws.push({
           at,
           ms: now() - at,
@@ -169,7 +181,7 @@ async function start(tier, trial) {
     page.on('console', (m) => {
       if (/shader error|webgl.*invalid/i.test(m.text())) errors.push(m.text());
     });
-    await page.addInitScript(setup, { tier, detail: !!out });
+    await page.addInitScript(setup, { tier, detail: !!out, turn });
     if (build)
       await page.route('**/*', (route) => {
         const path = new URL(route.request().url()).pathname;
@@ -231,7 +243,9 @@ async function start(tier, trial) {
       JSON.stringify({
         tier,
         trial,
+        turn,
         first: draws[0],
+        firstNine: draws[9].at - draws[0].at,
         peak,
         early,
         hitch,
