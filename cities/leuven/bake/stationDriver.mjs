@@ -2,12 +2,12 @@ import { lightingWalk } from './lightingWalk.mjs';
 
 // Board the same car in both runs. Keep the saved link and postcard
 // checks from lightingWalk, then give each exercise a seated driver.
-export async function stationDriver(name, check) {
+export async function stationDriver(name, check, sizes = [false, true]) {
   await lightingWalk(name, async ({ page, arrive, phone, select, shot }) => {
     const origin = { x: 965.075, z: -152.113 },
       toward = { x: origin.x + Math.sin(1.151), z: origin.z - Math.cos(1.151) };
     const button = (name) => page.getByRole('button', { name, exact: true });
-    for (const small of [false, true]) {
+    for (const small of sizes) {
       if (small) await phone(origin, toward);
       else {
         await arrive(origin, toward);

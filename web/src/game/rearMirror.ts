@@ -138,7 +138,10 @@ export function rearMirror(renderer: T.WebGLRenderer, scene: T.Scene) {
       const depth = 0.32;
       const halfHeight = depth / eye.projectionMatrix.elements[5];
       const ratio = (halfHeight * Math.min(0.73, 1.22 * eye.aspect)) / mirrorSize.x;
-      inset.makeScale(ratio, ratio, ratio).setPosition(0, halfHeight * 0.47, -depth);
+      // Centre at 26.5% on tall phones. Leave about 182 CSS pixels
+      // above the centre for the driving and parking prompts on short ones.
+      const centreY = T.MathUtils.clamp(182 / innerHeight, 0.265, 0.38);
+      inset.makeScale(ratio, ratio, ratio).setPosition(0, halfHeight * (1 - 2 * centreY), -depth);
       surface.matrix.multiplyMatrices(eye.matrixWorld, inset);
     } else {
       surface.matrix.multiplyMatrices(glass, inset.makeTranslation(0, 0, 0.002));

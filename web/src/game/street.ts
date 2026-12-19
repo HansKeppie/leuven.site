@@ -281,6 +281,7 @@ import { impactEffects, type Impact } from './impact.ts';
 import { riderFall } from './riderFall.ts';
 import { GameAudio } from './audio.ts';
 import { moveStick } from './moveStick.ts';
+import { driveBrake } from './driveBrake.ts';
 import { boardingPoint, type Boarding } from './busTrip.ts';
 import { busPlanner, walkFromStop } from './busPlanner.ts';
 import { audioControls } from './audioControls.ts';
@@ -980,10 +981,12 @@ export function enterStreet(
   const unlock = () => void audio.unlock().catch(() => {});
   const listen = () => void audio.unlock(true).catch(() => {});
   const stick = moveStick(listen);
+  const pedal = driveBrake(jump, () => car.driving, () => car.brake(), stick.reset);
   function stop() {
     keys.clear();
     controller.reset();
     stick.reset();
+    pedal.reset();
     air.reset();
     drag = undefined;
   }
@@ -3516,7 +3519,7 @@ export function enterStreet(
     const input = {
       surface: cycle || car.active || person.riding ? traversal.footing(person.x, person.z) : undefined,
       rain: U.uShower.value,
-      brake: !!(car.driving || cycle?.engine) && (bindings.jumpHeld(keys) || !!pad?.lift),
+      brake: !!(car.driving || cycle?.engine) && (bindings.jumpHeld(keys) || !!pad?.lift || pedal.held),
       forward: THREE.MathUtils.clamp(
         stick.state.forward + (pad?.forward ?? 0) + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'),
         -1,
@@ -4522,6 +4525,8 @@ export function enterStreet(
                         ? 'Rooftop (Z)'
                         : 'Zipline',
     );
+    if (!car.driving && pedal.held) pedal.reset();
+    root.classList.toggle('driving-car', car.driving);
     root.classList.toggle('on-wheel', winter.aboard);
     // Announce the name once, without the changing distance counter.
     speech.call(rail.onboard

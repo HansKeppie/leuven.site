@@ -151,6 +151,17 @@ npm test -- cities/leuven/tests/stationBay.test.ts
 node --import tsx cities/leuven/bake/verify-station-bay.mjs http://localhost:8787 shots/station-bay
 ```
 
+#### Braking on a phone
+
+Hold the movement stick forward and to one side. Press **Brake** with your other thumb. You can steer through the stop. Release the pedal to drive again or tap it once to brake to a stop. The left-handed layout swaps the controls.
+
+The [touch check](bake/verify-drive-brake.mjs) compares the map, speedometer, parking prompt, controls and rear glass in portrait and landscape with both layouts. It reverses the steering direction while the brake is down, then cancels both fingers together and each one separately. It logs the time from the touch to drawing the brake lights. Where the browser reports event timing, it also logs the delay until the next paint.
+
+```sh
+npm test -- cities/leuven/tests/driveBrake.test.ts
+node --import tsx cities/leuven/bake/verify-drive-brake.mjs http://localhost:8787 shots/drive-brake
+```
+
 #### Station drive profile
 
 The [chase camera](../../web/src/game/parkedCar.ts) takes one snapshot of nearby cars and one update of the mount transform for the 32 points between the driver and the camera. [The obstruction check](tests/vanSuspension.test.ts) pulls another car up behind the player and checks that the camera eases back when it leaves.
