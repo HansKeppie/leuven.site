@@ -119,12 +119,13 @@ it('shares only identical vertices while painting coincident surfaces in order',
   const quad = [0, 0, 0, 0, 0, 0, 16, 0, 16, 0, 16, 0, 16, 0, 0, 0];
   const triangles = [0, 1, 2, 0, 2, 3];
   const road = [30, 0, 24, 1, 30, 0, 24, 1, 30, 255, 24, 1, 30, 255, 24, 1];
-  const { qp, qi, qsurface } = drapeOverlay({
+  const { qp, qi, qsurface, qBounds } = drapeOverlay({
     bp: quad, ba: quad.map(() => 0), bi: triangles,
     op: [...quad, ...quad], oa: [...road, ...road],
     oi: [...triangles, ...triangles.map((i) => i + 4)],
     osurface: [17, 17, 17, 17, 34, 34, 34, 34],
   })!;
   expect(qp.length / 4).toBe(8);
+  expect([...qBounds]).toEqual([0, 0, 0, Math.fround(16 / 32767), 0, Math.fround(16 / 32767)]);
   expect([...qi].map((i) => qsurface![i])).toEqual([17, 17, 17, 17, 17, 17, 34, 34, 34, 34, 34, 34]);
 });

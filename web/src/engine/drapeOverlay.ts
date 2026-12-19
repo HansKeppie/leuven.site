@@ -71,6 +71,8 @@ export function drapeOverlay({ bp, ba, bi, op, oa, oi, osurface }: Sections) {
   };
   const surfaces: number[] = [];
   const checked = new Set<Surface>();
+  // Keep the worker's exact bounds after the packed arrays are released.
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
   const positions: number[] = [], attributes: number[] = [], indices: number[] = [];
   // Clipping duplicates corners at every terrain edge and inside each
   // road quad. Reuse identical GPU vertices, preserving the paint order
@@ -90,6 +92,8 @@ export function drapeOverlay({ bp, ba, bi, op, oa, oi, osurface }: Sections) {
     const start = positions.length;
     cache.set(key, start);
     positions.push(x, y, z, along);
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z);
+    x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
     attributes.push(oa[o], across, oa[o + 2], oa[o + 3]);
     if (osurface) surfaces.push(osurface[o / 4]);
     return start / 4;
@@ -126,6 +130,7 @@ export function drapeOverlay({ bp, ba, bi, op, oa, oi, osurface }: Sections) {
     }
   }
   if (indices.length) return {
+    qBounds: new Float32Array([x0, y0, z0, x1, y1, z1]),
     qp: new Float32Array(positions),
     qa: new Uint8Array(attributes),
     ...(osurface && { qsurface: Uint8Array.from(surfaces) }),

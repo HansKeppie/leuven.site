@@ -135,6 +135,8 @@ node --import tsx cities/leuven/bake/verify-car-paint.mjs http://localhost:8787 
 
 The [mirror](../../web/src/game/rearMirror.ts) reflects the driver's eye through the tilted glass and clips the cabin at its surface. It renders a 288 × 76 image at most once every 30 ms, or 144 × 38 every 65 ms on mini. Switching cameras or leaving the car stops these draws. The [browser check](bake/verify-rear-mirror.mjs) moves a cyclist and a car with its lights on across the rear window during the reflection pass. It compares both sides of the reflected image and counts draws in the chase view.
 
+The reflection skips complete road overlays outside its field of view using [bounds from the tile worker](../../web/src/engine/drapeOverlay.ts). It keeps the original paint order. For racks, façades and trees, the pass draws through the last potentially visible instance, then restores every count before the main view. The mirror and main view share the same GPU buffers. Check the first draw as well as a turn, since Three can cache the batch bounds when it first sees the mesh.
+
 ```sh
 npm test -- cities/leuven/tests/rearMirror.test.ts
 node --import tsx cities/leuven/bake/verify-rear-mirror.mjs http://localhost:8787 shots/rear-mirror

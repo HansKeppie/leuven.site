@@ -33,35 +33,93 @@ export function rearLens(view: T.PerspectiveCamera, eye: T.Vector3, glass: T.Mat
   return true;
 }
 
-// A single batch of parked bicycles can span an entire square. Three
-// culls the batch as a whole. Check the individual bounds for the narrow
-// rear window and leave all buffers intact for the main camera.
-function rearBatches() {
+// Retain the same buffers and instance order. Find the last instance
+// that can reach the glass and trim the tail for this pass only.
+export function rearBatches() {
   const clip = new T.Frustum(),
     pose = new T.Matrix4(),
-    bounds = new T.Sphere();
-  const skipped: T.InstancedMesh[] = [];
-  function cull(mesh: T.Object3D) {
-    if (!(mesh instanceof T.InstancedMesh) || !mesh.frustumCulled || mesh.count < 2) return;
-    const g = mesh.geometry;
-    if ((g.index?.count ?? 0) * mesh.count < 12000 || !g.boundingSphere) return;
-    mesh.updateWorldMatrix(true, false);
-    for (let i = 0; i < mesh.count; i++) {
-      mesh.getMatrixAt(i, pose);
-      bounds.copy(g.boundingSphere).applyMatrix4(pose.premultiply(mesh.matrixWorld));
-      if (clip.intersectsSphere(bounds)) return;
-    }
+    bounds = new T.Sphere(),
+    extent = new T.Box3(),
+    box = new T.Box3();
+  const skipped: T.Mesh[] = [];
+  const shortened: T.InstancedMesh[] = [],
+    counts: number[] = [];
+  const forests: T.InstancedBufferGeometry[] = [],
+    trees: number[] = [];
+
+  function skip(mesh: T.Mesh) {
     skipped.push(mesh);
     mesh.visible = false;
+  }
+  function cull(mesh: T.Object3D) {
+    if (!(mesh instanceof T.Mesh)) return;
+    const g = mesh.geometry;
+    // Ground strips have a large enclosing sphere. Keep their original
+    // paint order and reject a complete tile only when its bounds miss.
+    if (g.attributes.pos4 && g.boundingBox) {
+      box.copy(g.boundingBox).applyMatrix4(mesh.matrixWorld);
+      if (!extent.intersectsBox(box) || !clip.intersectsBox(box)) skip(mesh);
+      return;
+    }
+    if (g instanceof T.InstancedBufferGeometry && g.attributes.tree) {
+      // Street and district trees are ordered by distance. The shader
+      // uses world-space roots and scales crown and sway by tree height.
+      const a = g.attributes.tree;
+      let end = Math.min(g.instanceCount, a.count);
+      while (end > 0) {
+        const i = end - 1,
+          h = a.getW(i);
+        bounds.center.set(a.getX(i), a.getY(i) + 0.5 * h, a.getZ(i));
+        bounds.radius = 1.25 * h;
+        if (clip.intersectsSphere(bounds)) break;
+        end--;
+      }
+      if (!end) skip(mesh);
+      else if (end < g.instanceCount) {
+        forests.push(g);
+        trees.push(g.instanceCount);
+        g.instanceCount = end;
+      }
+      return;
+    }
+    if (!(mesh instanceof T.InstancedMesh) || !mesh.frustumCulled || !mesh.count) return;
+    if ((g.index?.count ?? 0) * mesh.count < 12000 || !g.boundingSphere) return;
+    mesh.updateWorldMatrix(true, false);
+    let end = mesh.count;
+    while (end > 0) {
+      mesh.getMatrixAt(end - 1, pose);
+      pose.premultiply(mesh.matrixWorld);
+      bounds.copy(g.boundingSphere).applyMatrix4(pose);
+      if (clip.intersectsSphere(bounds)) {
+        if (!g.boundingBox) break;
+        box.copy(g.boundingBox).applyMatrix4(pose);
+        if (extent.intersectsBox(box) && clip.intersectsBox(box)) break;
+      }
+      end--;
+    }
+    if (!end) skip(mesh);
+    else if (end < mesh.count) {
+      // Three may cache the bounds on the first render. Include the
+      // complete batch so the main camera can still see the far end.
+      if (!mesh.boundingSphere) mesh.computeBoundingSphere();
+      shortened.push(mesh);
+      counts.push(mesh.count);
+      mesh.count = end;
+    }
   }
   return {
     hide(scene: T.Scene, camera: T.PerspectiveCamera) {
       clip.setFromProjectionMatrix(pose.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      extent.min.setScalar(-1);
+      extent.max.setScalar(1);
+      extent.applyMatrix4(pose.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse));
       scene.traverseVisible(cull);
     },
     restore() {
       for (const mesh of skipped) mesh.visible = true;
-      skipped.length = 0;
+      for (let i = 0; i < shortened.length; i++) shortened[i].count = counts[i];
+      for (let i = 0; i < forests.length; i++) forests[i].instanceCount = trees[i];
+      skipped.length = shortened.length = counts.length = forests.length = trees.length = 0;
     },
   };
 }

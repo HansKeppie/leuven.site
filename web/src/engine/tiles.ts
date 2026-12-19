@@ -81,12 +81,13 @@ function geom(p: Int16Array, a: Uint8Array, i: Uint16Array | Uint32Array, r: num
   return g;
 }
 
-function draped({ qp, qa, qi, qsurface }: Sections, radius: number) {
+function draped({ qp, qa, qi, qsurface, qBounds }: Sections, radius: number) {
   const mesh = new THREE.BufferGeometry();
   mesh.setAttribute('pos4', once(new THREE.BufferAttribute(qp, 4)));
   mesh.setAttribute('attr', once(new THREE.BufferAttribute(qa, 4, true)));
   if (qsurface) mesh.setAttribute('wearingCourse', once(new THREE.BufferAttribute(qsurface, 1, true)));
   mesh.setIndex(once(new THREE.BufferAttribute(qi, 1)));
+  if (qBounds) mesh.boundingBox = new THREE.Box3(new THREE.Vector3().fromArray(qBounds), new THREE.Vector3().fromArray(qBounds, 3));
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 40 / SC, 0), radius / SC);
   return mesh;
 }

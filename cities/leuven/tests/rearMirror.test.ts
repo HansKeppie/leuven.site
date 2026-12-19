@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import * as T from 'three';
-import { mirrorMount, mirrorSize, rearLens, rearMirror } from '../../../web/src/game/rearMirror.ts';
+import { mirrorMount, mirrorSize, rearBatches, rearLens, rearMirror } from '../../../web/src/game/rearMirror.ts';
 
 it('clips at the angled glass and sends each corner to its reflected edge, even on a slope', () => {
   const view = new T.PerspectiveCamera();
@@ -85,4 +85,52 @@ it('renders only while visible, limits mini updates and restores the main camera
   batch.dispose();
   batch.geometry.dispose();
   batch.material.dispose();
+});
+
+it('trims tree and rack tails without changing the main view, paint order or GPU buffers', () => {
+  const view = new T.PerspectiveCamera(42, 3.8, 0.1, 58);
+  const scene = new T.Scene();
+  const rack = new T.InstancedMesh(new T.SphereGeometry(0.25, 48, 36), new T.MeshBasicMaterial(), 4);
+  const rows = new Float32Array([0, 0, -6, 8, 2, 0, -15, 5, 0, 0, -91, 6, 0, 0, -120, 9]);
+  for (let i = 0; i < 4; i++) rack.setMatrixAt(i, new T.Matrix4().setPosition(new T.Vector3().fromArray(rows, 4 * i)));
+  rack.geometry.computeBoundingSphere();
+  rack.geometry.computeBoundingBox();
+  const forest = new T.InstancedBufferGeometry();
+  const trees = new T.InstancedBufferAttribute(rows, 4);
+  forest.setAttribute('tree', trees);
+  forest.instanceCount = 4;
+  const road = new T.BufferGeometry();
+  road.setAttribute('pos4', new T.BufferAttribute(new Float32Array(4), 4));
+  road.boundingBox = new T.Box3(new T.Vector3(-500, 0, -500), new T.Vector3(500, 1, 500));
+  road.setIndex([0, 2, 1, 1, 2, 3]);
+  const paint = new T.Mesh(road, rack.material);
+  paint.position.set(0, 0, -620);
+  const canopy = new T.Mesh(forest, rack.material);
+  scene.add(rack, canopy, paint);
+  scene.updateMatrixWorld(true);
+  const pass = rearBatches();
+  pass.hide(scene, view);
+  expect(paint.visible).toBe(false);
+  expect(rack.count).toBe(2);
+  expect(forest.instanceCount).toBe(2);
+  expect(rack.boundingSphere?.containsPoint(new T.Vector3(0, 0, -120))).toBe(true);
+  pass.restore();
+  expect(paint.visible).toBe(true);
+  expect(rack.count).toBe(4);
+  expect(forest.instanceCount).toBe(4);
+  view.position.z = -86;
+  view.updateMatrixWorld(true);
+  pass.hide(scene, view);
+  expect(paint.visible).toBe(true);
+  expect(rack.count).toBe(4);
+  expect(forest.instanceCount).toBe(4);
+  pass.restore();
+  expect([...road.index!.array]).toEqual([0, 2, 1, 1, 2, 3]);
+  expect(trees.version).toBe(0);
+  expect(rack.instanceMatrix.version).toBe(0);
+  rack.dispose();
+  rack.geometry.dispose();
+  rack.material.dispose();
+  road.dispose();
+  forest.dispose();
 });
