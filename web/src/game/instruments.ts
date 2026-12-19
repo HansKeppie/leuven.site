@@ -1,3 +1,4 @@
+import { brakeLight } from '../engine/brakePool.ts';
 import { setHidden } from './visibility.ts';
 import * as T from 'three';
 import type { StreetBike } from './pullCyclist.ts';
@@ -46,18 +47,21 @@ export function bikeLights() {
   face.rotation.set(0, -Math.PI / 2, -0.44, 'ZYX');
   face.position.set(-0.089, 1.085, 0);
   const stop = new T.Mesh(new T.BoxGeometry(0.012, 0.036, 0.158), new T.MeshBasicMaterial({ color: '#ff3925' }));
+  stop.name = 'Motorcycle brake lamp';
   stop.position.set(-0.834, 0.845, 0);
   stop.rotation.z = 0.176;
   let last = '';
   return {
     update(bike: StreetBike | undefined, engine: Powertrain | undefined, speed: number, first: boolean) {
       if (!bike?.motor || !engine) {
+        brakeLight();
         stop.removeFromParent();
         face.removeFromParent();
         return;
       }
-      if (stop.parent !== bike.root) bike.root.add(stop);
+      if (stop.parent !== bike.frame) bike.frame.add(stop);
       stop.visible = engine.braking;
+      brakeLight(stop);
       if (face.parent !== bike.fork) bike.fork.add(face);
       face.visible = first;
       if (!first) return;
@@ -84,6 +88,7 @@ export function bikeLights() {
       map.needsUpdate = true;
     },
     dispose() {
+      brakeLight();
       map.dispose();
       for (const mesh of [stop, face]) {
         mesh.removeFromParent();

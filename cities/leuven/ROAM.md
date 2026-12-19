@@ -39,6 +39,19 @@ node --import tsx cities/leuven/bake/verify-centre-motorbikes.mjs http://127.0.0
 node --import tsx cities/leuven/bake/verify-small-guide.mjs http://127.0.0.1:8787 shots/small-guide
 ```
 
+### Motorcycle brake lights
+
+Try the [street motorcycle at dusk](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=third&pitch=-0.44&light=dusk&torch=off) and the [MX at night](https://leuven.site/?roam=-64.51010,-172.82030,0.69814&camera=third&pitch=-0.44&light=night&torch=off). Press **E** to get on. Select **Third person** if needed, choose **Rain** at Vismarkt and hold **Space** or the touch **Brake**. Look just behind the back tyre. Release the brake, then dismount with **C**. A short tap still brings the bike to a stop.
+
+The lens follows the sprung frame through a lean or fork dive. A [three-metre beam](../../web/src/engine/brakePool.ts) falls on the ground behind the tyre, using the local surface colour and normal. Only the player's motorcycle casts it. The [browser check](bake/verify-brake-pool.mjs) compares the same view with the lamp on and off and moves a test light from the tunnel floor to the upper road at Brusselsepoort. No pixels on the floor changed with the light above the bridge.
+
+In two local comparisons on an M4 Mac mini the 320 × 680 view took 0.06–0.12 ms more GPU time per city draw with the brake held than released. The 720 × 450 result ranged from −0.05 to +0.09 ms. Both shader variants used cloned ground materials in the same draw order. Comparing an original to a later clone changed the order and biased the result by about 0.3 ms.
+
+```sh
+npm test -- cities/leuven/tests/brakePool.test.ts cities/leuven/tests/driveBrake.test.ts
+node --import tsx cities/leuven/bake/verify-brake-pool.mjs http://localhost:8787 shots/brake-pool
+```
+
 ### Stop on the chalk line
 
 [Walk up to the red motorcycle at Grote Markt](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=day&torch=off). Press **E** to get on. Stay still and wait for a clear lane. Choose **Chalk run** or press **G**. The markings are a fictional practice activity for the game.

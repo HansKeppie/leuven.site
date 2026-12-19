@@ -1009,7 +1009,15 @@ export function enterStreet(
   const unlock = () => void audio.unlock().catch(() => {});
   const listen = () => void audio.unlock(true).catch(() => {});
   const stick = moveStick(listen);
-  const pedal = driveBrake(jump, () => car.driving, () => car.brake(), stick.reset);
+  const pedal = driveBrake(
+    jump,
+    () => car.driving || !!cycle?.engine,
+    () => {
+      if (car.driving) car.brake();
+      else if (cycle?.engine) motorBrake = true;
+    },
+    stick.reset,
+  );
   function stop() {
     keys.clear();
     glance.reset();
@@ -4620,7 +4628,7 @@ export function enterStreet(
                         ? 'Rooftop (Z)'
                         : 'Zipline',
     );
-    if (!car.driving && pedal.held) pedal.reset();
+    if (!car.driving && !cycle?.engine && pedal.held) pedal.reset();
     root.classList.toggle('driving-car', car.driving);
     root.classList.toggle('on-wheel', winter.aboard);
     // Announce the name once, without the changing distance counter.

@@ -1,3 +1,4 @@
+import { brakePool } from './brakePool.ts';
 import { roadReturn } from './roadReturn.ts';
 import { platformRain, platformGlints } from './clinicRain.ts';
 import { rennesStreet, rennesConcrete } from './rennes.ts';
@@ -51,6 +52,7 @@ uniform vec3 uPal[41]; uniform float uMode; uniform vec2 uFarO; uniform float uM
 uniform float uStreetMaterials,uGroundOverlay,uPedestrianGrade;
 ${wetPaving}
 ${roadReturn}
+${brakePool}
 ${platformRain}
 ${platformGlints}
 uniform vec3 uPavingDoor;
@@ -764,6 +766,7 @@ void main(){
   // derivatives. Evaluate before any material-dependent lighting branch.
   float spread=uStreet>.5 ? pavingVariance(slope,px)*moisture : 0.;
   vec3 c=litSurface(alb,N,vW,surfaceAO,geometryNormal);
+  if(uBikeStop.w>0. && geometryNormal.y>.55) c+=alb*surfaceAO*brakeIrradiance(vW,N);
   if(uStreet>.5 && uTorch.w>0. && whiteLine>0. && uStreetReflPass<.5){
     float wear=smoothstep(.15,.42,min(alb.r,min(alb.g,alb.b)));
     float beads=paintReturn(vW,geometryNormal,cameraPosition,moisture);

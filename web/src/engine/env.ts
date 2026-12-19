@@ -1,3 +1,4 @@
+import { brakeUniforms } from './brakePool.ts';
 import { twilightAir, twilightSky, twilightUniforms } from './twilight.ts';
 import { galleryLight } from './galleryLight.ts';
 import { streetClouds } from './streetClouds.ts';
@@ -54,6 +55,7 @@ export const U = {
   ...shopUniforms,
   ...actorShadowUniforms,
   ...streetLampUniforms,
+  ...brakeUniforms,
   uStreetSurface: map(), uStreetSurfaceBox: { value: new THREE.Vector4(0,0,0,0) },
   uStreetMaterials: f(0), uSetts: map(), uSettsRelief: map(), uPavers: map(), uBrick: map(), uBrickNormal: map(), uPlaster: map(), uRoofTile: map(), uAsphalt: map(),
   uPaversRelief: map(), uAsphaltRelief: map(),
