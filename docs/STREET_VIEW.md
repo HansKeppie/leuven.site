@@ -68,3 +68,16 @@ Open [the station approach](http://127.0.0.1:8787/?turnTrace&roam=966.16,-152.60
 Each sample covers `start` through `start + ms` in milliseconds on the page performance clock. Sort by start time when comparing threads. For a long `interval` between animation callbacks, inspect the `frame` starting at its left edge and overlapping input events. Input duration measures time to the capture listener. Match tiles by `tile` across the request queue, worker dispatch, fetch including body read, decode including geometry preparation, delivery to the main thread, ready queue and scene build. Each object's `firstDraw` measures CPU submission between Three.js render hooks. GPU completion and work before those hooks are outside that measurement. Worker and queue times can overlap frames and each other.
 
 Record the machine, RAM, browser version, viewport, display refresh rate and quality alongside each capture. Follow the [turn comparison protocol](../TODO.md#smooth-turns-on-everyday-desktops) for cache resets and repetitions.
+
+### Station baseline in Linux Chrome
+
+On 19 December 2026 the local production build of `caf7392` ran on a MacBookPro11,4 with an i7-4770HQ, 15.5 GiB RAM and Intel Iris Pro P5200 via ANGLE Vulkan. Headless Chrome 159.0.8154.58 used a 640 × 420 viewport, DPR 1 and Mini quality. Idle animation callbacks ran at 60 Hz. Each of five fresh browser contexts per mode loaded the station link above twice, first cold and then warm. The stationary test held left, right and left arrow for 18 animation callbacks each. The driving test entered the station car with E, held W and steered A, D, A for the same counts. Input timing followed real frames, so distances varied. These are station corner samples, not a replay of the entire avenue. The last two pairs overlapped some phone testing.
+
+| Mode | Cache | Intervals | Median ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms | >100 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stationary | Cold | 265 | 66.1 | 124.3 | 196.2 | 249.7 | 256 | 245 | 26 |
+| Stationary | Warm | 265 | 66.6 | 93.3 | 181.4 | 390.1 | 251 | 235 | 11 |
+| Driving | Cold | 265 | 70.2 | 199.2 | 229.5 | 246.4 | 246 | 220 | 46 |
+| Driving | Warm | 265 | 71.2 | 191.7 | 243.5 | 255.1 | 244 | 226 | 36 |
+
+The largest measured delay was the 389.2 ms synchronous frame in `shots/perf01/still-4-warm.json`. Its only tile build took 3 ms. In `drive-3-warm.json`, 248 ms of the worst 255.1 ms driving interval elapsed inside the frame without a build over 1 ms. The trace cannot separate game logic from GPU waits inside that call. Profile those separately before attributing the freezes to tile loading. Tile work did exceed budget elsewhere, including 72 ms building `m0_-1` during loading. Ground and detailed building tiles at the sampled positions were ready across all 1,080 samples. Synthetic keyboard dispatch measures handler timing only.
