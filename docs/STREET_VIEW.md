@@ -156,3 +156,20 @@ The negative control adds 150 ms of main-thread work at step nine of the middle 
 | Stationary | Warm | 270 | 66.5 | 96.4 | 149.5 | 155.8 | 263 | 251 | 11 |
 | Driving | Cold | 270 | 72.6 | 134.9 | 227.4 | 260.3 | 260 | 246 | 21 |
 | Driving | Warm | 270 | 73.1 | 120.7 | 234.8 | 246.1 | 258 | 246 | 20 |
+
+### Paired first-control check
+
+After PERF06, the same browser alternated the previous and staged portrait builds for five trials per mode, each with a fresh context and a warm reload. Each run pressed W for one animation callback immediately after the Free roam indicator appeared, measured the torch position change, then used the [fixed replay](#replay-the-station-turn). All 40 runs moved on the first input. The median time from navigation to measured movement fell from 5,449 to 5,382 ms cold and from 4,984 to 4,982 ms warm. The latter difference is negligible. Raw captures are in `shots/pair04/`.
+
+| Mode | Cache | Version | Median ms | p95 ms | p99 ms | Worst ms | >33 ms | >50 ms | >100 ms |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stationary | Cold | Previous | 66.3 | 107.0 | 190.0 | 213.3 | 260 | 247 | 15 |
+| Stationary | Cold | Staged | 66.8 | 84.2 | 159.5 | 181.2 | 264 | 250 | 7 |
+| Stationary | Warm | Previous | 67.0 | 97.9 | 190.9 | 195.9 | 259 | 247 | 11 |
+| Stationary | Warm | Staged | 67.2 | 91.6 | 184.2 | 204.1 | 261 | 252 | 11 |
+| Driving | Cold | Previous | 72.4 | 178.5 | 228.2 | 234.8 | 255 | 239 | 25 |
+| Driving | Cold | Staged | 72.8 | 125.1 | 224.1 | 253.6 | 259 | 248 | 23 |
+| Driving | Warm | Previous | 72.2 | 183.8 | 224.3 | 231.6 | 254 | 231 | 23 |
+| Driving | Warm | Staged | 74.3 | 121.6 | 217.1 | 256.5 | 260 | 250 | 24 |
+
+Each row covers 270 intervals. Across modes the first cold turn had 22 intervals over 100 ms versus 30 previously. Warm first turns went from 24 to 28. Overall p95 improved in all four comparisons but median frame times rose slightly and worst driving intervals increased. The change addresses a cold texture stall. Further work is needed to meet the overall frame targets.
