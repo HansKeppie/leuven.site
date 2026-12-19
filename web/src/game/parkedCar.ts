@@ -12,6 +12,7 @@ import { takeVanPose, vanPose } from './vanPose.ts';
 import { cabinSeal } from './cabinSound.ts';
 import { carPose, seated, stance as carStance } from './carPose.ts';
 import { estate } from './estate.ts';
+import { estateFinder } from './estateFinder.ts';
 import { axleOffset } from './livingVehicles.ts';
 import type { Occupied } from './trafficCar.ts';
 import { takeCarPose, transfer } from './takeCar.ts';
@@ -129,6 +130,7 @@ export function placePlayer(
 export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
   let car = estate(floor);
   const station = car,
+    finder = estateFinder(station.body, station.slot),
     practice = stationParking(scene, floor);
   let { root, body } = car;
   let tall = false,
@@ -506,6 +508,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     // Allow time to step up to the cab without slowing the approach.
     const actionTime = tall && time >= 0 ? dt * 0.828 : dt;
     if (driving) {
+      if (car === station && finder.ready) finder.collect();
       const parking = car === station && input.forward < 0 && !input.sprint && alongBay(state.x, state.z, state.yaw);
       const steps = Math.max(1, Math.ceil(dt * 120)),
         tick = dt / steps;
@@ -608,6 +611,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
         person.z = lerp(from.z, p.z, approach);
       }
       if (leaving) {
+        if (car === station) finder.remember(p);
         Object.assign(person, p);
         person.yaw = yaw;
         park();
@@ -753,9 +757,11 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     }
   }
   return {
+    finder,
     cabinDetails(dt: number, eye: T.Vector3, still: boolean, mini: boolean) {
       const near = station.root.visible && station.root.position.distanceToSquared(eye) < 20 ** 2;
       const aboard = active && car === station;
+      finder.update(still);
       station.screen!.update(dt, aboard, still, mini, near);
       station.keys!.update(dt, speed, station.root.rotation.y, aboard && !still, near);
     },
@@ -822,6 +828,7 @@ export function parkedCar(scene: T.Scene, floor: Floor, start: Point = square) {
     park,
     blocks,
     dispose() {
+      finder.dispose();
       practice.dispose();
       for (const d of drivers) d.dispose();
       for (const c of parked) c.dispose();

@@ -71,8 +71,14 @@ it.each([15, 120])('gets in, takes a turn, reverses and parks on clear ground at
   expect(nav.positionOpen(p)).toBe(true);
   expect(car.blocks(p, 'walking')).toBe(false);
   expect(record().z).toBeCloseTo(stance.z, 3);
+  expect(car.finder.ready).toBe(true);
+  expect(car.finder.marker).toMatchObject({ x: p.x, z: p.z });
   expect(root.getObjectByName('Rear right')).toBe(rear);
   expect(car.prompt(p, nav, road)?.label).toBe('Drive car (E)');
+  car.action(p);
+  move(5);
+  expect(car.driving).toBe(true);
+  expect(car.finder.ready).toBe(false);
   car.dispose();
   expect(scene.children).toHaveLength(0);
 });

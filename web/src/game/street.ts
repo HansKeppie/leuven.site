@@ -1239,6 +1239,17 @@ export function enterStreet(
     people.pickup(person, bikePaths) ??
     (parkedBike && canRemount(bikePaths, playerFloor, person, parkedBike) ? parkedBike : undefined);
   const remount = h('button', { class: 'roam-action', hidden: true, onclick: () => cycleRide() }, 'Remount bike (C)');
+  const findCar = h('button', {
+    class: 'roam-bus',
+    hidden: true,
+    onclick: () => {
+      if (!car.finder.ready || car.active) return;
+      card.close();
+      places.setMarker(car.finder.marker);
+      car.finder.locate(reduced, audio.effectsOutput);
+      look.focus();
+    },
+  }, 'Find my car');
   const findBike = h('button', {
     class: 'roam-bus',
     hidden: true,
@@ -1923,6 +1934,7 @@ export function enterStreet(
       ['diest', visitInno],
       ['woensdag', visitFlorist],
       ['woensdag', visitRemy, 'de becker remyplein kessel lo plein zonder markt ordinary square'],
+      ['martelarenplein', findCar, 'car green estate parking key auto sleutel parkeerplaats wagen'],
       ['cycling', findBike, 'bicycle bike cycling parking fiets fietsenstalling gasthuisberg uz'],
       ['bakfiets', breadRide],
       ['martelarenplein', loop.visit, 'cycling circuit bicycle loop bike station fietsronde fietsen rondje martelarenplein'],
@@ -2051,7 +2063,7 @@ export function enterStreet(
       else if (wafers.run.pin && places.marker === wafers.run.pin) {
         wafers.run.cancel();
         places.setMarker();
-      } else if (places.marker === platformMarker || places.marker === parkedBike?.rack?.marker) places.setMarker();
+      } else if (places.marker === platformMarker || places.marker === car.finder.marker || places.marker === parkedBike?.rack?.marker) places.setMarker();
       look.focus();
     },
   }, 'Cancel walk');
@@ -2100,6 +2112,12 @@ export function enterStreet(
         );
         planner.walk.hidden = places.localBike.hidden || !!cycle?.round;
         sunset.start.hidden = places.localBike.hidden || !!cycle || person.riding || !!currentJump;
+        findCar.hidden = !car.finder.ready || car.active || !!cycle || person.riding || !!flight.mode ||
+          !!bus.onboard || rail.active || !!boat || winter.aboard;
+        if (!findCar.hidden) {
+          const key = car.finder.marker;
+          findCar.textContent = 'Find my car · ' + Math.round(Math.hypot(person.x - key.x, person.z - key.z)) + ' m';
+        }
         findBike.hidden = !parkedBike?.rack;
         if (parkedBike?.rack) findBike.textContent = 'Find my bike · ' + parkedBike.rack.side;
         places.localBike.textContent = cycle ? 'Dismount bike' : remount.hidden ? 'Ride a bike here' : 'Remount bike';
@@ -4917,6 +4935,7 @@ export function enterStreet(
         wafers.finish();
       } else if (progress === 'cancelled' && places.marker === parcel) places.setMarker();
     }
+    if (!car.finder.ready && places.marker === car.finder.marker) places.setMarker();
     const pin = boat ? undefined : (round?.pin ?? lap?.pin ?? places.marker);
     const walking = !flight.mode && !bus.onboard && !rail.active && !winter.aboard && !room && pin === places.marker;
     const route = lap?.pin ? lap.route(nav, person) : rail.station === 1 && !rail.onboard && pin && pin === platformMarker
@@ -4936,7 +4955,7 @@ export function enterStreet(
     }
     loop.badge.hidden = !gateVisible;
     destination.hidden = !!flight.mode || !pin;
-    const markedWalk = pin === platformMarker || pin === parkedBike?.rack?.marker;
+    const markedWalk = pin === platformMarker || pin === car.finder.marker || pin === parkedBike?.rack?.marker;
     cancelWalk.hidden = destination.hidden || (!markedWalk && pin !== wafers.run.pin && pin !== delivery.run.pin);
     if (!cancelWalk.hidden) setText(cancelWalk, markedWalk ? 'Cancel walk' : 'End delivery');
     if (pin && !flight.mode) {

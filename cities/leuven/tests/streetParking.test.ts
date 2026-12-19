@@ -47,6 +47,9 @@ it.each([-1.6, 1.6])('walks around a parked car from z=%s, opens the door, drive
     p = person(z),
     scene = new Scene();
   const car = parkedCar(scene, floor);
+  const estate = car.root;
+  const doorSpot = { x: estate.position.x - 1, z: estate.position.z - 1 };
+  car.finder.remember(doorSpot);
   const b = parking.nearby(p)[0].bay;
   const road = { service: { covers: () => false }, traffic: () => [] };
   expect(car.fromBay(b, parking, p, nav, road)?.label).toBe('Steal car (E)');
@@ -70,5 +73,11 @@ it.each([-1.6, 1.6])('walks around a parked car from z=%s, opens the door, drive
   for (let i = 0; i < 150; i++) step();
   expect(car.active).toBe(false);
   expect(parking.available(b)).toBe(false);
+  expect(car.finder.ready).toBe(true);
+  expect(car.finder.marker).toMatchObject(doorSpot);
+  car.finder.locate(false, undefined, 0);
+  car.finder.update(false, 480);
+  expect(estate.getObjectByName('Estate indicators')?.visible).toBe(true);
+  expect(car.root.getObjectByName('Estate indicators')).toBeUndefined();
   car.dispose();
 });

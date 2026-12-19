@@ -163,6 +163,16 @@ npm test -- cities/leuven/tests/cabinLook.test.ts
 node --import tsx cities/leuven/bake/verify-cabin-look.mjs http://localhost:8787 shots/cabin-look
 ```
 
+#### Find the parked estate
+
+[Walk up to the estate](https://leuven.site/?roam=965.075,-152.113,-1.151&camera=first&pitch=-0.16&light=night&torch=off). Choose **Drive car**, stop somewhere with room to open the door and choose **Park and exit**. Walk a few metres behind it, open **Explore** and search for **key**. **Find my car** shows the direct distance and sets a walking marker where you stepped out. **Cancel walk** clears that route. The remembered parking spot lasts for this street session and follows the original estate if you drive another car.
+
+The [key](../../web/src/game/estateFinder.ts) gives a single amber pulse and a short directional chirp at most once in three seconds. Reduced motion skips the pulse. Muting effects silences the chirp. The [browser check](bake/verify-estate-finder.mjs) also places the estate near Oost, leaves it there through the normal controls, visits Spoed and checks the way back.
+
+```sh
+node --import tsx cities/leuven/bake/verify-estate-finder.mjs http://localhost:8787 shots/find-estate
+```
+
 #### Swinging keys
 
 Try [the green estate](#looking-around-the-cabin) and hold **2** while accelerating gently and braking. Look for the gold L below the ignition on the right of the steering column. It swings towards the windscreen when braking and towards the outside of a turn. In **Reduced motion** it hangs still.
