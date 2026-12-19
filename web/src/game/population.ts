@@ -1,3 +1,4 @@
+import { crossingLook, crossingStep, followingSpeed, type PracticeRide } from './chalkCrossing.ts';
 import type { PoseQueue } from './poseQueue.ts';
 import { nearWestBridge } from '../../../shared/rennes.ts';
 import { knockdown, pedestrianContact, reactToTraffic, type Passage } from './pedestrianImpact.ts';
@@ -89,6 +90,7 @@ type Traveller = {
   safeUntil?: number;
   yieldingAt?: number;
   platformUntil?: number;
+  crossingLook?: number;
 };
 const random = (i: number) => T.MathUtils.euclideanModulo(Math.sin(i * 42.92 + 91.721) * 38974.31, 1);
 const capacity = { walking: 30, cycling: 10, driving: 12 };
@@ -849,6 +851,7 @@ export function population(
     rain = 0,
     offered?: Traveller['bike'],
     land: (event: Impact) => void = () => {},
+    practice?: PracticeRide,
   ) {
     // Give the first pavement draw the whole frame. While the routes
     // load, build one shared body per subsequent update. The van needs
@@ -986,11 +989,16 @@ export function population(
         kind === 'driving' && a.junction
           ? 1 - 0.44 * T.MathUtils.smoothstep(Math.min(a.at, path.length - a.at), 0, 5)
           : 1;
+      let crossingSpeed: number | undefined;
       if (a.walk) {
         const ahead = path.at(a.at + a.direction * 0.48, side, a.direction);
         const clear = a.junction || open(nav, path, ahead);
         // Shorten the stride before a wall, then build speed over the next step.
         a.pace = T.MathUtils.damp(a.pace, clear ? 1 : 0.35, 7, dt);
+        if (practice && d < 15 && !departure && !a.junction && path !== acrossLadeuze) {
+          crossingSpeed = crossingStep(practice, root.position, ahead.heading, a.speed);
+          if (crossingSpeed !== undefined) a.pace = Math.min(a.pace, crossingSpeed / Math.max(0.01, a.speed));
+        }
       }
       let braking = false;
       if (a.bike) {
@@ -1020,6 +1028,16 @@ export function population(
         }
         braking = target < a.pace - 0.02;
         a.pace = T.MathUtils.damp(a.pace, target, target < a.pace ? 7 : 1.6, dt);
+        if (practice && d < 16) {
+          for (const other of actors) {
+            if (!other.crossingLook || !other.root.visible) continue;
+            const limit = followingSpeed(root.position, facing, other.root.position);
+            if (limit < a.pace * a.speed) {
+              braking = true;
+              a.pace = limit / a.speed;
+            }
+          }
+        }
       }
       if (a.vehicle) {
         // Slow for a person in the lane, and build speed progressively
@@ -1153,7 +1171,7 @@ export function population(
             a.wait = 0;
           }
         }
-        if (rider && d < 13 && !a.junction && !turn) {
+        if (rider && d < 13 && !a.junction && !turn && crossingSpeed === undefined) {
           const step = makeRoom(p, rider, root.position, pos.heading, a === warned);
           if (step === 0) a.wait = 0.21;
           else if (step !== undefined && Math.abs(a.side) < 5.4) {
@@ -1240,7 +1258,7 @@ export function population(
       // Crowd yielding can shorten ordinary waits. Let the recovered
       // person finish the gesture and pivot before their first step.
       const reacting = departure && departure.age < (departure.cycle ? 1.98 : 2.14);
-      let moving = !atRed && !a.wait && !turn && !paused && !reacting;
+      let moving = !atRed && !a.wait && !turn && !paused && !reacting && crossingSpeed !== 0;
       if (a.walk && !paired) {
         if (!moving) {
           if (!turn) a.side = side;
@@ -1316,7 +1334,14 @@ export function population(
         const previous = a.walk.footfall;
         const react = departure && !departure.cycle && departure.age < 1.98;
         const pivot = reacting && dt && !departure.cycle ? (Math.abs(root.rotation.y - before) * 0.17) / dt : 0;
-        a.walk.update(dt, Math.max(stride, pivot), false, react ? { kind: 'protest', time: departure.age } : undefined);
+        const yielding = crossingSpeed !== undefined && crossingSpeed < a.speed;
+        if (yielding || a.crossingLook) {
+          const towards = Math.atan2(p.x - x, p.z - z) - root.rotation.y;
+          const glance = crossingLook(a.crossingLook ?? 0, yielding, towards, dt);
+          a.crossingLook = Math.abs(glance) > 0.005 ? glance : undefined;
+        }
+        const look = a.crossingLook ? { glance: a.crossingLook } : undefined;
+        a.walk.update(dt, Math.max(stride, pivot), false, react ? { kind: 'protest', time: departure.age } : look);
         const foot = a.walk.footfall;
         if (d < 14 && root.visible && foot && audio.audible) {
           const contact = previous && foot !== previous ? foot : undefined;

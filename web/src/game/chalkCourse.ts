@@ -133,6 +133,10 @@ export function chalkCourse(scene: T.Scene, floor: (x: number, z: number) => num
   }
   return {
     button,
+    crossing(speed: number) {
+      if (!run?.previous || run.result) return;
+      return { dir: run.dir, along: run.previous.along - 0.7, speed: paused ? 0 : speed };
+    },
     limit(input: RoadInput) {
       if (coast) {
         if (input.forward <= 0) coast = false;

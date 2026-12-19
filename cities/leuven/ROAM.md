@@ -65,6 +65,19 @@ npm test -- cities/leuven/tests/chalkRun.test.ts cities/leuven/tests/driving.tes
 node --import tsx cities/leuven/bake/verify-chalk-run.mjs http://localhost:8787 shots/chalk-run
 ```
 
+### Crossing the practice lane
+
+[Take the motorcycle on Grote Markt](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=day&torch=off). Start the chalk run with **G**, wait about two seconds and pull away. Watch the two diagonal paths approaching the middle gate. If you brake early the walkers can finish crossing. Keep riding and they can shorten their strides, look towards you and wait outside the marks. A walker already in the lane still has priority.
+
+The [crossing calculation](../../web/src/game/chalkCrossing.ts) compares the rider’s arrival time with the time a walker needs to clear the path. It leaves the original walk and its destination intact. A cyclist approaching a waiting walker brakes to a gap of about 1.62 m. In 96 simulated conflicts at 15–120 Hz, the arrival check avoided all automatic stops. A small comparison that split a velocity correction equally between rider and walker triggered all 96 stops. The player chose the throttle in both cases, so the rider could not reliably contribute their share.
+
+The [browser ride](bake/verify-chalk-crossing.mjs) measures the two pedestrians' neck turns, the displacement of planted feet after the 175 ms transition and where the bike was when each person entered the lane. The 320 px pass holds the touch brake and throttle together while both pedestrians cross.
+
+```sh
+npm test -- cities/leuven/tests/chalkCrossing.test.ts cities/leuven/tests/chalkRun.test.ts
+node --import tsx cities/leuven/bake/verify-chalk-crossing.mjs http://localhost:8787 shots/chalk-crossing
+```
+
 ### Chalk in the rain
 
 [Start on Grote Markt at night](https://leuven.site/?roam=94.26742,75.98340,2.96706&camera=first&pitch=-0.44&light=night&torch=off). Select **Rain**, take the motorcycle with **E** and press **G** when the lane clears. Look just inside each corner mark. The mint bars count from one to three. Check the same route in daylight.

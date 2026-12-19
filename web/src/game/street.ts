@@ -5444,6 +5444,7 @@ export function enterStreet(
       U.uShower.value,
       take?.target,
       crash,
+      chalk.crossing(person.velocity),
     );
     car.cabinDetails(dt, cam.position, reduced, en.quality === 'mini');
     glassRain.update(car.root, cam.position, car.driving ? person.velocity : 0, dt, reduced, en.quality === 'mini');
