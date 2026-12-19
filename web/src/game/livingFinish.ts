@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { U } from '../engine/env.ts';
+import { carPaint } from './carPaint.ts';
 import { streetModel } from './streetModel.ts';
 
 export const finish = {
@@ -108,7 +109,7 @@ export function propMaterial(reach = 0) {
       tile = undefined;
     }
   });
-  material.customProgramCacheKey = () => 'leuven-props-5-' + reach;
+  material.customProgramCacheKey = () => 'leuven-props-6-' + reach;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uCycleLight = U.uLamps;
     shader.uniforms.uPatina = { value: grain };
@@ -122,6 +123,7 @@ export function propMaterial(reach = 0) {
    `,
       );
     shader.fragmentShader =
+      carPaint +
       'uniform sampler2D uPatina; uniform float uCycleLight; varying vec4 vProp;\n' +
       shader.fragmentShader
         .replace(
@@ -179,6 +181,15 @@ export function propMaterial(reach = 0) {
    vec3 s=cross(dy,normal),t=cross(normal,dx);
    float det=dot(dx,s);
    vec3 slope=dFdx(relief)*s+dFdy(relief)*t;
+   // A shallow crown on the stamped lower panels bends the sky line
+   // across doors and wings. The height gradient stays in vehicle space
+   // while the chassis leans or a door swings open.
+   vec3 panelUp=dFdx(localPos.y)*s+dFdy(localPos.y)*t;
+   if(kind==${finish.paintwork}.){
+     float crown=(.275*smoothstep(.57,.905,localPos.y)-.06*(1.-smoothstep(.20,.49,localPos.y)))
+                 *(1.-smoothstep(.895,1.04,localPos.y));
+     slope-=crown*panelUp;
+   }
    normal=normalize(normal-closeFade*sign(det)*slope/max(1e-8,abs(det)));
    `,
         )
@@ -187,12 +198,17 @@ export function propMaterial(reach = 0) {
           `
    if(kind==5. || kind==7. || kind==4. || kind==9. || kind==14.){
      vec3 reflected=transformDirectionByInverseViewMatrix(reflect(-normalize(vViewPosition),normal),viewMatrix);
-     float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-     float skyline=smoothstep(.03,.24,reflected.y+.065*sin(reflected.x*27.)+.045*sin(reflected.z*53.));
-     vec3 env=mix(uGndCol*.33,uSkyCol,skyline);
-     if(kind==9.)outgoingLight+=env*(.122+.262*fresnel);
-     else if(kind==14.)outgoingLight+=env*(.024+.16*fresnel);
-     else outgoingLight+=env*(kind==5.?.24+.39*fresnel:kind==7.?.29:.042+.12*fresnel)*(1.-dust*.7);
+     float NoV=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+     if(kind==${finish.paintwork}.){
+       vec3 n=transformDirectionByInverseViewMatrix(normal,viewMatrix);
+       outgoingLight=coatResponse(outgoingLight,vStreetWorld,n,reflected,NoV,dust,geometryRoughness,streetVisibility);
+     }else{
+       float fresnel=pow(1.-NoV,3.);
+       float skyline=smoothstep(.03,.24,reflected.y+.065*sin(reflected.x*27.)+.045*sin(reflected.z*53.));
+       vec3 env=mix(uGndCol*.33,uSkyCol,skyline);
+       if(kind==14.)outgoingLight+=env*(.024+.16*fresnel);
+       else outgoingLight+=env*(kind==5.?.24+.39*fresnel:kind==7.?.29:.042+.12*fresnel)*(1.-dust*.7);
+     }
    }else if(kind==10. || kind==11.){
      outgoingLight+=diffuseColor.rgb*(kind==10.?1.6:.83);
    }else if(kind==${finish.cycleFront}. || kind==${finish.cycleRear}.){

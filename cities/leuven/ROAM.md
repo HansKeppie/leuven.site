@@ -118,6 +118,17 @@ node --import tsx cities/leuven/bake/verify-car-suspension.mjs http://localhost:
 node --import tsx cities/leuven/bake/verify-cabin-view.mjs http://localhost:8787 shots/cabin-view
 ```
 
+#### Paint in sunlight and under lamps
+
+[Face the bonnet on Martelarenplein](https://leuven.site/?roam=970.70486,-153.515,2.0944&camera=first&pitch=-0.216&light=day&torch=off). Step sideways to move the sun across the green paint. Follow the wider band of sky along the doors. Set street lighting to Night and drive past the lamps.
+
+The [clear coat](../../web/src/game/carPaint.ts) uses the street shadow maps, cloud cover and nearby lamps. It broadens the highlight as the bevel becomes smaller than a pixel. The [mesh test](tests/carPaint.test.ts) checks both vehicle detail levels and the tyre material. The [browser check](bake/verify-car-paint.mjs) measures the highlight before tone mapping in sunlight, in shadow and under a lamp, then repeats the sweep on mini.
+
+```sh
+npm test -- cities/leuven/tests/carPaint.test.ts
+node --import tsx cities/leuven/bake/verify-car-paint.mjs http://localhost:8787 shots/car-paint
+```
+
 #### Station drive profile
 
 The [chase camera](../../web/src/game/parkedCar.ts) takes one snapshot of nearby cars and one update of the mount transform for the 32 points between the driver and the camera. [The obstruction check](tests/vanSuspension.test.ts) pulls another car up behind the player and checks that the camera eases back when it leaves.
