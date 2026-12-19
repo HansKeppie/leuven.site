@@ -128,3 +128,11 @@ The following separate twenty runs used the [same settings and turn sequence](#s
 | Driving | Warm | 265 | 75.0 | 125.9 | 220.6 | 260.7 | 254 | 243 | 34 |
 
 Driving p95 improved in both cache states while stalls over 100 ms rose from 53 to 62 across the ten drives. Every position sample had local ground and detailed buildings. Median navigation to first stationary turn changed from 3,898 to 4,027 ms cold and 3,731 to 3,684 ms warm. This proxy includes browser automation time. A separate first-input measurement is needed to establish whether first control changed.
+
+### Reversing around the station
+
+Run `node cities/leuven/bake/profile-tile-laps.mjs http://127.0.0.1:8787 shots/tile-laps` against the local production server. Set `LEUVEN_VULKAN=1` for the same Linux GPU. A camera circles a 128 × 104 m ellipse crossing the station tile boundary ten times, reversing every 120 frames. The player and simulation stay still to isolate tile demand. The lens can cross buildings. Use this check for cache behaviour only.
+
+The 19 December 2026 run on the station baseline host made 42 new render tile requests during the first lap and none thereafter. No eviction, repeat request or repeat build occurred. The recorder saw 209 buffer submissions backed by newly built tile arrays in lap one and none in later laps. It excludes previously resident buffers and generated meshes. City statistics stayed at 80 tiles and 49 MB after each lap. Near tiles accounted for 44,654,989 bytes against the active 480,000,000 byte cap. Renderer geometry counts rose from 1,857 to 1,941 on lap two, then stayed constant. These counters do not measure total GPU or process memory.
+
+The longest interval in the first five frames after each reversal ranged from 61.3 to 80.6 ms. Whole-lap p95 ranged from 97.0 to 118.1 ms after lap one. Reversals had no extra tile work but the renderer still missed 60 Hz. Keep the existing eviction policy on this evidence. Retest on a longer route if its working set approaches the cap.
