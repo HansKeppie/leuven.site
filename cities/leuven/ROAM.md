@@ -118,6 +118,29 @@ node --import tsx cities/leuven/bake/verify-car-suspension.mjs http://localhost:
 node --import tsx cities/leuven/bake/verify-cabin-view.mjs http://localhost:8787 shots/cabin-view
 ```
 
+#### Overlapping lamps
+
+At [the line 11 shelter](https://leuven.site/?roam=-1693.84653,51.69835,1.55&camera=first&pitch=-0.18&light=night&torch=off), six lamps are active. Up to five reach a single patch of paving. At [the station](https://leuven.site/?roam=965,-152.113,-1.151&camera=first&pitch=-0.18&light=night&torch=off) the list fills all ten slots, though many pixels receive light from only one or two of them.
+
+The [comparison](bake/verify-lamp-cells.mjs) estimates wall and ground normals from scene depth. Bucket zero in each histogram counts samples facing away from all lights or outside every cone. The [candidate grid](bake/lampCells.ts) adapts the idea of [clustered shading](https://research.chalmers.se/en/publication/161725) to a short list. Each light sets a bit in every slab it can reach. Intersect the three masks before evaluating the original cones, in their original order. Eight-metre horizontal slabs overlap the bulb's radius on both sides. Two-metre vertical slabs separate lamps in the trench from the road above it. The [edge cases](tests/lampCells.test.ts) cover both sides of the boundary, a step across the camera origin, empty lists and steep streets.
+
+Run the paired High and Mini image checks against a local build. Add `--gpu` to include the crossing, the approach to Brusselsepoort and three more station views. The timed version alternates the order of the two shaders and measures whole scene draws, including uniform uploads. Timings are optional on browsers without GPU queries.
+
+```sh
+node --import tsx cities/leuven/bake/verify-lamp-cells.mjs http://127.0.0.1:8787 shots/lamp-cells --gpu
+```
+
+All 14 image pairs matched before tone mapping. The table sums the seven scene medians in milliseconds per Mini run in Chrome on an M4 Mac mini. Mini is an emulated 320 px viewport. The two longer runs visited the same views in reverse order. A smaller total means less GPU work across the route.
+
+| Trial | Linear | Grid |
+| --- | ---: | ---: |
+| 17 pairs per view | 17.401 | 17.430 |
+| 48 pairs, reverse order | 19.967 | 20.850 |
+| 48 pairs, repeated | 19.967 | 19.434 |
+| 24 pairs, comparison script | 18.716 | 17.845 |
+
+The grid sometimes reduced the station cost, but the result at the crossing varied enough to reverse the overall gain. Keep it in the comparison tool until it gives repeatable savings. The game still uses the [linear lamp loop](../../web/src/engine/env.ts).
+
 #### Road markings in the headlight beam
 
 [Look uphill at Brusselsepoort](https://leuven.site/?roam=-1194.45,-363.1,0.887&camera=first&pitch=-0.163&light=night&torch=on) or [face the crossing at Gasthuisberg](https://leuven.site/?roam=-1993.19529,354.03338,2.02675&camera=first&pitch=-0.09&light=night&torch=on). Toggle the light with **T**. The white paint returns a narrow band of light towards the lamp. Rain weakens it. Bare road, worn gaps, the red table and tactile pads keep their normal lighting.
