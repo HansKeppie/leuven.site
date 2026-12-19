@@ -26,7 +26,8 @@ export const rectorMarkings = `
     if(zebra.x<1.38 && zebra.y<3.12 && m==30){
       float bars=abs(fract(zebra.y/.68+.5)-.5)*.68;
       float mark=band(zebra.x,0.,1.26,px)*band(bars,0.,.18,px);
-      alb=mix(alb,vec3(.86,.82,.71),mark*.88*fade);
+      whiteLine=mark*.88*fade;
+      alb=mix(alb,vec3(.86,.82,.71),whiteLine);
     }else if(zebra.x<.66 && abs(zebra.y-3.8)<.30){
       vec2 dotGrid=(fract((zebra-vec2(0.,3.8))/vec2(.105,.094)+.5)-.5)*vec2(.105,.094);
       float dots=1.-smoothstep(.015,.023+px,length(dotGrid));

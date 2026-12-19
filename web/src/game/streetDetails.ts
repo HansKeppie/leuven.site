@@ -10,6 +10,7 @@ import type { contactShadows } from './contact.ts';
 import { streetModel } from './streetModel.ts';
 import { bikeShelters, campusCrossings, campusSigns, clinicRoof, dropOff } from '../../../shared/gasthuisberg.ts';
 import { bikeParking, bollard, fitCrossing, raisedCrossing, signFaces, wayfinder } from './campusDetails.ts';
+import { crossingReturn } from '../engine/roadReturn.ts';
 import { filterSlats } from './slats.ts';
 import { clinicShelter } from './clinicShelter.ts';
 import { streetPoster, binPrint, stopPrint, campusPrint, clinicPrint } from './streetPrint.ts';
@@ -383,8 +384,13 @@ export function addStreetDetails(
           }
         });
         batch('Spoed drop-off', bollard(), finish, dropOff.map(p => [p.x, p.z, 0]));
+        const paint = material({ vertexColors: true, roughness: .74, metalness: .16, side: THREE.DoubleSide });
         for (const at of campusCrossings) {
-          const mesh = batch('Gasthuisberg crossing', raisedCrossing(at), finish, [[at.x, at.z, at.yaw]], false)!;
+          const mesh = batch('Gasthuisberg crossing', raisedCrossing(at), paint, [[at.x, at.z, at.yaw]], false)!;
+          if (at === campusCrossings[0]) {
+            receiveStreetSun(mesh);
+            crossingReturn(paint);
+          }
           campusTurn.push(mesh);
           crossings.push(fitCrossing(mesh, at, floor));
         }

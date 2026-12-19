@@ -118,6 +118,16 @@ node --import tsx cities/leuven/bake/verify-car-suspension.mjs http://localhost:
 node --import tsx cities/leuven/bake/verify-cabin-view.mjs http://localhost:8787 shots/cabin-view
 ```
 
+#### Road markings in the headlight beam
+
+[Look uphill at Brusselsepoort](https://leuven.site/?roam=-1194.45,-363.1,0.887&camera=first&pitch=-0.163&light=night&torch=on) or [face the crossing at Gasthuisberg](https://leuven.site/?roam=-1993.19529,354.03338,2.02675&camera=first&pitch=-0.09&light=night&torch=on). Toggle the light with **T**. The white paint returns a narrow band of light towards the lamp. Rain weakens it. Bare road, worn gaps, the red table and tactile pads keep their normal lighting.
+
+The [paint shader](../../web/src/engine/roadReturn.ts) estimates the effect for the game. [Check both streets](bake/verify-road-return.mjs) with the same dipped beam and the extra return switched on and off, then compare a passenger near the lamp with an observer to the side.
+
+```sh
+node --import tsx cities/leuven/bake/verify-road-return.mjs http://localhost:8787 shots/road-return
+```
+
 #### Paint in sunlight and under lamps
 
 [Face the bonnet on Martelarenplein](https://leuven.site/?roam=970.70486,-153.515,2.0944&camera=first&pitch=-0.216&light=day&torch=off). Step sideways to move the sun across the green paint. Follow the wider band of sky along the doors. Set street lighting to Night and drive past the lamps.

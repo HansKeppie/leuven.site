@@ -1,3 +1,4 @@
+import { roadReturn } from './roadReturn.ts';
 import { platformRain, platformGlints } from './clinicRain.ts';
 import { rennesStreet, rennesConcrete } from './rennes.ts';
 import { spoedPlan } from '../../../shared/spoed.ts';
@@ -49,6 +50,7 @@ varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; va
 uniform vec3 uPal[41]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo;
 uniform float uStreetMaterials,uGroundOverlay,uPedestrianGrade;
 ${wetPaving}
+${roadReturn}
 ${platformRain}
 ${platformGlints}
 uniform vec3 uPavingDoor;
@@ -460,6 +462,9 @@ void main(){
       alb=mix(vec3(.38,.38,.34),vec3(.21,.29,.15),holes)*(.90+.16*rough+.12*grain);
     }else alb=vec3(.37,.35,.32)*(.76+.30*rough+.22*grain);
   }
+  // Keep the coverage from the paint operation itself. A pale kerb,
+  // clear paving or a break in a stripe must never return the beam.
+  float whiteLine=0.;
   // The river crossing uses the deck material for its dark iron balustrades.
   if(m==38 && vInfo==254.) alb=vec3(.051,.083,.086)*(.9+.13*noise(vW.xz*4.));
   if(platform){
@@ -471,7 +476,8 @@ void main(){
     else if(vW.x>122.){
       // A broken centre stripe ends before the unmarked pedestrian crossing.
       float mark=band((rector.x+rector.y)*.5,0.,.065,px)*step(.48,fract((vW.x-121.)/6.));
-      alb=mix(alb,vec3(.84,.80,.71),mark*.79*(1.-smoothstep(.12,1.,px)));
+      whiteLine=mark*.79*(1.-smoothstep(.12,1.,px));
+      alb=mix(alb,vec3(.84,.80,.71),whiteLine);
     }
     alb=mix(alb,vec3(.52,.51,.46)*(.91+.16*g-.29*(1.-smoothstep(.0,.023+px,join))),line);
   }
@@ -484,14 +490,16 @@ void main(){
     // The short broken centre line stops at the mouth of the avenue.
     if(station.y>4. && station.y<51.){
       float paint=trackLine(station.x-.0082*station.y,.061)*step(.5,fract(station.y/5.));
-      alb=mix(alb,vec3(.68,.66,.59),paint*.83);
+      whiteLine=paint*.83;
+      alb=mix(alb,vec3(.68,.66,.59),whiteLine);
     }
   }
   if(lane<99.){
     if(lane<5.12){
       float dash=step(.51,fract((westGate.x+1.)/5.));
       float line=max(band(lane,4.87,.079,px),dash*band(lane,0.,.065,px));
-      alb=mix(alb,vec3(.856,.846,.803),.81*line);
+      whiteLine=.81*line;
+      alb=mix(alb,vec3(.856,.846,.803),whiteLine);
     }else if(m==28){
       alb=mix(alb,vec3(.315,.101,.079),.63);
     }
@@ -499,16 +507,32 @@ void main(){
     if(abs(gate.y)<4.32){
       float dash=step(.51,fract((gate.x+1.)/5.));
       float line=max(band(abs(gate.y),4.09,.075,px),dash*band(gate.y,0.,.059,px));
-      alb=mix(alb,vec3(.856,.846,.803),.81*line);
+      whiteLine=.81*line;
+      alb=mix(alb,vec3(.856,.846,.803),whiteLine);
     }
   }else if(!platform && feature>=30 && feature<=32 && vW8>0.){
     float hw=vW8*.5, d=vAcross*hw, aa=px*.9;
     float n=floor(mod(vInfo,16.)+.5), one=step(15.5,mod(vInfo,32.));
-      float vis=smoothstep(1.3,.25,px), dash=step(.6,fract(vAlong/12.)); vec3 wl=vec3(.93,.91,.86), yl=vec3(.86,.66,.2);
-      float lw=(hw*2.-(feature==32?2.4:feature==31?1.6:2.))/max(n,1.);
-      if(n>1.5){ for(float k=1.;k<n;k++){ float c=-lw*n*.5+lw*k; bool ctr=one<.5&&abs(k-floor(n*.5))<.1; if(ctr) alb=mix(alb,yl,(band(d,c-.16,.05,aa)+band(d,c+.16,.05,aa))*.8*vis*step(30.5,float(feature)+.6)); else alb=mix(alb,wl,band(d,c,.07,aa)*dash*.75*vis); } }
-      if(feature>=31) alb=mix(alb,wl,band(abs(d),hw-.55,.07,aa)*.5*vis);
+    float vis=1.-smoothstep(.25,1.3,px), dash=step(.6,fract(vAlong/12.));
+    vec3 wl=vec3(.93,.91,.86), yl=vec3(.86,.66,.2);
+    float lw=(hw*2.-(feature==32?2.4:feature==31?1.6:2.))/max(n,1.);
+    for(float k=1.;k<n;k++){
+      float centre=-lw*n*.5+lw*k;
+      if(one<.5&&abs(k-floor(n*.5))<.1){
+        float pair=band(d,centre-.16,.05,aa)+band(d,centre+.16,.05,aa);
+        alb=mix(alb,yl,pair*.8*vis*step(30.5,float(feature)+.6));
+      }else{
+        float part=band(d,centre,.07,aa)*dash*.75*vis;
+        whiteLine=max(whiteLine,part);
+        alb=mix(alb,wl,part);
       }
+    }
+    if(feature>=31){
+      float edge=band(abs(d),hw-.55,.07,aa)*.5*vis;
+      whiteLine=max(whiteLine,edge);
+      alb=mix(alb,wl,edge);
+    }
+  }
   ${CITY.id === 'leuven' ? rennesConcrete : ''}
   // The eight blue stone courses share the square's own setts and grade.
   // Stop the outer bands before the kerbs and café tables on the three sides.
@@ -740,6 +764,11 @@ void main(){
   // derivatives. Evaluate before any material-dependent lighting branch.
   float spread=uStreet>.5 ? pavingVariance(slope,px)*moisture : 0.;
   vec3 c=litSurface(alb,N,vW,surfaceAO,geometryNormal);
+  if(uStreet>.5 && uTorch.w>0. && whiteLine>0. && uStreetReflPass<.5){
+    float wear=smoothstep(.15,.42,min(alb.r,min(alb.g,alb.b)));
+    float beads=paintReturn(vW,geometryNormal,cameraPosition,moisture);
+    c+=vec3(1.,.96,.86)*beads*whiteLine*wear*surfaceAO*(1.-sn);
+  }
   if(panelGlass>0.){
     vec3 R=reflect(normalize(vW-cameraPosition),N);
     c+=skyGradient(R,mix(uHorizon,uSkyCol,clamp(R.y,0.,1.)))*.075*panelGlass;

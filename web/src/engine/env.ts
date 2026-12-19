@@ -203,6 +203,10 @@ uniform vec3 uTorchDir;
 uniform vec4 uStreetLampLights[${STREET_LAMP_LIGHTS}];
 uniform vec4 uReverseLeft;
 uniform vec3 uReverseRight,uReverseDir;
+float streetBeam(vec3 dir,float axis) {
+  return uDipped>0. ? dippedBeam(dir,uTorchDir,axis)
+                    : .32*smoothstep(.72,.955,axis)+smoothstep(.936,.992,axis);
+}
 float reversePool(vec3 ray, vec3 normal) {
   float d2 = dot(ray,ray);
   if (d2 >= 36.) return 0.;
@@ -230,8 +234,7 @@ vec3 streetLampAt(vec3 world, vec3 normal) {
     float d2=max(.01,dot(beam,beam));
     vec3 dir=beam*inversesqrt(d2);
     float axis=dot(dir,uTorchDir);
-    float spot=uDipped>0. ? dippedBeam(dir,uTorchDir,axis)
-                         : .32*smoothstep(.72,.955,axis)+smoothstep(.936,.992,axis);
+    float spot=streetBeam(dir,axis);
     float facing=max(.0,dot(-dir,normal));
     float intensity=spot*(.18+.82*facing)*uTorch.w*smoothstep(.42,1.4,d2)/(12.+d2);
     illumination+=vec3(1.,.93,.74)*intensity;
